@@ -40,7 +40,7 @@ const AuthButton = () => {
         Log In
       </Button>
       <Button 
-        onClick={() => navigate('/auth')}
+        onClick={() => navigate('/auth?mode=signup')}
         className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white"
       >
         <UserPlus className="w-4 h-4 mr-2" />

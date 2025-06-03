@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,6 +11,7 @@ import { Loader2, ArrowLeft, Mail } from 'lucide-react';
 import { cleanupAuthState } from '@/utils/authCleanup';
 
 const Auth = () => {
+  const [searchParams] = useSearchParams();
   const [isLogin, setIsLogin] = useState(true);
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -24,6 +25,12 @@ const Auth = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    // Check URL parameters to determine initial mode
+    const mode = searchParams.get('mode');
+    if (mode === 'signup') {
+      setIsLogin(false);
+    }
+
     // Clean up any existing auth state when component mounts
     const initializeAuth = async () => {
       try {
@@ -39,7 +46,7 @@ const Auth = () => {
     };
 
     initializeAuth();
-  }, [navigate]);
+  }, [navigate, searchParams]);
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
