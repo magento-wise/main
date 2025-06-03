@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -62,22 +61,57 @@ const PublishingSettings: React.FC<PublishingSettingsProps> = ({ customer, onUpd
     setWpConnectionStatus(null);
 
     try {
-      // TODO: Implement actual WordPress connection test
-      // For now, simulate a test
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Clean up the URL to ensure it's properly formatted
+      let wpUrl = settings.wordpress_url.trim();
+      if (!wpUrl.startsWith('http://') && !wpUrl.startsWith('https://')) {
+        wpUrl = 'https://' + wpUrl;
+      }
+      if (wpUrl.endsWith('/')) {
+        wpUrl = wpUrl.slice(0, -1);
+      }
+
+      // Create basic auth header
+      const credentials = btoa(`${settings.wordpress_username}:${settings.wordpress_password}`);
       
-      // Simulate success (in real implementation, test actual WP API)
-      setWpConnectionStatus('success');
-      toast({
-        title: "Connection successful!",
-        description: "WordPress connection is working properly",
+      // Test connection to WordPress REST API
+      const response = await fetch(`${wpUrl}/wp-json/wp/v2/users/me`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Basic ${credentials}`,
+          'Content-Type': 'application/json',
+        },
       });
 
+      if (response.ok) {
+        const userData = await response.json();
+        setWpConnectionStatus('success');
+        toast({
+          title: "Connection successful! ✅",
+          description: `Connected as: ${userData.name || settings.wordpress_username}`,
+        });
+      } else {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+
     } catch (error: any) {
+      console.error('WordPress connection test failed:', error);
       setWpConnectionStatus('error');
+      
+      let errorMessage = "Please check your WordPress credentials and URL";
+      
+      if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
+        errorMessage = "Cannot reach WordPress site. Check the URL and ensure the site is accessible.";
+      } else if (error.message.includes('401')) {
+        errorMessage = "Invalid username or password. Make sure you're using an Application Password.";
+      } else if (error.message.includes('403')) {
+        errorMessage = "Access forbidden. Check user permissions and Application Password.";
+      } else if (error.message.includes('404')) {
+        errorMessage = "WordPress REST API not found. Ensure WordPress is up to date.";
+      }
+      
       toast({
-        title: "Connection failed",
-        description: "Please check your WordPress credentials",
+        title: "Connection failed ❌",
+        description: errorMessage,
         variant: "destructive"
       });
     } finally {
@@ -167,7 +201,10 @@ const PublishingSettings: React.FC<PublishingSettingsProps> = ({ customer, onUpd
               className="bg-white/10 border-white/20 text-white placeholder-gray-400"
             />
             <p className="text-xs text-gray-400 mt-1">
-              Use a WordPress Application Password, not your main password
+              Use a WordPress Application Password, not your main password. 
+              <a href="https://make.wordpress.org/core/2020/11/05/application-passwords-integration-guide/" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline ml-1">
+                Learn how to create one
+              </a>
             </p>
           </div>
 
