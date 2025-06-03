@@ -22,7 +22,7 @@ export const encryptSensitiveData = async (data: string): Promise<string> => {
   
   try {
     // Try to use database encryption function
-    const { data: result, error } = await supabase.rpc('encrypt_sensitive_data', {
+    const { data: result, error } = await (supabase as any).rpc('encrypt_sensitive_data', {
       data: data
     });
     
@@ -43,7 +43,7 @@ export const decryptSensitiveData = async (encryptedData: string): Promise<strin
   
   try {
     // Try to use database decryption function
-    const { data: result, error } = await supabase.rpc('decrypt_sensitive_data', {
+    const { data: result, error } = await (supabase as any).rpc('decrypt_sensitive_data', {
       encrypted_data: encryptedData
     });
     
@@ -68,7 +68,7 @@ export const logAuditAction = async (
   newValues?: any
 ) => {
   try {
-    const { error } = await supabase.rpc('log_audit_action', {
+    const { error } = await (supabase as any).rpc('log_audit_action', {
       p_action: action,
       p_table_name: tableName,
       p_record_id: recordId,
