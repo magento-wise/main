@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -228,11 +229,14 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
                       Follow the steps shown in this guide:
                     </p>
                     <div className="bg-gray-50 rounded-lg p-3">
-                      <img 
-                        src="https://your-website.com/how-to-find-channel-id.gif" 
-                        alt="How to find YouTube Channel ID"
+                      <video 
+                        src="/how-to-find-channel-id.mp4"
+                        controls
                         className="w-full rounded"
-                      />
+                        style={{ maxHeight: '200px' }}
+                      >
+                        Your browser does not support the video tag.
+                      </video>
                     </div>
                     <p className="text-xs text-gray-500">
                       Channel IDs start with "UC" and are 24 characters long
