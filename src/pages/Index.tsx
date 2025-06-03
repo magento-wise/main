@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import AuthButton from '@/components/AuthButton';
 
 const Index = () => {
   const [formData, setFormData] = useState({
@@ -110,6 +111,11 @@ const Index = () => {
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-purple-600/20 backdrop-blur-3xl"></div>
         <div className="relative container mx-auto px-6 py-20">
+          {/* Add Auth Button to Header */}
+          <div className="flex justify-end mb-6">
+            <AuthButton />
+          </div>
+          
           <div className="text-center max-w-5xl mx-auto">
             <Badge className="mb-6 bg-green-500/20 text-green-400 border-green-500/30 px-4 py-2 text-lg font-semibold animate-pulse">
               ✨ NO CREDIT CARD REQUIRED
