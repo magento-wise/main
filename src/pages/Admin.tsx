@@ -3,11 +3,22 @@ import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Navigate } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Users, Settings, BarChart3, Database } from 'lucide-react';
+import { useState } from 'react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import { Bell, Settings, Users, DollarSign, Activity, AlertTriangle } from 'lucide-react';
+import DashboardOverview from '@/components/admin/DashboardOverview';
+import ClientManagement from '@/components/admin/ClientManagement';
+import ActivepiecesManagement from '@/components/admin/ActivepiecesManagement';
+import RevenueManagement from '@/components/admin/RevenueManagement';
+import SystemAnalytics from '@/components/admin/SystemAnalytics';
+import SystemConfiguration from '@/components/admin/SystemConfiguration';
+import NotificationCenter from '@/components/admin/NotificationCenter';
 
 const Admin = () => {
   const { user, loading } = useAuth();
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [notifications] = useState(3); // Mock notification count
 
   // Check if user is an owner
   const { data: ownerConfig, isLoading: ownerLoading } = useQuery({
@@ -45,102 +56,107 @@ const Admin = () => {
     return <Navigate to="/" replace />;
   }
 
+  const handleEmergencyStop = () => {
+    // Emergency stop functionality
+    console.log('Emergency stop triggered');
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-      <div className="container mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-white mb-2">Admin Dashboard</h1>
-          <p className="text-slate-300">Manage your system and clients</p>
+      {/* Header with Quick Actions */}
+      <div className="border-b border-white/10 bg-black/20 backdrop-blur-md">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-white">🔐 Owner Dashboard</h1>
+              <p className="text-slate-300">Complete system control and management</p>
+            </div>
+            
+            {/* Quick Actions Toolbar */}
+            <div className="flex items-center space-x-4">
+              {/* Emergency Controls */}
+              <Button
+                onClick={handleEmergencyStop}
+                className="bg-red-600 hover:bg-red-700 text-white"
+                size="sm"
+              >
+                🔴 STOP ALL
+              </Button>
+              
+              {/* Notifications */}
+              <Button variant="outline" size="sm" className="relative">
+                <Bell className="w-4 h-4" />
+                {notifications > 0 && (
+                  <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                    {notifications}
+                  </span>
+                )}
+              </Button>
+              
+              {/* Profile */}
+              <Button variant="outline" size="sm">
+                👤 Profile ▼
+              </Button>
+            </div>
+          </div>
         </div>
+      </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <Card className="bg-white/10 backdrop-blur-lg border-white/20">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-white">Total Clients</CardTitle>
-              <Users className="h-4 w-4 text-blue-400" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-white">24</div>
-              <p className="text-xs text-slate-300">+2 from last month</p>
-            </CardContent>
-          </Card>
+      {/* Main Content */}
+      <div className="container mx-auto px-4 py-6">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid w-full grid-cols-7 bg-white/10 backdrop-blur-md">
+            <TabsTrigger value="dashboard" className="data-[state=active]:bg-white/20">
+              🏠 Dashboard
+            </TabsTrigger>
+            <TabsTrigger value="clients" className="data-[state=active]:bg-white/20">
+              👥 Clients
+            </TabsTrigger>
+            <TabsTrigger value="flows" className="data-[state=active]:bg-white/20">
+              🔧 Flows
+            </TabsTrigger>
+            <TabsTrigger value="revenue" className="data-[state=active]:bg-white/20">
+              💰 Revenue
+            </TabsTrigger>
+            <TabsTrigger value="analytics" className="data-[state=active]:bg-white/20">
+              📊 Analytics
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="data-[state=active]:bg-white/20">
+              ⚙️ Settings
+            </TabsTrigger>
+            <TabsTrigger value="notifications" className="data-[state=active]:bg-white/20">
+              🔔 Alerts
+            </TabsTrigger>
+          </TabsList>
 
-          <Card className="bg-white/10 backdrop-blur-lg border-white/20">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-white">Active Workflows</CardTitle>
-              <Settings className="h-4 w-4 text-green-400" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-white">18</div>
-              <p className="text-xs text-slate-300">75% active rate</p>
-            </CardContent>
-          </Card>
+          <TabsContent value="dashboard" className="space-y-6">
+            <DashboardOverview />
+          </TabsContent>
 
-          <Card className="bg-white/10 backdrop-blur-lg border-white/20">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-white">Articles Generated</CardTitle>
-              <BarChart3 className="h-4 w-4 text-purple-400" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-white">342</div>
-              <p className="text-xs text-slate-300">This month</p>
-            </CardContent>
-          </Card>
+          <TabsContent value="clients" className="space-y-6">
+            <ClientManagement />
+          </TabsContent>
 
-          <Card className="bg-white/10 backdrop-blur-lg border-white/20">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-white">System Health</CardTitle>
-              <Database className="h-4 w-4 text-emerald-400" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-white">99.9%</div>
-              <p className="text-xs text-slate-300">Uptime</p>
-            </CardContent>
-          </Card>
-        </div>
+          <TabsContent value="flows" className="space-y-6">
+            <ActivepiecesManagement />
+          </TabsContent>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card className="bg-white/10 backdrop-blur-lg border-white/20">
-            <CardHeader>
-              <CardTitle className="text-white">Recent Activity</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-300">New client onboarded</span>
-                  <span className="text-xs text-slate-400">2 hours ago</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-300">Workflow updated</span>
-                  <span className="text-xs text-slate-400">4 hours ago</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-300">System maintenance completed</span>
-                  <span className="text-xs text-slate-400">1 day ago</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <TabsContent value="revenue" className="space-y-6">
+            <RevenueManagement />
+          </TabsContent>
 
-          <Card className="bg-white/10 backdrop-blur-lg border-white/20">
-            <CardHeader>
-              <CardTitle className="text-white">Quick Actions</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                <button className="w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors">
-                  Add New Client
-                </button>
-                <button className="w-full bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition-colors">
-                  System Settings
-                </button>
-                <button className="w-full bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors">
-                  View Analytics
-                </button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+          <TabsContent value="analytics" className="space-y-6">
+            <SystemAnalytics />
+          </TabsContent>
+
+          <TabsContent value="settings" className="space-y-6">
+            <SystemConfiguration />
+          </TabsContent>
+
+          <TabsContent value="notifications" className="space-y-6">
+            <NotificationCenter />
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );
