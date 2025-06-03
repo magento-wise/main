@@ -7,13 +7,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Separator } from '@/components/ui/separator';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
-import { Loader2, ArrowLeft } from 'lucide-react';
+import { Loader2, ArrowLeft, Mail } from 'lucide-react';
 import { cleanupAuthState } from '@/utils/authCleanup';
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -42,6 +43,33 @@ const Auth = () => {
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleGoogleSignIn = async () => {
+    setGoogleLoading(true);
+    try {
+      cleanupAuthState();
+      
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/`
+        }
+      });
+
+      if (error) throw error;
+      
+      // OAuth redirect will handle the rest
+    } catch (error: any) {
+      console.error('Google sign in error:', error);
+      toast({
+        title: "Error signing in with Google",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setGoogleLoading(false);
+    }
   };
 
   const handleForgotPassword = async (e: React.FormEvent) => {
@@ -194,82 +222,106 @@ const Auth = () => {
   );
 
   const renderAuthForm = () => (
-    <form onSubmit={isLogin ? handleSignIn : handleSignUp} className="space-y-4">
-      {!isLogin && (
-        <>
-          <div>
-            <Label htmlFor="fullName" className="text-white">Full Name</Label>
-            <Input
-              id="fullName"
-              value={formData.fullName}
-              onChange={(e) => handleInputChange('fullName', e.target.value)}
-              className="bg-white/10 border-white/20 text-white placeholder-gray-400"
-              placeholder="Enter your full name"
-              required
-            />
-          </div>
-          <div>
-            <Label htmlFor="username" className="text-white">Username</Label>
-            <Input
-              id="username"
-              value={formData.username}
-              onChange={(e) => handleInputChange('username', e.target.value)}
-              className="bg-white/10 border-white/20 text-white placeholder-gray-400"
-              placeholder="Choose a username"
-              required
-            />
-          </div>
-        </>
-      )}
-      
-      <div>
-        <Label htmlFor="email" className="text-white">Email</Label>
-        <Input
-          id="email"
-          type="email"
-          value={formData.email}
-          onChange={(e) => handleInputChange('email', e.target.value)}
-          className="bg-white/10 border-white/20 text-white placeholder-gray-400"
-          placeholder="Enter your email"
-          required
-        />
-      </div>
-      
-      <div>
-        <Label htmlFor="password" className="text-white">Password</Label>
-        <Input
-          id="password"
-          type="password"
-          value={formData.password}
-          onChange={(e) => handleInputChange('password', e.target.value)}
-          className="bg-white/10 border-white/20 text-white placeholder-gray-400"
-          placeholder="Enter your password"
-          required
-        />
-      </div>
-
-      {isLogin && (
-        <div className="text-right">
-          <Button
-            type="button"
-            onClick={() => setIsForgotPassword(true)}
-            variant="link"
-            className="text-blue-400 hover:text-blue-300 p-0 h-auto text-sm"
-          >
-            Forgot password?
-          </Button>
-        </div>
-      )}
-
-      <Button 
-        type="submit" 
-        className="w-full bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white font-semibold py-3"
-        disabled={loading}
+    <div className="space-y-4">
+      {/* Google Sign In Button */}
+      <Button
+        onClick={handleGoogleSignIn}
+        variant="outline"
+        className="w-full bg-white hover:bg-gray-50 text-gray-900 border-gray-300 font-semibold py-3"
+        disabled={googleLoading || loading}
       >
-        {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-        {isLogin ? 'Sign In' : 'Create Account'}
+        {googleLoading ? (
+          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+        ) : (
+          <Mail className="w-4 h-4 mr-2" />
+        )}
+        Continue with Google
       </Button>
-    </form>
+
+      <div className="relative">
+        <Separator className="bg-white/20" />
+        <div className="absolute inset-0 flex items-center justify-center">
+          <span className="bg-slate-900 px-2 text-gray-400 text-sm">or</span>
+        </div>
+      </div>
+
+      <form onSubmit={isLogin ? handleSignIn : handleSignUp} className="space-y-4">
+        {!isLogin && (
+          <>
+            <div>
+              <Label htmlFor="fullName" className="text-white">Full Name</Label>
+              <Input
+                id="fullName"
+                value={formData.fullName}
+                onChange={(e) => handleInputChange('fullName', e.target.value)}
+                className="bg-white/10 border-white/20 text-white placeholder-gray-400"
+                placeholder="Enter your full name"
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="username" className="text-white">Username</Label>
+              <Input
+                id="username"
+                value={formData.username}
+                onChange={(e) => handleInputChange('username', e.target.value)}
+                className="bg-white/10 border-white/20 text-white placeholder-gray-400"
+                placeholder="Choose a username"
+                required
+              />
+            </div>
+          </>
+        )}
+        
+        <div>
+          <Label htmlFor="email" className="text-white">Email</Label>
+          <Input
+            id="email"
+            type="email"
+            value={formData.email}
+            onChange={(e) => handleInputChange('email', e.target.value)}
+            className="bg-white/10 border-white/20 text-white placeholder-gray-400"
+            placeholder="Enter your email"
+            required
+          />
+        </div>
+        
+        <div>
+          <Label htmlFor="password" className="text-white">Password</Label>
+          <Input
+            id="password"
+            type="password"
+            value={formData.password}
+            onChange={(e) => handleInputChange('password', e.target.value)}
+            className="bg-white/10 border-white/20 text-white placeholder-gray-400"
+            placeholder="Enter your password"
+            required
+          />
+        </div>
+
+        {isLogin && (
+          <div className="text-right">
+            <Button
+              type="button"
+              onClick={() => setIsForgotPassword(true)}
+              variant="link"
+              className="text-blue-400 hover:text-blue-300 p-0 h-auto text-sm"
+            >
+              Forgot password?
+            </Button>
+          </div>
+        )}
+
+        <Button 
+          type="submit" 
+          className="w-full bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white font-semibold py-3"
+          disabled={loading || googleLoading}
+        >
+          {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+          {isLogin ? 'Sign In' : 'Create Account'}
+        </Button>
+      </form>
+    </div>
   );
 
   return (
