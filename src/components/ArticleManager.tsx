@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,6 +7,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from '@/hooks/use-toast';
 import { Loader2, FileText, Eye, Check, X, ExternalLink } from 'lucide-react';
+import { Tables } from '@/integrations/supabase/types';
+
+// Use the actual database types
+type ArticleRow = Tables<'articles'>;
 
 interface Article {
   id: string;
@@ -47,7 +50,23 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setArticles(data || []);
+      
+      // Convert database rows to our Article interface
+      const convertedArticles: Article[] = (data || []).map((row: ArticleRow) => ({
+        id: row.id,
+        title: row.title,
+        content: row.content || undefined,
+        excerpt: row.excerpt || undefined,
+        video_id: row.video_id || undefined,
+        channel_name: row.channel_name || undefined,
+        status: (row.status as Article['status']) || 'pending',
+        featured_image_url: row.featured_image_url || undefined,
+        wordpress_post_id: row.wordpress_post_id || undefined,
+        created_at: row.created_at || '',
+        published_at: row.published_at || undefined,
+      }));
+      
+      setArticles(convertedArticles);
     } catch (error: any) {
       console.error('Error loading articles:', error);
       toast({
@@ -300,6 +319,21 @@ const ArticleList: React.FC<ArticleListProps> = ({
     );
   }
 
+  const getStatusColor = (status: Article['status']) => {
+    switch (status) {
+      case 'pending':
+        return 'bg-yellow-500/20 text-yellow-400';
+      case 'approved':
+        return 'bg-blue-500/20 text-blue-400';
+      case 'published':
+        return 'bg-green-500/20 text-green-400';
+      case 'rejected':
+        return 'bg-red-500/20 text-red-400';
+      default:
+        return 'bg-gray-500/20 text-gray-400';
+    }
+  };
+
   return (
     <div className="space-y-4">
       {articles.map((article) => (
@@ -383,21 +417,6 @@ const ArticleList: React.FC<ArticleListProps> = ({
       ))}
     </div>
   );
-};
-
-const getStatusColor = (status: Article['status']) => {
-  switch (status) {
-    case 'pending':
-      return 'bg-yellow-500/20 text-yellow-400';
-    case 'approved':
-      return 'bg-blue-500/20 text-blue-400';
-    case 'published':
-      return 'bg-green-500/20 text-green-400';
-    case 'rejected':
-      return 'bg-red-500/20 text-red-400';
-    default:
-      return 'bg-gray-500/20 text-gray-400';
-  }
 };
 
 export default ArticleManager;

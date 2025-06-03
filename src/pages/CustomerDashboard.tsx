@@ -11,6 +11,10 @@ import { Loader2, Plus, Settings, FileText, Youtube } from 'lucide-react';
 import ChannelManager from '@/components/ChannelManager';
 import ArticleManager from '@/components/ArticleManager';
 import PublishingSettings from '@/components/PublishingSettings';
+import { Tables } from '@/integrations/supabase/types';
+
+// Use actual database types
+type CustomerRow = Tables<'customers'>;
 
 interface Customer {
   id: string;
@@ -20,6 +24,12 @@ interface Customer {
   wordpress_url?: string;
   publishing_mode: 'automatic' | 'manual';
   automation_status: 'active' | 'inactive' | 'setup';
+  brand_settings: any;
+  wordpress_username?: string;
+  wordpress_password?: string;
+  wordpress_default_category?: string;
+  airtable_table_id?: string;
+  activepieces_workflow_id?: string;
 }
 
 interface DashboardStats {
@@ -64,27 +74,45 @@ const CustomerDashboard = () => {
         .single();
 
       if (customerError) throw customerError;
-      setCustomer(customerData);
+      
+      // Convert database row to our Customer interface
+      const convertedCustomer: Customer = {
+        id: customerData.id,
+        email: customerData.email,
+        full_name: customerData.full_name,
+        company: customerData.company || undefined,
+        wordpress_url: customerData.wordpress_url || undefined,
+        publishing_mode: (customerData.publishing_mode as Customer['publishing_mode']) || 'manual',
+        automation_status: (customerData.automation_status as Customer['automation_status']) || 'setup',
+        brand_settings: customerData.brand_settings || {},
+        wordpress_username: customerData.wordpress_username || undefined,
+        wordpress_password: customerData.wordpress_password || undefined,
+        wordpress_default_category: customerData.wordpress_default_category || undefined,
+        airtable_table_id: customerData.airtable_table_id || undefined,
+        activepieces_workflow_id: customerData.activepieces_workflow_id || undefined,
+      };
+      
+      setCustomer(convertedCustomer);
 
       // Get dashboard stats
       const [channelsResult, articlesResult, pendingResult] = await Promise.all([
         supabase
           .from('youtube_channels')
           .select('*', { count: 'exact' })
-          .eq('customer_id', customerData.id)
+          .eq('customer_id', convertedCustomer.id)
           .eq('active_status', true),
         
         supabase
           .from('articles')
           .select('*', { count: 'exact' })
-          .eq('customer_id', customerData.id)
+          .eq('customer_id', convertedCustomer.id)
           .eq('status', 'published')
           .gte('created_at', new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()),
         
         supabase
           .from('articles')
           .select('*', { count: 'exact' })
-          .eq('customer_id', customerData.id)
+          .eq('customer_id', convertedCustomer.id)
           .eq('status', 'pending')
       ]);
 
