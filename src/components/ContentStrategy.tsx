@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { Target, Brain, Users, BookOpen, MessageCircle, BarChart3, Eye, Check } from 'lucide-react';
+import { Target, Brain, Users, BookOpen, MessageCircle, BarChart3, Eye, Check, Zap } from 'lucide-react';
 import StrategyPreviewModal from './strategy/StrategyPreviewModal';
 import AudienceDemographics from './strategy/AudienceDemographics';
 import { Customer } from '@/types/customer';
@@ -60,6 +60,7 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
   
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
   const [savedTabs, setSavedTabs] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -222,6 +223,37 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
     });
   };
 
+  const syncWithActivepieces = async () => {
+    setIsSyncing(true);
+    try {
+      // Call edge function to sync strategy with Activepieces
+      const { data, error } = await supabase.functions.invoke('sync-content-strategy', {
+        body: {
+          customerId: customer.id,
+          strategySettings: settings,
+          workflowId: customer.activepieces_workflow_id
+        }
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Strategy Synced",
+        description: "Your content strategy has been updated in the automation system.",
+        duration: 5000
+      });
+    } catch (error: any) {
+      console.error('Error syncing with Activepieces:', error);
+      toast({
+        title: "Sync Failed",
+        description: "Failed to sync strategy with automation system. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
   const saveStrategy = async () => {
     setIsLoading(true);
     try {
@@ -250,6 +282,12 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
       });
 
       setSavedTabs(new Set(['goals', 'psychology', 'demographics', 'structure']));
+      
+      // Auto-sync with Activepieces if workflow ID exists
+      if (customer.activepieces_workflow_id) {
+        await syncWithActivepieces();
+      }
+      
       onUpdate();
     } catch (error: any) {
       console.error('Error saving strategy:', error);
@@ -286,6 +324,33 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
 
   return (
     <div className="space-y-6">
+      {/* Automation Status Banner */}
+      {customer.activepieces_workflow_id && (
+        <Card className="bg-blue-500/10 backdrop-blur-md border-blue-500/20">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-3">
+                <Zap className="w-5 h-5 text-blue-400" />
+                <div>
+                  <h3 className="text-white font-medium">Automation Connected</h3>
+                  <p className="text-blue-300 text-sm">
+                    Changes will automatically update your content generation workflow
+                  </p>
+                </div>
+              </div>
+              <Button
+                onClick={syncWithActivepieces}
+                disabled={isSyncing}
+                size="sm"
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                {isSyncing ? 'Syncing...' : 'Sync Now'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Quick Setup */}
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
         <CardHeader>
@@ -360,7 +425,7 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
                 Primary Content Goal
               </CardTitle>
               <CardDescription className="text-gray-300">
-                Choose your main content objective
+                Choose your main content objective - this will adapt your AI content generation
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -581,7 +646,7 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
             disabled={isLoading}
             className="bg-blue-600 hover:bg-blue-700 text-white"
           >
-            {isLoading ? 'Saving...' : 'Save Strategy'}
+            {isLoading ? 'Saving...' : customer.activepieces_workflow_id ? 'Save & Sync Strategy' : 'Save Strategy'}
           </Button>
         </div>
       </div>
