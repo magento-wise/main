@@ -163,11 +163,10 @@ const Dashboard = () => {
         <Tabs defaultValue="posts" className="space-y-6">
           <TabsList className="bg-white/10 backdrop-blur-md border-white/20">
             <TabsTrigger value="posts" className="text-white data-[state=active]:bg-white/20">Recent Posts</TabsTrigger>
-            <TabsTrigger value="channels" className="text-white data-[state=active]:bg-white/20">
+            <TabsTrigger value="sources" className="text-white data-[state=active]:bg-white/20">
               <Youtube className="w-4 h-4 mr-2" />
-              YouTube Channels
+              Content Sources
             </TabsTrigger>
-            <TabsTrigger value="sources" className="text-white data-[state=active]:bg-white/20">Content Sources</TabsTrigger>
             <TabsTrigger value="analytics" className="text-white data-[state=active]:bg-white/20">Analytics</TabsTrigger>
           </TabsList>
 
@@ -218,7 +217,7 @@ const Dashboard = () => {
             </Card>
           </TabsContent>
 
-          <TabsContent value="channels">
+          <TabsContent value="sources">
             <div className="space-y-6">
               <Card className="bg-white/5 backdrop-blur-md border-white/10">
                 <CardHeader>
@@ -228,51 +227,49 @@ const Dashboard = () => {
               </Card>
               
               <ChannelManager customerId={demoCustomerId} />
-            </div>
-          </TabsContent>
 
-          <TabsContent value="sources">
-            <Card className="bg-white/5 backdrop-blur-md border-white/10">
-              <CardHeader>
-                <CardTitle className="text-white">Content Sources</CardTitle>
-                <CardDescription className="text-gray-300">YouTube channels feeding your blog</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="text-white">Source Name</TableHead>
-                      <TableHead className="text-white">Category</TableHead>
-                      <TableHead className="text-white">Status</TableHead>
-                      <TableHead className="text-white">Last Sync</TableHead>
-                      <TableHead className="text-white">Posts Generated</TableHead>
-                      <TableHead className="text-white">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {sources.map((source, index) => (
-                      <TableRow key={index}>
-                        <TableCell className="text-white font-medium">{source.name}</TableCell>
-                        <TableCell className="text-gray-300">{source.category}</TableCell>
-                        <TableCell>{getStatusBadge(source.status)}</TableCell>
-                        <TableCell className="text-gray-300">{source.lastSync}</TableCell>
-                        <TableCell className="text-gray-300">{source.postsGenerated}</TableCell>
-                        <TableCell>
-                          <div className="flex space-x-2">
-                            <Button size="sm" variant="ghost" className="text-green-400 hover:text-green-300">
-                              <Edit className="w-4 h-4" />
-                            </Button>
-                            <Button size="sm" variant="ghost" className="text-red-400 hover:text-red-300">
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
+              <Card className="bg-white/5 backdrop-blur-md border-white/10">
+                <CardHeader>
+                  <CardTitle className="text-white">Active Content Sources</CardTitle>
+                  <CardDescription className="text-gray-300">YouTube channels currently feeding your blog</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="text-white">Source Name</TableHead>
+                        <TableHead className="text-white">Category</TableHead>
+                        <TableHead className="text-white">Status</TableHead>
+                        <TableHead className="text-white">Last Sync</TableHead>
+                        <TableHead className="text-white">Posts Generated</TableHead>
+                        <TableHead className="text-white">Actions</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+                    </TableHeader>
+                    <TableBody>
+                      {sources.map((source, index) => (
+                        <TableRow key={index}>
+                          <TableCell className="text-white font-medium">{source.name}</TableCell>
+                          <TableCell className="text-gray-300">{source.category}</TableCell>
+                          <TableCell>{getStatusBadge(source.status)}</TableCell>
+                          <TableCell className="text-gray-300">{source.lastSync}</TableCell>
+                          <TableCell className="text-gray-300">{source.postsGenerated}</TableCell>
+                          <TableCell>
+                            <div className="flex space-x-2">
+                              <Button size="sm" variant="ghost" className="text-green-400 hover:text-green-300">
+                                <Edit className="w-4 h-4" />
+                              </Button>
+                              <Button size="sm" variant="ghost" className="text-red-400 hover:text-red-300">
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </div>
           </TabsContent>
 
           <TabsContent value="analytics">
