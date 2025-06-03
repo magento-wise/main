@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -352,22 +353,22 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {[
-                  { id: 'emotional', label: 'Emotional - Appeal to feelings & aspirations' },
-                  { id: 'rational', label: 'Rational - Data-driven, logical arguments' },
-                  { id: 'inspirational', label: 'Inspirational - Motivational, success-focused' },
+                  { id: 'emotional', label: 'Emotional - "Transform your business dreams into reality"' },
+                  { id: 'rational', label: 'Rational - "Studies show 300% ROI improvement"' },
+                  { id: 'inspirational', label: 'Inspirational - "You can be the next success story"' },
                   { id: 'humorous', label: 'Humorous - Light, entertaining, memorable' },
                   { id: 'educational', label: 'Educational - Teaching, explaining, informing' },
-                  { id: 'authoritative', label: 'Authoritative - Expert, confident, definitive' }
+                  { id: 'authoritative', label: 'Authoritative - "Industry experts recommend this approach"' }
                 ].map((style) => (
-                  <div key={style.id} className="flex items-center space-x-2">
+                  <div key={style.id} className="flex items-start space-x-2">
                     <input
                       type="checkbox"
                       id={style.id}
                       checked={settings.messageStyle.includes(style.id)}
                       onChange={() => handleMessageStyleToggle(style.id)}
-                      className="text-blue-500"
+                      className="text-blue-500 mt-1"
                     />
-                    <Label htmlFor={style.id} className="text-white text-sm">
+                    <Label htmlFor={style.id} className="text-white text-sm leading-relaxed">
                       {style.label}
                     </Label>
                   </div>
