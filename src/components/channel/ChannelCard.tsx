@@ -2,6 +2,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Youtube, Trash2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
@@ -81,12 +82,29 @@ const ChannelCard = ({ channel, onToggle, onRemove }: ChannelCardProps) => {
     }
   };
 
+  // Generate YouTube thumbnail URL from channel ID
+  const getThumbnailUrl = (channelId: string) => {
+    return `https://yt3.ggpht.com/channels/${channelId}/profile.jpg`;
+  };
+
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10">
       <CardHeader className="pb-4">
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <Youtube className="w-5 h-5 text-red-500" />
+          <div className="flex items-center space-x-3">
+            <Avatar className="w-8 h-8">
+              <AvatarImage 
+                src={getThumbnailUrl(channel.channel_id)} 
+                alt={`${channel.channel_name} icon`}
+                onError={(e) => {
+                  // Fallback if thumbnail fails to load
+                  e.currentTarget.style.display = 'none';
+                }}
+              />
+              <AvatarFallback className="bg-red-500/20">
+                <Youtube className="w-4 h-4 text-red-500" />
+              </AvatarFallback>
+            </Avatar>
             <CardTitle className="text-white text-sm">{channel.channel_name}</CardTitle>
           </div>
           <Switch
