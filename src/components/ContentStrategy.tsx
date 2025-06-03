@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -7,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { Target, Brain, Globe, BookOpen, MessageCircle, BarChart3, Eye } from 'lucide-react';
+import { Target, Brain, Globe, BookOpen, MessageCircle, BarChart3, Eye, Check } from 'lucide-react';
 import StrategyPreviewModal from './strategy/StrategyPreviewModal';
 import MarketCustomizations from './strategy/MarketCustomizations';
 import { Customer } from '@/types/customer';
@@ -42,6 +43,7 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
   
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [savedTabs, setSavedTabs] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     loadStrategySettings();
@@ -58,7 +60,10 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
       if (error) throw error;
 
       if (data?.strategy_settings) {
-        setSettings(data.strategy_settings as StrategySettings);
+        const strategyData = data.strategy_settings as any;
+        setSettings(strategyData);
+        // Mark all tabs as saved when loading existing data
+        setSavedTabs(new Set(['goals', 'psychology', 'market', 'structure']));
       }
     } catch (error) {
       console.error('Error loading strategy settings:', error);
@@ -105,6 +110,27 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
 
   const handleSettingChange = (key: keyof StrategySettings, value: any) => {
     setSettings(prev => ({ ...prev, [key]: value }));
+    
+    // Determine which tab this setting belongs to and mark it as unsaved
+    const tabMapping: Record<string, string> = {
+      contentGoal: 'goals',
+      messageStyle: 'psychology',
+      targetMarket: 'market',
+      secondaryMarkets: 'market',
+      marketAdaptations: 'market',
+      contentDepth: 'structure',
+      communicationStyle: 'structure',
+      campaignStrategy: 'structure'
+    };
+    
+    const affectedTab = tabMapping[key];
+    if (affectedTab) {
+      setSavedTabs(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(affectedTab);
+        return newSet;
+      });
+    }
   };
 
   const handleMessageStyleToggle = (style: string) => {
@@ -114,6 +140,13 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
         ? prev.messageStyle.filter(s => s !== style)
         : [...prev.messageStyle, style]
     }));
+    
+    // Mark psychology tab as unsaved
+    setSavedTabs(prev => {
+      const newSet = new Set(prev);
+      newSet.delete('psychology');
+      return newSet;
+    });
   };
 
   const saveStrategy = async () => {
@@ -122,7 +155,7 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
       const { error } = await supabase
         .from('customers')
         .update({
-          strategy_settings: settings,
+          strategy_settings: settings as any,
           updated_at: new Date().toISOString()
         })
         .eq('id', customer.id);
@@ -133,6 +166,9 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
         title: "Strategy Saved",
         description: "Your content strategy has been updated successfully."
       });
+
+      // Mark all tabs as saved
+      setSavedTabs(new Set(['goals', 'psychology', 'market', 'structure']));
 
       onUpdate();
     } catch (error: any) {
@@ -145,6 +181,20 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const resetSettings = () => {
+    setSettings({
+      contentGoal: 'brandBuilding',
+      messageStyle: ['authoritative'],
+      targetMarket: 'israel',
+      secondaryMarkets: [],
+      contentDepth: 'overview',
+      communicationStyle: 'semiformal',
+      campaignStrategy: 'standalone',
+      marketAdaptations: {}
+    });
+    setSavedTabs(new Set());
   };
 
   return (
@@ -196,10 +246,22 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
 
       <Tabs defaultValue="goals" className="space-y-6">
         <TabsList className="bg-white/10 border-white/20">
-          <TabsTrigger value="goals" className="text-white">Content Goals</TabsTrigger>
-          <TabsTrigger value="psychology" className="text-white">Message Psychology</TabsTrigger>
-          <TabsTrigger value="market" className="text-white">Target Market</TabsTrigger>
-          <TabsTrigger value="structure" className="text-white">Content Structure</TabsTrigger>
+          <TabsTrigger value="goals" className="text-white flex items-center gap-2">
+            Content Goals
+            {savedTabs.has('goals') && <Check className="w-3 h-3 text-green-400" />}
+          </TabsTrigger>
+          <TabsTrigger value="psychology" className="text-white flex items-center gap-2">
+            Message Psychology
+            {savedTabs.has('psychology') && <Check className="w-3 h-3 text-green-400" />}
+          </TabsTrigger>
+          <TabsTrigger value="market" className="text-white flex items-center gap-2">
+            Target Market
+            {savedTabs.has('market') && <Check className="w-3 h-3 text-green-400" />}
+          </TabsTrigger>
+          <TabsTrigger value="structure" className="text-white flex items-center gap-2">
+            Content Structure
+            {savedTabs.has('structure') && <Check className="w-3 h-3 text-green-400" />}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="goals">
@@ -420,16 +482,7 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
         </div>
         <div className="space-x-3">
           <Button
-            onClick={() => setSettings({
-              contentGoal: 'brandBuilding',
-              messageStyle: ['authoritative'],
-              targetMarket: 'israel',
-              secondaryMarkets: [],
-              contentDepth: 'overview',
-              communicationStyle: 'semiformal',
-              campaignStrategy: 'standalone',
-              marketAdaptations: {}
-            })}
+            onClick={resetSettings}
             variant="outline"
             className="bg-white/10 border-white/20 text-white hover:bg-white/20"
           >
