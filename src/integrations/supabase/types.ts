@@ -75,6 +75,187 @@ export type Database = {
           },
         ]
       }
+      client_monthly_usage: {
+        Row: {
+          alert_100_sent: boolean | null
+          alert_80_sent: boolean | null
+          api_calls_used: number | null
+          articles_generated: number | null
+          articles_published: number | null
+          client_id: string | null
+          created_at: string | null
+          id: string
+          month: string
+          updated_at: string | null
+        }
+        Insert: {
+          alert_100_sent?: boolean | null
+          alert_80_sent?: boolean | null
+          api_calls_used?: number | null
+          articles_generated?: number | null
+          articles_published?: number | null
+          client_id?: string | null
+          created_at?: string | null
+          id?: string
+          month: string
+          updated_at?: string | null
+        }
+        Update: {
+          alert_100_sent?: boolean | null
+          alert_80_sent?: boolean | null
+          api_calls_used?: number | null
+          articles_generated?: number | null
+          articles_published?: number | null
+          client_id?: string | null
+          created_at?: string | null
+          id?: string
+          month?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_monthly_usage_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      clients: {
+        Row: {
+          automation_flow_id: string | null
+          content_length: string | null
+          created_at: string | null
+          cta_link: string | null
+          cta_text: string | null
+          disallowed_topics: string[] | null
+          email: string
+          flow_status: string | null
+          id: string
+          language_level: string | null
+          monthly_article_limit: number | null
+          name: string
+          plan_tier: string | null
+          posting_schedule_cron: string | null
+          status: string | null
+          tone: string | null
+          updated_at: string | null
+          webhook_url: string | null
+          wordpress_api_key: string
+          wordpress_url: string
+          wordpress_username: string | null
+        }
+        Insert: {
+          automation_flow_id?: string | null
+          content_length?: string | null
+          created_at?: string | null
+          cta_link?: string | null
+          cta_text?: string | null
+          disallowed_topics?: string[] | null
+          email: string
+          flow_status?: string | null
+          id?: string
+          language_level?: string | null
+          monthly_article_limit?: number | null
+          name: string
+          plan_tier?: string | null
+          posting_schedule_cron?: string | null
+          status?: string | null
+          tone?: string | null
+          updated_at?: string | null
+          webhook_url?: string | null
+          wordpress_api_key: string
+          wordpress_url: string
+          wordpress_username?: string | null
+        }
+        Update: {
+          automation_flow_id?: string | null
+          content_length?: string | null
+          created_at?: string | null
+          cta_link?: string | null
+          cta_text?: string | null
+          disallowed_topics?: string[] | null
+          email?: string
+          flow_status?: string | null
+          id?: string
+          language_level?: string | null
+          monthly_article_limit?: number | null
+          name?: string
+          plan_tier?: string | null
+          posting_schedule_cron?: string | null
+          status?: string | null
+          tone?: string | null
+          updated_at?: string | null
+          webhook_url?: string | null
+          wordpress_api_key?: string
+          wordpress_url?: string
+          wordpress_username?: string | null
+        }
+        Relationships: []
+      }
+      content_queue: {
+        Row: {
+          channel: string | null
+          channel_id: string | null
+          client_id: string | null
+          created_at: string | null
+          id: string
+          last_error: string | null
+          priority: number | null
+          processed_at: string | null
+          retry_count: number | null
+          scheduled_for: string | null
+          status: string | null
+          topic: string | null
+          transcript: string
+          video_id: string | null
+          video_title: string | null
+        }
+        Insert: {
+          channel?: string | null
+          channel_id?: string | null
+          client_id?: string | null
+          created_at?: string | null
+          id?: string
+          last_error?: string | null
+          priority?: number | null
+          processed_at?: string | null
+          retry_count?: number | null
+          scheduled_for?: string | null
+          status?: string | null
+          topic?: string | null
+          transcript: string
+          video_id?: string | null
+          video_title?: string | null
+        }
+        Update: {
+          channel?: string | null
+          channel_id?: string | null
+          client_id?: string | null
+          created_at?: string | null
+          id?: string
+          last_error?: string | null
+          priority?: number | null
+          processed_at?: string | null
+          retry_count?: number | null
+          scheduled_for?: string | null
+          status?: string | null
+          topic?: string | null
+          transcript?: string
+          video_id?: string | null
+          video_title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_queue_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customers: {
         Row: {
           activepieces_workflow_id: string | null
@@ -134,6 +315,140 @@ export type Database = {
           wordpress_username?: string | null
         }
         Relationships: []
+      }
+      owner_config: {
+        Row: {
+          activepieces_api_key: string | null
+          activepieces_workspace_id: string | null
+          claude_api_key: string | null
+          created_at: string | null
+          global_settings: Json | null
+          id: string
+          openai_api_key: string | null
+          owner_user_id: string
+          system_status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          activepieces_api_key?: string | null
+          activepieces_workspace_id?: string | null
+          claude_api_key?: string | null
+          created_at?: string | null
+          global_settings?: Json | null
+          id?: string
+          openai_api_key?: string | null
+          owner_user_id: string
+          system_status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          activepieces_api_key?: string | null
+          activepieces_workspace_id?: string | null
+          claude_api_key?: string | null
+          created_at?: string | null
+          global_settings?: Json | null
+          id?: string
+          openai_api_key?: string | null
+          owner_user_id?: string
+          system_status?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      published_posts: {
+        Row: {
+          client_id: string | null
+          content_queue_id: string | null
+          featured_image_url: string | null
+          id: string
+          performance_data: Json | null
+          published_at: string | null
+          status: string | null
+          title: string
+          word_count: number | null
+          wordpress_post_id: number | null
+          wordpress_url: string | null
+        }
+        Insert: {
+          client_id?: string | null
+          content_queue_id?: string | null
+          featured_image_url?: string | null
+          id?: string
+          performance_data?: Json | null
+          published_at?: string | null
+          status?: string | null
+          title: string
+          word_count?: number | null
+          wordpress_post_id?: number | null
+          wordpress_url?: string | null
+        }
+        Update: {
+          client_id?: string | null
+          content_queue_id?: string | null
+          featured_image_url?: string | null
+          id?: string
+          performance_data?: Json | null
+          published_at?: string | null
+          status?: string | null
+          title?: string
+          word_count?: number | null
+          wordpress_post_id?: number | null
+          wordpress_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "published_posts_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "published_posts_content_queue_id_fkey"
+            columns: ["content_queue_id"]
+            isOneToOne: false
+            referencedRelation: "content_queue"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      system_logs: {
+        Row: {
+          action: string
+          client_id: string | null
+          created_at: string | null
+          id: string
+          message: string | null
+          metadata: Json | null
+          status: string
+        }
+        Insert: {
+          action: string
+          client_id?: string | null
+          created_at?: string | null
+          id?: string
+          message?: string | null
+          metadata?: Json | null
+          status: string
+        }
+        Update: {
+          action?: string
+          client_id?: string | null
+          created_at?: string | null
+          id?: string
+          message?: string | null
+          metadata?: Json | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "system_logs_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       youtube_channels: {
         Row: {
