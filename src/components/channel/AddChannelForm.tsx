@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -146,34 +145,32 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
             <Label htmlFor="channel-url" className="text-white">
               YouTube Channel URL or Channel ID
             </Label>
-            <Input
-              id="channel-url"
-              type="url"
-              placeholder="https://www.youtube.com/@channelname or Channel ID"
-              value={channelUrl}
-              onChange={(e) => setChannelUrl(e.target.value)}
-              className="bg-white/10 border-white/20 text-white placeholder-gray-400"
-              disabled={loading}
-            />
+            <div className="flex gap-2">
+              <Input
+                id="channel-url"
+                type="url"
+                placeholder="https://www.youtube.com/@channelname or Channel ID"
+                value={channelUrl}
+                onChange={(e) => setChannelUrl(e.target.value)}
+                className="bg-white/10 border-white/20 text-white placeholder-gray-400 flex-1"
+                disabled={loading}
+              />
+              <Button 
+                type="submit" 
+                disabled={loading}
+                className="bg-red-600 hover:bg-red-700 text-white px-6"
+              >
+                {loading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <>
+                    <Youtube className="w-4 h-4 mr-2" />
+                    Add
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
-          
-          <Button 
-            type="submit" 
-            disabled={loading}
-            className="w-full bg-red-600 hover:bg-red-700 text-white"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Adding Channel...
-              </>
-            ) : (
-              <>
-                <Youtube className="w-4 h-4 mr-2" />
-                Add Channel
-              </>
-            )}
-          </Button>
         </form>
 
         <ChannelHelp />
