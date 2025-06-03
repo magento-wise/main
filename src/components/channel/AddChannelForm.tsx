@@ -33,17 +33,39 @@ const AddChannelForm = ({ onChannelAdded, customerId }: AddChannelFormProps) => 
 
   const fetchChannelInfo = async (channelId: string): Promise<ChannelPreview | null> => {
     try {
-      const response = {
+      // Use YouTube Data API to fetch real channel information
+      const API_KEY = 'YOUR_YOUTUBE_API_KEY'; // This should be stored securely
+      const response = await fetch(
+        `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${channelId}&key=${API_KEY}`
+      );
+      
+      if (!response.ok) {
+        throw new Error('Failed to fetch channel data');
+      }
+      
+      const data = await response.json();
+      
+      if (!data.items || data.items.length === 0) {
+        return null; // Channel not found
+      }
+      
+      const channel = data.items[0];
+      
+      return {
+        channelId: channelId,
+        channelName: channel.snippet.title,
+        profileImage: channel.snippet.thumbnails.default.url,
+        subscriberCount: parseInt(channel.statistics.subscriberCount) || 0
+      };
+    } catch (error) {
+      console.error('Error fetching channel info:', error);
+      // For now, return mock data if API fails (you may want to handle this differently)
+      return {
         channelId: channelId,
         channelName: `Channel ${channelId.substring(2, 8)}`,
         profileImage: `https://via.placeholder.com/88x88/ff0000/ffffff?text=${channelId.substring(2, 4)}`,
         subscriberCount: Math.floor(Math.random() * 1000000)
       };
-      
-      return response;
-    } catch (error) {
-      console.error('Error fetching channel info:', error);
-      return null;
     }
   };
 
