@@ -1,0 +1,52 @@
+
+import { Card, CardContent } from '@/components/ui/card';
+import { Youtube } from 'lucide-react';
+import ChannelCard from './ChannelCard';
+
+interface YouTubeChannel {
+  id: string;
+  channel_url: string;
+  channel_name: string;
+  channel_id: string;
+  subscriber_count: number;
+  active_status: boolean;
+  articles_generated: number;
+  created_at: string;
+}
+
+interface ChannelListProps {
+  channels: YouTubeChannel[];
+  onChannelToggle: (channelId: string, active: boolean) => void;
+  onChannelRemove: (channelId: string) => void;
+}
+
+const ChannelList = ({ channels, onChannelToggle, onChannelRemove }: ChannelListProps) => {
+  if (channels.length === 0) {
+    return (
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardContent className="text-center py-8">
+          <Youtube className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+          <h3 className="text-white text-lg font-medium mb-2">No channels added yet</h3>
+          <p className="text-gray-300 mb-4">
+            Add your first YouTube channel to start generating content automatically
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {channels.map((channel) => (
+        <ChannelCard
+          key={channel.id}
+          channel={channel}
+          onToggle={onChannelToggle}
+          onRemove={onChannelRemove}
+        />
+      ))}
+    </div>
+  );
+};
+
+export default ChannelList;
