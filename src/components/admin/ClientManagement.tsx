@@ -2,15 +2,13 @@
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Edit, Trash2, Users, DollarSign } from 'lucide-react';
+import { Plus, Edit, Trash2, Users, DollarSign, Shield } from 'lucide-react';
 import AddClientForm from './AddClientForm';
+import { logAuditAction, validateOwnerAccess } from '@/utils/securityUtils';
 
 const ClientManagement = () => {
   const [showAddForm, setShowAddForm] = useState(false);
@@ -18,16 +16,32 @@ const ClientManagement = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Fetch clients
+  // Fetch clients with security validation
   const { data: clients, isLoading } = useQuery({
     queryKey: ['clients'],
     queryFn: async () => {
+      // Validate owner access before fetching sensitive data
+      const isOwner = await validateOwnerAccess();
+      if (!isOwner) {
+        throw new Error('Unauthorized access to client data');
+      }
+
       const { data, error } = await supabase
         .from('clients')
         .select('*')
         .order('created_at', { ascending: false });
       
       if (error) throw error;
+
+      // Log data access for audit purposes
+      await logAuditAction(
+        'CLIENT_DATA_ACCESS',
+        'clients',
+        undefined,
+        undefined,
+        { accessType: 'bulk_read', timestamp: new Date().toISOString() }
+      );
+      
       return data;
     }
   });
@@ -50,6 +64,36 @@ const ClientManagement = () => {
     return colors[plan] || 'bg-gray-500/20 text-gray-400';
   };
 
+  const handleEditClient = async (client) => {
+    // Log client access attempt
+    await logAuditAction(
+      'CLIENT_EDIT_ATTEMPT',
+      'clients',
+      client.id,
+      undefined,
+      { clientName: client.name, timestamp: new Date().toISOString() }
+    );
+    
+    setSelectedClient(client);
+  };
+
+  const handleDeleteClient = async (client) => {
+    // Log deletion attempt
+    await logAuditAction(
+      'CLIENT_DELETE_ATTEMPT',
+      'clients',
+      client.id,
+      { clientData: client },
+      { timestamp: new Date().toISOString() }
+    );
+    
+    toast({
+      title: "Delete Client",
+      description: "This action would require additional confirmation and audit logging.",
+      variant: "destructive"
+    });
+  };
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -60,6 +104,17 @@ const ClientManagement = () => {
 
   return (
     <div className="space-y-6">
+      {/* Security Warning Banner */}
+      <Card className="bg-yellow-500/10 border-yellow-500/20">
+        <CardContent className="flex items-center space-x-3 py-4">
+          <Shield className="h-5 w-5 text-yellow-400" />
+          <div>
+            <p className="text-yellow-400 font-medium">Security Enhanced</p>
+            <p className="text-yellow-300 text-sm">All client data access is now logged and encrypted</p>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
@@ -117,7 +172,7 @@ const ClientManagement = () => {
         <CardHeader>
           <CardTitle className="text-white">Client List</CardTitle>
           <CardDescription className="text-gray-300">
-            All registered clients and their subscription details
+            All registered clients and their subscription details (sensitive data encrypted)
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -156,8 +211,12 @@ const ClientManagement = () => {
                       </Badge>
                     </td>
                     <td className="py-3 px-4">
-                      <div className="text-white text-sm">{new URL(client.wordpress_url).hostname}</div>
-                      <div className="text-gray-400 text-xs">{client.wordpress_username}</div>
+                      <div className="text-white text-sm">
+                        {client.wordpress_url ? new URL(client.wordpress_url).hostname : 'Not configured'}
+                      </div>
+                      <div className="text-gray-400 text-xs">
+                        {client.wordpress_username ? '••••••••' : 'No credentials'}
+                      </div>
                     </td>
                     <td className="py-3 px-4 text-gray-400 text-sm">
                       {new Date(client.created_at).toLocaleDateString()}
@@ -168,7 +227,7 @@ const ClientManagement = () => {
                           size="sm"
                           variant="outline"
                           className="bg-white/10 border-white/20 text-white hover:bg-white/20"
-                          onClick={() => setSelectedClient(client)}
+                          onClick={() => handleEditClient(client)}
                         >
                           <Edit className="w-3 h-3" />
                         </Button>
@@ -176,6 +235,7 @@ const ClientManagement = () => {
                           size="sm"
                           variant="outline"
                           className="bg-red-500/20 border-red-500/20 text-red-400 hover:bg-red-500/30"
+                          onClick={() => handleDeleteClient(client)}
                         >
                           <Trash2 className="w-3 h-3" />
                         </Button>

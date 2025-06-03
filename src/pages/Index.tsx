@@ -54,13 +54,13 @@ const Index = () => {
       console.log('User authenticated, checking role...');
       console.log('Owner config:', ownerConfig);
       
-      // Whether the user is already an owner or a new user, redirect to admin panel
-      // Removing the old conditional that required ownerConfig to exist
-      console.log('Redirecting to admin page');
-      navigate('/admin');
-      return;
+      // SECURITY FIX: Only redirect to admin if user is actually an owner
+      if (ownerConfig) {
+        console.log('User is owner, redirecting to admin page');
+        navigate('/admin');
+        return;
+      }
       
-      // This code below will no longer be executed because of the return above
       // Only check customer data if user is NOT an owner and customer query is complete
       if (!customerLoading) {
         console.log('Customer data:', customerData);
