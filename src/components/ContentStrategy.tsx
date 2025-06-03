@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -59,7 +58,7 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
       if (error) throw error;
 
       if (data?.strategy_settings) {
-        setSettings(data.strategy_settings);
+        setSettings(data.strategy_settings as StrategySettings);
       }
     } catch (error) {
       console.error('Error loading strategy settings:', error);

@@ -87,6 +87,7 @@ export type Database = {
           full_name: string
           id: string
           publishing_mode: string | null
+          strategy_settings: Json | null
           updated_at: string | null
           user_id: string
           wordpress_default_category: string | null
@@ -105,6 +106,7 @@ export type Database = {
           full_name: string
           id?: string
           publishing_mode?: string | null
+          strategy_settings?: Json | null
           updated_at?: string | null
           user_id: string
           wordpress_default_category?: string | null
@@ -123,6 +125,7 @@ export type Database = {
           full_name?: string
           id?: string
           publishing_mode?: string | null
+          strategy_settings?: Json | null
           updated_at?: string | null
           user_id?: string
           wordpress_default_category?: string | null
