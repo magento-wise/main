@@ -1,11 +1,11 @@
-
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { TrendingUp, FileText, Globe, Calendar, Settings, Eye, Edit, Trash2 } from 'lucide-react';
+import { TrendingUp, FileText, Globe, Calendar, Settings, Eye, Edit, Trash2, Youtube } from 'lucide-react';
+import ChannelManager from '@/components/ChannelManager';
 
 const Dashboard = () => {
   // Demo data
@@ -160,6 +160,10 @@ const Dashboard = () => {
         <Tabs defaultValue="posts" className="space-y-6">
           <TabsList className="bg-white/10 backdrop-blur-md border-white/20">
             <TabsTrigger value="posts" className="text-white data-[state=active]:bg-white/20">Recent Posts</TabsTrigger>
+            <TabsTrigger value="channels" className="text-white data-[state=active]:bg-white/20">
+              <Youtube className="w-4 h-4 mr-2" />
+              YouTube Channels
+            </TabsTrigger>
             <TabsTrigger value="sources" className="text-white data-[state=active]:bg-white/20">Content Sources</TabsTrigger>
             <TabsTrigger value="analytics" className="text-white data-[state=active]:bg-white/20">Analytics</TabsTrigger>
           </TabsList>
@@ -209,6 +213,19 @@ const Dashboard = () => {
                 </Table>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="channels">
+            <div className="space-y-6">
+              <Card className="bg-white/5 backdrop-blur-md border-white/10">
+                <CardHeader>
+                  <CardTitle className="text-white">YouTube Channel Management</CardTitle>
+                  <CardDescription className="text-gray-300">Add and manage your YouTube channels for content generation</CardDescription>
+                </CardHeader>
+              </Card>
+              
+              <ChannelManager customerId="demo-customer-id" />
+            </div>
           </TabsContent>
 
           <TabsContent value="sources">
