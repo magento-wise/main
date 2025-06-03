@@ -32,7 +32,7 @@ const Index = () => {
     enabled: !!user
   });
 
-  // Check if user is a customer
+  // Check if user is a customer - only run this if user is NOT an owner
   const { data: customerData, isLoading: customerLoading } = useQuery({
     queryKey: ['customer', user?.id],
     queryFn: async () => {
@@ -46,37 +46,41 @@ const Index = () => {
       if (error) throw error;
       return data;
     },
-    enabled: !!user && !ownerConfig
+    enabled: !!user && !ownerLoading && !ownerConfig
   });
 
   useEffect(() => {
-    if (!loading && !ownerLoading && !customerLoading && user) {
+    if (!loading && !ownerLoading && user) {
       console.log('User authenticated, checking role...');
       console.log('Owner config:', ownerConfig);
-      console.log('Customer data:', customerData);
       
-      // If user is an owner, redirect to admin page
+      // If user is an owner, redirect to admin page immediately
       if (ownerConfig) {
-        console.log('Redirecting to admin page');
+        console.log('User is owner, redirecting to admin page');
         navigate('/admin');
         return;
       }
       
-      // If user is a customer, redirect to customer dashboard
-      if (customerData) {
-        console.log('Redirecting to customer dashboard');
-        navigate('/customer-dashboard');
-        return;
+      // Only check customer data if user is NOT an owner and customer query is complete
+      if (!customerLoading) {
+        console.log('Customer data:', customerData);
+        
+        // If user is a customer, redirect to customer dashboard
+        if (customerData) {
+          console.log('User is customer, redirecting to customer dashboard');
+          navigate('/customer-dashboard');
+          return;
+        }
+        
+        // If user exists but no customer record and not an owner, redirect to setup
+        console.log('User has no role, redirecting to setup');
+        navigate('/setup');
       }
-      
-      // If user exists but no customer record, redirect to setup
-      console.log('Redirecting to setup');
-      navigate('/setup');
     }
   }, [user, loading, ownerLoading, customerLoading, ownerConfig, customerData, navigate]);
 
   // Show loading state while checking authentication
-  if (loading || ownerLoading || customerLoading) {
+  if (loading || ownerLoading || (user && !ownerConfig && customerLoading)) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
         <div className="text-white">Loading...</div>
