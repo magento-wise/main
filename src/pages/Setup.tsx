@@ -1,0 +1,341 @@
+
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/useAuth';
+import { CheckCircle, ArrowRight } from 'lucide-react';
+import PhoneInput from '@/components/PhoneInput';
+
+const Setup = () => {
+  const [currentStep, setCurrentStep] = useState(1);
+  const [setupData, setSetupData] = useState({
+    phone: '',
+    company: '',
+    industry: '',
+    websiteUrl: '',
+    wpSiteUrl: '',
+    wpUsername: '',
+    wpPassword: '',
+    blogCategory: '',
+    publishingMode: 'automatic'
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { toast } = useToast();
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!loading && !user) {
+      navigate('/auth');
+    }
+  }, [user, loading, navigate]);
+
+  const handleInputChange = (field: string, value: string) => {
+    setSetupData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  const validateStep = (step: number) => {
+    switch (step) {
+      case 1:
+        return setupData.phone && setupData.industry;
+      case 2:
+        return setupData.wpSiteUrl && setupData.wpUsername && setupData.wpPassword;
+      default:
+        return true;
+    }
+  };
+
+  const handleNext = () => {
+    if (validateStep(currentStep)) {
+      setCurrentStep(prev => prev + 1);
+    } else {
+      toast({
+        title: "Missing Information",
+        description: "Please fill in all required fields before continuing.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleComplete = async () => {
+    setIsSubmitting(true);
+
+    try {
+      // Simulate API call to save setup data
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      toast({
+        title: "Setup Complete! 🎉",
+        description: "Your account is now configured. Welcome to MagazineCraft!",
+      });
+
+      // Redirect to dashboard
+      navigate('/dashboard');
+
+    } catch (error) {
+      toast({
+        title: "Setup Failed",
+        description: "Something went wrong. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const steps = [
+    { number: 1, title: "Personal Info", description: "Basic information about you" },
+    { number: 2, title: "WordPress Setup", description: "Connect your WordPress site" },
+    { number: 3, title: "Publishing Preferences", description: "Configure your content settings" }
+  ];
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+        <div className="text-white text-xl">Loading...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 py-12">
+      <div className="container mx-auto px-6">
+        <div className="max-w-2xl mx-auto">
+          {/* Header */}
+          <div className="text-center mb-8">
+            <h1 className="text-3xl font-bold text-white mb-2">
+              Welcome to <span className="bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">MagazineCraft</span>
+            </h1>
+            <p className="text-gray-300">Let's set up your account to start building authority</p>
+          </div>
+
+          {/* Progress Steps */}
+          <div className="flex justify-center mb-8">
+            <div className="flex items-center space-x-4">
+              {steps.map((step, index) => (
+                <div key={step.number} className="flex items-center">
+                  <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 ${
+                    currentStep >= step.number 
+                      ? 'bg-blue-500 border-blue-500 text-white' 
+                      : 'border-gray-400 text-gray-400'
+                  }`}>
+                    {currentStep > step.number ? (
+                      <CheckCircle className="w-6 h-6" />
+                    ) : (
+                      step.number
+                    )}
+                  </div>
+                  {index < steps.length - 1 && (
+                    <div className={`w-12 h-0.5 mx-2 ${
+                      currentStep > step.number ? 'bg-blue-500' : 'bg-gray-400'
+                    }`} />
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Setup Card */}
+          <Card className="bg-white/5 backdrop-blur-md border-white/10">
+            <CardHeader className="text-center">
+              <CardTitle className="text-2xl font-bold text-white">
+                {steps[currentStep - 1].title}
+              </CardTitle>
+              <CardDescription className="text-gray-300">
+                {steps[currentStep - 1].description}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {/* Step 1: Personal Info */}
+              {currentStep === 1 && (
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="phone" className="text-white">Phone Number *</Label>
+                    <PhoneInput
+                      value={setupData.phone}
+                      onChange={(value) => handleInputChange('phone', value)}
+                      className="bg-white/10 border-white/20 text-white placeholder-gray-400"
+                      placeholder="Enter your phone number"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="company" className="text-white">Company Name</Label>
+                    <Input
+                      id="company"
+                      value={setupData.company}
+                      onChange={(e) => handleInputChange('company', e.target.value)}
+                      className="bg-white/10 border-white/20 text-white placeholder-gray-400"
+                      placeholder="Your company name (optional)"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="industry" className="text-white">Industry/Business Field *</Label>
+                    <Select onValueChange={(value) => handleInputChange('industry', value)}>
+                      <SelectTrigger className="bg-white/10 border-white/20 text-white">
+                        <SelectValue placeholder="Select your industry" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="technology">Technology</SelectItem>
+                        <SelectItem value="finance">Finance</SelectItem>
+                        <SelectItem value="healthcare">Healthcare</SelectItem>
+                        <SelectItem value="education">Education</SelectItem>
+                        <SelectItem value="retail">Retail</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="websiteUrl" className="text-white">Existing Website URL</Label>
+                    <Input
+                      id="websiteUrl"
+                      value={setupData.websiteUrl}
+                      onChange={(e) => handleInputChange('websiteUrl', e.target.value)}
+                      className="bg-white/10 border-white/20 text-white placeholder-gray-400"
+                      placeholder="https://yourwebsite.com (optional)"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Step 2: WordPress Setup */}
+              {currentStep === 2 && (
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="wpSiteUrl" className="text-white">WordPress Site URL *</Label>
+                    <Input
+                      id="wpSiteUrl"
+                      value={setupData.wpSiteUrl}
+                      onChange={(e) => handleInputChange('wpSiteUrl', e.target.value)}
+                      className="bg-white/10 border-white/20 text-white placeholder-gray-400"
+                      placeholder="https://yourblog.com"
+                    />
+                    <p className="text-xs text-gray-400 mt-1">Where your blog content will be published</p>
+                  </div>
+                  <div>
+                    <Label htmlFor="wpUsername" className="text-white">WordPress Admin Username *</Label>
+                    <Input
+                      id="wpUsername"
+                      value={setupData.wpUsername}
+                      onChange={(e) => handleInputChange('wpUsername', e.target.value)}
+                      className="bg-white/10 border-white/20 text-white placeholder-gray-400"
+                      placeholder="WordPress admin username"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="wpPassword" className="text-white">WordPress Admin Password *</Label>
+                    <Input
+                      id="wpPassword"
+                      type="password"
+                      value={setupData.wpPassword}
+                      onChange={(e) => handleInputChange('wpPassword', e.target.value)}
+                      className="bg-white/10 border-white/20 text-white placeholder-gray-400"
+                      placeholder="WordPress admin password"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Step 3: Publishing Preferences */}
+              {currentStep === 3 && (
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="blogCategory" className="text-white">Preferred Blog Category</Label>
+                    <Select onValueChange={(value) => handleInputChange('blogCategory', value)}>
+                      <SelectTrigger className="bg-white/10 border-white/20 text-white">
+                        <SelectValue placeholder="Select category (optional)" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="general">General</SelectItem>
+                        <SelectItem value="news">News</SelectItem>
+                        <SelectItem value="insights">Insights</SelectItem>
+                        <SelectItem value="tutorials">Tutorials</SelectItem>
+                        <SelectItem value="analysis">Analysis</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div>
+                    <Label className="text-white">Publishing Mode</Label>
+                    <div className="flex space-x-6 mt-2">
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="radio"
+                          id="automatic"
+                          name="publishingMode"
+                          value="automatic"
+                          checked={setupData.publishingMode === 'automatic'}
+                          onChange={(e) => handleInputChange('publishingMode', e.target.value)}
+                          className="text-blue-500"
+                        />
+                        <Label htmlFor="automatic" className="text-white">Automatic Publishing</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="radio"
+                          id="manual"
+                          name="publishingMode"
+                          value="manual"
+                          checked={setupData.publishingMode === 'manual'}
+                          onChange={(e) => handleInputChange('publishingMode', e.target.value)}
+                          className="text-blue-500"
+                        />
+                        <Label htmlFor="manual" className="text-white">Manual Review</Label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4 mt-6">
+                    <h4 className="text-blue-400 font-medium mb-2">🎉 You're almost done!</h4>
+                    <p className="text-gray-300 text-sm">
+                      After completing setup, you'll have access to your dashboard where you can monitor your content pipeline and customize your preferences.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Navigation Buttons */}
+              <div className="flex justify-between mt-8">
+                <Button
+                  onClick={() => setCurrentStep(prev => prev - 1)}
+                  disabled={currentStep === 1}
+                  variant="outline"
+                  className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+                >
+                  Previous
+                </Button>
+                
+                {currentStep < 3 ? (
+                  <Button
+                    onClick={handleNext}
+                    className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white font-semibold"
+                  >
+                    Next <ArrowRight className="w-4 h-4 ml-2" />
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={handleComplete}
+                    disabled={isSubmitting}
+                    className="bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600 text-white font-semibold"
+                  >
+                    {isSubmitting ? "Setting up..." : "Complete Setup"}
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Setup;

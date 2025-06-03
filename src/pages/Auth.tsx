@@ -43,7 +43,7 @@ const Auth = () => {
         email: formData.email,
         password: formData.password,
         options: {
-          emailRedirectTo: `${window.location.origin}/`,
+          emailRedirectTo: `${window.location.origin}/setup`,
           data: {
             full_name: formData.fullName,
             username: formData.username
@@ -56,8 +56,11 @@ const Auth = () => {
       if (data.user) {
         toast({
           title: "Account created successfully!",
-          description: "Please check your email to verify your account.",
+          description: "Redirecting you to setup your account...",
         });
+        
+        // Redirect to setup page
+        navigate('/setup');
       }
     } catch (error: any) {
       toast({
