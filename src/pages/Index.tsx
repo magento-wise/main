@@ -1,22 +1,48 @@
 
+import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
 import HeroSection from '@/components/sections/HeroSection';
 import FeaturesSection from '@/components/sections/FeaturesSection';
-import ExamplesSection from '@/components/sections/ExamplesSection';
 import TestimonialsSection from '@/components/sections/TestimonialsSection';
-import RegistrationForm from '@/components/sections/RegistrationForm';
+import ExamplesSection from '@/components/sections/ExamplesSection';
 import Footer from '@/components/sections/Footer';
 
 const Index = () => {
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-      <HeroSection />
-      <FeaturesSection />
-      <ExamplesSection />
-      <TestimonialsSection />
-      <RegistrationForm />
-      <Footer />
-    </div>
-  );
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    // If user is authenticated, redirect to customer dashboard
+    if (!loading && user) {
+      navigate('/customer-dashboard');
+    }
+  }, [user, loading, navigate]);
+
+  // Show loading state while checking authentication
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+        <div className="text-white">Loading...</div>
+      </div>
+    );
+  }
+
+  // Only show the homepage content if user is not authenticated
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+        <HeroSection />
+        <FeaturesSection />
+        <TestimonialsSection />
+        <ExamplesSection />
+        <Footer />
+      </div>
+    );
+  }
+
+  // Return null while redirecting (this shouldn't be visible)
+  return null;
 };
 
 export default Index;
