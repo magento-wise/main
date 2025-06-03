@@ -6,7 +6,7 @@ import { Navigate } from 'react-router-dom';
 import { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { Bell, Settings, Users, DollarSign, Activity, AlertTriangle } from 'lucide-react';
+import { Bell, Settings, Users, DollarSign, Activity, AlertTriangle, Shield } from 'lucide-react';
 import DashboardOverview from '@/components/admin/DashboardOverview';
 import ClientManagement from '@/components/admin/ClientManagement';
 import ActivepiecesManagement from '@/components/admin/ActivepiecesManagement';
@@ -14,6 +14,8 @@ import RevenueManagement from '@/components/admin/RevenueManagement';
 import SystemAnalytics from '@/components/admin/SystemAnalytics';
 import SystemConfiguration from '@/components/admin/SystemConfiguration';
 import NotificationCenter from '@/components/admin/NotificationCenter';
+import SystemControls from '@/components/admin/SystemControls';
+import { Badge } from '@/components/ui/badge';
 
 const Admin = () => {
   const { user, loading } = useAuth();
@@ -57,22 +59,34 @@ const Admin = () => {
   }
 
   const handleEmergencyStop = () => {
-    // Emergency stop functionality
     console.log('Emergency stop triggered');
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-      {/* Header with Quick Actions */}
+      {/* Enhanced Header with System Status */}
       <div className="border-b border-white/10 bg-black/20 backdrop-blur-md">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-white">🔐 Owner Dashboard</h1>
-              <p className="text-slate-300">Complete system control and management</p>
+            <div className="flex items-center space-x-4">
+              <div>
+                <h1 className="text-2xl font-bold text-white">🔐 Owner Dashboard</h1>
+                <p className="text-slate-300">Complete system control and management</p>
+              </div>
+              
+              {/* System Status Indicators */}
+              <div className="hidden md:flex items-center space-x-2">
+                <Badge className="bg-green-500/20 text-green-400">
+                  <div className="w-2 h-2 bg-green-400 rounded-full mr-2 animate-pulse"></div>
+                  All Systems Operational
+                </Badge>
+                <Badge className="bg-blue-500/20 text-blue-400">
+                  47 Active Clients
+                </Badge>
+              </div>
             </div>
             
-            {/* Quick Actions Toolbar */}
+            {/* Enhanced Quick Actions Toolbar */}
             <div className="flex items-center space-x-4">
               {/* Emergency Controls */}
               <Button
@@ -80,7 +94,13 @@ const Admin = () => {
                 className="bg-red-600 hover:bg-red-700 text-white"
                 size="sm"
               >
-                🔴 STOP ALL
+                🔴 EMERGENCY STOP
+              </Button>
+              
+              {/* System Controls */}
+              <Button variant="outline" size="sm" className="bg-yellow-500/20 border-yellow-500/20 text-yellow-400">
+                <Settings className="w-4 h-4 mr-1" />
+                Maintenance
               </Button>
               
               {/* Notifications */}
@@ -94,8 +114,9 @@ const Admin = () => {
               </Button>
               
               {/* Profile */}
-              <Button variant="outline" size="sm">
-                👤 Profile ▼
+              <Button variant="outline" size="sm" className="bg-white/10 border-white/20 text-white">
+                <Shield className="w-4 h-4 mr-2" />
+                Owner
               </Button>
             </div>
           </div>
@@ -105,9 +126,9 @@ const Admin = () => {
       {/* Main Content */}
       <div className="container mx-auto px-4 py-6">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-7 bg-white/10 backdrop-blur-md">
+          <TabsList className="grid w-full grid-cols-8 bg-white/10 backdrop-blur-md">
             <TabsTrigger value="dashboard" className="data-[state=active]:bg-white/20">
-              🏠 Dashboard
+              🏠 Overview
             </TabsTrigger>
             <TabsTrigger value="clients" className="data-[state=active]:bg-white/20">
               👥 Clients
@@ -120,6 +141,9 @@ const Admin = () => {
             </TabsTrigger>
             <TabsTrigger value="analytics" className="data-[state=active]:bg-white/20">
               📊 Analytics
+            </TabsTrigger>
+            <TabsTrigger value="controls" className="data-[state=active]:bg-white/20">
+              🔴 Controls
             </TabsTrigger>
             <TabsTrigger value="settings" className="data-[state=active]:bg-white/20">
               ⚙️ Settings
@@ -147,6 +171,10 @@ const Admin = () => {
 
           <TabsContent value="analytics" className="space-y-6">
             <SystemAnalytics />
+          </TabsContent>
+
+          <TabsContent value="controls" className="space-y-6">
+            <SystemControls />
           </TabsContent>
 
           <TabsContent value="settings" className="space-y-6">
