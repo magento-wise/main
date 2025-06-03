@@ -1,12 +1,12 @@
+
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
-import { Loader2, Check } from 'lucide-react';
+import { Loader2, Plus } from 'lucide-react';
 import ChannelHelp from './ChannelHelp';
-import ChannelPreviewComponent from './ChannelPreview';
 
 interface ChannelPreview {
   channelId: string;
@@ -22,8 +22,6 @@ interface AddChannelFormProps {
 
 const AddChannelForm = ({ onChannelAdded, customerId }: AddChannelFormProps) => {
   const [newChannelId, setNewChannelId] = useState('');
-  const [channelPreview, setChannelPreview] = useState<ChannelPreview | null>(null);
-  const [confirming, setConfirming] = useState(false);
   const [adding, setAdding] = useState(false);
 
   const validateChannelId = (channelId: string): boolean => {
@@ -69,7 +67,7 @@ const AddChannelForm = ({ onChannelAdded, customerId }: AddChannelFormProps) => 
     }
   };
 
-  const confirmChannelId = async () => {
+  const addChannel = async () => {
     if (!newChannelId.trim()) {
       toast({
         title: "Invalid Channel ID",
@@ -88,51 +86,30 @@ const AddChannelForm = ({ onChannelAdded, customerId }: AddChannelFormProps) => 
       return;
     }
 
-    setConfirming(true);
+    setAdding(true);
     try {
       const channelInfo = await fetchChannelInfo(newChannelId.trim());
       
-      if (channelInfo) {
-        setChannelPreview(channelInfo);
-        toast({
-          title: "Channel found!",
-          description: "Please confirm to add this channel",
-        });
-      } else {
+      if (!channelInfo) {
         toast({
           title: "Channel not found",
           description: "Could not fetch channel information. Please check the ID.",
           variant: "destructive"
         });
+        return;
       }
-    } catch (error: any) {
-      console.error('Error confirming channel:', error);
-      toast({
-        title: "Error fetching channel",
-        description: error.message,
-        variant: "destructive"
-      });
-    } finally {
-      setConfirming(false);
-    }
-  };
 
-  const addChannel = async () => {
-    if (!channelPreview) return;
-
-    setAdding(true);
-    try {
       const { supabase } = await import('@/integrations/supabase/client');
-      const channelUrl = `https://youtube.com/channel/${channelPreview.channelId}`;
+      const channelUrl = `https://youtube.com/channel/${channelInfo.channelId}`;
 
       const { error } = await supabase
         .from('youtube_channels')
         .insert({
           customer_id: customerId,
           channel_url: channelUrl,
-          channel_name: channelPreview.channelName,
-          channel_id: channelPreview.channelId,
-          subscriber_count: channelPreview.subscriberCount,
+          channel_name: channelInfo.channelName,
+          channel_id: channelInfo.channelId,
+          subscriber_count: channelInfo.subscriberCount,
           active_status: true,
           articles_generated: 0
         });
@@ -140,11 +117,10 @@ const AddChannelForm = ({ onChannelAdded, customerId }: AddChannelFormProps) => 
       if (error) throw error;
 
       setNewChannelId('');
-      setChannelPreview(null);
       
       toast({
         title: "Channel added successfully!",
-        description: "Your new channel will start generating content soon.",
+        description: `${channelInfo.channelName} will start generating content soon.`,
       });
 
       onChannelAdded();
@@ -161,11 +137,6 @@ const AddChannelForm = ({ onChannelAdded, customerId }: AddChannelFormProps) => 
     }
   };
 
-  const cancelChannelPreview = () => {
-    setChannelPreview(null);
-    setNewChannelId('');
-  };
-
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10">
       <CardHeader>
@@ -175,42 +146,31 @@ const AddChannelForm = ({ onChannelAdded, customerId }: AddChannelFormProps) => 
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {!channelPreview ? (
-          <>
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <Label htmlFor="channelId" className="text-white">YouTube Channel ID</Label>
-                <ChannelHelp />
-              </div>
-              <div className="flex gap-2">
-                <Input
-                  id="channelId"
-                  value={newChannelId}
-                  onChange={(e) => setNewChannelId(e.target.value)}
-                  placeholder="UCxxxxxxxxxxxxxxxxxx"
-                  className="bg-white/10 border-white/20 text-white placeholder-gray-400 max-w-md"
-                  maxLength={50}
-                />
-                <Button 
-                  onClick={confirmChannelId}
-                  disabled={confirming || !newChannelId.trim()}
-                  className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 shrink-0"
-                >
-                  {confirming && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                  <Check className="w-4 h-4 mr-2" />
-                  Confirm Channel ID
-                </Button>
-              </div>
-            </div>
-          </>
-        ) : (
-          <ChannelPreviewComponent
-            channelPreview={channelPreview}
-            adding={adding}
-            onAdd={addChannel}
-            onCancel={cancelChannelPreview}
-          />
-        )}
+        <div>
+          <div className="flex items-center gap-2 mb-2">
+            <Label htmlFor="channelId" className="text-white">YouTube Channel ID</Label>
+            <ChannelHelp />
+          </div>
+          <div className="flex gap-2">
+            <Input
+              id="channelId"
+              value={newChannelId}
+              onChange={(e) => setNewChannelId(e.target.value)}
+              placeholder="UCxxxxxxxxxxxxxxxxxx"
+              className="bg-white/10 border-white/20 text-white placeholder-gray-400 max-w-md"
+              maxLength={50}
+            />
+            <Button 
+              onClick={addChannel}
+              disabled={adding || !newChannelId.trim()}
+              className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 shrink-0"
+            >
+              {adding && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              <Plus className="w-4 h-4 mr-2" />
+              Add Channel
+            </Button>
+          </div>
+        </div>
       </CardContent>
     </Card>
   );
