@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -71,24 +70,73 @@ const Setup = () => {
     setIsSubmitting(true);
 
     try {
-      // Update customer record with setup data
-      const { data: customerData, error: customerError } = await supabase
-        .from('customers')
-        .update({
-          company: setupData.company,
-          wordpress_url: setupData.wpSiteUrl,
-          wordpress_username: setupData.wpUsername,
-          wordpress_password: setupData.wpPassword, // TODO: Encrypt before storing
-          wordpress_default_category: setupData.blogCategory || 'blog',
-          publishing_mode: setupData.publishingMode as 'automatic' | 'manual',
-          automation_status: 'active',
-          updated_at: new Date().toISOString()
-        })
-        .eq('user_id', user?.id)
-        .select()
-        .single();
+      if (!user) {
+        throw new Error('User not authenticated');
+      }
 
-      if (customerError) throw customerError;
+      console.log('Attempting to complete setup for user:', user.id);
+
+      // First, check if customer record exists
+      const { data: existingCustomer, error: checkError } = await supabase
+        .from('customers')
+        .select('*')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (checkError) {
+        console.error('Error checking existing customer:', checkError);
+        throw checkError;
+      }
+
+      console.log('Existing customer found:', existingCustomer);
+
+      let customerData;
+
+      if (existingCustomer) {
+        // Update existing customer
+        const { data, error } = await supabase
+          .from('customers')
+          .update({
+            company: setupData.company,
+            wordpress_url: setupData.wpSiteUrl,
+            wordpress_username: setupData.wpUsername,
+            wordpress_password: setupData.wpPassword, // TODO: Encrypt before storing
+            wordpress_default_category: setupData.blogCategory || 'blog',
+            publishing_mode: setupData.publishingMode as 'automatic' | 'manual',
+            automation_status: 'active',
+            updated_at: new Date().toISOString()
+          })
+          .eq('user_id', user.id)
+          .select()
+          .single();
+
+        if (error) throw error;
+        customerData = data;
+      } else {
+        // Create new customer record
+        console.log('Creating new customer record');
+        const { data, error } = await supabase
+          .from('customers')
+          .insert({
+            user_id: user.id,
+            email: user.email || '',
+            full_name: user.user_metadata?.full_name || user.email || '',
+            company: setupData.company,
+            wordpress_url: setupData.wpSiteUrl,
+            wordpress_username: setupData.wpUsername,
+            wordpress_password: setupData.wpPassword, // TODO: Encrypt before storing
+            wordpress_default_category: setupData.blogCategory || 'blog',
+            publishing_mode: setupData.publishingMode as 'automatic' | 'manual',
+            automation_status: 'active'
+          })
+          .select()
+          .single();
+
+        if (error) throw error;
+        customerData = data;
+      }
+
+      console.log('Customer data updated/created:', customerData);
 
       toast({
         title: "Setup Complete! 🎉",
