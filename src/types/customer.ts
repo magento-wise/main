@@ -16,11 +16,22 @@ export interface Customer {
   strategy_settings?: {
     contentGoal: string;
     messageStyle: string[];
-    targetMarket: string;
-    secondaryMarkets: string[];
+    audienceProfile?: {
+      ageGroup: 'gen-z' | 'millennials' | 'gen-x' | 'baby-boomers';
+      genderFocus: 'male' | 'female' | 'neutral';
+      incomeLevel: 'budget' | 'middle' | 'premium';
+      education: 'high-school' | 'university' | 'advanced';
+      professionalLevel: 'entry' | 'mid-management' | 'executive' | 'entrepreneur';
+      companySize: 'solopreneur' | 'small' | 'medium' | 'enterprise';
+      techSavviness: 'beginner' | 'comfortable' | 'expert';
+      lifestyle: 'fast-paced' | 'thoughtful' | 'balanced';
+    };
     contentDepth: string;
     communicationStyle: string;
     campaignStrategy: string;
-    marketAdaptations: Record<string, any>;
+    // Legacy fields for backward compatibility
+    targetMarket?: string;
+    secondaryMarkets?: string[];
+    marketAdaptations?: Record<string, any>;
   };
 }

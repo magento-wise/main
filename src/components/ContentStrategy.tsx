@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,9 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { Target, Brain, Globe, BookOpen, MessageCircle, BarChart3, Eye, Check } from 'lucide-react';
+import { Target, Brain, Users, BookOpen, MessageCircle, BarChart3, Eye, Check } from 'lucide-react';
 import StrategyPreviewModal from './strategy/StrategyPreviewModal';
-import MarketCustomizations from './strategy/MarketCustomizations';
+import AudienceDemographics from './strategy/AudienceDemographics';
 import { Customer } from '@/types/customer';
 
 interface ContentStrategyProps {
@@ -21,24 +20,42 @@ interface ContentStrategyProps {
 interface StrategySettings {
   contentGoal: string;
   messageStyle: string[];
-  targetMarket: string;
-  secondaryMarkets: string[];
+  audienceProfile?: {
+    ageGroup: string;
+    genderFocus: string;
+    incomeLevel: string;
+    education: string;
+    professionalLevel: string;
+    companySize: string;
+    techSavviness: string;
+    lifestyle: string;
+  };
   contentDepth: string;
   communicationStyle: string;
   campaignStrategy: string;
-  marketAdaptations: Record<string, any>;
+  // Keep legacy fields for backward compatibility
+  targetMarket?: string;
+  secondaryMarkets?: string[];
+  marketAdaptations?: Record<string, any>;
 }
 
 const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate }) => {
   const [settings, setSettings] = useState<StrategySettings>({
     contentGoal: 'brandBuilding',
     messageStyle: ['authoritative'],
-    targetMarket: 'israel',
-    secondaryMarkets: [],
+    audienceProfile: {
+      ageGroup: 'millennials',
+      genderFocus: 'neutral',
+      incomeLevel: 'middle',
+      education: 'university',
+      professionalLevel: 'mid-management',
+      companySize: 'small',
+      techSavviness: 'comfortable',
+      lifestyle: 'balanced'
+    },
     contentDepth: 'overview',
     communicationStyle: 'semiformal',
-    campaignStrategy: 'standalone',
-    marketAdaptations: {}
+    campaignStrategy: 'standalone'
   });
   
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
@@ -60,21 +77,30 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
       if (error) throw error;
 
       if (data?.strategy_settings) {
-        // Safely cast the Json data to StrategySettings
         const strategyData = data.strategy_settings as Record<string, any>;
         const loadedSettings: StrategySettings = {
           contentGoal: strategyData.contentGoal || 'brandBuilding',
           messageStyle: Array.isArray(strategyData.messageStyle) ? strategyData.messageStyle : ['authoritative'],
-          targetMarket: strategyData.targetMarket || 'israel',
-          secondaryMarkets: Array.isArray(strategyData.secondaryMarkets) ? strategyData.secondaryMarkets : [],
+          audienceProfile: strategyData.audienceProfile || {
+            ageGroup: 'millennials',
+            genderFocus: 'neutral',
+            incomeLevel: 'middle',
+            education: 'university',
+            professionalLevel: 'mid-management',
+            companySize: 'small',
+            techSavviness: 'comfortable',
+            lifestyle: 'balanced'
+          },
           contentDepth: strategyData.contentDepth || 'overview',
           communicationStyle: strategyData.communicationStyle || 'semiformal',
           campaignStrategy: strategyData.campaignStrategy || 'standalone',
-          marketAdaptations: typeof strategyData.marketAdaptations === 'object' ? strategyData.marketAdaptations : {}
+          // Legacy fields for backward compatibility
+          targetMarket: strategyData.targetMarket,
+          secondaryMarkets: strategyData.secondaryMarkets,
+          marketAdaptations: strategyData.marketAdaptations
         };
         setSettings(loadedSettings);
-        // Mark all tabs as saved when loading existing data
-        setSavedTabs(new Set(['goals', 'psychology', 'market', 'structure']));
+        setSavedTabs(new Set(['goals', 'psychology', 'demographics', 'structure']));
       }
     } catch (error) {
       console.error('Error loading strategy settings:', error);
@@ -87,25 +113,65 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
         contentGoal: 'leadGeneration',
         messageStyle: ['rational', 'authoritative'],
         contentDepth: 'stepByStep',
-        communicationStyle: 'formal'
+        communicationStyle: 'formal',
+        audienceProfile: {
+          ageGroup: 'gen-x',
+          genderFocus: 'neutral',
+          incomeLevel: 'premium',
+          education: 'advanced',
+          professionalLevel: 'executive',
+          companySize: 'enterprise',
+          techSavviness: 'comfortable',
+          lifestyle: 'fast-paced'
+        }
       },
       ecommerce: {
         contentGoal: 'leadGeneration',
         messageStyle: ['emotional', 'educational'],
         contentDepth: 'overview',
-        communicationStyle: 'conversational'
+        communicationStyle: 'conversational',
+        audienceProfile: {
+          ageGroup: 'millennials',
+          genderFocus: 'neutral',
+          incomeLevel: 'middle',
+          education: 'university',
+          professionalLevel: 'mid-management',
+          companySize: 'small',
+          techSavviness: 'comfortable',
+          lifestyle: 'balanced'
+        }
       },
       tech: {
         contentGoal: 'brandBuilding',
         messageStyle: ['educational', 'authoritative'],
         contentDepth: 'deepAnalysis',
-        communicationStyle: 'semiformal'
+        communicationStyle: 'semiformal',
+        audienceProfile: {
+          ageGroup: 'millennials',
+          genderFocus: 'neutral',
+          incomeLevel: 'middle',
+          education: 'advanced',
+          professionalLevel: 'entrepreneur',
+          companySize: 'small',
+          techSavviness: 'expert',
+          lifestyle: 'fast-paced'
+        }
       },
       health: {
         contentGoal: 'education',
         messageStyle: ['educational', 'authoritative'],
         contentDepth: 'stepByStep',
-        communicationStyle: 'formal'
+        communicationStyle: 'formal',
+        audienceProfile: {
+          ageGroup: 'gen-x',
+          genderFocus: 'neutral',
+          incomeLevel: 'middle',
+          education: 'advanced',
+          professionalLevel: 'mid-management',
+          companySize: 'medium',
+          techSavviness: 'comfortable',
+          lifestyle: 'thoughtful'
+        }
       }
     };
 
@@ -122,13 +188,10 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
   const handleSettingChange = (key: keyof StrategySettings, value: any) => {
     setSettings(prev => ({ ...prev, [key]: value }));
     
-    // Determine which tab this setting belongs to and mark it as unsaved
     const tabMapping: Record<string, string> = {
       contentGoal: 'goals',
       messageStyle: 'psychology',
-      targetMarket: 'market',
-      secondaryMarkets: 'market',
-      marketAdaptations: 'market',
+      audienceProfile: 'demographics',
       contentDepth: 'structure',
       communicationStyle: 'structure',
       campaignStrategy: 'structure'
@@ -152,7 +215,6 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
         : [...prev.messageStyle, style]
     }));
     
-    // Mark psychology tab as unsaved
     setSavedTabs(prev => {
       const newSet = new Set(prev);
       newSet.delete('psychology');
@@ -163,16 +225,13 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
   const saveStrategy = async () => {
     setIsLoading(true);
     try {
-      // Convert StrategySettings to a plain object for JSON storage
       const settingsForDb = {
         contentGoal: settings.contentGoal,
         messageStyle: settings.messageStyle,
-        targetMarket: settings.targetMarket,
-        secondaryMarkets: settings.secondaryMarkets,
+        audienceProfile: settings.audienceProfile,
         contentDepth: settings.contentDepth,
         communicationStyle: settings.communicationStyle,
-        campaignStrategy: settings.campaignStrategy,
-        marketAdaptations: settings.marketAdaptations
+        campaignStrategy: settings.campaignStrategy
       };
 
       const { error } = await supabase
@@ -190,9 +249,7 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
         description: "Your content strategy has been updated successfully."
       });
 
-      // Mark all tabs as saved
-      setSavedTabs(new Set(['goals', 'psychology', 'market', 'structure']));
-
+      setSavedTabs(new Set(['goals', 'psychology', 'demographics', 'structure']));
       onUpdate();
     } catch (error: any) {
       console.error('Error saving strategy:', error);
@@ -210,12 +267,19 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
     setSettings({
       contentGoal: 'brandBuilding',
       messageStyle: ['authoritative'],
-      targetMarket: 'israel',
-      secondaryMarkets: [],
+      audienceProfile: {
+        ageGroup: 'millennials',
+        genderFocus: 'neutral',
+        incomeLevel: 'middle',
+        education: 'university',
+        professionalLevel: 'mid-management',
+        companySize: 'small',
+        techSavviness: 'comfortable',
+        lifestyle: 'balanced'
+      },
       contentDepth: 'overview',
       communicationStyle: 'semiformal',
-      campaignStrategy: 'standalone',
-      marketAdaptations: {}
+      campaignStrategy: 'standalone'
     });
     setSavedTabs(new Set());
   };
@@ -277,9 +341,10 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
             Message Psychology
             {savedTabs.has('psychology') && <Check className="w-3 h-3 text-green-400" />}
           </TabsTrigger>
-          <TabsTrigger value="market" className="text-white flex items-center gap-2">
-            Target Market
-            {savedTabs.has('market') && <Check className="w-3 h-3 text-green-400" />}
+          <TabsTrigger value="demographics" className="text-white flex items-center gap-2">
+            <Users className="w-4 h-4" />
+            Audience Demographics
+            {savedTabs.has('demographics') && <Check className="w-3 h-3 text-green-400" />}
           </TabsTrigger>
           <TabsTrigger value="structure" className="text-white flex items-center gap-2">
             Content Structure
@@ -378,8 +443,8 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
           </Card>
         </TabsContent>
 
-        <TabsContent value="market">
-          <MarketCustomizations
+        <TabsContent value="demographics">
+          <AudienceDemographics
             settings={settings}
             onSettingsChange={setSettings}
           />
