@@ -22,6 +22,7 @@ import ClientManagement from '@/components/admin/ClientManagement';
 import ContentQueueManager from '@/components/admin/ContentQueueManager';
 import SystemConfiguration from '@/components/admin/SystemConfiguration';
 import AnalyticsDashboard from '@/components/admin/AnalyticsDashboard';
+import ActivepiecesIntegration from '@/components/admin/ActivepiecesIntegration';
 
 const OwnerDashboard = () => {
   const { user, loading } = useAuth();
@@ -185,7 +186,7 @@ const OwnerDashboard = () => {
 
         {/* Main Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5 bg-white/5 backdrop-blur-md border-white/10">
+          <TabsList className="grid w-full grid-cols-6 bg-white/5 backdrop-blur-md border-white/10">
             <TabsTrigger value="overview" className="data-[state=active]:bg-blue-500/20 data-[state=active]:text-blue-400">
               Overview
             </TabsTrigger>
@@ -194,6 +195,9 @@ const OwnerDashboard = () => {
             </TabsTrigger>
             <TabsTrigger value="content" className="data-[state=active]:bg-blue-500/20 data-[state=active]:text-blue-400">
               Content Queue
+            </TabsTrigger>
+            <TabsTrigger value="activepieces" className="data-[state=active]:bg-blue-500/20 data-[state=active]:text-blue-400">
+              Activepieces
             </TabsTrigger>
             <TabsTrigger value="analytics" className="data-[state=active]:bg-blue-500/20 data-[state=active]:text-blue-400">
               Analytics
@@ -264,6 +268,10 @@ const OwnerDashboard = () => {
 
           <TabsContent value="content">
             <ContentQueueManager />
+          </TabsContent>
+
+          <TabsContent value="activepieces">
+            <ActivepiecesIntegration />
           </TabsContent>
 
           <TabsContent value="analytics">
