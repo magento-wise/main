@@ -15,23 +15,6 @@ const Index = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
 
-  // Check if user is an owner
-  const { data: ownerConfig, isLoading: ownerLoading } = useQuery({
-    queryKey: ['ownerConfig', user?.id],
-    queryFn: async () => {
-      if (!user) return null;
-      const { data, error } = await supabase
-        .from('owner_config')
-        .select('*')
-        .eq('owner_user_id', user.id)
-        .maybeSingle();
-      
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!user
-  });
-
   // Check if user is a customer
   const { data: customerData, isLoading: customerLoading } = useQuery({
     queryKey: ['customer', user?.id],
@@ -46,21 +29,13 @@ const Index = () => {
       if (error) throw error;
       return data;
     },
-    enabled: !!user && !ownerConfig
+    enabled: !!user
   });
 
   useEffect(() => {
-    if (!loading && !ownerLoading && !customerLoading && user) {
+    if (!loading && !customerLoading && user) {
       console.log('User authenticated, checking role...');
-      console.log('Owner config:', ownerConfig);
       console.log('Customer data:', customerData);
-      
-      // If user is an owner, redirect to owner dashboard
-      if (ownerConfig) {
-        console.log('Redirecting to owner dashboard');
-        navigate('/owner-dashboard');
-        return;
-      }
       
       // If user is a customer, redirect to customer dashboard
       if (customerData) {
@@ -73,10 +48,10 @@ const Index = () => {
       console.log('Redirecting to setup');
       navigate('/setup');
     }
-  }, [user, loading, ownerLoading, customerLoading, ownerConfig, customerData, navigate]);
+  }, [user, loading, customerLoading, customerData, navigate]);
 
   // Show loading state while checking authentication
-  if (loading || ownerLoading || customerLoading) {
+  if (loading || customerLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
         <div className="text-white">Loading...</div>
