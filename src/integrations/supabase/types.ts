@@ -275,6 +275,7 @@ export type Database = {
           wordpress_password: string | null
           wordpress_url: string | null
           wordpress_username: string | null
+          youtube_api_key: string | null
         }
         Insert: {
           activepieces_workflow_id?: string | null
@@ -294,6 +295,7 @@ export type Database = {
           wordpress_password?: string | null
           wordpress_url?: string | null
           wordpress_username?: string | null
+          youtube_api_key?: string | null
         }
         Update: {
           activepieces_workflow_id?: string | null
@@ -313,6 +315,7 @@ export type Database = {
           wordpress_password?: string | null
           wordpress_url?: string | null
           wordpress_username?: string | null
+          youtube_api_key?: string | null
         }
         Relationships: []
       }

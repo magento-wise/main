@@ -8,6 +8,7 @@ import { Separator } from '@/components/ui/separator';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { Loader2, ArrowLeft } from 'lucide-react';
+import { cleanupAuthState } from '@/utils/authCleanup';
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -21,12 +22,21 @@ const Auth = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Check if user is already logged in
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        navigate('/setup');
+    // Clean up any existing auth state when component mounts
+    const initializeAuth = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session) {
+          console.log('User already logged in, redirecting...');
+          navigate('/');
+        }
+      } catch (error) {
+        console.error('Error checking session:', error);
+        cleanupAuthState();
       }
-    });
+    };
+
+    initializeAuth();
   }, [navigate]);
 
   const handleInputChange = (field: string, value: string) => {
@@ -38,11 +48,21 @@ const Auth = () => {
     setLoading(true);
 
     try {
+      // Clean up existing state before signing up
+      cleanupAuthState();
+      
+      // Attempt to sign out any existing session
+      try {
+        await supabase.auth.signOut({ scope: 'global' });
+      } catch (err) {
+        // Continue even if this fails
+      }
+
       const { data, error } = await supabase.auth.signUp({
         email: formData.email,
         password: formData.password,
         options: {
-          emailRedirectTo: `${window.location.origin}/setup`,
+          emailRedirectTo: `${window.location.origin}/`,
           data: {
             full_name: formData.fullName,
             username: formData.username
@@ -58,10 +78,11 @@ const Auth = () => {
           description: "Redirecting you to setup your account...",
         });
         
-        // Redirect to setup page
-        navigate('/setup');
+        // Force page reload to ensure clean state
+        window.location.href = '/';
       }
     } catch (error: any) {
+      console.error('Sign up error:', error);
       toast({
         title: "Error creating account",
         description: error.message,
@@ -77,6 +98,16 @@ const Auth = () => {
     setLoading(true);
 
     try {
+      // Clean up existing state before signing in
+      cleanupAuthState();
+      
+      // Attempt to sign out any existing session
+      try {
+        await supabase.auth.signOut({ scope: 'global' });
+      } catch (err) {
+        // Continue even if this fails
+      }
+
       const { data, error } = await supabase.auth.signInWithPassword({
         email: formData.email,
         password: formData.password,
@@ -87,12 +118,14 @@ const Auth = () => {
       if (data.user) {
         toast({
           title: "Welcome back!",
-          description: "Redirecting you to setup...",
+          description: "Redirecting you...",
         });
-        // Redirect to setup page instead of home
-        navigate('/setup');
+        
+        // Force page reload to ensure clean state
+        window.location.href = '/';
       }
     } catch (error: any) {
+      console.error('Sign in error:', error);
       toast({
         title: "Error signing in",
         description: error.message,
