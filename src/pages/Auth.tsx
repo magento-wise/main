@@ -12,6 +12,7 @@ import { cleanupAuthState } from '@/utils/authCleanup';
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
@@ -41,6 +42,36 @@ const Auth = () => {
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleForgotPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(formData.email, {
+        redirectTo: `${window.location.origin}/auth?mode=reset`,
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Password reset email sent!",
+        description: "Check your email for password reset instructions.",
+      });
+      
+      setIsForgotPassword(false);
+      setIsLogin(true);
+    } catch (error: any) {
+      console.error('Password reset error:', error);
+      toast({
+        title: "Error sending reset email",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSignUp = async (e: React.FormEvent) => {
@@ -136,6 +167,111 @@ const Auth = () => {
     }
   };
 
+  const renderForgotPasswordForm = () => (
+    <form onSubmit={handleForgotPassword} className="space-y-4">
+      <div>
+        <Label htmlFor="email" className="text-white">Email</Label>
+        <Input
+          id="email"
+          type="email"
+          value={formData.email}
+          onChange={(e) => handleInputChange('email', e.target.value)}
+          className="bg-white/10 border-white/20 text-white placeholder-gray-400"
+          placeholder="Enter your email"
+          required
+        />
+      </div>
+
+      <Button 
+        type="submit" 
+        className="w-full bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white font-semibold py-3"
+        disabled={loading}
+      >
+        {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+        Send Reset Email
+      </Button>
+    </form>
+  );
+
+  const renderAuthForm = () => (
+    <form onSubmit={isLogin ? handleSignIn : handleSignUp} className="space-y-4">
+      {!isLogin && (
+        <>
+          <div>
+            <Label htmlFor="fullName" className="text-white">Full Name</Label>
+            <Input
+              id="fullName"
+              value={formData.fullName}
+              onChange={(e) => handleInputChange('fullName', e.target.value)}
+              className="bg-white/10 border-white/20 text-white placeholder-gray-400"
+              placeholder="Enter your full name"
+              required
+            />
+          </div>
+          <div>
+            <Label htmlFor="username" className="text-white">Username</Label>
+            <Input
+              id="username"
+              value={formData.username}
+              onChange={(e) => handleInputChange('username', e.target.value)}
+              className="bg-white/10 border-white/20 text-white placeholder-gray-400"
+              placeholder="Choose a username"
+              required
+            />
+          </div>
+        </>
+      )}
+      
+      <div>
+        <Label htmlFor="email" className="text-white">Email</Label>
+        <Input
+          id="email"
+          type="email"
+          value={formData.email}
+          onChange={(e) => handleInputChange('email', e.target.value)}
+          className="bg-white/10 border-white/20 text-white placeholder-gray-400"
+          placeholder="Enter your email"
+          required
+        />
+      </div>
+      
+      <div>
+        <Label htmlFor="password" className="text-white">Password</Label>
+        <Input
+          id="password"
+          type="password"
+          value={formData.password}
+          onChange={(e) => handleInputChange('password', e.target.value)}
+          className="bg-white/10 border-white/20 text-white placeholder-gray-400"
+          placeholder="Enter your password"
+          required
+        />
+      </div>
+
+      {isLogin && (
+        <div className="text-right">
+          <Button
+            type="button"
+            onClick={() => setIsForgotPassword(true)}
+            variant="link"
+            className="text-blue-400 hover:text-blue-300 p-0 h-auto text-sm"
+          >
+            Forgot password?
+          </Button>
+        </div>
+      )}
+
+      <Button 
+        type="submit" 
+        className="w-full bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white font-semibold py-3"
+        disabled={loading}
+      >
+        {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+        {isLogin ? 'Sign In' : 'Create Account'}
+      </Button>
+    </form>
+  );
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center p-6">
       <div className="w-full max-w-md">
@@ -153,93 +289,49 @@ const Auth = () => {
         <Card className="bg-white/5 backdrop-blur-md border-white/10">
           <CardHeader className="text-center">
             <CardTitle className="text-2xl font-bold text-white">
-              {isLogin ? 'Sign In' : 'Create Account'}
+              {isForgotPassword ? 'Reset Password' : (isLogin ? 'Sign In' : 'Create Account')}
             </CardTitle>
             <CardDescription className="text-gray-300">
-              {isLogin 
-                ? 'Sign in to your MagazineCraft account' 
-                : 'Join MagazineCraft and start building authority'
+              {isForgotPassword 
+                ? 'Enter your email to receive password reset instructions'
+                : (isLogin 
+                  ? 'Sign in to your MagazineCraft account' 
+                  : 'Join MagazineCraft and start building authority'
+                )
               }
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <form onSubmit={isLogin ? handleSignIn : handleSignUp} className="space-y-4">
-              {!isLogin && (
-                <>
-                  <div>
-                    <Label htmlFor="fullName" className="text-white">Full Name</Label>
-                    <Input
-                      id="fullName"
-                      value={formData.fullName}
-                      onChange={(e) => handleInputChange('fullName', e.target.value)}
-                      className="bg-white/10 border-white/20 text-white placeholder-gray-400"
-                      placeholder="Enter your full name"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="username" className="text-white">Username</Label>
-                    <Input
-                      id="username"
-                      value={formData.username}
-                      onChange={(e) => handleInputChange('username', e.target.value)}
-                      className="bg-white/10 border-white/20 text-white placeholder-gray-400"
-                      placeholder="Choose a username"
-                      required
-                    />
-                  </div>
-                </>
-              )}
-              
-              <div>
-                <Label htmlFor="email" className="text-white">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => handleInputChange('email', e.target.value)}
-                  className="bg-white/10 border-white/20 text-white placeholder-gray-400"
-                  placeholder="Enter your email"
-                  required
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="password" className="text-white">Password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  value={formData.password}
-                  onChange={(e) => handleInputChange('password', e.target.value)}
-                  className="bg-white/10 border-white/20 text-white placeholder-gray-400"
-                  placeholder="Enter your password"
-                  required
-                />
-              </div>
-
-              <Button 
-                type="submit" 
-                className="w-full bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white font-semibold py-3"
-                disabled={loading}
-              >
-                {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                {isLogin ? 'Sign In' : 'Create Account'}
-              </Button>
-            </form>
+            {isForgotPassword ? renderForgotPasswordForm() : renderAuthForm()}
 
             <Separator className="bg-white/20" />
 
             <div className="text-center">
-              <p className="text-gray-400 text-sm">
-                {isLogin ? "Don't have an account?" : "Already have an account?"}
-              </p>
-              <Button
-                onClick={() => setIsLogin(!isLogin)}
-                variant="link"
-                className="text-blue-400 hover:text-blue-300 p-0"
-              >
-                {isLogin ? 'Sign up here' : 'Sign in here'}
-              </Button>
+              {isForgotPassword ? (
+                <div className="space-y-2">
+                  <p className="text-gray-400 text-sm">Remember your password?</p>
+                  <Button
+                    onClick={() => setIsForgotPassword(false)}
+                    variant="link"
+                    className="text-blue-400 hover:text-blue-300 p-0"
+                  >
+                    Back to sign in
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-gray-400 text-sm">
+                    {isLogin ? "Don't have an account?" : "Already have an account?"}
+                  </p>
+                  <Button
+                    onClick={() => setIsLogin(!isLogin)}
+                    variant="link"
+                    className="text-blue-400 hover:text-blue-300 p-0"
+                  >
+                    {isLogin ? 'Sign up here' : 'Sign in here'}
+                  </Button>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
