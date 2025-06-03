@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import AuthButton from '@/components/AuthButton';
+import PhoneInput from '@/components/PhoneInput';
 
 const Index = () => {
   const [formData, setFormData] = useState({
@@ -307,10 +308,9 @@ const Index = () => {
                     </div>
                     <div>
                       <Label htmlFor="phone" className="text-white">Phone Number *</Label>
-                      <Input
-                        id="phone"
+                      <PhoneInput
                         value={formData.phone}
-                        onChange={(e) => handleInputChange('phone', e.target.value)}
+                        onChange={(value) => handleInputChange('phone', value)}
                         className="bg-white/10 border-white/20 text-white placeholder-gray-400"
                         placeholder="Enter your phone number"
                       />
