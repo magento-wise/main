@@ -161,23 +161,25 @@ const AddChannelForm = ({ onChannelAdded, customerId }: AddChannelFormProps) => 
                 <Label htmlFor="channelId" className="text-white">YouTube Channel ID</Label>
                 <ChannelHelp />
               </div>
-              <Input
-                id="channelId"
-                value={newChannelId}
-                onChange={(e) => setNewChannelId(e.target.value)}
-                placeholder="UCxxxxxxxxxxxxxxxxxx (24 characters starting with UC)"
-                className="bg-white/10 border-white/20 text-white placeholder-gray-400"
-              />
+              <div className="flex gap-2">
+                <Input
+                  id="channelId"
+                  value={newChannelId}
+                  onChange={(e) => setNewChannelId(e.target.value)}
+                  placeholder="UCxxxxxxxxxxxxxxxxxx (24 characters starting with UC)"
+                  className="bg-white/10 border-white/20 text-white placeholder-gray-400 flex-1"
+                />
+                <Button 
+                  onClick={confirmChannelId}
+                  disabled={confirming || !newChannelId.trim()}
+                  className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 shrink-0"
+                >
+                  {confirming && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                  <Check className="w-4 h-4 mr-2" />
+                  Confirm Channel ID
+                </Button>
+              </div>
             </div>
-            <Button 
-              onClick={confirmChannelId}
-              disabled={confirming || !newChannelId.trim()}
-              className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600"
-            >
-              {confirming && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              <Check className="w-4 h-4 mr-2" />
-              Confirm Channel ID
-            </Button>
           </>
         ) : (
           <ChannelPreviewComponent
