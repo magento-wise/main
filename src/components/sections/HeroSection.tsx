@@ -22,10 +22,6 @@ const HeroSection = () => {
         </div>
         
         <div className="text-center max-w-5xl mx-auto">
-          <Badge className="mb-6 bg-green-500/20 text-green-400 border-green-500/30 px-4 py-2 text-lg font-semibold animate-pulse">
-            ✨ NO CREDIT CARD REQUIRED
-          </Badge>
-          
           {/* Demo Access Button */}
           <div className="mb-6">
             <a href="/dashboard">
@@ -46,6 +42,11 @@ const HeroSection = () => {
               AI-Powered Content
             </span>
           </h1>
+
+          {/* Moved badge below headline with regular text styling */}
+          <p className="text-green-400 text-lg mb-6">
+            ✨ NO CREDIT CARD REQUIRED
+          </p>
           
           <p className="text-xl md:text-2xl text-gray-300 mb-8 max-w-4xl mx-auto leading-relaxed">
             Automatically publish expert content to your blog, boost SEO rankings, and become the go-to authority - even in ChatGPT results
