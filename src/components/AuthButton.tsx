@@ -1,4 +1,3 @@
-
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
@@ -17,9 +16,9 @@ const AuthButton = () => {
         </div>
         <Button 
           onClick={signOut}
-          variant="outline"
+          variant="ghost"
           size="sm"
-          className="border-white/20 text-white hover:bg-white/10"
+          className="text-white hover:bg-white/10 border border-white/20"
         >
           <LogOut className="w-4 h-4 mr-2" />
           Sign Out
