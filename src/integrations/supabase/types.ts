@@ -9,7 +9,176 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      [_ in never]: never
+      articles: {
+        Row: {
+          analytics_data: Json | null
+          channel_name: string | null
+          content: string | null
+          created_at: string | null
+          customer_id: string
+          excerpt: string | null
+          featured_image_url: string | null
+          id: string
+          published_at: string | null
+          source_channel_id: string | null
+          status: string | null
+          title: string
+          video_id: string | null
+          wordpress_post_id: number | null
+        }
+        Insert: {
+          analytics_data?: Json | null
+          channel_name?: string | null
+          content?: string | null
+          created_at?: string | null
+          customer_id: string
+          excerpt?: string | null
+          featured_image_url?: string | null
+          id?: string
+          published_at?: string | null
+          source_channel_id?: string | null
+          status?: string | null
+          title: string
+          video_id?: string | null
+          wordpress_post_id?: number | null
+        }
+        Update: {
+          analytics_data?: Json | null
+          channel_name?: string | null
+          content?: string | null
+          created_at?: string | null
+          customer_id?: string
+          excerpt?: string | null
+          featured_image_url?: string | null
+          id?: string
+          published_at?: string | null
+          source_channel_id?: string | null
+          status?: string | null
+          title?: string
+          video_id?: string | null
+          wordpress_post_id?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "articles_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "articles_source_channel_id_fkey"
+            columns: ["source_channel_id"]
+            isOneToOne: false
+            referencedRelation: "youtube_channels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customers: {
+        Row: {
+          activepieces_workflow_id: string | null
+          airtable_table_id: string | null
+          automation_status: string | null
+          brand_settings: Json | null
+          company: string | null
+          created_at: string | null
+          email: string
+          full_name: string
+          id: string
+          publishing_mode: string | null
+          updated_at: string | null
+          user_id: string
+          wordpress_default_category: string | null
+          wordpress_password: string | null
+          wordpress_url: string | null
+          wordpress_username: string | null
+        }
+        Insert: {
+          activepieces_workflow_id?: string | null
+          airtable_table_id?: string | null
+          automation_status?: string | null
+          brand_settings?: Json | null
+          company?: string | null
+          created_at?: string | null
+          email: string
+          full_name: string
+          id?: string
+          publishing_mode?: string | null
+          updated_at?: string | null
+          user_id: string
+          wordpress_default_category?: string | null
+          wordpress_password?: string | null
+          wordpress_url?: string | null
+          wordpress_username?: string | null
+        }
+        Update: {
+          activepieces_workflow_id?: string | null
+          airtable_table_id?: string | null
+          automation_status?: string | null
+          brand_settings?: Json | null
+          company?: string | null
+          created_at?: string | null
+          email?: string
+          full_name?: string
+          id?: string
+          publishing_mode?: string | null
+          updated_at?: string | null
+          user_id?: string
+          wordpress_default_category?: string | null
+          wordpress_password?: string | null
+          wordpress_url?: string | null
+          wordpress_username?: string | null
+        }
+        Relationships: []
+      }
+      youtube_channels: {
+        Row: {
+          active_status: boolean | null
+          airtable_record_id: string | null
+          articles_generated: number | null
+          channel_id: string
+          channel_name: string
+          channel_url: string
+          created_at: string | null
+          customer_id: string
+          id: string
+          subscriber_count: number | null
+        }
+        Insert: {
+          active_status?: boolean | null
+          airtable_record_id?: string | null
+          articles_generated?: number | null
+          channel_id: string
+          channel_name: string
+          channel_url: string
+          created_at?: string | null
+          customer_id: string
+          id?: string
+          subscriber_count?: number | null
+        }
+        Update: {
+          active_status?: boolean | null
+          airtable_record_id?: string | null
+          articles_generated?: number | null
+          channel_id?: string
+          channel_name?: string
+          channel_url?: string
+          created_at?: string | null
+          customer_id?: string
+          id?: string
+          subscriber_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "youtube_channels_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

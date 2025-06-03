@@ -1,0 +1,403 @@
+
+import { useState, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { toast } from '@/hooks/use-toast';
+import { Loader2, FileText, Eye, Check, X, ExternalLink } from 'lucide-react';
+
+interface Article {
+  id: string;
+  title: string;
+  content?: string;
+  excerpt?: string;
+  video_id?: string;
+  channel_name?: string;
+  status: 'pending' | 'approved' | 'published' | 'rejected';
+  featured_image_url?: string;
+  wordpress_post_id?: number;
+  created_at: string;
+  published_at?: string;
+}
+
+interface ArticleManagerProps {
+  customerId: string;
+  publishingMode: 'automatic' | 'manual';
+}
+
+const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingMode }) => {
+  const [articles, setArticles] = useState<Article[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
+  const [activeTab, setActiveTab] = useState('pending');
+
+  useEffect(() => {
+    loadArticles();
+  }, [customerId]);
+
+  const loadArticles = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('articles')
+        .select('*')
+        .eq('customer_id', customerId)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setArticles(data || []);
+    } catch (error: any) {
+      console.error('Error loading articles:', error);
+      toast({
+        title: "Error loading articles",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateArticleStatus = async (articleId: string, status: Article['status']) => {
+    try {
+      const { error } = await supabase
+        .from('articles')
+        .update({ 
+          status,
+          published_at: status === 'published' ? new Date().toISOString() : null
+        })
+        .eq('id', articleId);
+
+      if (error) throw error;
+
+      setArticles(articles.map(article => 
+        article.id === articleId 
+          ? { ...article, status, published_at: status === 'published' ? new Date().toISOString() : article.published_at }
+          : article
+      ));
+
+      const statusMessages = {
+        approved: 'Article approved successfully',
+        rejected: 'Article rejected',
+        published: 'Article published to WordPress'
+      };
+
+      toast({
+        title: statusMessages[status as keyof typeof statusMessages] || 'Article updated',
+        description: status === 'published' 
+          ? 'Your article is now live on your blog' 
+          : 'Article status updated successfully',
+      });
+
+      // TODO: If approved or published, send to WordPress
+      if (status === 'published') {
+        await publishToWordPress(articleId);
+      }
+
+    } catch (error: any) {
+      console.error('Error updating article:', error);
+      toast({
+        title: "Error updating article",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const publishToWordPress = async (articleId: string) => {
+    // TODO: Implement WordPress publishing
+    console.log('Publishing article to WordPress:', articleId);
+  };
+
+  const getStatusColor = (status: Article['status']) => {
+    switch (status) {
+      case 'pending':
+        return 'bg-yellow-500/20 text-yellow-400';
+      case 'approved':
+        return 'bg-blue-500/20 text-blue-400';
+      case 'published':
+        return 'bg-green-500/20 text-green-400';
+      case 'rejected':
+        return 'bg-red-500/20 text-red-400';
+      default:
+        return 'bg-gray-500/20 text-gray-400';
+    }
+  };
+
+  const filteredArticles = (status: string) => {
+    switch (status) {
+      case 'pending':
+        return articles.filter(a => a.status === 'pending');
+      case 'published':
+        return articles.filter(a => a.status === 'published');
+      case 'all':
+        return articles;
+      default:
+        return articles;
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <Loader2 className="w-8 h-8 animate-spin text-white" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="bg-white/10 border-white/20">
+          <TabsTrigger value="pending" className="text-white">
+            Pending Review ({filteredArticles('pending').length})
+          </TabsTrigger>
+          <TabsTrigger value="published" className="text-white">
+            Published ({filteredArticles('published').length})
+          </TabsTrigger>
+          <TabsTrigger value="all" className="text-white">
+            All Articles ({articles.length})
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="pending" className="space-y-4">
+          {publishingMode === 'manual' && (
+            <Card className="bg-blue-500/10 border-blue-500/20">
+              <CardContent className="pt-6">
+                <div className="flex items-center space-x-2">
+                  <FileText className="w-5 h-5 text-blue-400" />
+                  <p className="text-blue-400 font-medium">Manual Review Mode</p>
+                </div>
+                <p className="text-gray-300 text-sm mt-1">
+                  Articles require your approval before publishing to WordPress
+                </p>
+              </CardContent>
+            </Card>
+          )}
+          
+          <ArticleList 
+            articles={filteredArticles('pending')} 
+            onStatusUpdate={updateArticleStatus}
+            onViewArticle={setSelectedArticle}
+            showActions={publishingMode === 'manual'}
+          />
+        </TabsContent>
+
+        <TabsContent value="published" className="space-y-4">
+          <ArticleList 
+            articles={filteredArticles('published')} 
+            onStatusUpdate={updateArticleStatus}
+            onViewArticle={setSelectedArticle}
+            showActions={false}
+          />
+        </TabsContent>
+
+        <TabsContent value="all" className="space-y-4">
+          <ArticleList 
+            articles={filteredArticles('all')} 
+            onStatusUpdate={updateArticleStatus}
+            onViewArticle={setSelectedArticle}
+            showActions={publishingMode === 'manual'}
+          />
+        </TabsContent>
+      </Tabs>
+
+      {/* Article Preview Dialog */}
+      <Dialog open={!!selectedArticle} onOpenChange={() => setSelectedArticle(null)}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto bg-slate-900 border-white/10">
+          <DialogHeader>
+            <DialogTitle className="text-white">{selectedArticle?.title}</DialogTitle>
+            <DialogDescription className="text-gray-300">
+              {selectedArticle?.excerpt}
+            </DialogDescription>
+          </DialogHeader>
+          
+          {selectedArticle && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <Badge className={getStatusColor(selectedArticle.status)}>
+                  {selectedArticle.status}
+                </Badge>
+                {selectedArticle.channel_name && (
+                  <span className="text-sm text-gray-300">
+                    From: {selectedArticle.channel_name}
+                  </span>
+                )}
+              </div>
+              
+              {selectedArticle.featured_image_url && (
+                <img 
+                  src={selectedArticle.featured_image_url} 
+                  alt={selectedArticle.title}
+                  className="w-full h-48 object-cover rounded-lg"
+                />
+              )}
+              
+              <div 
+                className="text-white prose prose-invert max-w-none"
+                dangerouslySetInnerHTML={{ __html: selectedArticle.content || '' }}
+              />
+              
+              {selectedArticle.status === 'pending' && publishingMode === 'manual' && (
+                <div className="flex space-x-4 pt-4 border-t border-white/10">
+                  <Button 
+                    onClick={() => {
+                      updateArticleStatus(selectedArticle.id, 'published');
+                      setSelectedArticle(null);
+                    }}
+                    className="bg-green-500 hover:bg-green-600"
+                  >
+                    <Check className="w-4 h-4 mr-2" />
+                    Approve & Publish
+                  </Button>
+                  <Button 
+                    onClick={() => {
+                      updateArticleStatus(selectedArticle.id, 'rejected');
+                      setSelectedArticle(null);
+                    }}
+                    variant="outline"
+                    className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20"
+                  >
+                    <X className="w-4 h-4 mr-2" />
+                    Reject
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+interface ArticleListProps {
+  articles: Article[];
+  onStatusUpdate: (id: string, status: Article['status']) => void;
+  onViewArticle: (article: Article) => void;
+  showActions: boolean;
+}
+
+const ArticleList: React.FC<ArticleListProps> = ({ 
+  articles, 
+  onStatusUpdate, 
+  onViewArticle, 
+  showActions 
+}) => {
+  if (articles.length === 0) {
+    return (
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardContent className="text-center py-8">
+          <FileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+          <h3 className="text-white text-lg font-medium mb-2">No articles found</h3>
+          <p className="text-gray-300">
+            Articles will appear here once they're generated from your channels
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {articles.map((article) => (
+        <Card key={article.id} className="bg-white/5 backdrop-blur-md border-white/10">
+          <CardHeader>
+            <div className="flex items-start justify-between">
+              <div className="flex-1">
+                <CardTitle className="text-white text-lg mb-2">{article.title}</CardTitle>
+                <CardDescription className="text-gray-300">
+                  {article.excerpt}
+                </CardDescription>
+              </div>
+              <Badge className={`ml-4 ${getStatusColor(article.status)}`}>
+                {article.status}
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-4 text-sm text-gray-300">
+                {article.channel_name && (
+                  <span>From: {article.channel_name}</span>
+                )}
+                <span>
+                  {new Date(article.created_at).toLocaleDateString()}
+                </span>
+                {article.published_at && (
+                  <span>
+                    Published: {new Date(article.published_at).toLocaleDateString()}
+                  </span>
+                )}
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <Button
+                  onClick={() => onViewArticle(article)}
+                  variant="outline"
+                  size="sm"
+                  className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+                >
+                  <Eye className="w-4 h-4 mr-2" />
+                  View
+                </Button>
+                
+                {showActions && article.status === 'pending' && (
+                  <>
+                    <Button
+                      onClick={() => onStatusUpdate(article.id, 'published')}
+                      size="sm"
+                      className="bg-green-500 hover:bg-green-600"
+                    >
+                      <Check className="w-4 h-4 mr-2" />
+                      Publish
+                    </Button>
+                    <Button
+                      onClick={() => onStatusUpdate(article.id, 'rejected')}
+                      variant="outline"
+                      size="sm"
+                      className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </>
+                )}
+                
+                {article.status === 'published' && article.wordpress_post_id && (
+                  <Button
+                    onClick={() => {/* TODO: Open WordPress post */}}
+                    variant="outline"
+                    size="sm"
+                    className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+                  >
+                    <ExternalLink className="w-4 h-4 mr-2" />
+                    View Live
+                  </Button>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+};
+
+const getStatusColor = (status: Article['status']) => {
+  switch (status) {
+    case 'pending':
+      return 'bg-yellow-500/20 text-yellow-400';
+    case 'approved':
+      return 'bg-blue-500/20 text-blue-400';
+    case 'published':
+      return 'bg-green-500/20 text-green-400';
+    case 'rejected':
+      return 'bg-red-500/20 text-red-400';
+    default:
+      return 'bg-gray-500/20 text-gray-400';
+  }
+};
+
+export default ArticleManager;

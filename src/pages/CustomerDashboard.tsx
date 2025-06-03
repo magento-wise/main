@@ -1,0 +1,266 @@
+
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { toast } from '@/hooks/use-toast';
+import { Loader2, Plus, Settings, FileText, Youtube } from 'lucide-react';
+import ChannelManager from '@/components/ChannelManager';
+import ArticleManager from '@/components/ArticleManager';
+import PublishingSettings from '@/components/PublishingSettings';
+
+interface Customer {
+  id: string;
+  email: string;
+  full_name: string;
+  company?: string;
+  wordpress_url?: string;
+  publishing_mode: 'automatic' | 'manual';
+  automation_status: 'active' | 'inactive' | 'setup';
+}
+
+interface DashboardStats {
+  activeChannels: number;
+  articlesThisMonth: number;
+  pendingArticles: number;
+  publishedArticles: number;
+}
+
+const CustomerDashboard = () => {
+  const [customer, setCustomer] = useState<Customer | null>(null);
+  const [stats, setStats] = useState<DashboardStats>({
+    activeChannels: 0,
+    articlesThisMonth: 0,
+    pendingArticles: 0,
+    publishedArticles: 0
+  });
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('overview');
+  const { user, loading: authLoading, signOut } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      navigate('/auth');
+    }
+  }, [user, authLoading, navigate]);
+
+  useEffect(() => {
+    if (user) {
+      loadCustomerData();
+    }
+  }, [user]);
+
+  const loadCustomerData = async () => {
+    try {
+      // Get customer record
+      const { data: customerData, error: customerError } = await supabase
+        .from('customers')
+        .select('*')
+        .eq('user_id', user?.id)
+        .single();
+
+      if (customerError) throw customerError;
+      setCustomer(customerData);
+
+      // Get dashboard stats
+      const [channelsResult, articlesResult, pendingResult] = await Promise.all([
+        supabase
+          .from('youtube_channels')
+          .select('*', { count: 'exact' })
+          .eq('customer_id', customerData.id)
+          .eq('active_status', true),
+        
+        supabase
+          .from('articles')
+          .select('*', { count: 'exact' })
+          .eq('customer_id', customerData.id)
+          .eq('status', 'published')
+          .gte('created_at', new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()),
+        
+        supabase
+          .from('articles')
+          .select('*', { count: 'exact' })
+          .eq('customer_id', customerData.id)
+          .eq('status', 'pending')
+      ]);
+
+      setStats({
+        activeChannels: channelsResult.count || 0,
+        articlesThisMonth: articlesResult.count || 0,
+        pendingArticles: pendingResult.count || 0,
+        publishedArticles: 0 // Will be calculated from total published
+      });
+
+    } catch (error: any) {
+      console.error('Error loading customer data:', error);
+      toast({
+        title: "Error loading dashboard",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/');
+  };
+
+  if (loading || authLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-white" />
+      </div>
+    );
+  }
+
+  if (!customer) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+        <Card className="bg-white/5 backdrop-blur-md border-white/10 p-6">
+          <CardContent className="text-center text-white">
+            <p>Unable to load customer data. Please try again.</p>
+            <Button onClick={() => window.location.reload()} className="mt-4">
+              Refresh
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+      <div className="container mx-auto px-6 py-8">
+        {/* Header */}
+        <div className="flex justify-between items-center mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-white mb-2">
+              Welcome back, {customer.full_name}
+            </h1>
+            <p className="text-gray-300">Manage your content automation</p>
+          </div>
+          <Button onClick={handleSignOut} variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
+            Sign Out
+          </Button>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          <Card className="bg-white/5 backdrop-blur-md border-white/10">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-gray-300">Active Channels</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-white">{stats.activeChannels}</div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white/5 backdrop-blur-md border-white/10">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-gray-300">Articles This Month</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-white">{stats.articlesThisMonth}</div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white/5 backdrop-blur-md border-white/10">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-gray-300">Pending Review</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-white">{stats.pendingArticles}</div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white/5 backdrop-blur-md border-white/10">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm font-medium text-gray-300">Publishing Mode</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-sm font-medium text-white capitalize">{customer.publishing_mode}</div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Main Content Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="bg-white/10 border-white/20">
+            <TabsTrigger value="overview" className="text-white">
+              <FileText className="w-4 h-4 mr-2" />
+              Overview
+            </TabsTrigger>
+            <TabsTrigger value="channels" className="text-white">
+              <Youtube className="w-4 h-4 mr-2" />
+              Channels
+            </TabsTrigger>
+            <TabsTrigger value="articles" className="text-white">
+              <FileText className="w-4 h-4 mr-2" />
+              Articles
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="text-white">
+              <Settings className="w-4 h-4 mr-2" />
+              Settings
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="overview" className="space-y-6">
+            <Card className="bg-white/5 backdrop-blur-md border-white/10">
+              <CardHeader>
+                <CardTitle className="text-white">Recent Activity</CardTitle>
+                <CardDescription className="text-gray-300">
+                  Your content automation activity
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="text-white">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                    <span>System Status</span>
+                    <span className={`px-2 py-1 rounded text-xs ${
+                      customer.automation_status === 'active' 
+                        ? 'bg-green-500/20 text-green-400' 
+                        : 'bg-yellow-500/20 text-yellow-400'
+                    }`}>
+                      {customer.automation_status}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                    <span>WordPress Connection</span>
+                    <span className={`px-2 py-1 rounded text-xs ${
+                      customer.wordpress_url 
+                        ? 'bg-green-500/20 text-green-400' 
+                        : 'bg-red-500/20 text-red-400'
+                    }`}>
+                      {customer.wordpress_url ? 'Connected' : 'Not Connected'}
+                    </span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="channels">
+            <ChannelManager customerId={customer.id} onStatsUpdate={loadCustomerData} />
+          </TabsContent>
+
+          <TabsContent value="articles">
+            <ArticleManager customerId={customer.id} publishingMode={customer.publishing_mode} />
+          </TabsContent>
+
+          <TabsContent value="settings">
+            <PublishingSettings customer={customer} onUpdate={loadCustomerData} />
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
+  );
+};
+
+export default CustomerDashboard;

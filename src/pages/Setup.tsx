@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import { CheckCircle, ArrowRight } from 'lucide-react';
 import PhoneInput from '@/components/PhoneInput';
 
@@ -70,21 +71,38 @@ const Setup = () => {
     setIsSubmitting(true);
 
     try {
-      // Simulate API call to save setup data
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
+      // Update customer record with setup data
+      const { data: customerData, error: customerError } = await supabase
+        .from('customers')
+        .update({
+          company: setupData.company,
+          wordpress_url: setupData.wpSiteUrl,
+          wordpress_username: setupData.wpUsername,
+          wordpress_password: setupData.wpPassword, // TODO: Encrypt before storing
+          wordpress_default_category: setupData.blogCategory || 'blog',
+          publishing_mode: setupData.publishingMode as 'automatic' | 'manual',
+          automation_status: 'active',
+          updated_at: new Date().toISOString()
+        })
+        .eq('user_id', user?.id)
+        .select()
+        .single();
+
+      if (customerError) throw customerError;
+
       toast({
         title: "Setup Complete! 🎉",
         description: "Your account is now configured. Welcome to MagazineCraft!",
       });
 
-      // Redirect to dashboard
-      navigate('/dashboard');
+      // Redirect to customer dashboard
+      navigate('/customer-dashboard');
 
-    } catch (error) {
+    } catch (error: any) {
+      console.error('Setup error:', error);
       toast({
         title: "Setup Failed",
-        description: "Something went wrong. Please try again.",
+        description: error.message || "Something went wrong. Please try again.",
         variant: "destructive"
       });
     } finally {
