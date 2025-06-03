@@ -22,16 +22,6 @@ const HeroSection = () => {
         </div>
         
         <div className="text-center max-w-5xl mx-auto">
-          {/* Demo Access Button */}
-          <div className="mb-6">
-            <a href="/dashboard">
-              <Button className="bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600 text-white font-semibold px-6 py-3 text-lg mb-4">
-                🎯 View Demo Dashboard
-              </Button>
-            </a>
-            <p className="text-sm text-gray-400">See the admin interface in action</p>
-          </div>
-
           <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 leading-tight">
             <span className="bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
               Dominate Search Results
@@ -43,10 +33,20 @@ const HeroSection = () => {
             </span>
           </h1>
 
-          {/* Moved badge below headline with regular text styling */}
+          {/* NO CREDIT CARD REQUIRED text */}
           <p className="text-green-400 text-lg mb-6">
             ✨ NO CREDIT CARD REQUIRED
           </p>
+
+          {/* Demo Access Button - moved here */}
+          <div className="mb-8">
+            <a href="/dashboard">
+              <Button className="bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600 text-white font-semibold px-6 py-3 text-lg mb-4">
+                🎯 View Demo Dashboard
+              </Button>
+            </a>
+            <p className="text-sm text-gray-400">See the admin interface in action</p>
+          </div>
           
           <p className="text-xl md:text-2xl text-gray-300 mb-8 max-w-4xl mx-auto leading-relaxed">
             Automatically publish expert content to your blog, boost SEO rankings, and become the go-to authority - even in ChatGPT results
