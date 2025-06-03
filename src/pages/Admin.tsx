@@ -23,39 +23,71 @@ const Admin = () => {
   const [notifications] = useState(3); // Mock notification count
 
   // Check if user is an owner
-  const { data: ownerConfig, isLoading: ownerLoading } = useQuery({
+  const { data: ownerConfig, isLoading: ownerLoading, error: ownerError } = useQuery({
     queryKey: ['ownerConfig', user?.id],
     queryFn: async () => {
       if (!user) return null;
+      console.log('Checking owner config for user:', user.id);
+      
       const { data, error } = await supabase
         .from('owner_config')
         .select('*')
         .eq('owner_user_id', user.id)
         .maybeSingle();
       
-      if (error) throw error;
+      if (error) {
+        console.error('Error checking owner config:', error);
+        throw error;
+      }
+      
+      console.log('Owner config result:', data);
       return data;
     },
-    enabled: !!user
+    enabled: !!user,
+    retry: 1
   });
 
   // Show loading state
   if (loading || ownerLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
-        <div className="text-white">Loading...</div>
+        <div className="text-white">Loading admin panel...</div>
       </div>
     );
   }
 
   // Redirect if not authenticated
   if (!user) {
+    console.log('No user found, redirecting to auth');
     return <Navigate to="/auth" replace />;
   }
 
-  // Redirect if not an owner
-  if (!ownerConfig) {
+  // Show error if there was an error checking owner status
+  if (ownerError) {
+    console.error('Owner check error:', ownerError);
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+        <div className="text-white text-center">
+          <p className="mb-4">Error checking admin access</p>
+          <Button onClick={() => window.location.reload()}>Retry</Button>
+        </div>
+      </div>
+    );
+  }
+
+  // Redirect if not an owner - but wait for the query to complete
+  if (!ownerLoading && !ownerConfig) {
+    console.log('User is not an owner, redirecting to home');
     return <Navigate to="/" replace />;
+  }
+
+  // Don't render until we have confirmed owner status
+  if (!ownerConfig) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+        <div className="text-white">Verifying admin access...</div>
+      </div>
+    );
   }
 
   const handleEmergencyStop = () => {
