@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -25,7 +24,7 @@ const Auth = () => {
     // Check if user is already logged in
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
-        navigate('/');
+        navigate('/setup');
       }
     });
   }, [navigate]);
@@ -88,9 +87,10 @@ const Auth = () => {
       if (data.user) {
         toast({
           title: "Welcome back!",
-          description: "You have been signed in successfully.",
+          description: "Redirecting you to setup...",
         });
-        navigate('/');
+        // Redirect to setup page instead of home
+        navigate('/setup');
       }
     } catch (error: any) {
       toast({
