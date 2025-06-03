@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -7,41 +7,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
-import { Loader2, Plus, Settings, FileText, Youtube } from 'lucide-react';
+import { Loader2, Settings, FileText, Youtube, Target, BarChart3 } from 'lucide-react';
 import ChannelManager from '@/components/ChannelManager';
 import ArticleManager from '@/components/ArticleManager';
 import PublishingSettings from '@/components/PublishingSettings';
+import ContentStrategy from '@/components/ContentStrategy';
 import { Tables } from '@/integrations/supabase/types';
-
-// Use actual database types
-type CustomerRow = Tables<'customers'>;
-
-interface Customer {
-  id: string;
-  email: string;
-  full_name: string;
-  company?: string;
-  wordpress_url?: string;
-  publishing_mode: 'automatic' | 'manual';
-  automation_status: 'active' | 'inactive' | 'setup';
-  brand_settings: any;
-  wordpress_username?: string;
-  wordpress_password?: string;
-  wordpress_default_category?: string;
-  airtable_table_id?: string;
-  activepieces_workflow_id?: string;
-}
-
-interface DashboardStats {
-  activeChannels: number;
-  articlesThisMonth: number;
-  pendingArticles: number;
-  publishedArticles: number;
-}
+import { Customer } from '@/types/customer';
 
 const CustomerDashboard = () => {
   const [customer, setCustomer] = useState<Customer | null>(null);
-  const [stats, setStats] = useState<DashboardStats>({
+  const [stats, setStats] = useState({
     activeChannels: 0,
     articlesThisMonth: 0,
     pendingArticles: 0,
@@ -90,6 +66,7 @@ const CustomerDashboard = () => {
         wordpress_default_category: customerData.wordpress_default_category || undefined,
         airtable_table_id: customerData.airtable_table_id || undefined,
         activepieces_workflow_id: customerData.activepieces_workflow_id || undefined,
+        strategy_settings: customerData.strategy_settings || undefined,
       };
       
       setCustomer(convertedCustomer);
@@ -120,7 +97,7 @@ const CustomerDashboard = () => {
         activeChannels: channelsResult.count || 0,
         articlesThisMonth: articlesResult.count || 0,
         pendingArticles: pendingResult.count || 0,
-        publishedArticles: 0 // Will be calculated from total published
+        publishedArticles: 0
       });
 
     } catch (error: any) {
@@ -222,7 +199,7 @@ const CustomerDashboard = () => {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <TabsList className="bg-white/10 border-white/20">
             <TabsTrigger value="overview" className="text-white">
-              <FileText className="w-4 h-4 mr-2" />
+              <BarChart3 className="w-4 h-4 mr-2" />
               Overview
             </TabsTrigger>
             <TabsTrigger value="channels" className="text-white">
@@ -233,9 +210,13 @@ const CustomerDashboard = () => {
               <FileText className="w-4 h-4 mr-2" />
               Articles
             </TabsTrigger>
+            <TabsTrigger value="strategy" className="text-white">
+              <Target className="w-4 h-4 mr-2" />
+              Content Strategy
+            </TabsTrigger>
             <TabsTrigger value="settings" className="text-white">
               <Settings className="w-4 h-4 mr-2" />
-              Settings
+              Publishing
             </TabsTrigger>
           </TabsList>
 
@@ -269,6 +250,16 @@ const CustomerDashboard = () => {
                       {customer.wordpress_url ? 'Connected' : 'Not Connected'}
                     </span>
                   </div>
+                  <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                    <span>Content Strategy</span>
+                    <span className={`px-2 py-1 rounded text-xs ${
+                      customer.strategy_settings 
+                        ? 'bg-blue-500/20 text-blue-400' 
+                        : 'bg-gray-500/20 text-gray-400'
+                    }`}>
+                      {customer.strategy_settings ? 'Configured' : 'Default'}
+                    </span>
+                  </div>
                 </div>
               </CardContent>
             </Card>
@@ -280,6 +271,10 @@ const CustomerDashboard = () => {
 
           <TabsContent value="articles">
             <ArticleManager customerId={customer.id} publishingMode={customer.publishing_mode} />
+          </TabsContent>
+
+          <TabsContent value="strategy">
+            <ContentStrategy customer={customer} onUpdate={loadCustomerData} />
           </TabsContent>
 
           <TabsContent value="settings">

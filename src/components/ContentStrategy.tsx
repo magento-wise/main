@@ -1,0 +1,459 @@
+
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { toast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
+import { Target, Brain, Globe, BookOpen, MessageCircle, BarChart3, Eye } from 'lucide-react';
+import StrategyPreviewModal from './strategy/StrategyPreviewModal';
+import MarketCustomizations from './strategy/MarketCustomizations';
+import { Customer } from '@/types/customer';
+
+interface ContentStrategyProps {
+  customer: Customer;
+  onUpdate: () => void;
+}
+
+interface StrategySettings {
+  contentGoal: string;
+  messageStyle: string[];
+  targetMarket: string;
+  secondaryMarkets: string[];
+  contentDepth: string;
+  communicationStyle: string;
+  campaignStrategy: string;
+  marketAdaptations: Record<string, any>;
+}
+
+const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate }) => {
+  const [settings, setSettings] = useState<StrategySettings>({
+    contentGoal: 'brandBuilding',
+    messageStyle: ['authoritative'],
+    targetMarket: 'israel',
+    secondaryMarkets: [],
+    contentDepth: 'overview',
+    communicationStyle: 'semiformal',
+    campaignStrategy: 'standalone',
+    marketAdaptations: {}
+  });
+  
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    loadStrategySettings();
+  }, [customer.id]);
+
+  const loadStrategySettings = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('customers')
+        .select('strategy_settings')
+        .eq('id', customer.id)
+        .single();
+
+      if (error) throw error;
+
+      if (data?.strategy_settings) {
+        setSettings(data.strategy_settings);
+      }
+    } catch (error) {
+      console.error('Error loading strategy settings:', error);
+    }
+  };
+
+  const handleQuickSetup = (industryType: string) => {
+    const quickSetups = {
+      b2b: {
+        contentGoal: 'leadGeneration',
+        messageStyle: ['rational', 'authoritative'],
+        contentDepth: 'stepByStep',
+        communicationStyle: 'formal'
+      },
+      ecommerce: {
+        contentGoal: 'leadGeneration',
+        messageStyle: ['emotional', 'educational'],
+        contentDepth: 'overview',
+        communicationStyle: 'conversational'
+      },
+      tech: {
+        contentGoal: 'brandBuilding',
+        messageStyle: ['educational', 'authoritative'],
+        contentDepth: 'deepAnalysis',
+        communicationStyle: 'semiformal'
+      },
+      health: {
+        contentGoal: 'education',
+        messageStyle: ['educational', 'authoritative'],
+        contentDepth: 'stepByStep',
+        communicationStyle: 'formal'
+      }
+    };
+
+    const setup = quickSetups[industryType as keyof typeof quickSetups];
+    if (setup) {
+      setSettings(prev => ({ ...prev, ...setup }));
+      toast({
+        title: "Quick Setup Applied",
+        description: `${industryType.toUpperCase()} strategy template has been applied.`
+      });
+    }
+  };
+
+  const handleSettingChange = (key: keyof StrategySettings, value: any) => {
+    setSettings(prev => ({ ...prev, [key]: value }));
+  };
+
+  const handleMessageStyleToggle = (style: string) => {
+    setSettings(prev => ({
+      ...prev,
+      messageStyle: prev.messageStyle.includes(style)
+        ? prev.messageStyle.filter(s => s !== style)
+        : [...prev.messageStyle, style]
+    }));
+  };
+
+  const saveStrategy = async () => {
+    setIsLoading(true);
+    try {
+      const { error } = await supabase
+        .from('customers')
+        .update({
+          strategy_settings: settings,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', customer.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Strategy Saved",
+        description: "Your content strategy has been updated successfully."
+      });
+
+      onUpdate();
+    } catch (error: any) {
+      console.error('Error saving strategy:', error);
+      toast({
+        title: "Save Failed",
+        description: error.message || "Failed to save strategy settings.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Quick Setup */}
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center">
+            <BarChart3 className="w-5 h-5 mr-2" />
+            Quick Setup Templates
+          </CardTitle>
+          <CardDescription className="text-gray-300">
+            Get started quickly with industry-optimized templates
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap gap-3">
+            <Button
+              variant="outline"
+              onClick={() => handleQuickSetup('b2b')}
+              className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+            >
+              🏢 B2B
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => handleQuickSetup('ecommerce')}
+              className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+            >
+              🛍️ E-commerce
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => handleQuickSetup('tech')}
+              className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+            >
+              💡 Tech
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => handleQuickSetup('health')}
+              className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+            >
+              🏥 Health
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Tabs defaultValue="goals" className="space-y-6">
+        <TabsList className="bg-white/10 border-white/20">
+          <TabsTrigger value="goals" className="text-white">Content Goals</TabsTrigger>
+          <TabsTrigger value="psychology" className="text-white">Message Psychology</TabsTrigger>
+          <TabsTrigger value="market" className="text-white">Target Market</TabsTrigger>
+          <TabsTrigger value="structure" className="text-white">Content Structure</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="goals">
+          <Card className="bg-white/5 backdrop-blur-md border-white/10">
+            <CardHeader>
+              <CardTitle className="text-white flex items-center">
+                <Target className="w-5 h-5 mr-2" />
+                Primary Content Goal
+              </CardTitle>
+              <CardDescription className="text-gray-300">
+                Choose your main content objective
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <RadioGroup
+                value={settings.contentGoal}
+                onValueChange={(value) => handleSettingChange('contentGoal', value)}
+                className="space-y-3"
+              >
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="brandBuilding" id="brandBuilding" />
+                  <Label htmlFor="brandBuilding" className="text-white">
+                    Brand Building - Focus on storytelling & authority
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="leadGeneration" id="leadGeneration" />
+                  <Label htmlFor="leadGeneration" className="text-white">
+                    Lead Generation - Maximize conversions & CTAs
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="seoFocus" id="seoFocus" />
+                  <Label htmlFor="seoFocus" className="text-white">
+                    SEO Domination - Keyword-rich, search-optimized
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="communityBuilding" id="communityBuilding" />
+                  <Label htmlFor="communityBuilding" className="text-white">
+                    Community Building - Engagement & interaction focus
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="education" id="education" />
+                  <Label htmlFor="education" className="text-white">
+                    Product Education - Teaching & how-to content
+                  </Label>
+                </div>
+              </RadioGroup>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="psychology">
+          <Card className="bg-white/5 backdrop-blur-md border-white/10">
+            <CardHeader>
+              <CardTitle className="text-white flex items-center">
+                <Brain className="w-5 h-5 mr-2" />
+                Message Psychology
+              </CardTitle>
+              <CardDescription className="text-gray-300">
+                Select messaging styles (you can choose multiple)
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {[
+                  { id: 'emotional', label: 'Emotional - Appeal to feelings & aspirations' },
+                  { id: 'rational', label: 'Rational - Data-driven, logical arguments' },
+                  { id: 'inspirational', label: 'Inspirational - Motivational, success-focused' },
+                  { id: 'humorous', label: 'Humorous - Light, entertaining, memorable' },
+                  { id: 'educational', label: 'Educational - Teaching, explaining, informing' },
+                  { id: 'authoritative', label: 'Authoritative - Expert, confident, definitive' }
+                ].map((style) => (
+                  <div key={style.id} className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      id={style.id}
+                      checked={settings.messageStyle.includes(style.id)}
+                      onChange={() => handleMessageStyleToggle(style.id)}
+                      className="text-blue-500"
+                    />
+                    <Label htmlFor={style.id} className="text-white text-sm">
+                      {style.label}
+                    </Label>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="market">
+          <MarketCustomizations
+            settings={settings}
+            onSettingsChange={setSettings}
+          />
+        </TabsContent>
+
+        <TabsContent value="structure">
+          <div className="space-y-6">
+            <Card className="bg-white/5 backdrop-blur-md border-white/10">
+              <CardHeader>
+                <CardTitle className="text-white flex items-center">
+                  <BookOpen className="w-5 h-5 mr-2" />
+                  Content Depth & Structure
+                </CardTitle>
+                <CardDescription className="text-gray-300">
+                  Choose your preferred content type and structure
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <RadioGroup
+                  value={settings.contentDepth}
+                  onValueChange={(value) => handleSettingChange('contentDepth', value)}
+                  className="space-y-3"
+                >
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="overview" id="overview" />
+                    <Label htmlFor="overview" className="text-white">
+                      Overview Articles - High-level insights & trends
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="stepByStep" id="stepByStep" />
+                    <Label htmlFor="stepByStep" className="text-white">
+                      Step-by-Step Guides - Actionable tutorials
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="deepAnalysis" id="deepAnalysis" />
+                    <Label htmlFor="deepAnalysis" className="text-white">
+                      Deep Analysis - Research-heavy, detailed content
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="caseStudies" id="caseStudies" />
+                    <Label htmlFor="caseStudies" className="text-white">
+                      Case Studies - Real examples & success stories
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="comparison" id="comparison" />
+                    <Label htmlFor="comparison" className="text-white">
+                      Comparison Posts - Product/service comparisons
+                    </Label>
+                  </div>
+                </RadioGroup>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-white/5 backdrop-blur-md border-white/10">
+              <CardHeader>
+                <CardTitle className="text-white flex items-center">
+                  <MessageCircle className="w-5 h-5 mr-2" />
+                  Communication Style
+                </CardTitle>
+                <CardDescription className="text-gray-300">
+                  Set the formality level and tone
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div>
+                    <Label className="text-white">Language Formality</Label>
+                    <Select
+                      value={settings.communicationStyle}
+                      onValueChange={(value) => handleSettingChange('communicationStyle', value)}
+                    >
+                      <SelectTrigger className="bg-white/10 border-white/20 text-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="formal">Formal Professional</SelectItem>
+                        <SelectItem value="semiformal">Semi-Formal</SelectItem>
+                        <SelectItem value="conversational">Conversational</SelectItem>
+                        <SelectItem value="friendly">Friendly & Direct</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label className="text-white">Content Campaign Strategy</Label>
+                    <Select
+                      value={settings.campaignStrategy}
+                      onValueChange={(value) => handleSettingChange('campaignStrategy', value)}
+                    >
+                      <SelectTrigger className="bg-white/10 border-white/20 text-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="standalone">Standalone Articles</SelectItem>
+                        <SelectItem value="contentSeries">Content Series</SelectItem>
+                        <SelectItem value="seasonal">Seasonal Campaigns</SelectItem>
+                        <SelectItem value="productLaunch">Product Launch Support</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+      </Tabs>
+
+      {/* Action Buttons */}
+      <div className="flex justify-between">
+        <div className="space-x-3">
+          <Button
+            onClick={() => setIsPreviewOpen(true)}
+            variant="outline"
+            className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+          >
+            <Eye className="w-4 h-4 mr-2" />
+            Preview Impact
+          </Button>
+        </div>
+        <div className="space-x-3">
+          <Button
+            onClick={() => setSettings({
+              contentGoal: 'brandBuilding',
+              messageStyle: ['authoritative'],
+              targetMarket: 'israel',
+              secondaryMarkets: [],
+              contentDepth: 'overview',
+              communicationStyle: 'semiformal',
+              campaignStrategy: 'standalone',
+              marketAdaptations: {}
+            })}
+            variant="outline"
+            className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+          >
+            Reset All
+          </Button>
+          <Button
+            onClick={saveStrategy}
+            disabled={isLoading}
+            className="bg-blue-600 hover:bg-blue-700 text-white"
+          >
+            {isLoading ? 'Saving...' : 'Save Strategy'}
+          </Button>
+        </div>
+      </div>
+
+      <StrategyPreviewModal
+        isOpen={isPreviewOpen}
+        onClose={() => setIsPreviewOpen(false)}
+        settings={settings}
+        onApplyStrategy={saveStrategy}
+      />
+    </div>
+  );
+};
+
+export default ContentStrategy;
