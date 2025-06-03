@@ -124,7 +124,7 @@ const NotificationCenter = () => {
               <div className="space-y-4 pl-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-white">System downtime > 5 minutes</div>
+                    <div className="text-white">System downtime {'>'} 5 minutes</div>
                     <div className="text-gray-400 text-sm">Immediate notification for system outages</div>
                   </div>
                   <Switch
@@ -135,7 +135,7 @@ const NotificationCenter = () => {
                 
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-white">Error rate > 10% for 30 minutes</div>
+                    <div className="text-white">Error rate {'>'} 10% for 30 minutes</div>
                     <div className="text-gray-400 text-sm">High error rate threshold</div>
                   </div>
                   <Switch
@@ -177,7 +177,7 @@ const NotificationCenter = () => {
                 
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-white">Flow failures > 3 per day</div>
+                    <div className="text-white">Flow failures {'>'} 3 per day</div>
                     <div className="text-gray-400 text-sm">Workflow reliability monitoring</div>
                   </div>
                   <Switch
