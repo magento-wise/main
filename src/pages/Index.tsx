@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { Check, Youtube, Brain, FileText, TrendingUp, Star, Zap, Target, Shield, Rocket, Globe, Bot } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -116,6 +115,16 @@ const Index = () => {
               ✨ NO CREDIT CARD REQUIRED
             </Badge>
             
+            {/* Demo Access Button */}
+            <div className="mb-6">
+              <a href="/dashboard">
+                <Button className="bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600 text-white font-semibold px-6 py-3 text-lg mb-4">
+                  🎯 View Demo Dashboard
+                </Button>
+              </a>
+              <p className="text-sm text-gray-400">See the admin interface in action</p>
+            </div>
+
             <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 leading-tight">
               <span className="bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
                 Dominate Search Results
