@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -34,13 +33,18 @@ const OwnerDashboard = () => {
     queryKey: ['ownerConfig', user?.id],
     queryFn: async () => {
       if (!user) return null;
+      console.log('Checking owner status for user:', user.id);
       const { data, error } = await supabase
         .from('owner_config')
         .select('*')
         .eq('owner_user_id', user.id)
         .maybeSingle();
       
-      if (error) throw error;
+      if (error) {
+        console.error('Error checking owner config:', error);
+        throw error;
+      }
+      console.log('Owner config result:', data);
       return data;
     },
     enabled: !!user
@@ -85,8 +89,15 @@ const OwnerDashboard = () => {
     );
   }
 
-  if (!user || !ownerConfig) {
+  if (!user) {
+    console.log('No user, redirecting to auth');
     navigate('/auth');
+    return null;
+  }
+
+  if (!ownerConfig) {
+    console.log('User is not an owner, redirecting to home');
+    navigate('/');
     return null;
   }
 
