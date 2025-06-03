@@ -260,7 +260,7 @@ const Setup = () => {
           <Card className="bg-white/5 backdrop-blur-md border-white/10">
             <CardHeader className="text-center">
               <CardTitle className="text-2xl font-bold text-white flex items-center justify-center">
-                <steps[currentStep - 1].icon className="w-6 h-6 mr-2" />
+                {React.createElement(steps[currentStep - 1].icon, { className: "w-6 h-6 mr-2" })}
                 {steps[currentStep - 1].title}
               </CardTitle>
               <CardDescription className="text-gray-300">
