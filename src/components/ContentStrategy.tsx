@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -60,8 +59,19 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
       if (error) throw error;
 
       if (data?.strategy_settings) {
-        const strategyData = data.strategy_settings as any;
-        setSettings(strategyData);
+        // Safely cast the Json data to StrategySettings
+        const strategyData = data.strategy_settings as Record<string, any>;
+        const loadedSettings: StrategySettings = {
+          contentGoal: strategyData.contentGoal || 'brandBuilding',
+          messageStyle: Array.isArray(strategyData.messageStyle) ? strategyData.messageStyle : ['authoritative'],
+          targetMarket: strategyData.targetMarket || 'israel',
+          secondaryMarkets: Array.isArray(strategyData.secondaryMarkets) ? strategyData.secondaryMarkets : [],
+          contentDepth: strategyData.contentDepth || 'overview',
+          communicationStyle: strategyData.communicationStyle || 'semiformal',
+          campaignStrategy: strategyData.campaignStrategy || 'standalone',
+          marketAdaptations: typeof strategyData.marketAdaptations === 'object' ? strategyData.marketAdaptations : {}
+        };
+        setSettings(loadedSettings);
         // Mark all tabs as saved when loading existing data
         setSavedTabs(new Set(['goals', 'psychology', 'market', 'structure']));
       }
@@ -152,10 +162,22 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
   const saveStrategy = async () => {
     setIsLoading(true);
     try {
+      // Convert StrategySettings to a plain object for JSON storage
+      const settingsForDb = {
+        contentGoal: settings.contentGoal,
+        messageStyle: settings.messageStyle,
+        targetMarket: settings.targetMarket,
+        secondaryMarkets: settings.secondaryMarkets,
+        contentDepth: settings.contentDepth,
+        communicationStyle: settings.communicationStyle,
+        campaignStrategy: settings.campaignStrategy,
+        marketAdaptations: settings.marketAdaptations
+      };
+
       const { error } = await supabase
         .from('customers')
         .update({
-          strategy_settings: settings as any,
+          strategy_settings: settingsForDb,
           updated_at: new Date().toISOString()
         })
         .eq('id', customer.id);

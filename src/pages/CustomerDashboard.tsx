@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -66,7 +65,16 @@ const CustomerDashboard = () => {
         wordpress_default_category: customerData.wordpress_default_category || undefined,
         airtable_table_id: customerData.airtable_table_id || undefined,
         activepieces_workflow_id: customerData.activepieces_workflow_id || undefined,
-        strategy_settings: customerData.strategy_settings || undefined,
+        strategy_settings: customerData.strategy_settings ? {
+          contentGoal: (customerData.strategy_settings as any)?.contentGoal || 'brandBuilding',
+          messageStyle: Array.isArray((customerData.strategy_settings as any)?.messageStyle) ? (customerData.strategy_settings as any).messageStyle : ['authoritative'],
+          targetMarket: (customerData.strategy_settings as any)?.targetMarket || 'israel',
+          secondaryMarkets: Array.isArray((customerData.strategy_settings as any)?.secondaryMarkets) ? (customerData.strategy_settings as any).secondaryMarkets : [],
+          contentDepth: (customerData.strategy_settings as any)?.contentDepth || 'overview',
+          communicationStyle: (customerData.strategy_settings as any)?.communicationStyle || 'semiformal',
+          campaignStrategy: (customerData.strategy_settings as any)?.campaignStrategy || 'standalone',
+          marketAdaptations: typeof (customerData.strategy_settings as any)?.marketAdaptations === 'object' ? (customerData.strategy_settings as any).marketAdaptations : {}
+        } : undefined,
       };
       
       setCustomer(convertedCustomer);
