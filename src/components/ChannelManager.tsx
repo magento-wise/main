@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -6,8 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { toast } from '@/hooks/use-toast';
-import { Loader2, Plus, Trash2, Youtube, Users } from 'lucide-react';
+import { Loader2, Plus, Trash2, Youtube, Users, HelpCircle } from 'lucide-react';
 
 interface YouTubeChannel {
   id: string;
@@ -29,7 +29,7 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
   const [channels, setChannels] = useState<YouTubeChannel[]>([]);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
-  const [newChannelUrl, setNewChannelUrl] = useState('');
+  const [newChannelId, setNewChannelId] = useState('');
 
   useEffect(() => {
     loadChannels();
@@ -57,39 +57,26 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
     }
   };
 
-  const extractChannelId = (url: string): string | null => {
-    const patterns = [
-      /youtube\.com\/channel\/([a-zA-Z0-9_-]+)/,
-      /youtube\.com\/c\/([a-zA-Z0-9_-]+)/,
-      /youtube\.com\/user\/([a-zA-Z0-9_-]+)/,
-      /youtube\.com\/@([a-zA-Z0-9_-]+)/
-    ];
-
-    for (const pattern of patterns) {
-      const match = url.match(pattern);
-      if (match) return match[1];
-    }
-    return null;
-  };
-
-  const validateYouTubeUrl = (url: string): boolean => {
-    return url.includes('youtube.com') && extractChannelId(url) !== null;
+  const validateChannelId = (channelId: string): boolean => {
+    // YouTube channel IDs are typically 24 characters long and start with UC
+    const trimmedId = channelId.trim();
+    return trimmedId.length === 24 && trimmedId.startsWith('UC');
   };
 
   const addChannel = async () => {
-    if (!newChannelUrl.trim()) {
+    if (!newChannelId.trim()) {
       toast({
-        title: "Invalid URL",
-        description: "Please enter a valid YouTube channel URL",
+        title: "Invalid Channel ID",
+        description: "Please enter a valid YouTube channel ID",
         variant: "destructive"
       });
       return;
     }
 
-    if (!validateYouTubeUrl(newChannelUrl)) {
+    if (!validateChannelId(newChannelId)) {
       toast({
-        title: "Invalid YouTube URL",
-        description: "Please enter a valid YouTube channel URL",
+        title: "Invalid Channel ID Format",
+        description: "Channel ID should be 24 characters long and start with 'UC'",
         variant: "destructive"
       });
       return;
@@ -97,16 +84,16 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
 
     setAdding(true);
     try {
-      const channelId = extractChannelId(newChannelUrl);
-      const channelName = `Channel ${channelId?.substring(0, 8)}...`; // Simplified for now
+      const channelUrl = `https://youtube.com/channel/${newChannelId.trim()}`;
+      const channelName = `Channel ${newChannelId.substring(0, 8)}...`; // Simplified for now
 
       const { data, error } = await supabase
         .from('youtube_channels')
         .insert({
           customer_id: customerId,
-          channel_url: newChannelUrl,
+          channel_url: channelUrl,
           channel_name: channelName,
-          channel_id: channelId || '',
+          channel_id: newChannelId.trim(),
           subscriber_count: 0,
           active_status: true,
           articles_generated: 0
@@ -117,7 +104,7 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
       if (error) throw error;
 
       setChannels([data, ...channels]);
-      setNewChannelUrl('');
+      setNewChannelId('');
       
       toast({
         title: "Channel added successfully!",
@@ -226,12 +213,39 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <Label htmlFor="channelUrl" className="text-white">YouTube Channel URL</Label>
+            <div className="flex items-center gap-2 mb-2">
+              <Label htmlFor="channelId" className="text-white">YouTube Channel ID</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="ghost" size="sm" className="h-auto p-1 text-gray-400 hover:text-white">
+                    <HelpCircle className="w-4 h-4" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-80 bg-white border border-gray-200 shadow-lg">
+                  <div className="space-y-3">
+                    <h4 className="font-medium text-gray-900">How to find your YouTube Channel ID</h4>
+                    <p className="text-sm text-gray-600">
+                      Follow the steps shown in this guide:
+                    </p>
+                    <div className="bg-gray-50 rounded-lg p-3">
+                      <img 
+                        src="https://your-website.com/how-to-find-channel-id.gif" 
+                        alt="How to find YouTube Channel ID"
+                        className="w-full rounded"
+                      />
+                    </div>
+                    <p className="text-xs text-gray-500">
+                      Channel IDs start with "UC" and are 24 characters long
+                    </p>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
             <Input
-              id="channelUrl"
-              value={newChannelUrl}
-              onChange={(e) => setNewChannelUrl(e.target.value)}
-              placeholder="https://youtube.com/channel/..."
+              id="channelId"
+              value={newChannelId}
+              onChange={(e) => setNewChannelId(e.target.value)}
+              placeholder="UCxxxxxxxxxxxxxxxxxx (24 characters starting with UC)"
               className="bg-white/10 border-white/20 text-white placeholder-gray-400"
             />
           </div>
