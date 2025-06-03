@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -166,8 +165,9 @@ const AddChannelForm = ({ onChannelAdded, customerId }: AddChannelFormProps) => 
                   id="channelId"
                   value={newChannelId}
                   onChange={(e) => setNewChannelId(e.target.value)}
-                  placeholder="UCxxxxxxxxxxxxxxxxxx (24 characters starting with UC)"
-                  className="bg-white/10 border-white/20 text-white placeholder-gray-400 flex-1"
+                  placeholder="UCxxxxxxxxxxxxxxxxxx"
+                  className="bg-white/10 border-white/20 text-white placeholder-gray-400 max-w-md"
+                  maxLength={50}
                 />
                 <Button 
                   onClick={confirmChannelId}
