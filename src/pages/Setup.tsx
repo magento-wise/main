@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,7 @@ import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { CheckCircle, ArrowRight } from 'lucide-react';
+import { CheckCircle, ArrowRight, Youtube, User, Settings } from 'lucide-react';
 import PhoneInput from '@/components/PhoneInput';
 
 const Setup = () => {
@@ -23,7 +24,8 @@ const Setup = () => {
     wpUsername: '',
     wpPassword: '',
     blogCategory: '',
-    publishingMode: 'automatic'
+    publishingMode: 'automatic',
+    youtubeApiKey: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
@@ -49,6 +51,8 @@ const Setup = () => {
         return setupData.phone && setupData.industry;
       case 2:
         return setupData.wpSiteUrl && setupData.wpUsername && setupData.wpPassword;
+      case 3:
+        return setupData.youtubeApiKey;
       default:
         return true;
     }
@@ -104,6 +108,7 @@ const Setup = () => {
             wordpress_default_category: setupData.blogCategory || 'blog',
             publishing_mode: setupData.publishingMode as 'automatic' | 'manual',
             automation_status: 'active',
+            youtube_api_key: setupData.youtubeApiKey,
             updated_at: new Date().toISOString()
           })
           .eq('user_id', user.id)
@@ -127,7 +132,8 @@ const Setup = () => {
             wordpress_password: setupData.wpPassword, // TODO: Encrypt before storing
             wordpress_default_category: setupData.blogCategory || 'blog',
             publishing_mode: setupData.publishingMode as 'automatic' | 'manual',
-            automation_status: 'active'
+            automation_status: 'active',
+            youtube_api_key: setupData.youtubeApiKey
           })
           .select()
           .single();
@@ -159,9 +165,27 @@ const Setup = () => {
   };
 
   const steps = [
-    { number: 1, title: "Personal Info", description: "Basic information about you" },
-    { number: 2, title: "WordPress Setup", description: "Connect your WordPress site" },
-    { number: 3, title: "Publishing Preferences", description: "Configure your content settings" }
+    { 
+      number: 1, 
+      title: "Personal Info", 
+      description: "Tell us about yourself and your business",
+      icon: User,
+      details: "We'll collect your contact information, company details, and industry to personalize your experience."
+    },
+    { 
+      number: 2, 
+      title: "WordPress Setup", 
+      description: "Connect your WordPress site for publishing",
+      icon: Settings,
+      details: "Link your WordPress blog where articles will be published. We'll need admin credentials to post content."
+    },
+    { 
+      number: 3, 
+      title: "YouTube Integration", 
+      description: "Add YouTube API key to fetch channel data",
+      icon: Youtube,
+      details: "Connect to YouTube API to get real channel names, subscriber counts, and video information for better content generation."
+    }
   ];
 
   if (loading) {
@@ -175,7 +199,7 @@ const Setup = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 py-12">
       <div className="container mx-auto px-6">
-        <div className="max-w-2xl mx-auto">
+        <div className="max-w-3xl mx-auto">
           {/* Header */}
           <div className="text-center mb-8">
             <h1 className="text-3xl font-bold text-white mb-2">
@@ -189,7 +213,7 @@ const Setup = () => {
             <div className="flex items-center space-x-4">
               {steps.map((step, index) => (
                 <div key={step.number} className="flex items-center">
-                  <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 ${
+                  <div className={`flex items-center justify-center w-12 h-12 rounded-full border-2 ${
                     currentStep >= step.number 
                       ? 'bg-blue-500 border-blue-500 text-white' 
                       : 'border-gray-400 text-gray-400'
@@ -197,11 +221,11 @@ const Setup = () => {
                     {currentStep > step.number ? (
                       <CheckCircle className="w-6 h-6" />
                     ) : (
-                      step.number
+                      <step.icon className="w-5 h-5" />
                     )}
                   </div>
                   {index < steps.length - 1 && (
-                    <div className={`w-12 h-0.5 mx-2 ${
+                    <div className={`w-16 h-0.5 mx-3 ${
                       currentStep > step.number ? 'bg-blue-500' : 'bg-gray-400'
                     }`} />
                   )}
@@ -210,10 +234,33 @@ const Setup = () => {
             </div>
           </div>
 
+          {/* Step Overview */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            {steps.map((step) => (
+              <Card key={step.number} className={`bg-white/5 backdrop-blur-md border-white/10 ${
+                currentStep === step.number ? 'ring-2 ring-blue-500' : ''
+              }`}>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-white text-sm flex items-center">
+                    <step.icon className="w-4 h-4 mr-2" />
+                    {step.title}
+                  </CardTitle>
+                  <CardDescription className="text-gray-300 text-xs">
+                    {step.description}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <p className="text-gray-400 text-xs">{step.details}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
           {/* Setup Card */}
           <Card className="bg-white/5 backdrop-blur-md border-white/10">
             <CardHeader className="text-center">
-              <CardTitle className="text-2xl font-bold text-white">
+              <CardTitle className="text-2xl font-bold text-white flex items-center justify-center">
+                <steps[currentStep - 1].icon className="w-6 h-6 mr-2" />
                 {steps[currentStep - 1].title}
               </CardTitle>
               <CardDescription className="text-gray-300">
@@ -307,12 +354,6 @@ const Setup = () => {
                       placeholder="WordPress admin password"
                     />
                   </div>
-                </div>
-              )}
-
-              {/* Step 3: Publishing Preferences */}
-              {currentStep === 3 && (
-                <div className="space-y-4">
                   <div>
                     <Label htmlFor="blogCategory" className="text-white">Preferred Blog Category</Label>
                     <Select onValueChange={(value) => handleInputChange('blogCategory', value)}>
@@ -358,11 +399,54 @@ const Setup = () => {
                       </div>
                     </div>
                   </div>
+                </div>
+              )}
 
-                  <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4 mt-6">
-                    <h4 className="text-blue-400 font-medium mb-2">🎉 You're almost done!</h4>
+              {/* Step 3: YouTube Integration */}
+              {currentStep === 3 && (
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="youtubeApiKey" className="text-white">YouTube Data API Key *</Label>
+                    <Input
+                      id="youtubeApiKey"
+                      type="password"
+                      value={setupData.youtubeApiKey}
+                      onChange={(e) => handleInputChange('youtubeApiKey', e.target.value)}
+                      className="bg-white/10 border-white/20 text-white placeholder-gray-400"
+                      placeholder="Enter your YouTube Data API key"
+                    />
+                    <p className="text-xs text-gray-400 mt-1">
+                      Required to fetch channel names, subscriber counts, and video data
+                    </p>
+                  </div>
+
+                  <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
+                    <h4 className="text-blue-400 font-medium mb-2 flex items-center">
+                      <Youtube className="w-4 h-4 mr-2" />
+                      How to get your YouTube API Key
+                    </h4>
+                    <ol className="text-gray-300 text-sm space-y-1 list-decimal list-inside">
+                      <li>Go to the Google Cloud Console</li>
+                      <li>Create a new project or select an existing one</li>
+                      <li>Enable the YouTube Data API v3</li>
+                      <li>Create credentials (API Key)</li>
+                      <li>Copy and paste the API key above</li>
+                    </ol>
+                    <a 
+                      href="https://console.cloud.google.com/apis/dashboard" 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="text-blue-400 hover:text-blue-300 text-sm underline mt-2 inline-block"
+                    >
+                      Open Google Cloud Console →
+                    </a>
+                  </div>
+
+                  <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-4 mt-6">
+                    <h4 className="text-green-400 font-medium mb-2">🎉 You're almost done!</h4>
                     <p className="text-gray-300 text-sm">
-                      After completing setup, you'll have access to your dashboard where you can monitor your content pipeline and customize your preferences.
+                      After completing setup, you'll have access to your dashboard where you can add YouTube channels, 
+                      monitor your content pipeline, and customize your preferences.
                     </p>
                   </div>
                 </div>
