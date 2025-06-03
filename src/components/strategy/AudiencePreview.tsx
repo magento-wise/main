@@ -62,13 +62,13 @@ const AudiencePreview: React.FC<AudiencePreviewProps> = ({ audienceProfile }) =>
   };
 
   const getVariationExample = () => {
-    const { ageGroup, professionalLevel, incomeLevel } = audienceProfile;
+    const { ageGroup, professionalLevel, techSavviness } = audienceProfile;
     
     if (ageGroup === 'gen-z' && techSavviness === 'expert') {
       return "💡 Hack Alert: Code That'll Break the Internet";
     }
     
-    if (ageGroup === 'millennials' && lifestyle === 'balanced') {
+    if (ageGroup === 'millennials' && audienceProfile.lifestyle === 'balanced') {
       return "5-Minute Marketing Wins for Busy Parents";
     }
     
@@ -84,7 +84,7 @@ const AudiencePreview: React.FC<AudiencePreviewProps> = ({ audienceProfile }) =>
   };
 
   const getCTAVariation = () => {
-    const { incomeLevel, professionalLevel, techSavviness } = audienceProfile;
+    const { incomeLevel, professionalLevel, techSavviness, lifestyle } = audienceProfile;
     
     if (incomeLevel === 'budget') {
       return "Get the free starter toolkit 👉";
