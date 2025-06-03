@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -9,8 +10,9 @@ import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { CheckCircle, ArrowRight, Youtube, User, Settings } from 'lucide-react';
+import { CheckCircle, ArrowRight, Youtube, User, Settings, AlertTriangle, Lock } from 'lucide-react';
 import PhoneInput from '@/components/PhoneInput';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 const Setup = () => {
   const [currentStep, setCurrentStep] = useState(1);
@@ -176,7 +178,7 @@ const Setup = () => {
       title: "WordPress Setup", 
       description: "Connect your WordPress site for publishing",
       icon: Settings,
-      details: "Link your WordPress blog where articles will be published. We'll need admin credentials to post content."
+      details: "⚠️ ONE-TIME SETUP: Link your WordPress blog where articles will be published. This connection cannot be changed later."
     },
     { 
       number: 3, 
@@ -243,6 +245,7 @@ const Setup = () => {
                   <CardTitle className="text-white text-sm flex items-center">
                     <step.icon className="w-4 h-4 mr-2" />
                     {step.title}
+                    {step.number === 2 && <Lock className="w-3 h-3 ml-2 text-yellow-400" />}
                   </CardTitle>
                   <CardDescription className="text-gray-300 text-xs">
                     {step.description}
@@ -261,6 +264,7 @@ const Setup = () => {
               <CardTitle className="text-2xl font-bold text-white flex items-center justify-center">
                 {React.createElement(steps[currentStep - 1].icon, { className: "w-6 h-6 mr-2" })}
                 {steps[currentStep - 1].title}
+                {currentStep === 2 && <Lock className="w-5 h-5 ml-2 text-yellow-400" />}
               </CardTitle>
               <CardDescription className="text-gray-300">
                 {steps[currentStep - 1].description}
@@ -321,6 +325,18 @@ const Setup = () => {
               {/* Step 2: WordPress Setup */}
               {currentStep === 2 && (
                 <div className="space-y-4">
+                  {/* One-time setup warning */}
+                  <Alert className="bg-yellow-500/10 border-yellow-500/20">
+                    <AlertTriangle className="h-4 w-4 text-yellow-400" />
+                    <AlertDescription className="text-yellow-300">
+                      <div className="font-semibold">🔒 One-Time WordPress Setup</div>
+                      <div className="text-sm mt-1">
+                        <strong>Important:</strong> Once you connect your WordPress site, this connection cannot be changed or modified. 
+                        Choose carefully as this is a permanent decision for your account.
+                      </div>
+                    </AlertDescription>
+                  </Alert>
+
                   <div>
                     <Label htmlFor="wpSiteUrl" className="text-white">WordPress Site URL *</Label>
                     <Input
