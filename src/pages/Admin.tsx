@@ -1,4 +1,3 @@
-
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -16,6 +15,7 @@ import SystemConfiguration from '@/components/admin/SystemConfiguration';
 import NotificationCenter from '@/components/admin/NotificationCenter';
 import SystemControls from '@/components/admin/SystemControls';
 import { Badge } from '@/components/ui/badge';
+import AuthButton from '@/components/AuthButton';
 
 const Admin = () => {
   const { user, loading } = useAuth();
@@ -145,11 +145,8 @@ const Admin = () => {
                 )}
               </Button>
               
-              {/* Profile */}
-              <Button variant="outline" size="sm" className="bg-white/10 border-white/20 text-white">
-                <Shield className="w-4 h-4 mr-2" />
-                Owner
-              </Button>
+              {/* Auth Button - Shows user email and logout option */}
+              <AuthButton />
             </div>
           </div>
         </div>
