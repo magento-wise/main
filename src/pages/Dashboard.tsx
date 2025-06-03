@@ -16,6 +16,9 @@ const Dashboard = () => {
     activeSources: 5
   };
 
+  // Generate a valid UUID for demo purposes (in a real app, this would come from auth)
+  const demoCustomerId = '550e8400-e29b-41d4-a716-446655440000';
+
   const recentPosts = [
     {
       id: 1,
@@ -224,7 +227,7 @@ const Dashboard = () => {
                 </CardHeader>
               </Card>
               
-              <ChannelManager customerId="demo-customer-id" />
+              <ChannelManager customerId={demoCustomerId} />
             </div>
           </TabsContent>
 
