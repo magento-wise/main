@@ -1,5 +1,4 @@
-
-import { X, List, DollarSign, Person, HelpCircle, Star } from 'lucide-react';
+import { X, List, DollarSign, User, HelpCircle, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -12,7 +11,7 @@ export const Sidebar = ({ onNewSubscription }: SidebarProps) => {
     { id: 'overview', label: 'Overview', icon: X, isActive: false },
     { id: 'tasks', label: 'Task Manager', icon: List, isActive: false },
     { id: 'billing', label: 'Billing', icon: DollarSign, isActive: true },
-    { id: 'profile', label: 'My Profile', icon: Person, isActive: false },
+    { id: 'profile', label: 'My Profile', icon: User, isActive: false },
     { id: 'help', label: 'Need Help?', icon: HelpCircle, isActive: false },
   ];
 
