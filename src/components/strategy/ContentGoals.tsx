@@ -1,0 +1,67 @@
+
+import React from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Target } from 'lucide-react';
+
+interface ContentGoalsProps {
+  contentGoal: string;
+  onContentGoalChange: (goal: string) => void;
+}
+
+const ContentGoals: React.FC<ContentGoalsProps> = ({ contentGoal, onContentGoalChange }) => {
+  return (
+    <Card className="bg-white/5 backdrop-blur-md border-white/10">
+      <CardHeader>
+        <CardTitle className="text-white flex items-center">
+          <Target className="w-5 h-5 mr-2" />
+          Primary Content Goal
+        </CardTitle>
+        <CardDescription className="text-gray-300">
+          Choose your main content objective - this will adapt your AI content generation
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <RadioGroup
+          value={contentGoal}
+          onValueChange={onContentGoalChange}
+          className="space-y-3"
+        >
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="brandBuilding" id="brandBuilding" />
+            <Label htmlFor="brandBuilding" className="text-white">
+              Brand Building - Focus on storytelling & authority
+            </Label>
+          </div>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="leadGeneration" id="leadGeneration" />
+            <Label htmlFor="leadGeneration" className="text-white">
+              Lead Generation - Maximize conversions & CTAs
+            </Label>
+          </div>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="seoFocus" id="seoFocus" />
+            <Label htmlFor="seoFocus" className="text-white">
+              SEO Domination - Keyword-rich, search-optimized
+            </Label>
+          </div>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="communityBuilding" id="communityBuilding" />
+            <Label htmlFor="communityBuilding" className="text-white">
+              Community Building - Engagement & interaction focus
+            </Label>
+          </div>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="education" id="education" />
+            <Label htmlFor="education" className="text-white">
+              Product Education - Teaching & how-to content
+            </Label>
+          </div>
+        </RadioGroup>
+      </CardContent>
+    </Card>
+  );
+};
+
+export default ContentGoals;

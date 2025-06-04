@@ -1,0 +1,132 @@
+
+import React from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { BookOpen, MessageCircle } from 'lucide-react';
+
+interface ContentStructureProps {
+  contentDepth: string;
+  communicationStyle: string;
+  campaignStrategy: string;
+  onContentDepthChange: (depth: string) => void;
+  onCommunicationStyleChange: (style: string) => void;
+  onCampaignStrategyChange: (strategy: string) => void;
+}
+
+const ContentStructure: React.FC<ContentStructureProps> = ({
+  contentDepth,
+  communicationStyle,
+  campaignStrategy,
+  onContentDepthChange,
+  onCommunicationStyleChange,
+  onCampaignStrategyChange
+}) => {
+  return (
+    <div className="space-y-6">
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center">
+            <BookOpen className="w-5 h-5 mr-2" />
+            Content Depth & Structure
+          </CardTitle>
+          <CardDescription className="text-gray-300">
+            Choose your preferred content type and structure
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <RadioGroup
+            value={contentDepth}
+            onValueChange={onContentDepthChange}
+            className="space-y-3"
+          >
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="overview" id="overview" />
+              <Label htmlFor="overview" className="text-white">
+                Overview Articles - High-level insights & trends
+              </Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="stepByStep" id="stepByStep" />
+              <Label htmlFor="stepByStep" className="text-white">
+                Step-by-Step Guides - Actionable tutorials
+              </Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="deepAnalysis" id="deepAnalysis" />
+              <Label htmlFor="deepAnalysis" className="text-white">
+                Deep Analysis - Research-heavy, detailed content
+              </Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="caseStudies" id="caseStudies" />
+              <Label htmlFor="caseStudies" className="text-white">
+                Case Studies - Real examples & success stories
+              </Label>
+            </div>
+            <div className="flex items-center space-x-2">
+              <RadioGroupItem value="comparison" id="comparison" />
+              <Label htmlFor="comparison" className="text-white">
+                Comparison Posts - Product/service comparisons
+              </Label>
+            </div>
+          </RadioGroup>
+        </CardContent>
+      </Card>
+
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center">
+            <MessageCircle className="w-5 h-5 mr-2" />
+            Communication Style
+          </CardTitle>
+          <CardDescription className="text-gray-300">
+            Set the formality level and tone
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div>
+              <Label className="text-white">Language Formality</Label>
+              <Select
+                value={communicationStyle}
+                onValueChange={onCommunicationStyleChange}
+              >
+                <SelectTrigger className="bg-white/10 border-white/20 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="formal">Formal Professional</SelectItem>
+                  <SelectItem value="semiformal">Semi-Formal</SelectItem>
+                  <SelectItem value="conversational">Conversational</SelectItem>
+                  <SelectItem value="friendly">Friendly & Direct</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label className="text-white">Content Campaign Strategy</Label>
+              <Select
+                value={campaignStrategy}
+                onValueChange={onCampaignStrategyChange}
+              >
+                <SelectTrigger className="bg-white/10 border-white/20 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="standalone">Standalone Articles</SelectItem>
+                  <SelectItem value="contentSeries">Content Series</SelectItem>
+                  <SelectItem value="seasonal">Seasonal Campaigns</SelectItem>
+                  <SelectItem value="productLaunch">Product Launch Support</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+export default ContentStructure;
