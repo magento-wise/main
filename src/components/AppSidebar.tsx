@@ -91,7 +91,7 @@ export function AppSidebar() {
     const active = isActive(url);
     return active 
       ? "bg-purple-600/20 text-purple-200 border-r-2 border-purple-400" 
-      : "text-slate-400 hover:bg-white/5 hover:text-slate-300";
+      : "text-black hover:bg-white/5 hover:text-slate-800";
   };
 
   return (
@@ -104,8 +104,8 @@ export function AppSidebar() {
             </div>
             {!collapsed && (
               <div>
-                <h2 className="text-slate-200 font-semibold">Content Hub</h2>
-                <p className="text-xs text-slate-500">AI Content Platform</p>
+                <h2 className="text-black font-semibold">Content Hub</h2>
+                <p className="text-xs text-gray-600">AI Content Platform</p>
               </div>
             )}
           </div>
@@ -129,7 +129,7 @@ export function AppSidebar() {
                       {!collapsed && (
                         <div className="flex-1 min-w-0">
                           <span className="block text-sm font-medium">{item.title}</span>
-                          <span className="block text-xs text-slate-500 truncate">{item.description}</span>
+                          <span className="block text-xs text-gray-600 truncate">{item.description}</span>
                         </div>
                       )}
                     </NavLink>
@@ -142,13 +142,13 @@ export function AppSidebar() {
                 <SidebarMenuButton asChild className="w-full">
                   <button 
                     onClick={() => setIsSupportModalOpen(true)}
-                    className="flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 text-slate-400 hover:bg-white/5 hover:text-slate-300 w-full text-left"
+                    className="flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 text-black hover:bg-white/5 hover:text-slate-800 w-full text-left"
                   >
                     <MessageCircle className="w-5 h-5 flex-shrink-0" />
                     {!collapsed && (
                       <div className="flex-1 min-w-0">
                         <span className="block text-sm font-medium">Support</span>
-                        <span className="block text-xs text-slate-500 truncate">Open support ticket</span>
+                        <span className="block text-xs text-gray-600 truncate">Open support ticket</span>
                       </div>
                     )}
                   </button>
