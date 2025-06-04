@@ -90,8 +90,8 @@ export function AppSidebar() {
   const getNavClasses = (url: string) => {
     const active = isActive(url);
     return active 
-      ? "bg-purple-600/20 text-purple-300 border-r-2 border-purple-400" 
-      : "text-gray-300 hover:bg-white/10 hover:text-white";
+      ? "bg-purple-600/20 text-purple-200 border-r-2 border-purple-400" 
+      : "text-slate-400 hover:bg-white/5 hover:text-slate-300";
   };
 
   return (
@@ -104,15 +104,15 @@ export function AppSidebar() {
             </div>
             {!collapsed && (
               <div>
-                <h2 className="text-white font-semibold">Content Hub</h2>
-                <p className="text-xs text-gray-400">AI Content Platform</p>
+                <h2 className="text-slate-200 font-semibold">Content Hub</h2>
+                <p className="text-xs text-slate-500">AI Content Platform</p>
               </div>
             )}
           </div>
         </div>
 
         <SidebarGroup className="px-2 py-4">
-          <SidebarGroupLabel className="text-gray-400 text-xs uppercase tracking-wide px-2 mb-2">
+          <SidebarGroupLabel className="text-slate-500 text-xs uppercase tracking-wide px-2 mb-2">
             {!collapsed ? "Navigation" : ""}
           </SidebarGroupLabel>
           
@@ -129,7 +129,7 @@ export function AppSidebar() {
                       {!collapsed && (
                         <div className="flex-1 min-w-0">
                           <span className="block text-sm font-medium">{item.title}</span>
-                          <span className="block text-xs text-gray-400 truncate">{item.description}</span>
+                          <span className="block text-xs text-slate-500 truncate">{item.description}</span>
                         </div>
                       )}
                     </NavLink>
@@ -142,13 +142,13 @@ export function AppSidebar() {
                 <SidebarMenuButton asChild className="w-full">
                   <button 
                     onClick={() => setIsSupportModalOpen(true)}
-                    className="flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 text-gray-300 hover:bg-white/10 hover:text-white w-full text-left"
+                    className="flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 text-slate-400 hover:bg-white/5 hover:text-slate-300 w-full text-left"
                   >
                     <MessageCircle className="w-5 h-5 flex-shrink-0" />
                     {!collapsed && (
                       <div className="flex-1 min-w-0">
                         <span className="block text-sm font-medium">Support</span>
-                        <span className="block text-xs text-gray-400 truncate">Open support ticket</span>
+                        <span className="block text-xs text-slate-500 truncate">Open support ticket</span>
                       </div>
                     )}
                   </button>
