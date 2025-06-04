@@ -28,10 +28,16 @@ import {
 
 const navigationItems = [
   { 
-    title: "Dashboard", 
-    url: "/dashboard", 
-    icon: LayoutDashboard,
-    description: "Main dashboard overview"
+    title: "Articles", 
+    url: "/articles", 
+    icon: FileText,
+    description: "Manage and review articles"
+  },
+  { 
+    title: "Analytics", 
+    url: "/analytics", 
+    icon: BarChart3,
+    description: "Content performance insights"
   },
   { 
     title: "Content Strategy", 
@@ -46,18 +52,6 @@ const navigationItems = [
     description: "Manage publishing channels"
   },
   { 
-    title: "Articles", 
-    url: "/articles", 
-    icon: FileText,
-    description: "Manage and review articles"
-  },
-  { 
-    title: "Analytics", 
-    url: "/analytics", 
-    icon: BarChart3,
-    description: "Content performance insights"
-  },
-  { 
     title: "Customer Portal", 
     url: "/customer-dashboard", 
     icon: Users,
@@ -68,6 +62,12 @@ const navigationItems = [
     url: "/settings", 
     icon: Settings,
     description: "Account and app settings"
+  },
+  { 
+    title: "Dashboard", 
+    url: "/dashboard", 
+    icon: LayoutDashboard,
+    description: "Main dashboard overview"
   }
 ];
 
