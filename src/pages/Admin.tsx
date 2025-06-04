@@ -39,16 +39,16 @@ const Admin = () => {
           <Tabs value={activeTab} onValueChange={setActiveTab}>
             <TabsList className="grid w-full grid-cols-4 bg-white/10">
               <TabsTrigger value="overview" className="text-white data-[state=active]:bg-purple-600">
-                סקירה כללית
+                Overview
               </TabsTrigger>
               <TabsTrigger value="users" className="text-white data-[state=active]:bg-purple-600">
-                ניהול משתמשים
+                User Management
               </TabsTrigger>
               <TabsTrigger value="support" className="text-white data-[state=active]:bg-purple-600">
-                קריאות שירות
+                Support Tickets
               </TabsTrigger>
               <TabsTrigger value="settings" className="text-white data-[state=active]:bg-purple-600">
-                הגדרות מערכת
+                System Settings
               </TabsTrigger>
             </TabsList>
 

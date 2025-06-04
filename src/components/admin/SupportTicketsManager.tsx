@@ -50,17 +50,17 @@ const priorityColors = {
 };
 
 const statusLabels = {
-  open: 'פתוחה',
-  in_progress: 'בטיפול',
-  resolved: 'נפתרה',
-  closed: 'סגורה'
+  open: 'Open',
+  in_progress: 'In Progress',
+  resolved: 'Resolved',
+  closed: 'Closed'
 };
 
 const priorityLabels = {
-  low: 'נמוכה',
-  medium: 'בינונית',
-  high: 'גבוהה',
-  urgent: 'דחופה'
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+  urgent: 'Urgent'
 };
 
 const SupportTicketsManager = () => {
@@ -107,16 +107,16 @@ const SupportTicketsManager = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['support-tickets'] });
       toast({
-        title: "הקריאה עודכנה בהצלחה",
-        description: "השינויים נשמרו במערכת"
+        title: "Ticket updated successfully",
+        description: "Changes have been saved to the system"
       });
       setSelectedTicket(null);
     },
     onError: (error) => {
       console.error('Error updating ticket:', error);
       toast({
-        title: "שגיאה",
-        description: "לא ניתן לעדכן את הקריאה",
+        title: "Error",
+        description: "Could not update the ticket",
         variant: "destructive"
       });
     }
@@ -153,7 +153,7 @@ const SupportTicketsManager = () => {
     return (
       <Card>
         <CardContent className="p-6">
-          <div className="text-center">טוען קריאות שירות...</div>
+          <div className="text-center">Loading support tickets...</div>
         </CardContent>
       </Card>
     );
@@ -175,7 +175,7 @@ const SupportTicketsManager = () => {
             <div className="flex items-center gap-2">
               <MessageSquare className="h-5 w-5 text-blue-600" />
               <div>
-                <p className="text-sm text-gray-600">סה״כ קריאות</p>
+                <p className="text-sm text-gray-600">Total Tickets</p>
                 <p className="text-2xl font-bold">{stats.total}</p>
               </div>
             </div>
@@ -187,7 +187,7 @@ const SupportTicketsManager = () => {
             <div className="flex items-center gap-2">
               <Clock className="h-5 w-5 text-red-600" />
               <div>
-                <p className="text-sm text-gray-600">פתוחות</p>
+                <p className="text-sm text-gray-600">Open</p>
                 <p className="text-2xl font-bold text-red-600">{stats.open}</p>
               </div>
             </div>
@@ -199,7 +199,7 @@ const SupportTicketsManager = () => {
             <div className="flex items-center gap-2">
               <Edit className="h-5 w-5 text-yellow-600" />
               <div>
-                <p className="text-sm text-gray-600">בטיפול</p>
+                <p className="text-sm text-gray-600">In Progress</p>
                 <p className="text-2xl font-bold text-yellow-600">{stats.inProgress}</p>
               </div>
             </div>
@@ -211,7 +211,7 @@ const SupportTicketsManager = () => {
             <div className="flex items-center gap-2">
               <User className="h-5 w-5 text-green-600" />
               <div>
-                <p className="text-sm text-gray-600">נפתרו</p>
+                <p className="text-sm text-gray-600">Resolved</p>
                 <p className="text-2xl font-bold text-green-600">{stats.resolved}</p>
               </div>
             </div>
@@ -224,19 +224,19 @@ const SupportTicketsManager = () => {
         <CardHeader>
           <div className="flex justify-between items-center">
             <div>
-              <CardTitle>קריאות שירות</CardTitle>
-              <CardDescription>ניהול ומעקב אחר קריאות השירות של הלקוחות</CardDescription>
+              <CardTitle>Support Tickets</CardTitle>
+              <CardDescription>Manage and track customer support requests</CardDescription>
             </div>
             <Select value={filterStatus} onValueChange={setFilterStatus}>
               <SelectTrigger className="w-40">
-                <SelectValue placeholder="סנן לפי סטטוס" />
+                <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">הכל</SelectItem>
-                <SelectItem value="open">פתוחות</SelectItem>
-                <SelectItem value="in_progress">בטיפול</SelectItem>
-                <SelectItem value="resolved">נפתרו</SelectItem>
-                <SelectItem value="closed">סגורות</SelectItem>
+                <SelectItem value="all">All</SelectItem>
+                <SelectItem value="open">Open</SelectItem>
+                <SelectItem value="in_progress">In Progress</SelectItem>
+                <SelectItem value="resolved">Resolved</SelectItem>
+                <SelectItem value="closed">Closed</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -245,13 +245,13 @@ const SupportTicketsManager = () => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>מספר קריאה</TableHead>
-                <TableHead>לקוח</TableHead>
-                <TableHead>נושא</TableHead>
-                <TableHead>עדיפות</TableHead>
-                <TableHead>סטטוס</TableHead>
-                <TableHead>תאריך יצירה</TableHead>
-                <TableHead>פעולות</TableHead>
+                <TableHead>Ticket Number</TableHead>
+                <TableHead>Customer</TableHead>
+                <TableHead>Subject</TableHead>
+                <TableHead>Priority</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Created</TableHead>
+                <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -261,7 +261,7 @@ const SupportTicketsManager = () => {
                   <TableCell>
                     <div>
                       <div className="font-medium">
-                        {ticket.customers?.company || ticket.full_name || 'לקוח אנונימי'}
+                        {ticket.customers?.company || ticket.full_name || 'Anonymous Customer'}
                       </div>
                       <div className="text-sm text-gray-500">{ticket.email}</div>
                     </div>
@@ -278,7 +278,7 @@ const SupportTicketsManager = () => {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    {new Date(ticket.created_at).toLocaleDateString('he-IL')}
+                    {new Date(ticket.created_at).toLocaleDateString('en-US')}
                   </TableCell>
                   <TableCell>
                     <Dialog>
@@ -288,14 +288,14 @@ const SupportTicketsManager = () => {
                           size="sm"
                           onClick={() => openTicketDetails(ticket)}
                         >
-                          פתח
+                          Open
                         </Button>
                       </DialogTrigger>
                       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                         <DialogHeader>
                           <DialogTitle className="flex items-center gap-2">
                             <FileText className="h-5 w-5" />
-                            קריאה #{selectedTicket?.ticket_number}
+                            Ticket #{selectedTicket?.ticket_number}
                           </DialogTitle>
                         </DialogHeader>
                         
@@ -304,18 +304,18 @@ const SupportTicketsManager = () => {
                             {/* Ticket Info */}
                             <div className="grid grid-cols-2 gap-4">
                               <div>
-                                <h4 className="font-medium mb-2">פרטי הקריאה</h4>
+                                <h4 className="font-medium mb-2">Ticket Details</h4>
                                 <div className="space-y-2 text-sm">
-                                  <div><strong>נושא:</strong> {selectedTicket.subject}</div>
-                                  <div><strong>תכונה קשורה:</strong> {selectedTicket.related_feature}</div>
+                                  <div><strong>Subject:</strong> {selectedTicket.subject}</div>
+                                  <div><strong>Related Feature:</strong> {selectedTicket.related_feature}</div>
                                   <div className="flex gap-2">
-                                    <strong>עדיפות:</strong>
+                                    <strong>Priority:</strong>
                                     <Badge className={priorityColors[selectedTicket.priority]}>
                                       {priorityLabels[selectedTicket.priority]}
                                     </Badge>
                                   </div>
                                   <div className="flex gap-2">
-                                    <strong>סטטוס נוכחי:</strong>
+                                    <strong>Current Status:</strong>
                                     <Badge className={statusColors[selectedTicket.status]}>
                                       {statusLabels[selectedTicket.status]}
                                     </Badge>
@@ -324,19 +324,19 @@ const SupportTicketsManager = () => {
                               </div>
                               
                               <div>
-                                <h4 className="font-medium mb-2">פרטי הלקוח</h4>
+                                <h4 className="font-medium mb-2">Customer Details</h4>
                                 <div className="space-y-2 text-sm">
-                                  <div><strong>שם:</strong> {selectedTicket.full_name || 'לא צוין'}</div>
-                                  <div><strong>אימייל:</strong> {selectedTicket.email}</div>
-                                  <div><strong>חברה:</strong> {selectedTicket.customers?.company || 'לא צוין'}</div>
-                                  <div><strong>תאריך יצירה:</strong> {new Date(selectedTicket.created_at).toLocaleString('he-IL')}</div>
+                                  <div><strong>Name:</strong> {selectedTicket.full_name || 'Not specified'}</div>
+                                  <div><strong>Email:</strong> {selectedTicket.email}</div>
+                                  <div><strong>Company:</strong> {selectedTicket.customers?.company || 'Not specified'}</div>
+                                  <div><strong>Created:</strong> {new Date(selectedTicket.created_at).toLocaleString('en-US')}</div>
                                 </div>
                               </div>
                             </div>
 
                             {/* Message Content */}
                             <div>
-                              <h4 className="font-medium mb-2">תוכן ההודעה</h4>
+                              <h4 className="font-medium mb-2">Message Content</h4>
                               <div className="bg-gray-50 p-4 rounded-lg text-sm whitespace-pre-wrap">
                                 {selectedTicket.message}
                               </div>
@@ -346,29 +346,29 @@ const SupportTicketsManager = () => {
                             <div className="space-y-4">
                               <div>
                                 <label className="block text-sm font-medium mb-2">
-                                  עדכון סטטוס
+                                  Update Status
                                 </label>
                                 <Select value={ticketStatus} onValueChange={setTicketStatus}>
                                   <SelectTrigger>
                                     <SelectValue />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="open">פתוחה</SelectItem>
-                                    <SelectItem value="in_progress">בטיפול</SelectItem>
-                                    <SelectItem value="resolved">נפתרה</SelectItem>
-                                    <SelectItem value="closed">סגורה</SelectItem>
+                                    <SelectItem value="open">Open</SelectItem>
+                                    <SelectItem value="in_progress">In Progress</SelectItem>
+                                    <SelectItem value="resolved">Resolved</SelectItem>
+                                    <SelectItem value="closed">Closed</SelectItem>
                                   </SelectContent>
                                 </Select>
                               </div>
 
                               <div>
                                 <label className="block text-sm font-medium mb-2">
-                                  הערות אדמין
+                                  Admin Notes
                                 </label>
                                 <Textarea
                                   value={adminNotes}
                                   onChange={(e) => setAdminNotes(e.target.value)}
-                                  placeholder="הוסף הערות פנימיות..."
+                                  placeholder="Add internal notes..."
                                   rows={4}
                                 />
                               </div>
@@ -378,7 +378,7 @@ const SupportTicketsManager = () => {
                                   onClick={handleUpdateTicket}
                                   disabled={updateTicketMutation.isPending}
                                 >
-                                  {updateTicketMutation.isPending ? 'שומר...' : 'שמור שינויים'}
+                                  {updateTicketMutation.isPending ? 'Saving...' : 'Save Changes'}
                                 </Button>
                               </div>
                             </div>
@@ -394,7 +394,7 @@ const SupportTicketsManager = () => {
 
           {!tickets?.length && (
             <div className="text-center py-8 text-gray-500">
-              אין קריאות שירות להצגה
+              No support tickets to display
             </div>
           )}
         </CardContent>

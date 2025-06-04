@@ -15,7 +15,7 @@ const SupportButton = () => {
         className="bg-white/10 border-white/20 text-white hover:bg-white/20"
       >
         <MessageCircle className="h-4 w-4 mr-2" />
-        פתח קריאת שירות
+        Open Support Ticket
       </Button>
       
       <SupportModal 
