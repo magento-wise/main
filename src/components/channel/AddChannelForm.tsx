@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,27 +15,12 @@ interface AddChannelFormProps {
 }
 
 const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAdded }) => {
-  const [channelUrl, setChannelUrl] = useState('');
+  const [channelId, setChannelId] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const extractChannelId = (url: string): string | null => {
-    // Handle different YouTube URL formats
-    const patterns = [
-      /youtube\.com\/channel\/([a-zA-Z0-9_-]+)/,
-      /youtube\.com\/c\/([a-zA-Z0-9_-]+)/,
-      /youtube\.com\/user\/([a-zA-Z0-9_-]+)/,
-      /youtube\.com\/@([a-zA-Z0-9_-]+)/,
-      /^[a-zA-Z0-9_-]{24}$/ // Direct channel ID
-    ];
-
-    for (const pattern of patterns) {
-      const match = url.match(pattern);
-      if (match) {
-        return match[1];
-      }
-    }
-    
-    return null;
+  const validateChannelId = (id: string): boolean => {
+    // YouTube channel IDs are exactly 24 characters and start with 'UC'
+    return /^UC[a-zA-Z0-9_-]{22}$/.test(id);
   };
 
   const fetchChannelInfo = async (channelId: string) => {
@@ -60,10 +46,19 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!channelUrl.trim()) {
+    if (!channelId.trim()) {
       toast({
-        title: "URL Required",
-        description: "Please enter a YouTube channel URL",
+        title: "Channel ID Required",
+        description: "Please enter a YouTube channel ID",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (!validateChannelId(channelId.trim())) {
+      toast({
+        title: "Invalid Channel ID",
+        description: "YouTube channel IDs must be 24 characters long and start with 'UC'",
         variant: "destructive"
       });
       return;
@@ -72,18 +67,14 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
     setLoading(true);
 
     try {
-      const channelId = extractChannelId(channelUrl.trim());
-      
-      if (!channelId) {
-        throw new Error('Invalid YouTube channel URL format');
-      }
+      const trimmedChannelId = channelId.trim();
 
       // Check if channel already exists
       const { data: existingChannel } = await supabase
         .from('youtube_channels')
         .select('id')
         .eq('customer_id', customerId)
-        .eq('channel_id', channelId)
+        .eq('channel_id', trimmedChannelId)
         .single();
 
       if (existingChannel) {
@@ -91,15 +82,18 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
       }
 
       // Fetch channel information
-      const channelInfo = await fetchChannelInfo(channelId);
+      const channelInfo = await fetchChannelInfo(trimmedChannelId);
+
+      // Create channel URL from ID for storage
+      const channelUrl = `https://www.youtube.com/channel/${trimmedChannelId}`;
 
       // Add channel to database
       const { error } = await supabase
         .from('youtube_channels')
         .insert({
           customer_id: customerId,
-          channel_url: channelUrl.trim(),
-          channel_id: channelId,
+          channel_url: channelUrl,
+          channel_id: trimmedChannelId,
           channel_name: channelInfo.channelName,
           subscriber_count: channelInfo.subscriberCount,
           active_status: true,
@@ -113,7 +107,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
         description: `${channelInfo.channelName} has been added to your content sources`,
       });
 
-      setChannelUrl('');
+      setChannelId('');
       onChannelAdded();
 
     } catch (error: any) {
@@ -136,24 +130,25 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
           Add YouTube Channel
         </CardTitle>
         <CardDescription className="text-gray-300">
-          Add a YouTube channel to start generating content from their videos
+          Add a YouTube channel by entering its Channel ID
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="channel-url" className="text-white">
-              YouTube Channel URL or Channel ID
+            <Label htmlFor="channel-id" className="text-white">
+              YouTube Channel ID
             </Label>
             <div className="flex gap-2">
               <Input
-                id="channel-url"
-                type="url"
-                placeholder="https://www.youtube.com/@channelname or Channel ID"
-                value={channelUrl}
-                onChange={(e) => setChannelUrl(e.target.value)}
+                id="channel-id"
+                type="text"
+                placeholder="UCxxxxxxxxxxxxxxxxxx (24 characters starting with UC)"
+                value={channelId}
+                onChange={(e) => setChannelId(e.target.value)}
                 className="bg-white/10 border-white/20 text-white placeholder-gray-400 flex-1"
                 disabled={loading}
+                maxLength={24}
               />
               <Button 
                 type="submit" 
@@ -170,6 +165,9 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
                 )}
               </Button>
             </div>
+            <p className="text-xs text-gray-400">
+              Channel IDs are 24 characters long and start with "UC"
+            </p>
           </div>
         </form>
 
