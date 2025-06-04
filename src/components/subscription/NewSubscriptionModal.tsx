@@ -62,7 +62,9 @@ export const NewSubscriptionModal = ({ isOpen, onClose }: NewSubscriptionModalPr
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-xl font-semibold">New Subscription</DialogTitle>
+          <DialogTitle className="text-xl font-semibold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
+            New Subscription
+          </DialogTitle>
         </DialogHeader>
 
         <div className="flex gap-6">
@@ -161,7 +163,7 @@ export const NewSubscriptionModal = ({ isOpen, onClose }: NewSubscriptionModalPr
             <div className="flex gap-3 pt-4">
               <Button
                 type="submit"
-                className="flex-1 bg-purple-600 hover:bg-purple-700"
+                className="flex-1 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
                 disabled={isLoading}
               >
                 {isLoading ? (
@@ -180,18 +182,18 @@ export const NewSubscriptionModal = ({ isOpen, onClose }: NewSubscriptionModalPr
           </form>
 
           {/* Summary Sidebar */}
-          <div className="w-64 bg-gray-50 rounded-lg p-4 space-y-4">
-            <h3 className="font-semibold text-gray-900">Order Summary</h3>
+          <div className="w-64 bg-gradient-to-br from-purple-50 to-blue-50 rounded-lg p-4 space-y-4 border border-purple-200">
+            <h3 className="font-semibold text-purple-900">Order Summary</h3>
             
             <div className="space-y-3 text-sm">
               <div className="flex justify-between">
-                <span className="text-gray-600">Plan:</span>
-                <span className="font-medium">{selectedPlan?.label.split(' (')[0]}</span>
+                <span className="text-purple-600">Plan:</span>
+                <span className="font-medium text-purple-900">{selectedPlan?.label.split(' (')[0]}</span>
               </div>
               
               <div className="flex justify-between">
-                <span className="text-gray-600">Billing:</span>
-                <span className="font-medium capitalize">{formData.billingCycle}</span>
+                <span className="text-purple-600">Billing:</span>
+                <span className="font-medium text-purple-900 capitalize">{formData.billingCycle}</span>
               </div>
               
               {isAnnual && (
@@ -201,11 +203,11 @@ export const NewSubscriptionModal = ({ isOpen, onClose }: NewSubscriptionModalPr
                 </div>
               )}
               
-              <hr className="border-gray-200" />
+              <hr className="border-purple-200" />
               
               <div className="flex justify-between font-semibold">
-                <span>Total:</span>
-                <span>US${finalPrice.toFixed(2)}{isAnnual ? '/year' : '/month'}</span>
+                <span className="text-purple-600">Total:</span>
+                <span className="text-purple-900">US${finalPrice.toFixed(2)}{isAnnual ? '/year' : '/month'}</span>
               </div>
             </div>
           </div>

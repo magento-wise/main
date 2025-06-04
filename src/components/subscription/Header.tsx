@@ -7,19 +7,19 @@ export const Header = () => {
   const navigate = useNavigate();
 
   return (
-    <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+    <header className="bg-gradient-to-r from-purple-600 to-blue-600 border-b border-purple-500/20 px-6 py-4 flex items-center justify-between">
       {/* Left: Logo */}
       <div className="flex items-center">
-        <h1 className="text-2xl font-bold text-purple-600">Social-Ninja</h1>
+        <h1 className="text-2xl font-bold text-white">MagazineCraft</h1>
       </div>
 
       {/* Center: Breadcrumb */}
-      <nav className="hidden md:flex items-center text-sm text-gray-600">
+      <nav className="hidden md:flex items-center text-sm text-purple-100">
         <span>Dashboard</span>
         <span className="mx-2">/</span>
         <span>Billing</span>
         <span className="mx-2">/</span>
-        <span className="text-gray-900 font-medium">New Subscription</span>
+        <span className="text-white font-medium">New Subscription</span>
       </nav>
 
       {/* Right: Back Button */}
@@ -27,7 +27,7 @@ export const Header = () => {
         variant="outline"
         size="sm"
         onClick={() => navigate('/dashboard')}
-        className="flex items-center gap-2"
+        className="flex items-center gap-2 border-white/20 text-white hover:bg-white/10"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to Dashboard

@@ -146,7 +146,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
                 placeholder="UCxxxxxxxxxxxxxxxxxx (24 characters starting with UC)"
                 value={channelId}
                 onChange={(e) => setChannelId(e.target.value)}
-                className="bg-white/10 border-white/20 text-white placeholder-gray-400 flex-1"
+                className="bg-white/10 border-white/20 text-white placeholder-gray-400 w-80"
                 disabled={loading}
                 maxLength={24}
               />
