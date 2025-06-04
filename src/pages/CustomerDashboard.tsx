@@ -8,7 +8,6 @@ import SecurityGuard from '@/components/security/SecurityGuard';
 import ChannelManager from '@/components/ChannelManager';
 import ContentStrategy from '@/components/ContentStrategy';
 import PublishingSettings from '@/components/PublishingSettings';
-import ArticleManager from '@/components/ArticleManager';
 import SupportButton from '@/components/SupportButton';
 import { Customer } from '@/types/customer';
 
@@ -70,7 +69,6 @@ const CustomerDashboard = () => {
             <ChannelManager customerId={customer.id} />
             <ContentStrategy customer={customer} onUpdate={() => {}} />
             <PublishingSettings customer={customer} onUpdate={() => {}} />
-            <ArticleManager customerId={customer.id} publishingMode={customer.publishing_mode} />
           </div>
         </div>
       </div>

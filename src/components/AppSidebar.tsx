@@ -44,10 +44,10 @@ const navigationItems = [
     description: "Manage publishing channels"
   },
   { 
-    title: "Article Manager", 
-    url: "/dashboard#articles", 
+    title: "Articles", 
+    url: "/articles", 
     icon: FileText,
-    description: "Create and manage articles"
+    description: "Manage and review articles"
   },
   { 
     title: "Analytics", 

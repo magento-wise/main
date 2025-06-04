@@ -7,7 +7,6 @@ import { supabase } from '@/integrations/supabase/client';
 import SecurityGuard from '@/components/security/SecurityGuard';
 import ChannelManager from '@/components/ChannelManager';
 import ContentStrategy from '@/components/ContentStrategy';
-import ArticleManager from '@/components/ArticleManager';
 import SupportButton from '@/components/SupportButton';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
@@ -83,10 +82,6 @@ const Dashboard = () => {
                 
                 <div id="strategy">
                   <ContentStrategy customer={customer} onUpdate={() => {}} />
-                </div>
-                
-                <div id="articles">
-                  <ArticleManager customerId={customer.id} publishingMode={customer.publishing_mode} />
                 </div>
               </div>
             </main>

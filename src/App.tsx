@@ -10,6 +10,7 @@ import Dashboard from "./pages/Dashboard";
 import CustomerDashboard from "./pages/CustomerDashboard";
 import Analytics from "./pages/Analytics";
 import Settings from "./pages/Settings";
+import Articles from "./pages/Articles";
 import Auth from "./pages/Auth";
 import Setup from "./pages/Setup";
 import NotFound from "./pages/NotFound";
@@ -30,6 +31,7 @@ const App = () => (
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/customer-dashboard" element={<CustomerDashboard />} />
             <Route path="/analytics" element={<Analytics />} />
+            <Route path="/articles" element={<Articles />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/subscription" element={<NewSubscription />} />
