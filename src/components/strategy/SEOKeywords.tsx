@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -146,8 +145,7 @@ const SEOKeywords = ({ customer }: SEOKeywordsProps) => {
       <CardHeader>
         <CardTitle className="text-white">Your SEO Focus Keywords</CardTitle>
         <CardDescription className="text-gray-300">
-          We'll integrate these keywords into the blog articles generated for your YouTube videos.
-          Drag and reorder them by importance. Keywords at the top will receive more SEO weight — in titles, subheadings, and metadata.
+          We'll integrate these keywords into the blog articles generated. You may drag and reorder them by priority. Keywords at the top will receive stronger SEO emphasis in titles, subheadings, and metadata.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
