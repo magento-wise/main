@@ -7,9 +7,11 @@ import {
   Target, 
   BarChart3,
   Users,
-  Zap
+  Zap,
+  MessageCircle
 } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
+import { SupportModal } from "@/components/support/SupportModal";
 
 import {
   Sidebar,
@@ -75,6 +77,7 @@ export function AppSidebar() {
   const currentPath = location.pathname;
   const currentHash = location.hash;
   const collapsed = state === "collapsed";
+  const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
 
   const isActive = (url: string) => {
     if (url.includes('#')) {
@@ -133,10 +136,33 @@ export function AppSidebar() {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
+              
+              {/* Support menu item */}
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild className="w-full">
+                  <button 
+                    onClick={() => setIsSupportModalOpen(true)}
+                    className="flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 text-gray-300 hover:bg-white/10 hover:text-white w-full text-left"
+                  >
+                    <MessageCircle className="w-5 h-5 flex-shrink-0" />
+                    {!collapsed && (
+                      <div className="flex-1 min-w-0">
+                        <span className="block text-sm font-medium">Support</span>
+                        <span className="block text-xs text-gray-400 truncate">Open support ticket</span>
+                      </div>
+                    )}
+                  </button>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+      
+      <SupportModal 
+        isOpen={isSupportModalOpen} 
+        onClose={() => setIsSupportModalOpen(false)} 
+      />
     </Sidebar>
   );
 }

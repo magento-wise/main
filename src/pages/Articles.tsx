@@ -1,4 +1,3 @@
-
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -69,7 +68,6 @@ const Articles = () => {
                   <p className="text-sm text-gray-300">Manage and review your content articles</p>
                 </div>
               </div>
-              <SupportButton />
             </header>
 
             {/* Main content area */}

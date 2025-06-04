@@ -1,4 +1,3 @@
-
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -70,7 +69,6 @@ const CustomerDashboard = () => {
                   <p className="text-sm text-gray-300">Track your content performance and manage settings</p>
                 </div>
               </div>
-              <SupportButton />
             </header>
 
             <main className="flex-1 p-6">

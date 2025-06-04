@@ -1,4 +1,3 @@
-
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -70,7 +69,6 @@ const Dashboard = () => {
                   <p className="text-sm text-gray-300">Manage your content strategy and channels</p>
                 </div>
               </div>
-              <SupportButton />
             </header>
 
             {/* Main content area */}
