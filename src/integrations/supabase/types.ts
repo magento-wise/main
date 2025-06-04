@@ -453,6 +453,74 @@ export type Database = {
           },
         ]
       }
+      support_tickets: {
+        Row: {
+          account_type: string | null
+          admin_notes: string | null
+          assigned_to: string | null
+          attachments: Json | null
+          created_at: string
+          customer_id: string | null
+          email: string
+          full_name: string | null
+          id: string
+          message: string
+          priority: string
+          related_feature: string | null
+          resolved_at: string | null
+          status: string
+          subject: string
+          ticket_number: string
+          updated_at: string
+        }
+        Insert: {
+          account_type?: string | null
+          admin_notes?: string | null
+          assigned_to?: string | null
+          attachments?: Json | null
+          created_at?: string
+          customer_id?: string | null
+          email: string
+          full_name?: string | null
+          id?: string
+          message: string
+          priority?: string
+          related_feature?: string | null
+          resolved_at?: string | null
+          status?: string
+          subject: string
+          ticket_number: string
+          updated_at?: string
+        }
+        Update: {
+          account_type?: string | null
+          admin_notes?: string | null
+          assigned_to?: string | null
+          attachments?: Json | null
+          created_at?: string
+          customer_id?: string | null
+          email?: string
+          full_name?: string | null
+          id?: string
+          message?: string
+          priority?: string
+          related_feature?: string | null
+          resolved_at?: string | null
+          status?: string
+          subject?: string
+          ticket_number?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_tickets_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       system_logs: {
         Row: {
           action: string
@@ -543,7 +611,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      generate_ticket_number: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never

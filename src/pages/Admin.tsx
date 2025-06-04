@@ -1,14 +1,17 @@
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import SecurityGuard from '@/components/security/SecurityGuard';
 import UserManagement from '@/components/admin/UserManagement';
 import SettingsManagement from '@/components/admin/SettingsManagement';
+import SupportTicketsManager from '@/components/admin/SupportTicketsManager';
 
 const Admin = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState('overview');
 
   useEffect(() => {
     if (!loading && !user) {
@@ -33,10 +36,40 @@ const Admin = () => {
             <p className="text-gray-300">Manage your platform, clients, and system configuration</p>
           </div>
 
-          <div className="space-y-8">
-            <UserManagement />
-            <SettingsManagement />
-          </div>
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <TabsList className="grid w-full grid-cols-4 bg-white/10">
+              <TabsTrigger value="overview" className="text-white data-[state=active]:bg-purple-600">
+                סקירה כללית
+              </TabsTrigger>
+              <TabsTrigger value="users" className="text-white data-[state=active]:bg-purple-600">
+                ניהול משתמשים
+              </TabsTrigger>
+              <TabsTrigger value="support" className="text-white data-[state=active]:bg-purple-600">
+                קריאות שירות
+              </TabsTrigger>
+              <TabsTrigger value="settings" className="text-white data-[state=active]:bg-purple-600">
+                הגדרות מערכת
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="overview" className="mt-6">
+              <div className="space-y-8">
+                <UserManagement />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="users" className="mt-6">
+              <UserManagement />
+            </TabsContent>
+
+            <TabsContent value="support" className="mt-6">
+              <SupportTicketsManager />
+            </TabsContent>
+
+            <TabsContent value="settings" className="mt-6">
+              <SettingsManagement />
+            </TabsContent>
+          </Tabs>
         </div>
       </div>
     </SecurityGuard>

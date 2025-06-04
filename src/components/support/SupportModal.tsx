@@ -19,6 +19,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/hooks/useAuth';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { FileUpload } from './FileUpload';
 import { HelpSuggestions } from './HelpSuggestions';
@@ -63,6 +65,23 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
     files: [],
   });
   const [errors, setErrors] = useState<Partial<FormData>>({});
+
+  // Get customer data
+  const { data: customer } = useQuery({
+    queryKey: ['customer', user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      const { data, error } = await supabase
+        .from('customers')
+        .select('*')
+        .eq('user_id', user.id)
+        .single();
+      
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user
+  });
 
   // Auto-save functionality
   const saveToLocalStorage = useCallback(() => {
@@ -130,14 +149,34 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
     setIsSubmitting(true);
     
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      const ticketId = `SN-${new Date().getFullYear()}-${Math.floor(Math.random() * 1000000).toString().padStart(6, '0')}`;
+      // Prepare attachments array (in a real implementation, you'd upload files to storage first)
+      const attachments = formData.files.map(file => ({
+        name: file.name,
+        size: file.size,
+        type: file.type
+      }));
+
+      const { data, error } = await supabase
+        .from('support_tickets')
+        .insert({
+          customer_id: customer?.id || null,
+          subject: formData.subject,
+          message: formData.message,
+          priority: formData.priority,
+          related_feature: formData.relatedFeature,
+          account_type: formData.accountType,
+          email: formData.email,
+          full_name: formData.fullName,
+          attachments: attachments
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
       
       toast({
-        title: "Support ticket created successfully",
-        description: `We'll respond within ${responseTimeEstimates[formData.priority]}. Ticket #${ticketId}`,
+        title: "קריאת שירות נוצרה בהצלחה",
+        description: `נענה תוך ${responseTimeEstimates[formData.priority]}. מספר קריאה: ${data.ticket_number}`,
       });
       
       // Clear draft from localStorage
@@ -159,9 +198,10 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
       });
       setErrors({});
     } catch (error) {
+      console.error('Error creating support ticket:', error);
       toast({
-        title: "Error",
-        description: "Unable to submit ticket. Please check your connection and try again.",
+        title: "שגיאה",
+        description: "לא ניתן ליצור קריאת שירות. אנא בדוק את החיבור ונסה שוב.",
         variant: "destructive",
       });
     } finally {
@@ -177,11 +217,11 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-gray-900">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold flex items-center gap-2">
-            Need Help?
+            צריך עזרה?
             {autoSaved && (
               <span className="text-sm text-green-600 flex items-center gap-1 animate-fade-in">
                 <Save className="h-3 w-3" />
-                Draft saved
+                טיוטה נשמרה
               </span>
             )}
           </DialogTitle>
@@ -193,21 +233,21 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
 
           {/* Subject */}
           <div className="space-y-2">
-            <Label htmlFor="subject">Subject *</Label>
+            <Label htmlFor="subject">נושא *</Label>
             <Select value={formData.subject} onValueChange={(value) => setFormData(prev => ({ ...prev, subject: value }))}>
               <SelectTrigger>
-                <SelectValue placeholder="Select a subject..." />
+                <SelectValue placeholder="בחר נושא..." />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="technical">Technical Issue</SelectItem>
-                <SelectItem value="billing">Billing Question</SelectItem>
-                <SelectItem value="feature">Feature Request</SelectItem>
-                <SelectItem value="account">Account Access Problem</SelectItem>
-                <SelectItem value="integration">Integration Support</SelectItem>
-                <SelectItem value="api">API Documentation</SelectItem>
-                <SelectItem value="partnership">Partnership Inquiry</SelectItem>
-                <SelectItem value="general">General Question</SelectItem>
-                <SelectItem value="other">Other</SelectItem>
+                <SelectItem value="technical">בעיה טכנית</SelectItem>
+                <SelectItem value="billing">שאלת חיוב</SelectItem>
+                <SelectItem value="feature">בקשת תכונה</SelectItem>
+                <SelectItem value="account">בעיית גישה לחשבון</SelectItem>
+                <SelectItem value="integration">תמיכה באינטגרציה</SelectItem>
+                <SelectItem value="api">תיעוד API</SelectItem>
+                <SelectItem value="partnership">פנייה לשותפות</SelectItem>
+                <SelectItem value="general">שאלה כללית</SelectItem>
+                <SelectItem value="other">אחר</SelectItem>
               </SelectContent>
             </Select>
             <FormValidation error={errors.subject} />
@@ -215,88 +255,69 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
 
           {/* Message */}
           <div className="space-y-2">
-            <Label htmlFor="message">Message *</Label>
+            <Label htmlFor="message">הודעה *</Label>
             <Textarea
               id="message"
-              placeholder="Please describe your question or issue in detail..."
+              placeholder="אנא תאר את השאלה או הבעיה בפירוט..."
               rows={5}
               value={formData.message}
               onChange={(e) => setFormData(prev => ({ ...prev, message: e.target.value }))}
               className="resize-none"
             />
             <div className="flex justify-between text-sm text-gray-500">
-              <span>{formData.message.length} characters</span>
+              <span>{formData.message.length} תווים</span>
               <FormValidation error={errors.message} />
             </div>
           </div>
 
           {/* Related Feature */}
           <div className="space-y-2">
-            <Label htmlFor="relatedFeature">Related Feature</Label>
+            <Label htmlFor="relatedFeature">תכונה קשורה</Label>
             <Select value={formData.relatedFeature} onValueChange={(value) => setFormData(prev => ({ ...prev, relatedFeature: value }))}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="general">General</SelectItem>
-                <SelectItem value="content-creation">Content Creation</SelectItem>
-                <SelectItem value="ai-tools">AI Tools</SelectItem>
-                <SelectItem value="analytics">Analytics</SelectItem>
-                <SelectItem value="social-publishing">Social Media Publishing</SelectItem>
-                <SelectItem value="stock-analysis">Stock Analysis</SelectItem>
-                <SelectItem value="dashboard">Dashboard</SelectItem>
-                <SelectItem value="user-management">User Management</SelectItem>
-                <SelectItem value="integrations">Integrations</SelectItem>
-                <SelectItem value="mobile-app">Mobile App</SelectItem>
+                <SelectItem value="general">כללי</SelectItem>
+                <SelectItem value="content-creation">יצירת תוכן</SelectItem>
+                <SelectItem value="ai-tools">כלי AI</SelectItem>
+                <SelectItem value="analytics">אנליטיקס</SelectItem>
+                <SelectItem value="social-publishing">פרסום ברשתות חברתיות</SelectItem>
+                <SelectItem value="stock-analysis">ניתוח מניות</SelectItem>
+                <SelectItem value="dashboard">לוח בקרה</SelectItem>
+                <SelectItem value="user-management">ניהול משתמשים</SelectItem>
+                <SelectItem value="integrations">אינטגרציות</SelectItem>
+                <SelectItem value="mobile-app">אפליקציה ניידת</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           {/* Priority with Response Time */}
           <div className="space-y-2">
-            <Label htmlFor="priority">Priority Level</Label>
+            <Label htmlFor="priority">רמת עדיפות</Label>
             <Select value={formData.priority} onValueChange={(value) => setFormData(prev => ({ ...prev, priority: value }))}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="low">Low - General inquiry</SelectItem>
-                <SelectItem value="medium">Medium - Standard support</SelectItem>
-                <SelectItem value="high">High - Business impacting</SelectItem>
-                <SelectItem value="urgent">Urgent - Critical issue</SelectItem>
+                <SelectItem value="low">נמוכה - פנייה כללית</SelectItem>
+                <SelectItem value="medium">בינונית - תמיכה רגילה</SelectItem>
+                <SelectItem value="high">גבוהה - משפיע על העסק</SelectItem>
+                <SelectItem value="urgent">דחוף - בעיה קריטית</SelectItem>
               </SelectContent>
             </Select>
             {estimatedResponseTime && (
               <div className="flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400">
                 <Clock className="h-3 w-3" />
-                <span>Estimated response time: {estimatedResponseTime}</span>
+                <span>זמן מענה משוער: {estimatedResponseTime}</span>
               </div>
             )}
-          </div>
-
-          {/* Account Type */}
-          <div className="space-y-2">
-            <Label htmlFor="accountType">Account Type</Label>
-            <Select value={formData.accountType} onValueChange={(value) => setFormData(prev => ({ ...prev, accountType: value }))}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="not-specified">Not Specified</SelectItem>
-                <SelectItem value="free">Free Plan</SelectItem>
-                <SelectItem value="pro">Pro Plan</SelectItem>
-                <SelectItem value="business">Business Plan</SelectItem>
-                <SelectItem value="enterprise">Enterprise</SelectItem>
-                <SelectItem value="trial">Trial User</SelectItem>
-                <SelectItem value="prospect">Not Yet Customer</SelectItem>
-              </SelectContent>
-            </Select>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Email */}
             <div className="space-y-2">
-              <Label htmlFor="email">Email {!user && '*'}</Label>
+              <Label htmlFor="email">אימייל {!user && '*'}</Label>
               <Input
                 id="email"
                 type="email"
@@ -310,11 +331,11 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
 
             {/* Full Name */}
             <div className="space-y-2">
-              <Label htmlFor="fullName">Full Name</Label>
+              <Label htmlFor="fullName">שם מלא</Label>
               <Input
                 id="fullName"
                 type="text"
-                placeholder="Full Name (Optional)"
+                placeholder="שם מלא (אופציונלי)"
                 value={formData.fullName}
                 onChange={(e) => setFormData(prev => ({ ...prev, fullName: e.target.value }))}
               />
@@ -332,7 +353,7 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
           {/* Form Actions */}
           <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              ביטול
             </Button>
             <Button
               type="submit"
@@ -342,10 +363,10 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
               {isSubmitting ? (
                 <div className="flex items-center gap-2">
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  Sending...
+                  שולח...
                 </div>
               ) : (
-                'Send'
+                'שלח'
               )}
             </Button>
           </div>
