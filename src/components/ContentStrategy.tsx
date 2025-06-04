@@ -36,7 +36,8 @@ const ContentStrategy = ({ customer, onUpdate }: ContentStrategyProps) => {
     contentDepth: 'overview',
     communicationStyle: 'conversational',
     campaignStrategy: 'standalone',
-    contentLength: 'middle'
+    contentLength: 'middle',
+    customPrompt: ''
   };
 
   const handleSync = async () => {
@@ -78,6 +79,10 @@ const ContentStrategy = ({ customer, onUpdate }: ContentStrategyProps) => {
 
   const handleContentLengthChange = (length: string) => {
     console.log('Content length changed:', length);
+  };
+
+  const handleCustomPromptChange = (prompt: string) => {
+    console.log('Custom prompt changed:', prompt);
   };
 
   return (
@@ -142,10 +147,12 @@ const ContentStrategy = ({ customer, onUpdate }: ContentStrategyProps) => {
                 communicationStyle={strategySettings.communicationStyle}
                 campaignStrategy={strategySettings.campaignStrategy}
                 contentLength={strategySettings.contentLength}
+                customPrompt={strategySettings.customPrompt}
                 onContentDepthChange={handleContentDepthChange}
                 onCommunicationStyleChange={handleCommunicationStyleChange}
                 onCampaignStrategyChange={handleCampaignStrategyChange}
                 onContentLengthChange={handleContentLengthChange}
+                onCustomPromptChange={handleCustomPromptChange}
               />
             </TabsContent>
 

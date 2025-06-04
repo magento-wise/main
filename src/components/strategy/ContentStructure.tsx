@@ -4,17 +4,20 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { BookOpen, MessageCircle, FileText } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
+import { BookOpen, MessageCircle, FileText, Edit3 } from 'lucide-react';
 
 interface ContentStructureProps {
   contentDepth: string;
   communicationStyle: string;
   campaignStrategy: string;
   contentLength: string;
+  customPrompt?: string;
   onContentDepthChange: (depth: string) => void;
   onCommunicationStyleChange: (style: string) => void;
   onCampaignStrategyChange: (strategy: string) => void;
   onContentLengthChange: (length: string) => void;
+  onCustomPromptChange: (prompt: string) => void;
 }
 
 const ContentStructure: React.FC<ContentStructureProps> = ({
@@ -22,10 +25,12 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
   communicationStyle,
   campaignStrategy,
   contentLength,
+  customPrompt = '',
   onContentDepthChange,
   onCommunicationStyleChange,
   onCampaignStrategyChange,
-  onContentLengthChange
+  onContentLengthChange,
+  onCustomPromptChange
 }) => {
   return (
     <div className="space-y-6">
@@ -156,6 +161,41 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
                 <SelectItem value="long">Long (900-1000 words)</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center">
+            <Edit3 className="w-5 h-5 mr-2" />
+            Custom Instructions
+          </CardTitle>
+          <CardDescription className="text-gray-300">
+            Add custom instructions for content generation
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            <Label className="text-white">Free Prompt</Label>
+            <Textarea
+              value={customPrompt}
+              onChange={(e) => onCustomPromptChange(e.target.value)}
+              placeholder="Add custom instructions for your content... 
+
+Suggestions:
+• Include specific links to embed in articles
+• Add brand-specific terminology or phrases
+• Specify target keywords or topics to focus on
+• Include calls-to-action preferences
+• Add formatting requirements (bullet points, numbered lists, etc.)
+• Specify sources or references to include
+• Custom tone adjustments for your brand voice"
+              className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 min-h-[120px]"
+            />
+            <p className="text-sm text-gray-400">
+              These instructions will be applied to all generated content alongside your other strategy settings.
+            </p>
           </div>
         </CardContent>
       </Card>

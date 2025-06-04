@@ -30,6 +30,7 @@ export interface Customer {
     communicationStyle: string;
     campaignStrategy: string;
     contentLength: string;
+    customPrompt?: string;
     // Legacy fields for backward compatibility
     targetMarket?: string;
     secondaryMarkets?: string[];
