@@ -4,24 +4,28 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { BookOpen, MessageCircle } from 'lucide-react';
+import { BookOpen, MessageCircle, FileText } from 'lucide-react';
 
 interface ContentStructureProps {
   contentDepth: string;
   communicationStyle: string;
   campaignStrategy: string;
+  contentLength: string;
   onContentDepthChange: (depth: string) => void;
   onCommunicationStyleChange: (style: string) => void;
   onCampaignStrategyChange: (strategy: string) => void;
+  onContentLengthChange: (length: string) => void;
 }
 
 const ContentStructure: React.FC<ContentStructureProps> = ({
   contentDepth,
   communicationStyle,
   campaignStrategy,
+  contentLength,
   onContentDepthChange,
   onCommunicationStyleChange,
-  onCampaignStrategyChange
+  onCampaignStrategyChange,
+  onContentLengthChange
 }) => {
   return (
     <div className="space-y-6">
@@ -122,6 +126,36 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
                 </SelectContent>
               </Select>
             </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center">
+            <FileText className="w-5 h-5 mr-2" />
+            Content Length
+          </CardTitle>
+          <CardDescription className="text-gray-300">
+            Choose your preferred article length
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div>
+            <Label className="text-white">Outline Length</Label>
+            <Select
+              value={contentLength}
+              onValueChange={onContentLengthChange}
+            >
+              <SelectTrigger className="bg-white/10 border-white/20 text-white">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="short">Short (up to 600 words)</SelectItem>
+                <SelectItem value="middle">Middle (600-900 words)</SelectItem>
+                <SelectItem value="long">Long (900-1000 words)</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </CardContent>
       </Card>
