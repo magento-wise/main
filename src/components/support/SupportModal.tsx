@@ -216,12 +216,12 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-slate-900 border-slate-700 text-white">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-background border-border text-foreground">
         <DialogHeader>
-          <DialogTitle className="text-xl font-semibold flex items-center gap-2 text-white">
+          <DialogTitle className="text-xl font-semibold flex items-center gap-2">
             Need Help?
             {autoSaved && (
-              <span className="text-sm text-green-400 flex items-center gap-1 animate-fade-in">
+              <span className="text-sm text-green-500 flex items-center gap-1 animate-fade-in">
                 <Save className="h-3 w-3" />
                 Draft saved
               </span>
@@ -235,21 +235,21 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
 
           {/* Subject */}
           <div className="space-y-2">
-            <Label htmlFor="subject" className="text-gray-200">Subject *</Label>
+            <Label htmlFor="subject">Subject *</Label>
             <Select value={formData.subject} onValueChange={(value) => setFormData(prev => ({ ...prev, subject: value }))}>
-              <SelectTrigger className="bg-slate-800 border-slate-600 text-white">
+              <SelectTrigger>
                 <SelectValue placeholder="Select a subject..." />
               </SelectTrigger>
-              <SelectContent className="bg-slate-800 border-slate-600">
-                <SelectItem value="technical" className="text-white hover:bg-slate-700">Technical Issue</SelectItem>
-                <SelectItem value="billing" className="text-white hover:bg-slate-700">Billing Question</SelectItem>
-                <SelectItem value="feature" className="text-white hover:bg-slate-700">Feature Request</SelectItem>
-                <SelectItem value="account" className="text-white hover:bg-slate-700">Account Access Issue</SelectItem>
-                <SelectItem value="integration" className="text-white hover:bg-slate-700">Integration Support</SelectItem>
-                <SelectItem value="api" className="text-white hover:bg-slate-700">API Documentation</SelectItem>
-                <SelectItem value="partnership" className="text-white hover:bg-slate-700">Partnership Inquiry</SelectItem>
-                <SelectItem value="general" className="text-white hover:bg-slate-700">General Question</SelectItem>
-                <SelectItem value="other" className="text-white hover:bg-slate-700">Other</SelectItem>
+              <SelectContent>
+                <SelectItem value="technical">Technical Issue</SelectItem>
+                <SelectItem value="billing">Billing Question</SelectItem>
+                <SelectItem value="feature">Feature Request</SelectItem>
+                <SelectItem value="account">Account Access Issue</SelectItem>
+                <SelectItem value="integration">Integration Support</SelectItem>
+                <SelectItem value="api">API Documentation</SelectItem>
+                <SelectItem value="partnership">Partnership Inquiry</SelectItem>
+                <SelectItem value="general">General Question</SelectItem>
+                <SelectItem value="other">Other</SelectItem>
               </SelectContent>
             </Select>
             <FormValidation error={errors.subject} />
@@ -257,16 +257,16 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
 
           {/* Message */}
           <div className="space-y-2">
-            <Label htmlFor="message" className="text-gray-200">Message *</Label>
+            <Label htmlFor="message">Message *</Label>
             <Textarea
               id="message"
               placeholder="Please describe your question or issue in detail..."
               rows={5}
               value={formData.message}
               onChange={(e) => setFormData(prev => ({ ...prev, message: e.target.value }))}
-              className="resize-none bg-slate-800 border-slate-600 text-white placeholder:text-gray-400"
+              className="resize-none"
             />
-            <div className="flex justify-between text-sm text-gray-400">
+            <div className="flex justify-between text-sm text-muted-foreground">
               <span>{formData.message.length} characters</span>
               <FormValidation error={errors.message} />
             </div>
@@ -274,42 +274,42 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
 
           {/* Related Feature */}
           <div className="space-y-2">
-            <Label htmlFor="relatedFeature" className="text-gray-200">Related Feature</Label>
+            <Label htmlFor="relatedFeature">Related Feature</Label>
             <Select value={formData.relatedFeature} onValueChange={(value) => setFormData(prev => ({ ...prev, relatedFeature: value }))}>
-              <SelectTrigger className="bg-slate-800 border-slate-600 text-white">
+              <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-slate-800 border-slate-600">
-                <SelectItem value="general" className="text-white hover:bg-slate-700">General</SelectItem>
-                <SelectItem value="content-creation" className="text-white hover:bg-slate-700">Content Creation</SelectItem>
-                <SelectItem value="ai-tools" className="text-white hover:bg-slate-700">AI Tools</SelectItem>
-                <SelectItem value="analytics" className="text-white hover:bg-slate-700">Analytics</SelectItem>
-                <SelectItem value="social-publishing" className="text-white hover:bg-slate-700">Social Media Publishing</SelectItem>
-                <SelectItem value="stock-analysis" className="text-white hover:bg-slate-700">Stock Analysis</SelectItem>
-                <SelectItem value="dashboard" className="text-white hover:bg-slate-700">Dashboard</SelectItem>
-                <SelectItem value="user-management" className="text-white hover:bg-slate-700">User Management</SelectItem>
-                <SelectItem value="integrations" className="text-white hover:bg-slate-700">Integrations</SelectItem>
-                <SelectItem value="mobile-app" className="text-white hover:bg-slate-700">Mobile App</SelectItem>
+              <SelectContent>
+                <SelectItem value="general">General</SelectItem>
+                <SelectItem value="content-creation">Content Creation</SelectItem>
+                <SelectItem value="ai-tools">AI Tools</SelectItem>
+                <SelectItem value="analytics">Analytics</SelectItem>
+                <SelectItem value="social-publishing">Social Media Publishing</SelectItem>
+                <SelectItem value="stock-analysis">Stock Analysis</SelectItem>
+                <SelectItem value="dashboard">Dashboard</SelectItem>
+                <SelectItem value="user-management">User Management</SelectItem>
+                <SelectItem value="integrations">Integrations</SelectItem>
+                <SelectItem value="mobile-app">Mobile App</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           {/* Priority with Response Time */}
           <div className="space-y-2">
-            <Label htmlFor="priority" className="text-gray-200">Priority Level</Label>
+            <Label htmlFor="priority">Priority Level</Label>
             <Select value={formData.priority} onValueChange={(value) => setFormData(prev => ({ ...prev, priority: value }))}>
-              <SelectTrigger className="bg-slate-800 border-slate-600 text-white">
+              <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-slate-800 border-slate-600">
-                <SelectItem value="low" className="text-white hover:bg-slate-700">Low - General inquiry</SelectItem>
-                <SelectItem value="medium" className="text-white hover:bg-slate-700">Medium - Regular support</SelectItem>
-                <SelectItem value="high" className="text-white hover:bg-slate-700">High - Business impacting</SelectItem>
-                <SelectItem value="urgent" className="text-white hover:bg-slate-700">Urgent - Critical issue</SelectItem>
+              <SelectContent>
+                <SelectItem value="low">Low - General inquiry</SelectItem>
+                <SelectItem value="medium">Medium - Regular support</SelectItem>
+                <SelectItem value="high">High - Business impacting</SelectItem>
+                <SelectItem value="urgent">Urgent - Critical issue</SelectItem>
               </SelectContent>
             </Select>
             {estimatedResponseTime && (
-              <div className="flex items-center gap-1 text-sm text-gray-400">
+              <div className="flex items-center gap-1 text-sm text-muted-foreground">
                 <Clock className="h-3 w-3" />
                 <span>Estimated response time: {estimatedResponseTime}</span>
               </div>
@@ -319,7 +319,7 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Email */}
             <div className="space-y-2">
-              <Label htmlFor="email" className="text-gray-200">Email {!user && '*'}</Label>
+              <Label htmlFor="email">Email {!user && '*'}</Label>
               <Input
                 id="email"
                 type="email"
@@ -327,21 +327,19 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
                 value={formData.email}
                 onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
                 disabled={!!user}
-                className="bg-slate-800 border-slate-600 text-white placeholder:text-gray-400"
               />
               <FormValidation error={errors.email} />
             </div>
 
             {/* Full Name */}
             <div className="space-y-2">
-              <Label htmlFor="fullName" className="text-gray-200">Full Name</Label>
+              <Label htmlFor="fullName">Full Name</Label>
               <Input
                 id="fullName"
                 type="text"
                 placeholder="Full name (optional)"
                 value={formData.fullName}
                 onChange={(e) => setFormData(prev => ({ ...prev, fullName: e.target.value }))}
-                className="bg-slate-800 border-slate-600 text-white placeholder:text-gray-400"
               />
             </div>
           </div>
@@ -355,18 +353,18 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
           />
 
           {/* Form Actions */}
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-700">
-            <Button type="button" variant="outline" onClick={onClose} className="border-slate-600 text-white hover:bg-slate-800">
+          <div className="flex justify-end gap-3 pt-4 border-t border-border">
+            <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={!isFormValid || isSubmitting}
-              className="min-w-24 relative bg-purple-600 hover:bg-purple-700 text-white"
+              className="min-w-24 relative"
             >
               {isSubmitting ? (
                 <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></div>
                   Sending...
                 </div>
               ) : (
