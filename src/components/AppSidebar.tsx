@@ -138,13 +138,13 @@ export function AppSidebar() {
                   </SidebarMenuItem>
                   {/* Add separator line between items, but not after the last item */}
                   {index < navigationItems.length - 1 && (
-                    <div className="my-2 mx-3 border-b border-gray-200/20"></div>
+                    <div className="my-2 mx-3 border-b border-slate-300/30"></div>
                   )}
                 </div>
               ))}
               
               {/* Separator before support item */}
-              <div className="my-2 mx-3 border-b border-gray-200/20"></div>
+              <div className="my-2 mx-3 border-b border-slate-300/30"></div>
               
               {/* Support menu item */}
               <SidebarMenuItem>
