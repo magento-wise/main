@@ -1,6 +1,6 @@
-
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { testWordPressConnection } from '@/utils/wordpressUtils';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -51,7 +51,7 @@ const PublishingSettings: React.FC<PublishingSettingsProps> = ({ customer, onUpd
     setSettings(prev => ({ ...prev, [field]: value }));
   };
 
-  const testWordPressConnection = async () => {
+  const testWordPressConnectionHandler = async () => {
     if (!settings.wordpress_url || !settings.wordpress_username || !settings.wordpress_password) {
       toast({
         title: "Missing Information",
@@ -65,6 +65,8 @@ const PublishingSettings: React.FC<PublishingSettingsProps> = ({ customer, onUpd
     setWpConnectionStatus(null);
 
     try {
+      console.log('Testing WordPress connection...');
+      
       // Clean up the URL to ensure it's properly formatted
       let wpUrl = settings.wordpress_url.trim();
       if (!wpUrl.startsWith('http://') && !wpUrl.startsWith('https://')) {
@@ -74,27 +76,21 @@ const PublishingSettings: React.FC<PublishingSettingsProps> = ({ customer, onUpd
         wpUrl = wpUrl.slice(0, -1);
       }
 
-      // Create basic auth header
-      const credentials = btoa(`${settings.wordpress_username}:${settings.wordpress_password}`);
-      
-      // Test connection to WordPress REST API
-      const response = await fetch(`${wpUrl}/wp-json/wp/v2/users/me`, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Basic ${credentials}`,
-          'Content-Type': 'application/json',
-        },
-      });
+      // Use the dedicated WordPress utility function
+      const result = await testWordPressConnection(
+        wpUrl,
+        settings.wordpress_username,
+        settings.wordpress_password
+      );
 
-      if (response.ok) {
-        const userData = await response.json();
+      if (result.success) {
         setWpConnectionStatus('success');
         toast({
           title: "Connection successful! ✅",
-          description: `Connected as: ${userData.name || settings.wordpress_username}`,
+          description: `Successfully connected to your WordPress site`,
         });
       } else {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        throw new Error(result.error || 'Connection failed');
       }
 
     } catch (error: any) {
@@ -105,7 +101,7 @@ const PublishingSettings: React.FC<PublishingSettingsProps> = ({ customer, onUpd
       
       if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
         errorMessage = "Cannot reach WordPress site. Check the URL and ensure the site is accessible.";
-      } else if (error.message.includes('401')) {
+      } else if (error.message.includes('401') || error.message.includes('Authentication failed')) {
         errorMessage = "Invalid username or password. Make sure you're using an Application Password.";
       } else if (error.message.includes('403')) {
         errorMessage = "Access forbidden. Check user permissions and Application Password.";
@@ -271,7 +267,7 @@ const PublishingSettings: React.FC<PublishingSettingsProps> = ({ customer, onUpd
 
               <div className="flex items-center space-x-4">
                 <Button
-                  onClick={testWordPressConnection}
+                  onClick={testWordPressConnectionHandler}
                   disabled={testingConnection}
                   variant="outline"
                   className="bg-white/10 border-white/20 text-white hover:bg-white/20"
@@ -354,7 +350,7 @@ const PublishingSettings: React.FC<PublishingSettingsProps> = ({ customer, onUpd
 
               <div className="flex items-center space-x-4">
                 <Button
-                  onClick={testWordPressConnection}
+                  onClick={testWordPressConnectionHandler}
                   disabled={testingConnection}
                   variant="outline"
                   className="bg-white/10 border-white/20 text-white hover:bg-white/20"
