@@ -17,10 +17,71 @@ interface ContentStrategyProps {
 
 const ContentStrategy = ({ customer, onUpdate }: ContentStrategyProps) => {
   const [activeTab, setActiveTab] = useState('goals');
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  // Initialize strategy settings with defaults
+  const strategySettings = customer.strategy_settings || {
+    contentGoal: 'brandBuilding',
+    messageStyle: [],
+    audienceProfile: {
+      ageGroup: 'millennials',
+      genderFocus: 'neutral',
+      incomeLevel: 'middle',
+      education: 'university',
+      professionalLevel: 'mid-management',
+      companySize: 'small',
+      techSavviness: 'comfortable',
+      lifestyle: 'balanced'
+    },
+    contentDepth: 'overview',
+    communicationStyle: 'conversational',
+    campaignStrategy: 'standalone'
+  };
+
+  const handleSync = async () => {
+    setIsSyncing(true);
+    try {
+      // Add sync logic here if needed
+      onUpdate();
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const handleContentGoalChange = (goal: string) => {
+    // Update logic would go here
+    console.log('Content goal changed:', goal);
+  };
+
+  const handleMessageStyleToggle = (style: string) => {
+    // Update logic would go here
+    console.log('Message style toggled:', style);
+  };
+
+  const handleSettingsChange = (newSettings: any) => {
+    // Update logic would go here
+    console.log('Settings changed:', newSettings);
+  };
+
+  const handleContentDepthChange = (depth: string) => {
+    console.log('Content depth changed:', depth);
+  };
+
+  const handleCommunicationStyleChange = (style: string) => {
+    console.log('Communication style changed:', style);
+  };
+
+  const handleCampaignStrategyChange = (strategy: string) => {
+    console.log('Campaign strategy changed:', strategy);
+  };
 
   return (
     <div className="space-y-6">
-      <AutomationStatusBanner customer={customer} />
+      <AutomationStatusBanner 
+        customer={customer} 
+        isSyncing={isSyncing}
+        onSync={handleSync}
+      />
       
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
         <CardHeader>
@@ -50,19 +111,35 @@ const ContentStrategy = ({ customer, onUpdate }: ContentStrategyProps) => {
             </TabsList>
 
             <TabsContent value="goals" className="mt-6">
-              <ContentGoals customer={customer} onUpdate={onUpdate} />
+              <ContentGoals 
+                contentGoal={strategySettings.contentGoal}
+                onContentGoalChange={handleContentGoalChange}
+              />
             </TabsContent>
 
             <TabsContent value="audience" className="mt-6">
-              <AudienceDemographics customer={customer} onUpdate={onUpdate} />
+              <AudienceDemographics 
+                settings={strategySettings}
+                onSettingsChange={handleSettingsChange}
+              />
             </TabsContent>
 
             <TabsContent value="psychology" className="mt-6">
-              <MessagePsychology customer={customer} onUpdate={onUpdate} />
+              <MessagePsychology 
+                messageStyle={strategySettings.messageStyle}
+                onMessageStyleToggle={handleMessageStyleToggle}
+              />
             </TabsContent>
 
             <TabsContent value="structure" className="mt-6">
-              <ContentStructure customer={customer} onUpdate={onUpdate} />
+              <ContentStructure 
+                contentDepth={strategySettings.contentDepth}
+                communicationStyle={strategySettings.communicationStyle}
+                campaignStrategy={strategySettings.campaignStrategy}
+                onContentDepthChange={handleContentDepthChange}
+                onCommunicationStyleChange={handleCommunicationStyleChange}
+                onCampaignStrategyChange={handleCampaignStrategyChange}
+              />
             </TabsContent>
 
             <TabsContent value="seo" className="mt-6">
