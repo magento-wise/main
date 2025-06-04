@@ -26,7 +26,7 @@ const CustomerDashboard = () => {
         .single();
       
       if (error) throw error;
-      return data as Customer;
+      return data as unknown as Customer;
     },
     enabled: !!user
   });
@@ -65,8 +65,8 @@ const CustomerDashboard = () => {
           <div className="space-y-8">
             <ChannelManager customerId={customer.id} />
             <ContentStrategy customer={customer} onUpdate={() => {}} />
-            <PublishingSettings customer={customer} />
-            <ArticleManager customerId={customer.id} />
+            <PublishingSettings customer={customer} onUpdate={() => {}} />
+            <ArticleManager customerId={customer.id} publishingMode={customer.publishing_mode} />
           </div>
         </div>
       </div>
