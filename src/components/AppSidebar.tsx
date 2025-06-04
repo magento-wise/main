@@ -118,24 +118,33 @@ export function AppSidebar() {
           
           <SidebarGroupContent>
             <SidebarMenu className="space-y-1">
-              {navigationItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild className="w-full">
-                    <NavLink 
-                      to={item.url} 
-                      className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 ${getNavClasses(item.url)}`}
-                    >
-                      <item.icon className="w-5 h-5 flex-shrink-0" />
-                      {!collapsed && (
-                        <div className="flex-1 min-w-0">
-                          <span className="block text-sm font-medium">{item.title}</span>
-                          <span className="block text-xs text-gray-600 truncate">{item.description}</span>
-                        </div>
-                      )}
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
+              {navigationItems.map((item, index) => (
+                <div key={item.title}>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild className="w-full">
+                      <NavLink 
+                        to={item.url} 
+                        className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 ${getNavClasses(item.url)}`}
+                      >
+                        <item.icon className="w-5 h-5 flex-shrink-0" />
+                        {!collapsed && (
+                          <div className="flex-1 min-w-0">
+                            <span className="block text-sm font-medium">{item.title}</span>
+                            <span className="block text-xs text-gray-600 truncate">{item.description}</span>
+                          </div>
+                        )}
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  {/* Add separator line between items, but not after the last item */}
+                  {index < navigationItems.length - 1 && (
+                    <div className="my-2 mx-3 border-b border-gray-200/20"></div>
+                  )}
+                </div>
               ))}
+              
+              {/* Separator before support item */}
+              <div className="my-2 mx-3 border-b border-gray-200/20"></div>
               
               {/* Support menu item */}
               <SidebarMenuItem>
