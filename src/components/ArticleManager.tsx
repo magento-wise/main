@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { toast } from '@/hooks/use-toast';
 import { Loader2, FileText, Eye, Check, X, ExternalLink } from 'lucide-react';
 import { Tables } from '@/integrations/supabase/types';
+import { publishToWordPress } from '@/utils/wordpressUtils';
 
 // Use the actual database types
 type ArticleRow = Tables<'articles'>;
@@ -110,9 +111,9 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
           : 'Article status updated successfully',
       });
 
-      // TODO: If approved or published, send to WordPress
+      // Publish to WordPress if status is published
       if (status === 'published') {
-        await publishToWordPress(articleId);
+        await publishToWordPressHandler(articleId);
       }
 
     } catch (error: any) {
@@ -125,9 +126,59 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
     }
   };
 
-  const publishToWordPress = async (articleId: string) => {
-    // TODO: Implement WordPress publishing
-    console.log('Publishing article to WordPress:', articleId);
+  const publishToWordPressHandler = async (articleId: string) => {
+    try {
+      const article = articles.find(a => a.id === articleId);
+      if (!article) {
+        throw new Error('Article not found');
+      }
+
+      console.log('Publishing article to WordPress:', article.title);
+
+      const result = await publishToWordPress(customerId, {
+        title: article.title,
+        content: article.content || '',
+        excerpt: article.excerpt,
+        status: 'publish'
+      });
+
+      if (result.success && result.data) {
+        // Update article with WordPress post ID
+        const { error } = await supabase
+          .from('articles')
+          .update({ 
+            wordpress_post_id: result.data.id,
+            published_at: new Date().toISOString()
+          })
+          .eq('id', articleId);
+
+        if (error) {
+          console.error('Error updating article with WordPress ID:', error);
+        } else {
+          // Update local state
+          setArticles(articles.map(a => 
+            a.id === articleId 
+              ? { ...a, wordpress_post_id: result.data!.id, published_at: new Date().toISOString() }
+              : a
+          ));
+
+          toast({
+            title: "Published to WordPress!",
+            description: `Article is now live at: ${result.data.link}`,
+          });
+        }
+      } else {
+        throw new Error(result.error || 'Failed to publish to WordPress');
+      }
+
+    } catch (error: any) {
+      console.error('Error publishing to WordPress:', error);
+      toast({
+        title: "WordPress Publishing Failed",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
   };
 
   const getStatusColor = (status: Article['status']) => {
