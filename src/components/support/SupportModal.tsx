@@ -24,7 +24,7 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
           <DialogTitle className="text-xl font-semibold flex items-center gap-2">
             Need Help?
             {autoSaved && (
-              <span className="text-sm text-green-500 flex items-center gap-1 animate-fade-in">
+              <span className="text-sm text-purple-500 flex items-center gap-1 animate-fade-in">
                 <Save className="h-3 w-3" />
                 Draft saved
               </span>
