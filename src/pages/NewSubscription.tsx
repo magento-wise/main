@@ -11,7 +11,6 @@ const NewSubscription = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState('subscriptions');
 
   if (loading) {
     return (
@@ -38,10 +37,7 @@ const NewSubscription = () => {
         
         {/* Content Area */}
         <main className="flex-1 p-6">
-          <SubscriptionContent 
-            activeTab={activeTab} 
-            onTabChange={setActiveTab}
-          />
+          <SubscriptionContent />
         </main>
       </div>
 
