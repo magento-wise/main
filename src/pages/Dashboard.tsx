@@ -4,11 +4,12 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { SecurityGuard } from '@/components/security/SecurityGuard';
+import SecurityGuard from '@/components/security/SecurityGuard';
 import ChannelManager from '@/components/ChannelManager';
 import ContentStrategy from '@/components/ContentStrategy';
 import PublishingSettings from '@/components/PublishingSettings';
 import ArticleManager from '@/components/ArticleManager';
+import { Customer } from '@/types/customer';
 
 const Dashboard = () => {
   const { user, loading } = useAuth();
@@ -25,7 +26,7 @@ const Dashboard = () => {
         .single();
       
       if (error) throw error;
-      return data;
+      return data as Customer;
     },
     enabled: !!user
   });
@@ -53,7 +54,7 @@ const Dashboard = () => {
   }
 
   return (
-    <SecurityGuard allowedRoles={['customer']}>
+    <SecurityGuard requireCustomer={true}>
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
         <div className="container mx-auto px-6 py-8">
           <div className="mb-8">
@@ -62,10 +63,10 @@ const Dashboard = () => {
           </div>
 
           <div className="space-y-8">
-            <ChannelManager />
-            <ContentStrategy customer={customer} />
+            <ChannelManager customerId={customer.id} />
+            <ContentStrategy customer={customer} onUpdate={() => {}} />
             <PublishingSettings customer={customer} />
-            <ArticleManager customer={customer} />
+            <ArticleManager customerId={customer.id} />
           </div>
         </div>
       </div>

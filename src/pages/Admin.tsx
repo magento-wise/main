@@ -1,7 +1,8 @@
+
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { SecurityGuard } from '@/components/security/SecurityGuard';
+import SecurityGuard from '@/components/security/SecurityGuard';
 import UserManagement from '@/components/admin/UserManagement';
 import SettingsManagement from '@/components/admin/SettingsManagement';
 
@@ -24,7 +25,7 @@ const Admin = () => {
   }
 
   return (
-    <SecurityGuard allowedRoles={['owner']}>
+    <SecurityGuard requireOwner={true}>
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
         <div className="container mx-auto px-6 py-8">
           <div className="mb-8">
