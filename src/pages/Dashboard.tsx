@@ -7,7 +7,6 @@ import { supabase } from '@/integrations/supabase/client';
 import SecurityGuard from '@/components/security/SecurityGuard';
 import ChannelManager from '@/components/ChannelManager';
 import ContentStrategy from '@/components/ContentStrategy';
-import PublishingSettings from '@/components/PublishingSettings';
 import ArticleManager from '@/components/ArticleManager';
 import SupportButton from '@/components/SupportButton';
 import { Customer } from '@/types/customer';
@@ -61,7 +60,7 @@ const Dashboard = () => {
           <div className="mb-8 flex justify-between items-center">
             <div>
               <h1 className="text-3xl font-bold text-white mb-2">Content Dashboard</h1>
-              <p className="text-gray-300">Manage your content strategy and publishing settings</p>
+              <p className="text-gray-300">Manage your content strategy and channels</p>
             </div>
             <SupportButton />
           </div>
@@ -69,7 +68,6 @@ const Dashboard = () => {
           <div className="space-y-8">
             <ChannelManager customerId={customer.id} />
             <ContentStrategy customer={customer} onUpdate={() => {}} />
-            <PublishingSettings customer={customer} onUpdate={() => {}} />
             <ArticleManager customerId={customer.id} publishingMode={customer.publishing_mode} />
           </div>
         </div>

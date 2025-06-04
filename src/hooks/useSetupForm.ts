@@ -15,6 +15,7 @@ export interface SetupData {
   wpPassword: string;
   blogCategory: string;
   publishingMode: string;
+  automationStatus: string;
   youtubeApiKey: string;
 }
 
@@ -30,6 +31,7 @@ export const useSetupForm = () => {
     wpPassword: '',
     blogCategory: '',
     publishingMode: 'automatic',
+    automationStatus: 'active',
     youtubeApiKey: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -106,7 +108,7 @@ export const useSetupForm = () => {
             wordpress_password: setupData.wpPassword, // TODO: Encrypt before storing
             wordpress_default_category: setupData.blogCategory || 'blog',
             publishing_mode: setupData.publishingMode as 'automatic' | 'manual',
-            automation_status: 'active',
+            automation_status: setupData.automationStatus as 'active' | 'inactive',
             youtube_api_key: setupData.youtubeApiKey,
             updated_at: new Date().toISOString()
           })
@@ -131,7 +133,7 @@ export const useSetupForm = () => {
             wordpress_password: setupData.wpPassword, // TODO: Encrypt before storing
             wordpress_default_category: setupData.blogCategory || 'blog',
             publishing_mode: setupData.publishingMode as 'automatic' | 'manual',
-            automation_status: 'active',
+            automation_status: setupData.automationStatus as 'active' | 'inactive',
             youtube_api_key: setupData.youtubeApiKey
           })
           .select()
@@ -145,7 +147,7 @@ export const useSetupForm = () => {
 
       toast({
         title: "Setup Complete! 🎉",
-        description: "Your account is now configured. Welcome to MagazineCraft!",
+        description: "Your account is now configured. Welcome to Authority Rank!",
       });
 
       // Redirect to customer dashboard
