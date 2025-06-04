@@ -29,6 +29,7 @@ export interface Customer {
     contentDepth: string;
     communicationStyle: string;
     campaignStrategy: string;
+    contentLength: string;
     // Legacy fields for backward compatibility
     targetMarket?: string;
     secondaryMarkets?: string[];
