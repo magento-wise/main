@@ -1,6 +1,6 @@
 
-import React, { useState } from 'react';
-import { X, Upload, FileText, Image, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { X, Upload, FileText, Image, AlertCircle, Clock, Lightbulb, Save } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -37,10 +37,47 @@ interface FormData {
   files: File[];
 }
 
+interface HelpArticle {
+  title: string;
+  description: string;
+  url: string;
+}
+
+const helpArticles: Record<string, HelpArticle[]> = {
+  technical: [
+    { title: "Common Login Issues", description: "Troubleshoot authentication problems", url: "/help/login-issues" },
+    { title: "Browser Compatibility", description: "Supported browsers and settings", url: "/help/browser-support" },
+    { title: "Connection Problems", description: "Fix network and connectivity issues", url: "/help/connection" }
+  ],
+  billing: [
+    { title: "Subscription Plans", description: "Compare features and pricing", url: "/help/plans" },
+    { title: "Payment Methods", description: "Accepted payment options", url: "/help/payments" },
+    { title: "Billing Cycles", description: "Understanding your billing schedule", url: "/help/billing-cycle" }
+  ],
+  feature: [
+    { title: "Feature Roadmap", description: "See what's coming next", url: "/help/roadmap" },
+    { title: "Submit Ideas", description: "How to suggest new features", url: "/help/feature-requests" },
+    { title: "Beta Features", description: "Access experimental features", url: "/help/beta" }
+  ],
+  integration: [
+    { title: "API Documentation", description: "Complete integration guide", url: "/help/api" },
+    { title: "Webhook Setup", description: "Configure real-time notifications", url: "/help/webhooks" },
+    { title: "Third-party Apps", description: "Connect with other services", url: "/help/integrations" }
+  ]
+};
+
+const responseTimeEstimates: Record<string, string> = {
+  low: "2-3 business days",
+  medium: "24-48 hours",
+  high: "4-8 hours",
+  urgent: "Within 2 hours"
+};
+
 export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
   const { user } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [dragActive, setDragActive] = useState(false);
+  const [autoSaved, setAutoSaved] = useState(false);
   const [formData, setFormData] = useState<FormData>({
     subject: '',
     message: '',
@@ -52,6 +89,41 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
     files: [],
   });
   const [errors, setErrors] = useState<Partial<FormData>>({});
+
+  // Auto-save functionality
+  const saveToLocalStorage = useCallback(() => {
+    const draftKey = `support-draft-${user?.id || 'anonymous'}`;
+    localStorage.setItem(draftKey, JSON.stringify({
+      ...formData,
+      files: [] // Don't save files to localStorage
+    }));
+    setAutoSaved(true);
+    setTimeout(() => setAutoSaved(false), 2000);
+  }, [formData, user?.id]);
+
+  // Load draft from localStorage
+  useEffect(() => {
+    if (isOpen && user) {
+      const draftKey = `support-draft-${user.id}`;
+      const saved = localStorage.getItem(draftKey);
+      if (saved) {
+        try {
+          const draft = JSON.parse(saved);
+          setFormData(prev => ({ ...prev, ...draft, email: user.email || prev.email }));
+        } catch (error) {
+          console.error('Failed to load draft:', error);
+        }
+      }
+    }
+  }, [isOpen, user]);
+
+  // Auto-save timer
+  useEffect(() => {
+    if (formData.message.length > 10 || formData.subject) {
+      const timer = setTimeout(saveToLocalStorage, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [formData.message, formData.subject, saveToLocalStorage]);
 
   const validateForm = () => {
     const newErrors: Partial<FormData> = {};
@@ -159,8 +231,12 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
       
       toast({
         title: "Support ticket created successfully",
-        description: `We'll respond within 24 hours. Ticket #${ticketId}`,
+        description: `We'll respond within ${responseTimeEstimates[formData.priority]}. Ticket #${ticketId}`,
       });
+      
+      // Clear draft from localStorage
+      const draftKey = `support-draft-${user?.id || 'anonymous'}`;
+      localStorage.removeItem(draftKey);
       
       onClose();
       
@@ -203,15 +279,52 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
   };
 
   const isFormValid = formData.subject && formData.message.length >= 10 && (user || formData.email);
+  const currentHelpArticles = helpArticles[formData.subject] || [];
+  const estimatedResponseTime = responseTimeEstimates[formData.priority];
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-gray-900">
         <DialogHeader>
-          <DialogTitle className="text-xl font-semibold">Need Help?</DialogTitle>
+          <DialogTitle className="text-xl font-semibold flex items-center gap-2">
+            Need Help?
+            {autoSaved && (
+              <span className="text-sm text-green-600 flex items-center gap-1 animate-fade-in">
+                <Save className="h-3 w-3" />
+                Draft saved
+              </span>
+            )}
+          </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Smart Help Suggestions */}
+          {currentHelpArticles.length > 0 && (
+            <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
+              <div className="flex items-center gap-2 mb-3">
+                <Lightbulb className="h-4 w-4 text-blue-600" />
+                <span className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                  Helpful Articles
+                </span>
+              </div>
+              <div className="space-y-2">
+                {currentHelpArticles.map((article, index) => (
+                  <div key={index} className="text-sm">
+                    <a 
+                      href={article.url} 
+                      className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 font-medium"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {article.title}
+                    </a>
+                    <p className="text-gray-600 dark:text-gray-400">{article.description}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Subject */}
           <div className="space-y-2">
             <Label htmlFor="subject">Subject *</Label>
@@ -283,7 +396,7 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
             </Select>
           </div>
 
-          {/* Priority */}
+          {/* Priority with Response Time */}
           <div className="space-y-2">
             <Label htmlFor="priority">Priority Level</Label>
             <Select value={formData.priority} onValueChange={(value) => setFormData(prev => ({ ...prev, priority: value }))}>
@@ -297,6 +410,12 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
                 <SelectItem value="urgent">Urgent - Critical issue</SelectItem>
               </SelectContent>
             </Select>
+            {estimatedResponseTime && (
+              <div className="flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400">
+                <Clock className="h-3 w-3" />
+                <span>Estimated response time: {estimatedResponseTime}</span>
+              </div>
+            )}
           </div>
 
           {/* Account Type */}
@@ -355,17 +474,25 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
           <div className="space-y-2">
             <Label>Attachments</Label>
             <div
-              className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
-                dragActive ? 'border-purple-500 bg-purple-50' : 'border-gray-300 hover:border-gray-400'
+              className={`border-2 border-dashed rounded-lg p-6 text-center transition-all duration-200 ${
+                dragActive 
+                  ? 'border-purple-500 bg-purple-50 dark:bg-purple-900/20 transform scale-[1.02]' 
+                  : 'border-gray-300 hover:border-gray-400 dark:border-gray-700 dark:hover:border-gray-600'
               }`}
               onDragEnter={handleDrag}
               onDragLeave={handleDrag}
               onDragOver={handleDrag}
               onDrop={handleDrop}
             >
-              <Upload className="h-8 w-8 mx-auto mb-2 text-gray-400" />
-              <p className="text-sm text-gray-600 mb-2">Drop files here or click to browse</p>
-              <p className="text-xs text-gray-500">PNG, JPG, PDF, DOC files up to 10MB each</p>
+              <Upload className={`h-8 w-8 mx-auto mb-2 transition-colors ${
+                dragActive ? 'text-purple-500' : 'text-gray-400'
+              }`} />
+              <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                {dragActive ? 'Drop files here!' : 'Drop files here or click to browse'}
+              </p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                PNG, JPG, PDF, DOC files up to 10MB each (25MB total)
+              </p>
               <input
                 type="file"
                 multiple
@@ -392,18 +519,24 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
             {/* File List */}
             {formData.files.length > 0 && (
               <div className="space-y-2">
+                <div className="text-sm text-gray-600 dark:text-gray-400">
+                  {formData.files.length} file(s) selected ({formatFileSize(formData.files.reduce((sum, file) => sum + file.size, 0))})
+                </div>
                 {formData.files.map((file, index) => (
-                  <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
-                    <div className="flex items-center gap-2">
+                  <div key={index} className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-800 rounded-lg transition-all hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <div className="flex items-center gap-3">
                       {getFileIcon(file)}
-                      <span className="text-sm font-medium">{file.name}</span>
-                      <span className="text-xs text-gray-500">({formatFileSize(file.size)})</span>
+                      <div>
+                        <div className="text-sm font-medium">{file.name}</div>
+                        <div className="text-xs text-gray-500">({formatFileSize(file.size)})</div>
+                      </div>
                     </div>
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
                       onClick={() => removeFile(index)}
+                      className="hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-900/20"
                     >
                       <X className="h-4 w-4" />
                     </Button>
@@ -414,16 +547,23 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
           </div>
 
           {/* Form Actions */}
-          <div className="flex justify-end gap-3 pt-4">
+          <div className="flex justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={!isFormValid || isSubmitting}
-              className="min-w-20"
+              className="min-w-24 relative"
             >
-              {isSubmitting ? 'Sending...' : 'Send'}
+              {isSubmitting ? (
+                <div className="flex items-center gap-2">
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  Sending...
+                </div>
+              ) : (
+                'Send'
+              )}
             </Button>
           </div>
         </form>
