@@ -7,9 +7,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { Target, Brain, Users, BookOpen, MessageCircle, BarChart3, Eye, Check, Zap } from 'lucide-react';
+import { Target, Brain, Users, BookOpen, MessageCircle, BarChart3, Eye, Check, Zap, Palette } from 'lucide-react';
 import StrategyPreviewModal from './strategy/StrategyPreviewModal';
 import AudienceDemographics from './strategy/AudienceDemographics';
+import VisualDesign from './strategy/VisualDesign';
 import { Customer } from '@/types/customer';
 
 interface ContentStrategyProps {
@@ -33,6 +34,35 @@ interface StrategySettings {
   contentDepth: string;
   communicationStyle: string;
   campaignStrategy: string;
+  visualDesign?: {
+    brand_color_1: string;
+    brand_color_2: string;
+    brand_color_3: string;
+    brand_color_4: string;
+    brand_color_usage: string;
+    design_style: string;
+    visual_mood: string;
+    color_intensity: number;
+    use_gradients: boolean;
+    visual_elements: string[];
+    background_style: string;
+    business_industry: string;
+    custom_industry: string;
+    avoid_elements: string;
+    avoid_colors: string;
+    adapt_to_post_mood: boolean;
+    include_trends: boolean;
+    image_format: string;
+    image_quality: string;
+    visual_complexity: number;
+    use_photography: boolean;
+    use_layers: boolean;
+    enforce_colors: boolean;
+    enforce_consistency: boolean;
+    creative_freedom: number;
+    use_metaphors: boolean;
+    include_content_icons: boolean;
+  };
   // Keep legacy fields for backward compatibility
   targetMarket?: string;
   secondaryMarkets?: string[];
@@ -55,7 +85,36 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
     },
     contentDepth: 'overview',
     communicationStyle: 'semiformal',
-    campaignStrategy: 'standalone'
+    campaignStrategy: 'standalone',
+    visualDesign: {
+      brand_color_1: '#0066CC',
+      brand_color_2: '#FF6600',
+      brand_color_3: '',
+      brand_color_4: '',
+      brand_color_usage: '',
+      design_style: 'Professional',
+      visual_mood: 'Professional',
+      color_intensity: 6,
+      use_gradients: false,
+      visual_elements: [],
+      background_style: 'Abstract',
+      business_industry: 'Technology',
+      custom_industry: '',
+      avoid_elements: '',
+      avoid_colors: '',
+      adapt_to_post_mood: false,
+      include_trends: false,
+      image_format: 'Square (1024x1024)',
+      image_quality: 'HD',
+      visual_complexity: 6,
+      use_photography: false,
+      use_layers: false,
+      enforce_colors: true,
+      enforce_consistency: true,
+      creative_freedom: 5,
+      use_metaphors: false,
+      include_content_icons: true
+    }
   });
   
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
@@ -95,13 +154,42 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
           contentDepth: strategyData.contentDepth || 'overview',
           communicationStyle: strategyData.communicationStyle || 'semiformal',
           campaignStrategy: strategyData.campaignStrategy || 'standalone',
+          visualDesign: strategyData.visualDesign || {
+            brand_color_1: '#0066CC',
+            brand_color_2: '#FF6600',
+            brand_color_3: '',
+            brand_color_4: '',
+            brand_color_usage: '',
+            design_style: 'Professional',
+            visual_mood: 'Professional',
+            color_intensity: 6,
+            use_gradients: false,
+            visual_elements: [],
+            background_style: 'Abstract',
+            business_industry: 'Technology',
+            custom_industry: '',
+            avoid_elements: '',
+            avoid_colors: '',
+            adapt_to_post_mood: false,
+            include_trends: false,
+            image_format: 'Square (1024x1024)',
+            image_quality: 'HD',
+            visual_complexity: 6,
+            use_photography: false,
+            use_layers: false,
+            enforce_colors: true,
+            enforce_consistency: true,
+            creative_freedom: 5,
+            use_metaphors: false,
+            include_content_icons: true
+          },
           // Legacy fields for backward compatibility
           targetMarket: strategyData.targetMarket,
           secondaryMarkets: strategyData.secondaryMarkets,
           marketAdaptations: strategyData.marketAdaptations
         };
         setSettings(loadedSettings);
-        setSavedTabs(new Set(['goals', 'psychology', 'demographics', 'structure']));
+        setSavedTabs(new Set(['goals', 'psychology', 'demographics', 'structure', 'visual']));
       }
     } catch (error) {
       console.error('Error loading strategy settings:', error);
@@ -195,7 +283,8 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
       audienceProfile: 'demographics',
       contentDepth: 'structure',
       communicationStyle: 'structure',
-      campaignStrategy: 'structure'
+      campaignStrategy: 'structure',
+      visualDesign: 'visual'
     };
     
     const affectedTab = tabMapping[key];
@@ -219,6 +308,15 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
     setSavedTabs(prev => {
       const newSet = new Set(prev);
       newSet.delete('psychology');
+      return newSet;
+    });
+  };
+
+  const handleVisualDesignChange = (visualDesign: any) => {
+    setSettings(prev => ({ ...prev, visualDesign }));
+    setSavedTabs(prev => {
+      const newSet = new Set(prev);
+      newSet.delete('visual');
       return newSet;
     });
   };
@@ -263,7 +361,8 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
         audienceProfile: settings.audienceProfile,
         contentDepth: settings.contentDepth,
         communicationStyle: settings.communicationStyle,
-        campaignStrategy: settings.campaignStrategy
+        campaignStrategy: settings.campaignStrategy,
+        visualDesign: settings.visualDesign
       };
 
       const { error } = await supabase
@@ -281,7 +380,7 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
         description: "Your content strategy has been updated successfully."
       });
 
-      setSavedTabs(new Set(['goals', 'psychology', 'demographics', 'structure']));
+      setSavedTabs(new Set(['goals', 'psychology', 'demographics', 'structure', 'visual']));
       
       // Auto-sync with Activepieces if workflow ID exists
       if (customer.activepieces_workflow_id) {
@@ -317,7 +416,36 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
       },
       contentDepth: 'overview',
       communicationStyle: 'semiformal',
-      campaignStrategy: 'standalone'
+      campaignStrategy: 'standalone',
+      visualDesign: {
+        brand_color_1: '#0066CC',
+        brand_color_2: '#FF6600',
+        brand_color_3: '',
+        brand_color_4: '',
+        brand_color_usage: '',
+        design_style: 'Professional',
+        visual_mood: 'Professional',
+        color_intensity: 6,
+        use_gradients: false,
+        visual_elements: [],
+        background_style: 'Abstract',
+        business_industry: 'Technology',
+        custom_industry: '',
+        avoid_elements: '',
+        avoid_colors: '',
+        adapt_to_post_mood: false,
+        include_trends: false,
+        image_format: 'Square (1024x1024)',
+        image_quality: 'HD',
+        visual_complexity: 6,
+        use_photography: false,
+        use_layers: false,
+        enforce_colors: true,
+        enforce_consistency: true,
+        creative_freedom: 5,
+        use_metaphors: false,
+        include_content_icons: true
+      }
     });
     setSavedTabs(new Set());
   };
@@ -414,6 +542,11 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
           <TabsTrigger value="structure" className="text-white flex items-center gap-2">
             Content Structure
             {savedTabs.has('structure') && <Check className="w-3 h-3 text-green-400" />}
+          </TabsTrigger>
+          <TabsTrigger value="visual" className="text-white flex items-center gap-2">
+            <Palette className="w-4 h-4" />
+            Visual Design
+            {savedTabs.has('visual') && <Check className="w-3 h-3 text-green-400" />}
           </TabsTrigger>
         </TabsList>
 
@@ -618,6 +751,41 @@ const ContentStrategy: React.FC<ContentStrategyProps> = ({ customer, onUpdate })
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        <TabsContent value="visual">
+          <VisualDesign
+            settings={settings.visualDesign || {
+              brand_color_1: '#0066CC',
+              brand_color_2: '#FF6600',
+              brand_color_3: '',
+              brand_color_4: '',
+              brand_color_usage: '',
+              design_style: 'Professional',
+              visual_mood: 'Professional',
+              color_intensity: 6,
+              use_gradients: false,
+              visual_elements: [],
+              background_style: 'Abstract',
+              business_industry: 'Technology',
+              custom_industry: '',
+              avoid_elements: '',
+              avoid_colors: '',
+              adapt_to_post_mood: false,
+              include_trends: false,
+              image_format: 'Square (1024x1024)',
+              image_quality: 'HD',
+              visual_complexity: 6,
+              use_photography: false,
+              use_layers: false,
+              enforce_colors: true,
+              enforce_consistency: true,
+              creative_freedom: 5,
+              use_metaphors: false,
+              include_content_icons: true
+            }}
+            onSettingsChange={handleVisualDesignChange}
+          />
         </TabsContent>
       </Tabs>
 
