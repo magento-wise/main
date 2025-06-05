@@ -90,6 +90,35 @@ const HeroSection = () => {
             </div>
           </div>
 
+          {/* Authority Acceleration Method Section */}
+          <div className="mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold text-white mb-8">
+              <span className="bg-gradient-to-r from-green-400 to-blue-400 bg-clip-text text-transparent">
+                The Authority Acceleration Method:
+              </span>
+            </h2>
+            <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+              <div className="bg-white/5 backdrop-blur-md rounded-lg p-6 border border-white/10 text-left">
+                <h3 className="text-xl font-semibold text-white mb-4">🎯 Instant Trend Ownership</h3>
+                <p className="text-gray-300 leading-relaxed">
+                  While competitors research topics, you're already publishing expert content on viral trends - the moment they peak.
+                </p>
+              </div>
+              <div className="bg-white/5 backdrop-blur-md rounded-lg p-6 border border-white/10 text-left">
+                <h3 className="text-xl font-semibold text-white mb-4">⚡ Speed-to-Market Dominance</h3>
+                <p className="text-gray-300 leading-relaxed">
+                  Transform trending YouTube insights into your branded authority content in minutes, not days.
+                </p>
+              </div>
+              <div className="bg-white/5 backdrop-blur-md rounded-lg p-6 border border-white/10 text-left">
+                <h3 className="text-xl font-semibold text-white mb-4">🚀 Validated Content Strategy</h3>
+                <p className="text-gray-300 leading-relaxed">
+                  Every piece is based on proven audience demand - no guesswork, guaranteed engagement.
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* Animated Process Flow */}
           <div className="mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-white mb-8">
