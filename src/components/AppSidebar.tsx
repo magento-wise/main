@@ -78,7 +78,6 @@ export function AppSidebar() {
   const location = useLocation();
   const currentPath = location.pathname;
   const currentHash = location.hash;
-  const collapsed = state === "collapsed";
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
   const { signOut } = useAuth();
 
@@ -110,28 +109,24 @@ export function AppSidebar() {
   };
 
   return (
-    <Sidebar className="border-r border-white/10 bg-slate-900/95 backdrop-blur-md">
+    <Sidebar className="border-r border-white/10 bg-slate-900/95 backdrop-blur-md" collapsible="icon">
       <SidebarContent>
         <div className="p-4 border-b border-white/10">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 bg-gradient-to-br from-purple-500 to-blue-500 rounded-lg flex items-center justify-center">
               <Zap className="w-4 h-4 text-white" />
             </div>
-            {!collapsed && (
-              <div>
-                <h2 className="text-black font-semibold">Content Hub</h2>
-                <p className="text-xs text-gray-600">AI Content Platform</p>
-              </div>
-            )}
+            <div className="group-data-[collapsible=icon]:hidden">
+              <h2 className="text-black font-semibold">Content Hub</h2>
+              <p className="text-xs text-gray-600">AI Content Platform</p>
+            </div>
           </div>
         </div>
 
         <SidebarGroup className="px-2 py-4 flex-1">
-          {!collapsed && (
-            <SidebarGroupLabel className="text-slate-500 text-xs uppercase tracking-wide px-2 mb-2">
-              Navigation
-            </SidebarGroupLabel>
-          )}
+          <SidebarGroupLabel className="text-slate-500 text-xs uppercase tracking-wide px-2 mb-2">
+            Navigation
+          </SidebarGroupLabel>
           
           <SidebarGroupContent>
             <SidebarMenu className="space-y-1">
@@ -141,50 +136,47 @@ export function AppSidebar() {
                     <SidebarMenuButton 
                       asChild 
                       className="w-full"
-                      tooltip={collapsed ? item.title : undefined}
+                      tooltip={item.title}
+                      isActive={isActive(item.url)}
                     >
                       <NavLink 
                         to={item.url} 
-                        className={`flex items-center ${collapsed ? 'justify-center p-2' : 'gap-3 px-3 py-2'} rounded-lg transition-all duration-200 ${getNavClasses(item.url)}`}
+                        className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 ${getNavClasses(item.url)}`}
                       >
-                        <item.icon className={`${collapsed ? 'w-5 h-5' : 'w-5 h-5'} flex-shrink-0`} />
-                        {!collapsed && (
-                          <div className="flex-1 min-w-0">
-                            <span className="block text-sm font-medium">{item.title}</span>
-                            <span className="block text-xs text-gray-600 truncate">{item.description}</span>
-                          </div>
-                        )}
+                        <item.icon className="w-5 h-5 flex-shrink-0" />
+                        <div className="flex-1 min-w-0 group-data-[collapsible=icon]:hidden">
+                          <span className="block text-sm font-medium">{item.title}</span>
+                          <span className="block text-xs text-gray-600 truncate">{item.description}</span>
+                        </div>
                       </NavLink>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                   {/* Add separator line between items, but not after the last item */}
-                  {index < navigationItems.length - 1 && !collapsed && (
-                    <div className="my-2 mx-3 border-b border-slate-300/30"></div>
+                  {index < navigationItems.length - 1 && (
+                    <div className="my-2 mx-3 border-b border-slate-300/30 group-data-[collapsible=icon]:hidden"></div>
                   )}
                 </div>
               ))}
               
               {/* Separator before support and logout items */}
-              {!collapsed && <div className="my-2 mx-3 border-b border-slate-300/30"></div>}
+              <div className="my-2 mx-3 border-b border-slate-300/30 group-data-[collapsible=icon]:hidden"></div>
               
               {/* Support menu item */}
               <SidebarMenuItem>
                 <SidebarMenuButton 
                   asChild 
                   className="w-full"
-                  tooltip={collapsed ? "Support" : undefined}
+                  tooltip="Support"
                 >
                   <button 
                     onClick={() => setIsSupportModalOpen(true)}
-                    className={`flex items-center ${collapsed ? 'justify-center p-2' : 'gap-3 px-3 py-2'} rounded-lg transition-all duration-200 text-black hover:bg-white/5 hover:text-slate-800 w-full text-left`}
+                    className="flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 text-black hover:bg-white/5 hover:text-slate-800 w-full text-left"
                   >
                     <MessageCircle className="w-5 h-5 flex-shrink-0" />
-                    {!collapsed && (
-                      <div className="flex-1 min-w-0">
-                        <span className="block text-sm font-medium">Support</span>
-                        <span className="block text-xs text-gray-600 truncate">Open support ticket</span>
-                      </div>
-                    )}
+                    <div className="flex-1 min-w-0 group-data-[collapsible=icon]:hidden">
+                      <span className="block text-sm font-medium">Support</span>
+                      <span className="block text-xs text-gray-600 truncate">Open support ticket</span>
+                    </div>
                   </button>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -198,19 +190,17 @@ export function AppSidebar() {
             <SidebarMenuButton 
               asChild 
               className="w-full"
-              tooltip={collapsed ? "Log Out" : undefined}
+              tooltip="Log Out"
             >
               <button 
                 onClick={handleLogout}
-                className={`flex items-center ${collapsed ? 'justify-center p-2' : 'gap-3 px-3 py-2'} rounded-lg transition-all duration-200 text-red-600 hover:bg-red-50 hover:text-red-700 w-full text-left`}
+                className="flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 text-red-600 hover:bg-red-50 hover:text-red-700 w-full text-left"
               >
                 <LogOut className="w-5 h-5 flex-shrink-0" />
-                {!collapsed && (
-                  <div className="flex-1 min-w-0">
-                    <span className="block text-sm font-medium">Log Out</span>
-                    <span className="block text-xs text-red-500 truncate">Return to main site</span>
-                  </div>
-                )}
+                <div className="flex-1 min-w-0 group-data-[collapsible=icon]:hidden">
+                  <span className="block text-sm font-medium">Log Out</span>
+                  <span className="block text-xs text-red-500 truncate">Return to main site</span>
+                </div>
               </button>
             </SidebarMenuButton>
           </SidebarMenuItem>
