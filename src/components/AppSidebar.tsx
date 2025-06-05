@@ -136,7 +136,11 @@ export function AppSidebar() {
               {navigationItems.map((item, index) => (
                 <div key={item.title}>
                   <SidebarMenuItem>
-                    <SidebarMenuButton asChild className="w-full">
+                    <SidebarMenuButton 
+                      asChild 
+                      className="w-full"
+                      tooltip={collapsed ? item.title : undefined}
+                    >
                       <NavLink 
                         to={item.url} 
                         className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 ${getNavClasses(item.url)}`}
@@ -152,18 +156,22 @@ export function AppSidebar() {
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                   {/* Add separator line between items, but not after the last item */}
-                  {index < navigationItems.length - 1 && (
+                  {index < navigationItems.length - 1 && !collapsed && (
                     <div className="my-2 mx-3 border-b border-slate-300/30"></div>
                   )}
                 </div>
               ))}
               
               {/* Separator before support and logout items */}
-              <div className="my-2 mx-3 border-b border-slate-300/30"></div>
+              {!collapsed && <div className="my-2 mx-3 border-b border-slate-300/30"></div>}
               
               {/* Support menu item */}
               <SidebarMenuItem>
-                <SidebarMenuButton asChild className="w-full">
+                <SidebarMenuButton 
+                  asChild 
+                  className="w-full"
+                  tooltip={collapsed ? "Support" : undefined}
+                >
                   <button 
                     onClick={() => setIsSupportModalOpen(true)}
                     className="flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 text-black hover:bg-white/5 hover:text-slate-800 w-full text-left"
@@ -185,7 +193,11 @@ export function AppSidebar() {
         {/* Logout section at the bottom */}
         <div className="p-2 border-t border-white/10">
           <SidebarMenuItem>
-            <SidebarMenuButton asChild className="w-full">
+            <SidebarMenuButton 
+              asChild 
+              className="w-full"
+              tooltip={collapsed ? "Log Out" : undefined}
+            >
               <button 
                 onClick={handleLogout}
                 className="flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 text-red-600 hover:bg-red-50 hover:text-red-700 w-full text-left"
