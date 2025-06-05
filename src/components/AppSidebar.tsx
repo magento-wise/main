@@ -23,6 +23,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarTrigger,
 } from '@/components/ui/sidebar';
 
 const navigationItems = [
@@ -82,6 +83,11 @@ export function AppSidebar() {
   return (
     <Sidebar className="w-80">
       <SidebarHeader className="p-6 border-b border-gray-200">
+        {/* Sidebar Toggle Button */}
+        <div className="flex items-center justify-between mb-6">
+          <SidebarTrigger className="h-8 w-8 p-0" />
+        </div>
+
         {/* Brand Header */}
         <div className="flex items-center gap-3 mb-6">
           <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-blue-500 rounded-lg flex items-center justify-center">

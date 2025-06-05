@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AppSidebar } from '@/components/AppSidebar';
-import { SidebarProvider } from '@/components/ui/sidebar';
+import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
 import ContentStrategy from '@/components/ContentStrategy';
 import { supabase } from '@/integrations/supabase/client';
 import { Customer } from '@/types/customer';
@@ -54,18 +54,29 @@ const Strategy = () => {
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+      <div className="min-h-screen flex w-full">
         <AppSidebar />
-        <main className="flex-1 p-6 overflow-auto">
-          <div className="max-w-7xl mx-auto">
-            <div className="mb-8">
-              <h1 className="text-3xl font-bold text-white mb-2">Content Strategy</h1>
-              <p className="text-gray-300">Configure your content goals, audience targeting, and brand voice</p>
+        <SidebarInset className="bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+          {/* Header with Sidebar Trigger */}
+          <header className="flex h-16 shrink-0 items-center gap-2 border-b border-white/10 px-4">
+            <SidebarTrigger className="text-white hover:bg-white/10" />
+            <div className="flex-1">
+              <h1 className="text-xl font-semibold text-white">Content Strategy</h1>
             </div>
-            
-            <ContentStrategy customer={customer} onUpdate={handleUpdate} />
-          </div>
-        </main>
+          </header>
+          
+          {/* Main Content */}
+          <main className="flex-1 p-6 overflow-auto">
+            <div className="max-w-7xl mx-auto">
+              <div className="mb-8">
+                <h1 className="text-3xl font-bold text-white mb-2">Content Strategy</h1>
+                <p className="text-gray-300">Configure your content goals, audience targeting, and brand voice</p>
+              </div>
+              
+              <ContentStrategy customer={customer} onUpdate={handleUpdate} />
+            </div>
+          </main>
+        </SidebarInset>
       </div>
     </SidebarProvider>
   );
