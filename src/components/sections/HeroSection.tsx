@@ -1,3 +1,4 @@
+
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Youtube, Brain, FileText, Globe, TrendingUp, Check, Clock, Search, BarChart3, DollarSign, Target, Zap, Crown } from 'lucide-react';
@@ -58,8 +59,8 @@ const HeroSection = () => {
                 Try the live demo
               </Button>
             </a>
-            <p className="text-green-400 text-lg mt-2">
-              ✨ NO CREDIT CARD REQUIRED
+            <p className="text-gray-400 text-lg mt-2">
+              NO CREDIT CARD REQUIRED
             </p>
           </div>
           
