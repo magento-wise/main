@@ -52,9 +52,18 @@ const HeroSection = () => {
         {/* Header with Logo and Auth Button */}
         <div className="flex justify-between items-center mb-12">
           <div className="flex items-center object-fill">
-            <img src="/lovable-uploads/7b963d0e-9999-4c11-b75d-f8a69145aacf.png" alt="AuthorityRank" className="h-12 w-auto" />
+            <img src="/lovable-uploads/817142a8-55be-4fdd-b13a-94c96ac0e430.png" alt="AuthorityRank" className="h-12 w-auto" />
           </div>
           <AuthButton />
+        </div>
+        
+        {/* Large Logo Display */}
+        <div className="text-center mb-8">
+          <img 
+            src="/lovable-uploads/817142a8-55be-4fdd-b13a-94c96ac0e430.png" 
+            alt="AuthorityRank" 
+            className="h-32 md:h-40 w-auto mx-auto"
+          />
         </div>
         
         <div className="text-center max-w-5xl mx-auto">
