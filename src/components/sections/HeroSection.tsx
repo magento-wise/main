@@ -58,8 +58,15 @@ const HeroSection = () => {
   return <section className="relative overflow-hidden">
       <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-purple-600/20 backdrop-blur-3xl"></div>
       <div className="relative container mx-auto px-6 py-20">
-        {/* Add Auth Button to Header */}
-        <div className="flex justify-end mb-6">
+        {/* Header with Logo and Auth Button */}
+        <div className="flex justify-between items-center mb-12">
+          <div className="flex items-center">
+            <img 
+              src="/lovable-uploads/7b963d0e-9999-4c11-b75d-f8a69145aacf.png" 
+              alt="AuthorityRank" 
+              className="h-12 w-auto"
+            />
+          </div>
           <AuthButton />
         </div>
         

@@ -10,7 +10,12 @@ export const Header = () => {
     <header className="bg-gradient-to-r from-purple-600 to-blue-600 border-b border-purple-500/20 px-6 py-4 flex items-center justify-between">
       {/* Left: Logo */}
       <div className="flex items-center">
-        <h1 className="text-2xl font-bold text-white">MagazineCraft</h1>
+        <img 
+          src="/lovable-uploads/7b963d0e-9999-4c11-b75d-f8a69145aacf.png" 
+          alt="AuthorityRank" 
+          className="h-8 w-auto mr-3"
+        />
+        <h1 className="text-2xl font-bold text-white">AuthorityRank</h1>
       </div>
 
       {/* Center: Breadcrumb */}
