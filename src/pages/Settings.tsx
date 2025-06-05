@@ -2,8 +2,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
-import { Settings as SettingsIcon, User, Bell, Shield, Palette } from 'lucide-react';
+import { Settings as SettingsIcon, User, Bell, Shield, Palette, Zap } from 'lucide-react';
 import ChangePassword from '@/components/settings/ChangePassword';
+import IntegrationsSection from '@/components/settings/IntegrationsSection';
 
 const Settings = () => {
   return (
@@ -93,6 +94,8 @@ const Settings = () => {
                   </div>
                 </CardContent>
               </Card>
+
+              <IntegrationsSection />
             </div>
           </main>
         </div>
