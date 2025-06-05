@@ -1,0 +1,74 @@
+
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { AppSidebar } from '@/components/AppSidebar';
+import { SidebarProvider } from '@/components/ui/sidebar';
+import ChannelManager from '@/components/ChannelManager';
+import { supabase } from '@/integrations/supabase/client';
+import { Customer } from '@/types/customer';
+
+const Channels = () => {
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
+
+  const { data: customer, isLoading } = useQuery({
+    queryKey: ['customer', refreshTrigger],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('No user found');
+
+      const { data, error } = await supabase
+        .from('customers')
+        .select('*')
+        .eq('user_id', user.id)
+        .single();
+
+      if (error) throw error;
+      
+      // Transform the database result to match the Customer interface
+      return {
+        ...data,
+        strategy_settings: data.strategy_settings as Customer['strategy_settings']
+      } as Customer;
+    },
+  });
+
+  const handleUpdate = () => {
+    setRefreshTrigger(prev => prev + 1);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+        <div className="text-white">Loading...</div>
+      </div>
+    );
+  }
+
+  if (!customer) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+        <div className="text-white">Customer not found</div>
+      </div>
+    );
+  }
+
+  return (
+    <SidebarProvider>
+      <div className="min-h-screen flex w-full bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+        <AppSidebar />
+        <main className="flex-1 p-6 overflow-auto">
+          <div className="max-w-7xl mx-auto">
+            <div className="mb-8">
+              <h1 className="text-3xl font-bold text-white mb-2">Channel Manager</h1>
+              <p className="text-gray-300">Manage your YouTube channels and publishing settings</p>
+            </div>
+            
+            <ChannelManager customerId={customer.id} onStatsUpdate={handleUpdate} />
+          </div>
+        </main>
+      </div>
+    </SidebarProvider>
+  );
+};
+
+export default Channels;
