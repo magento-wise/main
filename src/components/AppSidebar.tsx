@@ -11,7 +11,9 @@ import {
   Users, 
   HelpCircle,
   Target,
-  Zap
+  Zap,
+  LogOut,
+  User
 } from 'lucide-react';
 import {
   Sidebar,
@@ -25,7 +27,10 @@ import {
   SidebarMenuItem,
   SidebarTrigger,
   useSidebar,
+  SidebarFooter,
 } from '@/components/ui/sidebar';
+import { useAuth } from '@/hooks/useAuth';
+import { Button } from '@/components/ui/button';
 
 const navigationItems = [
   {
@@ -82,6 +87,7 @@ export function AppSidebar() {
   const location = useLocation();
   const { state } = useSidebar();
   const [isHovered, setIsHovered] = useState(false);
+  const { user, signOut } = useAuth();
 
   return (
     <div className="relative">
@@ -120,6 +126,17 @@ export function AppSidebar() {
             ))}
           </div>
         </div>
+
+        {/* Collapsed User Section */}
+        <div className="p-2 border-t border-gray-200">
+          <button
+            onClick={signOut}
+            className="flex items-center justify-center p-2 rounded-lg text-sm font-medium transition-colors hover:bg-red-50 text-red-600 w-full"
+            title="Sign Out"
+          >
+            <LogOut className="w-5 h-5" />
+          </button>
+        </div>
       </div>
 
       {/* Expanded Sidebar - Shows on hover */}
@@ -146,12 +163,12 @@ export function AppSidebar() {
                   Premium
                 </span>
               </div>
-              <p className="text-sm font-medium text-gray-900">yacov.vgl@gmail.com</p>
+              <p className="text-sm font-medium text-gray-900">{user?.email}</p>
               <p className="text-xs text-gray-500">Asia/Hebron</p>
             </div>
           </div>
 
-          <div className="p-4">
+          <div className="p-4 flex-1">
             <div className="mb-2">
               <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">
                 NAVIGATION
@@ -176,6 +193,28 @@ export function AppSidebar() {
                 </Link>
               ))}
             </div>
+          </div>
+
+          {/* Expanded User Section with Logout */}
+          <div className="p-4 border-t border-gray-200">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
+                <User className="w-4 h-4 text-gray-600" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-gray-900 truncate">{user?.email}</p>
+                <p className="text-xs text-gray-500">Account Settings</p>
+              </div>
+            </div>
+            <Button
+              onClick={signOut}
+              variant="outline"
+              size="sm"
+              className="w-full justify-start text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300"
+            >
+              <LogOut className="w-4 h-4 mr-2" />
+              Sign Out
+            </Button>
           </div>
         </div>
       )}
