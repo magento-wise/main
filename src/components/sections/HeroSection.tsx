@@ -1,3 +1,4 @@
+
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Youtube, Brain, FileText, Globe, TrendingUp, Check, Clock, Search, BarChart3, DollarSign, Target, Zap, Crown } from 'lucide-react';
@@ -98,12 +99,12 @@ const HeroSection = () => {
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
               {painPoints.map((pain, index) => {
               const IconComponent = pain.icon;
-              return <div key={index} className="bg-white/5 backdrop-blur-md rounded-lg p-6 border border-white/10 text-left">
-                    <div className="flex items-center space-x-3 mb-4">
+              return <div key={index} className="bg-white/5 backdrop-blur-md rounded-lg p-6 border border-white/10 text-left h-full flex flex-col">
+                    <div className="flex items-center space-x-3 mb-4 h-12">
                       <IconComponent className="w-6 h-6 text-red-400 flex-shrink-0" />
                       <h3 className="text-lg font-semibold text-white">{pain.title}</h3>
                     </div>
-                    <p className="text-gray-300 text-sm leading-relaxed">{pain.description}</p>
+                    <p className="text-gray-300 text-sm leading-relaxed flex-1">{pain.description}</p>
                   </div>;
             })}
             </div>
