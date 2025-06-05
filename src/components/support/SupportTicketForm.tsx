@@ -71,6 +71,7 @@ export const SupportTicketForm = ({ onSuccess }: SupportTicketFormProps) => {
           subject: formData.subject,
           message: formData.message,
           priority: formData.priority,
+          ticket_number: '', // Placeholder - will be overridden by database trigger
           customer_id: user?.id || null
         })
         .select()
