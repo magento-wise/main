@@ -95,17 +95,17 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            <div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-2">
               <Label className="text-white">Language Formality</Label>
               <Select
                 value={communicationStyle}
                 onValueChange={onCommunicationStyleChange}
               >
-                <SelectTrigger className="bg-white/10 border-white/20 text-white">
+                <SelectTrigger className="bg-white/10 border-white/20 text-white max-w-xs">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-gray-900 border-white/20">
                   <SelectItem value="formal">Formal Professional</SelectItem>
                   <SelectItem value="semiformal">Semi-Formal</SelectItem>
                   <SelectItem value="conversational">Conversational</SelectItem>
@@ -114,16 +114,16 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
               </Select>
             </div>
 
-            <div>
+            <div className="space-y-2">
               <Label className="text-white">Content Campaign Strategy</Label>
               <Select
                 value={campaignStrategy}
                 onValueChange={onCampaignStrategyChange}
               >
-                <SelectTrigger className="bg-white/10 border-white/20 text-white">
+                <SelectTrigger className="bg-white/10 border-white/20 text-white max-w-xs">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-gray-900 border-white/20">
                   <SelectItem value="standalone">Standalone Articles</SelectItem>
                   <SelectItem value="contentSeries">Content Series</SelectItem>
                   <SelectItem value="seasonal">Seasonal Campaigns</SelectItem>
@@ -146,16 +146,16 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div>
+          <div className="space-y-2">
             <Label className="text-white">Outline Length</Label>
             <Select
               value={contentLength}
               onValueChange={onContentLengthChange}
             >
-              <SelectTrigger className="bg-white/10 border-white/20 text-white">
+              <SelectTrigger className="bg-white/10 border-white/20 text-white max-w-xs">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="bg-gray-900 border-white/20">
                 <SelectItem value="short">Short (up to 600 words)</SelectItem>
                 <SelectItem value="middle">Middle (600-900 words)</SelectItem>
                 <SelectItem value="long">Long (900-1000 words)</SelectItem>
