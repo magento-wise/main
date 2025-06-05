@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { Settings as SettingsIcon, User, Bell, Shield, Palette } from 'lucide-react';
+import ChangePassword from '@/components/settings/ChangePassword';
 
 const Settings = () => {
   return (
@@ -39,6 +40,8 @@ const Settings = () => {
                   </div>
                 </CardContent>
               </Card>
+
+              <ChangePassword />
 
               <Card className="bg-white/5 backdrop-blur-md border-white/10">
                 <CardHeader>
