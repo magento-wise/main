@@ -55,7 +55,7 @@ const HeroSection = () => {
           <div className="mb-8">
             <a href="/dashboard">
               <Button className="bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600 text-white font-semibold px-6 py-3 text-lg mb-4">
-                🎯 Try the live demo
+                Try the live demo
               </Button>
             </a>
             <p className="text-sm text-gray-400">Try the live demo</p>
