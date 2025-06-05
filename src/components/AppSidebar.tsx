@@ -88,7 +88,7 @@ export function AppSidebar() {
 
   return (
     <div 
-      className="relative"
+      className="relative h-full"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -96,7 +96,7 @@ export function AppSidebar() {
         collapsible="icon" 
         className={`transition-all duration-300 ease-in-out ${
           isExpanded ? 'w-80' : 'w-16'
-        }`}
+        } h-full`}
       >
         <SidebarHeader className={`border-b border-gray-200 transition-all duration-300 ${
           isExpanded ? 'p-6' : 'p-2'
