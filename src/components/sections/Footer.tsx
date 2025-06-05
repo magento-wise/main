@@ -4,7 +4,7 @@ const Footer = () => {
       <div className="container mx-auto px-6 text-center">
         <div className="flex justify-center mb-4">
           <img 
-            src="/lovable-uploads/df43c877-3532-4e1b-81f9-2eebc5c02847.png" 
+            src="/lovable-uploads/aa13284f-0509-4269-ba1f-df3df1a327ba.png" 
             alt="AuthorityRank" 
             className="h-8 w-auto"
           />
