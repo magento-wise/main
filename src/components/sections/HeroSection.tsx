@@ -178,20 +178,20 @@ const HeroSection = () => {
               </div>
 
               {/* Process Steps */}
-              <div className="grid md:grid-cols-4 gap-8 relative z-10">
+              <div className="grid md:grid-cols-4 gap-8 relative z-10 items-stretch">
                 {processSteps.map((step, index) => (
-                  <div key={index} className="text-center">
+                  <div key={index} className="text-center flex flex-col">
                     {/* Step Number Circle */}
                     <div className="w-16 h-16 mx-auto mb-4 bg-gradient-to-r from-green-500 to-blue-500 rounded-full flex items-center justify-center text-white font-bold text-xl border-4 border-white/20 shadow-lg">
                       {index + 1}
                     </div>
                     
                     {/* Step Content */}
-                    <div className="bg-white/5 backdrop-blur-md rounded-lg p-6 border border-white/10">
+                    <div className="bg-white/5 backdrop-blur-md rounded-lg p-6 border border-white/10 flex-1 flex flex-col">
                       <h3 className="text-lg font-semibold text-white mb-3">
                         {step.title}
                       </h3>
-                      <p className="text-gray-300 text-sm leading-relaxed">
+                      <p className="text-gray-300 text-sm leading-relaxed flex-1">
                         {step.description}
                       </p>
                     </div>
