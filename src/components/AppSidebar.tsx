@@ -127,9 +127,11 @@ export function AppSidebar() {
         </div>
 
         <SidebarGroup className="px-2 py-4 flex-1">
-          <SidebarGroupLabel className="text-slate-500 text-xs uppercase tracking-wide px-2 mb-2">
-            {!collapsed ? "Navigation" : ""}
-          </SidebarGroupLabel>
+          {!collapsed && (
+            <SidebarGroupLabel className="text-slate-500 text-xs uppercase tracking-wide px-2 mb-2">
+              Navigation
+            </SidebarGroupLabel>
+          )}
           
           <SidebarGroupContent>
             <SidebarMenu className="space-y-1">
@@ -143,9 +145,9 @@ export function AppSidebar() {
                     >
                       <NavLink 
                         to={item.url} 
-                        className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 ${getNavClasses(item.url)}`}
+                        className={`flex items-center ${collapsed ? 'justify-center p-2' : 'gap-3 px-3 py-2'} rounded-lg transition-all duration-200 ${getNavClasses(item.url)}`}
                       >
-                        <item.icon className="w-5 h-5 flex-shrink-0" />
+                        <item.icon className={`${collapsed ? 'w-5 h-5' : 'w-5 h-5'} flex-shrink-0`} />
                         {!collapsed && (
                           <div className="flex-1 min-w-0">
                             <span className="block text-sm font-medium">{item.title}</span>
@@ -174,7 +176,7 @@ export function AppSidebar() {
                 >
                   <button 
                     onClick={() => setIsSupportModalOpen(true)}
-                    className="flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 text-black hover:bg-white/5 hover:text-slate-800 w-full text-left"
+                    className={`flex items-center ${collapsed ? 'justify-center p-2' : 'gap-3 px-3 py-2'} rounded-lg transition-all duration-200 text-black hover:bg-white/5 hover:text-slate-800 w-full text-left`}
                   >
                     <MessageCircle className="w-5 h-5 flex-shrink-0" />
                     {!collapsed && (
@@ -200,7 +202,7 @@ export function AppSidebar() {
             >
               <button 
                 onClick={handleLogout}
-                className="flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 text-red-600 hover:bg-red-50 hover:text-red-700 w-full text-left"
+                className={`flex items-center ${collapsed ? 'justify-center p-2' : 'gap-3 px-3 py-2'} rounded-lg transition-all duration-200 text-red-600 hover:bg-red-50 hover:text-red-700 w-full text-left`}
               >
                 <LogOut className="w-5 h-5 flex-shrink-0" />
                 {!collapsed && (
