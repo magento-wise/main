@@ -23,6 +23,10 @@ const MessagePsychology: React.FC<MessagePsychologyProps> = ({
     { id: 'authoritative', label: 'Authoritative - "Industry experts recommend this approach"' }
   ];
 
+  const handleCheckboxChange = (styleId: string) => {
+    onMessageStyleToggle(styleId);
+  };
+
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10">
       <CardHeader>
@@ -41,11 +45,13 @@ const MessagePsychology: React.FC<MessagePsychologyProps> = ({
               <Checkbox
                 id={style.id}
                 checked={messageStyle.includes(style.id)}
-                onCheckedChange={() => onMessageStyleToggle(style.id)}
+                onCheckedChange={() => handleCheckboxChange(style.id)}
+                className="mt-1"
               />
               <Label 
                 htmlFor={style.id} 
-                className="text-white text-sm leading-relaxed cursor-pointer"
+                className="text-white text-sm leading-relaxed cursor-pointer flex-1"
+                onClick={() => handleCheckboxChange(style.id)}
               >
                 {style.label}
               </Label>
@@ -58,4 +64,3 @@ const MessagePsychology: React.FC<MessagePsychologyProps> = ({
 };
 
 export default MessagePsychology;
-
