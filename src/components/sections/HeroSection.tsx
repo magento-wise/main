@@ -1,9 +1,7 @@
-
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Youtube, Brain, FileText, Globe, TrendingUp, Check, Clock, Search, BarChart3, DollarSign, Target, Zap, Crown, ArrowRight } from 'lucide-react';
+import { Youtube, Brain, FileText, Globe, TrendingUp, Check, Clock, Search, BarChart3, DollarSign, Target, Zap, Crown } from 'lucide-react';
 import AuthButton from '@/components/AuthButton';
-
 const HeroSection = () => {
   const benefits = ["Zero manual work - fully automated content pipeline", "Latest industry insights from leading YouTube channels", "Published directly to your website's blog section", "Boost SEO rankings & ChatGPT/AI search visibility"];
   const painPoints = [{
@@ -35,54 +33,34 @@ const HeroSection = () => {
     title: "🏆 Authority Pain",
     description: "Watching less knowledgeable competitors build authority faster because they consistently publish more relevant, timely content"
   }];
-
-  const processSteps = [
-    {
-      title: "You Choose the Leaders",
-      description: "Pick the most trusted voices in your niche."
-    },
-    {
-      title: "We Monitor Trends", 
-      description: "Stay ahead—never miss a trending topic again."
-    },
-    {
-      title: "AI Transforms Content",
-      description: "We turn top videos into expert blog articles in minutes."
-    },
-    {
-      title: "Auto-Publish While You Sleep",
-      description: "Fresh, optimized content goes live without lifting a finger."
-    }
-  ];
-
+  const processSteps = [{
+    title: "You Choose the Leaders",
+    description: "Pick the most trusted voices in your niche."
+  }, {
+    title: "We Monitor Trends",
+    description: "Stay ahead—never miss a trending topic again."
+  }, {
+    title: "AI Transforms Content",
+    description: "We turn top videos into expert blog articles in minutes."
+  }, {
+    title: "Auto-Publish While You Sleep",
+    description: "Fresh, optimized content goes live without lifting a finger."
+  }];
   return <section className="relative overflow-hidden">
       <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-purple-600/20 backdrop-blur-3xl"></div>
       <div className="relative container mx-auto px-6 py-20">
         {/* Header with Logo and Auth Button */}
         <div className="flex justify-between items-center mb-12">
           <div className="flex items-center">
-            <img 
-              src="/lovable-uploads/aa13284f-0509-4269-ba1f-df3df1a327ba.png" 
-              alt="AuthorityRank" 
-              className="h-12 w-auto"
-            />
+            <img src="/lovable-uploads/7b963d0e-9999-4c11-b75d-f8a69145aacf.png" alt="AuthorityRank" className="h-12 w-auto" />
           </div>
           <AuthButton />
         </div>
         
         <div className="text-center max-w-5xl mx-auto">
-          {/* Large Logo in Main Header */}
-          <div className="mb-8">
-            <img 
-              src="/lovable-uploads/aa13284f-0509-4269-ba1f-df3df1a327ba.png" 
-              alt="AuthorityRank" 
-              className="h-24 md:h-32 w-auto mx-auto mb-6"
-            />
-          </div>
-
           <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 leading-tight">
             <span className="bg-gradient-to-r from-green-400 to-blue-400 bg-clip-text text-transparent">
-              Build Authority.<br />
+              Build Authority.
               Own Trends Instantly.<br />
               Boost SEO Rankings.<br />
               Automatically!
@@ -162,29 +140,18 @@ const HeroSection = () => {
             </h2>
             
             <div className="relative max-w-6xl mx-auto">
-              {/* SVG Flow Animation with Arrows */}
+              {/* SVG Flow Animation */}
               <div className="hidden md:block absolute inset-0 pointer-events-none">
                 <svg className="w-full h-full" viewBox="0 0 800 200" fill="none">
                   {/* Animated flow line */}
-                  <path
-                    d="M 150 100 Q 275 50 400 100 Q 525 150 650 100"
-                    stroke="url(#flowGradient)"
-                    strokeWidth="3"
-                    fill="none"
-                    strokeDasharray="10,5"
-                    className="animate-[dash_3s_linear_infinite]"
-                  />
-                  {/* Arrow markers along the path */}
+                  <path d="M 150 100 Q 275 50 400 100 Q 525 150 650 100" stroke="url(#flowGradient)" strokeWidth="3" fill="none" strokeDasharray="10,5" className="animate-[dash_3s_linear_infinite]" />
+                  {/* Gradient definition */}
                   <defs>
                     <linearGradient id="flowGradient" x1="0%" y1="0%" x2="100%" y2="0%">
                       <stop offset="0%" stopColor="#10B981" />
                       <stop offset="50%" stopColor="#3B82F6" />
                       <stop offset="100%" stopColor="#8B5CF6" />
                     </linearGradient>
-                    <marker id="arrowhead" markerWidth="10" markerHeight="7" 
-                     refX="9" refY="3.5" orient="auto">
-                      <polygon points="0 0, 10 3.5, 0 7" fill="url(#flowGradient)" />
-                    </marker>
                     <style>
                       {`
                         @keyframes dash {
@@ -195,34 +162,12 @@ const HeroSection = () => {
                       `}
                     </style>
                   </defs>
-                  {/* Arrow points along the curve */}
-                  <circle cx="275" cy="75" r="2" fill="url(#flowGradient)">
-                    <animateTransform
-                      attributeName="transform"
-                      attributeType="XML"
-                      type="translate"
-                      values="0,0; 25,-25; 0,0"
-                      dur="2s"
-                      repeatCount="indefinite"
-                    />
-                  </circle>
-                  <circle cx="525" cy="125" r="2" fill="url(#flowGradient)">
-                    <animateTransform
-                      attributeName="transform"
-                      attributeType="XML"
-                      type="translate"
-                      values="0,0; 25,25; 0,0"
-                      dur="2s"
-                      repeatCount="indefinite"
-                    />
-                  </circle>
                 </svg>
               </div>
 
               {/* Process Steps */}
               <div className="grid md:grid-cols-4 gap-8 relative z-10 items-stretch">
-                {processSteps.map((step, index) => (
-                  <div key={index} className="text-center flex flex-col">
+                {processSteps.map((step, index) => <div key={index} className="text-center flex flex-col">
                     {/* Step Number Circle */}
                     <div className="w-16 h-16 mx-auto mb-4 bg-gradient-to-r from-green-500 to-blue-500 rounded-full flex items-center justify-center text-white font-bold text-xl border-4 border-white/20 shadow-lg">
                       {index + 1}
@@ -237,23 +182,15 @@ const HeroSection = () => {
                         {step.description}
                       </p>
                     </div>
-                  </div>
-                ))}
+                  </div>)}
               </div>
 
-              {/* Mobile flow indicators with arrows */}
-              <div className="md:hidden flex justify-center mt-6 items-center space-x-2">
-                {processSteps.map((_, index) => (
-                  <div key={index} className="flex items-center">
+              {/* Mobile flow indicators */}
+              <div className="md:hidden flex justify-center mt-6 space-x-2">
+                {processSteps.map((_, index) => <div key={index} className="flex items-center">
                     <div className="w-3 h-3 bg-gradient-to-r from-green-500 to-blue-500 rounded-full"></div>
-                    {index < processSteps.length - 1 && (
-                      <div className="flex items-center mx-2">
-                        <div className="w-6 h-0.5 bg-gradient-to-r from-green-500 to-blue-500"></div>
-                        <ArrowRight className="w-3 h-3 text-blue-400 ml-1" />
-                      </div>
-                    )}
-                  </div>
-                ))}
+                    {index < processSteps.length - 1 && <div className="w-8 h-0.5 bg-gradient-to-r from-green-500 to-blue-500 mx-2"></div>}
+                  </div>)}
               </div>
             </div>
 
@@ -271,5 +208,4 @@ const HeroSection = () => {
       </div>
     </section>;
 };
-
 export default HeroSection;
