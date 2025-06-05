@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -26,6 +25,7 @@ const OnboardingOverlay = () => {
 
   const handleNext = () => {
     if (currentStepData && !isOnCorrectPage) {
+      // Navigate to the route and keep the onboarding overlay open
       navigate(currentStepData.route);
     } else if (currentStepData) {
       completeStep(currentStepData.id);
@@ -34,6 +34,15 @@ const OnboardingOverlay = () => {
 
   const handleSkip = () => {
     skipOnboarding();
+  };
+
+  const handleStepClick = (index: number) => {
+    const step = steps[index];
+    if (step) {
+      goToStep(index);
+      // Immediately navigate to the step's route
+      navigate(step.route);
+    }
   };
 
   return (
@@ -56,7 +65,7 @@ const OnboardingOverlay = () => {
           </div>
           
           <CardTitle className="text-3xl font-bold text-gray-900 mb-2">
-            Welcome to Content Hub! 🚀
+            Welcome to Authority & SEO Rank building! 🚀
           </CardTitle>
           <CardDescription className="text-gray-600 text-lg">
             Let's get you set up in just 3 quick steps to start generating amazing content
@@ -88,7 +97,7 @@ const OnboardingOverlay = () => {
                         ? 'border-green-500 bg-green-50'
                         : 'border-gray-200 bg-gray-50 hover:border-gray-300'
                   }`}
-                  onClick={() => goToStep(index)}
+                  onClick={() => handleStepClick(index)}
                 >
                   <div className="space-y-3">
                     <div className="flex items-center space-x-3">
