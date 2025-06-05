@@ -63,6 +63,9 @@ export const SupportTicketForm = ({ onSuccess }: SupportTicketFormProps) => {
     setIsSubmitting(true);
 
     try {
+      // Generate a temporary ticket number - the database trigger should override this
+      const tempTicketNumber = `TEMP-${Date.now()}`;
+      
       const { data, error } = await supabase
         .from('support_tickets')
         .insert({
@@ -71,6 +74,7 @@ export const SupportTicketForm = ({ onSuccess }: SupportTicketFormProps) => {
           subject: formData.subject,
           message: formData.message,
           priority: formData.priority,
+          ticket_number: tempTicketNumber,
           customer_id: user ? null : null // Will be populated by trigger if user exists
         })
         .select()
