@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -72,21 +71,18 @@ export const SupportTicketForm = ({ onSuccess }: SupportTicketFormProps) => {
         customer_id: user?.id || null
       });
 
-      // Create ticket data object - include ticket_number as empty string for TypeScript, trigger will override it
-      const ticketData = {
-        full_name: formData.fullName,
-        email: formData.email,
-        subject: formData.subject,
-        message: formData.message,
-        priority: formData.priority,
-        ticket_number: '', // Will be overridden by database trigger
-        customer_id: user?.id || null
-      };
-
-      // Send the request to create the ticket
+      // Send the request to create the ticket - let database trigger handle ticket_number
       const { data, error } = await supabase
         .from('support_tickets')
-        .insert(ticketData)
+        .insert({
+          full_name: formData.fullName,
+          email: formData.email,
+          subject: formData.subject,
+          message: formData.message,
+          priority: formData.priority,
+          ticket_number: `TEMP-${Date.now()}`, // Temporary value, will be overridden by trigger
+          customer_id: user?.id || null
+        })
         .select();
 
       if (error) {
