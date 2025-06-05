@@ -8,10 +8,12 @@ import {
   BarChart3,
   Users,
   Zap,
-  MessageCircle
+  MessageCircle,
+  LogOut
 } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { SupportModal } from "@/components/support/SupportModal";
+import { useAuth } from "@/hooks/useAuth";
 
 import {
   Sidebar,
@@ -78,6 +80,7 @@ export function AppSidebar() {
   const currentHash = location.hash;
   const collapsed = state === "collapsed";
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
+  const { signOut } = useAuth();
 
   const isActive = (url: string) => {
     if (url.includes('#')) {
@@ -92,6 +95,18 @@ export function AppSidebar() {
     return active 
       ? "bg-purple-600/20 text-purple-200 border-r-2 border-purple-400" 
       : "text-black hover:bg-white/5 hover:text-slate-800";
+  };
+
+  const handleLogout = async () => {
+    try {
+      await signOut();
+      // Redirect to the main website
+      window.location.href = 'https://authorityrank.app';
+    } catch (error) {
+      console.error('Logout error:', error);
+      // Even if logout fails, redirect to main website
+      window.location.href = 'https://authorityrank.app';
+    }
   };
 
   return (
@@ -111,7 +126,7 @@ export function AppSidebar() {
           </div>
         </div>
 
-        <SidebarGroup className="px-2 py-4">
+        <SidebarGroup className="px-2 py-4 flex-1">
           <SidebarGroupLabel className="text-slate-500 text-xs uppercase tracking-wide px-2 mb-2">
             {!collapsed ? "Navigation" : ""}
           </SidebarGroupLabel>
@@ -143,7 +158,7 @@ export function AppSidebar() {
                 </div>
               ))}
               
-              {/* Separator before support item */}
+              {/* Separator before support and logout items */}
               <div className="my-2 mx-3 border-b border-slate-300/30"></div>
               
               {/* Support menu item */}
@@ -166,6 +181,26 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        {/* Logout section at the bottom */}
+        <div className="p-2 border-t border-white/10">
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild className="w-full">
+              <button 
+                onClick={handleLogout}
+                className="flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 text-red-600 hover:bg-red-50 hover:text-red-700 w-full text-left"
+              >
+                <LogOut className="w-5 h-5 flex-shrink-0" />
+                {!collapsed && (
+                  <div className="flex-1 min-w-0">
+                    <span className="block text-sm font-medium">Log Out</span>
+                    <span className="block text-xs text-red-500 truncate">Return to main site</span>
+                  </div>
+                )}
+              </button>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </div>
       </SidebarContent>
       
       <SupportModal 
