@@ -52,33 +52,21 @@ const HeroSection = () => {
         {/* Header with Logo and Auth Button */}
         <div className="flex justify-between items-center mb-12">
           <div className="flex items-center">
-            <img src="/lovable-uploads/7b963d0e-9999-4c11-b75d-f8a69145aacf.png" alt="AuthorityRank" className="h-12 w-auto" />
+            <img src="/lovable-uploads/d6e7a424-fd4d-4bda-bc0c-0159655f48c4.png" alt="AuthorityRank" className="h-12 w-auto" />
           </div>
           <AuthButton />
         </div>
         
         <div className="text-center max-w-5xl mx-auto">
-          <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 leading-tight">
-            <span className="bg-gradient-to-r from-green-400 to-blue-400 bg-clip-text text-transparent">
-              Build Authority.
-              Own Trends Instantly.<br />
-              Boost SEO Rankings.<br />
-              Automatically!
-            </span>
-          </h1>
-
-          {/* Demo Access Button - moved here */}
+          {/* Large Logo Display */}
           <div className="mb-8">
-            <a href="/dashboard">
-              <Button className="bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600 text-white font-semibold px-6 py-3 text-lg mb-4">
-                Try the live demo
-              </Button>
-            </a>
-            <p className="text-gray-400 text-lg mt-2">
-              NO CREDIT CARD REQUIRED
-            </p>
+            <img 
+              src="/lovable-uploads/d6e7a424-fd4d-4bda-bc0c-0159655f48c4.png" 
+              alt="AuthorityRank" 
+              className="h-32 md:h-40 w-auto mx-auto mb-6"
+            />
           </div>
-          
+
           <p className="text-xl md:text-2xl text-gray-300 mb-12 max-w-4xl mx-auto leading-relaxed">
             Become the trusted authority in your niche with great SEO — no hassle.
           </p>
