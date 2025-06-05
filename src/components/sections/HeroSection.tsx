@@ -89,7 +89,7 @@ const HeroSection = () => {
           </div>
           
           <p className="text-xl md:text-2xl text-gray-300 mb-12 max-w-4xl mx-auto leading-relaxed">
-            Automatically find expert content in your industry, analyze trending topics, and create authoritative blog posts that position you as the thought leader
+            Become the trusted authority in your niche with great SEO — no hassle.
           </p>
 
           {/* Pain Points Section */}
