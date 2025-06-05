@@ -2,12 +2,15 @@
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import { Save, RotateCcw } from 'lucide-react';
 import { Customer } from '@/types/customer';
 import ContentGoals from './strategy/ContentGoals';
 import AudienceDemographics from './strategy/AudienceDemographics';
 import MessagePsychology from './strategy/MessagePsychology';
 import ContentStructure from './strategy/ContentStructure';
 import SEOKeywords from './strategy/SEOKeywords';
+import { useContentStrategy } from '@/hooks/useContentStrategy';
 
 interface ContentStrategyProps {
   customer: Customer;
@@ -16,62 +19,48 @@ interface ContentStrategyProps {
 
 const ContentStrategy = ({ customer, onUpdate }: ContentStrategyProps) => {
   const [activeTab, setActiveTab] = useState('goals');
-
-  // Initialize strategy settings with defaults
-  const strategySettings = customer.strategy_settings || {
-    contentGoal: 'brandBuilding',
-    messageStyle: [],
-    audienceProfile: {
-      ageGroup: 'millennials',
-      genderFocus: 'neutral',
-      incomeLevel: 'middle',
-      education: 'university',
-      professionalLevel: 'mid-management',
-      companySize: 'small',
-      techSavviness: 'comfortable',
-      lifestyle: 'balanced'
-    },
-    contentDepth: 'overview',
-    communicationStyle: 'conversational',
-    campaignStrategy: 'standalone',
-    contentLength: 'middle',
-    customPrompt: ''
-  };
+  
+  const {
+    settings,
+    isLoading,
+    savedTabs,
+    handleSettingChange,
+    handleMessageStyleToggle,
+    saveStrategy,
+    resetSettings
+  } = useContentStrategy(customer, onUpdate);
 
   const handleContentGoalChange = (goal: string) => {
-    // Update logic would go here
-    console.log('Content goal changed:', goal);
-  };
-
-  const handleMessageStyleToggle = (style: string) => {
-    // Update logic would go here
-    console.log('Message style toggled:', style);
+    handleSettingChange('contentGoal', goal);
   };
 
   const handleSettingsChange = (newSettings: any) => {
-    // Update logic would go here
-    console.log('Settings changed:', newSettings);
+    handleSettingChange('audienceProfile', newSettings.audienceProfile);
   };
 
   const handleContentDepthChange = (depth: string) => {
-    console.log('Content depth changed:', depth);
+    handleSettingChange('contentDepth', depth);
   };
 
   const handleCommunicationStyleChange = (style: string) => {
-    console.log('Communication style changed:', style);
+    handleSettingChange('communicationStyle', style);
   };
 
   const handleCampaignStrategyChange = (strategy: string) => {
-    console.log('Campaign strategy changed:', strategy);
+    handleSettingChange('campaignStrategy', strategy);
   };
 
   const handleContentLengthChange = (length: string) => {
-    console.log('Content length changed:', length);
+    handleSettingChange('contentLength', length);
   };
 
   const handleCustomPromptChange = (prompt: string) => {
-    console.log('Custom prompt changed:', prompt);
+    handleSettingChange('customPrompt', prompt);
   };
+
+  const hasUnsavedChanges = !savedTabs.has('goals') || !savedTabs.has('psychology') || 
+                           !savedTabs.has('demographics') || !savedTabs.has('structure') || 
+                           !savedTabs.has('seo');
 
   return (
     <div className="space-y-6">
@@ -104,32 +93,32 @@ const ContentStrategy = ({ customer, onUpdate }: ContentStrategyProps) => {
 
             <TabsContent value="goals" className="mt-6">
               <ContentGoals 
-                contentGoal={strategySettings.contentGoal}
+                contentGoal={settings.contentGoal}
                 onContentGoalChange={handleContentGoalChange}
               />
             </TabsContent>
 
             <TabsContent value="audience" className="mt-6">
               <AudienceDemographics 
-                settings={strategySettings}
+                settings={settings}
                 onSettingsChange={handleSettingsChange}
               />
             </TabsContent>
 
             <TabsContent value="psychology" className="mt-6">
               <MessagePsychology 
-                messageStyle={strategySettings.messageStyle}
+                messageStyle={settings.messageStyle}
                 onMessageStyleToggle={handleMessageStyleToggle}
               />
             </TabsContent>
 
             <TabsContent value="structure" className="mt-6">
               <ContentStructure 
-                contentDepth={strategySettings.contentDepth}
-                communicationStyle={strategySettings.communicationStyle}
-                campaignStrategy={strategySettings.campaignStrategy}
-                contentLength={strategySettings.contentLength}
-                customPrompt={strategySettings.customPrompt}
+                contentDepth={settings.contentDepth}
+                communicationStyle={settings.communicationStyle}
+                campaignStrategy={settings.campaignStrategy}
+                contentLength={settings.contentLength || 'middle'}
+                customPrompt={settings.customPrompt || ''}
                 onContentDepthChange={handleContentDepthChange}
                 onCommunicationStyleChange={handleCommunicationStyleChange}
                 onCampaignStrategyChange={handleCampaignStrategyChange}
@@ -142,6 +131,36 @@ const ContentStrategy = ({ customer, onUpdate }: ContentStrategyProps) => {
               <SEOKeywords customer={customer} />
             </TabsContent>
           </Tabs>
+
+          {/* Save/Reset Actions */}
+          <div className="flex justify-between items-center mt-8 pt-6 border-t border-white/10">
+            <Button
+              variant="outline"
+              onClick={resetSettings}
+              className="border-white/20 text-white hover:bg-white/10"
+            >
+              <RotateCcw className="w-4 h-4 mr-2" />
+              Reset to Defaults
+            </Button>
+            
+            <Button
+              onClick={saveStrategy}
+              disabled={isLoading || !hasUnsavedChanges}
+              className="bg-purple-600 hover:bg-purple-700 text-white"
+            >
+              {isLoading ? (
+                <>
+                  <div className="w-4 h-4 mr-2 animate-spin border-2 border-white border-t-transparent rounded-full" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <Save className="w-4 h-4 mr-2" />
+                  Save Strategy
+                </>
+              )}
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>
