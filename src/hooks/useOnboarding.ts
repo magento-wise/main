@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -9,6 +8,9 @@ export interface OnboardingStep {
   description: string;
   route: string;
   completed: boolean;
+  helpText: string;
+  benefits: string[];
+  estimatedTime: string;
 }
 
 export const useOnboarding = () => {
@@ -21,21 +23,42 @@ export const useOnboarding = () => {
       title: 'Content Strategy & Voice',
       description: 'Configure your content goals, audience targeting, and brand voice',
       route: '/strategy',
-      completed: false
+      completed: false,
+      helpText: 'Define how AI should write content that matches your brand. This ensures every piece of content feels authentic to your voice and resonates with your target audience.',
+      benefits: [
+        'AI-generated content that matches your brand voice',
+        'Better audience engagement and conversions',
+        'Consistent messaging across all content'
+      ],
+      estimatedTime: '3-5 minutes'
     },
     {
       id: 'channels',
       title: 'YouTube Channels',
       description: 'Add your YouTube channels for automated content generation',
       route: '/channels',
-      completed: false
+      completed: false,
+      helpText: 'Connect your YouTube channels so we can analyze your most popular videos and transform them into high-quality blog articles. The more channels you add, the more content we can generate.',
+      benefits: [
+        'Transform video content into SEO-optimized articles',
+        'Repurpose existing content for maximum reach',
+        'Automatic content generation from your best videos'
+      ],
+      estimatedTime: '2-3 minutes'
     },
     {
       id: 'settings',
       title: 'Publishing Settings',
       description: 'Configure your WordPress connection and publishing preferences',
       route: '/settings',
-      completed: false
+      completed: false,
+      helpText: 'Set up automatic publishing to your WordPress site. Choose between manual review or fully automated publishing based on your preferences.',
+      benefits: [
+        'Seamless content publishing to your website',
+        'Save hours of manual content creation',
+        'Maintain consistent publishing schedule'
+      ],
+      estimatedTime: '4-6 minutes'
     }
   ]);
 
