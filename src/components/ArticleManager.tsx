@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -6,9 +6,12 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from '@/hooks/use-toast';
-import { Loader2, FileText, Eye, Check, X, ExternalLink } from 'lucide-react';
+import { Loader2, FileText, Eye, Check, X, ExternalLink, Grid, Table as TableIcon } from 'lucide-react';
 import { Tables } from '@/integrations/supabase/types';
 import { publishToWordPress } from '@/utils/wordpressUtils';
+import { ArticleFilters } from './articles/ArticleFilters';
+import { BulkActionsBar } from './articles/BulkActionsBar';
+import { ArticleTable } from './articles/ArticleTable';
 
 // Use the actual database types
 type ArticleRow = Tables<'articles'>;
@@ -37,6 +40,16 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
   const [loading, setLoading] = useState(true);
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
   const [activeTab, setActiveTab] = useState('pending');
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('table');
+  
+  // Filter states
+  const [searchValue, setSearchValue] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [channelFilter, setChannelFilter] = useState('all');
+  const [dateRangeFilter, setDateRangeFilter] = useState('all');
+  
+  // Selection states
+  const [selectedArticles, setSelectedArticles] = useState<string[]>([]);
 
   useEffect(() => {
     loadArticles();
@@ -79,6 +92,67 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
       setLoading(false);
     }
   };
+
+  // Filter and search logic
+  const filteredArticles = useMemo(() => {
+    let filtered = articles;
+
+    // Text search
+    if (searchValue) {
+      const search = searchValue.toLowerCase();
+      filtered = filtered.filter(article => 
+        article.title.toLowerCase().includes(search) ||
+        article.content?.toLowerCase().includes(search) ||
+        article.channel_name?.toLowerCase().includes(search)
+      );
+    }
+
+    // Status filter
+    if (statusFilter !== 'all') {
+      filtered = filtered.filter(article => article.status === statusFilter);
+    }
+
+    // Channel filter
+    if (channelFilter !== 'all') {
+      filtered = filtered.filter(article => article.channel_name === channelFilter);
+    }
+
+    // Date range filter
+    if (dateRangeFilter !== 'all') {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      
+      filtered = filtered.filter(article => {
+        const articleDate = new Date(article.created_at);
+        
+        switch (dateRangeFilter) {
+          case 'today':
+            return articleDate >= today;
+          case 'week':
+            const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+            return articleDate >= weekAgo;
+          case 'month':
+            const monthAgo = new Date(today.getFullYear(), today.getMonth() - 1, today.getDate());
+            return articleDate >= monthAgo;
+          case 'quarter':
+            const quarterAgo = new Date(today.getFullYear(), today.getMonth() - 3, today.getDate());
+            return articleDate >= quarterAgo;
+          default:
+            return true;
+        }
+      });
+    }
+
+    return filtered;
+  }, [articles, searchValue, statusFilter, channelFilter, dateRangeFilter]);
+
+  // Get unique channels for filter dropdown
+  const availableChannels = useMemo(() => {
+    const channels = articles
+      .map(article => article.channel_name)
+      .filter((channel): channel is string => !!channel);
+    return [...new Set(channels)];
+  }, [articles]);
 
   const updateArticleStatus = async (articleId: string, status: Article['status']) => {
     try {
@@ -196,18 +270,21 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
     }
   };
 
-  const filteredArticles = (status: string) => {
+  const filteredArticlesByTab = (status: string) => {
     switch (status) {
       case 'pending':
-        return articles.filter(a => a.status === 'pending');
+        return filteredArticles.filter(a => a.status === 'pending');
       case 'published':
-        return articles.filter(a => a.status === 'published');
+        return filteredArticles.filter(a => a.status === 'published');
       case 'all':
-        return articles;
+        return filteredArticles;
       default:
-        return articles;
+        return filteredArticles;
     }
   };
+
+  const isAllSelected = filteredArticles.length > 0 && 
+    filteredArticles.every(article => selectedArticles.includes(article.id));
 
   if (loading) {
     return (
@@ -219,18 +296,66 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
 
   return (
     <div className="space-y-6">
+      {/* Search and Filters */}
+      <ArticleFilters
+        onSearchChange={setSearchValue}
+        onStatusFilter={setStatusFilter}
+        onChannelFilter={setChannelFilter}
+        onDateRangeFilter={setDateRangeFilter}
+        searchValue={searchValue}
+        statusFilter={statusFilter}
+        channelFilter={channelFilter}
+        dateRangeFilter={dateRangeFilter}
+        channels={availableChannels}
+        totalArticles={articles.length}
+        filteredCount={filteredArticles.length}
+      />
+
+      {/* Bulk Actions */}
+      <BulkActionsBar
+        selectedCount={selectedArticles.length}
+        selectedArticles={selectedArticles}
+        onClearSelection={handleClearSelection}
+        onBulkApprove={handleBulkApprove}
+        onBulkReject={handleBulkReject}
+        onBulkDelete={handleBulkDelete}
+        onBulkExport={handleBulkExport}
+        publishingMode={publishingMode}
+      />
+
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="bg-white/10 border-white/20">
-          <TabsTrigger value="pending" className="text-white">
-            Pending Review ({filteredArticles('pending').length})
-          </TabsTrigger>
-          <TabsTrigger value="published" className="text-white">
-            Published ({filteredArticles('published').length})
-          </TabsTrigger>
-          <TabsTrigger value="all" className="text-white">
-            All Articles ({articles.length})
-          </TabsTrigger>
-        </TabsList>
+        <div className="flex items-center justify-between">
+          <TabsList className="bg-white/10 border-white/20">
+            <TabsTrigger value="pending" className="text-white">
+              Pending Review ({filteredArticlesByTab('pending').length})
+            </TabsTrigger>
+            <TabsTrigger value="published" className="text-white">
+              Published ({filteredArticlesByTab('published').length})
+            </TabsTrigger>
+            <TabsTrigger value="all" className="text-white">
+              All Articles ({filteredArticles.length})
+            </TabsTrigger>
+          </TabsList>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant={viewMode === 'table' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setViewMode('table')}
+              className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+            >
+              <TableIcon className="w-4 h-4" />
+            </Button>
+            <Button
+              variant={viewMode === 'grid' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setViewMode('grid')}
+              className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+            >
+              <Grid className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
 
         <TabsContent value="pending" className="space-y-4">
           {publishingMode === 'manual' && (
@@ -247,30 +372,69 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
             </Card>
           )}
           
-          <ArticleList 
-            articles={filteredArticles('pending')} 
-            onStatusUpdate={updateArticleStatus}
-            onViewArticle={setSelectedArticle}
-            showActions={publishingMode === 'manual'}
-          />
+          {viewMode === 'table' ? (
+            <ArticleTable
+              articles={filteredArticlesByTab('pending')}
+              selectedArticles={selectedArticles}
+              onToggleSelection={handleToggleSelection}
+              onToggleSelectAll={handleToggleSelectAll}
+              onViewArticle={setSelectedArticle}
+              onStatusUpdate={updateArticleStatus}
+              publishingMode={publishingMode}
+              isAllSelected={isAllSelected}
+            />
+          ) : (
+            <ArticleList 
+              articles={filteredArticlesByTab('pending')} 
+              onStatusUpdate={updateArticleStatus}
+              onViewArticle={setSelectedArticle}
+              showActions={publishingMode === 'manual'}
+            />
+          )}
         </TabsContent>
 
         <TabsContent value="published" className="space-y-4">
-          <ArticleList 
-            articles={filteredArticles('published')} 
-            onStatusUpdate={updateArticleStatus}
-            onViewArticle={setSelectedArticle}
-            showActions={false}
-          />
+          {viewMode === 'table' ? (
+            <ArticleTable
+              articles={filteredArticlesByTab('published')}
+              selectedArticles={selectedArticles}
+              onToggleSelection={handleToggleSelection}
+              onToggleSelectAll={handleToggleSelectAll}
+              onViewArticle={setSelectedArticle}
+              onStatusUpdate={updateArticleStatus}
+              publishingMode={publishingMode}
+              isAllSelected={isAllSelected}
+            />
+          ) : (
+            <ArticleList 
+              articles={filteredArticlesByTab('published')} 
+              onStatusUpdate={updateArticleStatus}
+              onViewArticle={setSelectedArticle}
+              showActions={false}
+            />
+          )}
         </TabsContent>
 
         <TabsContent value="all" className="space-y-4">
-          <ArticleList 
-            articles={filteredArticles('all')} 
-            onStatusUpdate={updateArticleStatus}
-            onViewArticle={setSelectedArticle}
-            showActions={publishingMode === 'manual'}
-          />
+          {viewMode === 'table' ? (
+            <ArticleTable
+              articles={filteredArticles}
+              selectedArticles={selectedArticles}
+              onToggleSelection={handleToggleSelection}
+              onToggleSelectAll={handleToggleSelectAll}
+              onViewArticle={setSelectedArticle}
+              onStatusUpdate={updateArticleStatus}
+              publishingMode={publishingMode}
+              isAllSelected={isAllSelected}
+            />
+          ) : (
+            <ArticleList 
+              articles={filteredArticles} 
+              onStatusUpdate={updateArticleStatus}
+              onViewArticle={setSelectedArticle}
+              showActions={publishingMode === 'manual'}
+            />
+          )}
         </TabsContent>
       </Tabs>
 
@@ -343,6 +507,7 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
   );
 };
 
+// Keep existing ArticleList component for grid view
 interface ArticleListProps {
   articles: Article[];
   onStatusUpdate: (id: string, status: Article['status']) => void;
