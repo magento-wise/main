@@ -15,37 +15,37 @@ const HeroSection = () => {
   const painPoints = [
     {
       icon: Clock,
-      title: "⏰ כאב הזמן",
+      title: "⏰ Time Pain",
       description: "Spending 15+ hours per week researching trending topics, analyzing competitors, and writing quality content - only to publish 1-2 posts that barely get noticed"
     },
     {
       icon: Search,
-      title: "🔍 כאב החיפוש והמחקר",
+      title: "🔍 Research & Discovery Pain",
       description: "Struggling to find what content actually works in your industry while your competitors seem to always know the trending topics"
     },
     {
       icon: BarChart3,
-      title: "📈 כאב הדירוג",
+      title: "📈 Ranking Pain",
       description: "Creating content that gets buried on page 3 of Google while your competitors dominate the first page with similar expertise"
     },
     {
       icon: DollarSign,
-      title: "💰 כאב העלות",
+      title: "💰 Cost Pain",
       description: "Paying $3,000-$8,000/month for content agencies that produce generic content that doesn't position you as the industry expert"
     },
     {
       icon: Target,
-      title: "🎯 כאב הרלוונטיות",
+      title: "🎯 Relevance Pain",
       description: "Publishing content that doesn't resonate with your audience because you're guessing what topics matter instead of knowing what actually works"
     },
     {
       icon: Zap,
-      title: "⚡ כאב המהירות",
+      title: "⚡ Speed Pain",
       description: "By the time you research, write, and publish content about a trending topic, the opportunity has already passed and competitors have captured the attention"
     },
     {
       icon: Crown,
-      title: "🏆 כאב הסמכות",
+      title: "🏆 Authority Pain",
       description: "Watching less knowledgeable competitors build authority faster because they consistently publish more relevant, timely content"
     }
   ];
@@ -62,12 +62,11 @@ const HeroSection = () => {
         <div className="text-center max-w-5xl mx-auto">
           <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 leading-tight">
             <span className="bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-              Find the Best Industry Content
+              Your brand deserves Smart SEO.
             </span>
             <br />
-            & Automatically Create{' '}
             <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-              Expert Blog Posts
+              Real Authority. No Effort
             </span>
           </h1>
 
