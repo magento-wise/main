@@ -1,4 +1,3 @@
-
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Globe, TrendingUp, Zap, Target, Shield, Bot } from 'lucide-react';
 
@@ -13,6 +12,16 @@ const FeaturesSection = () => {
       icon: Zap,
       title: "⚡ Lightning Content Pipeline",
       description: "From YouTube trend to published blog post in under 10 minutes"
+    },
+    {
+      icon: Target,
+      title: "🎯 Strategic Channel Selection",
+      description: "Choose the top YouTube authorities in your niche - we handle the rest automatically"
+    },
+    {
+      icon: Zap,
+      title: "⚡ Smart Source Curation",
+      description: "You pick the leading voices, our AI transforms their insights into your authority content"
     },
     {
       icon: Globe,
