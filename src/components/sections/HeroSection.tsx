@@ -1,7 +1,7 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Youtube, Brain, FileText, Globe, TrendingUp, Check } from 'lucide-react';
+import { Youtube, Brain, FileText, Globe, TrendingUp, Check, Clock, Search, BarChart3, DollarSign, Target, Zap, Crown } from 'lucide-react';
 import AuthButton from '@/components/AuthButton';
 
 const HeroSection = () => {
@@ -10,6 +10,44 @@ const HeroSection = () => {
     "Latest industry insights from leading YouTube channels",
     "Published directly to your website's blog section",
     "Boost SEO rankings & ChatGPT/AI search visibility"
+  ];
+
+  const painPoints = [
+    {
+      icon: Clock,
+      title: "⏰ כאב הזמן",
+      description: "Spending 15+ hours per week researching trending topics, analyzing competitors, and writing quality content - only to publish 1-2 posts that barely get noticed"
+    },
+    {
+      icon: Search,
+      title: "🔍 כאב החיפוש והמחקר",
+      description: "Struggling to find what content actually works in your industry while your competitors seem to always know the trending topics"
+    },
+    {
+      icon: BarChart3,
+      title: "📈 כאב הדירוג",
+      description: "Creating content that gets buried on page 3 of Google while your competitors dominate the first page with similar expertise"
+    },
+    {
+      icon: DollarSign,
+      title: "💰 כאב העלות",
+      description: "Paying $3,000-$8,000/month for content agencies that produce generic content that doesn't position you as the industry expert"
+    },
+    {
+      icon: Target,
+      title: "🎯 כאב הרלוונטיות",
+      description: "Publishing content that doesn't resonate with your audience because you're guessing what topics matter instead of knowing what actually works"
+    },
+    {
+      icon: Zap,
+      title: "⚡ כאב המהירות",
+      description: "By the time you research, write, and publish content about a trending topic, the opportunity has already passed and competitors have captured the attention"
+    },
+    {
+      icon: Crown,
+      title: "🏆 כאב הסמכות",
+      description: "Watching less knowledgeable competitors build authority faster because they consistently publish more relevant, timely content"
+    }
   ];
 
   return (
@@ -24,12 +62,12 @@ const HeroSection = () => {
         <div className="text-center max-w-5xl mx-auto">
           <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 leading-tight">
             <span className="bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-              Dominate Search Results
+              Find the Best Industry Content
             </span>
             <br />
-            & Build Authority with{' '}
+            & Automatically Create{' '}
             <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-              AI-Powered Content
+              Expert Blog Posts
             </span>
           </h1>
 
@@ -48,36 +86,59 @@ const HeroSection = () => {
             <p className="text-sm text-gray-400">See the admin interface in action</p>
           </div>
           
-          <p className="text-xl md:text-2xl text-gray-300 mb-8 max-w-4xl mx-auto leading-relaxed">
-            Automatically publish expert content to your blog, boost SEO rankings, and become the go-to authority - even in ChatGPT results
+          <p className="text-xl md:text-2xl text-gray-300 mb-12 max-w-4xl mx-auto leading-relaxed">
+            Automatically find expert content in your industry, analyze trending topics, and create authoritative blog posts that position you as the thought leader
           </p>
+
+          {/* Pain Points Section */}
+          <div className="mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold text-white mb-8">
+              <span className="bg-gradient-to-r from-red-400 to-orange-400 bg-clip-text text-transparent">
+                The Problems You Face Daily:
+              </span>
+            </h2>
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
+              {painPoints.map((pain, index) => {
+                const IconComponent = pain.icon;
+                return (
+                  <div key={index} className="bg-white/5 backdrop-blur-md rounded-lg p-6 border border-white/10 text-left">
+                    <div className="flex items-center space-x-3 mb-4">
+                      <IconComponent className="w-6 h-6 text-red-400 flex-shrink-0" />
+                      <h3 className="text-lg font-semibold text-white">{pain.title}</h3>
+                    </div>
+                    <p className="text-gray-300 text-sm leading-relaxed">{pain.description}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
 
           {/* Animated Process Flow */}
           <div className="mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold text-white mb-8">
+              <span className="bg-gradient-to-r from-green-400 to-blue-400 bg-clip-text text-transparent">
+                Our Solution:
+              </span>
+            </h2>
             <div className="flex flex-col md:flex-row items-center justify-center space-y-4 md:space-y-0 md:space-x-6 mb-6">
               <div className="flex items-center space-x-2 bg-white/10 backdrop-blur-md rounded-full px-6 py-3 border border-white/20">
+                <Search className="w-6 h-6 text-blue-400" />
+                <span className="text-white font-medium">Industry Research</span>
+              </div>
+              <div className="hidden md:block text-white text-2xl">→</div>
+              <div className="flex items-center space-x-2 bg-white/10 backdrop-blur-md rounded-full px-6 py-3 border border-white/20">
                 <Youtube className="w-6 h-6 text-red-400" />
-                <span className="text-white font-medium">YouTube</span>
+                <span className="text-white font-medium">Video Discovery</span>
               </div>
               <div className="hidden md:block text-white text-2xl">→</div>
               <div className="flex items-center space-x-2 bg-white/10 backdrop-blur-md rounded-full px-6 py-3 border border-white/20">
                 <Brain className="w-6 h-6 text-purple-400" />
-                <span className="text-white font-medium">AI Analysis</span>
+                <span className="text-white font-medium">AI Content Creation</span>
               </div>
               <div className="hidden md:block text-white text-2xl">→</div>
               <div className="flex items-center space-x-2 bg-white/10 backdrop-blur-md rounded-full px-6 py-3 border border-white/20">
-                <FileText className="w-6 h-6 text-blue-400" />
-                <span className="text-white font-medium">Content Creation</span>
-              </div>
-              <div className="hidden md:block text-white text-2xl">→</div>
-              <div className="flex items-center space-x-2 bg-white/10 backdrop-blur-md rounded-full px-6 py-3 border border-white/20">
-                <Globe className="w-6 h-6 text-green-400" />
-                <span className="text-white font-medium">WordPress Blog</span>
-              </div>
-              <div className="hidden md:block text-white text-2xl">→</div>
-              <div className="flex items-center space-x-2 bg-white/10 backdrop-blur-md rounded-full px-6 py-3 border border-white/20">
-                <TrendingUp className="w-6 h-6 text-yellow-400" />
-                <span className="text-white font-medium">Search Domination</span>
+                <Crown className="w-6 h-6 text-yellow-400" />
+                <span className="text-white font-medium">Blog Authority</span>
               </div>
             </div>
             <p className="text-lg text-green-400 font-semibold">💡 100% Automated - Your Blog Updates Itself</p>
