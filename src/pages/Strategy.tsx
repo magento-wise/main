@@ -23,7 +23,12 @@ const Strategy = () => {
         .single();
 
       if (error) throw error;
-      return data as Customer;
+      
+      // Transform the database result to match the Customer interface
+      return {
+        ...data,
+        strategy_settings: data.strategy_settings as Customer['strategy_settings']
+      } as Customer;
     },
   });
 
