@@ -14,6 +14,8 @@ import {
 import { NavLink, useLocation } from "react-router-dom";
 import { SupportModal } from "@/components/support/SupportModal";
 import { useAuth } from "@/hooks/useAuth";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 import {
   Sidebar,
@@ -79,7 +81,24 @@ export function AppSidebar() {
   const currentPath = location.pathname;
   const currentHash = location.hash;
   const [isSupportModalOpen, setIsSupportModalOpen] = useState(false);
-  const { signOut } = useAuth();
+  const { user, signOut } = useAuth();
+
+  // Fetch customer data to get user details
+  const { data: customer } = useQuery({
+    queryKey: ['customer', user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      const { data, error } = await supabase
+        .from('customers')
+        .select('*')
+        .eq('user_id', user.id)
+        .single();
+      
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user
+  });
 
   const isActive = (url: string) => {
     if (url.includes('#')) {
@@ -99,13 +118,30 @@ export function AppSidebar() {
   const handleLogout = async () => {
     try {
       await signOut();
-      // Redirect to the main website
       window.location.href = 'https://authorityrank.app';
     } catch (error) {
       console.error('Logout error:', error);
-      // Even if logout fails, redirect to main website
       window.location.href = 'https://authorityrank.app';
     }
+  };
+
+  // Get user's timezone
+  const getCurrentTimezone = () => {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  };
+
+  // Get user display name
+  const getUserDisplayName = () => {
+    if (customer?.full_name) {
+      return customer.full_name;
+    }
+    if (user?.user_metadata?.full_name) {
+      return user.user_metadata.full_name;
+    }
+    if (user?.email) {
+      return user.email.split('@')[0];
+    }
+    return 'User';
   };
 
   return (
@@ -116,9 +152,16 @@ export function AppSidebar() {
             <div className="w-8 h-8 bg-gradient-to-br from-purple-500 to-blue-500 rounded-lg flex items-center justify-center">
               <Zap className="w-4 h-4 text-white" />
             </div>
-            <div className="group-data-[collapsible=icon]:hidden">
+            <div className="group-data-[collapsible=icon]:hidden flex-1 min-w-0">
               <h2 className="text-black font-semibold">Content Hub</h2>
               <p className="text-xs text-gray-600">AI Content Platform</p>
+              
+              {/* User Information */}
+              <div className="mt-3 pt-2 border-t border-white/10">
+                <div className="text-xs text-gray-500 mb-1">Premium</div>
+                <div className="text-sm font-medium text-black truncate">{getUserDisplayName()}</div>
+                <div className="text-xs text-gray-600">{getCurrentTimezone()}</div>
+              </div>
             </div>
           </div>
         </div>
@@ -151,17 +194,14 @@ export function AppSidebar() {
                       </NavLink>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
-                  {/* Add separator line between items, but not after the last item */}
                   {index < navigationItems.length - 1 && (
                     <div className="my-2 mx-3 border-b border-slate-300/30 group-data-[collapsible=icon]:hidden"></div>
                   )}
                 </div>
               ))}
               
-              {/* Separator before support and logout items */}
               <div className="my-2 mx-3 border-b border-slate-300/30 group-data-[collapsible=icon]:hidden"></div>
               
-              {/* Support menu item */}
               <SidebarMenuItem>
                 <SidebarMenuButton 
                   asChild 
@@ -184,7 +224,6 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {/* Logout section at the bottom */}
         <div className="p-2 border-t border-white/10">
           <SidebarMenuItem>
             <SidebarMenuButton 
