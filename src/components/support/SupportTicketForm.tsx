@@ -63,25 +63,30 @@ export const SupportTicketForm = ({ onSuccess }: SupportTicketFormProps) => {
     setIsSubmitting(true);
 
     try {
+      // Create ticket data object without ticket_number, let the database trigger handle it
+      const ticketData = {
+        full_name: formData.fullName,
+        email: formData.email,
+        subject: formData.subject,
+        message: formData.message,
+        priority: formData.priority,
+        customer_id: user?.id || null
+      };
+
+      // Send the request to create the ticket
       const { data, error } = await supabase
         .from('support_tickets')
-        .insert({
-          full_name: formData.fullName,
-          email: formData.email,
-          subject: formData.subject,
-          message: formData.message,
-          priority: formData.priority,
-          ticket_number: '', // Placeholder - will be overridden by database trigger
-          customer_id: user?.id || null
-        })
-        .select()
-        .single();
+        .insert(ticketData)
+        .select();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Error creating support ticket:', error);
+        throw error;
+      }
 
       toast({
         title: "Support ticket created successfully",
-        description: `Your ticket #${data.ticket_number} has been submitted. We'll get back to you soon.`,
+        description: `Your ticket has been submitted. We'll get back to you soon.`,
       });
 
       // Reset form
