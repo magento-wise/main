@@ -83,26 +83,15 @@ export function AppSidebar() {
   const { state } = useSidebar();
   const [isHovered, setIsHovered] = useState(false);
 
-  const handleMouseEnter = () => {
-    if (state === 'collapsed') {
-      setIsHovered(true);
-    }
-  };
-
-  const handleMouseLeave = () => {
-    setIsHovered(false);
-  };
-
   return (
     <div className="relative">
-      {/* Main Sidebar - Always visible */}
-      <Sidebar 
-        collapsible="icon" 
-        className="transition-all duration-300 ease-in-out h-full w-16"
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
+      {/* Collapsed Sidebar - Always visible */}
+      <div 
+        className="fixed left-0 top-0 h-full w-16 bg-white border-r border-gray-200 z-40 flex flex-col"
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
       >
-        <SidebarHeader className="border-b border-gray-200 p-2">
+        <div className="border-b border-gray-200 p-2">
           <div className="flex items-center justify-between mb-6">
             <SidebarTrigger className="h-8 w-8 p-0" />
           </div>
@@ -112,40 +101,33 @@ export function AppSidebar() {
               <Zap className="w-5 h-5 text-white" />
             </div>
           </div>
-        </SidebarHeader>
+        </div>
 
-        <SidebarContent className="p-4">
-          <SidebarGroup>
-            <SidebarGroupContent>
-              <SidebarMenu className="space-y-1">
-                {navigationItems.map((item) => (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton 
-                      asChild 
-                      isActive={location.pathname === item.url}
-                      tooltip={item.title}
-                    >
-                      <Link 
-                        to={item.url}
-                        className="flex items-center justify-center p-2 rounded-lg text-sm font-medium transition-colors hover:bg-gray-100 data-[active=true]:bg-purple-50 data-[active=true]:text-purple-700"
-                      >
-                        <item.icon className="w-5 h-5" />
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        </SidebarContent>
-      </Sidebar>
+        <div className="flex-1 p-4">
+          <div className="space-y-1">
+            {navigationItems.map((item) => (
+              <Link
+                key={item.title}
+                to={item.url}
+                className={`flex items-center justify-center p-2 rounded-lg text-sm font-medium transition-colors hover:bg-gray-100 ${
+                  location.pathname === item.url 
+                    ? 'bg-purple-50 text-purple-700' 
+                    : 'text-gray-700'
+                }`}
+              >
+                <item.icon className="w-5 h-5" />
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
 
-      {/* Expanded Overlay - Only visible on hover */}
-      {state === 'collapsed' && isHovered && (
+      {/* Expanded Sidebar - Shows on hover */}
+      {isHovered && (
         <div 
-          className="fixed left-16 top-0 h-full w-64 bg-white border-r border-gray-200 shadow-lg z-50 animate-in slide-in-from-left-2 duration-200"
-          onMouseEnter={handleMouseEnter}
-          onMouseLeave={handleMouseLeave}
+          className="fixed left-16 top-0 h-full w-64 bg-white border-r border-gray-200 shadow-xl z-50 transition-all duration-200 ease-out"
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
         >
           <div className="p-6 border-b border-gray-200">
             <div className="flex items-center gap-3 mb-6">
