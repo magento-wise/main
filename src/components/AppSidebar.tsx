@@ -84,7 +84,7 @@ export function AppSidebar() {
   const isCollapsed = state === 'collapsed';
 
   return (
-    <Sidebar className="w-80">
+    <Sidebar collapsible="icon" className="w-80">
       <SidebarHeader className={`border-b border-gray-200 ${isCollapsed ? 'p-2' : 'p-6'}`}>
         {/* Sidebar Toggle Button */}
         <div className="flex items-center justify-between mb-6">
@@ -149,9 +149,9 @@ export function AppSidebar() {
                     >
                       <item.icon className="w-5 h-5 flex-shrink-0" />
                       {!isCollapsed && (
-                        <div className="flex-1">
-                          <div className="font-medium">{item.title}</div>
-                          <div className="text-xs text-gray-500">{item.description}</div>
+                        <div className="flex-1 min-w-0">
+                          <div className="font-medium truncate">{item.title}</div>
+                          <div className="text-xs text-gray-500 truncate">{item.description}</div>
                         </div>
                       )}
                     </Link>
