@@ -1,7 +1,7 @@
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Youtube, Brain, FileText, Globe, TrendingUp, Check, Clock, Search, BarChart3, DollarSign, Target, Zap, Crown } from 'lucide-react';
+import { Youtube, Brain, FileText, Globe, TrendingUp, Check, Clock, Search, BarChart3, DollarSign, Target, Zap, Crown, ArrowRight } from 'lucide-react';
 import AuthButton from '@/components/AuthButton';
 
 const HeroSection = () => {
@@ -153,7 +153,7 @@ const HeroSection = () => {
             </h2>
             
             <div className="relative max-w-6xl mx-auto">
-              {/* SVG Flow Animation */}
+              {/* SVG Flow Animation with Arrows */}
               <div className="hidden md:block absolute inset-0 pointer-events-none">
                 <svg className="w-full h-full" viewBox="0 0 800 200" fill="none">
                   {/* Animated flow line */}
@@ -165,13 +165,17 @@ const HeroSection = () => {
                     strokeDasharray="10,5"
                     className="animate-[dash_3s_linear_infinite]"
                   />
-                  {/* Gradient definition */}
+                  {/* Arrow markers along the path */}
                   <defs>
                     <linearGradient id="flowGradient" x1="0%" y1="0%" x2="100%" y2="0%">
                       <stop offset="0%" stopColor="#10B981" />
                       <stop offset="50%" stopColor="#3B82F6" />
                       <stop offset="100%" stopColor="#8B5CF6" />
                     </linearGradient>
+                    <marker id="arrowhead" markerWidth="10" markerHeight="7" 
+                     refX="9" refY="3.5" orient="auto">
+                      <polygon points="0 0, 10 3.5, 0 7" fill="url(#flowGradient)" />
+                    </marker>
                     <style>
                       {`
                         @keyframes dash {
@@ -182,6 +186,27 @@ const HeroSection = () => {
                       `}
                     </style>
                   </defs>
+                  {/* Arrow points along the curve */}
+                  <circle cx="275" cy="75" r="2" fill="url(#flowGradient)">
+                    <animateTransform
+                      attributeName="transform"
+                      attributeType="XML"
+                      type="translate"
+                      values="0,0; 25,-25; 0,0"
+                      dur="2s"
+                      repeatCount="indefinite"
+                    />
+                  </circle>
+                  <circle cx="525" cy="125" r="2" fill="url(#flowGradient)">
+                    <animateTransform
+                      attributeName="transform"
+                      attributeType="XML"
+                      type="translate"
+                      values="0,0; 25,25; 0,0"
+                      dur="2s"
+                      repeatCount="indefinite"
+                    />
+                  </circle>
                 </svg>
               </div>
 
@@ -207,13 +232,16 @@ const HeroSection = () => {
                 ))}
               </div>
 
-              {/* Mobile flow indicators */}
-              <div className="md:hidden flex justify-center mt-6 space-x-2">
+              {/* Mobile flow indicators with arrows */}
+              <div className="md:hidden flex justify-center mt-6 items-center space-x-2">
                 {processSteps.map((_, index) => (
                   <div key={index} className="flex items-center">
                     <div className="w-3 h-3 bg-gradient-to-r from-green-500 to-blue-500 rounded-full"></div>
                     {index < processSteps.length - 1 && (
-                      <div className="w-8 h-0.5 bg-gradient-to-r from-green-500 to-blue-500 mx-2"></div>
+                      <div className="flex items-center mx-2">
+                        <div className="w-6 h-0.5 bg-gradient-to-r from-green-500 to-blue-500"></div>
+                        <ArrowRight className="w-3 h-3 text-blue-400 ml-1" />
+                      </div>
                     )}
                   </div>
                 ))}
