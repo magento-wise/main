@@ -1,5 +1,3 @@
-
-
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Youtube, Brain, FileText, Globe, TrendingUp, Check, Clock, Search, BarChart3, DollarSign, Target, Zap, Crown } from 'lucide-react';
@@ -100,7 +98,7 @@ const HeroSection = () => {
             <span className="bg-gradient-to-r from-green-400 to-blue-400 bg-clip-text text-transparent">
               Build Authority.<br />
               Boost SEO Rankings.<br />
-              Automatically
+              Automatically!
             </span>
           </h1>
 
@@ -241,4 +239,3 @@ const HeroSection = () => {
 };
 
 export default HeroSection;
-
