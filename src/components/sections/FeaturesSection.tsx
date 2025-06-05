@@ -5,6 +5,16 @@ import { Globe, TrendingUp, Zap, Target, Shield, Bot } from 'lucide-react';
 const FeaturesSection = () => {
   const features = [
     {
+      icon: Target,
+      title: "🎯 Real-Time Trend Capture",
+      description: "Instantly identifies and transforms viral content into your expert authority"
+    },
+    {
+      icon: Zap,
+      title: "⚡ Lightning Content Pipeline",
+      description: "From YouTube trend to published blog post in under 10 minutes"
+    },
+    {
       icon: Globe,
       title: "Direct Blog Publishing",
       description: "Seamlessly integrates with WordPress blog"
