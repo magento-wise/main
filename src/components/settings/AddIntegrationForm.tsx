@@ -18,9 +18,10 @@ interface AddIntegrationFormProps {
   integration: IntegrationType;
   onBack: () => void;
   onClose: () => void;
+  onIntegrationAdded: (integration: { name: string; type: 'openai' | 'anthropic' | 'gemini'; apiKey: string }) => void;
 }
 
-const AddIntegrationForm = ({ integration, onBack, onClose }: AddIntegrationFormProps) => {
+const AddIntegrationForm = ({ integration, onBack, onClose, onIntegrationAdded }: AddIntegrationFormProps) => {
   const [name, setName] = useState(integration.name);
   const [apiKey, setApiKey] = useState('');
   const [isHowToOpen, setIsHowToOpen] = useState(false);
@@ -43,6 +44,13 @@ const AddIntegrationForm = ({ integration, onBack, onClose }: AddIntegrationForm
     // Simulate API call - replace with actual integration logic
     try {
       await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // Add the integration to the parent component
+      onIntegrationAdded({
+        name: name.trim(),
+        type: integration.id as 'openai' | 'anthropic' | 'gemini',
+        apiKey: apiKey.trim()
+      });
       
       toast({
         title: "Integration Added",

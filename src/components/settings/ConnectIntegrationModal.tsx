@@ -8,6 +8,7 @@ import AddIntegrationForm from './AddIntegrationForm';
 interface ConnectIntegrationModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onIntegrationAdded: (integration: { name: string; type: 'openai' | 'anthropic' | 'gemini'; apiKey: string }) => void;
 }
 
 interface IntegrationType {
@@ -38,7 +39,7 @@ const integrationTypes: IntegrationType[] = [
   }
 ];
 
-const ConnectIntegrationModal = ({ isOpen, onClose }: ConnectIntegrationModalProps) => {
+const ConnectIntegrationModal = ({ isOpen, onClose, onIntegrationAdded }: ConnectIntegrationModalProps) => {
   const [selectedIntegration, setSelectedIntegration] = useState<IntegrationType | null>(null);
 
   const handleIntegrationSelect = (integration: IntegrationType) => {
@@ -49,8 +50,13 @@ const ConnectIntegrationModal = ({ isOpen, onClose }: ConnectIntegrationModalPro
     setSelectedIntegration(null);
   };
 
+  const handleClose = () => {
+    setSelectedIntegration(null);
+    onClose();
+  };
+
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="bg-slate-900 border-white/10 text-white max-w-md">
         <DialogHeader>
           <DialogTitle>
@@ -84,7 +90,8 @@ const ConnectIntegrationModal = ({ isOpen, onClose }: ConnectIntegrationModalPro
           <AddIntegrationForm 
             integration={selectedIntegration}
             onBack={handleBack}
-            onClose={onClose}
+            onClose={handleClose}
+            onIntegrationAdded={onIntegrationAdded}
           />
         )}
       </DialogContent>
