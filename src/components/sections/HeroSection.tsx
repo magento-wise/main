@@ -62,7 +62,7 @@ const HeroSection = () => {
         <div className="flex justify-between items-center mb-12">
           <div className="flex items-center">
             <img 
-              src="/lovable-uploads/7b963d0e-9999-4c11-b75d-f8a69145aacf.png" 
+              src="/lovable-uploads/df43c877-3532-4e1b-81f9-2eebc5c02847.png" 
               alt="AuthorityRank" 
               className="h-12 w-auto"
             />
