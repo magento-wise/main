@@ -71,6 +71,15 @@ const HeroSection = () => {
         </div>
         
         <div className="text-center max-w-5xl mx-auto">
+          {/* Large Logo in Main Header */}
+          <div className="mb-8">
+            <img 
+              src="/lovable-uploads/aa13284f-0509-4269-ba1f-df3df1a327ba.png" 
+              alt="AuthorityRank" 
+              className="h-24 md:h-32 w-auto mx-auto mb-6"
+            />
+          </div>
+
           <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 leading-tight">
             <span className="bg-gradient-to-r from-green-400 to-blue-400 bg-clip-text text-transparent">
               Build Authority.<br />
