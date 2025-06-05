@@ -51,19 +51,17 @@ const HeroSection = () => {
             </span>
           </h1>
 
-          {/* NO CREDIT CARD REQUIRED text */}
-          <p className="text-green-400 text-lg mb-6">
-            ✨ NO CREDIT CARD REQUIRED
-          </p>
-
           {/* Demo Access Button - moved here */}
           <div className="mb-8">
             <a href="/dashboard">
               <Button className="bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600 text-white font-semibold px-6 py-3 text-lg mb-4">
-                🎯 View Demo Dashboard
+                🎯 Try the live demo
               </Button>
             </a>
             <p className="text-sm text-gray-400">Try the live demo</p>
+            <p className="text-green-400 text-lg mt-2">
+              ✨ NO CREDIT CARD REQUIRED
+            </p>
           </div>
           
           <p className="text-xl md:text-2xl text-gray-300 mb-12 max-w-4xl mx-auto leading-relaxed">
