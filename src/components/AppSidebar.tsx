@@ -1,10 +1,22 @@
 
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Calendar, Home, Inbox, Search, Settings, BarChart3, FileText, Users, HelpCircle } from 'lucide-react';
+import { 
+  Calendar, 
+  Home, 
+  Search, 
+  Settings, 
+  BarChart3, 
+  FileText, 
+  Users, 
+  HelpCircle,
+  Target,
+  Zap
+} from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
+  SidebarHeader,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -13,36 +25,54 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
 
-const items = [
+const navigationItems = [
   {
     title: 'Dashboard',
     url: '/dashboard',
     icon: Home,
-  },
-  {
-    title: 'Customer Dashboard',
-    url: '/customer-dashboard',
-    icon: Users,
-  },
-  {
-    title: 'Analytics',
-    url: '/analytics',
-    icon: BarChart3,
+    description: 'Main dashboard overview'
   },
   {
     title: 'Articles',
     url: '/articles',
     icon: FileText,
+    description: 'Manage and review articles'
   },
   {
-    title: 'Support',
-    url: '/support',
-    icon: HelpCircle,
+    title: 'Analytics',
+    url: '/analytics',
+    icon: BarChart3,
+    description: 'Content performance insights'
+  },
+  {
+    title: 'Content Strategy',
+    url: '/strategy',
+    icon: Target,
+    description: 'Configure content goals and voice'
+  },
+  {
+    title: 'Channel Manager',
+    url: '/channels',
+    icon: Zap,
+    description: 'Manage publishing channels'
+  },
+  {
+    title: 'Customer Portal',
+    url: '/customer-dashboard',
+    icon: Users,
+    description: 'Customer management'
   },
   {
     title: 'Settings',
     url: '/settings',
     icon: Settings,
+    description: 'Account and app settings'
+  },
+  {
+    title: 'Support',
+    url: '/support',
+    icon: HelpCircle,
+    description: 'Open support ticket'
   },
 ];
 
@@ -50,18 +80,50 @@ export function AppSidebar() {
   const location = useLocation();
 
   return (
-    <Sidebar>
-      <SidebarContent>
+    <Sidebar className="w-80">
+      <SidebarHeader className="p-6 border-b border-gray-200">
+        {/* Brand Header */}
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-blue-500 rounded-lg flex items-center justify-center">
+            <Zap className="w-6 h-6 text-white" />
+          </div>
+          <div>
+            <h1 className="text-lg font-bold text-gray-900">Content Hub</h1>
+            <p className="text-sm text-gray-500">AI Content Platform</p>
+          </div>
+        </div>
+
+        {/* User Profile Section */}
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <span className="px-2 py-1 bg-purple-100 text-purple-700 text-xs font-medium rounded">
+              Premium
+            </span>
+          </div>
+          <p className="text-sm font-medium text-gray-900">yacov.vgl@gmail.com</p>
+          <p className="text-xs text-gray-500">Asia/Hebron</p>
+        </div>
+      </SidebarHeader>
+
+      <SidebarContent className="p-4">
         <SidebarGroup>
-          <SidebarGroupLabel>Application</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">
+            NAVIGATION
+          </SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
-              {items.map((item) => (
+            <SidebarMenu className="space-y-1">
+              {navigationItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild isActive={location.pathname === item.url}>
-                    <Link to={item.url}>
-                      <item.icon />
-                      <span>{item.title}</span>
+                    <Link 
+                      to={item.url}
+                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-gray-100 data-[active=true]:bg-purple-50 data-[active=true]:text-purple-700"
+                    >
+                      <item.icon className="w-5 h-5" />
+                      <div className="flex-1">
+                        <div className="font-medium">{item.title}</div>
+                        <div className="text-xs text-gray-500">{item.description}</div>
+                      </div>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
