@@ -1,9 +1,10 @@
+
 import { useState, useEffect } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { Customer } from '@/types/customer';
 
-interface StrategySettings {
+export interface StrategySettings {
   contentGoal: string;
   messageStyle: string[];
   audienceProfile?: {

@@ -10,7 +10,7 @@ import AudienceDemographics from './strategy/AudienceDemographics';
 import MessagePsychology from './strategy/MessagePsychology';
 import ContentStructure from './strategy/ContentStructure';
 import SEOKeywords from './strategy/SEOKeywords';
-import { useContentStrategy } from '@/hooks/useContentStrategy';
+import { useContentStrategy, StrategySettings } from '@/hooks/useContentStrategy';
 
 interface ContentStrategyProps {
   customer: Customer;
@@ -117,8 +117,8 @@ const ContentStrategy = ({ customer, onUpdate }: ContentStrategyProps) => {
                 contentDepth={settings.contentDepth}
                 communicationStyle={settings.communicationStyle}
                 campaignStrategy={settings.campaignStrategy}
-                contentLength={settings.contentLength || 'middle'}
-                customPrompt={settings.customPrompt || ''}
+                contentLength={settings.contentLength}
+                customPrompt={settings.customPrompt}
                 onContentDepthChange={handleContentDepthChange}
                 onCommunicationStyleChange={handleCommunicationStyleChange}
                 onCampaignStrategyChange={handleCampaignStrategyChange}
