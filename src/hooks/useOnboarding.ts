@@ -49,11 +49,13 @@ export const useOnboarding = () => {
     try {
       const { data: customer } = await supabase
         .from('customers')
-        .select('onboarding_completed, strategy_settings, wordpress_url')
+        .select('strategy_settings, wordpress_url')
         .eq('user_id', user?.id)
         .single();
 
-      if (customer && !customer.onboarding_completed) {
+      // For now, we'll show onboarding if the user doesn't have strategy settings
+      // You can adjust this logic based on your needs
+      if (customer && (!customer.strategy_settings || Object.keys(customer.strategy_settings).length === 0)) {
         setIsOnboarding(true);
         
         // Check which steps are completed
@@ -70,6 +72,8 @@ export const useOnboarding = () => {
       }
     } catch (error) {
       console.error('Error checking onboarding status:', error);
+      // If there's an error (like user not found), show onboarding
+      setIsOnboarding(true);
     }
   };
 
@@ -105,11 +109,8 @@ export const useOnboarding = () => {
 
   const completeOnboarding = async () => {
     try {
-      await supabase
-        .from('customers')
-        .update({ onboarding_completed: true })
-        .eq('user_id', user?.id);
-      
+      // For now, we'll just hide the onboarding overlay
+      // You can add a custom field to track onboarding completion later
       setIsOnboarding(false);
     } catch (error) {
       console.error('Error completing onboarding:', error);
