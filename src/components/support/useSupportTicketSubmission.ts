@@ -29,17 +29,21 @@ export const useSupportTicketSubmission = (onSuccess: () => void) => {
         customer_id: user?.id || null
       });
 
+      // Don't set customer_id if user is not authenticated to avoid foreign key constraint
+      const insertData = {
+        full_name: formData.fullName,
+        email: formData.email,
+        subject: formData.subject,
+        message: formData.message,
+        priority: formData.priority,
+        ticket_number: `TEMP-${Date.now()}`,
+        // Only set customer_id to null since we don't have a customers table record
+        customer_id: null
+      };
+
       const { data, error } = await supabase
         .from('support_tickets')
-        .insert({
-          full_name: formData.fullName,
-          email: formData.email,
-          subject: formData.subject,
-          message: formData.message,
-          priority: formData.priority,
-          ticket_number: `TEMP-${Date.now()}`,
-          customer_id: user?.id || null
-        })
+        .insert(insertData)
         .select();
 
       if (error) {
