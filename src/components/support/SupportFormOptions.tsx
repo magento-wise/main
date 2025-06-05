@@ -25,7 +25,7 @@ export const SupportFormOptions = ({
           <SelectTrigger className="bg-white/10 border-white/20 text-white">
             <SelectValue placeholder="Select feature..." />
           </SelectTrigger>
-          <SelectContent className="bg-slate-800 border-white/20">
+          <SelectContent className="bg-white border-gray-200">
             <SelectItem value="dashboard">Dashboard</SelectItem>
             <SelectItem value="analytics">Analytics</SelectItem>
             <SelectItem value="articles">Articles</SelectItem>
@@ -43,7 +43,7 @@ export const SupportFormOptions = ({
           <SelectTrigger className="bg-white/10 border-white/20 text-white">
             <SelectValue placeholder="Select account type..." />
           </SelectTrigger>
-          <SelectContent className="bg-slate-800 border-white/20">
+          <SelectContent className="bg-white border-gray-200">
             <SelectItem value="free">Free</SelectItem>
             <SelectItem value="starter">Starter</SelectItem>
             <SelectItem value="professional">Professional</SelectItem>
