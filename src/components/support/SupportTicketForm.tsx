@@ -63,13 +63,14 @@ export const SupportTicketForm = ({ onSuccess }: SupportTicketFormProps) => {
     setIsSubmitting(true);
 
     try {
-      // Create ticket data object without ticket_number, let the database trigger handle it
+      // Create ticket data object with required ticket_number field
       const ticketData = {
         full_name: formData.fullName,
         email: formData.email,
         subject: formData.subject,
         message: formData.message,
         priority: formData.priority,
+        ticket_number: '', // Placeholder - will be overridden by database trigger
         customer_id: user?.id || null
       };
 
