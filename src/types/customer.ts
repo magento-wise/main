@@ -37,3 +37,4 @@ export interface Customer {
     marketAdaptations?: Record<string, any>;
   };
 }
+

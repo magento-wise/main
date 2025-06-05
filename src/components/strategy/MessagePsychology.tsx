@@ -2,6 +2,7 @@
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Brain } from 'lucide-react';
 
 interface MessagePsychologyProps {
@@ -36,15 +37,16 @@ const MessagePsychology: React.FC<MessagePsychologyProps> = ({
       <CardContent>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {messageStyles.map((style) => (
-            <div key={style.id} className="flex items-start space-x-2">
-              <input
-                type="checkbox"
+            <div key={style.id} className="flex items-start space-x-3">
+              <Checkbox
                 id={style.id}
                 checked={messageStyle.includes(style.id)}
-                onChange={() => onMessageStyleToggle(style.id)}
-                className="text-blue-500 mt-1"
+                onCheckedChange={() => onMessageStyleToggle(style.id)}
               />
-              <Label htmlFor={style.id} className="text-white text-sm leading-relaxed">
+              <Label 
+                htmlFor={style.id} 
+                className="text-white text-sm leading-relaxed cursor-pointer"
+              >
                 {style.label}
               </Label>
             </div>
@@ -56,3 +58,4 @@ const MessagePsychology: React.FC<MessagePsychologyProps> = ({
 };
 
 export default MessagePsychology;
+

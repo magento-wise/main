@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -20,6 +19,8 @@ interface StrategySettings {
   contentDepth: string;
   communicationStyle: string;
   campaignStrategy: string;
+  contentLength: string;
+  customPrompt: string;
   visualDesign?: {
     brand_color_1: string;
     brand_color_2: string;
@@ -70,6 +71,8 @@ const defaultSettings: StrategySettings = {
   contentDepth: 'overview',
   communicationStyle: 'semiformal',
   campaignStrategy: 'standalone',
+  contentLength: 'middle',
+  customPrompt: '',
   visualDesign: {
     brand_color_1: '#0066CC',
     brand_color_2: '#FF6600',
@@ -303,6 +306,8 @@ export const useContentStrategy = (customer: Customer, onUpdate: () => void) => 
         contentDepth: settings.contentDepth,
         communicationStyle: settings.communicationStyle,
         campaignStrategy: settings.campaignStrategy,
+        contentLength: settings.contentLength,
+        customPrompt: settings.customPrompt,
         visualDesign: settings.visualDesign
       };
 
