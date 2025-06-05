@@ -1,9 +1,7 @@
-
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Youtube, Brain, FileText, Globe, TrendingUp, Check, Clock, Search, BarChart3, DollarSign, Target, Zap, Crown } from 'lucide-react';
 import AuthButton from '@/components/AuthButton';
-
 const HeroSection = () => {
   const benefits = ["Zero manual work - fully automated content pipeline", "Latest industry insights from leading YouTube channels", "Published directly to your website's blog section", "Boost SEO rankings & ChatGPT/AI search visibility"];
   const painPoints = [{
@@ -122,7 +120,7 @@ const HeroSection = () => {
           {/* Animated Process Flow */}
           <div className="mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-white mb-8">
-              <span className="bg-gradient-to-r from-green-400 to-blue-400 bg-clip-text text-transparent">NO CREDIT CARD REQUIRED</span>
+              <span className="bg-gradient-to-r from-green-400 to-blue-400 bg-clip-text text-transparent">How The Magic Works?</span>
             </h2>
             <div className="flex flex-col md:flex-row items-center justify-center space-y-4 md:space-y-0 md:space-x-6 mb-6">
               <div className="flex items-center space-x-2 bg-white/10 backdrop-blur-md rounded-full px-6 py-3 border border-white/20">
@@ -159,5 +157,4 @@ const HeroSection = () => {
       </div>
     </section>;
 };
-
 export default HeroSection;
