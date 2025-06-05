@@ -93,6 +93,170 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
     }
   };
 
+  // Selection handlers
+  const handleToggleSelection = (articleId: string) => {
+    setSelectedArticles(prev => 
+      prev.includes(articleId) 
+        ? prev.filter(id => id !== articleId)
+        : [...prev, articleId]
+    );
+  };
+
+  const handleToggleSelectAll = () => {
+    const currentTabArticles = getCurrentTabArticles();
+    const allSelected = currentTabArticles.every(article => selectedArticles.includes(article.id));
+    
+    if (allSelected) {
+      setSelectedArticles(prev => prev.filter(id => !currentTabArticles.find(a => a.id === id)));
+    } else {
+      const newSelections = currentTabArticles.map(article => article.id);
+      setSelectedArticles(prev => [...new Set([...prev, ...newSelections])]);
+    }
+  };
+
+  const handleClearSelection = () => {
+    setSelectedArticles([]);
+  };
+
+  // Bulk action handlers
+  const handleBulkApprove = async (articleIds: string[]) => {
+    try {
+      const { error } = await supabase
+        .from('articles')
+        .update({ 
+          status: 'published',
+          published_at: new Date().toISOString()
+        })
+        .in('id', articleIds);
+
+      if (error) throw error;
+
+      // Update local state
+      setArticles(prev => prev.map(article => 
+        articleIds.includes(article.id) 
+          ? { ...article, status: 'published' as const, published_at: new Date().toISOString() }
+          : article
+      ));
+
+      // Publish each article to WordPress
+      for (const articleId of articleIds) {
+        await publishToWordPressHandler(articleId);
+      }
+
+      toast({
+        title: "Articles approved and published",
+        description: `${articleIds.length} articles have been published successfully`,
+      });
+
+    } catch (error: any) {
+      console.error('Error bulk approving articles:', error);
+      toast({
+        title: "Error approving articles",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleBulkReject = async (articleIds: string[]) => {
+    try {
+      const { error } = await supabase
+        .from('articles')
+        .update({ status: 'rejected' })
+        .in('id', articleIds);
+
+      if (error) throw error;
+
+      // Update local state
+      setArticles(prev => prev.map(article => 
+        articleIds.includes(article.id) 
+          ? { ...article, status: 'rejected' as const }
+          : article
+      ));
+
+      toast({
+        title: "Articles rejected",
+        description: `${articleIds.length} articles have been rejected`,
+      });
+
+    } catch (error: any) {
+      console.error('Error bulk rejecting articles:', error);
+      toast({
+        title: "Error rejecting articles",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleBulkDelete = async (articleIds: string[]) => {
+    try {
+      const { error } = await supabase
+        .from('articles')
+        .delete()
+        .in('id', articleIds);
+
+      if (error) throw error;
+
+      // Update local state
+      setArticles(prev => prev.filter(article => !articleIds.includes(article.id)));
+
+      toast({
+        title: "Articles deleted",
+        description: `${articleIds.length} articles have been deleted`,
+      });
+
+    } catch (error: any) {
+      console.error('Error bulk deleting articles:', error);
+      toast({
+        title: "Error deleting articles",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleBulkExport = async (articleIds: string[]) => {
+    try {
+      const articlesToExport = articles.filter(article => articleIds.includes(article.id));
+      
+      const exportData = articlesToExport.map(article => ({
+        title: article.title,
+        content: article.content,
+        excerpt: article.excerpt,
+        status: article.status,
+        channel: article.channel_name,
+        created_at: article.created_at,
+        published_at: article.published_at
+      }));
+
+      const dataStr = JSON.stringify(exportData, null, 2);
+      const dataBlob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(dataBlob);
+      
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `articles-export-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast({
+        title: "Articles exported",
+        description: `${articleIds.length} articles have been exported`,
+      });
+
+    } catch (error: any) {
+      console.error('Error exporting articles:', error);
+      toast({
+        title: "Error exporting articles",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
   // Filter and search logic
   const filteredArticles = useMemo(() => {
     let filtered = articles;
@@ -270,6 +434,19 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
     }
   };
 
+  const getCurrentTabArticles = () => {
+    switch (activeTab) {
+      case 'pending':
+        return filteredArticles.filter(a => a.status === 'pending');
+      case 'published':
+        return filteredArticles.filter(a => a.status === 'published');
+      case 'all':
+        return filteredArticles;
+      default:
+        return filteredArticles;
+    }
+  };
+
   const filteredArticlesByTab = (status: string) => {
     switch (status) {
       case 'pending':
@@ -283,8 +460,9 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
     }
   };
 
-  const isAllSelected = filteredArticles.length > 0 && 
-    filteredArticles.every(article => selectedArticles.includes(article.id));
+  const currentTabArticles = getCurrentTabArticles();
+  const isAllSelected = currentTabArticles.length > 0 && 
+    currentTabArticles.every(article => selectedArticles.includes(article.id));
 
   if (loading) {
     return (
