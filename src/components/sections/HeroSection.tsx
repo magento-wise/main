@@ -58,7 +58,6 @@ const HeroSection = () => {
                 Try the live demo
               </Button>
             </a>
-            <p className="text-sm text-gray-400">Try the live demo</p>
             <p className="text-green-400 text-lg mt-2">
               ✨ NO CREDIT CARD REQUIRED
             </p>
