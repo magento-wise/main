@@ -155,14 +155,22 @@ export const SupportTicketForm = ({ onSuccess }: SupportTicketFormProps) => {
 
       <div className="space-y-2">
         <Label htmlFor="subject" className="text-white">Subject *</Label>
-        <Input
-          id="subject"
-          type="text"
-          value={formData.subject}
-          onChange={(e) => handleFieldChange('subject', e.target.value)}
-          placeholder="Brief description of your issue"
-          className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"
-        />
+        <Select value={formData.subject} onValueChange={(value) => handleFieldChange('subject', value)}>
+          <SelectTrigger className="bg-white/10 border-white/20 text-white">
+            <SelectValue placeholder="Select a subject..." />
+          </SelectTrigger>
+          <SelectContent className="bg-slate-800 border-white/20">
+            <SelectItem value="technical">Technical Issue</SelectItem>
+            <SelectItem value="billing">Billing Question</SelectItem>
+            <SelectItem value="feature">Feature Request</SelectItem>
+            <SelectItem value="account">Account Access Issue</SelectItem>
+            <SelectItem value="integration">Integration Support</SelectItem>
+            <SelectItem value="api">API Documentation</SelectItem>
+            <SelectItem value="partnership">Partnership Inquiry</SelectItem>
+            <SelectItem value="general">General Question</SelectItem>
+            <SelectItem value="other">Other</SelectItem>
+          </SelectContent>
+        </Select>
         <FormValidation error={errors.subject} />
       </div>
 
@@ -172,7 +180,7 @@ export const SupportTicketForm = ({ onSuccess }: SupportTicketFormProps) => {
           <SelectTrigger className="bg-white/10 border-white/20 text-white">
             <SelectValue placeholder="Select priority" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="bg-slate-800 border-white/20">
             <SelectItem value="low">Low</SelectItem>
             <SelectItem value="medium">Medium</SelectItem>
             <SelectItem value="high">High</SelectItem>
