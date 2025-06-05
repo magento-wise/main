@@ -1,0 +1,62 @@
+
+import { 
+  Home, 
+  FileText, 
+  BarChart3, 
+  Target,
+  Zap,
+  Users, 
+  Settings, 
+  HelpCircle
+} from 'lucide-react';
+
+export const navigationItems = [
+  {
+    title: 'Dashboard',
+    url: '/dashboard',
+    icon: Home,
+    description: 'Main dashboard overview'
+  },
+  {
+    title: 'Articles',
+    url: '/articles',
+    icon: FileText,
+    description: 'Manage and review articles'
+  },
+  {
+    title: 'Analytics',
+    url: '/analytics',
+    icon: BarChart3,
+    description: 'Content performance insights'
+  },
+  {
+    title: 'Content Strategy',
+    url: '/strategy',
+    icon: Target,
+    description: 'Configure content goals and voice'
+  },
+  {
+    title: 'Channel Manager',
+    url: '/channels',
+    icon: Zap,
+    description: 'Manage publishing channels'
+  },
+  {
+    title: 'Customer Portal',
+    url: '/customer-dashboard',
+    icon: Users,
+    description: 'Customer management'
+  },
+  {
+    title: 'Settings',
+    url: '/settings',
+    icon: Settings,
+    description: 'Account and app settings'
+  },
+  {
+    title: 'Support',
+    url: '/support',
+    icon: HelpCircle,
+    description: 'Open support ticket'
+  },
+];
