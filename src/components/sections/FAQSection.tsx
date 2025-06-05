@@ -186,7 +186,7 @@ const FAQSection = () => {
                   <MessageCircle className="w-4 h-4 mr-2" />
                   Contact Support
                 </Button>
-                <Button variant="outline" className="border-white/20 text-white hover:bg-white/10">
+                <Button className="bg-white/10 backdrop-blur-md border border-white/20 text-white hover:bg-white/20 transition-colors">
                   <Mail className="w-4 h-4 mr-2" />
                   Email Us
                 </Button>
