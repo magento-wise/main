@@ -1,4 +1,3 @@
-
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -19,35 +18,38 @@ import Admin from "./pages/Admin";
 import NewSubscription from "./pages/NewSubscription";
 import Strategy from "./pages/Strategy";
 import Channels from "./pages/Channels";
+import OnboardingProvider from "./components/onboarding/OnboardingProvider";
 
 const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/customer-dashboard" element={<CustomerDashboard />} />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route path="/articles" element={<Articles />} />
-            <Route path="/strategy" element={<Strategy />} />
-            <Route path="/channels" element={<Channels />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/support" element={<Support />} />
-            <Route path="/admin" element={<Admin />} />
-            <Route path="/subscription" element={<NewSubscription />} />
-            <Route path="/auth" element={<Auth />} />
-            <Route path="/setup" element={<Setup />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
+      <OnboardingProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/customer-dashboard" element={<CustomerDashboard />} />
+              <Route path="/analytics" element={<Analytics />} />
+              <Route path="/articles" element={<Articles />} />
+              <Route path="/strategy" element={<Strategy />} />
+              <Route path="/channels" element={<Channels />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/support" element={<Support />} />
+              <Route path="/admin" element={<Admin />} />
+              <Route path="/subscription" element={<NewSubscription />} />
+              <Route path="/auth" element={<Auth />} />
+              <Route path="/setup" element={<Setup />} />
+              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </TooltipProvider>
+      </OnboardingProvider>
     </AuthProvider>
   </QueryClientProvider>
 );
