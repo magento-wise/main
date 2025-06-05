@@ -1,14 +1,10 @@
 
-import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { HelpCircle, Search, MessageCircle, Mail } from 'lucide-react';
+import { HelpCircle, MessageCircle, Mail } from 'lucide-react';
 
 const FAQSection = () => {
-  const [searchTerm, setSearchTerm] = useState('');
-
   const faqs = [
     {
       id: "ai-detection",
@@ -141,14 +137,6 @@ const FAQSection = () => {
     }
   ];
 
-  const filteredFaqs = faqs.filter(faq =>
-    faq.question.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (typeof faq.answer === 'object' && 
-     faq.answer.props.children.some((child: any) => 
-       typeof child === 'string' && child.toLowerCase().includes(searchTerm.toLowerCase())
-     ))
-  );
-
   return (
     <section className="py-20 bg-black/20">
       <div className="container mx-auto px-6">
@@ -160,27 +148,13 @@ const FAQSection = () => {
           <p className="text-xl text-gray-300 mb-8 max-w-3xl mx-auto">
             Everything you need to know about our AI-powered content system
           </p>
-
-          {/* Search Bar */}
-          <div className="max-w-md mx-auto mb-8">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-              <Input
-                type="text"
-                placeholder="Search FAQ..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 bg-white/5 border-white/10 text-white placeholder:text-gray-400 focus:border-blue-400"
-              />
-            </div>
-          </div>
         </div>
         
         <div className="max-w-4xl mx-auto">
           <Card className="bg-white/5 backdrop-blur-md border-white/10">
             <CardContent className="p-6">
               <Accordion type="single" collapsible className="w-full">
-                {filteredFaqs.map((faq) => (
+                {faqs.map((faq) => (
                   <AccordionItem key={faq.id} value={faq.id} className="border-white/10">
                     <AccordionTrigger className="text-left text-white hover:text-blue-400 transition-colors">
                       <div className="flex items-center space-x-3">
@@ -194,14 +168,6 @@ const FAQSection = () => {
                   </AccordionItem>
                 ))}
               </Accordion>
-              
-              {filteredFaqs.length === 0 && (
-                <div className="text-center py-12">
-                  <HelpCircle className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-400 text-lg">No FAQs match your search.</p>
-                  <p className="text-gray-500">Try a different search term or browse all questions.</p>
-                </div>
-              )}
             </CardContent>
           </Card>
 
