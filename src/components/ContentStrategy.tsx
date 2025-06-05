@@ -8,7 +8,6 @@ import AudienceDemographics from './strategy/AudienceDemographics';
 import MessagePsychology from './strategy/MessagePsychology';
 import ContentStructure from './strategy/ContentStructure';
 import SEOKeywords from './strategy/SEOKeywords';
-import AutomationStatusBanner from './strategy/AutomationStatusBanner';
 
 interface ContentStrategyProps {
   customer: Customer;
@@ -17,7 +16,6 @@ interface ContentStrategyProps {
 
 const ContentStrategy = ({ customer, onUpdate }: ContentStrategyProps) => {
   const [activeTab, setActiveTab] = useState('goals');
-  const [isSyncing, setIsSyncing] = useState(false);
 
   // Initialize strategy settings with defaults
   const strategySettings = customer.strategy_settings || {
@@ -38,16 +36,6 @@ const ContentStrategy = ({ customer, onUpdate }: ContentStrategyProps) => {
     campaignStrategy: 'standalone',
     contentLength: 'middle',
     customPrompt: ''
-  };
-
-  const handleSync = async () => {
-    setIsSyncing(true);
-    try {
-      // Add sync logic here if needed
-      onUpdate();
-    } finally {
-      setIsSyncing(false);
-    }
   };
 
   const handleContentGoalChange = (goal: string) => {
@@ -87,12 +75,6 @@ const ContentStrategy = ({ customer, onUpdate }: ContentStrategyProps) => {
 
   return (
     <div className="space-y-6">
-      <AutomationStatusBanner 
-        customer={customer} 
-        isSyncing={isSyncing}
-        onSync={handleSync}
-      />
-      
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
         <CardHeader>
           <CardTitle className="text-white">Content Strategy & Voice</CardTitle>
