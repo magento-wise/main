@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Youtube, Brain, FileText, Globe, TrendingUp, Check, Clock, Search, BarChart3, DollarSign, Target, Zap, Crown } from 'lucide-react';
 import AuthButton from '@/components/AuthButton';
+
 const HeroSection = () => {
   const benefits = ["Zero manual work - fully automated content pipeline", "Latest industry insights from leading YouTube channels", "Published directly to your website's blog section", "Boost SEO rankings & ChatGPT/AI search visibility"];
   const painPoints = [{
@@ -46,7 +47,7 @@ const HeroSection = () => {
             <span className="bg-gradient-to-r from-green-400 to-blue-400 bg-clip-text text-transparent">
               Build Authority.<br />
               Boost SEO Rankings.<br />
-              Automatically
+              Automatically!
             </span>
           </h1>
 
@@ -62,7 +63,7 @@ const HeroSection = () => {
                 🎯 View Demo Dashboard
               </Button>
             </a>
-            <p className="text-sm text-gray-400">See the admin interface in action</p>
+            <p className="text-sm text-gray-400">Try the live demo</p>
           </div>
           
           <p className="text-xl md:text-2xl text-gray-300 mb-12 max-w-4xl mx-auto leading-relaxed">
@@ -130,4 +131,5 @@ const HeroSection = () => {
       </div>
     </section>;
 };
+
 export default HeroSection;
