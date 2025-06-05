@@ -1,4 +1,3 @@
-
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Youtube, Brain, FileText, Globe, TrendingUp, Check, Clock, Search, BarChart3, DollarSign, Target, Zap, Crown } from 'lucide-react';
@@ -188,7 +187,7 @@ const HeroSection = () => {
                     </div>
                     
                     {/* Step Content */}
-                    <div className="bg-white/5 backdrop-blur-md rounded-lg p-6 border border-white/10 h-full">
+                    <div className="bg-white/5 backdrop-blur-md rounded-lg p-6 border border-white/10">
                       <h3 className="text-lg font-semibold text-white mb-3">
                         {step.title}
                       </h3>
