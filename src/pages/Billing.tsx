@@ -9,59 +9,49 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DollarSign, CreditCard, Calendar, Download, Settings, Check, Star } from 'lucide-react';
-
 const Billing = () => {
-  const { user, loading } = useAuth();
+  const {
+    user,
+    loading
+  } = useAuth();
   const navigate = useNavigate();
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
-
   useEffect(() => {
     if (!loading && !user) {
       navigate('/auth');
     }
   }, [user, loading, navigate]);
-
-  const pricingPlans = [
-    {
-      name: "STARTER",
-      price: 29,
-      postsPerMonth: 5,
-      youtubeChannels: 3,
-      automation: true,
-      popular: false
-    },
-    {
-      name: "GROWTH", 
-      price: 49,
-      postsPerMonth: 10,
-      youtubeChannels: 5,
-      automation: true,
-      popular: false
-    },
-    {
-      name: "PROFESSIONAL",
-      price: 79,
-      postsPerMonth: 15,
-      youtubeChannels: 10,
-      automation: true,
-      popular: true
-    }
-  ];
-
+  const pricingPlans = [{
+    name: "STARTER",
+    price: 29,
+    postsPerMonth: 5,
+    youtubeChannels: 3,
+    automation: true,
+    popular: false
+  }, {
+    name: "GROWTH",
+    price: 49,
+    postsPerMonth: 10,
+    youtubeChannels: 5,
+    automation: true,
+    popular: false
+  }, {
+    name: "PROFESSIONAL",
+    price: 79,
+    postsPerMonth: 15,
+    youtubeChannels: 10,
+    automation: true,
+    popular: true
+  }];
   const getPrice = (basePrice: number) => {
     return billingCycle === 'yearly' ? Math.round(basePrice * 0.8) : basePrice;
   };
-
   if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+    return <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
         <div className="text-white text-xl">Loading...</div>
-      </div>
-    );
+      </div>;
   }
-
-  return (
-    <SidebarProvider>
+  return <SidebarProvider>
       <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
         <AppSidebar />
         
@@ -82,7 +72,7 @@ const Billing = () => {
                   
                   {/* Monthly/Yearly Toggle */}
                   <div className="flex items-center justify-center gap-4 mb-6">
-                    <Tabs value={billingCycle} onValueChange={(value) => setBillingCycle(value as 'monthly' | 'yearly')} className="w-fit">
+                    <Tabs value={billingCycle} onValueChange={value => setBillingCycle(value as 'monthly' | 'yearly')} className="w-fit">
                       <TabsList className="bg-gray-800 border border-gray-700">
                         <TabsTrigger value="monthly" className="data-[state=active]:bg-white data-[state=active]:text-gray-900">
                           Monthly
@@ -102,100 +92,72 @@ const Billing = () => {
                       <TableHeader>
                         <TableRow className="border-gray-700">
                           <TableHead className="text-gray-300 font-medium">Features</TableHead>
-                          {pricingPlans.map((plan) => (
-                            <TableHead key={plan.name} className="text-center">
+                          {pricingPlans.map(plan => <TableHead key={plan.name} className="text-center">
                               <div className="flex flex-col items-center gap-2">
                                 <div className="flex items-center gap-2">
                                   <span className="text-white font-bold text-lg">{plan.name}</span>
-                                  {plan.popular && (
-                                    <Badge className="bg-purple-500 text-white text-xs">
+                                  {plan.popular && <Badge className="bg-purple-500 text-white text-xs">
                                       <Star className="w-3 h-3 mr-1" />
                                       Popular
-                                    </Badge>
-                                  )}
+                                    </Badge>}
                                 </div>
                                 <div className="text-center">
                                   <div className="text-2xl font-bold text-white">
                                     ${getPrice(plan.price)}
                                     <span className="text-sm font-normal text-gray-400">/month</span>
                                   </div>
-                                  {billingCycle === 'yearly' && (
-                                    <div className="text-xs text-gray-400 mt-1">
+                                  {billingCycle === 'yearly' && <div className="text-xs text-gray-400 mt-1">
                                       Billed ${getPrice(plan.price) * 12} yearly
-                                    </div>
-                                  )}
+                                    </div>}
                                 </div>
                               </div>
-                            </TableHead>
-                          ))}
+                            </TableHead>)}
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         <TableRow className="border-gray-700">
                           <TableCell className="text-gray-300 font-medium">Posts per Month</TableCell>
-                          {pricingPlans.map((plan) => (
-                            <TableCell key={plan.name} className="text-center">
+                          {pricingPlans.map(plan => <TableCell key={plan.name} className="text-center">
                               <span className="text-white font-semibold text-lg">{plan.postsPerMonth}</span>
-                            </TableCell>
-                          ))}
+                            </TableCell>)}
                         </TableRow>
                         <TableRow className="border-gray-700">
                           <TableCell className="text-gray-300 font-medium">YouTube Channels</TableCell>
-                          {pricingPlans.map((plan) => (
-                            <TableCell key={plan.name} className="text-center">
+                          {pricingPlans.map(plan => <TableCell key={plan.name} className="text-center">
                               <span className="text-white font-semibold text-lg">{plan.youtubeChannels}</span>
-                            </TableCell>
-                          ))}
+                            </TableCell>)}
                         </TableRow>
                         <TableRow className="border-gray-700">
                           <TableCell className="text-gray-300 font-medium">Full Automation</TableCell>
-                          {pricingPlans.map((plan) => (
-                            <TableCell key={plan.name} className="text-center">
-                              {plan.automation ? (
-                                <Check className="w-6 h-6 text-green-400 mx-auto" />
-                              ) : (
-                                <span className="text-gray-500">-</span>
-                              )}
-                            </TableCell>
-                          ))}
+                          {pricingPlans.map(plan => <TableCell key={plan.name} className="text-center">
+                              {plan.automation ? <Check className="w-6 h-6 text-green-400 mx-auto" /> : <span className="text-gray-500">-</span>}
+                            </TableCell>)}
                         </TableRow>
                         <TableRow className="border-gray-700">
                           <TableCell className="text-gray-300 font-medium">AI Content Generation</TableCell>
-                          {pricingPlans.map((plan) => (
-                            <TableCell key={plan.name} className="text-center">
+                          {pricingPlans.map(plan => <TableCell key={plan.name} className="text-center">
                               <Check className="w-6 h-6 text-green-400 mx-auto" />
-                            </TableCell>
-                          ))}
+                            </TableCell>)}
                         </TableRow>
                         <TableRow className="border-gray-700">
                           <TableCell className="text-gray-300 font-medium">Analytics & Reports</TableCell>
-                          {pricingPlans.map((plan) => (
-                            <TableCell key={plan.name} className="text-center">
+                          {pricingPlans.map(plan => <TableCell key={plan.name} className="text-center">
                               <Check className="w-6 h-6 text-green-400 mx-auto" />
-                            </TableCell>
-                          ))}
+                            </TableCell>)}
                         </TableRow>
                         <TableRow className="border-gray-700">
-                          <TableCell className="text-gray-300 font-medium">Support</TableCell>
-                          <TableCell className="text-center text-white">Email</TableCell>
-                          <TableCell className="text-center text-white">Priority Email</TableCell>
-                          <TableCell className="text-center text-white">Phone & Email</TableCell>
+                          
+                          
+                          
+                          
                         </TableRow>
                         <TableRow className="border-gray-700">
                           <TableCell className="text-gray-300 font-medium"></TableCell>
-                          {pricingPlans.map((plan) => (
-                            <TableCell key={plan.name} className="text-center pt-6">
-                              <Button 
-                                className={`w-full ${
-                                  plan.popular 
-                                    ? 'bg-purple-600 hover:bg-purple-700' 
-                                    : 'bg-blue-600 hover:bg-blue-700'
-                                } text-white font-semibold py-3`}
-                              >
+                          {pricingPlans.map(plan => <TableCell key={plan.name} className="text-center pt-6">
+                              <Button className={`w-full ${plan.popular ? 'bg-purple-600 hover:bg-purple-700' : 'bg-blue-600 hover:bg-blue-700'} text-white font-semibold py-3`}>
                                 Get {plan.name}
                               </Button>
-                            </TableCell>
-                          ))}
+                            </TableCell>)}
                         </TableRow>
                       </TableBody>
                     </Table>
@@ -235,10 +197,7 @@ const Billing = () => {
                       </div>
                     </div>
                   </div>
-                  <Button 
-                    onClick={() => navigate('/publishing-plan')}
-                    className="w-full bg-blue-600 hover:bg-blue-700"
-                  >
+                  <Button onClick={() => navigate('/publishing-plan')} className="w-full bg-blue-600 hover:bg-blue-700">
                     Change Publishing Plan
                   </Button>
                 </CardContent>
@@ -304,12 +263,22 @@ const Billing = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
-                    {[
-                      { date: 'Nov 25, 2024', amount: '$29.00', status: 'Paid', invoice: 'INV-001' },
-                      { date: 'Oct 25, 2024', amount: '$29.00', status: 'Paid', invoice: 'INV-002' },
-                      { date: 'Sep 25, 2024', amount: '$29.00', status: 'Paid', invoice: 'INV-003' },
-                    ].map((item, index) => (
-                      <div key={index} className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
+                    {[{
+                    date: 'Nov 25, 2024',
+                    amount: '$29.00',
+                    status: 'Paid',
+                    invoice: 'INV-001'
+                  }, {
+                    date: 'Oct 25, 2024',
+                    amount: '$29.00',
+                    status: 'Paid',
+                    invoice: 'INV-002'
+                  }, {
+                    date: 'Sep 25, 2024',
+                    amount: '$29.00',
+                    status: 'Paid',
+                    invoice: 'INV-003'
+                  }].map((item, index) => <div key={index} className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
                         <div className="flex items-center gap-4">
                           <div>
                             <p className="text-white font-medium">{item.date}</p>
@@ -325,8 +294,7 @@ const Billing = () => {
                             <Download className="h-4 w-4" />
                           </Button>
                         </div>
-                      </div>
-                    ))}
+                      </div>)}
                   </div>
                 </CardContent>
               </Card>
@@ -348,7 +316,9 @@ const Billing = () => {
                         <span className="text-sm text-gray-400">/ 100</span>
                       </div>
                       <div className="w-full bg-white/10 rounded-full h-2 mt-2">
-                        <div className="bg-blue-500 h-2 rounded-full" style={{ width: '47%' }}></div>
+                        <div className="bg-blue-500 h-2 rounded-full" style={{
+                        width: '47%'
+                      }}></div>
                       </div>
                     </div>
                     <div className="p-4 bg-white/5 rounded-lg">
@@ -358,7 +328,9 @@ const Billing = () => {
                         <span className="text-sm text-gray-400">/ 5</span>
                       </div>
                       <div className="w-full bg-white/10 rounded-full h-2 mt-2">
-                        <div className="bg-green-500 h-2 rounded-full" style={{ width: '60%' }}></div>
+                        <div className="bg-green-500 h-2 rounded-full" style={{
+                        width: '60%'
+                      }}></div>
                       </div>
                     </div>
                   </div>
@@ -368,8 +340,6 @@ const Billing = () => {
           </main>
         </div>
       </div>
-    </SidebarProvider>
-  );
+    </SidebarProvider>;
 };
-
 export default Billing;
