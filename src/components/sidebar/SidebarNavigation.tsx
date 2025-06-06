@@ -18,7 +18,7 @@ export function SidebarNavigation() {
   return (
     <SidebarContent>
       <SidebarGroup>
-        <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">
+        <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
           NAVIGATION
         </SidebarGroupLabel>
         <SidebarGroupContent>
@@ -32,7 +32,7 @@ export function SidebarNavigation() {
                 >
                   <Link to={item.url}>
                     <item.icon className="w-5 h-5 shrink-0" />
-                    <span className="group-data-[collapsible=icon]:hidden">
+                    <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
                       {item.title}
                     </span>
                   </Link>

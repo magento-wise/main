@@ -12,7 +12,7 @@ export function AppSidebar() {
   return (
     <Sidebar 
       collapsible="icon"
-      className="transition-all duration-300 ease-in-out"
+      className="transition-all duration-300 ease-in-out group/sidebar hover:w-64"
     >
       <SidebarHeader user={user} />
       <SidebarNavigation />

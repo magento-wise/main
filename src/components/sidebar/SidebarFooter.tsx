@@ -23,7 +23,7 @@ export function SidebarFooter({ user, onSignOut }: SidebarFooterProps) {
             tooltip={user?.email || 'User'}
           >
             <UserIcon className="h-4 w-4 shrink-0" />
-            <span className="group-data-[collapsible=icon]:hidden truncate">
+            <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300 truncate">
               {user?.email || 'User'}
             </span>
           </SidebarMenuButton>
@@ -35,7 +35,7 @@ export function SidebarFooter({ user, onSignOut }: SidebarFooterProps) {
             tooltip="Sign Out"
           >
             <LogOut className="h-4 w-4 shrink-0" />
-            <span className="group-data-[collapsible=icon]:hidden">
+            <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
               Sign Out
             </span>
           </SidebarMenuButton>

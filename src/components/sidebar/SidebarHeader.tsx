@@ -15,7 +15,7 @@ export function SidebarHeader({ user }: SidebarHeaderProps) {
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
           <Building2 className="h-4 w-4" />
         </div>
-        <div className="group-data-[collapsible=icon]:hidden">
+        <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
           <p className="text-sm font-semibold text-sidebar-foreground">AuthorityRank</p>
           <p className="text-xs text-sidebar-foreground/70 truncate">
             {user?.email || 'Content Platform'}
