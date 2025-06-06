@@ -235,7 +235,7 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({ customer,
                     disabled={!canProceedToNext()}
                     className={`px-6 py-3 focus:ring-2 focus:ring-blue-500 ${
                       !canProceedToNext()
-                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                        ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
                         : 'bg-blue-600 hover:bg-blue-700 text-white'
                     }`}
                     aria-label="Go to next step"
@@ -249,7 +249,7 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({ customer,
                     disabled={isLoading || !canProceedToNext()}
                     className={`px-6 py-3 focus:ring-2 focus:ring-green-500 ${
                       isLoading || !canProceedToNext()
-                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                        ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
                         : 'bg-green-600 hover:bg-green-700 text-white'
                     }`}
                     aria-label="Complete setup"

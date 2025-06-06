@@ -235,6 +235,10 @@ ${cta}
     setTimeout(() => {
       const generatedPreview = generateLivePreview(formData);
       setPreviewContent(generatedPreview);
+      toast({
+        title: "Preview regenerated",
+        description: "Content preview has been refreshed",
+      });
     }, 10);
   };
 
