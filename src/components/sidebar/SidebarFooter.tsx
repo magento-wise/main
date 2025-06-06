@@ -20,11 +20,10 @@ export function SidebarFooter({ user, onSignOut }: SidebarFooterProps) {
       <SidebarMenu>
         <SidebarMenuItem>
           <SidebarMenuButton
-            className="group-data-[collapsible=icon]:justify-center group-hover:justify-start transition-all duration-300"
             tooltip={user?.email || 'User'}
           >
             <UserIcon className="h-4 w-4 shrink-0" />
-            <span className="group-data-[collapsible=icon]:hidden group-hover:inline transition-all duration-300 truncate">
+            <span className="group-data-[collapsible=icon]:hidden truncate">
               {user?.email || 'User'}
             </span>
           </SidebarMenuButton>
@@ -32,11 +31,11 @@ export function SidebarFooter({ user, onSignOut }: SidebarFooterProps) {
         <SidebarMenuItem>
           <SidebarMenuButton
             onClick={onSignOut}
-            className="group-data-[collapsible=icon]:justify-center group-hover:justify-start transition-all duration-300 text-red-600 hover:text-red-700 hover:bg-red-50"
+            className="text-red-600 hover:text-red-700 hover:bg-red-50"
             tooltip="Sign Out"
           >
             <LogOut className="h-4 w-4 shrink-0" />
-            <span className="group-data-[collapsible=icon]:hidden group-hover:inline transition-all duration-300">
+            <span className="group-data-[collapsible=icon]:hidden">
               Sign Out
             </span>
           </SidebarMenuButton>
