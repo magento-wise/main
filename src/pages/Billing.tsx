@@ -22,6 +22,22 @@ const Billing = () => {
     }
   }, [user, loading, navigate]);
 
+  // Load Stripe buy button script
+  useEffect(() => {
+    const script = document.createElement('script');
+    script.src = 'https://js.stripe.com/v3/buy-button.js';
+    script.async = true;
+    document.head.appendChild(script);
+
+    return () => {
+      // Cleanup script when component unmounts
+      const existingScript = document.querySelector('script[src="https://js.stripe.com/v3/buy-button.js"]');
+      if (existingScript) {
+        document.head.removeChild(existingScript);
+      }
+    };
+  }, []);
+
   const pricingPlans = [
     {
       name: "STARTER",
@@ -180,6 +196,24 @@ const Billing = () => {
                         </TableRow>
                       </TableBody>
                     </Table>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Stripe Buy Button Payment Option */}
+              <Card className="bg-white/10 border-white/20">
+                <CardHeader>
+                  <CardTitle className="text-white">Quick Payment Option</CardTitle>
+                  <CardDescription className="text-gray-300">
+                    Use our secure Stripe checkout for immediate access
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="flex justify-center">
+                  <div className="stripe-buy-button-wrapper">
+                    <stripe-buy-button
+                      buy-button-id="buy_btn_1RWzOsINWli6ErIyvJwH6cIv"
+                      publishable-key="pk_test_51RV5xWINWli6ErIye9AIUsFXtQPr8P6mKWBXzUQ4LDa0AZmEwu1VlO2G1dSVEfFy7UGLoaGUoU4V3fCC8vgtmJPl00AnELeAym"
+                    />
                   </div>
                 </CardContent>
               </Card>
