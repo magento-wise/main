@@ -10,6 +10,7 @@ export const useWizardForm = (customer: Customer, onUpdate: () => void) => {
   const [isAutoSaving, setIsAutoSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [autoSaveStatus, setAutoSaveStatus] = useState<string>('');
+  const [isCompleted, setIsCompleted] = useState(false);
   
   const { saveStrategy, isLoading } = useContentStrategy(customer, onUpdate);
 
@@ -65,7 +66,7 @@ export const useWizardForm = (customer: Customer, onUpdate: () => void) => {
   };
 
   const handlePrevious = () => {
-    if (currentStep > 1) {
+    if (currentStep > 1 && !isCompleted) {
       setCurrentStep(prev => prev - 1);
     }
   };
@@ -93,6 +94,11 @@ export const useWizardForm = (customer: Customer, onUpdate: () => void) => {
     };
 
     await saveStrategy();
+    
+    // Mark wizard as completed instead of resetting
+    setIsCompleted(true);
+    
+    // Call onUpdate to refresh parent component
     onUpdate();
   };
 
@@ -108,6 +114,7 @@ export const useWizardForm = (customer: Customer, onUpdate: () => void) => {
     isLoading,
     autoSaveStatus,
     lastSaved,
+    isCompleted,
     updateFormData,
     canProceedToNext,
     handleNext,
