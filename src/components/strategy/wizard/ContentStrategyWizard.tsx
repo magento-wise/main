@@ -10,7 +10,6 @@ import ToneStep from './steps/ToneStep';
 import ContentPreviewPanel from './ContentPreviewPanel';
 import NavigationButtons from './components/NavigationButtons';
 import AutoSaveStatus from './components/AutoSaveStatus';
-import StickyCTA from './components/StickyCTA';
 import { Button } from '@/components/ui/button';
 import { CheckCircle, ArrowRight } from 'lucide-react';
 
@@ -75,21 +74,21 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({ customer,
             </h2>
             
             <p className="text-gray-300 text-lg mb-8 max-w-2xl mx-auto">
-              Your content strategy has been successfully configured. You can now start generating 
-              targeted content that resonates with your audience and builds authority in your niche.
+              Your content strategy has been successfully configured. Now add your YouTube channels 
+              to start generating targeted content that resonates with your audience.
             </p>
 
             <div className="space-y-4">
               <Button
-                onClick={() => window.location.href = '/dashboard'}
-                className="bg-green-600 hover:bg-green-700 text-white px-8 py-3 text-lg"
+                onClick={() => window.location.href = '/channels'}
+                className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 text-lg"
               >
-                Go to Dashboard
+                Add YouTube Channels
                 <ArrowRight className="w-5 h-5 ml-2" />
               </Button>
               
               <p className="text-gray-400 text-sm">
-                Start creating content that builds your authority
+                Add channels to begin content generation
               </p>
             </div>
           </CardContent>
@@ -133,11 +132,7 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({ customer,
         </div>
       </div>
 
-      {/* Sticky CTA */}
-      <StickyCTA 
-        isVisible={isFormSubstantiallyComplete()} 
-        onFinish={handleFinish} 
-      />
+      {/* Note: Removed StickyCTA component as it was showing prematurely */}
     </div>
   );
 };
