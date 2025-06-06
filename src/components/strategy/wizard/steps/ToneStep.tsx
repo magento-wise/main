@@ -3,7 +3,6 @@ import React from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import TagSelector from '../TagSelector';
 
 interface ToneStepProps {
@@ -18,11 +17,6 @@ const toneOptions = [
   'Honest & authentic',
   'Creative & innovative',
   'Caring & supportive'
-];
-
-const videoSourceTags = [
-  'TikTok', 'YouTube Shorts', 'Instagram Reels', 'LinkedIn videos', 
-  'Twitter videos', 'Facebook videos', 'Custom uploads'
 ];
 
 const contentTypeTags = [
@@ -57,19 +51,6 @@ const ToneStep: React.FC<ToneStepProps> = ({ formData, updateFormData }) => {
         </RadioGroup>
       </div>
 
-      {/* Video Sources */}
-      <div className="space-y-2">
-        <Label className="text-white">Video Sources *</Label>
-        <TagSelector
-          predefinedTags={videoSourceTags}
-          selectedTags={formData.videoSources}
-          onTagsChange={(tags) => updateFormData({ videoSources: tags })}
-        />
-        <p className="text-xs text-gray-500 mt-1">
-          Which platforms should we monitor for video content?
-        </p>
-      </div>
-
       {/* Content Types */}
       <div className="space-y-2">
         <Label className="text-white">Content Types</Label>
@@ -78,25 +59,6 @@ const ToneStep: React.FC<ToneStepProps> = ({ formData, updateFormData }) => {
           selectedTags={formData.contentTypes}
           onTagsChange={(tags) => updateFormData({ contentTypes: tags })}
         />
-      </div>
-
-      {/* Posting Frequency */}
-      <div className="space-y-2">
-        <Label className="text-white">Posting Frequency</Label>
-        <Select
-          value={formData.postingFrequency}
-          onValueChange={(value) => updateFormData({ postingFrequency: value })}
-        >
-          <SelectTrigger className="bg-white/10 border-white/20 text-white max-w-xs focus:ring-2 focus:ring-blue-500">
-            <SelectValue placeholder="Select frequency" />
-          </SelectTrigger>
-          <SelectContent className="bg-gray-900 border-white/20">
-            <SelectItem value="daily">Daily</SelectItem>
-            <SelectItem value="3-times-week">3 times per week</SelectItem>
-            <SelectItem value="twice-week">Twice per week</SelectItem>
-            <SelectItem value="weekly">Weekly</SelectItem>
-          </SelectContent>
-        </Select>
       </div>
 
       {/* Call to Action */}
