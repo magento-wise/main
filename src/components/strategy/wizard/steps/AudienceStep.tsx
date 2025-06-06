@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
@@ -30,6 +30,37 @@ const ageRangeOptions = [
 ];
 
 const AudienceStep: React.FC<AudienceStepProps> = ({ formData, updateFormData }) => {
+  const [websiteError, setWebsiteError] = useState('');
+
+  const validateWebsiteUrl = (url: string) => {
+    if (!url) {
+      setWebsiteError('');
+      return true;
+    }
+
+    // Check if URL starts with http:// or https://
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      setWebsiteError('URL must start with http:// or https://');
+      return false;
+    }
+
+    // Basic URL validation
+    try {
+      new URL(url);
+      setWebsiteError('');
+      return true;
+    } catch {
+      setWebsiteError('Please enter a valid URL (e.g., https://yourwebsite.com)');
+      return false;
+    }
+  };
+
+  const handleWebsiteChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    updateFormData({ websiteDomain: value });
+    validateWebsiteUrl(value);
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -100,11 +131,18 @@ const AudienceStep: React.FC<AudienceStepProps> = ({ formData, updateFormData })
           id="websiteDomain"
           type="url"
           value={formData.websiteDomain}
-          onChange={(e) => updateFormData({ websiteDomain: e.target.value })}
+          onChange={handleWebsiteChange}
           placeholder="e.g., https://yourwebsite.com"
-          className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500"
+          className={`bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500 ${
+            websiteError ? 'border-red-500 focus:ring-red-500' : ''
+          }`}
           aria-describedby="websiteDomain-help"
         />
+        {websiteError && (
+          <p className="text-xs text-red-400 mt-1">
+            {websiteError}
+          </p>
+        )}
         <p id="websiteDomain-help" className="text-xs text-gray-500 mt-1">
           We'll analyze your website to better understand your brand and audience
         </p>
