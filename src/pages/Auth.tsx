@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -128,7 +129,7 @@ const Auth = () => {
         email: formData.email,
         password: formData.password,
         options: {
-          emailRedirectTo: `${window.location.origin}/`,
+          emailRedirectTo: `${window.location.origin}/welcome`,
           data: {
             full_name: formData.fullName,
             username: formData.username
@@ -141,11 +142,11 @@ const Auth = () => {
       if (data.user) {
         toast({
           title: "Account created successfully!",
-          description: "Redirecting you to setup your account...",
+          description: "Welcome to AuthorityRank! Redirecting you to get started...",
         });
         
-        // Force page reload to ensure clean state
-        window.location.href = '/';
+        // Redirect to welcome page for new signups
+        window.location.href = '/welcome';
       }
     } catch (error: any) {
       console.error('Sign up error:', error);

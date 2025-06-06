@@ -14,6 +14,7 @@ import Articles from "./pages/Articles";
 import Support from "./pages/Support";
 import Auth from "./pages/Auth";
 import Setup from "./pages/Setup";
+import Welcome from "./pages/Welcome";
 import NotFound from "./pages/NotFound";
 import Admin from "./pages/Admin";
 import NewSubscription from "./pages/NewSubscription";
@@ -45,6 +46,7 @@ const App = () => (
               <Route path="/subscription" element={<NewSubscription />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/setup" element={<Setup />} />
+              <Route path="/welcome" element={<Welcome />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
