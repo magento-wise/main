@@ -12,8 +12,11 @@ import NavigationButtons from './components/NavigationButtons';
 import AutoSaveStatus from './components/AutoSaveStatus';
 import { Button } from '@/components/ui/button';
 import { CheckCircle, ArrowRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({ customer, onUpdate }) => {
+  const navigate = useNavigate();
+  
   const {
     currentStep,
     formData,
@@ -57,6 +60,10 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({ customer,
     }
   };
 
+  const handleGoToChannels = () => {
+    navigate('/channels');
+  };
+
   // Show completion screen if wizard is completed
   if (isCompleted) {
     return (
@@ -80,7 +87,7 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({ customer,
 
             <div className="space-y-4">
               <Button
-                onClick={() => window.location.href = '/channels'}
+                onClick={handleGoToChannels}
                 className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 text-lg"
               >
                 Add YouTube Channels
