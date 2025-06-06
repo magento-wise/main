@@ -1,0 +1,102 @@
+
+import { useState, useEffect } from 'react';
+import { toast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
+import { Customer } from '@/types/customer';
+import { StrategySettings, defaultSettings } from './types';
+
+export const useStrategySettings = (customer: Customer, onUpdate: () => void) => {
+  const [settings, setSettings] = useState<StrategySettings>(defaultSettings);
+  const [isLoading, setIsLoading] = useState(false);
+  const [savedTabs, setSavedTabs] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    loadStrategySettings();
+  }, [customer.id]);
+
+  const loadStrategySettings = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('customers')
+        .select('strategy_settings')
+        .eq('id', customer.id)
+        .single();
+
+      if (error) throw error;
+
+      if (data?.strategy_settings) {
+        const strategyData = data.strategy_settings as Record<string, any>;
+        const loadedSettings: StrategySettings = {
+          ...defaultSettings,
+          ...strategyData,
+          audienceProfile: strategyData.audienceProfile || defaultSettings.audienceProfile,
+          visualDesign: strategyData.visualDesign || defaultSettings.visualDesign,
+          messageStyle: Array.isArray(strategyData.messageStyle) ? strategyData.messageStyle : ['authoritative']
+        };
+        setSettings(loadedSettings);
+        setSavedTabs(new Set(['goals', 'psychology', 'demographics', 'structure', 'visual']));
+      }
+    } catch (error) {
+      console.error('Error loading strategy settings:', error);
+    }
+  };
+
+  const saveStrategy = async (settingsToSave: StrategySettings) => {
+    setIsLoading(true);
+    try {
+      const settingsForDb = {
+        contentGoal: settingsToSave.contentGoal,
+        messageStyle: settingsToSave.messageStyle,
+        audienceProfile: settingsToSave.audienceProfile,
+        contentDepth: settingsToSave.contentDepth,
+        communicationStyle: settingsToSave.communicationStyle,
+        campaignStrategy: settingsToSave.campaignStrategy,
+        contentLength: settingsToSave.contentLength,
+        customPrompt: settingsToSave.customPrompt,
+        visualDesign: settingsToSave.visualDesign
+      };
+
+      const { error } = await supabase
+        .from('customers')
+        .update({
+          strategy_settings: settingsForDb,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', customer.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Strategy Saved",
+        description: "Your content strategy has been updated successfully."
+      });
+
+      setSavedTabs(new Set(['goals', 'psychology', 'demographics', 'structure', 'visual']));
+      onUpdate();
+    } catch (error: any) {
+      console.error('Error saving strategy:', error);
+      toast({
+        title: "Save Failed",
+        description: error.message || "Failed to save strategy settings.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const resetSettings = () => {
+    setSettings(defaultSettings);
+    setSavedTabs(new Set());
+  };
+
+  return {
+    settings,
+    setSettings,
+    isLoading,
+    savedTabs,
+    setSavedTabs,
+    saveStrategy,
+    resetSettings
+  };
+};

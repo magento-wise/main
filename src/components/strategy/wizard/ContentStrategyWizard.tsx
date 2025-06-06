@@ -4,7 +4,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, Save } from 'lucide-react';
 import { Customer } from '@/types/customer';
-import { useContentStrategy } from '@/hooks/useContentStrategy';
+import { useContentStrategy } from '@/hooks/strategy/useContentStrategy';
 import WizardProgressIndicator from './WizardProgressIndicator';
 import AudienceStep from './steps/AudienceStep';
 import GoalsStep from './steps/GoalsStep';

@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -10,7 +9,7 @@ import AudienceDemographics from './strategy/AudienceDemographics';
 import MessagePsychology from './strategy/MessagePsychology';
 import ContentStructure from './strategy/ContentStructure';
 import SEOKeywords from './strategy/SEOKeywords';
-import { useContentStrategy, StrategySettings } from '@/hooks/useContentStrategy';
+import { useContentStrategy, StrategySettings } from '@/hooks/strategy/useContentStrategy';
 
 interface ContentStrategyProps {
   customer: Customer;
