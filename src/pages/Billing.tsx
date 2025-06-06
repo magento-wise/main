@@ -140,10 +140,8 @@ const Billing = () => {
                             </TableCell>)}
                         </TableRow>
                         <TableRow className="border-gray-700">
-                          <TableCell className="text-gray-300 font-medium">Analytics & Reports</TableCell>
-                          {pricingPlans.map(plan => <TableCell key={plan.name} className="text-center">
-                              <Check className="w-6 h-6 text-green-400 mx-auto" />
-                            </TableCell>)}
+                          
+                          {pricingPlans.map(plan => {})}
                         </TableRow>
                         <TableRow className="border-gray-700">
                           
