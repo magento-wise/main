@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AppSidebar } from '@/components/AppSidebar';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
-import ContentStrategy from '@/components/ContentStrategy';
+import ContentStrategyWizard from '@/components/strategy/wizard/ContentStrategyWizard';
 import { supabase } from '@/integrations/supabase/client';
 import { Customer } from '@/types/customer';
 
@@ -61,7 +61,7 @@ const Strategy = () => {
           <header className="flex h-16 shrink-0 items-center gap-2 border-b border-white/10 px-4">
             <SidebarTrigger className="text-white hover:bg-white/10" />
             <div className="flex-1">
-              <h1 className="text-xl font-semibold text-white">Content Strategy</h1>
+              <h1 className="text-xl font-semibold text-white">Content Strategy Wizard</h1>
             </div>
           </header>
           
@@ -69,11 +69,11 @@ const Strategy = () => {
           <main className="flex-1 p-6 overflow-auto">
             <div className="max-w-7xl mx-auto">
               <div className="mb-8">
-                <h1 className="text-3xl font-bold text-white mb-2">Content Strategy</h1>
-                <p className="text-gray-300">Configure your content goals, audience targeting, and brand voice</p>
+                <h1 className="text-3xl font-bold text-white mb-2">Content Strategy Setup</h1>
+                <p className="text-gray-300">Create your personalized content strategy in 3 simple steps</p>
               </div>
               
-              <ContentStrategy customer={customer} onUpdate={handleUpdate} />
+              <ContentStrategyWizard customer={customer} onUpdate={handleUpdate} />
             </div>
           </main>
         </SidebarInset>
