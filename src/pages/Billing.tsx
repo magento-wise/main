@@ -7,7 +7,7 @@ import { AppSidebar } from '@/components/AppSidebar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { DollarSign, CreditCard, Calendar, Download } from 'lucide-react';
+import { DollarSign, CreditCard, Calendar, Download, Settings } from 'lucide-react';
 
 const Billing = () => {
   const { user, loading } = useAuth();
@@ -45,6 +45,47 @@ const Billing = () => {
 
           <main className="flex-1 p-6">
             <div className="max-w-4xl mx-auto space-y-6">
+              {/* Publishing Plan Management */}
+              <Card className="bg-white/10 border-white/20">
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="text-white">Publishing Plan</CardTitle>
+                      <CardDescription className="text-gray-300">
+                        Manage your monthly posting frequency and plan
+                      </CardDescription>
+                    </div>
+                    <Settings className="h-5 w-5 text-gray-400" />
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="p-4 bg-white/5 rounded-lg">
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="text-white font-medium">Current Publishing Plan</h3>
+                      <Badge variant="secondary" className="bg-blue-500/20 text-blue-300">
+                        Professional
+                      </Badge>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <p className="text-sm text-gray-400">Posts per month</p>
+                        <p className="text-xl font-bold text-white">15 posts</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-gray-400">Content sources</p>
+                        <p className="text-xl font-bold text-white">10 included</p>
+                      </div>
+                    </div>
+                  </div>
+                  <Button 
+                    onClick={() => navigate('/publishing-plan')}
+                    className="w-full bg-blue-600 hover:bg-blue-700"
+                  >
+                    Change Publishing Plan
+                  </Button>
+                </CardContent>
+              </Card>
+
               {/* Current Plan */}
               <Card className="bg-white/10 border-white/20">
                 <CardHeader>
@@ -65,8 +106,8 @@ const Billing = () => {
                     <div className="flex items-center gap-3">
                       <DollarSign className="h-5 w-5 text-green-400" />
                       <div>
-                        <p className="text-white font-medium">$29/month</p>
-                        <p className="text-sm text-gray-400">Pro Plan</p>
+                        <p className="text-white font-medium">$79/month</p>
+                        <p className="text-sm text-gray-400">Professional Plan</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
