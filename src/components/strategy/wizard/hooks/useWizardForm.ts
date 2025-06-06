@@ -45,14 +45,14 @@ export const useWizardForm = (customer: Customer, onUpdate: () => void) => {
     setFormData(prev => ({ ...prev, ...updates }));
   };
 
-  const canProceedToNext = () => {
+  const canProceedToNext = (): boolean => {
     switch (currentStep) {
       case 1:
-        return formData.targetAudience && formData.ageRange && formData.primaryLocation;
+        return !!(formData.targetAudience && formData.ageRange && formData.primaryLocation);
       case 2:
         return formData.contentGoals.length > 0 && formData.audiencePainPoints.length > 0;
       case 3:
-        return formData.contentTone && formData.videoSources.length > 0;
+        return !!(formData.contentTone && formData.videoSources.length > 0);
       default:
         return false;
     }
@@ -96,10 +96,10 @@ export const useWizardForm = (customer: Customer, onUpdate: () => void) => {
     onUpdate();
   };
 
-  const isFormSubstantiallyComplete = () => {
-    return formData.targetAudience && 
+  const isFormSubstantiallyComplete = (): boolean => {
+    return !!(formData.targetAudience && 
            formData.contentGoals.length > 0 && 
-           formData.contentTone;
+           formData.contentTone);
   };
 
   return {
