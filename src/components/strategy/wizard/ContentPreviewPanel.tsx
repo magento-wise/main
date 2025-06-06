@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Copy, Eye } from 'lucide-react';
+import { Copy, Eye, RefreshCw } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
 interface ContentPreviewPanelProps {
@@ -11,6 +11,7 @@ interface ContentPreviewPanelProps {
 
 const ContentPreviewPanel: React.FC<ContentPreviewPanelProps> = ({ formData }) => {
   const [isCopied, setIsCopied] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
 
   const generateSamplePost = () => {
     const { 
@@ -21,7 +22,9 @@ const ContentPreviewPanel: React.FC<ContentPreviewPanelProps> = ({ formData }) =
       desiredEmotions,
       callToAction,
       contentTypes,
-      videoSources
+      videoSources,
+      postingFrequency,
+      audienceInterests
     } = formData;
 
     if (!targetAudience || !contentGoals.length) {
@@ -37,25 +40,31 @@ const ContentPreviewPanel: React.FC<ContentPreviewPanelProps> = ({ formData }) =
     const painPoint = audiencePainPoints[0] || 'common challenges';
     const goal = contentGoals[0] || 'achieve success';
     const emotion = desiredEmotions[0] || 'motivated';
-    const cta = callToAction || 'Learn more';
+    const cta = callToAction || 'What\'s your biggest challenge? Let me know below! 👇';
+
+    const toneIntro = contentTone?.includes('Professional') ? 'Here\'s what industry experts recommend:' : 
+                     contentTone?.includes('Friendly') ? 'Let me share something that changed everything:' :
+                     'Here\'s what I discovered that might help you:';
+
+    const motivationalClose = desiredEmotions.includes('Motivated') ? '\n\nRemember: Every expert was once a beginner. You\'ve got this! 💪' : '';
 
     return `🎯 SAMPLE POST PREVIEW:
 
 "${greeting} ${targetAudience}! ${emoji}
 
-Struggling with ${painPoint.toLowerCase()}?
+${audiencePainPoints.length > 0 ? `Tired of ${painPoint.toLowerCase()}? You're not alone.` : ''}
 
-${contentTone?.includes('Professional') ? 'Research shows that' : 'Here\'s what I\'ve learned:'} ${goal.toLowerCase()} becomes much easier when you:
+${toneIntro}
 
 ✅ Focus on one strategy at a time
 ✅ Track your progress consistently  
 ✅ Connect with others on the same journey
 
-The key is staying ${emotion.toLowerCase()} even when progress feels slow.
+The key is staying ${emotion.toLowerCase()} even when progress feels slow.${motivationalClose}
 
 ${cta}
 
-#${contentTypes[0]?.replace(' ', '') || 'ContentStrategy'} #${targetAudience.split(' ')[0] || 'Business'}"
+#${audienceInterests[0]?.replace(' ', '') || 'ContentStrategy'} #${targetAudience.split(' ')[0] || 'Business'}"
 
 ---
 
@@ -66,8 +75,8 @@ ${cta}
 • Engagement optimization techniques
 
 📊 Expected Performance:
-• ${formData.postingFrequency || 'Regular'} posting schedule
-• Optimized for ${videoSources.length ? videoSources.join(', ') : 'selected platforms'}
+• ${postingFrequency || 'Regular'} posting schedule
+• Optimized for ${videoSources.length ? videoSources.join(' & ') : 'selected platforms'}
 • Focus on ${contentTypes.length ? contentTypes.join(', ') : 'your chosen content types'}`;
   };
 
@@ -117,31 +126,86 @@ ${formData.contentTone ? '✅' : '⏳'} Tone & preferences configured
   };
 
   return (
-    <Card className="bg-white/5 backdrop-blur-md border-white/10">
-      <CardHeader>
-        <CardTitle className="text-white flex items-center">
-          <Eye className="w-5 h-5 mr-2" />
-          Content Preview
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="bg-black/30 p-4 rounded-lg max-h-96 overflow-y-auto">
-          <pre className="text-sm text-gray-200 whitespace-pre-wrap font-mono">
-            {content}
-          </pre>
-        </div>
-        
+    <>
+      {/* Mobile Toggle Button */}
+      <div className="lg:hidden mb-4">
         <Button
-          onClick={handleCopy}
+          onClick={() => setIsVisible(!isVisible)}
           variant="outline"
-          size="sm"
-          className="mt-4 w-full border-white/20 text-white hover:bg-white/10"
+          className="bg-gray-200 hover:bg-gray-300 text-gray-800 border-gray-300"
         >
-          <Copy className="w-4 h-4 mr-2" />
-          {isCopied ? 'Copied!' : 'Copy Preview'}
+          <Eye className="w-4 h-4 mr-2" />
+          {isVisible ? 'Hide' : 'Show'} Preview
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+
+      {/* Preview Panel */}
+      <div className={`${isVisible ? 'block' : 'hidden lg:block'}`}>
+        <Card className="bg-white/5 backdrop-blur-md border-white/10 sticky top-6">
+          <CardHeader>
+            <CardTitle className="text-white flex items-center justify-between">
+              <span className="flex items-center">
+                <Eye className="w-5 h-5 mr-2" />
+                Content Preview
+              </span>
+              {samplePost && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-white hover:bg-white/10"
+                  onClick={() => window.location.reload()}
+                  aria-label="Regenerate preview"
+                >
+                  <RefreshCw className="w-4 h-4" />
+                </Button>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {!samplePost ? (
+              <div className="text-center p-6">
+                <h3 className="text-lg font-semibold mb-4 text-white">Content Preview</h3>
+                <p className="text-gray-300 mb-6">
+                  Complete your content strategy to see a real-time sample post based on your audience, goals, and preferences.
+                </p>
+                <div className="space-y-2 text-left">
+                  <div className="flex items-center gap-2 text-gray-300">
+                    <span>🎯</span>
+                    <span>Posts tailored to your exact audience</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-gray-300">
+                    <span>⚡️</span>
+                    <span>Extracted from trending video content</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-gray-300">
+                    <span>🤖</span>
+                    <span>Generated and scheduled automatically</span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="bg-black/30 p-4 rounded-lg max-h-96 overflow-y-auto">
+                  <pre className="text-sm text-gray-200 whitespace-pre-wrap font-mono">
+                    {content}
+                  </pre>
+                </div>
+                
+                <Button
+                  onClick={handleCopy}
+                  variant="outline"
+                  size="sm"
+                  className="mt-4 w-full bg-gray-200 hover:bg-gray-300 text-gray-800 border-gray-300 focus:ring-2 focus:ring-blue-500"
+                >
+                  <Copy className="w-4 h-4 mr-2" />
+                  {isCopied ? 'Copied!' : 'Copy Preview'}
+                </Button>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </>
   );
 };
 

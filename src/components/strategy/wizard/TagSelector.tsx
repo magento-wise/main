@@ -50,12 +50,13 @@ const TagSelector: React.FC<TagSelectorProps> = ({
           {selectedTags.map((tag) => (
             <span
               key={tag}
-              className="inline-flex items-center px-3 py-1 bg-purple-600 text-white text-sm rounded-full"
+              className="inline-flex items-center px-3 py-1 bg-blue-500 text-white text-sm rounded-full"
             >
               {tag}
               <button
                 onClick={() => removeTag(tag)}
-                className="ml-2 hover:bg-purple-700 rounded-full p-0.5"
+                className="ml-2 hover:bg-blue-600 rounded-full p-0.5 focus:outline-none focus:ring-2 focus:ring-blue-300"
+                aria-label={`Remove ${tag}`}
               >
                 <X className="w-3 h-3" />
               </button>
@@ -73,12 +74,15 @@ const TagSelector: React.FC<TagSelectorProps> = ({
             size="sm"
             onClick={() => toggleTag(tag)}
             className={`
-              border-white/20 text-sm transition-all duration-200
+              text-sm transition-all duration-200 focus:ring-2 focus:ring-blue-500
               ${selectedTags.includes(tag)
-                ? 'bg-purple-600 text-white border-purple-600 hover:bg-purple-700'
-                : 'text-white hover:bg-white/10 hover:border-white/30'
+                ? 'bg-blue-500 text-white border-blue-500 hover:bg-blue-600'
+                : 'bg-gray-100 hover:bg-gray-200 text-gray-700 border-gray-300'
               }
             `}
+            role="button"
+            aria-pressed={selectedTags.includes(tag)}
+            aria-label={`${selectedTags.includes(tag) ? 'Remove' : 'Add'} ${tag}`}
           >
             {tag}
           </Button>
@@ -90,7 +94,8 @@ const TagSelector: React.FC<TagSelectorProps> = ({
             variant="outline"
             size="sm"
             onClick={() => setShowCustomInput(true)}
-            className="border-white/20 text-white hover:bg-white/10 hover:border-white/30"
+            className="bg-green-100 hover:bg-green-200 text-green-700 border-green-300 focus:ring-2 focus:ring-green-500"
+            aria-label="Add custom tag"
           >
             <Plus className="w-4 h-4 mr-1" />
             Custom
@@ -105,7 +110,7 @@ const TagSelector: React.FC<TagSelectorProps> = ({
             value={customTag}
             onChange={(e) => setCustomTag(e.target.value)}
             placeholder="Enter custom tag..."
-            className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"
+            className="bg-white border-gray-300 text-gray-900 placeholder:text-gray-500 focus:ring-2 focus:ring-blue-500"
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
@@ -116,11 +121,12 @@ const TagSelector: React.FC<TagSelectorProps> = ({
               }
             }}
             autoFocus
+            aria-label="Custom tag input"
           />
           <Button
             onClick={addCustomTag}
             size="sm"
-            className="bg-purple-600 hover:bg-purple-700 text-white"
+            className="bg-blue-600 hover:bg-blue-700 text-white focus:ring-2 focus:ring-blue-500"
           >
             Add
           </Button>
@@ -131,7 +137,7 @@ const TagSelector: React.FC<TagSelectorProps> = ({
             }}
             variant="outline"
             size="sm"
-            className="border-white/20 text-white hover:bg-white/10"
+            className="bg-gray-200 hover:bg-gray-300 text-gray-800 border-gray-300 focus:ring-2 focus:ring-gray-500"
           >
             Cancel
           </Button>

@@ -40,7 +40,7 @@ const GoalsStep: React.FC<GoalsStepProps> = ({ formData, updateFormData }) => {
           selectedTags={formData.contentGoals}
           onTagsChange={(tags) => updateFormData({ contentGoals: tags })}
         />
-        <p className="text-sm text-gray-400">
+        <p className="text-xs text-gray-500 mt-1">
           What do you want your content to accomplish?
         </p>
       </div>
@@ -53,21 +53,23 @@ const GoalsStep: React.FC<GoalsStepProps> = ({ formData, updateFormData }) => {
           selectedTags={formData.audiencePainPoints}
           onTagsChange={(tags) => updateFormData({ audiencePainPoints: tags })}
         />
-        <p className="text-sm text-gray-400">
+        <p className="text-xs text-gray-500 mt-1">
           What problems or challenges does your audience face?
         </p>
       </div>
 
       {/* Desired Achievements */}
       <div className="space-y-2">
-        <Label className="text-white">Desired Achievements</Label>
+        <Label className="text-white" htmlFor="desiredAchievements">What does this audience want to achieve?</Label>
         <Input
+          id="desiredAchievements"
           value={formData.desiredAchievements}
           onChange={(e) => updateFormData({ desiredAchievements: e.target.value })}
           placeholder="e.g., 'Lose weight after 40' / 'Get more leads as a small business' / 'Build a personal brand'"
-          className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"
+          className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500"
+          aria-describedby="desiredAchievements-help"
         />
-        <p className="text-sm text-gray-400">
+        <p id="desiredAchievements-help" className="text-xs text-gray-500 mt-1">
           Hint: Think about their ultimate goal or desired outcome
         </p>
       </div>
@@ -80,7 +82,7 @@ const GoalsStep: React.FC<GoalsStepProps> = ({ formData, updateFormData }) => {
           selectedTags={formData.desiredEmotions}
           onTagsChange={(tags) => updateFormData({ desiredEmotions: tags })}
         />
-        <p className="text-sm text-gray-400">
+        <p className="text-xs text-gray-500 mt-1">
           How should your audience feel after consuming your content?
         </p>
       </div>

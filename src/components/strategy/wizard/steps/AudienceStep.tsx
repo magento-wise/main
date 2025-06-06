@@ -12,7 +12,7 @@ interface AudienceStepProps {
 
 const audienceInterestTags = [
   'Health & Fitness', 'Business Growth', 'Technology', 'Lifestyle', 
-  'Education', 'Entertainment', 'Travel', 'Food'
+  'Education', 'Entertainment', 'Travel', 'Food', 'Finance', 'Marketing'
 ];
 
 const AudienceStep: React.FC<AudienceStepProps> = ({ formData, updateFormData }) => {
@@ -25,39 +25,51 @@ const AudienceStep: React.FC<AudienceStepProps> = ({ formData, updateFormData })
 
       {/* Target Audience Description */}
       <div className="space-y-2">
-        <Label className="text-white">Target Audience Description *</Label>
+        <Label className="text-white" htmlFor="targetAudience">Target Audience Description *</Label>
         <Textarea
+          id="targetAudience"
           value={formData.targetAudience}
           onChange={(e) => updateFormData({ targetAudience: e.target.value })}
           placeholder="e.g., Small business owners, fitness enthusiasts, tech professionals..."
-          className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 resize-none"
+          className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 resize-none focus:ring-2 focus:ring-blue-500"
           rows={3}
+          aria-describedby="targetAudience-help"
         />
-        <p className="text-sm text-gray-400">
-          Hint: Describe your ideal customer or follower in 1-2 sentences
+        <p id="targetAudience-help" className="text-xs text-gray-500 mt-1">
+          Hint: e.g., Small business owners, fitness enthusiasts, tech professionals...
         </p>
       </div>
 
       {/* Age Range */}
       <div className="space-y-2">
-        <Label className="text-white">Age Range *</Label>
+        <Label className="text-white" htmlFor="ageRange">Age Range *</Label>
         <Input
+          id="ageRange"
           value={formData.ageRange}
           onChange={(e) => updateFormData({ ageRange: e.target.value })}
           placeholder="e.g., 25-45, 30+, 18-35"
-          className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"
+          className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500"
+          aria-describedby="ageRange-help"
         />
+        <p id="ageRange-help" className="text-xs text-gray-500 mt-1">
+          e.g., 25-45, 30+, 18-35
+        </p>
       </div>
 
       {/* Primary Location */}
       <div className="space-y-2">
-        <Label className="text-white">Primary Location *</Label>
+        <Label className="text-white" htmlFor="primaryLocation">Primary Location *</Label>
         <Input
+          id="primaryLocation"
           value={formData.primaryLocation}
           onChange={(e) => updateFormData({ primaryLocation: e.target.value })}
           placeholder="e.g., USA, Global, Europe, Urban areas"
-          className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"
+          className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500"
+          aria-describedby="primaryLocation-help"
         />
+        <p id="primaryLocation-help" className="text-xs text-gray-500 mt-1">
+          e.g., USA, Global, Europe, Urban areas
+        </p>
       </div>
 
       {/* Audience Interests */}

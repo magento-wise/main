@@ -27,7 +27,7 @@ const videoSourceTags = [
 
 const contentTypeTags = [
   'Educational posts', 'Inspirational content', 'Professional tips', 
-  'Success stories', 'Interactive posts', 'Behind the scenes', 'Trending topics'
+  'Success stories', 'Interactive posts', 'Behind the scenes', 'Trending topics', 'Product showcases'
 ];
 
 const ToneStep: React.FC<ToneStepProps> = ({ formData, updateFormData }) => {
@@ -48,7 +48,7 @@ const ToneStep: React.FC<ToneStepProps> = ({ formData, updateFormData }) => {
         >
           {toneOptions.map((tone) => (
             <div key={tone} className="flex items-center space-x-2">
-              <RadioGroupItem value={tone} id={tone} />
+              <RadioGroupItem value={tone} id={tone} className="focus:ring-2 focus:ring-blue-500" />
               <Label htmlFor={tone} className="text-white cursor-pointer">
                 {tone}
               </Label>
@@ -65,7 +65,7 @@ const ToneStep: React.FC<ToneStepProps> = ({ formData, updateFormData }) => {
           selectedTags={formData.videoSources}
           onTagsChange={(tags) => updateFormData({ videoSources: tags })}
         />
-        <p className="text-sm text-gray-400">
+        <p className="text-xs text-gray-500 mt-1">
           Which platforms should we monitor for video content?
         </p>
       </div>
@@ -87,7 +87,7 @@ const ToneStep: React.FC<ToneStepProps> = ({ formData, updateFormData }) => {
           value={formData.postingFrequency}
           onValueChange={(value) => updateFormData({ postingFrequency: value })}
         >
-          <SelectTrigger className="bg-white/10 border-white/20 text-white max-w-xs">
+          <SelectTrigger className="bg-white/10 border-white/20 text-white max-w-xs focus:ring-2 focus:ring-blue-500">
             <SelectValue placeholder="Select frequency" />
           </SelectTrigger>
           <SelectContent className="bg-gray-900 border-white/20">
@@ -101,13 +101,18 @@ const ToneStep: React.FC<ToneStepProps> = ({ formData, updateFormData }) => {
 
       {/* Call to Action */}
       <div className="space-y-2">
-        <Label className="text-white">Call to Action</Label>
+        <Label className="text-white" htmlFor="callToAction">Call to Action</Label>
         <Input
+          id="callToAction"
           value={formData.callToAction}
           onChange={(e) => updateFormData({ callToAction: e.target.value })}
           placeholder="e.g., Contact us, Learn more, Sign up..."
-          className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"
+          className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500"
+          aria-describedby="callToAction-help"
         />
+        <p id="callToAction-help" className="text-xs text-gray-500 mt-1">
+          e.g., Contact us, Learn more, Sign up...
+        </p>
       </div>
     </div>
   );

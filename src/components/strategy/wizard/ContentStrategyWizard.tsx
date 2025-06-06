@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, Save } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Save, Loader } from 'lucide-react';
 import { Customer } from '@/types/customer';
 import { useContentStrategy } from '@/hooks/strategy/useContentStrategy';
 import WizardProgressIndicator from './WizardProgressIndicator';
@@ -171,7 +171,7 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({ customer,
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" role="main" aria-label="Content Strategy Wizard">
       {/* Progress Indicator */}
       <WizardProgressIndicator currentStep={currentStep} />
 
@@ -182,15 +182,15 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({ customer,
             <CardContent className="p-6">
               {/* Auto-save Status */}
               <div className="flex justify-between items-center mb-6">
-                <div className="text-sm text-gray-400">
+                <div className="text-sm">
                   {isAutoSaving && (
-                    <span className="flex items-center">
-                      <div className="w-3 h-3 mr-2 animate-spin border border-white border-t-transparent rounded-full" />
+                    <span className="flex items-center text-yellow-600">
+                      <Loader className="w-3 h-3 mr-2 animate-spin" />
                       Saving...
                     </span>
                   )}
                   {lastSaved && !isAutoSaving && (
-                    <span className="text-green-400">
+                    <span className="text-green-600">
                       ✓ Saved {lastSaved.toLocaleTimeString()}
                     </span>
                   )}
@@ -206,7 +206,12 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({ customer,
                   variant="outline"
                   onClick={handlePrevious}
                   disabled={currentStep === 1}
-                  className="border-white/20 text-white hover:bg-white/10"
+                  className={`px-6 py-3 focus:ring-2 focus:ring-blue-500 ${
+                    currentStep === 1 
+                      ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' 
+                      : 'bg-gray-200 hover:bg-gray-300 text-gray-800 border-gray-300'
+                  }`}
+                  aria-label="Go to previous step"
                 >
                   <ChevronLeft className="w-4 h-4 mr-2" />
                   Previous
@@ -216,7 +221,12 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({ customer,
                   <Button
                     onClick={handleNext}
                     disabled={!canProceedToNext()}
-                    className="bg-purple-600 hover:bg-purple-700 text-white"
+                    className={`px-6 py-3 focus:ring-2 focus:ring-blue-500 ${
+                      !canProceedToNext()
+                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                        : 'bg-blue-600 hover:bg-blue-700 text-white'
+                    }`}
+                    aria-label="Go to next step"
                   >
                     Next
                     <ChevronRight className="w-4 h-4 ml-2" />
@@ -225,11 +235,16 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({ customer,
                   <Button
                     onClick={handleFinish}
                     disabled={isLoading || !canProceedToNext()}
-                    className="bg-green-600 hover:bg-green-700 text-white"
+                    className={`px-6 py-3 focus:ring-2 focus:ring-green-500 ${
+                      isLoading || !canProceedToNext()
+                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                        : 'bg-green-600 hover:bg-green-700 text-white'
+                    }`}
+                    aria-label="Complete setup"
                   >
                     {isLoading ? (
                       <>
-                        <div className="w-4 h-4 mr-2 animate-spin border-2 border-white border-t-transparent rounded-full" />
+                        <Loader className="w-4 h-4 mr-2 animate-spin" />
                         Saving...
                       </>
                     ) : (
@@ -247,9 +262,7 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({ customer,
 
         {/* Content Preview Panel */}
         <div className="lg:col-span-1">
-          <div className="sticky top-6">
-            <ContentPreviewPanel formData={formData} />
-          </div>
+          <ContentPreviewPanel formData={formData} />
         </div>
       </div>
 
@@ -260,7 +273,8 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({ customer,
             <Button
               onClick={handleFinish}
               size="lg"
-              className="bg-purple-600 hover:bg-purple-700 text-white px-8"
+              className="bg-blue-600 hover:bg-blue-700 text-white px-8 focus:ring-2 focus:ring-blue-500"
+              aria-label="Start creating content"
             >
               🚀 Start Creating Content
             </Button>
