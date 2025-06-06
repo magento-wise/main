@@ -7,7 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { DollarSign, CreditCard, Calendar, Download, Settings, Crown, Zap, Sparkles, Check } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { DollarSign, CreditCard, Calendar, Download, Settings, Check, Star } from 'lucide-react';
 
 const Billing = () => {
   const { user, loading } = useAuth();
@@ -20,54 +21,36 @@ const Billing = () => {
     }
   }, [user, loading, navigate]);
 
-  const subscriptionPlans = [
+  const pricingPlans = [
     {
-      name: "Plus",
-      monthlyPrice: 35,
-      yearlyPrice: 28,
-      yearlyTotal: 336,
-      color: "from-blue-500 to-blue-600",
-      icon: Crown,
-      features: [
-        "50 AI mins, 80 iStock",
-        "60 sec Generative credits",
-        "2 voice clones, 100GB storage",
-        "1 user, unlimited exports"
-      ],
-      addOns: "1x boost, 60 sec generative"
+      name: "STARTER",
+      price: 29,
+      postsPerMonth: 5,
+      youtubeChannels: 3,
+      automation: true,
+      popular: false
     },
     {
-      name: "Max",
-      monthlyPrice: 60,
-      yearlyPrice: 48,
-      yearlyTotal: 576,
-      color: "from-purple-500 to-purple-600",
-      icon: Zap,
-      popular: true,
-      features: [
-        "200 AI mins, 320 iStock",
-        "60 sec Generative credits",
-        "5 voice clones, 400GB storage",
-        "1 user, unlimited exports"
-      ],
-      addOns: "1x boost, 60 sec generative"
+      name: "GROWTH", 
+      price: 49,
+      postsPerMonth: 10,
+      youtubeChannels: 5,
+      automation: true,
+      popular: false
     },
     {
-      name: "Generative",
-      monthlyPrice: 120,
-      yearlyPrice: 96,
-      yearlyTotal: 1152,
-      color: "from-pink-500 to-pink-600",
-      icon: Sparkles,
-      features: [
-        "200 AI mins, 320 iStock",
-        "15 min Generative credits",
-        "5 voice clones, 400GB storage",
-        "1 user, unlimited exports"
-      ],
-      addOns: "1x boost, 15 min generative"
+      name: "PROFESSIONAL",
+      price: 79,
+      postsPerMonth: 15,
+      youtubeChannels: 10,
+      automation: true,
+      popular: true
     }
   ];
+
+  const getPrice = (basePrice: number) => {
+    return billingCycle === 'yearly' ? Math.round(basePrice * 0.8) : basePrice;
+  };
 
   if (loading) {
     return (
@@ -92,7 +75,7 @@ const Billing = () => {
 
           <main className="flex-1 p-6">
             <div className="max-w-6xl mx-auto space-y-8">
-              {/* Subscription Plans Section */}
+              {/* Pricing Plans Table */}
               <Card className="bg-white/10 border-white/20">
                 <CardHeader className="text-center">
                   <CardTitle className="text-white text-2xl mb-4">Choose Your Plan</CardTitle>
@@ -110,82 +93,112 @@ const Billing = () => {
                         </TabsTrigger>
                       </TabsList>
                     </Tabs>
-                    
-                    <div className="text-white/60 text-sm">
-                      Have a coupon?
-                    </div>
                   </div>
                 </CardHeader>
                 
                 <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    {subscriptionPlans.map((plan) => {
-                      const IconComponent = plan.icon;
-                      const currentPrice = billingCycle === 'monthly' ? plan.monthlyPrice : plan.yearlyPrice;
-                      
-                      return (
-                        <Card 
-                          key={plan.name}
-                          className={`relative bg-gray-900/50 border-gray-700 hover:border-gray-600 transition-all ${
-                            plan.popular ? 'ring-2 ring-purple-500 scale-105' : ''
-                          }`}
-                        >
-                          {plan.popular && (
-                            <Badge className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-purple-500 text-white">
-                              Most Popular
-                            </Badge>
-                          )}
-                          
-                          <CardHeader className="text-center">
-                            <div className="flex items-center justify-center gap-2 mb-3">
-                              <div className={`w-10 h-10 rounded-full bg-gradient-to-r ${plan.color} flex items-center justify-center`}>
-                                <IconComponent className="w-5 h-5 text-white" />
-                              </div>
-                            </div>
-                            
-                            <CardTitle className={`text-2xl bg-gradient-to-r ${plan.color} bg-clip-text text-transparent`}>
-                              {plan.name}
-                            </CardTitle>
-                            
-                            <div className="mt-4">
-                              <div className="text-3xl font-bold text-white">
-                                ${currentPrice}
-                                <span className="text-lg font-normal text-gray-400">/month</span>
-                              </div>
-                              {billingCycle === 'yearly' && (
-                                <div className="text-sm text-gray-400 mt-1">
-                                  Billed ${plan.yearlyTotal} yearly
+                  <div className="overflow-x-auto">
+                    <Table className="w-full">
+                      <TableHeader>
+                        <TableRow className="border-gray-700">
+                          <TableHead className="text-gray-300 font-medium">Features</TableHead>
+                          {pricingPlans.map((plan) => (
+                            <TableHead key={plan.name} className="text-center">
+                              <div className="flex flex-col items-center gap-2">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-white font-bold text-lg">{plan.name}</span>
+                                  {plan.popular && (
+                                    <Badge className="bg-purple-500 text-white text-xs">
+                                      <Star className="w-3 h-3 mr-1" />
+                                      Popular
+                                    </Badge>
+                                  )}
                                 </div>
+                                <div className="text-center">
+                                  <div className="text-2xl font-bold text-white">
+                                    ${getPrice(plan.price)}
+                                    <span className="text-sm font-normal text-gray-400">/month</span>
+                                  </div>
+                                  {billingCycle === 'yearly' && (
+                                    <div className="text-xs text-gray-400 mt-1">
+                                      Billed ${getPrice(plan.price) * 12} yearly
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </TableHead>
+                          ))}
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        <TableRow className="border-gray-700">
+                          <TableCell className="text-gray-300 font-medium">Posts per Month</TableCell>
+                          {pricingPlans.map((plan) => (
+                            <TableCell key={plan.name} className="text-center">
+                              <span className="text-white font-semibold text-lg">{plan.postsPerMonth}</span>
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                        <TableRow className="border-gray-700">
+                          <TableCell className="text-gray-300 font-medium">YouTube Channels</TableCell>
+                          {pricingPlans.map((plan) => (
+                            <TableCell key={plan.name} className="text-center">
+                              <span className="text-white font-semibold text-lg">{plan.youtubeChannels}</span>
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                        <TableRow className="border-gray-700">
+                          <TableCell className="text-gray-300 font-medium">Full Automation</TableCell>
+                          {pricingPlans.map((plan) => (
+                            <TableCell key={plan.name} className="text-center">
+                              {plan.automation ? (
+                                <Check className="w-6 h-6 text-green-400 mx-auto" />
+                              ) : (
+                                <span className="text-gray-500">-</span>
                               )}
-                            </div>
-                          </CardHeader>
-                          
-                          <CardContent className="space-y-4">
-                            {/* Add Ons */}
-                            <div className="bg-gray-800/50 rounded-lg p-3">
-                              <div className="text-sm text-gray-400 mb-1">ADD ONS</div>
-                              <div className="text-white text-sm">{plan.addOns}</div>
-                            </div>
-                            
-                            {/* Features List */}
-                            <div className="space-y-3">
-                              {plan.features.map((feature, index) => (
-                                <div key={index} className="flex items-start gap-3">
-                                  <Check className="w-4 h-4 text-green-400 mt-0.5 flex-shrink-0" />
-                                  <span className="text-gray-300 text-sm">{feature}</span>
-                                </div>
-                              ))}
-                            </div>
-                            
-                            <Button 
-                              className={`w-full bg-gradient-to-r ${plan.color} hover:opacity-90 text-white font-semibold py-3 mt-6`}
-                            >
-                              Get {plan.name}
-                            </Button>
-                          </CardContent>
-                        </Card>
-                      );
-                    })}
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                        <TableRow className="border-gray-700">
+                          <TableCell className="text-gray-300 font-medium">AI Content Generation</TableCell>
+                          {pricingPlans.map((plan) => (
+                            <TableCell key={plan.name} className="text-center">
+                              <Check className="w-6 h-6 text-green-400 mx-auto" />
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                        <TableRow className="border-gray-700">
+                          <TableCell className="text-gray-300 font-medium">Analytics & Reports</TableCell>
+                          {pricingPlans.map((plan) => (
+                            <TableCell key={plan.name} className="text-center">
+                              <Check className="w-6 h-6 text-green-400 mx-auto" />
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                        <TableRow className="border-gray-700">
+                          <TableCell className="text-gray-300 font-medium">Support</TableCell>
+                          <TableCell className="text-center text-white">Email</TableCell>
+                          <TableCell className="text-center text-white">Priority Email</TableCell>
+                          <TableCell className="text-center text-white">Phone & Email</TableCell>
+                        </TableRow>
+                        <TableRow className="border-gray-700">
+                          <TableCell className="text-gray-300 font-medium"></TableCell>
+                          {pricingPlans.map((plan) => (
+                            <TableCell key={plan.name} className="text-center pt-6">
+                              <Button 
+                                className={`w-full ${
+                                  plan.popular 
+                                    ? 'bg-purple-600 hover:bg-purple-700' 
+                                    : 'bg-blue-600 hover:bg-blue-700'
+                                } text-white font-semibold py-3`}
+                              >
+                                Get {plan.name}
+                              </Button>
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                      </TableBody>
+                    </Table>
                   </div>
                 </CardContent>
               </Card>
