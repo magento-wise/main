@@ -5,8 +5,9 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from '@/components/ui/sidebar';
-import { LogOut, User as UserIcon } from 'lucide-react';
+import { LogOut, User as UserIcon, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { User } from '@supabase/supabase-js';
 
 interface SidebarFooterProps {
@@ -15,9 +16,31 @@ interface SidebarFooterProps {
 }
 
 export function SidebarFooter({ user, onSignOut }: SidebarFooterProps) {
+  const { state, toggleSidebar } = useSidebar();
+  const isCollapsed = state === 'collapsed';
+
   return (
     <SidebarFooterPrimitive className="border-t border-sidebar-border">
       <SidebarMenu>
+        {/* Collapse/Expand Button */}
+        <SidebarMenuItem>
+          <SidebarMenuButton
+            onClick={toggleSidebar}
+            className="text-sidebar-foreground hover:bg-sidebar-accent"
+            tooltip={isCollapsed ? "Expand" : "Collapse"}
+          >
+            {isCollapsed ? (
+              <ChevronsRight className="h-4 w-4 shrink-0" />
+            ) : (
+              <ChevronsLeft className="h-4 w-4 shrink-0" />
+            )}
+            <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
+              Collapse
+            </span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        
+        {/* User Info */}
         <SidebarMenuItem>
           <SidebarMenuButton
             tooltip={user?.email || 'User'}
@@ -28,6 +51,8 @@ export function SidebarFooter({ user, onSignOut }: SidebarFooterProps) {
             </span>
           </SidebarMenuButton>
         </SidebarMenuItem>
+        
+        {/* Sign Out */}
         <SidebarMenuItem>
           <SidebarMenuButton
             onClick={onSignOut}
