@@ -1,5 +1,5 @@
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
@@ -7,17 +7,68 @@ import { AppSidebar } from '@/components/AppSidebar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { DollarSign, CreditCard, Calendar, Download, Settings } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { DollarSign, CreditCard, Calendar, Download, Settings, Crown, Zap, Sparkles, Check } from 'lucide-react';
 
 const Billing = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
+  const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
 
   useEffect(() => {
     if (!loading && !user) {
       navigate('/auth');
     }
   }, [user, loading, navigate]);
+
+  const subscriptionPlans = [
+    {
+      name: "Plus",
+      monthlyPrice: 35,
+      yearlyPrice: 28,
+      yearlyTotal: 336,
+      color: "from-blue-500 to-blue-600",
+      icon: Crown,
+      features: [
+        "50 AI mins, 80 iStock",
+        "60 sec Generative credits",
+        "2 voice clones, 100GB storage",
+        "1 user, unlimited exports"
+      ],
+      addOns: "1x boost, 60 sec generative"
+    },
+    {
+      name: "Max",
+      monthlyPrice: 60,
+      yearlyPrice: 48,
+      yearlyTotal: 576,
+      color: "from-purple-500 to-purple-600",
+      icon: Zap,
+      popular: true,
+      features: [
+        "200 AI mins, 320 iStock",
+        "60 sec Generative credits",
+        "5 voice clones, 400GB storage",
+        "1 user, unlimited exports"
+      ],
+      addOns: "1x boost, 60 sec generative"
+    },
+    {
+      name: "Generative",
+      monthlyPrice: 120,
+      yearlyPrice: 96,
+      yearlyTotal: 1152,
+      color: "from-pink-500 to-pink-600",
+      icon: Sparkles,
+      features: [
+        "200 AI mins, 320 iStock",
+        "15 min Generative credits",
+        "5 voice clones, 400GB storage",
+        "1 user, unlimited exports"
+      ],
+      addOns: "1x boost, 15 min generative"
+    }
+  ];
 
   if (loading) {
     return (
@@ -44,7 +95,105 @@ const Billing = () => {
           </header>
 
           <main className="flex-1 p-6">
-            <div className="max-w-4xl mx-auto space-y-6">
+            <div className="max-w-6xl mx-auto space-y-8">
+              {/* Subscription Plans Section */}
+              <Card className="bg-white/10 border-white/20">
+                <CardHeader className="text-center">
+                  <CardTitle className="text-white text-2xl mb-4">Choose Your Plan</CardTitle>
+                  
+                  {/* Monthly/Yearly Toggle */}
+                  <div className="flex items-center justify-center gap-4 mb-6">
+                    <Tabs value={billingCycle} onValueChange={(value) => setBillingCycle(value as 'monthly' | 'yearly')} className="w-fit">
+                      <TabsList className="bg-gray-800 border border-gray-700">
+                        <TabsTrigger value="monthly" className="data-[state=active]:bg-white data-[state=active]:text-gray-900">
+                          Monthly
+                        </TabsTrigger>
+                        <TabsTrigger value="yearly" className="data-[state=active]:bg-white data-[state=active]:text-gray-900 flex items-center gap-2">
+                          Yearly 
+                          <Badge className="bg-purple-500 text-white text-xs">20% off</Badge>
+                        </TabsTrigger>
+                      </TabsList>
+                    </Tabs>
+                    
+                    <div className="text-white/60 text-sm">
+                      Have a coupon?
+                    </div>
+                  </div>
+                </CardHeader>
+                
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {subscriptionPlans.map((plan) => {
+                      const IconComponent = plan.icon;
+                      const currentPrice = billingCycle === 'monthly' ? plan.monthlyPrice : plan.yearlyPrice;
+                      
+                      return (
+                        <Card 
+                          key={plan.name}
+                          className={`relative bg-gray-900/50 border-gray-700 hover:border-gray-600 transition-all ${
+                            plan.popular ? 'ring-2 ring-purple-500 scale-105' : ''
+                          }`}
+                        >
+                          {plan.popular && (
+                            <Badge className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-purple-500 text-white">
+                              Most Popular
+                            </Badge>
+                          )}
+                          
+                          <CardHeader className="text-center">
+                            <div className="flex items-center justify-center gap-2 mb-3">
+                              <div className={`w-10 h-10 rounded-full bg-gradient-to-r ${plan.color} flex items-center justify-center`}>
+                                <IconComponent className="w-5 h-5 text-white" />
+                              </div>
+                            </div>
+                            
+                            <CardTitle className={`text-2xl bg-gradient-to-r ${plan.color} bg-clip-text text-transparent`}>
+                              {plan.name}
+                            </CardTitle>
+                            
+                            <div className="mt-4">
+                              <div className="text-3xl font-bold text-white">
+                                ${currentPrice}
+                                <span className="text-lg font-normal text-gray-400">/month</span>
+                              </div>
+                              {billingCycle === 'yearly' && (
+                                <div className="text-sm text-gray-400 mt-1">
+                                  Billed ${plan.yearlyTotal} yearly
+                                </div>
+                              )}
+                            </div>
+                          </CardHeader>
+                          
+                          <CardContent className="space-y-4">
+                            {/* Add Ons */}
+                            <div className="bg-gray-800/50 rounded-lg p-3">
+                              <div className="text-sm text-gray-400 mb-1">ADD ONS</div>
+                              <div className="text-white text-sm">{plan.addOns}</div>
+                            </div>
+                            
+                            {/* Features List */}
+                            <div className="space-y-3">
+                              {plan.features.map((feature, index) => (
+                                <div key={index} className="flex items-start gap-3">
+                                  <Check className="w-4 h-4 text-green-400 mt-0.5 flex-shrink-0" />
+                                  <span className="text-gray-300 text-sm">{feature}</span>
+                                </div>
+                              ))}
+                            </div>
+                            
+                            <Button 
+                              className={`w-full bg-gradient-to-r ${plan.color} hover:opacity-90 text-white font-semibold py-3 mt-6`}
+                            >
+                              Get {plan.name}
+                            </Button>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+
               {/* Publishing Plan Management */}
               <Card className="bg-white/10 border-white/20">
                 <CardHeader>
