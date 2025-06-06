@@ -1,4 +1,3 @@
-
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Youtube, Brain, FileText, Globe, TrendingUp, Check, Clock, Search, BarChart3, DollarSign, Target, Zap, Crown } from 'lucide-react';
@@ -60,11 +59,7 @@ const HeroSection = () => {
         
         {/* Large Logo Display */}
         <div className="text-center mb-8">
-          <img 
-            src="/lovable-uploads/817142a8-55be-4fdd-b13a-94c96ac0e430.png" 
-            alt="AuthorityRank" 
-            className="h-32 md:h-40 w-auto mx-auto"
-          />
+          <img src="/lovable-uploads/817142a8-55be-4fdd-b13a-94c96ac0e430.png" alt="AuthorityRank" className="h-32 md:h-40 w-auto mx-auto object-fill" />
         </div>
         
         <div className="text-center max-w-5xl mx-auto">
