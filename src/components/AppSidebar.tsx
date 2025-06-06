@@ -10,7 +10,10 @@ export function AppSidebar() {
   const { user, signOut } = useAuth();
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar 
+      collapsible="icon"
+      className="group-hover:w-64 transition-all duration-300 ease-in-out hover:w-64"
+    >
       <SidebarHeader user={user} />
       <SidebarNavigation />
       <SidebarFooter user={user} onSignOut={signOut} />

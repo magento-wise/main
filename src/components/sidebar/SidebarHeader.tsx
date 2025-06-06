@@ -1,7 +1,7 @@
 
 import React from 'react';
-import { Zap } from 'lucide-react';
-import { SidebarHeader as SidebarHeaderBase } from '@/components/ui/sidebar';
+import { SidebarHeader as SidebarHeaderPrimitive } from '@/components/ui/sidebar';
+import { Building2 } from 'lucide-react';
 import { User } from '@supabase/supabase-js';
 
 interface SidebarHeaderProps {
@@ -10,26 +10,18 @@ interface SidebarHeaderProps {
 
 export function SidebarHeader({ user }: SidebarHeaderProps) {
   return (
-    <SidebarHeaderBase>
-      <div className="flex items-center gap-3 mb-6">
-        <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-blue-500 rounded-lg flex items-center justify-center">
-          <Zap className="w-6 h-6 text-white" />
+    <SidebarHeaderPrimitive className="border-b border-sidebar-border">
+      <div className="flex items-center gap-2 px-2 py-3">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+          <Building2 className="h-4 w-4" />
         </div>
-        <div className="group-data-[collapsible=icon]:hidden">
-          <h1 className="text-lg font-bold text-gray-900">Content Hub</h1>
-          <p className="text-sm text-gray-500">AI Content Platform</p>
+        <div className="group-data-[collapsible=icon]:hidden group-hover:block transition-all duration-300">
+          <p className="text-sm font-semibold text-sidebar-foreground">AuthorityRank</p>
+          <p className="text-xs text-sidebar-foreground/70 truncate">
+            {user?.email || 'Content Platform'}
+          </p>
         </div>
       </div>
-
-      <div className="space-y-1 group-data-[collapsible=icon]:hidden">
-        <div className="flex items-center gap-2">
-          <span className="px-2 py-1 bg-purple-100 text-purple-700 text-xs font-medium rounded">
-            Premium
-          </span>
-        </div>
-        <p className="text-sm font-medium text-gray-900">{user?.email}</p>
-        <p className="text-xs text-gray-500">Asia/Hebron</p>
-      </div>
-    </SidebarHeaderBase>
+    </SidebarHeaderPrimitive>
   );
 }

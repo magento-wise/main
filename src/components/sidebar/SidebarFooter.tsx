@@ -1,46 +1,47 @@
 
 import React from 'react';
-import { User, LogOut } from 'lucide-react';
-import {
-  SidebarFooter as SidebarFooterBase,
+import { 
+  SidebarFooter as SidebarFooterPrimitive,
   SidebarMenu,
-  SidebarMenuItem,
   SidebarMenuButton,
+  SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { User as UserType } from '@supabase/supabase-js';
+import { LogOut, User as UserIcon } from 'lucide-react';
+import { User } from '@supabase/supabase-js';
 
 interface SidebarFooterProps {
-  user: UserType | null;
-  onSignOut: () => Promise<void>;
+  user: User | null;
+  onSignOut: () => void;
 }
 
 export function SidebarFooter({ user, onSignOut }: SidebarFooterProps) {
   return (
-    <SidebarFooterBase>
+    <SidebarFooterPrimitive className="border-t border-sidebar-border">
       <SidebarMenu>
         <SidebarMenuItem>
-          <div className="flex items-center gap-3 p-2 group-data-[collapsible=icon]:justify-center">
-            <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center">
-              <User className="w-4 h-4 text-gray-600" />
-            </div>
-            <div className="flex-1 min-w-0 group-data-[collapsible=icon]:hidden">
-              <p className="text-sm font-medium text-gray-900 truncate">{user?.email}</p>
-              <p className="text-xs text-gray-500">Account Settings</p>
-            </div>
-          </div>
+          <SidebarMenuButton
+            className="group-data-[collapsible=icon]:justify-center group-hover:justify-start transition-all duration-300"
+            tooltip={user?.email || 'User'}
+          >
+            <UserIcon className="h-4 w-4 shrink-0" />
+            <span className="group-data-[collapsible=icon]:hidden group-hover:inline transition-all duration-300 truncate">
+              {user?.email || 'User'}
+            </span>
+          </SidebarMenuButton>
         </SidebarMenuItem>
         <SidebarMenuItem>
-          <SidebarMenuButton asChild>
-            <button
-              onClick={onSignOut}
-              className="w-full justify-start text-red-600 hover:bg-red-50"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>Sign Out</span>
-            </button>
+          <SidebarMenuButton
+            onClick={onSignOut}
+            className="group-data-[collapsible=icon]:justify-center group-hover:justify-start transition-all duration-300 text-red-600 hover:text-red-700 hover:bg-red-50"
+            tooltip="Sign Out"
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            <span className="group-data-[collapsible=icon]:hidden group-hover:inline transition-all duration-300">
+              Sign Out
+            </span>
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
-    </SidebarFooterBase>
+    </SidebarFooterPrimitive>
   );
 }
