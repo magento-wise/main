@@ -20,6 +20,7 @@ import Admin from "./pages/Admin";
 import NewSubscription from "./pages/NewSubscription";
 import Strategy from "./pages/Strategy";
 import Channels from "./pages/Channels";
+import Billing from "./pages/Billing";
 import OnboardingProvider from "./components/onboarding/OnboardingProvider";
 
 const queryClient = new QueryClient();
@@ -40,6 +41,7 @@ const App = () => (
               <Route path="/articles" element={<Articles />} />
               <Route path="/strategy" element={<Strategy />} />
               <Route path="/channels" element={<Channels />} />
+              <Route path="/billing" element={<Billing />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/support" element={<Support />} />
               <Route path="/admin" element={<Admin />} />

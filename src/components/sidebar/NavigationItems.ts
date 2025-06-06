@@ -6,6 +6,7 @@ import {
   Target,
   Zap,
   Users, 
+  CreditCard,
   Settings, 
   HelpCircle
 } from 'lucide-react';
@@ -46,6 +47,12 @@ export const navigationItems = [
     url: '/customer-dashboard',
     icon: Users,
     description: 'Customer management'
+  },
+  {
+    title: 'Billing',
+    url: '/billing',
+    icon: CreditCard,
+    description: 'Manage subscription and billing'
   },
   {
     title: 'Settings',
