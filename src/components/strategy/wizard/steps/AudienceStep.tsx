@@ -3,6 +3,7 @@ import React from 'react';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import TagSelector from '../TagSelector';
 
 interface AudienceStepProps {
@@ -13,6 +14,19 @@ interface AudienceStepProps {
 const audienceInterestTags = [
   'Health & Fitness', 'Business Growth', 'Technology', 'Lifestyle', 
   'Education', 'Entertainment', 'Travel', 'Food', 'Finance', 'Marketing'
+];
+
+const ageRangeOptions = [
+  { value: '18-24', label: '18-24' },
+  { value: '25-34', label: '25-34' },
+  { value: '35-44', label: '35-44' },
+  { value: '45-54', label: '45-54' },
+  { value: '55-64', label: '55-64' },
+  { value: '65+', label: '65+' },
+  { value: '18-34', label: '18-34 (Millennials/Gen Z)' },
+  { value: '35-54', label: '35-54 (Gen X)' },
+  { value: '25-45', label: '25-45 (Working Professionals)' },
+  { value: 'All ages', label: 'All ages' }
 ];
 
 const AudienceStep: React.FC<AudienceStepProps> = ({ formData, updateFormData }) => {
@@ -43,16 +57,23 @@ const AudienceStep: React.FC<AudienceStepProps> = ({ formData, updateFormData })
       {/* Age Range */}
       <div className="space-y-2">
         <Label className="text-white" htmlFor="ageRange">Age Range *</Label>
-        <Input
-          id="ageRange"
+        <Select
           value={formData.ageRange}
-          onChange={(e) => updateFormData({ ageRange: e.target.value })}
-          placeholder="e.g., 25-45, 30+, 18-35"
-          className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500"
-          aria-describedby="ageRange-help"
-        />
+          onValueChange={(value) => updateFormData({ ageRange: value })}
+        >
+          <SelectTrigger className="bg-white/10 border-white/20 text-white focus:ring-2 focus:ring-blue-500">
+            <SelectValue placeholder="Select age range" />
+          </SelectTrigger>
+          <SelectContent className="bg-white border border-gray-300 shadow-lg z-50">
+            {ageRangeOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value} className="text-gray-900 hover:bg-gray-100">
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <p id="ageRange-help" className="text-xs text-gray-500 mt-1">
-          e.g., 25-45, 30+, 18-35
+          Select the primary age group of your target audience
         </p>
       </div>
 
