@@ -58,6 +58,7 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({ customer,
   const [formData, setFormData] = useState<WizardFormData>(defaultFormData);
   const [isAutoSaving, setIsAutoSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const [autoSaveStatus, setAutoSaveStatus] = useState<string>('');
   
   const { saveStrategy, isLoading } = useContentStrategy(customer, onUpdate);
 
@@ -74,10 +75,18 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({ customer,
 
   const handleAutoSave = async () => {
     setIsAutoSaving(true);
+    setAutoSaveStatus('saving');
+    
     // Simulate auto-save delay
     setTimeout(() => {
       setIsAutoSaving(false);
       setLastSaved(new Date());
+      setAutoSaveStatus('saved');
+      
+      // Clear the saved status after 2 seconds
+      setTimeout(() => {
+        setAutoSaveStatus('');
+      }, 2000);
     }, 500);
   };
 
@@ -183,15 +192,18 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({ customer,
               {/* Auto-save Status */}
               <div className="flex justify-between items-center mb-6">
                 <div className="text-sm">
-                  {isAutoSaving && (
+                  {autoSaveStatus === 'saving' && (
                     <span className="flex items-center text-yellow-600">
                       <Loader className="w-3 h-3 mr-2 animate-spin" />
                       Saving...
                     </span>
                   )}
-                  {lastSaved && !isAutoSaving && (
-                    <span className="text-green-600">
-                      ✓ Saved {lastSaved.toLocaleTimeString()}
+                  {autoSaveStatus === 'saved' && (
+                    <span className="flex items-center text-green-600">
+                      <svg className="w-3 h-3 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd"/>
+                      </svg>
+                      Saved {lastSaved?.toLocaleTimeString()}
                     </span>
                   )}
                 </div>
