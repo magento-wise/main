@@ -72,6 +72,23 @@ const AudienceStep: React.FC<AudienceStepProps> = ({ formData, updateFormData })
         </p>
       </div>
 
+      {/* Website Domain */}
+      <div className="space-y-2">
+        <Label className="text-white" htmlFor="websiteDomain">Website Domain</Label>
+        <Input
+          id="websiteDomain"
+          type="url"
+          value={formData.websiteDomain}
+          onChange={(e) => updateFormData({ websiteDomain: e.target.value })}
+          placeholder="e.g., https://yourwebsite.com"
+          className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500"
+          aria-describedby="websiteDomain-help"
+        />
+        <p id="websiteDomain-help" className="text-xs text-gray-500 mt-1">
+          We'll analyze your website to better understand your brand and audience
+        </p>
+      </div>
+
       {/* Audience Interests */}
       <div className="space-y-2">
         <Label className="text-white">Audience Interests</Label>

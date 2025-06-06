@@ -6,6 +6,7 @@ export interface WizardFormData {
   targetAudience: string;
   ageRange: string;
   primaryLocation: string;
+  websiteDomain: string;
   audienceInterests: string[];
   
   // Step 2: Goals & Pain Points
@@ -26,6 +27,7 @@ export const defaultFormData: WizardFormData = {
   targetAudience: '',
   ageRange: '',
   primaryLocation: '',
+  websiteDomain: '',
   audienceInterests: [],
   contentGoals: [],
   audiencePainPoints: [],
