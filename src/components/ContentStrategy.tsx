@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -51,6 +52,10 @@ const ContentStrategy = ({ customer, onUpdate }: ContentStrategyProps) => {
 
   const handleContentLengthChange = (length: string) => {
     handleSettingChange('contentLength', length);
+  };
+
+  const handleLanguageChange = (language: string) => {
+    handleSettingChange('language', language);
   };
 
   const handleCustomPromptChange = (prompt: string) => {
@@ -117,11 +122,13 @@ const ContentStrategy = ({ customer, onUpdate }: ContentStrategyProps) => {
                 communicationStyle={settings.communicationStyle}
                 campaignStrategy={settings.campaignStrategy}
                 contentLength={settings.contentLength}
+                language={settings.language}
                 customPrompt={settings.customPrompt}
                 onContentDepthChange={handleContentDepthChange}
                 onCommunicationStyleChange={handleCommunicationStyleChange}
                 onCampaignStrategyChange={handleCampaignStrategyChange}
                 onContentLengthChange={handleContentLengthChange}
+                onLanguageChange={handleLanguageChange}
                 onCustomPromptChange={handleCustomPromptChange}
               />
             </TabsContent>

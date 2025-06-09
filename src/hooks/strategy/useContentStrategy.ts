@@ -48,7 +48,7 @@ export const useContentStrategy = (customer: Customer, onUpdate: () => void) => 
       ...prev,
       messageStyle: prev.messageStyle.includes(style)
         ? prev.messageStyle.filter(s => s !== style)
-        : [...prev, messageStyle, style]
+        : [...prev.messageStyle, style]
     }));
     
     setSavedTabs(prev => {
