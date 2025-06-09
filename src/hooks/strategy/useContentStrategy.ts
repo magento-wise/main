@@ -25,6 +25,7 @@ export const useContentStrategy = (customer: Customer, onUpdate: () => void) => 
     const tabMapping: Record<string, string> = {
       contentGoal: 'goals',
       messageStyle: 'psychology',
+      language: 'structure',
       audienceProfile: 'demographics',
       contentDepth: 'structure',
       communicationStyle: 'structure',
@@ -47,7 +48,7 @@ export const useContentStrategy = (customer: Customer, onUpdate: () => void) => 
       ...prev,
       messageStyle: prev.messageStyle.includes(style)
         ? prev.messageStyle.filter(s => s !== style)
-        : [...prev.messageStyle, style]
+        : [...prev, messageStyle, style]
     }));
     
     setSavedTabs(prev => {

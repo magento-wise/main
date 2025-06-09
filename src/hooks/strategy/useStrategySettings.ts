@@ -31,7 +31,8 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
           ...strategyData,
           audienceProfile: strategyData.audienceProfile || defaultSettings.audienceProfile,
           visualDesign: strategyData.visualDesign || defaultSettings.visualDesign,
-          messageStyle: Array.isArray(strategyData.messageStyle) ? strategyData.messageStyle : ['authoritative']
+          messageStyle: Array.isArray(strategyData.messageStyle) ? strategyData.messageStyle : ['authoritative'],
+          language: strategyData.language || defaultSettings.language
         };
         setSettings(loadedSettings);
         setSavedTabs(new Set(['goals', 'psychology', 'demographics', 'structure', 'visual']));
@@ -47,6 +48,7 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
       const settingsForDb = {
         contentGoal: settingsToSave.contentGoal,
         messageStyle: settingsToSave.messageStyle,
+        language: settingsToSave.language,
         audienceProfile: settingsToSave.audienceProfile,
         contentDepth: settingsToSave.contentDepth,
         communicationStyle: settingsToSave.communicationStyle,

@@ -2,6 +2,7 @@
 export interface StrategySettings {
   contentGoal: string;
   messageStyle: string[];
+  language: string;
   audienceProfile?: {
     ageGroup: string;
     genderFocus: string;
@@ -54,6 +55,7 @@ export interface StrategySettings {
 export const defaultSettings: StrategySettings = {
   contentGoal: 'brandBuilding',
   messageStyle: ['authoritative'],
+  language: 'english',
   audienceProfile: {
     ageGroup: 'millennials',
     genderFocus: 'neutral',
