@@ -6,23 +6,55 @@ import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/s
 import ContentStrategyWizard from '@/components/strategy/wizard/ContentStrategyWizard';
 import { supabase } from '@/integrations/supabase/client';
 import { Customer } from '@/types/customer';
+import { useAuth } from '@/hooks/useAuth';
 
 const Strategy = () => {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const { user, loading: authLoading } = useAuth();
 
-  const { data: customer, isLoading } = useQuery({
-    queryKey: ['customer', refreshTrigger],
+  const { data: customer, isLoading, error } = useQuery({
+    queryKey: ['customer', refreshTrigger, user?.id],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('No user found');
+
+      console.log('Fetching customer for user:', user.id);
 
       const { data, error } = await supabase
         .from('customers')
         .select('*')
         .eq('user_id', user.id)
-        .single();
+        .maybeSingle();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Error fetching customer:', error);
+        throw error;
+      }
+      
+      // If no customer exists, create one
+      if (!data) {
+        console.log('No customer found, creating new customer');
+        const { data: newCustomer, error: createError } = await supabase
+          .from('customers')
+          .insert({
+            user_id: user.id,
+            email: user.email || '',
+            full_name: user.user_metadata?.full_name || user.email || 'User',
+            strategy_settings: {}
+          })
+          .select()
+          .single();
+
+        if (createError) {
+          console.error('Error creating customer:', createError);
+          throw createError;
+        }
+        
+        console.log('Created new customer:', newCustomer);
+        return {
+          ...newCustomer,
+          strategy_settings: newCustomer.strategy_settings as Customer['strategy_settings']
+        } as Customer;
+      }
       
       // Transform the database result to match the Customer interface
       return {
@@ -30,13 +62,15 @@ const Strategy = () => {
         strategy_settings: data.strategy_settings as Customer['strategy_settings']
       } as Customer;
     },
+    enabled: !!user && !authLoading,
   });
 
   const handleUpdate = () => {
     setRefreshTrigger(prev => prev + 1);
   };
 
-  if (isLoading) {
+  // Show loading while checking authentication
+  if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
         <div className="text-white">Loading...</div>
@@ -44,10 +78,43 @@ const Strategy = () => {
     );
   }
 
+  // Show loading while fetching customer data
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+        <div className="text-white">Setting up your strategy workspace...</div>
+      </div>
+    );
+  }
+
+  // Show error if there's an issue
+  if (error) {
+    console.error('Strategy page error:', error);
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+        <div className="text-center">
+          <div className="text-white text-xl mb-4">Unable to load strategy workspace</div>
+          <div className="text-gray-300 text-sm mb-4">
+            Error: {error.message}
+          </div>
+          <button 
+            onClick={() => window.location.reload()} 
+            className="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (!customer) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
-        <div className="text-white">Customer not found</div>
+        <div className="text-center">
+          <div className="text-white text-xl mb-4">Setting up your account...</div>
+          <div className="text-gray-300 text-sm">Please wait while we prepare your workspace</div>
+        </div>
       </div>
     );
   }
