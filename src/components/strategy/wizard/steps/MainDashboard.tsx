@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -16,6 +15,7 @@ import {
   CheckCircle
 } from 'lucide-react';
 import ArticleStructureBuilder from '../components/ArticleStructureBuilder';
+import SmartShufflingSystem from '../components/SmartShufflingSystem';
 
 interface MainDashboardProps {
   formData: any;
@@ -114,28 +114,7 @@ const MainDashboard: React.FC<MainDashboardProps> = ({ formData, updateFormData 
         </TabsContent>
 
         <TabsContent value="shuffling" className="mt-6">
-          <Card className="bg-white/5 backdrop-blur-md border-white/10">
-            <CardHeader>
-              <CardTitle className="text-white flex items-center">
-                <Shuffle className="w-5 h-5 mr-2" />
-                Smart Shuffling
-              </CardTitle>
-              <CardDescription className="text-gray-300">
-                Intelligently reorganize and optimize your content structure
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-6">
-              <div className="text-center py-12">
-                <Shuffle className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-xl font-semibold text-white mb-2">Smart Shuffling Tools</h3>
-                <p className="text-gray-300 mb-6">Coming soon - Advanced content restructuring capabilities</p>
-                <Button className="bg-orange-600 hover:bg-orange-700 text-white">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Create Shuffling Rule
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          <SmartShufflingSystem />
         </TabsContent>
 
         <TabsContent value="generator" className="mt-6">
