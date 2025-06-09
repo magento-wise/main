@@ -7,6 +7,7 @@ import WizardProgressIndicator from './WizardProgressIndicator';
 import AudienceStep from './steps/AudienceStep';
 import GoalsStep from './steps/GoalsStep';
 import ToneStep from './steps/ToneStep';
+import MainDashboard from './steps/MainDashboard';
 import ContentPreviewPanel from './ContentPreviewPanel';
 import NavigationButtons from './components/NavigationButtons';
 import AutoSaveStatus from './components/AutoSaveStatus';
@@ -51,6 +52,13 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({ customer,
       case 3:
         return (
           <ToneStep 
+            formData={formData} 
+            updateFormData={updateFormData}
+          />
+        );
+      case 4:
+        return (
+          <MainDashboard 
             formData={formData} 
             updateFormData={updateFormData}
           />
@@ -138,8 +146,6 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({ customer,
           <ContentPreviewPanel formData={formData} />
         </div>
       </div>
-
-      {/* Note: Removed StickyCTA component as it was showing prematurely */}
     </div>
   );
 };

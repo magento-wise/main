@@ -37,7 +37,7 @@ const NavigationButtons: React.FC<NavigationButtonsProps> = ({
         Previous
       </Button>
 
-      {currentStep < 3 ? (
+      {currentStep < 4 ? (
         <Button
           onClick={onNext}
           disabled={!canProceedToNext()}

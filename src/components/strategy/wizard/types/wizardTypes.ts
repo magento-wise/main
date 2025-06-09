@@ -1,46 +1,43 @@
 
-import { Customer } from '@/types/customer';
-
 export interface WizardFormData {
-  // Step 1: Target Audience
+  // Step 1: Audience
   targetAudience: string;
   ageRange: string;
   primaryLocation: string;
-  websiteDomain: string;
-  audienceInterests: string[];
   
-  // Step 2: Goals & Pain Points
+  // Step 2: Goals
   contentGoals: string[];
   audiencePainPoints: string[];
   desiredAchievements: string;
-  desiredEmotions: string[];
   
-  // Step 3: Tone & Preferences
+  // Step 3: Tone
   contentTone: string;
-  videoSources: string[];
+  desiredEmotions: string[];
   contentTypes: string[];
-  postingFrequency: string;
+  videoSources: string[];
   callToAction: string;
 }
 
 export const defaultFormData: WizardFormData = {
+  // Step 1
   targetAudience: '',
   ageRange: '',
   primaryLocation: '',
-  websiteDomain: '',
-  audienceInterests: [],
+  
+  // Step 2
   contentGoals: [],
   audiencePainPoints: [],
   desiredAchievements: '',
-  desiredEmotions: [],
+  
+  // Step 3
   contentTone: '',
-  videoSources: [],
+  desiredEmotions: [],
   contentTypes: [],
-  postingFrequency: '',
+  videoSources: [],
   callToAction: ''
 };
 
 export interface ContentStrategyWizardProps {
-  customer: Customer;
+  customer: any;
   onUpdate: () => void;
 }

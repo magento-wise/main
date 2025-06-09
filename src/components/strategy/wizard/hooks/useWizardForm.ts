@@ -54,13 +54,15 @@ export const useWizardForm = (customer: Customer, onUpdate: () => void) => {
         return formData.contentGoals.length > 0 && formData.audiencePainPoints.length > 0;
       case 3:
         return !!(formData.contentTone && formData.videoSources.length > 0);
+      case 4:
+        return true; // MainDashboard doesn't require validation to proceed
       default:
         return false;
     }
   };
 
   const handleNext = () => {
-    if (canProceedToNext() && currentStep < 3) {
+    if (canProceedToNext() && currentStep < 4) {
       setCurrentStep(prev => prev + 1);
     }
   };

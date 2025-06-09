@@ -1,66 +1,47 @@
 
 import React from 'react';
-import { Users, Target, Settings, Check } from 'lucide-react';
+import { CheckCircle, Users, Target, MessageCircle, Settings } from 'lucide-react';
 
 interface WizardProgressIndicatorProps {
   currentStep: number;
 }
 
 const steps = [
-  { number: 1, title: 'Target Audience', icon: Users },
-  { number: 2, title: 'Goals & Pain Points', icon: Target },
-  { number: 3, title: 'Tone & Preferences', icon: Settings }
+  { number: 1, title: "Audience", icon: Users },
+  { number: 2, title: "Goals", icon: Target },
+  { number: 3, title: "Tone", icon: MessageCircle },
+  { number: 4, title: "Management", icon: Settings }
 ];
 
 const WizardProgressIndicator: React.FC<WizardProgressIndicatorProps> = ({ currentStep }) => {
   return (
-    <div className="w-full">
-      {/* Progress Bar */}
-      <div className="relative mb-8">
-        <div className="absolute top-5 left-0 w-full h-0.5 bg-white/20" />
-        <div 
-          className="absolute top-5 left-0 h-0.5 bg-purple-600 transition-all duration-300"
-          style={{ width: `${((currentStep - 1) / (steps.length - 1)) * 100}%` }}
-        />
-        
-        {/* Step Indicators */}
-        <div className="relative flex justify-between">
-          {steps.map((step) => {
-            const isCompleted = currentStep > step.number;
-            const isCurrent = currentStep === step.number;
-            const isUpcoming = currentStep < step.number;
-
-            return (
-              <div key={step.number} className="flex flex-col items-center">
-                <div className={`
-                  w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all duration-300
-                  ${isCompleted 
-                    ? 'bg-purple-600 border-purple-600 text-white' 
-                    : isCurrent 
-                    ? 'bg-purple-600 border-purple-600 text-white' 
-                    : 'bg-white/10 border-white/30 text-white/60'
-                  }
-                `}>
-                  {isCompleted ? (
-                    <Check className="w-5 h-5" />
-                  ) : (
-                    <step.icon className="w-5 h-5" />
-                  )}
-                </div>
-                <div className="mt-2 text-center">
-                  <div className={`text-sm font-medium ${
-                    isCurrent ? 'text-white' : 'text-white/60'
-                  }`}>
-                    {step.title}
-                  </div>
-                  <div className="text-xs text-white/40">
-                    Step {step.number}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+    <div className="flex justify-center mb-8">
+      <div className="flex items-center space-x-4">
+        {steps.map((step, index) => (
+          <div key={step.number} className="flex items-center">
+            <div className={`flex items-center justify-center w-12 h-12 rounded-full border-2 ${
+              currentStep >= step.number 
+                ? 'bg-blue-500 border-blue-500 text-white' 
+                : 'border-gray-400 text-gray-400'
+            }`}>
+              {currentStep > step.number ? (
+                <CheckCircle className="w-6 h-6" />
+              ) : (
+                <step.icon className="w-5 h-5" />
+              )}
+            </div>
+            <span className={`ml-2 text-sm font-medium ${
+              currentStep >= step.number ? 'text-white' : 'text-gray-400'
+            }`}>
+              {step.title}
+            </span>
+            {index < steps.length - 1 && (
+              <div className={`w-16 h-0.5 mx-4 ${
+                currentStep > step.number ? 'bg-blue-500' : 'bg-gray-400'
+              }`} />
+            )}
+          </div>
+        ))}
       </div>
     </div>
   );
