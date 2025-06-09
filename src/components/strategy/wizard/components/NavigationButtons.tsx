@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, Save, Loader } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Save, Loader, SkipForward } from 'lucide-react';
 
 interface NavigationButtonsProps {
   currentStep: number;
@@ -37,44 +37,53 @@ const NavigationButtons: React.FC<NavigationButtonsProps> = ({
         Previous
       </Button>
 
-      {currentStep < 4 ? (
-        <Button
-          onClick={onNext}
-          disabled={!canProceedToNext()}
-          className={`px-6 py-3 focus:ring-2 focus:ring-blue-500 ${
-            !canProceedToNext()
-              ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-              : 'bg-blue-600 hover:bg-blue-700 text-white'
-          }`}
-          aria-label="Go to next step"
-        >
-          Next
-          <ChevronRight className="w-4 h-4 ml-2" />
-        </Button>
-      ) : (
-        <Button
-          onClick={onFinish}
-          disabled={isLoading || !canProceedToNext()}
-          className={`px-6 py-3 focus:ring-2 focus:ring-green-500 ${
-            isLoading || !canProceedToNext()
-              ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-              : 'bg-green-600 hover:bg-green-700 text-white'
-          }`}
-          aria-label="Complete setup"
-        >
-          {isLoading ? (
-            <>
-              <Loader className="w-4 h-4 mr-2 animate-spin" />
-              Saving...
-            </>
-          ) : (
-            <>
-              <Save className="w-4 h-4 mr-2" />
-              Complete Setup
-            </>
-          )}
-        </Button>
-      )}
+      <div className="flex space-x-3">
+        {currentStep < 4 && (
+          <Button
+            variant="outline"
+            onClick={onNext}
+            className="px-6 py-3 text-white border-white/20 hover:bg-white/10"
+            aria-label="Skip this step"
+          >
+            <SkipForward className="w-4 h-4 mr-2" />
+            Skip
+          </Button>
+        )}
+
+        {currentStep < 4 ? (
+          <Button
+            onClick={onNext}
+            className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white focus:ring-2 focus:ring-blue-500"
+            aria-label="Go to next step"
+          >
+            Next
+            <ChevronRight className="w-4 h-4 ml-2" />
+          </Button>
+        ) : (
+          <Button
+            onClick={onFinish}
+            disabled={isLoading}
+            className={`px-6 py-3 focus:ring-2 focus:ring-green-500 ${
+              isLoading
+                ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+                : 'bg-green-600 hover:bg-green-700 text-white'
+            }`}
+            aria-label="Complete setup"
+          >
+            {isLoading ? (
+              <>
+                <Loader className="w-4 h-4 mr-2 animate-spin" />
+                Saving...
+              </>
+            ) : (
+              <>
+                <Save className="w-4 h-4 mr-2" />
+                Complete Setup
+              </>
+            )}
+          </Button>
+        )}
+      </div>
     </div>
   );
 };

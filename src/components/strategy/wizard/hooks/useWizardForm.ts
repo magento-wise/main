@@ -46,23 +46,13 @@ export const useWizardForm = (customer: Customer, onUpdate: () => void) => {
     setFormData(prev => ({ ...prev, ...updates }));
   };
 
+  // Allow proceeding to any step without validation
   const canProceedToNext = (): boolean => {
-    switch (currentStep) {
-      case 1:
-        return !!(formData.targetAudience && formData.ageRange && formData.primaryLocation);
-      case 2:
-        return formData.contentGoals.length > 0 && formData.audiencePainPoints.length > 0;
-      case 3:
-        return !!(formData.contentTone && formData.videoSources.length > 0);
-      case 4:
-        return true; // MainDashboard doesn't require validation to proceed
-      default:
-        return false;
-    }
+    return true; // Always allow progression
   };
 
   const handleNext = () => {
-    if (canProceedToNext() && currentStep < 4) {
+    if (currentStep < 4) {
       setCurrentStep(prev => prev + 1);
     }
   };
@@ -79,7 +69,7 @@ export const useWizardForm = (customer: Customer, onUpdate: () => void) => {
       contentGoal: formData.contentGoals[0] || 'brandBuilding',
       messageStyle: formData.desiredEmotions,
       audienceProfile: {
-        ageGroup: formData.ageRange,
+        ageGroup: formData.ageRange || 'adults',
         genderFocus: 'neutral',
         incomeLevel: 'middle',
         education: 'university',
