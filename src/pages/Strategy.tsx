@@ -55,18 +55,21 @@ const Strategy = () => {
         }
         
         console.log('Created new customer:', newCustomer);
-        return {
+        // Safely convert the database result to Customer type
+        const customerData: Customer = {
           ...newCustomer,
-          strategy_settings: newCustomer.strategy_settings || {}
-        } as Customer;
+          strategy_settings: (newCustomer.strategy_settings as Customer['strategy_settings']) || {}
+        };
+        return customerData;
       }
       
       console.log('Found existing customer:', data);
-      // Transform the database result to match the Customer interface
-      return {
+      // Safely convert the database result to Customer type
+      const customerData: Customer = {
         ...data,
-        strategy_settings: data.strategy_settings || {}
-      } as Customer;
+        strategy_settings: (data.strategy_settings as Customer['strategy_settings']) || {}
+      };
+      return customerData;
     },
     enabled: !!user && !authLoading,
     retry: 2,
