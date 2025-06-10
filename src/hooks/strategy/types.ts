@@ -99,5 +99,7 @@ export const defaultSettings: StrategySettings = {
     creative_freedom: 5,
     use_metaphors: false,
     include_content_icons: true
-  }
+  },
+  secondaryMarkets: [],
+  marketAdaptations: {}
 };
