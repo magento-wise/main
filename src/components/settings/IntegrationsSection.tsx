@@ -67,9 +67,24 @@ const IntegrationsSection = () => {
         if (data) {
           // Ensure proper type casting for the database response
           const customerData: Customer = {
-            ...data,
+            id: data.id,
+            email: data.email,
+            full_name: data.full_name,
+            company: data.company,
+            wordpress_url: data.wordpress_url,
+            wordpress_username: data.wordpress_username,
+            wordpress_password: data.wordpress_password,
+            wordpress_default_category: data.wordpress_default_category,
             publishing_mode: (data.publishing_mode as 'automatic' | 'manual') || 'automatic',
-            automation_status: (data.automation_status as 'active' | 'inactive' | 'setup') || 'inactive'
+            automation_status: (data.automation_status as 'active' | 'inactive' | 'setup') || 'inactive',
+            brand_settings: data.brand_settings || {},
+            strategy_settings: data.strategy_settings || {},
+            airtable_table_id: data.airtable_table_id,
+            activepieces_workflow_id: data.activepieces_workflow_id,
+            user_id: data.user_id,
+            created_at: data.created_at,
+            updated_at: data.updated_at,
+            youtube_api_key: data.youtube_api_key
           };
           
           setCustomer(customerData);
@@ -203,7 +218,11 @@ const IntegrationsSection = () => {
       // Update local customer state with proper typing
       setCustomer(prev => prev ? { 
         ...prev, 
-        ...wpSettings,
+        company: wpSettings.company,
+        wordpress_url: wpSettings.wordpress_url,
+        wordpress_username: wpSettings.wordpress_username,
+        wordpress_password: wpSettings.wordpress_password,
+        wordpress_default_category: wpSettings.wordpress_default_category,
         publishing_mode: wpSettings.publishing_mode,
         automation_status: wpSettings.automation_status as 'active' | 'inactive' | 'setup'
       } : null);
