@@ -2,19 +2,15 @@
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Zap, Plus, Bot, Brain, Sparkles, Trash2, Phone } from 'lucide-react';
+import { Zap, Plus, Bot, Brain, Sparkles, Trash2 } from 'lucide-react';
 import ConnectIntegrationModal from './ConnectIntegrationModal';
 
 interface Integration {
   id: string;
   name: string;
-  type: 'openai' | 'anthropic' | 'gemini' | 'telephone';
+  type: 'openai' | 'anthropic' | 'gemini';
   apiKey: string;
   createdAt: Date;
-  telephoneCenter?: string;
 }
 
 const getIntegrationIcon = (type: string) => {
@@ -22,33 +18,13 @@ const getIntegrationIcon = (type: string) => {
     case 'openai': return Bot;
     case 'anthropic': return Brain;
     case 'gemini': return Sparkles;
-    case 'telephone': return Phone;
     default: return Bot;
   }
 };
 
-const telephoneCenters = [
-  { value: 'orange', label: 'Orange Business' },
-  { value: 'bezeq', label: 'Bezeq International' },
-  { value: 'partner', label: 'Partner Communications' },
-  { value: 'cellcom', label: 'Cellcom' },
-  { value: 'hot', label: 'HOT Mobile' },
-  { value: 'pelephone', label: 'Pelephone' },
-  { value: 'golan', label: 'Golan Telecom' },
-  { value: 'ituran', label: 'Ituran' },
-  { value: 'autres', label: 'Autres Solutions' },
-  { value: 'voicenter', label: 'VoiceCenter' }
-];
-
 const IntegrationsSection = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [integrations, setIntegrations] = useState<Integration[]>([]);
-  const [showTelephoneForm, setShowTelephoneForm] = useState(false);
-  const [telephoneFormData, setTelephoneFormData] = useState({
-    name: '',
-    telephoneCenter: '',
-    apiKey: ''
-  });
 
   const handleIntegrationAdded = (integration: Omit<Integration, 'id' | 'createdAt'>) => {
     const newIntegration: Integration = {
@@ -63,20 +39,6 @@ const IntegrationsSection = () => {
     setIntegrations(prev => prev.filter(integration => integration.id !== id));
   };
 
-  const handleTelephoneSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (telephoneFormData.name && telephoneFormData.telephoneCenter && telephoneFormData.apiKey) {
-      handleIntegrationAdded({
-        name: telephoneFormData.name,
-        type: 'telephone',
-        apiKey: telephoneFormData.apiKey,
-        telephoneCenter: telephoneFormData.telephoneCenter
-      });
-      setTelephoneFormData({ name: '', telephoneCenter: '', apiKey: '' });
-      setShowTelephoneForm(false);
-    }
-  };
-
   return (
     <>
       <Card className="bg-white/5 backdrop-blur-md border-white/10 md:col-span-2">
@@ -86,31 +48,22 @@ const IntegrationsSection = () => {
             Integrations
           </CardTitle>
           <CardDescription className="text-gray-300">
-            Connect AI services, telephone centers, and other integrations to enhance your experience
+            Connect AI services and other integrations to enhance your experience
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {integrations.length === 0 && !showTelephoneForm ? (
+          {integrations.length === 0 ? (
             <div className="space-y-4">
               <div className="text-gray-400">
                 No integrations connected yet. Add your first integration.
               </div>
-              <div className="flex gap-2">
-                <Button
-                  onClick={() => setIsModalOpen(true)}
-                  className="bg-purple-600 hover:bg-purple-700 text-white"
-                >
-                  <Plus className="w-4 h-4 mr-2" />
-                  Add AI Integration
-                </Button>
-                <Button
-                  onClick={() => setShowTelephoneForm(true)}
-                  className="bg-blue-600 hover:bg-blue-700 text-white"
-                >
-                  <Phone className="w-4 h-4 mr-2" />
-                  Add Telephone Center
-                </Button>
-              </div>
+              <Button
+                onClick={() => setIsModalOpen(true)}
+                className="bg-purple-600 hover:bg-purple-700 text-white"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                Add AI Integration
+              </Button>
             </div>
           ) : (
             <div className="space-y-4">
@@ -118,22 +71,13 @@ const IntegrationsSection = () => {
                 <div className="text-sm text-gray-400">
                   {integrations.length} integration{integrations.length !== 1 ? 's' : ''} connected
                 </div>
-                <div className="flex gap-2">
-                  <Button
-                    onClick={() => setIsModalOpen(true)}
-                    className="bg-purple-600 hover:bg-purple-700 text-white"
-                  >
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add AI
-                  </Button>
-                  <Button
-                    onClick={() => setShowTelephoneForm(true)}
-                    className="bg-blue-600 hover:bg-blue-700 text-white"
-                  >
-                    <Phone className="w-4 h-4 mr-2" />
-                    Add Telephone
-                  </Button>
-                </div>
+                <Button
+                  onClick={() => setIsModalOpen(true)}
+                  className="bg-purple-600 hover:bg-purple-700 text-white"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add AI Integration
+                </Button>
               </div>
               
               <div className="space-y-3">
@@ -149,10 +93,7 @@ const IntegrationsSection = () => {
                         <div>
                           <div className="font-medium text-white">{integration.name}</div>
                           <div className="text-sm text-gray-400">
-                            {integration.type === 'telephone' 
-                              ? `Telephone Center: ${telephoneCenters.find(c => c.value === integration.telephoneCenter)?.label || integration.telephoneCenter}`
-                              : integration.type.charAt(0).toUpperCase() + integration.type.slice(1)
-                            }
+                            {integration.type.charAt(0).toUpperCase() + integration.type.slice(1)}
                           </div>
                         </div>
                       </div>
@@ -173,84 +114,6 @@ const IntegrationsSection = () => {
                   );
                 })}
               </div>
-            </div>
-          )}
-
-          {showTelephoneForm && (
-            <div className="mt-6 p-4 bg-white/5 rounded-lg border border-white/10">
-              <h3 className="text-white font-medium mb-4 flex items-center">
-                <Phone className="w-4 h-4 mr-2" />
-                Add Telephone Center Integration
-              </h3>
-              <form onSubmit={handleTelephoneSubmit} className="space-y-4">
-                <div>
-                  <Label htmlFor="integration-name" className="text-gray-300">
-                    Integration Name
-                  </Label>
-                  <Input
-                    id="integration-name"
-                    value={telephoneFormData.name}
-                    onChange={(e) => setTelephoneFormData(prev => ({ ...prev, name: e.target.value }))}
-                    placeholder="My Sales Calls"
-                    className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"
-                    required
-                  />
-                </div>
-                
-                <div>
-                  <Label htmlFor="telephone-center" className="text-gray-300">
-                    Telephone Center
-                  </Label>
-                  <Select
-                    value={telephoneFormData.telephoneCenter}
-                    onValueChange={(value) => setTelephoneFormData(prev => ({ ...prev, telephoneCenter: value }))}
-                    required
-                  >
-                    <SelectTrigger className="bg-white/10 border-white/20 text-white">
-                      <SelectValue placeholder="Select telephone center" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-gray-800 border-gray-700">
-                      {telephoneCenters.map((center) => (
-                        <SelectItem key={center.value} value={center.value} className="text-white hover:bg-gray-700">
-                          {center.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label htmlFor="api-key" className="text-gray-300">
-                    API Key
-                  </Label>
-                  <Input
-                    id="api-key"
-                    type="password"
-                    value={telephoneFormData.apiKey}
-                    onChange={(e) => setTelephoneFormData(prev => ({ ...prev, apiKey: e.target.value }))}
-                    placeholder="Enter your API key"
-                    className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"
-                    required
-                  />
-                  <p className="text-xs text-gray-400 mt-1">
-                    This API key will be used to pull recorded sales calls from your telephone center
-                  </p>
-                </div>
-
-                <div className="flex gap-2">
-                  <Button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white">
-                    Add Integration
-                  </Button>
-                  <Button 
-                    type="button" 
-                    variant="outline" 
-                    onClick={() => setShowTelephoneForm(false)}
-                    className="border-white/20 text-white hover:bg-white/10"
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </form>
             </div>
           )}
         </CardContent>
