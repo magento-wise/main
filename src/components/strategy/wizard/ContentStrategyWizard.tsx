@@ -1,10 +1,11 @@
-
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Customer } from '@/types/customer';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, ArrowRight, Clock, CheckCircle } from 'lucide-react';
 import { useContentStrategy } from '@/hooks/strategy/useContentStrategy';
+import { toast } from '@/hooks/use-toast';
 import AudienceStep from './steps/AudienceStep';
 import GoalsStep from './steps/GoalsStep';
 import StyleStep from './steps/StyleStep';
@@ -21,6 +22,7 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({
   customer,
   onUpdate
 }) => {
+  const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState<WizardFormData>(defaultFormData);
   const [isLoading, setIsLoading] = useState(false);
@@ -77,8 +79,25 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({
 
       await saveStrategy();
       onUpdate();
+
+      // Show success message
+      toast({
+        title: "🎉 Strategy Complete!",
+        description: "Your content strategy has been saved. Redirecting to your dashboard...",
+      });
+
+      // Redirect to dashboard after a short delay to let the user see the success message
+      setTimeout(() => {
+        navigate('/dashboard');
+      }, 2000);
+
     } catch (error) {
       console.error('Error saving strategy:', error);
+      toast({
+        title: "Setup Failed",
+        description: "There was an error saving your strategy. Please try again.",
+        variant: "destructive"
+      });
     } finally {
       setIsLoading(false);
     }
