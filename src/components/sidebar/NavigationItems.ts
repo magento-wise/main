@@ -8,7 +8,8 @@ import {
   Users, 
   CreditCard,
   Settings, 
-  HelpCircle
+  HelpCircle,
+  Archive
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -65,5 +66,14 @@ export const navigationItems = [
     url: '/support',
     icon: HelpCircle,
     description: 'Open support ticket'
+  },
+];
+
+export const ownerOnlyItems = [
+  {
+    title: 'Backup',
+    url: '/backup',
+    icon: Archive,
+    description: 'System backup and restore'
   },
 ];

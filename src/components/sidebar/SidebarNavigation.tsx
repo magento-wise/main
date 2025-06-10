@@ -10,10 +10,15 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { navigationItems } from './NavigationItems';
+import { navigationItems, ownerOnlyItems } from './NavigationItems';
+import { useAuth } from '@/hooks/useAuth';
 
 export function SidebarNavigation() {
   const location = useLocation();
+  const { user } = useAuth();
+  
+  // Check if current user is the owner
+  const isOwner = user?.email === 'yacov@ygl.co.il';
 
   return (
     <SidebarContent>
@@ -42,6 +47,34 @@ export function SidebarNavigation() {
           </SidebarMenu>
         </SidebarGroupContent>
       </SidebarGroup>
+
+      {isOwner && (
+        <SidebarGroup>
+          <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
+            OWNER TOOLS
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {ownerOnlyItems.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton 
+                    asChild 
+                    isActive={location.pathname === item.url}
+                    tooltip={item.title}
+                  >
+                    <Link to={item.url}>
+                      <item.icon className="w-5 h-5 shrink-0" />
+                      <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
+                        {item.title}
+                      </span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      )}
     </SidebarContent>
   );
 }

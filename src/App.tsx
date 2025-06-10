@@ -1,4 +1,3 @@
-
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -23,42 +22,46 @@ import Channels from "./pages/Channels";
 import Billing from "./pages/Billing";
 import PublishingPlan from "./pages/PublishingPlan";
 import OnboardingProvider from "./components/onboarding/OnboardingProvider";
+import Backup from '@/pages/Backup';
 
 const queryClient = new QueryClient();
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <AuthProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <OnboardingProvider>
-            <Routes>
-              <Route path="/" element={<Index />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/customer-dashboard" element={<CustomerDashboard />} />
-              <Route path="/analytics" element={<Analytics />} />
-              <Route path="/articles" element={<Articles />} />
-              <Route path="/strategy" element={<Strategy />} />
-              <Route path="/channels" element={<Channels />} />
-              <Route path="/billing" element={<Billing />} />
-              <Route path="/publishing-plan" element={<PublishingPlan />} />
-              <Route path="/settings" element={<Settings />} />
-              <Route path="/support" element={<Support />} />
-              <Route path="/admin" element={<Admin />} />
-              <Route path="/subscription" element={<NewSubscription />} />
-              <Route path="/auth" element={<Auth />} />
-              <Route path="/setup" element={<Setup />} />
-              <Route path="/welcome" element={<Welcome />} />
-              {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </OnboardingProvider>
-        </BrowserRouter>
-      </TooltipProvider>
-    </AuthProvider>
-  </QueryClientProvider>
-);
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <OnboardingProvider>
+              <Routes>
+                <Route path="/" element={<Index />} />
+                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/customer-dashboard" element={<CustomerDashboard />} />
+                <Route path="/analytics" element={<Analytics />} />
+                <Route path="/articles" element={<Articles />} />
+                <Route path="/strategy" element={<Strategy />} />
+                <Route path="/channels" element={<Channels />} />
+                <Route path="/billing" element={<Billing />} />
+                <Route path="/publishing-plan" element={<PublishingPlan />} />
+                <Route path="/settings" element={<Settings />} />
+                <Route path="/support" element={<Support />} />
+                <Route path="/admin" element={<Admin />} />
+                <Route path="/subscription" element={<NewSubscription />} />
+                <Route path="/auth" element={<Auth />} />
+                <Route path="/setup" element={<Setup />} />
+                <Route path="/welcome" element={<Welcome />} />
+                <Route path="/backup" element={<Backup />} />
+                {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </OnboardingProvider>
+          </BrowserRouter>
+        </TooltipProvider>
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+}
 
 export default App;
