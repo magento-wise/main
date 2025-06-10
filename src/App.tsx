@@ -1,3 +1,4 @@
+
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -23,6 +24,7 @@ import Billing from "./pages/Billing";
 import PublishingPlan from "./pages/PublishingPlan";
 import OnboardingProvider from "./components/onboarding/OnboardingProvider";
 import Backup from '@/pages/Backup';
+import StrategyBackup from '@/pages/StrategyBackup';
 
 const queryClient = new QueryClient();
 
@@ -53,6 +55,7 @@ function App() {
                 <Route path="/setup" element={<Setup />} />
                 <Route path="/welcome" element={<Welcome />} />
                 <Route path="/backup" element={<Backup />} />
+                <Route path="/strategy-backup" element={<StrategyBackup />} />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
               </Routes>
