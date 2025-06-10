@@ -9,7 +9,11 @@ import {
   CreditCard,
   Settings, 
   HelpCircle,
-  Archive
+  Archive,
+  Database,
+  Download,
+  Upload,
+  Shield
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -71,9 +75,33 @@ export const navigationItems = [
 
 export const ownerOnlyItems = [
   {
-    title: 'Backup',
+    title: 'System Backup',
     url: '/backup',
     icon: Archive,
     description: 'System backup and restore'
+  },
+  {
+    title: 'Strategy Backup',
+    url: '/strategy-backup',
+    icon: Database,
+    description: 'Content strategy backup version'
+  },
+  {
+    title: 'Export Data',
+    url: '/backup/export',
+    icon: Download,
+    description: 'Export system data'
+  },
+  {
+    title: 'Import Data',
+    url: '/backup/import',
+    icon: Upload,
+    description: 'Import backup data'
+  },
+  {
+    title: 'Security Backup',
+    url: '/backup/security',
+    icon: Shield,
+    description: 'Security configurations backup'
   },
 ];

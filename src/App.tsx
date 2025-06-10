@@ -25,6 +25,9 @@ import PublishingPlan from "./pages/PublishingPlan";
 import OnboardingProvider from "./components/onboarding/OnboardingProvider";
 import Backup from '@/pages/Backup';
 import StrategyBackup from '@/pages/StrategyBackup';
+import ExportData from '@/pages/backup/ExportData';
+import ImportData from '@/pages/backup/ImportData';
+import SecurityBackup from '@/pages/backup/SecurityBackup';
 
 const queryClient = new QueryClient();
 
@@ -56,6 +59,9 @@ function App() {
                 <Route path="/welcome" element={<Welcome />} />
                 <Route path="/backup" element={<Backup />} />
                 <Route path="/strategy-backup" element={<StrategyBackup />} />
+                <Route path="/backup/export" element={<ExportData />} />
+                <Route path="/backup/import" element={<ImportData />} />
+                <Route path="/backup/security" element={<SecurityBackup />} />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
               </Routes>
