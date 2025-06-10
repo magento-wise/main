@@ -29,16 +29,20 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
         const loadedSettings: StrategySettings = {
           ...defaultSettings,
           ...strategyData,
-          audienceProfile: strategyData.audienceProfile || defaultSettings.audienceProfile,
-          visualDesign: strategyData.visualDesign || defaultSettings.visualDesign,
+          audienceProfile: {
+            ...defaultSettings.audienceProfile,
+            ...strategyData.audienceProfile
+          },
+          visualDesign: {
+            ...defaultSettings.visualDesign,
+            ...strategyData.visualDesign,
+            visual_elements: Array.isArray(strategyData.visualDesign?.visual_elements) 
+              ? strategyData.visualDesign.visual_elements 
+              : []
+          },
           messageStyle: Array.isArray(strategyData.messageStyle) ? strategyData.messageStyle : ['authoritative'],
           language: strategyData.language || defaultSettings.language
         };
-        
-        // Ensure visual_elements is always an array
-        if (loadedSettings.visualDesign && !Array.isArray(loadedSettings.visualDesign.visual_elements)) {
-          loadedSettings.visualDesign.visual_elements = [];
-        }
         
         setSettings(loadedSettings);
         setSavedTabs(new Set(['goals', 'psychology', 'demographics', 'structure', 'visual']));
@@ -72,7 +76,7 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
       const { error } = await supabase
         .from('customers')
         .update({
-          strategy_settings: settingsForDb,
+          strategy_settings: settingsForDb as any,
           updated_at: new Date().toISOString()
         })
         .eq('id', customer.id);

@@ -45,7 +45,7 @@ const Strategy = () => {
             user_id: user.id,
             email: user.email || '',
             full_name: user.user_metadata?.full_name || user.email || 'User',
-            strategy_settings: defaultSettings
+            strategy_settings: defaultSettings as any
           })
           .select()
           .single();
@@ -59,7 +59,7 @@ const Strategy = () => {
         // Safely convert the database result to Customer type
         const customerData: Customer = {
           ...newCustomer,
-          strategy_settings: (newCustomer.strategy_settings as Customer['strategy_settings']) || defaultSettings
+          strategy_settings: defaultSettings
         };
         return customerData;
       }
@@ -68,7 +68,10 @@ const Strategy = () => {
       // Safely convert the database result to Customer type
       const customerData: Customer = {
         ...data,
-        strategy_settings: (data.strategy_settings as Customer['strategy_settings']) || defaultSettings
+        strategy_settings: data.strategy_settings ? {
+          ...defaultSettings,
+          ...(data.strategy_settings as any)
+        } : defaultSettings
       };
       return customerData;
     },

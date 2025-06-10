@@ -4,14 +4,14 @@ export interface StrategySettings {
   messageStyle: string[];
   language: string;
   audienceProfile?: {
-    ageGroup: string;
-    genderFocus: string;
-    incomeLevel: string;
-    education: string;
-    professionalLevel: string;
-    companySize: string;
-    techSavviness: string;
-    lifestyle: string;
+    ageGroup: 'gen-z' | 'millennials' | 'gen-x' | 'baby-boomers';
+    genderFocus: 'male' | 'female' | 'neutral';
+    incomeLevel: 'budget' | 'middle' | 'premium';
+    education: 'high-school' | 'university' | 'advanced';
+    professionalLevel: 'entry' | 'mid-management' | 'executive' | 'entrepreneur';
+    companySize: 'solopreneur' | 'small' | 'medium' | 'enterprise';
+    techSavviness: 'beginner' | 'comfortable' | 'expert';
+    lifestyle: 'fast-paced' | 'thoughtful' | 'balanced';
   };
   contentDepth: string;
   communicationStyle: string;
