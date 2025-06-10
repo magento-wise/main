@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -38,7 +37,7 @@ const Auth = () => {
         const { data: { session } } = await supabase.auth.getSession();
         if (session) {
           console.log('User already logged in, redirecting...');
-          navigate('/');
+          await redirectBasedOnChannels(session.user.id);
         }
       } catch (error) {
         console.error('Error checking session:', error);
@@ -48,6 +47,41 @@ const Auth = () => {
 
     initializeAuth();
   }, [navigate, searchParams]);
+
+  const redirectBasedOnChannels = async (userId: string) => {
+    try {
+      // Get customer data
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', userId)
+        .single();
+
+      if (customer) {
+        // Check if customer has any YouTube channels
+        const { data: channels } = await supabase
+          .from('youtube_channels')
+          .select('id')
+          .eq('customer_id', customer.id)
+          .limit(1);
+
+        if (channels && channels.length > 0) {
+          // User has at least one YouTube channel, redirect to articles
+          navigate('/articles');
+        } else {
+          // No channels, redirect to customer dashboard
+          navigate('/customer-dashboard');
+        }
+      } else {
+        // No customer record, redirect to setup
+        navigate('/setup');
+      }
+    } catch (error) {
+      console.error('Error checking channels:', error);
+      // Fallback to customer dashboard
+      navigate('/customer-dashboard');
+    }
+  };
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -188,8 +222,8 @@ const Auth = () => {
           description: "Redirecting you...",
         });
         
-        // Force page reload to ensure clean state
-        window.location.href = '/';
+        // Check if user has YouTube channels and redirect accordingly
+        await redirectBasedOnChannels(data.user.id);
       }
     } catch (error: any) {
       console.error('Sign in error:', error);
