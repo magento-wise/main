@@ -12,10 +12,15 @@ const Strategy = () => {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const { user, loading: authLoading } = useAuth();
 
+  console.log('Strategy page - Auth state:', { user: user?.id, authLoading });
+
   const { data: customer, isLoading, error, refetch } = useQuery({
     queryKey: ['customer', refreshTrigger, user?.id],
     queryFn: async () => {
-      if (!user) throw new Error('No user found');
+      if (!user) {
+        console.log('No user found in queryFn');
+        throw new Error('No user found');
+      }
 
       console.log('Fetching customer for user:', user.id);
 
@@ -56,6 +61,7 @@ const Strategy = () => {
         } as Customer;
       }
       
+      console.log('Found existing customer:', data);
       // Transform the database result to match the Customer interface
       return {
         ...data,
@@ -63,9 +69,11 @@ const Strategy = () => {
       } as Customer;
     },
     enabled: !!user && !authLoading,
-    retry: 3,
-    retryDelay: 1000,
+    retry: 2,
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 5000),
   });
+
+  console.log('Strategy page - Query state:', { isLoading, error: error?.message, customer: customer?.id });
 
   const handleUpdate = () => {
     setRefreshTrigger(prev => prev + 1);
@@ -73,6 +81,7 @@ const Strategy = () => {
 
   // Show loading while checking authentication
   if (authLoading) {
+    console.log('Showing auth loading');
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
         <div className="text-center">
@@ -85,12 +94,14 @@ const Strategy = () => {
 
   // Redirect to auth if no user
   if (!user) {
+    console.log('No user, redirecting to auth');
     window.location.href = '/auth';
     return null;
   }
 
   // Show loading while fetching customer data
   if (isLoading) {
+    console.log('Showing customer loading');
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
         <div className="text-center">
@@ -111,13 +122,14 @@ const Strategy = () => {
           <div className="text-red-400 text-xl mb-4">⚠️ Setup Error</div>
           <div className="text-white text-lg mb-2">Unable to load strategy workspace</div>
           <div className="text-gray-300 text-sm mb-6">
-            {error.message.includes('No user found') 
-              ? 'Please log in to continue' 
-              : 'There was a problem setting up your workspace'}
+            Error: {error.message}
           </div>
           <div className="space-y-3">
             <button 
-              onClick={() => refetch()} 
+              onClick={() => {
+                console.log('Retrying customer fetch');
+                refetch();
+              }} 
               className="w-full px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 transition-colors"
             >
               Try Again
@@ -136,6 +148,7 @@ const Strategy = () => {
 
   // Show loading if no customer data yet
   if (!customer) {
+    console.log('No customer data, showing create account loading');
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
         <div className="text-center">
@@ -147,6 +160,7 @@ const Strategy = () => {
     );
   }
 
+  console.log('Rendering main strategy page');
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full">
