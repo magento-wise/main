@@ -1,5 +1,4 @@
-
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,6 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { testWordPressConnection } from '@/utils/wordpressUtils';
 import { useAuth } from '@/hooks/useAuth';
 import ConnectIntegrationModal from './ConnectIntegrationModal';
+import { Customer } from '@/types/customer';
 
 interface Integration {
   id: string;
@@ -20,20 +20,6 @@ interface Integration {
   type: 'openai' | 'anthropic' | 'gemini';
   apiKey: string;
   createdAt: Date;
-}
-
-interface Customer {
-  id: string;
-  email: string;
-  full_name: string;
-  company?: string;
-  wordpress_url?: string;
-  wordpress_username?: string;
-  wordpress_password?: string;
-  wordpress_default_category?: string;
-  publishing_mode: 'automatic' | 'manual';
-  brand_settings: any;
-  automation_status: 'active' | 'inactive' | 'setup';
 }
 
 const getIntegrationIcon = (type: string) => {
@@ -79,14 +65,21 @@ const IntegrationsSection = () => {
         if (error) throw error;
 
         if (data) {
-          setCustomer(data);
+          // Ensure proper type casting for the database response
+          const customerData: Customer = {
+            ...data,
+            publishing_mode: (data.publishing_mode as 'automatic' | 'manual') || 'automatic',
+            automation_status: (data.automation_status as 'active' | 'inactive' | 'setup') || 'inactive'
+          };
+          
+          setCustomer(customerData);
           setWpSettings({
             wordpress_url: data.wordpress_url || '',
             wordpress_username: data.wordpress_username || '',
             wordpress_password: data.wordpress_password || '',
             wordpress_default_category: data.wordpress_default_category || 'blog',
-            publishing_mode: data.publishing_mode,
-            automation_status: data.automation_status,
+            publishing_mode: (data.publishing_mode as 'automatic' | 'manual') || 'automatic',
+            automation_status: (data.automation_status as 'active' | 'inactive') || 'inactive',
             company: data.company || ''
           });
         }
@@ -207,8 +200,13 @@ const IntegrationsSection = () => {
         description: "Your WordPress settings have been updated successfully",
       });
 
-      // Update local customer state
-      setCustomer(prev => prev ? { ...prev, ...wpSettings } : null);
+      // Update local customer state with proper typing
+      setCustomer(prev => prev ? { 
+        ...prev, 
+        ...wpSettings,
+        publishing_mode: wpSettings.publishing_mode,
+        automation_status: wpSettings.automation_status as 'active' | 'inactive' | 'setup'
+      } : null);
 
     } catch (error: any) {
       console.error('Error saving settings:', error);
