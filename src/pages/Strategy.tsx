@@ -12,7 +12,7 @@ const Strategy = () => {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const { user, loading: authLoading } = useAuth();
 
-  const { data: customer, isLoading, error } = useQuery({
+  const { data: customer, isLoading, error, refetch } = useQuery({
     queryKey: ['customer', refreshTrigger, user?.id],
     queryFn: async () => {
       if (!user) throw new Error('No user found');
@@ -63,6 +63,8 @@ const Strategy = () => {
       } as Customer;
     },
     enabled: !!user && !authLoading,
+    retry: 3,
+    retryDelay: 1000,
   });
 
   const handleUpdate = () => {
@@ -73,16 +75,29 @@ const Strategy = () => {
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
-        <div className="text-white">Loading...</div>
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
+          <div className="text-white">Checking authentication...</div>
+        </div>
       </div>
     );
+  }
+
+  // Redirect to auth if no user
+  if (!user) {
+    window.location.href = '/auth';
+    return null;
   }
 
   // Show loading while fetching customer data
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
-        <div className="text-white">Setting up your strategy workspace...</div>
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
+          <div className="text-white text-xl">Setting up your strategy workspace...</div>
+          <div className="text-gray-300 text-sm mt-2">This may take a moment</div>
+        </div>
       </div>
     );
   }
@@ -92,27 +107,40 @@ const Strategy = () => {
     console.error('Strategy page error:', error);
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
-        <div className="text-center">
-          <div className="text-white text-xl mb-4">Unable to load strategy workspace</div>
-          <div className="text-gray-300 text-sm mb-4">
-            Error: {error.message}
+        <div className="text-center max-w-md mx-auto p-6">
+          <div className="text-red-400 text-xl mb-4">⚠️ Setup Error</div>
+          <div className="text-white text-lg mb-2">Unable to load strategy workspace</div>
+          <div className="text-gray-300 text-sm mb-6">
+            {error.message.includes('No user found') 
+              ? 'Please log in to continue' 
+              : 'There was a problem setting up your workspace'}
           </div>
-          <button 
-            onClick={() => window.location.reload()} 
-            className="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700"
-          >
-            Retry
-          </button>
+          <div className="space-y-3">
+            <button 
+              onClick={() => refetch()} 
+              className="w-full px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 transition-colors"
+            >
+              Try Again
+            </button>
+            <button 
+              onClick={() => window.location.href = '/auth'} 
+              className="w-full px-4 py-2 bg-gray-600 text-white rounded hover:bg-gray-700 transition-colors"
+            >
+              Back to Login
+            </button>
+          </div>
         </div>
       </div>
     );
   }
 
+  // Show loading if no customer data yet
   if (!customer) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
         <div className="text-center">
-          <div className="text-white text-xl mb-4">Setting up your account...</div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
+          <div className="text-white text-xl mb-2">Creating your account...</div>
           <div className="text-gray-300 text-sm">Please wait while we prepare your workspace</div>
         </div>
       </div>
