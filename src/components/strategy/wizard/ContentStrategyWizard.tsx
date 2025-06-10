@@ -59,10 +59,17 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({
   ];
 
   const renderStep = () => {
+    console.log('Current step:', currentStep, 'Total steps:', steps.length);
+    
     const step = steps[currentStep - 1];
-    if (!step) return null;
+    if (!step) {
+      console.error('Step not found for currentStep:', currentStep);
+      return <div className="text-white">Step not found</div>;
+    }
 
     const StepComponent = step.component;
+    console.log('Rendering step:', step.id, 'Component:', StepComponent.name);
+    
     return (
       <StepComponent
         formData={formData}
