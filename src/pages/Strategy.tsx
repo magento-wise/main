@@ -11,7 +11,7 @@ import LoadingSpinner from '@/components/strategy/LoadingSpinner';
 import ErrorDisplay from '@/components/strategy/ErrorDisplay';
 import StrategyHeader from '@/components/strategy/StrategyHeader';
 
-const Strategy: React.FC = () => {
+const Strategy = () => {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const queryClient = useQueryClient();
@@ -92,7 +92,7 @@ const Strategy: React.FC = () => {
   if (customerError) {
     return (
       <ErrorDisplay
-        error={customerError as Error}
+        error={customerError}
         onRetry={handleRetry}
         onBackToAuth={handleBackToAuth}
       />
