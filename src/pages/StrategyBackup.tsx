@@ -7,15 +7,15 @@ import { AppSidebar } from '@/components/AppSidebar';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 import { useCustomerData } from '@/hooks/strategy/useCustomerData';
-import { LoadingSpinner } from '@/components/strategy/LoadingSpinner';
-import { ErrorDisplay } from '@/components/strategy/ErrorDisplay';
+import LoadingSpinner from '@/components/strategy/LoadingSpinner';
+import ErrorDisplay from '@/components/strategy/ErrorDisplay';
 import ContentStrategyWizardBackup from '@/components/strategy/wizard/ContentStrategyWizard_backup';
 import { useEffect } from 'react';
 
 const StrategyBackup = () => {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const { customer, loading, error, refetch } = useCustomerData();
+  const { data: customer, isLoading: loading, error, refetch } = useCustomerData(user, authLoading);
 
   useEffect(() => {
     if (!authLoading && (!user || user.email !== 'yacov@ygl.co.il')) {
@@ -41,7 +41,7 @@ const StrategyBackup = () => {
         <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
           <AppSidebar />
           <div className="flex-1 flex items-center justify-center">
-            <LoadingSpinner />
+            <LoadingSpinner message="Loading customer data..." />
           </div>
         </div>
       </SidebarProvider>
@@ -54,7 +54,11 @@ const StrategyBackup = () => {
         <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
           <AppSidebar />
           <div className="flex-1 flex items-center justify-center">
-            <ErrorDisplay error={error} onRetry={refetch} />
+            <ErrorDisplay 
+              error={error} 
+              onRetry={refetch} 
+              onBackToAuth={() => navigate('/auth')} 
+            />
           </div>
         </div>
       </SidebarProvider>
