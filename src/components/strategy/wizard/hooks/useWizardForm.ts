@@ -42,8 +42,8 @@ export const useWizardForm = (customer: Customer, onUpdate: () => void) => {
     }, 500);
   };
 
-  const updateFormData = (updates: Partial<WizardFormData>) => {
-    setFormData(prev => ({ ...prev, ...updates }));
+  const updateFormData = (field: keyof WizardFormData, value: any) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
   };
 
   // Allow proceeding to any step without validation
@@ -67,7 +67,7 @@ export const useWizardForm = (customer: Customer, onUpdate: () => void) => {
     // Convert wizard data to strategy settings format
     const strategySettings = {
       contentGoal: formData.contentGoals[0] || 'brandBuilding',
-      messageStyle: formData.desiredEmotions,
+      messageStyle: formData.contentTone ? [formData.contentTone] : [],
       audienceProfile: {
         ageGroup: formData.ageRange || 'adults',
         genderFocus: 'neutral',
@@ -82,7 +82,7 @@ export const useWizardForm = (customer: Customer, onUpdate: () => void) => {
       communicationStyle: formData.contentTone.includes('Professional') ? 'formal' : 'conversational',
       campaignStrategy: 'standalone',
       contentLength: 'middle',
-      customPrompt: `Target Audience: ${formData.targetAudience}\nGoals: ${formData.contentGoals.join(', ')}\nPain Points: ${formData.audiencePainPoints.join(', ')}\nDesired Achievements: ${formData.desiredAchievements}\nContent Types: ${formData.contentTypes.join(', ')}\nVideo Sources: ${formData.videoSources.join(', ')}\nCTA: ${formData.callToAction}`
+      customPrompt: `Target Audience: ${formData.targetAudience}\nGoals: ${formData.contentGoals.join(', ')}\nChallenges: ${formData.audienceChallenges.join(', ')}\nSecret Dreams: ${formData.secretDreams}\nContent Types: ${formData.contentTypes.join(', ')}\nCTA: ${formData.ctaStyle}`
     };
 
     await saveStrategy();
