@@ -64,10 +64,12 @@ const Strategy = () => {
   // Authentication loading
   if (authLoading) {
     return (
-      <LoadingSpinner 
-        message="Checking authentication..." 
-        subMessage="Please wait while we verify your session"
-      />
+      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+        <LoadingSpinner 
+          message="Checking authentication..." 
+          subMessage="Please wait while we verify your session"
+        />
+      </div>
     );
   }
 
@@ -81,70 +83,61 @@ const Strategy = () => {
   // Customer data loading
   if (isInitialLoading) {
     return (
-      <LoadingSpinner 
-        message="Setting up your workspace..." 
-        subMessage="Preparing your content strategy tools"
-      />
+      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+        <LoadingSpinner 
+          message="Setting up your workspace..." 
+          subMessage="Preparing your content strategy tools"
+        />
+      </div>
     );
   }
 
   // Error state
   if (customerError) {
     return (
-      <ErrorDisplay
-        error={customerError}
-        onRetry={handleRetry}
-        onBackToAuth={handleBackToAuth}
-      />
+      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+        <ErrorDisplay
+          error={customerError}
+          onRetry={handleRetry}
+          onBackToAuth={handleBackToAuth}
+        />
+      </div>
     );
   }
 
   // No customer data (shouldn't happen due to auto-creation)
   if (!customer) {
     return (
-      <LoadingSpinner 
-        message="Finalizing setup..." 
-        subMessage="Almost ready to get started"
-      />
+      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+        <LoadingSpinner 
+          message="Finalizing setup..." 
+          subMessage="Almost ready to get started"
+        />
+      </div>
     );
   }
 
   // Main application render
   console.log('Rendering main strategy interface');
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
-        <AppSidebar />
-        <SidebarInset className="flex-1 flex flex-col">
-          <StrategyHeader customer={customer} />
-          
-          {/* Main Content */}
-          <main className="flex-1 overflow-auto">
-            <div className="p-6">
-              <div className="max-w-7xl mx-auto">
-                {/* Page Header */}
-                <div className="mb-8 text-center lg:text-left">
-                  <h1 className="text-4xl font-bold text-white mb-3 bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
-                    Content Strategy Setup
-                  </h1>
-                  <p className="text-gray-300 text-lg max-w-2xl">
-                    Create your personalized content strategy in 3 simple steps and start generating engaging content for your audience.
-                  </p>
-                </div>
-                
-                {/* Strategy Wizard */}
-                <div className="bg-white/5 backdrop-blur-sm rounded-xl border border-white/10 p-6 shadow-2xl">
-                  <ContentStrategyWizard 
-                    customer={customer} 
-                    onUpdate={handleCustomerUpdate} 
-                  />
-                </div>
-              </div>
-            </div>
-          </main>
-        </SidebarInset>
-      </div>
-    </SidebarProvider>
+    <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+      <SidebarProvider>
+        <div className="min-h-screen flex w-full">
+          <AppSidebar />
+          <SidebarInset className="flex-1 flex flex-col">
+            <StrategyHeader customer={customer} />
+            
+            {/* Main Content */}
+            <main className="flex-1 overflow-auto">
+              <ContentStrategyWizard 
+                customer={customer} 
+                onUpdate={handleCustomerUpdate} 
+              />
+            </main>
+          </SidebarInset>
+        </div>
+      </SidebarProvider>
+    </div>
   );
 };
 
