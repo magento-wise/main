@@ -73,7 +73,7 @@ const AudienceStep: React.FC<AudienceStepProps> = ({ formData, updateFormData })
         <Label className="text-white" htmlFor="targetAudience">Target Audience Description *</Label>
         <Textarea
           id="targetAudience"
-          value={formData.targetAudience}
+          value={formData.targetAudience || ''}
           onChange={(e) => updateFormData({ targetAudience: e.target.value })}
           placeholder="e.g., Small business owners, fitness enthusiasts, tech professionals..."
           className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 resize-none focus:ring-2 focus:ring-blue-500"
@@ -89,7 +89,7 @@ const AudienceStep: React.FC<AudienceStepProps> = ({ formData, updateFormData })
       <div className="space-y-2">
         <Label className="text-white" htmlFor="ageRange">Age Range *</Label>
         <Select
-          value={formData.ageRange}
+          value={formData.ageRange || ''}
           onValueChange={(value) => updateFormData({ ageRange: value })}
         >
           <SelectTrigger className="bg-white/10 border-white/20 text-white focus:ring-2 focus:ring-blue-500">
@@ -113,7 +113,7 @@ const AudienceStep: React.FC<AudienceStepProps> = ({ formData, updateFormData })
         <Label className="text-white" htmlFor="primaryLocation">Primary Location *</Label>
         <Input
           id="primaryLocation"
-          value={formData.primaryLocation}
+          value={formData.primaryLocation || ''}
           onChange={(e) => updateFormData({ primaryLocation: e.target.value })}
           placeholder="e.g., USA, Global, Europe, Urban areas"
           className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500"
@@ -130,7 +130,7 @@ const AudienceStep: React.FC<AudienceStepProps> = ({ formData, updateFormData })
         <Input
           id="websiteDomain"
           type="url"
-          value={formData.websiteDomain}
+          value={formData.websiteDomain || ''}
           onChange={handleWebsiteChange}
           placeholder="e.g., https://yourwebsite.com"
           className={`bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500 ${
@@ -153,7 +153,7 @@ const AudienceStep: React.FC<AudienceStepProps> = ({ formData, updateFormData })
         <Label className="text-white">Audience Interests</Label>
         <TagSelector
           predefinedTags={audienceInterestTags}
-          selectedTags={formData.audienceInterests}
+          selectedTags={formData.audienceInterests || []}
           onTagsChange={(tags) => updateFormData({ audienceInterests: tags })}
         />
       </div>

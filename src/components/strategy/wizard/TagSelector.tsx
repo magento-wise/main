@@ -14,7 +14,7 @@ interface TagSelectorProps {
 
 const TagSelector: React.FC<TagSelectorProps> = ({
   predefinedTags,
-  selectedTags,
+  selectedTags = [], // Default to empty array
   onTagsChange,
   placeholder = "Select tags",
   allowCustom = true
@@ -22,32 +22,35 @@ const TagSelector: React.FC<TagSelectorProps> = ({
   const [showCustomInput, setShowCustomInput] = useState(false);
   const [customTag, setCustomTag] = useState('');
 
+  // Ensure selectedTags is always an array
+  const safeSelectedTags = Array.isArray(selectedTags) ? selectedTags : [];
+
   const toggleTag = (tag: string) => {
-    if (selectedTags.includes(tag)) {
-      onTagsChange(selectedTags.filter(t => t !== tag));
+    if (safeSelectedTags.includes(tag)) {
+      onTagsChange(safeSelectedTags.filter(t => t !== tag));
     } else {
-      onTagsChange([...selectedTags, tag]);
+      onTagsChange([...safeSelectedTags, tag]);
     }
   };
 
   const addCustomTag = () => {
-    if (customTag.trim() && !selectedTags.includes(customTag.trim())) {
-      onTagsChange([...selectedTags, customTag.trim()]);
+    if (customTag.trim() && !safeSelectedTags.includes(customTag.trim())) {
+      onTagsChange([...safeSelectedTags, customTag.trim()]);
       setCustomTag('');
       setShowCustomInput(false);
     }
   };
 
   const removeTag = (tag: string) => {
-    onTagsChange(selectedTags.filter(t => t !== tag));
+    onTagsChange(safeSelectedTags.filter(t => t !== tag));
   };
 
   return (
     <div className="space-y-3">
       {/* Selected Tags */}
-      {selectedTags.length > 0 && (
+      {safeSelectedTags.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {selectedTags.map((tag) => (
+          {safeSelectedTags.map((tag) => (
             <span
               key={tag}
               className="inline-flex items-center px-3 py-1 bg-blue-500 text-white text-sm rounded-full"
@@ -75,14 +78,14 @@ const TagSelector: React.FC<TagSelectorProps> = ({
             onClick={() => toggleTag(tag)}
             className={`
               text-sm transition-all duration-200 focus:ring-2 focus:ring-blue-500
-              ${selectedTags.includes(tag)
+              ${safeSelectedTags.includes(tag)
                 ? 'bg-blue-500 text-white border-blue-500 hover:bg-blue-600'
                 : 'bg-gray-100 hover:bg-gray-200 text-gray-700 border-gray-300'
               }
             `}
             role="button"
-            aria-pressed={selectedTags.includes(tag)}
-            aria-label={`${selectedTags.includes(tag) ? 'Remove' : 'Add'} ${tag}`}
+            aria-pressed={safeSelectedTags.includes(tag)}
+            aria-label={`${safeSelectedTags.includes(tag) ? 'Remove' : 'Add'} ${tag}`}
           >
             {tag}
           </Button>
