@@ -7,6 +7,7 @@ import ContentStrategyWizard from '@/components/strategy/wizard/ContentStrategyW
 import { supabase } from '@/integrations/supabase/client';
 import { Customer } from '@/types/customer';
 import { useAuth } from '@/hooks/useAuth';
+import { defaultSettings } from '@/hooks/strategy/types';
 
 const Strategy = () => {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
@@ -44,7 +45,7 @@ const Strategy = () => {
             user_id: user.id,
             email: user.email || '',
             full_name: user.user_metadata?.full_name || user.email || 'User',
-            strategy_settings: {}
+            strategy_settings: defaultSettings
           })
           .select()
           .single();
@@ -58,7 +59,7 @@ const Strategy = () => {
         // Safely convert the database result to Customer type
         const customerData: Customer = {
           ...newCustomer,
-          strategy_settings: (newCustomer.strategy_settings as Customer['strategy_settings']) || {}
+          strategy_settings: (newCustomer.strategy_settings as Customer['strategy_settings']) || defaultSettings
         };
         return customerData;
       }
@@ -67,7 +68,7 @@ const Strategy = () => {
       // Safely convert the database result to Customer type
       const customerData: Customer = {
         ...data,
-        strategy_settings: (data.strategy_settings as Customer['strategy_settings']) || {}
+        strategy_settings: (data.strategy_settings as Customer['strategy_settings']) || defaultSettings
       };
       return customerData;
     },
