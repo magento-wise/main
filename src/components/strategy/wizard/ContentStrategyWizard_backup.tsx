@@ -70,10 +70,17 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({
     const StepComponent = step.component;
     console.log('Rendering step:', step.id, 'Component:', StepComponent.name);
     
+    // Create a wrapper function that matches the expected signature
+    const handleFormUpdate = (updates: any) => {
+      Object.keys(updates).forEach(key => {
+        updateFormData(key as keyof typeof formData, updates[key]);
+      });
+    };
+    
     return (
       <StepComponent
         formData={formData}
-        updateFormData={updateFormData}
+        updateFormData={handleFormUpdate}
       />
     );
   };
@@ -157,7 +164,11 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({
           <TabsContent value="dashboard">
             <MainDashboard
               formData={formData}
-              updateFormData={updateFormData}
+              updateFormData={(updates: any) => {
+                Object.keys(updates).forEach(key => {
+                  updateFormData(key as keyof typeof formData, updates[key]);
+                });
+              }}
             />
           </TabsContent>
         </Tabs>
