@@ -9,6 +9,7 @@ import { CheckCircle, Clock, Save, Wand2 } from 'lucide-react';
 import GoalsStep from './steps/GoalsStep';
 import ToneStep from './steps/ToneStep';
 import AudienceStep from './steps/AudienceStep';
+import ManagementStep from './steps/ManagementStep';
 import MainDashboard from './steps/MainDashboard';
 import WizardProgressIndicator from './WizardProgressIndicator';
 import { useWizardForm } from './hooks/useWizardForm';
@@ -53,7 +54,8 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({
   const steps = [
     { id: 'goals', label: 'Goals', component: GoalsStep },
     { id: 'tone', label: 'Tone & Style', component: ToneStep },
-    { id: 'audience', label: 'Target Audience', component: AudienceStep }
+    { id: 'audience', label: 'Target Audience', component: AudienceStep },
+    { id: 'management', label: 'Management', component: ManagementStep }
   ];
 
   const renderStep = () => {

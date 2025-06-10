@@ -21,7 +21,7 @@ const NavigationButtons: React.FC<NavigationButtonsProps> = ({
   onFinish
 }) => {
   const isFirstStep = currentStep === 1;
-  const isLastStep = currentStep === 4;
+  const isLastStep = currentStep === 4; // Updated to 4 steps
 
   return (
     <div className="flex justify-between mt-8 pt-6 border-t border-white/10">
