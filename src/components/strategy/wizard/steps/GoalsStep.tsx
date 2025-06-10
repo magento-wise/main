@@ -1,89 +1,169 @@
 
 import React from 'react';
 import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
-import TagSelector from '../TagSelector';
+import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Target, TrendingUp, Users, Award, Heart, Zap, Eye, Rocket, X } from 'lucide-react';
+import { WizardFormData } from '../types/wizardTypes';
 
 interface GoalsStepProps {
-  formData: any;
-  updateFormData: (updates: any) => void;
+  formData: WizardFormData;
+  updateFormData: (field: keyof WizardFormData, value: any) => void;
 }
 
-const contentGoalTags = [
-  'Build trust', 'Sell more', 'Be known as expert', 'Generate leads', 
-  'Increase engagement', 'Build community', 'Launch product', 'Brand awareness'
-];
-
-const painPointTags = [
-  'Lack of time', 'Too expensive', 'Complex solutions', 'Poor results', 
-  'No guidance', 'Overwhelming options', 'Trust issues', 'Technical difficulties'
-];
-
-const emotionTags = [
-  'Inspired', 'Confident', 'Excited', 'Motivated', 'Informed', 
-  'Reassured', 'Empowered', 'Connected', 'Curious'
-];
-
 const GoalsStep: React.FC<GoalsStepProps> = ({ formData, updateFormData }) => {
+  const contentGoalOptions = [
+    { id: 'trust', label: 'Build trust with audience', icon: Heart },
+    { id: 'leads', label: 'Generate more leads', icon: TrendingUp },
+    { id: 'sales', label: 'Increase sales', icon: Target },
+    { id: 'expert', label: 'Become known as expert', icon: Award },
+    { id: 'engagement', label: 'Boost engagement', icon: Zap },
+    { id: 'community', label: 'Grow community', icon: Users },
+    { id: 'awareness', label: 'Brand awareness', icon: Eye },
+    { id: 'product', label: 'Launch new product', icon: Rocket },
+  ];
+
+  const challengeOptions = [
+    'Lack of time',
+    'Too expensive solutions',
+    'Information overwhelm',
+    'Poor past results',
+    "Don't trust experts",
+    'Complex solutions',
+    'No clear guidance'
+  ];
+
+  const handleGoalToggle = (goalId: string) => {
+    const currentGoals = formData.contentGoals || [];
+    const goalLabel = contentGoalOptions.find(g => g.id === goalId)?.label || goalId;
+    
+    if (currentGoals.includes(goalLabel)) {
+      updateFormData('contentGoals', currentGoals.filter(g => g !== goalLabel));
+    } else if (currentGoals.length < 4) {
+      updateFormData('contentGoals', [...currentGoals, goalLabel]);
+    }
+  };
+
+  const handleChallengeToggle = (challenge: string) => {
+    const currentChallenges = formData.audienceChallenges || [];
+    if (currentChallenges.includes(challenge)) {
+      updateFormData('audienceChallenges', currentChallenges.filter(c => c !== challenge));
+    } else if (currentChallenges.length < 3) {
+      updateFormData('audienceChallenges', [...currentChallenges, challenge]);
+    }
+  };
+
+  const isGoalSelected = (goalId: string) => {
+    const goalLabel = contentGoalOptions.find(g => g.id === goalId)?.label || goalId;
+    return formData.contentGoals.includes(goalLabel);
+  };
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-white mb-2">Goals & Pain Points</h2>
-        <p className="text-gray-300 mb-6">Define what you want to achieve and what problems you solve</p>
-      </div>
-
+    <div className="space-y-8">
       {/* Content Goals */}
-      <div className="space-y-2">
-        <Label className="text-white">Content Goals *</Label>
-        <TagSelector
-          predefinedTags={contentGoalTags}
-          selectedTags={formData.contentGoals}
-          onTagsChange={(tags) => updateFormData({ contentGoals: tags })}
-        />
-        <p className="text-xs text-gray-500 mt-1">
-          What do you want your content to accomplish?
+      <div className="space-y-4">
+        <Label className="text-white text-lg font-medium">
+          Content Goals *
+        </Label>
+        <p className="text-gray-400">
+          What would you love your content to accomplish? (Select 1-4 goals)
         </p>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {contentGoalOptions.map((goal) => {
+            const Icon = goal.icon;
+            const isSelected = isGoalSelected(goal.id);
+            const isDisabled = !isSelected && formData.contentGoals.length >= 4;
+            
+            return (
+              <Button
+                key={goal.id}
+                variant="outline"
+                onClick={() => handleGoalToggle(goal.id)}
+                disabled={isDisabled}
+                className={`p-4 h-auto justify-start text-left ${
+                  isSelected
+                    ? 'bg-blue-500/20 border-blue-500 text-blue-300'
+                    : 'bg-white/5 border-white/20 text-white hover:bg-white/10'
+                } ${isDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+              >
+                <Icon className="w-5 h-5 mr-3 flex-shrink-0" />
+                <span className="font-medium">{goal.label}</span>
+              </Button>
+            );
+          })}
+        </div>
+
+        {/* Selected Goals */}
+        {formData.contentGoals.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-4">
+            {formData.contentGoals.map((goal) => (
+              <Badge key={goal} variant="secondary" className="bg-blue-500/20 text-blue-300 border-blue-500/30">
+                {goal}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    updateFormData('contentGoals', formData.contentGoals.filter(g => g !== goal));
+                  }}
+                  className="ml-1 h-4 w-4 p-0 hover:bg-transparent"
+                >
+                  <X className="h-3 w-3" />
+                </Button>
+              </Badge>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Audience Pain Points */}
-      <div className="space-y-2">
-        <Label className="text-white">Audience Pain Points *</Label>
-        <TagSelector
-          predefinedTags={painPointTags}
-          selectedTags={formData.audiencePainPoints}
-          onTagsChange={(tags) => updateFormData({ audiencePainPoints: tags })}
-        />
-        <p className="text-xs text-gray-500 mt-1">
-          What problems or challenges does your audience face?
+      {/* Audience Challenges */}
+      <div className="space-y-4">
+        <Label className="text-white text-lg font-medium">
+          Audience Challenges (Optional)
+        </Label>
+        <p className="text-gray-400">
+          What challenges does your audience face? (Maximum 3 selections)
         </p>
+        
+        <div className="flex flex-wrap gap-2">
+          {challengeOptions.map((challenge) => (
+            <Button
+              key={challenge}
+              variant={formData.audienceChallenges.includes(challenge) ? "default" : "outline"}
+              size="sm"
+              onClick={() => handleChallengeToggle(challenge)}
+              disabled={!formData.audienceChallenges.includes(challenge) && formData.audienceChallenges.length >= 3}
+              className={`${
+                formData.audienceChallenges.includes(challenge)
+                  ? 'bg-purple-500 text-white border-purple-500'
+                  : 'bg-white/10 border-white/20 text-white hover:bg-white/20'
+              } ${(!formData.audienceChallenges.includes(challenge) && formData.audienceChallenges.length >= 3) ? 'opacity-50 cursor-not-allowed' : ''}`}
+            >
+              {challenge}
+            </Button>
+          ))}
+        </div>
       </div>
 
-      {/* Desired Achievements */}
-      <div className="space-y-2">
-        <Label className="text-white" htmlFor="desiredAchievements">What does this audience want to achieve?</Label>
-        <Input
-          id="desiredAchievements"
-          value={formData.desiredAchievements}
-          onChange={(e) => updateFormData({ desiredAchievements: e.target.value })}
-          placeholder="e.g., 'Lose weight after 40' / 'Get more leads as a small business' / 'Build a personal brand'"
-          className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500"
-          aria-describedby="desiredAchievements-help"
-        />
-        <p id="desiredAchievements-help" className="text-xs text-gray-500 mt-1">
-          Hint: Think about their ultimate goal or desired outcome
+      {/* Secret Dreams */}
+      <div className="space-y-3">
+        <Label htmlFor="secretDreams" className="text-white text-lg font-medium">
+          Secret Dreams (Optional)
+        </Label>
+        <p className="text-gray-400 text-sm">
+          Think about their deepest desires and aspirations
         </p>
-      </div>
-
-      {/* Desired Emotions */}
-      <div className="space-y-2">
-        <Label className="text-white">Desired Emotions</Label>
-        <TagSelector
-          predefinedTags={emotionTags}
-          selectedTags={formData.desiredEmotions}
-          onTagsChange={(tags) => updateFormData({ desiredEmotions: tags })}
+        <Textarea
+          id="secretDreams"
+          value={formData.secretDreams}
+          onChange={(e) => updateFormData('secretDreams', e.target.value)}
+          placeholder="e.g., 'Get more clients without aggressive marketing' / 'Feel confident in their own skin' / 'Achieve financial freedom'"
+          className="bg-white/10 border-white/20 text-white placeholder-gray-400"
+          maxLength={150}
         />
-        <p className="text-xs text-gray-500 mt-1">
-          How should your audience feel after consuming your content?
+        <p className="text-gray-400 text-sm">
+          {formData.secretDreams.length}/150 characters
         </p>
       </div>
     </div>

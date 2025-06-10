@@ -2,39 +2,53 @@
 export interface WizardFormData {
   // Step 1: Audience
   targetAudience: string;
-  ageRange: string;
   primaryLocation: string;
+  ageRange: string;
+  interests: string[];
   
   // Step 2: Goals
   contentGoals: string[];
-  audiencePainPoints: string[];
-  desiredAchievements: string;
+  audienceChallenges: string[];
+  secretDreams: string;
   
-  // Step 3: Tone
+  // Step 3: Style
   contentTone: string;
-  desiredEmotions: string[];
   contentTypes: string[];
-  videoSources: string[];
-  callToAction: string;
+  ctaStyle: string;
+  
+  // Step 4: Publishing
+  publishingFrequency: string;
+  approvalProcess: 'manual' | 'auto';
+  seoOptimization: boolean;
+  featuredImages: boolean;
+  qualityCheck: boolean;
+  qualityLevel: 'basic' | 'standard' | 'premium';
 }
 
 export const defaultFormData: WizardFormData = {
   // Step 1
   targetAudience: '',
-  ageRange: '',
-  primaryLocation: '',
+  primaryLocation: 'Global',
+  ageRange: '25–34',
+  interests: [],
   
   // Step 2
   contentGoals: [],
-  audiencePainPoints: [],
-  desiredAchievements: '',
+  audienceChallenges: [],
+  secretDreams: '',
   
   // Step 3
   contentTone: '',
-  desiredEmotions: [],
   contentTypes: [],
-  videoSources: [],
-  callToAction: ''
+  ctaStyle: '',
+  
+  // Step 4
+  publishingFrequency: 'Once a week',
+  approvalProcess: 'manual',
+  seoOptimization: true,
+  featuredImages: true,
+  qualityCheck: true,
+  qualityLevel: 'standard'
 };
 
 export interface ContentStrategyWizardProps {

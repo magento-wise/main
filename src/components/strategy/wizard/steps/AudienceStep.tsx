@@ -1,161 +1,171 @@
 
-import React, { useState } from 'react';
+import React from 'react';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import TagSelector from '../TagSelector';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { X } from 'lucide-react';
+import { WizardFormData } from '../types/wizardTypes';
 
 interface AudienceStepProps {
-  formData: any;
-  updateFormData: (updates: any) => void;
+  formData: WizardFormData;
+  updateFormData: (field: keyof WizardFormData, value: any) => void;
 }
 
-const audienceInterestTags = [
-  'Health & Fitness', 'Business Growth', 'Technology', 'Lifestyle', 
-  'Education', 'Entertainment', 'Travel', 'Food', 'Finance', 'Marketing'
-];
-
-const ageRangeOptions = [
-  { value: '18-24', label: '18-24' },
-  { value: '25-34', label: '25-34' },
-  { value: '35-44', label: '35-44' },
-  { value: '45-54', label: '45-54' },
-  { value: '55-64', label: '55-64' },
-  { value: '65+', label: '65+' },
-  { value: '18-34', label: '18-34 (Millennials/Gen Z)' },
-  { value: '35-54', label: '35-54 (Gen X)' },
-  { value: '25-45', label: '25-45 (Working Professionals)' },
-  { value: 'All ages', label: 'All ages' }
-];
-
 const AudienceStep: React.FC<AudienceStepProps> = ({ formData, updateFormData }) => {
-  const [websiteError, setWebsiteError] = useState('');
+  const industryOptions = [
+    'Health & Wellness',
+    'Marketing',
+    'Finance',
+    'Technology',
+    'Education',
+    'Business Consulting',
+    'Lifestyle',
+    'Parenting',
+    'Food & Nutrition',
+    'Entertainment'
+  ];
 
-  const validateWebsiteUrl = (url: string) => {
-    if (!url) {
-      setWebsiteError('');
-      return true;
-    }
-
-    // Check if URL starts with http:// or https://
-    if (!url.startsWith('http://') && !url.startsWith('https://')) {
-      setWebsiteError('URL must start with http:// or https://');
-      return false;
-    }
-
-    // Basic URL validation
-    try {
-      new URL(url);
-      setWebsiteError('');
-      return true;
-    } catch {
-      setWebsiteError('Please enter a valid URL (e.g., https://yourwebsite.com)');
-      return false;
+  const handleInterestToggle = (interest: string) => {
+    const currentInterests = formData.interests || [];
+    if (currentInterests.includes(interest)) {
+      updateFormData('interests', currentInterests.filter(i => i !== interest));
+    } else if (currentInterests.length < 3) {
+      updateFormData('interests', [...currentInterests, interest]);
     }
   };
 
-  const handleWebsiteChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    updateFormData({ websiteDomain: value });
-    validateWebsiteUrl(value);
+  const handleCustomInterest = (customInterest: string) => {
+    if (customInterest.trim() && !formData.interests.includes(customInterest) && formData.interests.length < 3) {
+      updateFormData('interests', [...formData.interests, customInterest.trim()]);
+    }
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-white mb-2">Define Your Target Audience</h2>
-        <p className="text-gray-300 mb-6">Help us understand who you're creating content for</p>
-      </div>
-
-      {/* Target Audience Description */}
-      <div className="space-y-2">
-        <Label className="text-white" htmlFor="targetAudience">Target Audience Description *</Label>
+    <div className="space-y-8">
+      {/* Audience Description */}
+      <div className="space-y-3">
+        <Label htmlFor="targetAudience" className="text-white text-lg font-medium">
+          Audience Description *
+        </Label>
         <Textarea
           id="targetAudience"
-          value={formData.targetAudience || ''}
-          onChange={(e) => updateFormData({ targetAudience: e.target.value })}
-          placeholder="e.g., Small business owners, fitness enthusiasts, tech professionals..."
-          className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 resize-none focus:ring-2 focus:ring-blue-500"
-          rows={3}
-          aria-describedby="targetAudience-help"
+          value={formData.targetAudience}
+          onChange={(e) => updateFormData('targetAudience', e.target.value)}
+          placeholder="e.g., Small business owners, tech consultants, women over 40, marketing managers, fitness coaches..."
+          className="bg-white/10 border-white/20 text-white placeholder-gray-400 min-h-[100px]"
+          maxLength={200}
         />
-        <p id="targetAudience-help" className="text-xs text-gray-500 mt-1">
-          Hint: e.g., Small business owners, fitness enthusiasts, tech professionals...
+        <p className="text-gray-400 text-sm">
+          Think about your ideal customer or client ({formData.targetAudience.length}/200)
         </p>
       </div>
 
-      {/* Age Range */}
-      <div className="space-y-2">
-        <Label className="text-white" htmlFor="ageRange">Age Range *</Label>
-        <Select
-          value={formData.ageRange || ''}
-          onValueChange={(value) => updateFormData({ ageRange: value })}
-        >
-          <SelectTrigger className="bg-white/10 border-white/20 text-white focus:ring-2 focus:ring-blue-500">
-            <SelectValue placeholder="Select age range" />
-          </SelectTrigger>
-          <SelectContent className="bg-white border border-gray-300 shadow-lg z-50">
-            {ageRangeOptions.map((option) => (
-              <SelectItem key={option.value} value={option.value} className="text-gray-900 hover:bg-gray-100">
-                {option.label}
-              </SelectItem>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Primary Location */}
+        <div className="space-y-3">
+          <Label htmlFor="primaryLocation" className="text-white text-lg font-medium">
+            Primary Location *
+          </Label>
+          <Select value={formData.primaryLocation} onValueChange={(value) => updateFormData('primaryLocation', value)}>
+            <SelectTrigger className="bg-white/10 border-white/20 text-white">
+              <SelectValue placeholder="Select location" />
+            </SelectTrigger>
+            <SelectContent className="bg-gray-800 border-gray-600">
+              <SelectItem value="Israel" className="text-white hover:bg-gray-700">Israel</SelectItem>
+              <SelectItem value="USA" className="text-white hover:bg-gray-700">USA</SelectItem>
+              <SelectItem value="Europe" className="text-white hover:bg-gray-700">Europe</SelectItem>
+              <SelectItem value="Global" className="text-white hover:bg-gray-700">Global</SelectItem>
+              <SelectItem value="Custom" className="text-white hover:bg-gray-700">Custom</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Age Range */}
+        <div className="space-y-3">
+          <Label htmlFor="ageRange" className="text-white text-lg font-medium">
+            Main Age Range *
+          </Label>
+          <Select value={formData.ageRange} onValueChange={(value) => updateFormData('ageRange', value)}>
+            <SelectTrigger className="bg-white/10 border-white/20 text-white">
+              <SelectValue placeholder="Select age range" />
+            </SelectTrigger>
+            <SelectContent className="bg-gray-800 border-gray-600">
+              <SelectItem value="18–24" className="text-white hover:bg-gray-700">18–24</SelectItem>
+              <SelectItem value="25–34" className="text-white hover:bg-gray-700">25–34</SelectItem>
+              <SelectItem value="35–44" className="text-white hover:bg-gray-700">35–44</SelectItem>
+              <SelectItem value="45–54" className="text-white hover:bg-gray-700">45–54</SelectItem>
+              <SelectItem value="55+" className="text-white hover:bg-gray-700">55+</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      {/* Industry & Interests */}
+      <div className="space-y-4">
+        <Label className="text-white text-lg font-medium">
+          Industry & Interests (Optional)
+        </Label>
+        <p className="text-gray-400 text-sm">
+          What topics does your audience care about? (Maximum 3 selections)
+        </p>
+        
+        <div className="flex flex-wrap gap-2">
+          {industryOptions.map((industry) => (
+            <Button
+              key={industry}
+              variant={formData.interests.includes(industry) ? "default" : "outline"}
+              size="sm"
+              onClick={() => handleInterestToggle(industry)}
+              disabled={!formData.interests.includes(industry) && formData.interests.length >= 3}
+              className={`${
+                formData.interests.includes(industry)
+                  ? 'bg-blue-500 text-white border-blue-500'
+                  : 'bg-white/10 border-white/20 text-white hover:bg-white/20'
+              } ${(!formData.interests.includes(industry) && formData.interests.length >= 3) ? 'opacity-50 cursor-not-allowed' : ''}`}
+            >
+              {industry}
+            </Button>
+          ))}
+        </div>
+
+        {/* Selected Interests */}
+        {formData.interests.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-4">
+            {formData.interests.map((interest) => (
+              <Badge key={interest} variant="secondary" className="bg-blue-500/20 text-blue-300 border-blue-500/30">
+                {interest}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleInterestToggle(interest)}
+                  className="ml-1 h-4 w-4 p-0 hover:bg-transparent"
+                >
+                  <X className="h-3 w-3" />
+                </Button>
+              </Badge>
             ))}
-          </SelectContent>
-        </Select>
-        <p id="ageRange-help" className="text-xs text-gray-500 mt-1">
-          Select the primary age group of your target audience
-        </p>
-      </div>
-
-      {/* Primary Location */}
-      <div className="space-y-2">
-        <Label className="text-white" htmlFor="primaryLocation">Primary Location *</Label>
-        <Input
-          id="primaryLocation"
-          value={formData.primaryLocation || ''}
-          onChange={(e) => updateFormData({ primaryLocation: e.target.value })}
-          placeholder="e.g., USA, Global, Europe, Urban areas"
-          className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500"
-          aria-describedby="primaryLocation-help"
-        />
-        <p id="primaryLocation-help" className="text-xs text-gray-500 mt-1">
-          e.g., USA, Global, Europe, Urban areas
-        </p>
-      </div>
-
-      {/* Website Domain */}
-      <div className="space-y-2">
-        <Label className="text-white" htmlFor="websiteDomain">Website Domain</Label>
-        <Input
-          id="websiteDomain"
-          type="url"
-          value={formData.websiteDomain || ''}
-          onChange={handleWebsiteChange}
-          placeholder="e.g., https://yourwebsite.com"
-          className={`bg-white/10 border-white/20 text-white placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500 ${
-            websiteError ? 'border-red-500 focus:ring-red-500' : ''
-          }`}
-          aria-describedby="websiteDomain-help"
-        />
-        {websiteError && (
-          <p className="text-xs text-red-400 mt-1">
-            {websiteError}
-          </p>
+          </div>
         )}
-        <p id="websiteDomain-help" className="text-xs text-gray-500 mt-1">
-          We'll analyze your website to better understand your brand and audience
-        </p>
-      </div>
 
-      {/* Audience Interests */}
-      <div className="space-y-2">
-        <Label className="text-white">Audience Interests</Label>
-        <TagSelector
-          predefinedTags={audienceInterestTags}
-          selectedTags={formData.audienceInterests || []}
-          onTagsChange={(tags) => updateFormData({ audienceInterests: tags })}
-        />
+        {/* Custom Interest Input */}
+        {formData.interests.length < 3 && (
+          <div className="space-y-2">
+            <Input
+              placeholder="Add custom interest and press Enter"
+              className="bg-white/10 border-white/20 text-white placeholder-gray-400"
+              onKeyPress={(e) => {
+                if (e.key === 'Enter') {
+                  const target = e.target as HTMLInputElement;
+                  handleCustomInterest(target.value);
+                  target.value = '';
+                }
+              }}
+            />
+          </div>
+        )}
       </div>
     </div>
   );
