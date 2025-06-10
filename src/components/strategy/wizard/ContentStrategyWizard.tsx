@@ -38,12 +38,11 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({
     currentStep,
     formData,
     updateFormData,
-    nextStep,
-    previousStep,
-    goToStep,
-    isLastStep,
-    isFirstStep
-  } = useWizardForm();
+    handleNext,
+    handlePrevious,
+    handleFinish,
+    isFormSubstantiallyComplete
+  } = useWizardForm(customer, onUpdate);
 
   const [activeTab, setActiveTab] = useState('setup');
 
@@ -58,7 +57,7 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({
   ];
 
   const renderStep = () => {
-    const step = steps[currentStep];
+    const step = steps[currentStep - 1];
     if (!step) return null;
 
     const StepComponent = step.component;
@@ -66,11 +65,12 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({
       <StepComponent
         formData={formData}
         updateFormData={updateFormData}
-        settings={settings}
-        onSettingChange={handleSettingChange}
-        onMessageStyleToggle={handleMessageStyleToggle}
       />
     );
+  };
+
+  const canProceedToNext = () => {
+    return true; // Allow progression through all steps
   };
 
   return (
@@ -97,9 +97,7 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({
               <CardContent className="p-6">
                 {/* Progress Indicator */}
                 <WizardProgressIndicator
-                  steps={steps.map(s => s.label)}
                   currentStep={currentStep}
-                  completedSteps={[]}
                 />
 
                 {/* Step Content */}
@@ -111,16 +109,16 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({
                 <div className="mt-8 flex justify-between items-center">
                   <NavigationButtons
                     currentStep={currentStep}
-                    totalSteps={steps.length}
-                    onPrevious={previousStep}
-                    onNext={nextStep}
-                    isFirstStep={isFirstStep}
-                    isLastStep={isLastStep}
+                    canProceedToNext={canProceedToNext}
+                    isLoading={isLoading}
+                    onPrevious={handlePrevious}
+                    onNext={handleNext}
+                    onFinish={handleFinish}
                   />
 
                   <div className="flex items-center space-x-4">
                     <AutoSaveStatus 
-                      isSaving={isLoading}
+                      isLoading={isLoading}
                       lastSaved={new Date()}
                     />
                     
@@ -149,9 +147,8 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({
 
           <TabsContent value="dashboard">
             <MainDashboard
-              customer={customer}
-              settings={settings}
-              onQuickSetup={handleQuickSetup}
+              formData={formData}
+              updateFormData={updateFormData}
             />
           </TabsContent>
         </Tabs>

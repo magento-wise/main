@@ -20,14 +20,17 @@ const NavigationButtons: React.FC<NavigationButtonsProps> = ({
   onNext,
   onFinish
 }) => {
+  const isFirstStep = currentStep === 1;
+  const isLastStep = currentStep === 4;
+
   return (
     <div className="flex justify-between mt-8 pt-6 border-t border-white/10">
       <Button
         variant="outline"
         onClick={onPrevious}
-        disabled={currentStep === 1}
+        disabled={isFirstStep}
         className={`px-6 py-3 focus:ring-2 focus:ring-blue-500 ${
-          currentStep === 1 
+          isFirstStep
             ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' 
             : 'bg-gray-200 hover:bg-gray-300 text-gray-800 border-gray-300'
         }`}
@@ -38,7 +41,7 @@ const NavigationButtons: React.FC<NavigationButtonsProps> = ({
       </Button>
 
       <div className="flex space-x-3">
-        {currentStep < 4 && (
+        {!isLastStep && (
           <Button
             variant="outline"
             onClick={onNext}
@@ -50,7 +53,7 @@ const NavigationButtons: React.FC<NavigationButtonsProps> = ({
           </Button>
         )}
 
-        {currentStep < 4 ? (
+        {!isLastStep ? (
           <Button
             onClick={onNext}
             className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white focus:ring-2 focus:ring-blue-500"
