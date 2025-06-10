@@ -57,7 +57,7 @@ const Strategy = () => {
         console.log('Created new customer:', newCustomer);
         return {
           ...newCustomer,
-          strategy_settings: newCustomer.strategy_settings as Customer['strategy_settings']
+          strategy_settings: newCustomer.strategy_settings || {}
         } as Customer;
       }
       
@@ -65,7 +65,7 @@ const Strategy = () => {
       // Transform the database result to match the Customer interface
       return {
         ...data,
-        strategy_settings: data.strategy_settings as Customer['strategy_settings']
+        strategy_settings: data.strategy_settings || {}
       } as Customer;
     },
     enabled: !!user && !authLoading,
@@ -182,7 +182,7 @@ const Strategy = () => {
                 <p className="text-gray-300">Create your personalized content strategy in 3 simple steps</p>
               </div>
               
-              <ContentStrategyWizard customer={customer} onUpdate={handleUpdate} />
+              {customer && <ContentStrategyWizard customer={customer} onUpdate={handleUpdate} />}
             </div>
           </main>
         </SidebarInset>

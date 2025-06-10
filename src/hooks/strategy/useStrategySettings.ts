@@ -34,6 +34,12 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
           messageStyle: Array.isArray(strategyData.messageStyle) ? strategyData.messageStyle : ['authoritative'],
           language: strategyData.language || defaultSettings.language
         };
+        
+        // Ensure visual_elements is always an array
+        if (loadedSettings.visualDesign && !Array.isArray(loadedSettings.visualDesign.visual_elements)) {
+          loadedSettings.visualDesign.visual_elements = [];
+        }
+        
         setSettings(loadedSettings);
         setSavedTabs(new Set(['goals', 'psychology', 'demographics', 'structure', 'visual']));
       }
@@ -47,7 +53,7 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
     try {
       const settingsForDb = {
         contentGoal: settingsToSave.contentGoal,
-        messageStyle: settingsToSave.messageStyle,
+        messageStyle: Array.isArray(settingsToSave.messageStyle) ? settingsToSave.messageStyle : ['authoritative'],
         language: settingsToSave.language,
         audienceProfile: settingsToSave.audienceProfile,
         contentDepth: settingsToSave.contentDepth,
@@ -55,7 +61,12 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
         campaignStrategy: settingsToSave.campaignStrategy,
         contentLength: settingsToSave.contentLength,
         customPrompt: settingsToSave.customPrompt,
-        visualDesign: settingsToSave.visualDesign
+        visualDesign: {
+          ...settingsToSave.visualDesign,
+          visual_elements: Array.isArray(settingsToSave.visualDesign?.visual_elements) 
+            ? settingsToSave.visualDesign.visual_elements 
+            : []
+        }
       };
 
       const { error } = await supabase
