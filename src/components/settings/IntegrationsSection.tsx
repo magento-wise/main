@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -78,7 +79,7 @@ const IntegrationsSection = () => {
             publishing_mode: (data.publishing_mode as 'automatic' | 'manual') || 'automatic',
             automation_status: (data.automation_status as 'active' | 'inactive' | 'setup') || 'inactive',
             brand_settings: data.brand_settings || {},
-            strategy_settings: data.strategy_settings || {},
+            strategy_settings: (data.strategy_settings as Customer['strategy_settings']) || {},
             airtable_table_id: data.airtable_table_id,
             activepieces_workflow_id: data.activepieces_workflow_id,
             user_id: data.user_id,
