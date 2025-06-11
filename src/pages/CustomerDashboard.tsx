@@ -1,4 +1,3 @@
-
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -72,7 +71,6 @@ const CustomerDashboard = () => {
 
             <main className="flex-1 p-6">
               <div className="space-y-8">
-                <ContentStrategy customer={customer} onUpdate={() => {}} />
                 <PublishingSettings customer={customer} onUpdate={() => {}} />
               </div>
             </main>
