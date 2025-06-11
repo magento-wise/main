@@ -7,7 +7,6 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import Index from "./pages/Index";
 import Dashboard from "./pages/Dashboard";
-import CustomerDashboard from "./pages/CustomerDashboard";
 import Analytics from "./pages/Analytics";
 import Settings from "./pages/Settings";
 import Articles from "./pages/Articles";
@@ -43,7 +42,6 @@ function App() {
               <Routes>
                 <Route path="/" element={<Index />} />
                 <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/customer-dashboard" element={<CustomerDashboard />} />
                 <Route path="/analytics" element={<Analytics />} />
                 <Route path="/articles" element={<Articles />} />
                 <Route path="/strategy" element={<Strategy />} />
