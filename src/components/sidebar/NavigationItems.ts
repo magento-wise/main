@@ -1,11 +1,9 @@
-
 import { 
   Home, 
   FileText, 
   BarChart3, 
   Target,
   Zap,
-  Users, 
   CreditCard,
   Settings, 
   HelpCircle,
@@ -46,12 +44,6 @@ export const navigationItems = [
     url: '/channels',
     icon: Zap,
     description: 'Manage publishing channels'
-  },
-  {
-    title: 'Customer Portal',
-    url: '/customer-dashboard',
-    icon: Users,
-    description: 'Customer management'
   },
   {
     title: 'Billing',
