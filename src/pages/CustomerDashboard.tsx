@@ -1,13 +1,12 @@
+
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import SecurityGuard from '@/components/security/SecurityGuard';
-import ChannelManager from '@/components/ChannelManager';
 import ContentStrategy from '@/components/ContentStrategy';
 import PublishingSettings from '@/components/PublishingSettings';
-import SupportButton from '@/components/SupportButton';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { Customer } from '@/types/customer';
@@ -73,7 +72,6 @@ const CustomerDashboard = () => {
 
             <main className="flex-1 p-6">
               <div className="space-y-8">
-                <ChannelManager customerId={customer.id} />
                 <ContentStrategy customer={customer} onUpdate={() => {}} />
                 <PublishingSettings customer={customer} onUpdate={() => {}} />
               </div>
