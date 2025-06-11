@@ -36,8 +36,8 @@ const Auth = () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (session) {
-          console.log('User already logged in, redirecting...');
-          await redirectBasedOnChannels(session.user.id);
+          console.log('User already logged in, redirecting to articles...');
+          navigate('/articles');
         }
       } catch (error) {
         console.error('Error checking session:', error);
@@ -47,41 +47,6 @@ const Auth = () => {
 
     initializeAuth();
   }, [navigate, searchParams]);
-
-  const redirectBasedOnChannels = async (userId: string) => {
-    try {
-      // Get customer data
-      const { data: customer } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', userId)
-        .single();
-
-      if (customer) {
-        // Check if customer has any YouTube channels
-        const { data: channels } = await supabase
-          .from('youtube_channels')
-          .select('id')
-          .eq('customer_id', customer.id)
-          .limit(1);
-
-        if (channels && channels.length > 0) {
-          // User has at least one YouTube channel, redirect to articles
-          navigate('/articles');
-        } else {
-          // No channels, redirect to customer dashboard
-          navigate('/customer-dashboard');
-        }
-      } else {
-        // No customer record, redirect to setup
-        navigate('/setup');
-      }
-    } catch (error) {
-      console.error('Error checking channels:', error);
-      // Fallback to customer dashboard
-      navigate('/customer-dashboard');
-    }
-  };
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -95,7 +60,7 @@ const Auth = () => {
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/`
+          redirectTo: `${window.location.origin}/articles`
         }
       });
 
@@ -163,7 +128,7 @@ const Auth = () => {
         email: formData.email,
         password: formData.password,
         options: {
-          emailRedirectTo: `${window.location.origin}/welcome`,
+          emailRedirectTo: `${window.location.origin}/articles`,
           data: {
             full_name: formData.fullName,
             username: formData.username
@@ -176,11 +141,11 @@ const Auth = () => {
       if (data.user) {
         toast({
           title: "Account created successfully!",
-          description: "Welcome to AuthorityRank! Redirecting you to get started...",
+          description: "Welcome to AuthorityRank! Redirecting you to articles...",
         });
         
-        // Redirect to welcome page for new signups
-        window.location.href = '/welcome';
+        // Redirect to articles page for new signups
+        window.location.href = '/articles';
       }
     } catch (error: any) {
       console.error('Sign up error:', error);
@@ -219,11 +184,11 @@ const Auth = () => {
       if (data.user) {
         toast({
           title: "Welcome back!",
-          description: "Redirecting you...",
+          description: "Redirecting you to articles...",
         });
         
-        // Check if user has YouTube channels and redirect accordingly
-        await redirectBasedOnChannels(data.user.id);
+        // Redirect to articles page after successful login
+        window.location.href = '/articles';
       }
     } catch (error: any) {
       console.error('Sign in error:', error);

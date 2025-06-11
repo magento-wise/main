@@ -65,10 +65,10 @@ const Index = () => {
       if (!customerLoading) {
         console.log('Customer data:', customerData);
         
-        // If user is a customer, redirect to customer dashboard
+        // If user is a customer, redirect to articles
         if (customerData) {
-          console.log('User is customer, redirecting to customer dashboard');
-          navigate('/customer-dashboard');
+          console.log('User is customer, redirecting to articles');
+          navigate('/articles');
           return;
         }
         
