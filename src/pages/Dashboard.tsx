@@ -7,7 +7,6 @@ import { supabase } from '@/integrations/supabase/client';
 import SecurityGuard from '@/components/security/SecurityGuard';
 import ChannelManager from '@/components/ChannelManager';
 import ContentStrategy from '@/components/ContentStrategy';
-import SupportButton from '@/components/SupportButton';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { Customer } from '@/types/customer';
@@ -67,7 +66,7 @@ const Dashboard = () => {
                 <SidebarTrigger className="text-white hover:bg-white/10" />
                 <div>
                   <h1 className="text-2xl font-bold text-white">Content Dashboard</h1>
-                  <p className="text-sm text-gray-300">Manage your content strategy and channels</p>
+                  <p className="text-sm text-gray-300">Manage your content strategy</p>
                 </div>
               </div>
             </header>
@@ -75,10 +74,6 @@ const Dashboard = () => {
             {/* Main content area */}
             <main className="flex-1 p-6 overflow-auto">
               <div className="space-y-8">
-                <div id="channels">
-                  <ChannelManager customerId={customer.id} />
-                </div>
-                
                 <div id="strategy">
                   <ContentStrategy customer={customer} onUpdate={() => {}} />
                 </div>
