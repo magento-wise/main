@@ -62,13 +62,24 @@ serve(async (req) => {
       );
     }
 
-    // Step 1: Scrape website content
+    // Step 1: Attempt to scrape website content
     console.log('🔍 Starting website analysis for:', websiteUrl);
-    const scrapedData = await scrapeWebsiteContent(websiteUrl);
+    let scrapedData;
+    let isBasicAnalysis = false;
+
+    try {
+      scrapedData = await scrapeWebsiteContent(websiteUrl);
+    } catch (scrapeError) {
+      console.warn('⚠️ Website scraping failed, using basic analysis:', scrapeError.message);
+      
+      // If scraping fails, create basic data from URL analysis
+      scrapedData = await createBasicAnalysisFromUrl(websiteUrl);
+      isBasicAnalysis = true;
+    }
 
     // Step 2: Generate strategy with AI
     console.log('🤖 Generating strategy with AI...');
-    const strategy = await generateContentStrategy(scrapedData, websiteUrl, customer);
+    const strategy = await generateContentStrategy(scrapedData, websiteUrl, customer, isBasicAnalysis);
 
     return new Response(
       JSON.stringify({
@@ -77,7 +88,8 @@ serve(async (req) => {
         websiteData: {
           url: websiteUrl,
           title: scrapedData.title,
-          description: scrapedData.metaDescription
+          description: scrapedData.metaDescription,
+          isBasicAnalysis: isBasicAnalysis
         }
       }),
       { 
@@ -111,66 +123,118 @@ function isValidUrl(string: string): boolean {
   }
 }
 
-// Website scraping function
+// Create basic analysis when website can't be scraped
+async function createBasicAnalysisFromUrl(url: string) {
+  const domain = new URL(url).hostname;
+  const domainParts = domain.split('.');
+  const companyName = domainParts[domainParts.length - 2] || domain;
+
+  return {
+    title: `${companyName.charAt(0).toUpperCase() + companyName.slice(1)} - Business Website`,
+    metaDescription: `Professional business website for ${companyName}`,
+    metaKeywords: `${companyName}, business, services, professional`,
+    headings: {
+      h1: [`Welcome to ${companyName}`, 'Our Services', 'About Us'],
+      h2: ['Why Choose Us', 'Our Solutions', 'Contact Information'],
+      h3: ['Experience', 'Quality', 'Results']
+    },
+    paragraphs: [
+      `${companyName} is a professional business focused on delivering quality services to our clients.`,
+      'We specialize in providing innovative solutions that meet the unique needs of each customer.',
+      'Our team is dedicated to excellence and committed to helping businesses achieve their goals.'
+    ],
+    ctaButtons: ['Contact Us', 'Learn More', 'Get Started', 'Request Quote'],
+    domain: domain,
+    wordCount: 150,
+    isBasicAnalysis: true
+  };
+}
+
+// Website scraping function with better error handling
 async function scrapeWebsiteContent(url: string) {
-  try {
-    const response = await fetch(url, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; AuthorityRank/1.0; +https://authorityrank.app)'
+  const userAgents = [
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.1.1 Safari/605.1.15',
+    'Mozilla/5.0 (compatible; AuthorityRank/1.0; +https://authorityrank.app)'
+  ];
+
+  let lastError;
+
+  // Try different user agents
+  for (const userAgent of userAgents) {
+    try {
+      console.log(`Trying to fetch with user agent: ${userAgent.substring(0, 50)}...`);
+      
+      const response = await fetch(url, {
+        headers: {
+          'User-Agent': userAgent,
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.5',
+          'Accept-Encoding': 'gzip, deflate',
+          'DNT': '1',
+          'Connection': 'keep-alive',
+          'Upgrade-Insecure-Requests': '1',
+        },
+        redirect: 'follow'
+      });
+
+      if (response.ok) {
+        console.log(`✅ Successfully fetched with status: ${response.status}`);
+        const html = await response.text();
+        return parseHtmlContent(html, url);
+      } else {
+        lastError = new Error(`HTTP ${response.status}: ${response.statusText}`);
+        console.log(`❌ Failed with status ${response.status}, trying next user agent...`);
       }
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    } catch (error) {
+      lastError = error;
+      console.log(`❌ Request failed: ${error.message}, trying next user agent...`);
     }
-
-    const html = await response.text();
-    
-    // Basic HTML parsing without external libraries
-    const title = extractBetween(html, '<title>', '</title>') || '';
-    const metaDescription = extractMetaContent(html, 'description') || '';
-    const metaKeywords = extractMetaContent(html, 'keywords') || '';
-    
-    // Extract headings
-    const h1Tags = extractAllMatches(html, /<h1[^>]*>(.*?)<\/h1>/gi);
-    const h2Tags = extractAllMatches(html, /<h2[^>]*>(.*?)<\/h2>/gi);
-    const h3Tags = extractAllMatches(html, /<h3[^>]*>(.*?)<\/h3>/gi);
-    
-    // Extract paragraphs (simplified)
-    const paragraphs = extractAllMatches(html, /<p[^>]*>(.*?)<\/p>/gi)
-      .filter(text => text.length > 30)
-      .slice(0, 15);
-    
-    // Extract button texts (simplified)
-    const buttons = extractAllMatches(html, /<button[^>]*>(.*?)<\/button>/gi);
-    const buttonLinks = extractAllMatches(html, /<a[^>]*class="[^"]*button[^"]*"[^>]*>(.*?)<\/a>/gi);
-    const ctaButtons = [...buttons, ...buttonLinks]
-      .filter(text => text.length > 0 && text.length < 100);
-
-    const scrapedData = {
-      title: cleanHtml(title),
-      metaDescription: cleanHtml(metaDescription),
-      metaKeywords: cleanHtml(metaKeywords),
-      
-      headings: {
-        h1: h1Tags.map(cleanHtml),
-        h2: h2Tags.map(cleanHtml),
-        h3: h3Tags.map(cleanHtml)
-      },
-
-      paragraphs: paragraphs.map(cleanHtml),
-      ctaButtons: ctaButtons.map(cleanHtml),
-      
-      domain: new URL(url).hostname,
-      wordCount: html.replace(/<[^>]*>/g, '').split(/\s+/).length
-    };
-
-    return scrapedData;
-
-  } catch (error) {
-    console.error('Scraping error:', error);
-    throw new Error(`Failed to scrape website: ${error.message}`);
   }
+
+  // If all attempts failed, throw the last error
+  throw lastError || new Error('All scraping attempts failed');
+}
+
+function parseHtmlContent(html: string, url: string) {
+  // Basic HTML parsing without external libraries
+  const title = extractBetween(html, '<title>', '</title>') || '';
+  const metaDescription = extractMetaContent(html, 'description') || '';
+  const metaKeywords = extractMetaContent(html, 'keywords') || '';
+  
+  // Extract headings
+  const h1Tags = extractAllMatches(html, /<h1[^>]*>(.*?)<\/h1>/gi);
+  const h2Tags = extractAllMatches(html, /<h2[^>]*>(.*?)<\/h2>/gi);
+  const h3Tags = extractAllMatches(html, /<h3[^>]*>(.*?)<\/h3>/gi);
+  
+  // Extract paragraphs (simplified)
+  const paragraphs = extractAllMatches(html, /<p[^>]*>(.*?)<\/p>/gi)
+    .filter(text => text.length > 30)
+    .slice(0, 15);
+  
+  // Extract button texts (simplified)
+  const buttons = extractAllMatches(html, /<button[^>]*>(.*?)<\/button>/gi);
+  const buttonLinks = extractAllMatches(html, /<a[^>]*class="[^"]*button[^"]*"[^>]*>(.*?)<\/a>/gi);
+  const ctaButtons = [...buttons, ...buttonLinks]
+    .filter(text => text.length > 0 && text.length < 100);
+
+  return {
+    title: cleanHtml(title),
+    metaDescription: cleanHtml(metaDescription),
+    metaKeywords: cleanHtml(metaKeywords),
+    
+    headings: {
+      h1: h1Tags.map(cleanHtml),
+      h2: h2Tags.map(cleanHtml),
+      h3: h3Tags.map(cleanHtml)
+    },
+
+    paragraphs: paragraphs.map(cleanHtml),
+    ctaButtons: ctaButtons.map(cleanHtml),
+    
+    domain: new URL(url).hostname,
+    wordCount: html.replace(/<[^>]*>/g, '').split(/\s+/).length
+  };
 }
 
 // Helper functions for HTML parsing
@@ -205,11 +269,15 @@ function cleanHtml(text: string): string {
 }
 
 // AI strategy generation function
-async function generateContentStrategy(scrapedData: any, websiteUrl: string, customerInfo: any) {
+async function generateContentStrategy(scrapedData: any, websiteUrl: string, customerInfo: any, isBasicAnalysis = false) {
   const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
   if (!openaiApiKey) {
     throw new Error('OpenAI API key not configured');
   }
+
+  const analysisNote = isBasicAnalysis ? 
+    "\n\nNote: This analysis is based on URL and domain information as the website content could not be directly accessed." : 
+    "";
 
   const analysisPrompt = `
 You are an expert content strategist analyzing websites for AuthorityRank - a platform that creates authority-building content automatically.
@@ -221,7 +289,7 @@ Website Data:
 - Domain: ${scrapedData.domain}
 - Main headings: ${scrapedData.headings.h1.join(', ')}
 - CTA buttons: ${scrapedData.ctaButtons.slice(0, 5).join(', ')}
-- Content sample: ${scrapedData.paragraphs.slice(0, 2).join(' ').substring(0, 500)}
+- Content sample: ${scrapedData.paragraphs.slice(0, 2).join(' ').substring(0, 500)}${analysisNote}
 
 Customer Info:
 - Name: ${customerInfo.full_name || 'Business Owner'}
@@ -294,9 +362,11 @@ Return JSON only, no additional text:
     strategy.analysis_metadata = {
       analyzed_at: new Date().toISOString(),
       word_count: scrapedData.wordCount,
+      is_basic_analysis: isBasicAnalysis,
       confidence_factors: {
         content_richness: scrapedData.paragraphs.length > 5 ? 'high' : 'medium',
-        cta_presence: scrapedData.ctaButtons.length > 2 ? 'strong' : 'weak'
+        cta_presence: scrapedData.ctaButtons.length > 2 ? 'strong' : 'weak',
+        analysis_type: isBasicAnalysis ? 'url_based' : 'content_based'
       }
     };
 
@@ -306,31 +376,38 @@ Return JSON only, no additional text:
     console.error('AI strategy generation error:', error);
     
     // Fallback to basic strategy
-    return generateFallbackStrategy(scrapedData, customerInfo);
+    return generateFallbackStrategy(scrapedData, customerInfo, isBasicAnalysis);
   }
 }
 
 // Basic fallback strategy
-function generateFallbackStrategy(scrapedData: any, customerInfo: any) {
+function generateFallbackStrategy(scrapedData: any, customerInfo: any, isBasicAnalysis = false) {
+  const domain = scrapedData.domain || 'your-business';
+  const companyName = scrapedData.title?.split(' ')[0] || domain.split('.')[0] || 'Your Company';
+
   return {
     content_goals: [
       "Build authority in your industry",
       "Generate qualified leads",
-      "Increase brand awareness"
+      "Increase brand awareness",
+      "Establish thought leadership"
     ],
     target_audience: "Business owners and entrepreneurs, aged 30-50, looking for professional solutions",
-    tone_style: ["Professional", "Helpful", "Authoritative"],
+    tone_style: ["Professional", "Helpful", "Authoritative", "Trustworthy"],
     content_topics: [
       "Business growth strategies",
       "Industry insights", 
-      "Case studies",
-      "Best practices"
+      "Case studies and success stories",
+      "Best practices and tips",
+      "Market trends and analysis",
+      "Customer success stories"
     ],
     call_to_actions: [
       "Schedule a consultation",
       "Download our guide",
       "Start your free trial",
-      "Contact us today"
+      "Contact us today",
+      "Learn more about our services"
     ],
     brand_colors: {
       primary: "#2563eb",
@@ -338,9 +415,19 @@ function generateFallbackStrategy(scrapedData: any, customerInfo: any) {
     },
     visual_style: "Clean and professional",
     industry: "Business services",
-    company_name: scrapedData.title.split(' ')[0] || "The Company",
-    key_services: ["Consulting", "Professional services"],
-    confidence_score: 0.6,
-    is_fallback: true
+    company_name: companyName,
+    key_services: ["Consulting", "Professional services", "Business solutions"],
+    confidence_score: isBasicAnalysis ? 0.4 : 0.6,
+    is_fallback: true,
+    analysis_metadata: {
+      analyzed_at: new Date().toISOString(),
+      word_count: scrapedData.wordCount || 0,
+      is_basic_analysis: isBasicAnalysis,
+      confidence_factors: {
+        content_richness: 'limited',
+        cta_presence: 'unknown',
+        analysis_type: isBasicAnalysis ? 'url_based_fallback' : 'fallback'
+      }
+    }
   };
 }

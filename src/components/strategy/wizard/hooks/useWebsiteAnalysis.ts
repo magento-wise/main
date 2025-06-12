@@ -54,10 +54,20 @@ export const useWebsiteAnalysis = () => {
 
         setAnalysisComplete(true);
         
-        toast({
-          title: "✨ Analysis Complete!",
-          description: `We've analyzed ${result.websiteData?.title || 'your website'} and generated a personalized content strategy.`,
-        });
+        // Show different messages based on analysis type
+        const isBasicAnalysis = result.websiteData?.isBasicAnalysis || strategy.analysis_metadata?.is_basic_analysis;
+        
+        if (isBasicAnalysis) {
+          toast({
+            title: "✨ Analysis Complete!",
+            description: `We've created a strategy based on your domain. The website content couldn't be fully accessed, but we've generated a solid foundation you can customize.`,
+          });
+        } else {
+          toast({
+            title: "✨ Analysis Complete!",
+            description: `We've analyzed ${result.websiteData?.title || 'your website'} and generated a personalized content strategy.`,
+          });
+        }
 
         return mappedStrategy;
       } else {
@@ -65,10 +75,22 @@ export const useWebsiteAnalysis = () => {
       }
     } catch (error) {
       console.error('❌ Website analysis failed:', error);
-      setError('Failed to analyze website. Please check the URL and try again.');
+      
+      // Provide more specific error messages
+      let errorMessage = 'Failed to analyze website. Please check the URL and try again.';
+      
+      if (error.message.includes('403') || error.message.includes('Forbidden')) {
+        errorMessage = 'The website is blocking our analysis tool. Please try a different URL or contact support.';
+      } else if (error.message.includes('timeout') || error.message.includes('network')) {
+        errorMessage = 'Network timeout. Please check your connection and try again.';
+      } else if (error.message.includes('non-2xx status code')) {
+        errorMessage = 'Unable to access the website. Please verify the URL is correct and publicly accessible.';
+      }
+      
+      setError(errorMessage);
       toast({
         title: "Analysis Failed",
-        description: error.message || "There was an error analyzing your website. Please try again.",
+        description: errorMessage,
         variant: "destructive"
       });
       return null;
