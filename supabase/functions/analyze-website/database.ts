@@ -16,7 +16,9 @@ export async function saveSeoKeywords(supabaseClient: any, customerId: string, s
       keyword_text: keyword.keyword,
       is_primary: keyword.type === 'primary' || keyword.priority === 'high',
       priority_order: index,
-      search_intent: keyword.search_intent || 'informational'
+      search_intent: keyword.search_intent || 'informational',
+      estimated_difficulty: keyword.estimated_difficulty || 'medium',
+      keyword_type: keyword.type || 'secondary'
     }));
 
     const { error } = await supabaseClient
@@ -25,10 +27,12 @@ export async function saveSeoKeywords(supabaseClient: any, customerId: string, s
 
     if (error) {
       console.error('Error saving SEO keywords:', error);
+      throw error;
     } else {
       console.log('✅ SEO keywords saved successfully');
     }
   } catch (error) {
     console.error('Error in saveSeoKeywords:', error);
+    throw error;
   }
 }

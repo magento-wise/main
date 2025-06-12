@@ -419,28 +419,37 @@ export type Database = {
         Row: {
           created_at: string
           customer_id: string
+          estimated_difficulty: string | null
           id: string
           is_primary: boolean
           keyword_text: string
+          keyword_type: string | null
           priority_order: number
+          search_intent: string | null
           updated_at: string
         }
         Insert: {
           created_at?: string
           customer_id: string
+          estimated_difficulty?: string | null
           id?: string
           is_primary?: boolean
           keyword_text: string
+          keyword_type?: string | null
           priority_order?: number
+          search_intent?: string | null
           updated_at?: string
         }
         Update: {
           created_at?: string
           customer_id?: string
+          estimated_difficulty?: string | null
           id?: string
           is_primary?: boolean
           keyword_text?: string
+          keyword_type?: string | null
           priority_order?: number
+          search_intent?: string | null
           updated_at?: string
         }
         Relationships: [
