@@ -60,13 +60,23 @@ export const useWebsiteAnalysis = () => {
         if (isBasicAnalysis) {
           toast({
             title: "✨ Analysis Complete!",
-            description: `We've created a strategy based on your domain. The website content couldn't be fully accessed, but we've generated a solid foundation you can customize.`,
+            description: `We've created a strategy and SEO keywords based on your domain. The website content couldn't be fully accessed, but we've generated a solid foundation you can customize.`,
           });
         } else {
           toast({
             title: "✨ Analysis Complete!",
-            description: `We've analyzed ${result.websiteData?.title || 'your website'} and generated a personalized content strategy.`,
+            description: `We've analyzed ${result.websiteData?.title || 'your website'} and generated a personalized content strategy with SEO keywords.`,
           });
+        }
+
+        // Show additional notification about SEO keywords if they were generated
+        if (strategy.seo_keywords && strategy.seo_keywords.length > 0) {
+          setTimeout(() => {
+            toast({
+              title: "🎯 SEO Keywords Generated",
+              description: `${strategy.seo_keywords.length} SEO keywords have been automatically added to your strategy. Check the SEO Settings tab to review and customize them.`,
+            });
+          }, 2000);
         }
 
         return mappedStrategy;

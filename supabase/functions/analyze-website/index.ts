@@ -1,4 +1,3 @@
-
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -77,9 +76,14 @@ serve(async (req) => {
       isBasicAnalysis = true;
     }
 
-    // Step 2: Generate strategy with AI
+    // Step 2: Generate strategy with AI (including SEO keywords)
     console.log('🤖 Generating strategy with AI...');
     const strategy = await generateContentStrategy(scrapedData, websiteUrl, customer, isBasicAnalysis);
+
+    // Step 3: Save SEO keywords to database if they were generated
+    if (strategy.seo_keywords && strategy.seo_keywords.length > 0) {
+      await saveSeoKeywords(supabaseClient, customerId, strategy.seo_keywords);
+    }
 
     return new Response(
       JSON.stringify({
@@ -268,7 +272,7 @@ function cleanHtml(text: string): string {
   return text.replace(/<[^>]*>/g, '').replace(/&[^;]+;/g, '').trim();
 }
 
-// AI strategy generation function
+// AI strategy generation function with SEO keywords
 async function generateContentStrategy(scrapedData: any, websiteUrl: string, customerInfo: any, isBasicAnalysis = false) {
   const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
   if (!openaiApiKey) {
@@ -288,8 +292,10 @@ Website Data:
 - Description: ${scrapedData.metaDescription}
 - Domain: ${scrapedData.domain}
 - Main headings: ${scrapedData.headings.h1.join(', ')}
+- Secondary headings: ${scrapedData.headings.h2.join(', ')}
 - CTA buttons: ${scrapedData.ctaButtons.slice(0, 5).join(', ')}
-- Content sample: ${scrapedData.paragraphs.slice(0, 2).join(' ').substring(0, 500)}${analysisNote}
+- Content sample: ${scrapedData.paragraphs.slice(0, 3).join(' ').substring(0, 800)}
+- Meta keywords: ${scrapedData.metaKeywords}${analysisNote}
 
 Customer Info:
 - Name: ${customerInfo.full_name || 'Business Owner'}
@@ -303,6 +309,12 @@ Generate a comprehensive content strategy including:
 4. Content topics (4-6 topics)
 5. Call-to-actions (4-5 CTAs)
 6. Brand analysis (colors, style, industry)
+7. SEO KEYWORDS - Generate 12-15 relevant SEO keywords based on:
+   - Website content analysis
+   - Industry relevance
+   - Search intent matching
+   - Long-tail and short-tail mix
+   - Competition consideration
 
 Return JSON only, no additional text:
 {
@@ -316,6 +328,15 @@ Return JSON only, no additional text:
   "industry": "",
   "company_name": "",
   "key_services": [],
+  "seo_keywords": [
+    {
+      "keyword": "primary keyword example",
+      "type": "primary|secondary|long-tail",
+      "search_intent": "informational|commercial|transactional|navigational",
+      "priority": "high|medium|low",
+      "estimated_difficulty": "easy|medium|hard"
+    }
+  ],
   "confidence_score": 0.85
 }
 `;
@@ -332,7 +353,7 @@ Return JSON only, no additional text:
         messages: [
           {
             role: 'system',
-            content: 'You are an expert content strategist. Return only valid JSON, no additional text.'
+            content: 'You are an expert content strategist and SEO specialist. Return only valid JSON, no additional text.'
           },
           {
             role: 'user',
@@ -340,7 +361,7 @@ Return JSON only, no additional text:
           }
         ],
         temperature: 0.7,
-        max_tokens: 2000
+        max_tokens: 3000
       })
     });
 
@@ -375,15 +396,60 @@ Return JSON only, no additional text:
   } catch (error) {
     console.error('AI strategy generation error:', error);
     
-    // Fallback to basic strategy
+    // Fallback to basic strategy with SEO keywords
     return generateFallbackStrategy(scrapedData, customerInfo, isBasicAnalysis);
   }
 }
 
-// Basic fallback strategy
+// Save SEO keywords to database
+async function saveSeoKeywords(supabaseClient: any, customerId: string, seoKeywords: any[]) {
+  try {
+    // Delete existing keywords for this customer
+    await supabaseClient
+      .from('seo_keywords')
+      .delete()
+      .eq('customer_id', customerId);
+
+    // Insert new keywords
+    const keywordsToInsert = seoKeywords.map((keyword, index) => ({
+      customer_id: customerId,
+      keyword_text: keyword.keyword,
+      is_primary: keyword.type === 'primary' || keyword.priority === 'high',
+      priority_order: index,
+      search_intent: keyword.search_intent || 'informational',
+      estimated_difficulty: keyword.estimated_difficulty || 'medium'
+    }));
+
+    const { error } = await supabaseClient
+      .from('seo_keywords')
+      .insert(keywordsToInsert);
+
+    if (error) {
+      console.error('Error saving SEO keywords:', error);
+    } else {
+      console.log('✅ SEO keywords saved successfully');
+    }
+  } catch (error) {
+    console.error('Error in saveSeoKeywords:', error);
+  }
+}
+
+// Enhanced fallback strategy with SEO keywords
 function generateFallbackStrategy(scrapedData: any, customerInfo: any, isBasicAnalysis = false) {
   const domain = scrapedData.domain || 'your-business';
   const companyName = scrapedData.title?.split(' ')[0] || domain.split('.')[0] || 'Your Company';
+
+  // Generate basic SEO keywords based on domain and available data
+  const fallbackSeoKeywords = [
+    { keyword: `${companyName.toLowerCase()} services`, type: 'primary', search_intent: 'commercial', priority: 'high', estimated_difficulty: 'medium' },
+    { keyword: `${companyName.toLowerCase()} solutions`, type: 'secondary', search_intent: 'commercial', priority: 'medium', estimated_difficulty: 'medium' },
+    { keyword: `professional ${companyName.toLowerCase()}`, type: 'long-tail', search_intent: 'informational', priority: 'medium', estimated_difficulty: 'easy' },
+    { keyword: 'business consulting', type: 'secondary', search_intent: 'commercial', priority: 'medium', estimated_difficulty: 'hard' },
+    { keyword: 'expert advice', type: 'long-tail', search_intent: 'informational', priority: 'low', estimated_difficulty: 'easy' },
+    { keyword: `${companyName.toLowerCase()} company`, type: 'primary', search_intent: 'navigational', priority: 'high', estimated_difficulty: 'easy' },
+    { keyword: 'business growth', type: 'secondary', search_intent: 'informational', priority: 'medium', estimated_difficulty: 'medium' },
+    { keyword: 'professional services', type: 'secondary', search_intent: 'commercial', priority: 'medium', estimated_difficulty: 'hard' }
+  ];
 
   return {
     content_goals: [
@@ -417,6 +483,7 @@ function generateFallbackStrategy(scrapedData: any, customerInfo: any, isBasicAn
     industry: "Business services",
     company_name: companyName,
     key_services: ["Consulting", "Professional services", "Business solutions"],
+    seo_keywords: fallbackSeoKeywords,
     confidence_score: isBasicAnalysis ? 0.4 : 0.6,
     is_fallback: true,
     analysis_metadata: {
