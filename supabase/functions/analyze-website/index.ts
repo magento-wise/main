@@ -1,7 +1,7 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { scrapeWebsite } from './scraper.ts'
+import { scrapeWebsiteContent, createBasicAnalysisFromUrl } from './scraper.ts'
 import { generateContentStrategy } from './ai-strategy.ts'
 import { saveSeoKeywords } from './database.ts'
 
@@ -43,8 +43,17 @@ serve(async (req) => {
       throw new Error(`Failed to fetch customer: ${customerError.message}`)
     }
 
-    // Scrape website data
-    const scrapedData = await scrapeWebsite(websiteUrl)
+    // Try to scrape website data, fallback to basic analysis if it fails
+    let scrapedData;
+    try {
+      console.log('🌐 Attempting to scrape website content...')
+      scrapedData = await scrapeWebsiteContent(websiteUrl)
+      console.log('✅ Website content scraped successfully')
+    } catch (scrapeError) {
+      console.log('⚠️ Website scraping failed, creating basic analysis:', scrapeError.message)
+      scrapedData = await createBasicAnalysisFromUrl(websiteUrl)
+      scrapedData.isBasicAnalysis = true
+    }
     
     // Generate AI strategy
     console.log('🤖 Generating strategy with AI...')
@@ -69,6 +78,7 @@ serve(async (req) => {
           ctaButtons: scrapedData.ctaButtons,
           metaKeywords: scrapedData.metaKeywords,
           wordCount: scrapedData.wordCount,
+          isBasicAnalysis: scrapedData.isBasicAnalysis || false,
           analyzedAt: new Date().toISOString()
         },
         updated_at: new Date().toISOString()
@@ -84,10 +94,11 @@ serve(async (req) => {
       JSON.stringify({
         success: true,
         strategy,
-        scrapedData: {
+        websiteData: {
           domain: scrapedData.domain,
           title: scrapedData.title,
-          wordCount: scrapedData.wordCount
+          wordCount: scrapedData.wordCount,
+          isBasicAnalysis: scrapedData.isBasicAnalysis || false
         }
       }),
       { 
