@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Globe, Sparkles, Loader2 } from 'lucide-react';
+import { Globe, Sparkles, Loader2, Search, Brain, Palette } from 'lucide-react';
 
 interface Stage1WebsiteInputProps {
   websiteUrl: string;
@@ -88,15 +88,26 @@ const Stage1WebsiteInput: React.FC<Stage1WebsiteInputProps> = ({
 
           {isAnalyzing && (
             <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
-              <div className="flex items-center text-blue-300 mb-2">
+              <div className="flex items-center text-blue-300 mb-4">
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                <span className="font-medium">Analyzing your website...</span>
+                <span className="font-medium">AI is analyzing your website...</span>
               </div>
-              <div className="space-y-1 text-sm text-gray-300">
-                <p>• Extracting brand colors and visual elements</p>
-                <p>• Analyzing content and tone</p>
-                <p>• Identifying target audience</p>
-                <p>• Generating content strategy</p>
+              <div className="space-y-3">
+                <div className="flex items-center text-sm text-gray-300">
+                  <Search className="w-4 h-4 mr-2 text-blue-400" />
+                  <span>Scanning website content and structure</span>
+                </div>
+                <div className="flex items-center text-sm text-gray-300">
+                  <Palette className="w-4 h-4 mr-2 text-purple-400" />
+                  <span>Extracting brand colors and visual elements</span>
+                </div>
+                <div className="flex items-center text-sm text-gray-300">
+                  <Brain className="w-4 h-4 mr-2 text-green-400" />
+                  <span>Generating personalized content strategy</span>
+                </div>
+                <div className="mt-3 text-xs text-gray-400">
+                  This usually takes 10-30 seconds...
+                </div>
               </div>
             </div>
           )}

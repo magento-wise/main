@@ -1,9 +1,9 @@
-
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Customer } from '@/types/customer';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { AnalysisService } from '@/lib/analysisService';
 
 interface GeneratedStrategy {
   contentGoals: string[];
@@ -49,41 +49,6 @@ export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () =
     secondary: '#FF6600'
   });
 
-  const extractColorsFromWebsite = async (url: string): Promise<BrandColors> => {
-    // Simulate color extraction - in real implementation, this would use a service
-    // to analyze the website and extract dominant colors
-    try {
-      // Mock extracted colors based on common website patterns
-      const mockColors = {
-        primary: '#2563eb',
-        secondary: '#f59e0b',
-        accent: '#10b981'
-      };
-      return mockColors;
-    } catch (error) {
-      console.error('Color extraction failed:', error);
-      return { primary: '#0066CC', secondary: '#FF6600' };
-    }
-  };
-
-  const analyzeWebsite = async (url: string): Promise<GeneratedStrategy> => {
-    // Simulate AI analysis of website - in real implementation, this would
-    // use AI to analyze the website content and generate strategy
-    await new Promise(resolve => setTimeout(resolve, 3000)); // Simulate analysis time
-    
-    const extractedColors = await extractColorsFromWebsite(url);
-    
-    return {
-      contentGoals: ['Build authority in your industry', 'Generate qualified leads', 'Increase brand awareness'],
-      targetAudience: 'Small business owners and entrepreneurs, aged 30-50, primarily in North America',
-      toneStyle: ['Professional', 'Helpful', 'Authoritative'],
-      contentTopics: ['Business growth strategies', 'Industry insights', 'Best practices', 'Case studies'],
-      callToActions: ['Schedule a consultation', 'Download our guide', 'Start your free trial', 'Contact us today'],
-      brandColors: extractedColors,
-      visualStyle: 'Clean and professional'
-    };
-  };
-
   const handleAnalyzeWebsite = async () => {
     if (!websiteUrl) {
       setError('Please enter a website URL');
@@ -102,22 +67,49 @@ export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () =
     setIsAnalyzing(true);
     
     try {
-      const strategy = await analyzeWebsite(websiteUrl);
-      setGeneratedStrategy(strategy);
-      setBrandColors(strategy.brandColors);
-      setAnalysisComplete(true);
-      setCurrentStage(2);
+      console.log('🔍 Starting website analysis for:', websiteUrl);
       
-      toast({
-        title: "Analysis Complete!",
-        description: "We've analyzed your website and generated a content strategy.",
-      });
+      // Call the AnalysisService to analyze the website
+      const result = await AnalysisService.analyzeWebsite(websiteUrl, customer.id);
+      
+      console.log('✅ Analysis result:', result);
+
+      if (result.success && result.strategy) {
+        const strategy = result.strategy;
+        
+        // Map the API response to our component state
+        const mappedStrategy: GeneratedStrategy = {
+          contentGoals: strategy.content_goals || ['Build authority', 'Generate leads'],
+          targetAudience: strategy.target_audience || 'Business owners and professionals',
+          toneStyle: strategy.tone_style || ['Professional', 'Helpful'],
+          contentTopics: strategy.content_topics || ['Industry insights', 'Best practices'],
+          callToActions: strategy.call_to_actions || ['Contact us', 'Learn more'],
+          brandColors: {
+            primary: strategy.brand_colors?.primary || '#2563eb',
+            secondary: strategy.brand_colors?.secondary || '#f59e0b',
+            accent: strategy.brand_colors?.accent
+          },
+          visualStyle: strategy.visual_style || 'Professional'
+        };
+
+        setGeneratedStrategy(mappedStrategy);
+        setBrandColors(mappedStrategy.brandColors);
+        setAnalysisComplete(true);
+        setCurrentStage(2);
+        
+        toast({
+          title: "✨ Analysis Complete!",
+          description: `We've analyzed ${result.websiteData?.title || 'your website'} and generated a personalized content strategy.`,
+        });
+      } else {
+        throw new Error('Invalid response from analysis service');
+      }
     } catch (error) {
-      console.error('Website analysis failed:', error);
-      setError('Failed to analyze website. Please try again.');
+      console.error('❌ Website analysis failed:', error);
+      setError('Failed to analyze website. Please check the URL and try again.');
       toast({
         title: "Analysis Failed",
-        description: "There was an error analyzing your website. Please try again.",
+        description: error.message || "There was an error analyzing your website. Please try again.",
         variant: "destructive"
       });
     } finally {
