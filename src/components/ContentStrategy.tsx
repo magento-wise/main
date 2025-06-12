@@ -10,7 +10,10 @@ import AudienceDemographics from './strategy/AudienceDemographics';
 import MessagePsychology from './strategy/MessagePsychology';
 import ContentStructure from './strategy/ContentStructure';
 import SEOKeywords from './strategy/SEOKeywords';
+import ContentAdvancedSettings from './strategy/ContentAdvancedSettings';
 import { useContentStrategy, StrategySettings } from '@/hooks/strategy/useContentStrategy';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from '@/hooks/use-toast';
 
 interface ContentStrategyProps {
   customer: Customer;
@@ -60,6 +63,35 @@ const ContentStrategy = ({ customer, onUpdate }: ContentStrategyProps) => {
 
   const handleCustomPromptChange = (prompt: string) => {
     handleSettingChange('customPrompt', prompt);
+  };
+
+  const handleAdvancedSettingsUpdate = async (challenges: string[], aspirations: string) => {
+    try {
+      const { error } = await supabase
+        .from('customers')
+        .update({
+          audience_challenges: challenges,
+          audience_aspirations: aspirations,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', customer.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Advanced Settings Updated",
+        description: "Audience targeting preferences have been saved successfully."
+      });
+
+      onUpdate();
+    } catch (error: any) {
+      console.error('Error updating advanced settings:', error);
+      toast({
+        title: "Update Failed",
+        description: error.message || "Failed to save advanced settings.",
+        variant: "destructive"
+      });
+    }
   };
 
   const hasUnsavedChanges = !savedTabs.has('goals') || !savedTabs.has('psychology') || 
@@ -169,6 +201,12 @@ const ContentStrategy = ({ customer, onUpdate }: ContentStrategyProps) => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Advanced Settings */}
+      <ContentAdvancedSettings 
+        customer={customer}
+        onUpdate={handleAdvancedSettingsUpdate}
+      />
     </div>
   );
 };

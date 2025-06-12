@@ -33,6 +33,9 @@ export const useCustomerData = (user: any, authLoading: boolean) => {
           ...existingCustomer,
           publishing_mode: (existingCustomer.publishing_mode as 'automatic' | 'manual') || 'manual',
           automation_status: (existingCustomer.automation_status as 'active' | 'inactive' | 'setup') || 'active',
+          audience_challenges: existingCustomer.audience_challenges || [],
+          audience_aspirations: existingCustomer.audience_aspirations || '',
+          website_analysis_data: existingCustomer.website_analysis_data || {},
           strategy_settings: existingCustomer.strategy_settings ? {
             ...defaultSettings,
             ...(existingCustomer.strategy_settings as any)
@@ -48,6 +51,9 @@ export const useCustomerData = (user: any, authLoading: boolean) => {
         full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
         publishing_mode: 'manual' as const,
         automation_status: 'active' as const,
+        audience_challenges: [],
+        audience_aspirations: '',
+        website_analysis_data: {},
         strategy_settings: defaultSettings as any
       };
 
@@ -67,6 +73,9 @@ export const useCustomerData = (user: any, authLoading: boolean) => {
         ...newCustomer,
         publishing_mode: 'manual',
         automation_status: 'active',
+        audience_challenges: [],
+        audience_aspirations: '',
+        website_analysis_data: {},
         strategy_settings: defaultSettings
       } as Customer;
     },

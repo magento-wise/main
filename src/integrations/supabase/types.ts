@@ -260,6 +260,8 @@ export type Database = {
         Row: {
           activepieces_workflow_id: string | null
           airtable_table_id: string | null
+          audience_aspirations: string | null
+          audience_challenges: string[] | null
           automation_status: string | null
           brand_settings: Json | null
           company: string | null
@@ -271,6 +273,7 @@ export type Database = {
           strategy_settings: Json | null
           updated_at: string | null
           user_id: string
+          website_analysis_data: Json | null
           wordpress_default_category: string | null
           wordpress_password: string | null
           wordpress_url: string | null
@@ -280,6 +283,8 @@ export type Database = {
         Insert: {
           activepieces_workflow_id?: string | null
           airtable_table_id?: string | null
+          audience_aspirations?: string | null
+          audience_challenges?: string[] | null
           automation_status?: string | null
           brand_settings?: Json | null
           company?: string | null
@@ -291,6 +296,7 @@ export type Database = {
           strategy_settings?: Json | null
           updated_at?: string | null
           user_id: string
+          website_analysis_data?: Json | null
           wordpress_default_category?: string | null
           wordpress_password?: string | null
           wordpress_url?: string | null
@@ -300,6 +306,8 @@ export type Database = {
         Update: {
           activepieces_workflow_id?: string | null
           airtable_table_id?: string | null
+          audience_aspirations?: string | null
+          audience_challenges?: string[] | null
           automation_status?: string | null
           brand_settings?: Json | null
           company?: string | null
@@ -311,6 +319,7 @@ export type Database = {
           strategy_settings?: Json | null
           updated_at?: string | null
           user_id?: string
+          website_analysis_data?: Json | null
           wordpress_default_category?: string | null
           wordpress_password?: string | null
           wordpress_url?: string | null

@@ -13,6 +13,9 @@ export interface Customer {
   wordpress_default_category?: string;
   airtable_table_id?: string;
   activepieces_workflow_id?: string;
+  audience_challenges?: string[];
+  audience_aspirations?: string;
+  website_analysis_data?: any;
   strategy_settings?: {
     contentGoal: string;
     messageStyle: string[];
