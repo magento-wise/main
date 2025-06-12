@@ -47,16 +47,17 @@ serve(async (req) => {
       );
     }
 
-    // Check if client exists
-    const { data: client, error: clientError } = await supabaseClient
-      .from('clients')
-      .select('id, name, tone, language_level')
+    // Check if customer exists in the customers table
+    const { data: customer, error: customerError } = await supabaseClient
+      .from('customers')
+      .select('id, full_name, strategy_settings')
       .eq('id', customerId)
       .single();
 
-    if (clientError || !client) {
+    if (customerError || !customer) {
+      console.error('Customer lookup error:', customerError);
       return new Response(
-        JSON.stringify({ error: 'Client not found' }),
+        JSON.stringify({ error: 'Customer not found' }),
         { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -67,7 +68,7 @@ serve(async (req) => {
 
     // Step 2: Generate strategy with AI
     console.log('🤖 Generating strategy with AI...');
-    const strategy = await generateContentStrategy(scrapedData, websiteUrl, client);
+    const strategy = await generateContentStrategy(scrapedData, websiteUrl, customer);
 
     return new Response(
       JSON.stringify({
@@ -204,7 +205,7 @@ function cleanHtml(text: string): string {
 }
 
 // AI strategy generation function
-async function generateContentStrategy(scrapedData: any, websiteUrl: string, clientInfo: any) {
+async function generateContentStrategy(scrapedData: any, websiteUrl: string, customerInfo: any) {
   const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
   if (!openaiApiKey) {
     throw new Error('OpenAI API key not configured');
@@ -222,9 +223,9 @@ Website Data:
 - CTA buttons: ${scrapedData.ctaButtons.slice(0, 5).join(', ')}
 - Content sample: ${scrapedData.paragraphs.slice(0, 2).join(' ').substring(0, 500)}
 
-Client Info:
-- Preferred tone: ${clientInfo.tone || 'Professional'}
-- Language level: ${clientInfo.language_level || 'Medium'}
+Customer Info:
+- Name: ${customerInfo.full_name || 'Business Owner'}
+- Existing strategy: ${customerInfo.strategy_settings ? 'Yes' : 'No'}
 
 Generate a comprehensive content strategy including:
 
@@ -305,12 +306,12 @@ Return JSON only, no additional text:
     console.error('AI strategy generation error:', error);
     
     // Fallback to basic strategy
-    return generateFallbackStrategy(scrapedData, clientInfo);
+    return generateFallbackStrategy(scrapedData, customerInfo);
   }
 }
 
 // Basic fallback strategy
-function generateFallbackStrategy(scrapedData: any, clientInfo: any) {
+function generateFallbackStrategy(scrapedData: any, customerInfo: any) {
   return {
     content_goals: [
       "Build authority in your industry",
@@ -318,7 +319,7 @@ function generateFallbackStrategy(scrapedData: any, clientInfo: any) {
       "Increase brand awareness"
     ],
     target_audience: "Business owners and entrepreneurs, aged 30-50, looking for professional solutions",
-    tone_style: [clientInfo.tone || "Professional", "Helpful", "Authoritative"],
+    tone_style: ["Professional", "Helpful", "Authoritative"],
     content_topics: [
       "Business growth strategies",
       "Industry insights", 
