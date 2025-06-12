@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Customer } from '@/types/customer';
 import { useSmartContentStrategyWizard } from './hooks/useSmartContentStrategyWizard';
