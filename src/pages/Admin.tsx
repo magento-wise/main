@@ -7,6 +7,8 @@ import SecurityGuard from '@/components/security/SecurityGuard';
 import UserManagement from '@/components/admin/UserManagement';
 import SettingsManagement from '@/components/admin/SettingsManagement';
 import SupportTicketsManager from '@/components/admin/SupportTicketsManager';
+import YouTubeSystem from '@/components/admin/YouTubeSystem';
+import YouTubeAPIKeyManager from '@/components/admin/YouTubeAPIKeyManager';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 
@@ -48,18 +50,24 @@ const Admin = () => {
 
             <main className="flex-1 p-6">
               <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-4 bg-white/10">
+                <TabsList className="grid w-full grid-cols-6 bg-white/10">
                   <TabsTrigger value="overview" className="text-white data-[state=active]:bg-purple-600">
                     Overview
                   </TabsTrigger>
                   <TabsTrigger value="users" className="text-white data-[state=active]:bg-purple-600">
-                    User Management
+                    Users
+                  </TabsTrigger>
+                  <TabsTrigger value="youtube" className="text-white data-[state=active]:bg-purple-600">
+                    YouTube
+                  </TabsTrigger>
+                  <TabsTrigger value="api-keys" className="text-white data-[state=active]:bg-purple-600">
+                    API Keys
                   </TabsTrigger>
                   <TabsTrigger value="support" className="text-white data-[state=active]:bg-purple-600">
-                    Support Tickets
+                    Support
                   </TabsTrigger>
                   <TabsTrigger value="settings" className="text-white data-[state=active]:bg-purple-600">
-                    System Settings
+                    Settings
                   </TabsTrigger>
                 </TabsList>
 
@@ -71,6 +79,14 @@ const Admin = () => {
 
                 <TabsContent value="users" className="mt-6">
                   <UserManagement />
+                </TabsContent>
+
+                <TabsContent value="youtube" className="mt-6">
+                  <YouTubeSystem />
+                </TabsContent>
+
+                <TabsContent value="api-keys" className="mt-6">
+                  <YouTubeAPIKeyManager />
                 </TabsContent>
 
                 <TabsContent value="support" className="mt-6">
