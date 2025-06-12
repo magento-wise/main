@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -14,8 +15,9 @@ interface ProcessingQueueItem {
   status: string;
   priority: number;
   scheduled_for: string;
-  customer_name: string;
-  customer_email: string;
+  client_id: string;
+  customer_name?: string;
+  customer_email?: string;
 }
 
 const YouTubeSystem = () => {
@@ -127,29 +129,58 @@ const YouTubeSystem = () => {
 
   const fetchProcessingQueue = async () => {
     try {
-      const { data, error } = await supabase
+      // First, get the content queue items
+      const { data: queueData, error: queueError } = await supabase
         .from('content_queue')
-        .select(`
-          *,
-          customers!inner(
-            id,
-            full_name,
-            email
-          )
-        `)
+        .select('*')
         .order('created_at', { ascending: false })
         .limit(50);
 
-      if (error) throw error;
+      if (queueError) throw queueError;
+
+      // Then get customer data separately and combine
+      const queueWithCustomers: ProcessingQueueItem[] = [];
       
-      // Transform the data to match expected structure
-      const transformedData = data?.map(item => ({
-        ...item,
-        customer_name: item.customers?.full_name || 'Unknown',
-        customer_email: item.customers?.email || 'Unknown'
-      })) || [];
+      if (queueData && queueData.length > 0) {
+        for (const item of queueData) {
+          let customerName = 'Unknown';
+          let customerEmail = 'Unknown';
+          
+          if (item.client_id) {
+            // Try customers table first
+            const { data: customerData } = await supabase
+              .from('customers')
+              .select('full_name, email')
+              .eq('id', item.client_id)
+              .single();
+            
+            if (customerData) {
+              customerName = customerData.full_name || 'Unknown';
+              customerEmail = customerData.email || 'Unknown';
+            } else {
+              // Try clients table as fallback
+              const { data: clientData } = await supabase
+                .from('clients')
+                .select('name, email')
+                .eq('id', item.client_id)
+                .single();
+              
+              if (clientData) {
+                customerName = clientData.name || 'Unknown';
+                customerEmail = clientData.email || 'Unknown';
+              }
+            }
+          }
+          
+          queueWithCustomers.push({
+            ...item,
+            customer_name: customerName,
+            customer_email: customerEmail
+          });
+        }
+      }
       
-      setProcessingQueue(transformedData);
+      setProcessingQueue(queueWithCustomers);
     } catch (error) {
       console.error('Error fetching processing queue:', error);
       toast({
