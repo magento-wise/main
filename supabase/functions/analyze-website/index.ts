@@ -1,8 +1,7 @@
 
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-
-const openAIApiKey = Deno.env.get('OPENAI_API_KEY');
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,170 +11,335 @@ const corsHeaders = {
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
+    return new Response('ok', { headers: corsHeaders });
   }
 
   try {
-    const { url, analysisType = 'comprehensive' } = await req.json();
-
-    if (!url) {
-      throw new Error('Website URL is required');
+    // Get the authorization header
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      throw new Error('Missing authorization header');
     }
 
-    if (!openAIApiKey) {
-      throw new Error('OpenAI API key not configured');
+    // Create Supabase client
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      { global: { headers: { Authorization: authHeader } } }
+    );
+
+    // Get request data
+    const { websiteUrl, customerId } = await req.json();
+
+    // Input validation
+    if (!websiteUrl || !customerId) {
+      return new Response(
+        JSON.stringify({ error: 'Website URL and customer ID are required' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
-    console.log(`Analyzing website: ${url}`);
+    // Validate URL
+    if (!isValidUrl(websiteUrl)) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid URL provided' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
-    // Fetch website content
-    let websiteContent = '';
-    try {
-      const websiteResponse = await fetch(url, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (compatible; Website Analyzer Bot)'
+    // Check if client exists
+    const { data: client, error: clientError } = await supabaseClient
+      .from('clients')
+      .select('id, name, tone, language_level')
+      .eq('id', customerId)
+      .single();
+
+    if (clientError || !client) {
+      return new Response(
+        JSON.stringify({ error: 'Client not found' }),
+        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Step 1: Scrape website content
+    console.log('🔍 Starting website analysis for:', websiteUrl);
+    const scrapedData = await scrapeWebsiteContent(websiteUrl);
+
+    // Step 2: Generate strategy with AI
+    console.log('🤖 Generating strategy with AI...');
+    const strategy = await generateContentStrategy(scrapedData, websiteUrl, client);
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        strategy: strategy,
+        websiteData: {
+          url: websiteUrl,
+          title: scrapedData.title,
+          description: scrapedData.metaDescription
         }
-      });
-      
-      if (!websiteResponse.ok) {
-        throw new Error(`Failed to fetch website: ${websiteResponse.status}`);
+      }),
+      { 
+        status: 200, 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
       }
-      
-      websiteContent = await websiteResponse.text();
-      
-      // Extract text content from HTML (basic cleanup)
-      websiteContent = websiteContent
-        .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-        .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
-        .replace(/<[^>]*>/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .substring(0, 8000); // Limit content length
-        
-    } catch (error) {
-      console.error('Error fetching website:', error);
-      throw new Error(`Failed to fetch website content: ${error.message}`);
+    );
+
+  } catch (error) {
+    console.error('❌ Website analysis error:', error);
+    return new Response(
+      JSON.stringify({ 
+        error: 'Failed to analyze website',
+        details: error.message 
+      }),
+      { 
+        status: 500, 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+      }
+    );
+  }
+});
+
+// URL validation function
+function isValidUrl(string: string): boolean {
+  try {
+    const url = new URL(string);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch (_) {
+    return false;
+  }
+}
+
+// Website scraping function
+async function scrapeWebsiteContent(url: string) {
+  try {
+    const response = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; AuthorityRank/1.0; +https://authorityrank.app)'
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
     }
 
-    // Prepare analysis prompt based on type
-    let systemPrompt = '';
-    let userPrompt = '';
+    const html = await response.text();
+    
+    // Basic HTML parsing without external libraries
+    const title = extractBetween(html, '<title>', '</title>') || '';
+    const metaDescription = extractMetaContent(html, 'description') || '';
+    const metaKeywords = extractMetaContent(html, 'keywords') || '';
+    
+    // Extract headings
+    const h1Tags = extractAllMatches(html, /<h1[^>]*>(.*?)<\/h1>/gi);
+    const h2Tags = extractAllMatches(html, /<h2[^>]*>(.*?)<\/h2>/gi);
+    const h3Tags = extractAllMatches(html, /<h3[^>]*>(.*?)<\/h3>/gi);
+    
+    // Extract paragraphs (simplified)
+    const paragraphs = extractAllMatches(html, /<p[^>]*>(.*?)<\/p>/gi)
+      .filter(text => text.length > 30)
+      .slice(0, 15);
+    
+    // Extract button texts (simplified)
+    const buttons = extractAllMatches(html, /<button[^>]*>(.*?)<\/button>/gi);
+    const buttonLinks = extractAllMatches(html, /<a[^>]*class="[^"]*button[^"]*"[^>]*>(.*?)<\/a>/gi);
+    const ctaButtons = [...buttons, ...buttonLinks]
+      .filter(text => text.length > 0 && text.length < 100);
 
-    switch (analysisType) {
-      case 'content-strategy':
-        systemPrompt = `You are an expert content strategist. Analyze the website content and provide insights for content marketing strategy.`;
-        userPrompt = `Analyze this website content and provide:
-1. Brand tone and voice characteristics
-2. Target audience insights
-3. Content themes and topics
-4. Suggested content goals
-5. Brand colors and visual style recommendations
-6. Call-to-action suggestions
+    const scrapedData = {
+      title: cleanHtml(title),
+      metaDescription: cleanHtml(metaDescription),
+      metaKeywords: cleanHtml(metaKeywords),
+      
+      headings: {
+        h1: h1Tags.map(cleanHtml),
+        h2: h2Tags.map(cleanHtml),
+        h3: h3Tags.map(cleanHtml)
+      },
 
-Website content: ${websiteContent}
+      paragraphs: paragraphs.map(cleanHtml),
+      ctaButtons: ctaButtons.map(cleanHtml),
+      
+      domain: new URL(url).hostname,
+      wordCount: html.replace(/<[^>]*>/g, '').split(/\s+/).length
+    };
 
-Respond in JSON format with the following structure:
+    return scrapedData;
+
+  } catch (error) {
+    console.error('Scraping error:', error);
+    throw new Error(`Failed to scrape website: ${error.message}`);
+  }
+}
+
+// Helper functions for HTML parsing
+function extractBetween(html: string, start: string, end: string): string | null {
+  const startIndex = html.toLowerCase().indexOf(start.toLowerCase());
+  if (startIndex === -1) return null;
+  
+  const contentStart = startIndex + start.length;
+  const endIndex = html.toLowerCase().indexOf(end.toLowerCase(), contentStart);
+  if (endIndex === -1) return null;
+  
+  return html.substring(contentStart, endIndex).trim();
+}
+
+function extractMetaContent(html: string, name: string): string | null {
+  const regex = new RegExp(`<meta[^>]*name="${name}"[^>]*content="([^"]*)"`, 'i');
+  const match = html.match(regex);
+  return match ? match[1] : null;
+}
+
+function extractAllMatches(html: string, regex: RegExp): string[] {
+  const matches = [];
+  let match;
+  while ((match = regex.exec(html)) !== null) {
+    matches.push(match[1]);
+  }
+  return matches;
+}
+
+function cleanHtml(text: string): string {
+  return text.replace(/<[^>]*>/g, '').replace(/&[^;]+;/g, '').trim();
+}
+
+// AI strategy generation function
+async function generateContentStrategy(scrapedData: any, websiteUrl: string, clientInfo: any) {
+  const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
+  if (!openaiApiKey) {
+    throw new Error('OpenAI API key not configured');
+  }
+
+  const analysisPrompt = `
+You are an expert content strategist analyzing websites for AuthorityRank - a platform that creates authority-building content automatically.
+
+Website Data:
+- URL: ${websiteUrl}
+- Title: ${scrapedData.title}
+- Description: ${scrapedData.metaDescription}
+- Domain: ${scrapedData.domain}
+- Main headings: ${scrapedData.headings.h1.join(', ')}
+- CTA buttons: ${scrapedData.ctaButtons.slice(0, 5).join(', ')}
+- Content sample: ${scrapedData.paragraphs.slice(0, 2).join(' ').substring(0, 500)}
+
+Client Info:
+- Preferred tone: ${clientInfo.tone || 'Professional'}
+- Language level: ${clientInfo.language_level || 'Medium'}
+
+Generate a comprehensive content strategy including:
+
+1. Content goals (3-4 goals)
+2. Detailed target audience
+3. Tone and style (3-4 characteristics)
+4. Content topics (4-6 topics)
+5. Call-to-actions (4-5 CTAs)
+6. Brand analysis (colors, style, industry)
+
+Return JSON only, no additional text:
 {
-  "brandTone": ["tone1", "tone2"],
-  "targetAudience": "description",
-  "contentThemes": ["theme1", "theme2"],
-  "contentGoals": ["goal1", "goal2"],
-  "brandColors": {"primary": "#color1", "secondary": "#color2"},
-  "visualStyle": "description",
-  "callToActions": ["cta1", "cta2"]
-}`;
-        break;
-        
-      case 'seo':
-        systemPrompt = `You are an SEO expert. Analyze the website for SEO optimization opportunities.`;
-        userPrompt = `Analyze this website content for SEO and provide:
-1. Main keywords and phrases
-2. Content gaps
-3. SEO recommendations
-4. Meta description suggestions
+  "content_goals": [],
+  "target_audience": "",
+  "tone_style": [],
+  "content_topics": [],
+  "call_to_actions": [],
+  "brand_colors": {"primary": "", "secondary": ""},
+  "visual_style": "",
+  "industry": "",
+  "company_name": "",
+  "key_services": [],
+  "confidence_score": 0.85
+}
+`;
 
-Website content: ${websiteContent}
-
-Respond in JSON format.`;
-        break;
-        
-      default:
-        systemPrompt = `You are a website analysis expert. Provide comprehensive insights about the website.`;
-        userPrompt = `Analyze this website content and provide insights about:
-1. Business type and industry
-2. Main value propositions
-3. Target audience
-4. Content quality and structure
-5. Brand personality
-6. Competitive advantages
-
-Website content: ${websiteContent}
-
-Respond in JSON format with clear, actionable insights.`;
-    }
-
-    // Call OpenAI API
-    const openAIResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+  try {
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${openAIApiKey}`,
+        'Authorization': `Bearer ${openaiApiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
         model: 'gpt-4o-mini',
         messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
+          {
+            role: 'system',
+            content: 'You are an expert content strategist. Return only valid JSON, no additional text.'
+          },
+          {
+            role: 'user',
+            content: analysisPrompt
+          }
         ],
         temperature: 0.7,
-        max_tokens: 2000,
-      }),
+        max_tokens: 2000
+      })
     });
 
-    if (!openAIResponse.ok) {
-      const errorData = await openAIResponse.json();
-      throw new Error(`OpenAI API error: ${errorData.error?.message || 'Unknown error'}`);
+    const data = await response.json();
+    
+    if (!response.ok) {
+      throw new Error(`OpenAI API error: ${data.error?.message || 'Unknown error'}`);
     }
 
-    const openAIData = await openAIResponse.json();
-    const analysisResult = openAIData.choices[0].message.content;
-
-    // Try to parse as JSON, fallback to text if not valid JSON
-    let parsedResult;
-    try {
-      parsedResult = JSON.parse(analysisResult);
-    } catch (e) {
-      parsedResult = { analysis: analysisResult };
-    }
-
-    console.log('Website analysis completed successfully');
-
-    return new Response(
-      JSON.stringify({
-        success: true,
-        url,
-        analysisType,
-        result: parsedResult,
-        timestamp: new Date().toISOString()
-      }),
-      {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    const strategyText = data.choices[0].message.content.trim();
+    
+    // Clean JSON from possible code blocks
+    const cleanJson = strategyText.replace(/```json\n?|\n?```/g, '').trim();
+    
+    // Parse and validate JSON
+    const strategy = JSON.parse(cleanJson);
+    
+    // Add metadata
+    strategy.analysis_metadata = {
+      analyzed_at: new Date().toISOString(),
+      word_count: scrapedData.wordCount,
+      confidence_factors: {
+        content_richness: scrapedData.paragraphs.length > 5 ? 'high' : 'medium',
+        cta_presence: scrapedData.ctaButtons.length > 2 ? 'strong' : 'weak'
       }
-    );
+    };
+
+    return strategy;
 
   } catch (error) {
-    console.error('Error in analyze-website function:', error);
+    console.error('AI strategy generation error:', error);
     
-    return new Response(
-      JSON.stringify({ 
-        error: error.message,
-        success: false,
-        timestamp: new Date().toISOString()
-      }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      }
-    );
+    // Fallback to basic strategy
+    return generateFallbackStrategy(scrapedData, clientInfo);
   }
-});
+}
+
+// Basic fallback strategy
+function generateFallbackStrategy(scrapedData: any, clientInfo: any) {
+  return {
+    content_goals: [
+      "Build authority in your industry",
+      "Generate qualified leads",
+      "Increase brand awareness"
+    ],
+    target_audience: "Business owners and entrepreneurs, aged 30-50, looking for professional solutions",
+    tone_style: [clientInfo.tone || "Professional", "Helpful", "Authoritative"],
+    content_topics: [
+      "Business growth strategies",
+      "Industry insights", 
+      "Case studies",
+      "Best practices"
+    ],
+    call_to_actions: [
+      "Schedule a consultation",
+      "Download our guide",
+      "Start your free trial",
+      "Contact us today"
+    ],
+    brand_colors: {
+      primary: "#2563eb",
+      secondary: "#f59e0b"
+    },
+    visual_style: "Clean and professional",
+    industry: "Business services",
+    company_name: scrapedData.title.split(' ')[0] || "The Company",
+    key_services: ["Consulting", "Professional services"],
+    confidence_score: 0.6,
+    is_fallback: true
+  };
+}
