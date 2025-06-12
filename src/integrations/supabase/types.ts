@@ -199,52 +199,73 @@ export type Database = {
           channel: string | null
           channel_id: string | null
           client_id: string | null
+          content_length_target: string | null
           created_at: string | null
+          error_details: Json | null
           id: string
           last_error: string | null
           priority: number | null
           processed_at: string | null
+          processing_started_at: string | null
           retry_count: number | null
           scheduled_for: string | null
           status: string | null
           topic: string | null
           transcript: string
+          transcript_quality_score: number | null
+          video_duration: number | null
           video_id: string | null
           video_title: string | null
+          video_url: string | null
+          video_views: number | null
         }
         Insert: {
           channel?: string | null
           channel_id?: string | null
           client_id?: string | null
+          content_length_target?: string | null
           created_at?: string | null
+          error_details?: Json | null
           id?: string
           last_error?: string | null
           priority?: number | null
           processed_at?: string | null
+          processing_started_at?: string | null
           retry_count?: number | null
           scheduled_for?: string | null
           status?: string | null
           topic?: string | null
           transcript: string
+          transcript_quality_score?: number | null
+          video_duration?: number | null
           video_id?: string | null
           video_title?: string | null
+          video_url?: string | null
+          video_views?: number | null
         }
         Update: {
           channel?: string | null
           channel_id?: string | null
           client_id?: string | null
+          content_length_target?: string | null
           created_at?: string | null
+          error_details?: Json | null
           id?: string
           last_error?: string | null
           priority?: number | null
           processed_at?: string | null
+          processing_started_at?: string | null
           retry_count?: number | null
           scheduled_for?: string | null
           status?: string | null
           topic?: string | null
           transcript?: string
+          transcript_quality_score?: number | null
+          video_duration?: number | null
           video_id?: string | null
           video_title?: string | null
+          video_url?: string | null
+          video_views?: number | null
         }
         Relationships: [
           {
@@ -539,6 +560,39 @@ export type Database = {
           },
         ]
       }
+      system_config: {
+        Row: {
+          created_at: string | null
+          default_content_priority: number | null
+          enable_auto_monitoring: boolean | null
+          id: string
+          last_global_check: string | null
+          max_concurrent_processing: number | null
+          monitoring_interval_hours: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          default_content_priority?: number | null
+          enable_auto_monitoring?: boolean | null
+          id?: string
+          last_global_check?: string | null
+          max_concurrent_processing?: number | null
+          monitoring_interval_hours?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          default_content_priority?: number | null
+          enable_auto_monitoring?: boolean | null
+          id?: string
+          last_global_check?: string | null
+          max_concurrent_processing?: number | null
+          monitoring_interval_hours?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       system_logs: {
         Row: {
           action: string
@@ -577,6 +631,42 @@ export type Database = {
           },
         ]
       }
+      youtube_api_keys: {
+        Row: {
+          api_key: string
+          created_at: string | null
+          daily_quota_limit: number | null
+          daily_quota_used: number | null
+          error_count: number | null
+          id: string
+          is_active: boolean | null
+          last_used_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          api_key: string
+          created_at?: string | null
+          daily_quota_limit?: number | null
+          daily_quota_used?: number | null
+          error_count?: number | null
+          id?: string
+          is_active?: boolean | null
+          last_used_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          api_key?: string
+          created_at?: string | null
+          daily_quota_limit?: number | null
+          daily_quota_used?: number | null
+          error_count?: number | null
+          id?: string
+          is_active?: boolean | null
+          last_used_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       youtube_channels: {
         Row: {
           active_status: boolean | null
@@ -588,6 +678,11 @@ export type Database = {
           created_at: string | null
           customer_id: string
           id: string
+          last_checked_at: string | null
+          last_video_processed: string | null
+          min_views_threshold: number | null
+          monitoring_enabled: boolean | null
+          processing_priority: number | null
           subscriber_count: number | null
         }
         Insert: {
@@ -600,6 +695,11 @@ export type Database = {
           created_at?: string | null
           customer_id: string
           id?: string
+          last_checked_at?: string | null
+          last_video_processed?: string | null
+          min_views_threshold?: number | null
+          monitoring_enabled?: boolean | null
+          processing_priority?: number | null
           subscriber_count?: number | null
         }
         Update: {
@@ -612,6 +712,11 @@ export type Database = {
           created_at?: string | null
           customer_id?: string
           id?: string
+          last_checked_at?: string | null
+          last_video_processed?: string | null
+          min_views_threshold?: number | null
+          monitoring_enabled?: boolean | null
+          processing_priority?: number | null
           subscriber_count?: number | null
         }
         Relationships: [

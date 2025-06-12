@@ -1,0 +1,203 @@
+
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { ArticleGenerator } from './article-generator.ts'
+import { SEOOptimizer } from './seo-optimizer.ts'
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders })
+  }
+
+  try {
+    console.log('📝 Starting article generation process...')
+
+    // Initialize Supabase client
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    const supabase = createClient(supabaseUrl, supabaseKey)
+
+    // Initialize generators
+    const articleGenerator = new ArticleGenerator()
+    const seoOptimizer = new SEOOptimizer(supabase)
+
+    // Get pending items from content queue
+    const { data: queueItems, error: queueError } = await supabase
+      .from('content_queue')
+      .select(`
+        *,
+        customers!inner(
+          id, email, full_name, strategy_settings,
+          audience_challenges, audience_aspirations,
+          brand_settings
+        )
+      `)
+      .eq('status', 'pending')
+      .order('priority', { ascending: true })
+      .order('scheduled_for', { ascending: true })
+      .limit(5) // Process 5 at a time
+
+    if (queueError) {
+      throw new Error(`Failed to fetch queue items: ${queueError.message}`)
+    }
+
+    console.log(`📋 Found ${queueItems?.length || 0} items to process`)
+
+    let processed = 0
+    const results = []
+
+    for (const item of queueItems || []) {
+      try {
+        console.log(`🔄 Processing: ${item.video_title}`)
+
+        // Mark as processing
+        await supabase
+          .from('content_queue')
+          .update({
+            status: 'processing',
+            processing_started_at: new Date().toISOString()
+          })
+          .eq('id', item.id)
+
+        // Get customer's SEO keywords
+        const { data: seoKeywords } = await supabase
+          .from('seo_keywords')
+          .select('*')
+          .eq('customer_id', item.customers.id)
+          .order('priority_order', { ascending: true })
+
+        // Generate article
+        console.log(`🤖 Generating article for: ${item.video_title}`)
+        const article = await articleGenerator.generateArticle({
+          videoTitle: item.video_title,
+          transcript: item.transcript,
+          topic: item.topic,
+          customerSettings: item.customers.strategy_settings,
+          audienceChallenges: item.customers.audience_challenges,
+          audienceAspirations: item.customers.audience_aspirations,
+          brandSettings: item.customers.brand_settings,
+          seoKeywords: seoKeywords || [],
+          contentLengthTarget: item.content_length_target || 'medium'
+        })
+
+        if (!article) {
+          throw new Error('Failed to generate article content')
+        }
+
+        // Optimize for SEO
+        const optimizedArticle = await seoOptimizer.optimizeArticle(
+          article,
+          seoKeywords || [],
+          item.customers.strategy_settings
+        )
+
+        // Generate excerpt
+        const excerpt = articleGenerator.generateExcerpt(optimizedArticle.content)
+
+        // Save article to database
+        const { data: savedArticle, error: saveError } = await supabase
+          .from('articles')
+          .insert({
+            customer_id: item.customers.id,
+            title: optimizedArticle.title,
+            content: optimizedArticle.content,
+            excerpt: excerpt,
+            video_id: item.video_id,
+            source_channel_id: null, // Will map this properly
+            channel_name: item.channel,
+            status: 'draft',
+            analytics_data: {
+              source_video_views: item.video_views,
+              source_video_url: item.video_url,
+              generated_at: new Date().toISOString(),
+              seo_score: optimizedArticle.seoScore || 0,
+              word_count: optimizedArticle.content.split(' ').length
+            }
+          })
+          .select()
+          .single()
+
+        if (saveError) {
+          throw new Error(`Failed to save article: ${saveError.message}`)
+        }
+
+        // Update content queue status
+        await supabase
+          .from('content_queue')
+          .update({
+            status: 'completed',
+            processed_at: new Date().toISOString()
+          })
+          .eq('id', item.id)
+
+        processed++
+        results.push({
+          queueId: item.id,
+          articleId: savedArticle.id,
+          title: optimizedArticle.title,
+          wordCount: optimizedArticle.content.split(' ').length,
+          status: 'success'
+        })
+
+        console.log(`✅ Generated article: ${optimizedArticle.title}`)
+
+      } catch (error) {
+        console.error(`❌ Error processing item ${item.id}:`, error)
+        
+        // Update queue with error
+        await supabase
+          .from('content_queue')
+          .update({
+            status: 'error',
+            error_details: { 
+              message: error.message,
+              timestamp: new Date().toISOString(),
+              retry_count: (item.retry_count || 0) + 1
+            },
+            retry_count: (item.retry_count || 0) + 1
+          })
+          .eq('id', item.id)
+
+        results.push({
+          queueId: item.id,
+          title: item.video_title,
+          status: 'error',
+          error: error.message
+        })
+      }
+    }
+
+    console.log(`🎉 Article generation complete. Processed ${processed} articles`)
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        processed: processed,
+        results: results,
+        message: `Successfully generated ${processed} articles`
+      }),
+      { 
+        status: 200, 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+      }
+    )
+
+  } catch (error) {
+    console.error('❌ Article generation failed:', error)
+    return new Response(
+      JSON.stringify({ 
+        error: error.message || 'Failed to generate articles',
+        success: false 
+      }),
+      { 
+        status: 500, 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+      }
+    )
+  }
+})
