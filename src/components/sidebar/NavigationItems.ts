@@ -1,4 +1,3 @@
-
 import { 
   Home, 
   FileText, 
@@ -60,10 +59,10 @@ export const navigationItems = [
     description: 'Manage subscription and billing'
   },
   {
-    title: 'Integrations',
+    title: 'Settings',
     url: '/settings',
     icon: Settings,
-    description: 'Account and app integrations'
+    description: 'Account and app settings'
   },
   {
     title: 'Support',
