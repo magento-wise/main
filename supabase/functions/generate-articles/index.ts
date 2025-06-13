@@ -26,7 +26,40 @@ serve(async (req) => {
     const articleGenerator = new ArticleGenerator()
     const seoOptimizer = new SEOOptimizer(supabase)
 
-    // Get pending items from content queue - Fixed to use correct table name 'clients'
+    // Enhanced logging for debugging - First check what's in the content_queue table
+    console.log('🔍 DEBUGGING CONTENT QUEUE:')
+    const { data: allQueueItems, error: allQueueError } = await supabase
+      .from('content_queue')
+      .select('id, video_title, status, client_id, created_at')
+      .order('created_at', { ascending: false })
+
+    if (allQueueError) {
+      console.error('❌ Error fetching all queue items:', allQueueError)
+    } else {
+      console.log(`📊 Total items in content_queue: ${allQueueItems?.length || 0}`)
+      if (allQueueItems && allQueueItems.length > 0) {
+        console.log('📋 All queue items:')
+        allQueueItems.forEach((item, index) => {
+          console.log(`  ${index + 1}. ID: ${item.id}, Title: ${item.video_title}, Status: ${item.status}, Client: ${item.client_id?.substring(0, 8)}`)
+        })
+      }
+    }
+
+    // Now check specifically for pending items
+    console.log('🔍 CHECKING FOR PENDING ITEMS:')
+    const { data: pendingCheck, error: pendingError } = await supabase
+      .from('content_queue')
+      .select('count(*)')
+      .eq('status', 'pending')
+
+    if (pendingError) {
+      console.error('❌ Error checking pending count:', pendingError)
+    } else {
+      console.log(`📊 Pending items count query result:`, pendingCheck)
+    }
+
+    // Get pending items from content queue - Enhanced query with detailed logging
+    console.log('🔄 FETCHING PENDING QUEUE ITEMS WITH CLIENTS:')
     const { data: queueItems, error: queueError } = await supabase
       .from('content_queue')
       .select(`
@@ -42,11 +75,52 @@ serve(async (req) => {
       .order('scheduled_for', { ascending: true })
       .limit(5) // Process 5 at a time
 
+    console.log('📊 QUEUE QUERY RESULTS:')
+    console.log(`  - Query Error: ${queueError ? queueError.message : 'None'}`)
+    console.log(`  - Raw Data: ${JSON.stringify(queueItems, null, 2)}`)
+    console.log(`  - Items Found: ${queueItems?.length || 0}`)
+
     if (queueError) {
       throw new Error(`Failed to fetch queue items: ${queueError.message}`)
     }
 
     console.log(`📋 Found ${queueItems?.length || 0} items to process`)
+
+    // If no items found, let's check what clients exist
+    if (!queueItems || queueItems.length === 0) {
+      console.log('🔍 NO PENDING ITEMS FOUND - DEBUGGING:')
+      
+      // Check if clients table has data
+      const { data: clientsData, error: clientsError } = await supabase
+        .from('clients')
+        .select('id, email, name')
+        .limit(10)
+
+      if (clientsError) {
+        console.error('❌ Error fetching clients:', clientsError)
+      } else {
+        console.log(`📊 Found ${clientsData?.length || 0} clients:`)
+        clientsData?.forEach((client, index) => {
+          console.log(`  ${index + 1}. ${client.name} (${client.email}) - ID: ${client.id}`)
+        })
+      }
+
+      // Check content_queue without the clients join
+      const { data: queueWithoutJoin, error: queueWithoutJoinError } = await supabase
+        .from('content_queue')
+        .select('*')
+        .eq('status', 'pending')
+        .limit(10)
+
+      if (queueWithoutJoinError) {
+        console.error('❌ Error fetching queue without join:', queueWithoutJoinError)
+      } else {
+        console.log(`📊 Queue items without client join: ${queueWithoutJoin?.length || 0}`)
+        queueWithoutJoin?.forEach((item, index) => {
+          console.log(`  ${index + 1}. ${item.video_title} - Client ID: ${item.client_id} - Status: ${item.status}`)
+        })
+      }
+    }
 
     let processed = 0
     const results = []
