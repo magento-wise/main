@@ -2,11 +2,61 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
-import { Settings as SettingsIcon, User, Bell, Shield, Palette, Zap } from 'lucide-react';
+import { Settings as SettingsIcon, User, Bell, Shield, Palette, Zap, AlertTriangle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { useState } from 'react';
+import { toast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import ChangePassword from '@/components/settings/ChangePassword';
 import IntegrationsSection from '@/components/settings/IntegrationsSection';
 
 const Settings = () => {
+  const { user } = useAuth();
+  const [resetting, setResetting] = useState(false);
+
+  const resetWordPressConnection = async () => {
+    if (!user) return;
+
+    setResetting(true);
+    try {
+      // Clear WordPress connection data
+      const { error } = await supabase
+        .from('customers')
+        .update({
+          wordpress_url: null,
+          wordpress_username: null,
+          wordpress_password: null,
+          wordpress_default_category: 'blog',
+          publishing_mode: 'manual',
+          automation_status: 'inactive',
+          updated_at: new Date().toISOString()
+        })
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "WordPress Connection Reset",
+        description: "Your WordPress connection has been cleared. You can now connect to a new website.",
+      });
+
+      // Refresh the page to update the UI
+      window.location.reload();
+
+    } catch (error: any) {
+      console.error('Error resetting WordPress connection:', error);
+      toast({
+        title: "Error resetting connection",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setResetting(false);
+    }
+  };
+
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
@@ -25,6 +75,40 @@ const Settings = () => {
 
           <main className="flex-1 p-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* WordPress Connection Reset */}
+              <Card className="bg-white/5 backdrop-blur-md border-white/10 md:col-span-2">
+                <CardHeader>
+                  <CardTitle className="text-white flex items-center">
+                    <AlertTriangle className="w-5 h-5 mr-2 text-orange-400" />
+                    Reset WordPress Connection
+                  </CardTitle>
+                  <CardDescription className="text-gray-300">
+                    Clear your current WordPress connection to connect a different website
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Alert className="bg-red-500/10 border-red-500/20 mb-4">
+                    <AlertTriangle className="h-4 w-4 text-red-400" />
+                    <AlertDescription className="text-red-300">
+                      <div className="font-semibold">⚠️ Warning: This action cannot be undone</div>
+                      <div className="text-sm mt-1">
+                        This will permanently remove your current WordPress website connection. 
+                        You will need to reconfigure all WordPress settings and credentials.
+                      </div>
+                    </AlertDescription>
+                  </Alert>
+                  
+                  <Button
+                    onClick={resetWordPressConnection}
+                    disabled={resetting}
+                    variant="destructive"
+                    className="bg-red-600 hover:bg-red-700"
+                  >
+                    {resetting ? 'Resetting...' : 'Reset WordPress Connection'}
+                  </Button>
+                </CardContent>
+              </Card>
+
               <Card className="bg-white/5 backdrop-blur-md border-white/10">
                 <CardHeader>
                   <CardTitle className="text-white flex items-center">
