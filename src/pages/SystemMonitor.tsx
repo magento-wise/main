@@ -1,20 +1,12 @@
+
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
-import { 
-  RefreshCw,
-  Youtube,
-  FileText,
-  AlertTriangle
-} from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 
 // Import the new components
 import { ApiKeyManagement } from '@/components/system-monitor/ApiKeyManagement';
@@ -23,6 +15,8 @@ import { QueueTab } from '@/components/system-monitor/QueueTab';
 import { ArticlesTab } from '@/components/system-monitor/ArticlesTab';
 import { ChannelsTab } from '@/components/system-monitor/ChannelsTab';
 import { SettingsTab } from '@/components/system-monitor/SettingsTab';
+import { OwnerControls } from '@/components/system-monitor/OwnerControls';
+import { SystemMonitorHeader } from '@/components/system-monitor/SystemMonitorHeader';
 
 interface QueueItem {
   id: string;
@@ -53,7 +47,6 @@ const SystemMonitor = () => {
   const { user } = useAuth();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isTriggering, setIsTriggering] = useState({ youtube: false, articles: false });
-  const [resettingWordPress, setResettingWordPress] = useState(false);
 
   // Check if current user is the owner
   const isOwner = user?.email === 'yacov@ygl.co.il';
@@ -140,44 +133,6 @@ const SystemMonitor = () => {
       return data;
     }
   });
-
-  const resetAllWordPressConnections = async () => {
-    if (!isOwner) return;
-
-    setResettingWordPress(true);
-    try {
-      // Reset all WordPress connections for all customers
-      const { error } = await supabase
-        .from('customers')
-        .update({
-          wordpress_url: null,
-          wordpress_username: null,
-          wordpress_password: null,
-          wordpress_default_category: null,
-          publishing_mode: 'manual',
-          automation_status: 'inactive',
-          updated_at: new Date().toISOString()
-        })
-        .neq('id', '00000000-0000-0000-0000-000000000000'); // Update all customers
-
-      if (error) throw error;
-
-      toast({
-        title: "All WordPress Connections Reset",
-        description: "All customer WordPress connections have been cleared system-wide.",
-      });
-
-    } catch (error: any) {
-      console.error('Error resetting all WordPress connections:', error);
-      toast({
-        title: "Error resetting connections",
-        description: error.message,
-        variant: "destructive"
-      });
-    } finally {
-      setResettingWordPress(false);
-    }
-  };
 
   const handleRefreshAll = async () => {
     setIsRefreshing(true);
@@ -277,50 +232,13 @@ const SystemMonitor = () => {
         <AppSidebar />
         
         <div className="flex-1 flex flex-col">
-          <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
-            <div className="flex items-center gap-4">
-              <SidebarTrigger className="text-white hover:bg-white/10" />
-              <div>
-                <h1 className="text-2xl font-bold text-white">System Monitor</h1>
-                <p className="text-sm text-gray-300">Monitor YouTube processing and article generation</p>
-              </div>
-            </div>
-            <div className="flex space-x-3">
-              <Button
-                onClick={triggerYouTubeMonitoring}
-                disabled={isTriggering.youtube}
-                className="bg-red-600 hover:bg-red-700 disabled:opacity-50"
-              >
-                {isTriggering.youtube ? (
-                  <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                ) : (
-                  <Youtube className="w-4 h-4 mr-2" />
-                )}
-                {isTriggering.youtube ? 'Triggering...' : 'Trigger YouTube Monitor'}
-              </Button>
-              <Button
-                onClick={triggerArticleGeneration}
-                disabled={isTriggering.articles}
-                className="bg-purple-600 hover:bg-purple-700 disabled:opacity-50"
-              >
-                {isTriggering.articles ? (
-                  <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                ) : (
-                  <FileText className="w-4 h-4 mr-2" />
-                )}
-                {isTriggering.articles ? 'Generating...' : 'Generate Articles'}
-              </Button>
-              <Button
-                onClick={handleRefreshAll}
-                disabled={isRefreshing}
-                variant="outline"
-                className="border-white/20 text-white hover:bg-white/10"
-              >
-                <RefreshCw className={`w-4 h-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
-                Refresh
-              </Button>
-            </div>
-          </header>
+          <SystemMonitorHeader
+            isRefreshing={isRefreshing}
+            isTriggering={isTriggering}
+            onRefreshAll={handleRefreshAll}
+            onTriggerYouTube={triggerYouTubeMonitoring}
+            onTriggerArticles={triggerArticleGeneration}
+          />
 
           <main className="flex-1 p-6">
             <div className="max-w-7xl mx-auto space-y-6">
@@ -328,40 +246,7 @@ const SystemMonitor = () => {
               <ApiKeyManagement />
 
               {/* Owner-only WordPress Reset Section */}
-              {isOwner && (
-                <Card className="bg-red-500/10 backdrop-blur-md border-red-500/20">
-                  <CardHeader>
-                    <CardTitle className="text-red-400 flex items-center">
-                      <AlertTriangle className="w-5 h-5 mr-2" />
-                      🔧 Owner Controls - WordPress Reset
-                    </CardTitle>
-                    <CardDescription className="text-red-300">
-                      System-wide WordPress connection management (Owner Only)
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <Alert className="bg-red-500/10 border-red-500/20 mb-4">
-                      <AlertTriangle className="h-4 w-4 text-red-400" />
-                      <AlertDescription className="text-red-300">
-                        <div className="font-semibold">⚠️ Warning: System-wide Action</div>
-                        <div className="text-sm mt-1">
-                          This will reset ALL customer WordPress connections across the entire system. 
-                          All customers will need to reconfigure their WordPress settings.
-                        </div>
-                      </AlertDescription>
-                    </Alert>
-                    
-                    <Button
-                      onClick={resetAllWordPressConnections}
-                      disabled={resettingWordPress}
-                      variant="destructive"
-                      className="bg-red-600 hover:bg-red-700"
-                    >
-                      {resettingWordPress ? 'Resetting All Connections...' : 'Reset All WordPress Connections'}
-                    </Button>
-                  </CardContent>
-                </Card>
-              )}
+              <OwnerControls isOwner={isOwner} />
 
               {/* Stats Overview */}
               <StatsOverview 
