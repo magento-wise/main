@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Globe, Sparkles, Loader2, Search, Brain, Palette } from 'lucide-react';
+import { Globe, Sparkles, Loader2, Search, Brain, Palette, ArrowRight } from 'lucide-react';
 
 interface Stage1WebsiteInputProps {
   websiteUrl: string;
@@ -21,6 +21,17 @@ const Stage1WebsiteInput: React.FC<Stage1WebsiteInputProps> = ({
   isAnalyzing,
   error
 }) => {
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && websiteUrl && !isAnalyzing) {
+      onAnalyze();
+    }
+  };
+
+  const handleSkipForNow = () => {
+    // Allow users to skip and continue manually
+    window.location.href = '/dashboard';
+  };
+
   return (
     <div className="space-y-8">
       {/* Header */}
@@ -60,6 +71,7 @@ const Stage1WebsiteInput: React.FC<Stage1WebsiteInputProps> = ({
               placeholder="https://www.example.com"
               value={websiteUrl}
               onChange={(e) => setWebsiteUrl(e.target.value)}
+              onKeyPress={handleKeyPress}
               className="h-12 text-lg bg-white/10 border-white/20 text-white placeholder:text-gray-400"
               disabled={isAnalyzing}
             />
@@ -68,23 +80,39 @@ const Stage1WebsiteInput: React.FC<Stage1WebsiteInputProps> = ({
             )}
           </div>
 
-          <Button
-            onClick={onAnalyze}
-            disabled={isAnalyzing || !websiteUrl}
-            className="w-full h-12 text-lg bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white font-semibold"
-          >
-            {isAnalyzing ? (
-              <>
-                <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                Analyzing Your Website...
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-5 h-5 mr-2" />
-                Generate My Content Strategy
-              </>
-            )}
-          </Button>
+          <div className="space-y-3">
+            <Button
+              onClick={onAnalyze}
+              disabled={isAnalyzing || !websiteUrl}
+              className="w-full h-12 text-lg bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white font-semibold"
+            >
+              {isAnalyzing ? (
+                <>
+                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                  Analyzing Your Website...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-5 h-5 mr-2" />
+                  Generate My Content Strategy
+                </>
+              )}
+            </Button>
+
+            <div className="text-center">
+              <span className="text-gray-400 text-sm">or</span>
+            </div>
+
+            <Button
+              onClick={handleSkipForNow}
+              variant="outline"
+              className="w-full h-10 text-gray-300 border-white/20 hover:bg-white/10"
+              disabled={isAnalyzing}
+            >
+              Skip for now - Set up manually
+              <ArrowRight className="w-4 h-4 ml-2" />
+            </Button>
+          </div>
 
           {isAnalyzing && (
             <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
