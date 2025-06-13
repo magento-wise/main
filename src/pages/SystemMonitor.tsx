@@ -23,13 +23,18 @@ import { SettingsTab } from '@/components/system-monitor/SettingsTab';
 
 interface QueueItem {
   id: string;
-  video_title: string;
-  channel: string;
-  status: string;
-  priority: number;
+  video_title: string | null;
+  channel: string | null;
+  status: string | null;
+  priority: number | null;
   created_at: string;
   scheduled_for: string;
-  retry_count: number;
+  retry_count: number | null;
+  video_id: string | null;
+  client_id: string | null;
+  transcript: string;
+  video_url: string | null;
+  topic: string | null;
 }
 
 interface Article {
