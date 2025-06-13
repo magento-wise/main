@@ -241,18 +241,18 @@ serve(async (req) => {
         // Generate excerpt
         const excerpt = articleGenerator.generateExcerpt(optimizedArticle.content)
 
-        // Save article to database - using correct client_id field name
+        // Save article to database - using correct customer_id field and valid status
         const { data: savedArticle, error: saveError } = await supabase
           .from('articles')
           .insert({
-            customer_id: item.clients.id, // Map client_id to customer_id for articles table
+            customer_id: item.clients.id, // Using customer_id field name for articles table
             title: optimizedArticle.title,
             content: optimizedArticle.content,
             excerpt: excerpt,
             video_id: item.video_id,
             source_channel_id: null,
             channel_name: item.channel,
-            status: 'draft',
+            status: 'pending', // Using valid status value instead of 'draft'
             analytics_data: {
               source_video_views: item.video_views,
               source_video_url: item.video_url,
