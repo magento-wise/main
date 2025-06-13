@@ -1,3 +1,4 @@
+
 import { 
   Home, 
   FileText, 
@@ -11,7 +12,8 @@ import {
   Database,
   Download,
   Upload,
-  Shield
+  Shield,
+  Monitor
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -44,6 +46,12 @@ export const navigationItems = [
     url: '/channels',
     icon: Zap,
     description: 'Manage publishing channels'
+  },
+  {
+    title: 'System Monitor',
+    url: '/system-monitor',
+    icon: Monitor,
+    description: 'Monitor YouTube processing and article generation'
   },
   {
     title: 'Billing',
