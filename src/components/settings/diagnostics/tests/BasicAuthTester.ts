@@ -1,18 +1,12 @@
 
 import { createWordPressClient } from '@/utils/WordPressApiClient';
-
-export interface BasicAuthTestResult {
-  success: boolean;
-  error?: string;
-  userInfo?: any;
-  latency?: number;
-}
+import { AuthValidationResult } from '../types';
 
 export const testBasicAuthPlugin = async (
   wordpressUrl: string,
   username: string,
   password: string
-): Promise<BasicAuthTestResult> => {
+): Promise<AuthValidationResult> => {
   const startTime = Date.now();
   
   try {
@@ -25,15 +19,20 @@ export const testBasicAuthPlugin = async (
     
     if (result.success) {
       return {
+        method: 'JSON Basic Authentication',
         success: true,
-        userInfo: result.userInfo,
-        latency
+        details: {
+          userInfo: result.userInfo,
+          latency,
+          message: `Connected successfully as ${result.userInfo?.name || username}`
+        }
       };
     } else {
       return {
+        method: 'JSON Basic Authentication',
         success: false,
         error: result.error || 'Unknown connection error',
-        latency
+        details: { latency }
       };
     }
     
@@ -53,9 +52,10 @@ export const testBasicAuthPlugin = async (
     }
     
     return {
+      method: 'JSON Basic Authentication',
       success: false,
       error: errorMessage,
-      latency
+      details: { latency }
     };
   }
 };
