@@ -6,13 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Key } from 'lucide-react';
+import { Key, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 
 export const ApiKeyManagement = () => {
   const [apiKey, setApiKey] = useState('');
   const [isSavingApiKey, setIsSavingApiKey] = useState(false);
+  const [deletingKeyId, setDeletingKeyId] = useState<string | null>(null);
 
   // Fetch YouTube API keys
   const { data: apiKeysData, refetch: refetchApiKeys } = useQuery({
@@ -70,6 +71,34 @@ export const ApiKeyManagement = () => {
     }
   };
 
+  const deleteApiKey = async (keyId: string) => {
+    setDeletingKeyId(keyId);
+    try {
+      const { error } = await supabase
+        .from('youtube_api_keys')
+        .update({ is_active: false })
+        .eq('id', keyId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: "API key deleted successfully"
+      });
+
+      refetchApiKeys();
+    } catch (error: any) {
+      console.error('Error deleting API key:', error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete API key",
+        variant: "destructive"
+      });
+    } finally {
+      setDeletingKeyId(null);
+    }
+  };
+
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10">
       <CardHeader>
@@ -111,12 +140,23 @@ export const ApiKeyManagement = () => {
             <div className="space-y-2">
               {apiKeysData.map((key) => (
                 <div key={key.id} className="flex items-center justify-between p-2 bg-white/5 rounded">
-                  <span className="text-white font-mono text-sm">
-                    {key.api_key.substring(0, 8)}...{key.api_key.substring(key.api_key.length - 4)}
-                  </span>
-                  <Badge variant={key.is_active ? "default" : "secondary"}>
-                    {Math.round((key.daily_quota_used / key.daily_quota_limit) * 100)}% used
-                  </Badge>
+                  <div className="flex items-center space-x-3">
+                    <span className="text-white font-mono text-sm">
+                      {key.api_key.substring(0, 8)}...{key.api_key.substring(key.api_key.length - 4)}
+                    </span>
+                    <Badge variant={key.is_active ? "default" : "secondary"}>
+                      {Math.round((key.daily_quota_used / key.daily_quota_limit) * 100)}% used
+                    </Badge>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => deleteApiKey(key.id)}
+                    disabled={deletingKeyId === key.id}
+                    className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
                 </div>
               ))}
             </div>
