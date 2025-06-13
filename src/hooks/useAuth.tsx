@@ -2,7 +2,6 @@
 import { useState, useEffect, createContext, useContext } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
-import { cleanupAuthState, handleAuthError } from '@/utils/authCleanup';
 
 interface AuthContextType {
   user: User | null;
@@ -37,8 +36,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             
             // Handle different auth events
             if (event === 'SIGNED_OUT') {
-              console.log('User signed out, cleaning up...');
-              cleanupAuthState();
+              console.log('User signed out');
             }
             
             if (event === 'TOKEN_REFRESHED') {
@@ -50,9 +48,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             }
 
             // Set loading to false after processing auth state
-            if (event === 'INITIAL_SESSION' || event === 'SIGNED_OUT' || event === 'SIGNED_IN') {
-              setLoading(false);
-            }
+            setLoading(false);
           }
         );
 
@@ -61,7 +57,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         
         if (error) {
           console.error('Error getting session:', error);
-          await handleAuthError(error);
           if (mounted) {
             setLoading(false);
           }
@@ -99,30 +94,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setLoading(true);
       console.log('Signing out...');
       
-      // Clean up auth state first
-      cleanupAuthState();
-      
-      // Attempt global sign out
-      const { error } = await supabase.auth.signOut({ scope: 'global' });
+      const { error } = await supabase.auth.signOut();
       
       if (error) {
         console.error('Sign out error:', error);
       }
       
-      // Force clean state
+      // Clean local state
       setUser(null);
       setSession(null);
       
       console.log('Sign out complete, redirecting...');
-      
-      // Force page reload for a completely clean state
       window.location.href = '/';
     } catch (error) {
       console.error('Sign out error:', error);
-      // Even if sign out fails, clean up local state
+      // Clean up local state even if sign out fails
       setUser(null);
       setSession(null);
-      cleanupAuthState();
       window.location.href = '/';
     } finally {
       setLoading(false);

@@ -7,7 +7,6 @@ import { Separator } from '@/components/ui/separator';
 import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
-import { cleanupAuthState } from '@/utils/authCleanup';
 import GoogleSignInButton from './GoogleSignInButton';
 
 interface AuthFormProps {
@@ -31,18 +30,20 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!formData.email || !formData.password) {
+      toast({
+        title: "Missing information",
+        description: "Please fill in all required fields",
+        variant: "destructive"
+      });
+      return;
+    }
+
     setLoading(true);
 
     try {
-      cleanupAuthState();
-      
-      // Force sign out first
-      try {
-        await supabase.auth.signOut({ scope: 'global' });
-        await new Promise(resolve => setTimeout(resolve, 500));
-      } catch (err) {
-        console.log('Cleanup error (continuing):', err);
-      }
+      console.log('Attempting sign up with email:', formData.email.trim());
 
       const redirectUrl = `${window.location.origin}/articles`;
       console.log('Sign up redirect URL:', redirectUrl);
@@ -53,8 +54,8 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
         options: {
           emailRedirectTo: redirectUrl,
           data: {
-            full_name: formData.fullName.trim(),
-            username: formData.username.trim()
+            full_name: formData.fullName.trim() || formData.email.split('@')[0],
+            username: formData.username.trim() || formData.email.split('@')[0]
           }
         }
       });
@@ -64,6 +65,8 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
         throw error;
       }
 
+      console.log('Sign up response:', data);
+
       if (data.user && !data.user.email_confirmed_at) {
         toast({
           title: "Check your email",
@@ -72,13 +75,12 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
       } else if (data.user) {
         toast({
           title: "Account created successfully!",
-          description: "Welcome to AuthorityRank! Redirecting you to articles...",
+          description: "Welcome! Redirecting you...",
         });
         
-        // Wait a moment before redirect
         setTimeout(() => {
           window.location.href = '/articles';
-        }, 1000);
+        }, 1500);
       }
     } catch (error: any) {
       console.error('Sign up error:', error);
@@ -86,6 +88,10 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
       
       if (error.message?.includes('User already registered')) {
         errorMessage = 'An account with this email already exists. Try signing in instead.';
+      } else if (error.message?.includes('Password should be at least')) {
+        errorMessage = 'Password must be at least 6 characters long.';
+      } else if (error.message?.includes('Invalid email')) {
+        errorMessage = 'Please enter a valid email address.';
       }
       
       toast({
@@ -100,19 +106,19 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!formData.email || !formData.password) {
+      toast({
+        title: "Missing information",
+        description: "Please enter your email and password",
+        variant: "destructive"
+      });
+      return;
+    }
+
     setLoading(true);
 
     try {
-      cleanupAuthState();
-      
-      // Force sign out first
-      try {
-        await supabase.auth.signOut({ scope: 'global' });
-        await new Promise(resolve => setTimeout(resolve, 500));
-      } catch (err) {
-        console.log('Cleanup error (continuing):', err);
-      }
-
       console.log('Attempting sign in with email:', formData.email.trim());
 
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -129,10 +135,9 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
         console.log('Sign in successful:', data.user.id);
         toast({
           title: "Welcome back!",
-          description: "Redirecting you to articles...",
+          description: "Redirecting you...",
         });
         
-        // Wait a moment before redirect
         setTimeout(() => {
           window.location.href = '/articles';
         }, 1000);
@@ -145,6 +150,8 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
         errorMessage = 'Invalid email or password. Please check your credentials and try again.';
       } else if (error.message?.includes('Email not confirmed')) {
         errorMessage = 'Please check your email and click the confirmation link before signing in.';
+      } else if (error.message?.includes('Too many requests')) {
+        errorMessage = 'Too many login attempts. Please wait a moment and try again.';
       }
       
       toast({
@@ -179,7 +186,6 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
                 onChange={(e) => handleInputChange('fullName', e.target.value)}
                 className="bg-white/10 border-white/20 text-white placeholder-gray-400"
                 placeholder="Enter your full name"
-                required
               />
             </div>
             <div>
@@ -190,7 +196,6 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
                 onChange={(e) => handleInputChange('username', e.target.value)}
                 className="bg-white/10 border-white/20 text-white placeholder-gray-400"
                 placeholder="Choose a username"
-                required
               />
             </div>
           </>
