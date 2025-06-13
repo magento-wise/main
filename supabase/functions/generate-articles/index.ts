@@ -45,19 +45,6 @@ serve(async (req) => {
       }
     }
 
-    // Now check specifically for pending items
-    console.log('🔍 CHECKING FOR PENDING ITEMS:')
-    const { data: pendingCheck, error: pendingError } = await supabase
-      .from('content_queue')
-      .select('count(*)')
-      .eq('status', 'pending')
-
-    if (pendingError) {
-      console.error('❌ Error checking pending count:', pendingError)
-    } else {
-      console.log(`📊 Pending items count query result:`, pendingCheck)
-    }
-
     // Get pending items from content queue - Enhanced query with detailed logging
     console.log('🔄 FETCHING PENDING QUEUE ITEMS WITH CLIENTS:')
     const { data: queueItems, error: queueError } = await supabase
@@ -77,7 +64,6 @@ serve(async (req) => {
 
     console.log('📊 QUEUE QUERY RESULTS:')
     console.log(`  - Query Error: ${queueError ? queueError.message : 'None'}`)
-    console.log(`  - Raw Data: ${JSON.stringify(queueItems, null, 2)}`)
     console.log(`  - Items Found: ${queueItems?.length || 0}`)
 
     if (queueError) {
@@ -86,40 +72,20 @@ serve(async (req) => {
 
     console.log(`📋 Found ${queueItems?.length || 0} items to process`)
 
-    // If no items found, let's check what clients exist
     if (!queueItems || queueItems.length === 0) {
-      console.log('🔍 NO PENDING ITEMS FOUND - DEBUGGING:')
-      
-      // Check if clients table has data
-      const { data: clientsData, error: clientsError } = await supabase
-        .from('clients')
-        .select('id, email, name')
-        .limit(10)
-
-      if (clientsError) {
-        console.error('❌ Error fetching clients:', clientsError)
-      } else {
-        console.log(`📊 Found ${clientsData?.length || 0} clients:`)
-        clientsData?.forEach((client, index) => {
-          console.log(`  ${index + 1}. ${client.name} (${client.email}) - ID: ${client.id}`)
-        })
-      }
-
-      // Check content_queue without the clients join
-      const { data: queueWithoutJoin, error: queueWithoutJoinError } = await supabase
-        .from('content_queue')
-        .select('*')
-        .eq('status', 'pending')
-        .limit(10)
-
-      if (queueWithoutJoinError) {
-        console.error('❌ Error fetching queue without join:', queueWithoutJoinError)
-      } else {
-        console.log(`📊 Queue items without client join: ${queueWithoutJoin?.length || 0}`)
-        queueWithoutJoin?.forEach((item, index) => {
-          console.log(`  ${index + 1}. ${item.video_title} - Client ID: ${item.client_id} - Status: ${item.status}`)
-        })
-      }
+      console.log('🔍 NO PENDING ITEMS FOUND')
+      return new Response(
+        JSON.stringify({
+          success: true,
+          processed: 0,
+          results: [],
+          message: 'No pending items found in queue'
+        }),
+        { 
+          status: 200, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        }
+      )
     }
 
     let processed = 0
@@ -133,16 +99,6 @@ serve(async (req) => {
         console.log(`  - Tone: ${item.clients.tone || 'professional'}`)
         console.log(`  - Language Level: ${item.clients.language_level || 'intermediate'}`)
         console.log(`  - Content Length: ${item.clients.content_length || 'medium'}`)
-        console.log(`  - CTA Text: ${item.clients.cta_text || 'None'}`)
-        console.log(`  - CTA Link: ${item.clients.cta_link || 'None'}`)
-        console.log(`  - Disallowed Topics: ${JSON.stringify(item.clients.disallowed_topics || [])}`)
-
-        console.log('🎬 VIDEO DATA:')
-        console.log(`  - Title: ${item.video_title}`)
-        console.log(`  - Topic: ${item.topic || 'General'}`)
-        console.log(`  - Channel: ${item.channel}`)
-        console.log(`  - Transcript Length: ${item.transcript?.length || 0} characters`)
-        console.log(`  - Target Content Length: ${item.content_length_target || item.clients.content_length || 'medium'}`)
 
         // Mark as processing
         await supabase
@@ -153,30 +109,63 @@ serve(async (req) => {
           })
           .eq('id', item.id)
 
-        // Get client's SEO keywords (if seo_keywords table exists, otherwise skip)
+        // CRITICAL FIX: Find or create corresponding customer record
+        console.log('🔍 LOOKING FOR CUSTOMER RECORD:')
+        console.log(`  - Looking for client email: ${item.clients.email}`)
+        
+        let customerId = null
+        
+        // First, try to find existing customer by email
+        const { data: existingCustomer, error: customerError } = await supabase
+          .from('customers')
+          .select('id')
+          .eq('email', item.clients.email)
+          .maybeSingle()
+
+        if (customerError) {
+          console.error('❌ Error looking up customer:', customerError)
+        }
+
+        if (existingCustomer) {
+          customerId = existingCustomer.id
+          console.log(`✅ Found existing customer: ${customerId}`)
+        } else {
+          // Create new customer record from client data
+          console.log('📝 Creating new customer record from client data')
+          const { data: newCustomer, error: createError } = await supabase
+            .from('customers')
+            .insert({
+              email: item.clients.email,
+              full_name: item.clients.name,
+              // Generate a user_id for this customer - using the client_id as reference
+              user_id: item.client_id
+            })
+            .select('id')
+            .single()
+
+          if (createError) {
+            console.error('❌ Error creating customer:', createError)
+            throw new Error(`Failed to create customer record: ${createError.message}`)
+          }
+
+          customerId = newCustomer.id
+          console.log(`✅ Created new customer: ${customerId}`)
+        }
+
+        // Get client's SEO keywords
         let seoKeywords = []
         try {
           const { data: keywords } = await supabase
             .from('seo_keywords')
             .select('*')
-            .eq('customer_id', item.clients.id)
+            .eq('customer_id', customerId) // Use the actual customer ID
             .order('priority_order', { ascending: true })
           
           seoKeywords = keywords || []
           console.log('🔍 SEO KEYWORDS DATA:')
           console.log(`  - Total Keywords Found: ${seoKeywords.length}`)
-          
-          const primaryKeywords = seoKeywords.filter(k => k.is_primary || k.keyword_type === 'primary')
-          const secondaryKeywords = seoKeywords.filter(k => !k.is_primary && k.keyword_type === 'secondary')
-          
-          console.log(`  - Primary Keywords (${primaryKeywords.length}):`, primaryKeywords.map(k => k.keyword_text))
-          console.log(`  - Secondary Keywords (${secondaryKeywords.length}):`, secondaryKeywords.map(k => k.keyword_text))
-          
-          if (seoKeywords.length > 0) {
-            console.log('  - Full SEO Keywords Data:', JSON.stringify(seoKeywords, null, 2))
-          }
         } catch (error) {
-          console.log('⚠️ No SEO keywords table found, continuing without SEO keywords')
+          console.log('⚠️ No SEO keywords found for this customer')
         }
 
         // Prepare customer settings object
@@ -194,14 +183,7 @@ serve(async (req) => {
 
         const contentLengthTarget = item.content_length_target || item.clients.content_length || 'medium'
 
-        console.log('⚙️ GENERATION SETTINGS:')
-        console.log(`  - Customer Settings:`, JSON.stringify(customerSettings, null, 2))
-        console.log(`  - Brand Settings:`, JSON.stringify(brandSettings, null, 2))
-        console.log(`  - Content Length Target: ${contentLengthTarget}`)
-        console.log(`  - Audience Challenges: ["General business challenges"]`)
-        console.log(`  - Audience Aspirations: "Professional growth and success"`)
-
-        // Generate article with simplified client settings
+        // Generate article
         console.log(`🤖 Generating article for: ${item.video_title}`)
         const article = await articleGenerator.generateArticle({
           videoTitle: item.video_title,
@@ -222,7 +204,6 @@ serve(async (req) => {
         console.log('✅ ARTICLE GENERATED:')
         console.log(`  - Title: ${article.title}`)
         console.log(`  - Content Length: ${article.content?.length || 0} characters`)
-        console.log(`  - Meta Description: ${article.metaDescription || 'None'}`)
 
         // Optimize for SEO
         const optimizedArticle = await seoOptimizer.optimizeArticle(
@@ -236,27 +217,26 @@ serve(async (req) => {
 
         console.log('🎯 SEO OPTIMIZATION COMPLETE:')
         console.log(`  - SEO Score: ${optimizedArticle.seoScore || 0}`)
-        console.log(`  - Final Title: ${optimizedArticle.title}`)
 
         // Generate excerpt
         const excerpt = articleGenerator.generateExcerpt(optimizedArticle.content)
 
-        // Save article to database - Fix the customer_id field mapping
+        // Save article to database - FIXED: Using the correct customer_id
         console.log('💾 SAVING ARTICLE TO DATABASE:')
-        console.log(`  - Using client_id: ${item.client_id}`)
+        console.log(`  - Using customer_id: ${customerId}`)
         console.log(`  - Article title: ${optimizedArticle.title}`)
         
         const { data: savedArticle, error: saveError } = await supabase
           .from('articles')
           .insert({
-            customer_id: item.client_id, // Use the actual client_id from content_queue
+            customer_id: customerId, // FIXED: Use the actual customer ID
             title: optimizedArticle.title,
             content: optimizedArticle.content,
             excerpt: excerpt,
             video_id: item.video_id,
             source_channel_id: null,
             channel_name: item.channel,
-            status: 'pending', // Using valid status value
+            status: 'pending',
             analytics_data: {
               source_video_views: item.video_views,
               source_video_url: item.video_url,
@@ -299,20 +279,14 @@ serve(async (req) => {
           wordCount: optimizedArticle.content.split(' ').length,
           seoScore: optimizedArticle.seoScore || 0,
           clientName: item.clients.name,
-          customizationApplied: {
-            tone: item.clients.tone,
-            languageLevel: item.clients.language_level,
-            contentLength: contentLengthTarget,
-            seoKeywords: seoKeywords.length,
-            ctaIncluded: !!(item.clients.cta_text && item.clients.cta_link)
-          },
+          customerId: customerId,
           status: 'success'
         })
 
         console.log(`✅ ARTICLE SAVED SUCCESSFULLY:`)
         console.log(`  - Article ID: ${savedArticle.id}`)
+        console.log(`  - Customer ID: ${customerId}`)
         console.log(`  - Final Word Count: ${optimizedArticle.content.split(' ').length}`)
-        console.log(`  - Client Customization Applied: ✓`)
         console.log(`─────────────────────────────────────────`)
 
       } catch (error) {
@@ -342,18 +316,6 @@ serve(async (req) => {
     }
 
     console.log(`🎉 Article generation complete. Processed ${processed} articles`)
-    console.log('📈 FINAL SUMMARY:')
-    results.forEach((result, index) => {
-      console.log(`${index + 1}. ${result.title}`)
-      console.log(`   Status: ${result.status}`)
-      if (result.status === 'success') {
-        console.log(`   Client: ${result.clientName}`)
-        console.log(`   Word Count: ${result.wordCount}`)
-        console.log(`   SEO Score: ${result.seoScore}`)
-        console.log(`   Customization: ${JSON.stringify(result.customizationApplied)}`)
-      }
-      console.log('   ─────')
-    })
 
     return new Response(
       JSON.stringify({
