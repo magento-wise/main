@@ -1,3 +1,4 @@
+
 import { toast } from '@/hooks/use-toast';
 
 export interface WordPressApiConfig {
@@ -65,7 +66,8 @@ export class WordPressApiClient {
     return {
       'Authorization': `Basic ${this.authHeader}`,
       'Content-Type': 'application/json',
-      'Accept': 'application/json'
+      'Accept': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest'
     };
   }
 
@@ -79,7 +81,7 @@ export class WordPressApiClient {
         ...options.headers,
       },
       mode: 'cors',
-      credentials: 'omit'
+      credentials: 'include'
     };
 
     // Add timeout support
@@ -105,47 +107,56 @@ export class WordPressApiClient {
     try {
       console.log('Starting WordPress connection validation...');
       
-      // Step 1: Test basic authentication against wp-json endpoint (as per plugin docs)
-      console.log('Testing Basic Authentication...');
+      // Step 1: Test the base wp-json endpoint first (as per plugin documentation)
+      console.log('Testing base WordPress REST API...');
       const baseUrl = this.config.baseURL.replace(/\/$/, '');
-      const authTestResponse = await fetch(`${baseUrl}/wp-json/`, {
+      
+      // Test without auth first to see if REST API is available
+      const baseResponse = await fetch(`${baseUrl}/wp-json/`, {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json'
+        },
+        mode: 'cors',
+        credentials: 'include'
+      });
+
+      if (!baseResponse.ok) {
+        throw new Error(`WordPress REST API not accessible: HTTP ${baseResponse.status}`);
+      }
+
+      const apiInfo = await baseResponse.json();
+      console.log('WordPress REST API is available:', apiInfo);
+
+      // Step 2: Test authenticated endpoint with proper Basic Auth headers
+      console.log('Testing authenticated endpoint with Basic Auth...');
+      
+      const authResponse = await fetch(`${baseUrl}/wp-json/wp/v2/users/me`, {
         method: 'GET',
         headers: this.getAuthHeaders(),
         mode: 'cors',
-        credentials: 'omit'
+        credentials: 'include'
       });
 
-      if (!authTestResponse.ok) {
-        if (authTestResponse.status === 401) {
-          throw new Error('Authentication failed: Invalid username or password');
-        } else if (authTestResponse.status === 403) {
-          throw new Error('Authentication failed: Access forbidden - check user permissions');
+      console.log('Auth response status:', authResponse.status);
+      console.log('Auth response headers:', Object.fromEntries(authResponse.headers.entries()));
+
+      if (!authResponse.ok) {
+        const errorData = await authResponse.json().catch(() => ({}));
+        console.log('Auth error data:', errorData);
+        
+        if (authResponse.status === 401) {
+          throw new Error('Authentication failed: Invalid username or password, or Basic Authentication plugin not properly configured');
+        } else if (authResponse.status === 403) {
+          throw new Error('Access forbidden: User may not have sufficient permissions');
         } else {
-          throw new Error(`WordPress API error: HTTP ${authTestResponse.status}`);
+          throw new Error(`Authentication error: HTTP ${authResponse.status} - ${errorData.message || 'Unknown error'}`);
         }
       }
 
-      const apiInfo = await authTestResponse.json();
-      console.log('Basic authentication successful, API info:', apiInfo);
-
-      // Step 2: Test user endpoint to get user information
-      console.log('Testing user endpoint...');
-      const userResponse = await this.makeRequest('/users/me', {
-        method: 'GET'
-      });
-
-      if (!userResponse.ok) {
-        if (userResponse.status === 401) {
-          throw new Error('User authentication failed: Check Basic Auth plugin installation');
-        } else if (userResponse.status === 403) {
-          throw new Error('User access forbidden: User may not have sufficient permissions');
-        } else {
-          throw new Error(`User endpoint error: HTTP ${userResponse.status}`);
-        }
-      }
-
-      const userInfo: WordPressUser = await userResponse.json();
-      console.log('User authentication successful:', userInfo);
+      const userInfo: WordPressUser = await authResponse.json();
+      console.log('Authentication successful:', userInfo);
 
       return {
         success: true,
@@ -168,7 +179,7 @@ export class WordPressApiClient {
       } else if (error.message.includes('timeout')) {
         errorMessage = 'Connection timeout: WordPress site is not responding within the expected time.';
       } else if (error.message.includes('401') || error.message.includes('Authentication failed')) {
-        errorMessage = 'Authentication failed: Please verify your username and password, and ensure the JSON Basic Authentication plugin is installed and activated.';
+        errorMessage = 'Authentication failed: Please verify your username and password, and ensure the JSON Basic Authentication plugin is installed and activated. Make sure you are using your WordPress admin username and password (not Application Password).';
       }
       
       return {

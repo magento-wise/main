@@ -10,6 +10,8 @@ export const testBasicAuthPlugin = async (
   const startTime = Date.now();
   
   try {
+    console.log('Testing Basic Auth with credentials:', { wordpressUrl, username });
+    
     // Create client with improved CORS handling
     const client = createWordPressClient(wordpressUrl, username, password);
     
@@ -24,7 +26,9 @@ export const testBasicAuthPlugin = async (
         details: {
           userInfo: result.userInfo,
           latency,
-          message: `Connected successfully as ${result.userInfo?.name || username}`
+          message: `Connected successfully as ${result.userInfo?.name || username}`,
+          wpVersion: result.wpVersion,
+          permissions: result.permissions
         }
       };
     } else {
@@ -49,6 +53,8 @@ export const testBasicAuthPlugin = async (
       errorMessage = 'Connection error: This may be a CORS issue or the WordPress site is not responding properly.';
     } else if (error.message.includes('timeout')) {
       errorMessage = 'Connection timeout: WordPress site is taking too long to respond. Try again or check site performance.';
+    } else if (error.message.includes('401')) {
+      errorMessage = 'Authentication failed: Invalid username or password. Make sure the JSON Basic Authentication plugin is installed and you are using the correct WordPress admin credentials.';
     }
     
     return {
