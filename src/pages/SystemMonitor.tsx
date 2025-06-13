@@ -41,6 +41,7 @@ interface Article {
 
 const SystemMonitor = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isTriggering, setIsTriggering] = useState({ youtube: false, articles: false });
 
   // Fetch content queue
   const { data: queueData, isLoading: queueLoading, refetch: refetchQueue } = useQuery({
@@ -108,56 +109,75 @@ const SystemMonitor = () => {
   };
 
   const triggerYouTubeMonitoring = async () => {
+    setIsTriggering(prev => ({ ...prev, youtube: true }));
+    
     try {
-      const response = await fetch('/api/functions/v1/youtube-monitor', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        }
+      console.log('🎬 Triggering YouTube monitoring...');
+      
+      const { data, error } = await supabase.functions.invoke('youtube-monitor', {
+        body: { timestamp: new Date().toISOString() }
       });
 
-      if (response.ok) {
-        toast({
-          title: "Success",
-          description: "YouTube monitoring triggered successfully"
-        });
-        refetchQueue();
-      } else {
-        throw new Error('Failed to trigger monitoring');
+      if (error) {
+        console.error('YouTube monitoring error:', error);
+        throw error;
       }
-    } catch (error) {
+
+      console.log('YouTube monitoring response:', data);
+
+      toast({
+        title: "Success",
+        description: data?.message || "YouTube monitoring triggered successfully"
+      });
+      
+      // Refresh the queue data to show new items
+      refetchQueue();
+    } catch (error: any) {
+      console.error('Failed to trigger YouTube monitoring:', error);
       toast({
         title: "Error",
-        description: "Failed to trigger YouTube monitoring",
+        description: error.message || "Failed to trigger YouTube monitoring",
         variant: "destructive"
       });
+    } finally {
+      setIsTriggering(prev => ({ ...prev, youtube: false }));
     }
   };
 
   const triggerArticleGeneration = async () => {
+    setIsTriggering(prev => ({ ...prev, articles: true }));
+    
     try {
-      const response = await fetch('/api/functions/v1/generate-articles', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        }
+      console.log('📝 Triggering article generation...');
+      
+      const { data, error } = await supabase.functions.invoke('generate-articles', {
+        body: { timestamp: new Date().toISOString() }
       });
 
-      if (response.ok) {
-        toast({
-          title: "Success",
-          description: "Article generation triggered successfully"
-        });
-        refetchArticles();
-      } else {
-        throw new Error('Failed to trigger generation');
+      if (error) {
+        console.error('Article generation error:', error);
+        throw error;
       }
-    } catch (error) {
+
+      console.log('Article generation response:', data);
+
+      toast({
+        title: "Success",
+        description: data?.message || "Article generation triggered successfully"
+      });
+      
+      // Refresh both queue and articles data
+      refetchQueue();
+      refetchArticles();
+    } catch (error: any) {
+      console.error('Failed to trigger article generation:', error);
       toast({
         title: "Error",
-        description: "Failed to trigger article generation",
+        description: error.message || "Failed to trigger article generation",
         variant: "destructive"
       });
+    } finally {
+      setIsTriggering(prev => ({ ...prev, articles: false }));
     }
   };
 
@@ -193,17 +213,27 @@ const SystemMonitor = () => {
           <div className="flex space-x-3">
             <Button
               onClick={triggerYouTubeMonitoring}
-              className="bg-red-600 hover:bg-red-700"
+              disabled={isTriggering.youtube}
+              className="bg-red-600 hover:bg-red-700 disabled:opacity-50"
             >
-              <Youtube className="w-4 h-4 mr-2" />
-              Trigger YouTube Monitor
+              {isTriggering.youtube ? (
+                <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Youtube className="w-4 h-4 mr-2" />
+              )}
+              {isTriggering.youtube ? 'Triggering...' : 'Trigger YouTube Monitor'}
             </Button>
             <Button
               onClick={triggerArticleGeneration}
-              className="bg-purple-600 hover:bg-purple-700"
+              disabled={isTriggering.articles}
+              className="bg-purple-600 hover:bg-purple-700 disabled:opacity-50"
             >
-              <FileText className="w-4 h-4 mr-2" />
-              Generate Articles
+              {isTriggering.articles ? (
+                <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <FileText className="w-4 h-4 mr-2" />
+              )}
+              {isTriggering.articles ? 'Generating...' : 'Generate Articles'}
             </Button>
             <Button
               onClick={handleRefreshAll}
