@@ -26,15 +26,15 @@ serve(async (req) => {
     const articleGenerator = new ArticleGenerator()
     const seoOptimizer = new SEOOptimizer(supabase)
 
-    // Get pending items from content queue
+    // Get pending items from content queue - Fixed to use correct table name 'clients'
     const { data: queueItems, error: queueError } = await supabase
       .from('content_queue')
       .select(`
         *,
-        customers!inner(
-          id, email, full_name, strategy_settings,
-          audience_challenges, audience_aspirations,
-          brand_settings
+        clients!inner(
+          id, email, name, wordpress_url, wordpress_username,
+          tone, language_level, content_length,
+          cta_text, cta_link, disallowed_topics
         )
       `)
       .eq('status', 'pending')
@@ -64,25 +64,40 @@ serve(async (req) => {
           })
           .eq('id', item.id)
 
-        // Get customer's SEO keywords
-        const { data: seoKeywords } = await supabase
-          .from('seo_keywords')
-          .select('*')
-          .eq('customer_id', item.customers.id)
-          .order('priority_order', { ascending: true })
+        // Get client's SEO keywords (if seo_keywords table exists, otherwise skip)
+        let seoKeywords = []
+        try {
+          const { data: keywords } = await supabase
+            .from('seo_keywords')
+            .select('*')
+            .eq('customer_id', item.clients.id)
+            .order('priority_order', { ascending: true })
+          
+          seoKeywords = keywords || []
+        } catch (error) {
+          console.log('No SEO keywords table found, continuing without SEO keywords')
+        }
 
-        // Generate article
+        // Generate article with simplified client settings
         console.log(`🤖 Generating article for: ${item.video_title}`)
         const article = await articleGenerator.generateArticle({
           videoTitle: item.video_title,
           transcript: item.transcript,
           topic: item.topic,
-          customerSettings: item.customers.strategy_settings,
-          audienceChallenges: item.customers.audience_challenges,
-          audienceAspirations: item.customers.audience_aspirations,
-          brandSettings: item.customers.brand_settings,
-          seoKeywords: seoKeywords || [],
-          contentLengthTarget: item.content_length_target || 'medium'
+          customerSettings: {
+            communicationStyle: item.clients.tone || 'professional',
+            contentDepth: 'comprehensive',
+            language: item.clients.language_level || 'intermediate',
+            messageStyle: [item.clients.tone || 'professional']
+          },
+          audienceChallenges: ['General business challenges'],
+          audienceAspirations: 'Professional growth and success',
+          brandSettings: {
+            ctaText: item.clients.cta_text,
+            ctaLink: item.clients.cta_link
+          },
+          seoKeywords: seoKeywords,
+          contentLengthTarget: item.content_length_target || item.clients.content_length || 'medium'
         })
 
         if (!article) {
@@ -92,23 +107,26 @@ serve(async (req) => {
         // Optimize for SEO
         const optimizedArticle = await seoOptimizer.optimizeArticle(
           article,
-          seoKeywords || [],
-          item.customers.strategy_settings
+          seoKeywords,
+          {
+            communicationStyle: item.clients.tone || 'professional',
+            contentDepth: 'comprehensive'
+          }
         )
 
         // Generate excerpt
         const excerpt = articleGenerator.generateExcerpt(optimizedArticle.content)
 
-        // Save article to database
+        // Save article to database - using correct client_id field name
         const { data: savedArticle, error: saveError } = await supabase
           .from('articles')
           .insert({
-            customer_id: item.customers.id,
+            customer_id: item.clients.id, // Map client_id to customer_id for articles table
             title: optimizedArticle.title,
             content: optimizedArticle.content,
             excerpt: excerpt,
             video_id: item.video_id,
-            source_channel_id: null, // Will map this properly
+            source_channel_id: null,
             channel_name: item.channel,
             status: 'draft',
             analytics_data: {
