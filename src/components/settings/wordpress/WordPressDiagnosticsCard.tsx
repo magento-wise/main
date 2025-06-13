@@ -1,9 +1,10 @@
 
-import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { TestTube } from 'lucide-react';
-import { EnhancedWordPressDiagnostics } from '../diagnostics/EnhancedWordPressDiagnostics';
+import React from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { HelpCircle, Info } from 'lucide-react';
+import { CorsHelpTab } from '../diagnostics/tabs/CorsHelpTab';
+import { InstructionsTab } from '../diagnostics/tabs/InstructionsTab';
 
 interface WordPressDiagnosticsCardProps {
   wordpress_url: string;
@@ -16,45 +17,36 @@ export const WordPressDiagnosticsCard: React.FC<WordPressDiagnosticsCardProps> =
   wordpress_username,
   wordpress_password
 }) => {
-  const [showDiagnostics, setShowDiagnostics] = useState(false);
-
-  const handleTestComplete = (success: boolean, details?: any) => {
-    if (success) {
-      console.log('WordPress connection test successful:', details);
-    } else {
-      console.error('WordPress connection test failed:', details);
-    }
-  };
-
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10">
       <CardHeader>
-        <CardTitle className="text-white flex items-center justify-between">
-          <span>WordPress Connection Diagnostics</span>
-          <Button
-            onClick={() => setShowDiagnostics(!showDiagnostics)}
-            variant="outline"
-            size="sm"
-            className="border-blue-500/20 text-blue-400 hover:bg-blue-500/10"
-          >
-            <TestTube className="w-4 h-4 mr-1" />
-            {showDiagnostics ? 'Hide Diagnostics' : 'Show Diagnostics'}
-          </Button>
+        <CardTitle className="text-white flex items-center">
+          <HelpCircle className="w-5 h-5 mr-2" />
+          WordPress Setup Help
         </CardTitle>
-        <CardDescription className="text-gray-300">
-          Enhanced diagnostic system with automatic issue detection and resolution
-        </CardDescription>
       </CardHeader>
       
       <CardContent>
-        {showDiagnostics && (
-          <EnhancedWordPressDiagnostics
-            wordpressUrl={wordpress_url}
-            username={wordpress_username}
-            password={wordpress_password}
-            onTestComplete={handleTestComplete}
-          />
-        )}
+        <Tabs defaultValue="instructions" className="w-full">
+          <TabsList className="grid w-full grid-cols-2 bg-white/5">
+            <TabsTrigger value="instructions" className="text-white data-[state=active]:bg-white/10">
+              <Info className="w-4 h-4 mr-2" />
+              Setup Guide
+            </TabsTrigger>
+            <TabsTrigger value="cors" className="text-white data-[state=active]:bg-white/10">
+              <HelpCircle className="w-4 h-4 mr-2" />
+              CORS Help
+            </TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="instructions" className="mt-4">
+            <InstructionsTab />
+          </TabsContent>
+          
+          <TabsContent value="cors" className="mt-4">
+            <CorsHelpTab wordpressUrl={wordpress_url} />
+          </TabsContent>
+        </Tabs>
       </CardContent>
     </Card>
   );

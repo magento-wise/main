@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Customer } from '@/types/customer';
 import { defaultSettings } from '@/hooks/strategy/types';
 import { WordPressSettings } from '../IntegrationTypes';
+import { testBasicAuthPlugin } from '../diagnostics/tests/BasicAuthTester';
 
 export const useWordPressSettingsManager = () => {
   const { user } = useAuth();
@@ -85,8 +86,36 @@ export const useWordPressSettingsManager = () => {
   const saveWordPressSettings = async () => {
     if (!customer) return;
 
+    // Validate required fields
+    if (!wpSettings.wordpress_url || !wpSettings.wordpress_username || !wpSettings.wordpress_password) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill in all WordPress connection details.",
+        variant: "destructive"
+      });
+      return;
+    }
+
     setLoading(true);
+    
     try {
+      // Test connection first
+      toast({
+        title: "Testing connection...",
+        description: "Verifying WordPress credentials before saving.",
+      });
+
+      const connectionResult = await testBasicAuthPlugin(
+        wpSettings.wordpress_url,
+        wpSettings.wordpress_username,
+        wpSettings.wordpress_password
+      );
+
+      if (!connectionResult.success) {
+        throw new Error(connectionResult.error || 'WordPress connection test failed');
+      }
+
+      // Connection successful, proceed with saving
       const { error } = await supabase
         .from('customers')
         .update({
@@ -104,8 +133,8 @@ export const useWordPressSettingsManager = () => {
       if (error) throw error;
 
       toast({
-        title: "Settings saved!",
-        description: "Your WordPress settings have been updated successfully",
+        title: "Settings saved successfully!",
+        description: "WordPress connection verified and settings updated.",
       });
 
       // Update local customer state with proper typing
@@ -122,9 +151,20 @@ export const useWordPressSettingsManager = () => {
 
     } catch (error: any) {
       console.error('Error saving settings:', error);
+      
+      // Provide helpful error messages based on the error
+      let errorMessage = error.message;
+      if (error.message.includes('Failed to fetch') || error.message.includes('CORS')) {
+        errorMessage = 'Connection failed due to CORS restrictions. Please check the CORS Help tab for solutions.';
+      } else if (error.message.includes('401')) {
+        errorMessage = 'Invalid WordPress credentials. Please check your username and password.';
+      } else if (error.message.includes('404')) {
+        errorMessage = 'WordPress REST API not found. Please verify your WordPress URL.';
+      }
+      
       toast({
-        title: "Error saving settings",
-        description: error.message,
+        title: "Save failed",
+        description: errorMessage,
         variant: "destructive"
       });
     } finally {

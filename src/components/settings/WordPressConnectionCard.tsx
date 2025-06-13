@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
-import { Globe, Save } from 'lucide-react';
+import { Globe, Save, Loader2 } from 'lucide-react';
 import { Customer } from '@/types/customer';
 import { WordPressSettings } from './IntegrationTypes';
 import { CompanyInfoSection } from './wordpress/CompanyInfoSection';
@@ -45,7 +45,8 @@ const WordPressConnectionCard: React.FC<WordPressConnectionCardProps> = ({
             )}
           </CardTitle>
           <CardDescription className="text-gray-300">
-            Connect your WordPress website for automatic article publishing via JSON Basic Auth
+            Connect your WordPress website for automatic article publishing. 
+            Connection will be tested automatically when you save.
           </CardDescription>
         </CardHeader>
         
@@ -78,8 +79,17 @@ const WordPressConnectionCard: React.FC<WordPressConnectionCardProps> = ({
             disabled={loading}
             className="w-full bg-blue-600 hover:bg-blue-700"
           >
-            <Save className="w-4 h-4 mr-2" />
-            {loading ? 'Saving...' : 'Save WordPress Settings'}
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Testing & Saving...
+              </>
+            ) : (
+              <>
+                <Save className="w-4 h-4 mr-2" />
+                Test Connection & Save Settings
+              </>
+            )}
           </Button>
         </CardContent>
       </Card>
