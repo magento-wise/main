@@ -1,9 +1,9 @@
-
 import React from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import BrandBannerPreview from './BrandBannerPreview';
 
 interface Strategy {
   contentGoals: string[];
@@ -37,6 +37,10 @@ const AdvancedBrandIdentity: React.FC<AdvancedBrandIdentityProps> = ({
 
   return (
     <div className="space-y-6">
+      {/* Add Banner Preview at the top */}
+      <BrandBannerPreview strategy={strategy} />
+
+      {/* Brand Colors Section */}
       <div>
         <h3 className="text-lg font-semibold text-white mb-4">Brand Colors</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -93,6 +97,7 @@ const AdvancedBrandIdentity: React.FC<AdvancedBrandIdentityProps> = ({
         </div>
       </div>
 
+      {/* Visual Style Preferences Section */}
       <div>
         <h3 className="text-lg font-semibold text-white mb-4">Visual Style Preferences</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -130,6 +135,7 @@ const AdvancedBrandIdentity: React.FC<AdvancedBrandIdentityProps> = ({
         </div>
       </div>
 
+      {/* Elements to Avoid Section */}
       <div>
         <Label htmlFor="brand-elements" className="text-white">Elements to Avoid</Label>
         <Textarea
@@ -140,6 +146,7 @@ const AdvancedBrandIdentity: React.FC<AdvancedBrandIdentityProps> = ({
         />
       </div>
 
+      {/* Typography Preferences Section */}
       <div>
         <Label htmlFor="typography" className="text-white">Typography Preferences</Label>
         <Select defaultValue="modern">
