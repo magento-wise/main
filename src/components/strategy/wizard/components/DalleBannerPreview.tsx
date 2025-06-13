@@ -2,12 +2,12 @@
 import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Sparkles, Image, Download, RefreshCw, Settings, Eye } from 'lucide-react';
+import { Sparkles, Settings } from 'lucide-react';
 import useDalleBannerGeneration from '@/hooks/useDalleBannerGeneration';
 import DalleBannerSettings from './DalleBannerSettings';
+import DalleBannerControls from './DalleBannerControls';
+import DalleBannerStatus from './DalleBannerStatus';
 
 interface BrandSettings {
   primaryColor: string;
@@ -124,98 +124,25 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* API Key Input */}
-          <div>
-            <Label className="text-white">OpenAI API Key</Label>
-            <Input
-              type="password"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              placeholder="sk-..."
-              className="bg-white/10 border-white/20 text-white"
-            />
-            <p className="text-xs text-gray-400 mt-1">
-              Required for DALL-E banner generation. Your key is not stored.
-            </p>
-          </div>
+          <DalleBannerControls
+            apiKey={apiKey}
+            onApiKeyChange={setApiKey}
+            sampleTitle={sampleTitle}
+            onSampleTitleChange={setSampleTitle}
+            sampleCategory={sampleCategory}
+            onSampleCategoryChange={setSampleCategory}
+            onGenerate={handleGeneratePreview}
+            onDownload={downloadImage}
+            onReset={resetGeneration}
+            isGenerating={isGenerating}
+            hasGeneratedImage={!!generatedImageUrl}
+          />
 
-          {/* Sample Article Settings */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label className="text-white">Sample Article Title</Label>
-              <Input
-                value={sampleTitle}
-                onChange={(e) => setSampleTitle(e.target.value)}
-                className="bg-white/10 border-white/20 text-white"
-              />
-            </div>
-            <div>
-              <Label className="text-white">Category</Label>
-              <Input
-                value={sampleCategory}
-                onChange={(e) => setSampleCategory(e.target.value)}
-                className="bg-white/10 border-white/20 text-white"
-              />
-            </div>
-          </div>
-
-          {/* Generation Controls */}
-          <div className="flex gap-2">
-            <Button
-              onClick={handleGeneratePreview}
-              disabled={isGenerating || !apiKey.trim()}
-              className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
-            >
-              <Sparkles className="w-4 h-4 mr-2" />
-              {isGenerating ? 'Generating...' : 'Generate Preview Banner'}
-            </Button>
-            {generatedImageUrl && (
-              <>
-                <Button
-                  onClick={downloadImage}
-                  variant="outline"
-                  className="border-white/20 text-white hover:bg-white/10"
-                >
-                  <Download className="w-4 h-4" />
-                </Button>
-                <Button
-                  onClick={resetGeneration}
-                  variant="outline"
-                  className="border-white/20 text-white hover:bg-white/10"
-                >
-                  <RefreshCw className="w-4 h-4" />
-                </Button>
-              </>
-            )}
-          </div>
-
-          {/* Status */}
-          {generationStatus && (
-            <div className="text-center text-gray-300 text-sm">
-              {generationStatus}
-            </div>
-          )}
-
-          {/* Generated Image Preview */}
-          {generatedImageUrl && (
-            <div className="border border-white/20 rounded-lg overflow-hidden">
-              <img
-                src={generatedImageUrl}
-                alt="Generated banner"
-                className="w-full h-auto"
-                style={{ maxHeight: '400px', objectFit: 'contain' }}
-              />
-            </div>
-          )}
-
-          {!generatedImageUrl && !isGenerating && (
-            <div className="border border-dashed border-white/20 rounded-lg p-8 text-center">
-              <Image className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-              <p className="text-gray-400">
-                Generated banner will appear here
-              </p>
-            </div>
-          )}
+          <DalleBannerStatus
+            generationStatus={generationStatus}
+            generatedImageUrl={generatedImageUrl}
+            isGenerating={isGenerating}
+          />
         </CardContent>
       </Card>
 
