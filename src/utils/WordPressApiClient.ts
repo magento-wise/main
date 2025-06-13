@@ -5,6 +5,7 @@ export interface WordPressApiConfig {
   baseURL: string;
   username: string;
   password: string;
+  timeout?: number;
 }
 
 export interface WordPressUser {
@@ -54,54 +55,101 @@ export class WordPressApiClient {
   private authHeader: string;
 
   constructor(config: WordPressApiConfig) {
-    this.config = config;
+    this.config = {
+      ...config,
+      timeout: config.timeout || 10000
+    };
     this.authHeader = btoa(`${config.username}:${config.password}`);
+  }
+
+  private getAuthHeaders() {
+    return {
+      'Authorization': `Basic ${this.authHeader}`,
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest'
+    };
   }
 
   private async makeRequest(endpoint: string, options: RequestInit = {}): Promise<Response> {
     const url = `${this.config.baseURL.replace(/\/$/, '')}/wp-json/wp/v2${endpoint}`;
     
-    const defaultHeaders = {
-      'Authorization': `Basic ${this.authHeader}`,
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-    };
-
-    const response = await fetch(url, {
+    const requestOptions: RequestInit = {
       ...options,
       headers: {
-        ...defaultHeaders,
+        ...this.getAuthHeaders(),
         ...options.headers,
       },
-    });
+      mode: 'cors',
+      credentials: 'omit', // Changed from 'include' to 'omit' for better CORS compatibility
+      cache: 'no-cache'
+    };
 
-    return response;
+    // Add timeout support
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), this.config.timeout);
+    requestOptions.signal = controller.signal;
+
+    try {
+      const response = await fetch(url, requestOptions);
+      clearTimeout(timeoutId);
+      return response;
+    } catch (error) {
+      clearTimeout(timeoutId);
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw new Error('Request timeout - WordPress site may be slow or unreachable');
+      }
+      throw error;
+    }
   }
 
-  // Validate connection and get user info
+  // Enhanced validation with better CORS handling
   async validateConnection(): Promise<ConnectionValidationResult> {
     try {
-      console.log('Validating WordPress connection...');
+      console.log('Starting WordPress connection validation...');
+      
+      // First, test basic API connectivity with a simple GET request
+      console.log('Testing API connectivity...');
+      const apiTestResponse = await this.makeRequest('/', {
+        method: 'GET'
+      });
 
-      // Test basic API connectivity
-      const postsResponse = await this.makeRequest('/posts?per_page=1');
-      if (!postsResponse.ok) {
-        throw new Error(`API request failed: ${postsResponse.status}`);
+      if (!apiTestResponse.ok) {
+        throw new Error(`API not accessible: HTTP ${apiTestResponse.status}`);
       }
 
-      // Test user authentication
-      const userResponse = await this.makeRequest('/users/me');
+      const apiData = await apiTestResponse.json();
+      console.log('API connectivity successful:', apiData);
+
+      // Test authentication with users/me endpoint
+      console.log('Testing authentication...');
+      const userResponse = await this.makeRequest('/users/me', {
+        method: 'GET'
+      });
+
       if (!userResponse.ok) {
-        throw new Error(`User authentication failed: ${userResponse.status}`);
+        if (userResponse.status === 401) {
+          throw new Error('Authentication failed: Invalid username or password');
+        } else if (userResponse.status === 403) {
+          throw new Error('Authentication failed: User does not have sufficient permissions');
+        } else {
+          throw new Error(`Authentication failed: HTTP ${userResponse.status}`);
+        }
       }
 
       const userInfo: WordPressUser = await userResponse.json();
+      console.log('Authentication successful:', userInfo);
 
-      // Get site info
-      const siteResponse = await fetch(`${this.config.baseURL.replace(/\/$/, '')}/wp-json/`, {
+      // Get site information
+      const siteInfoUrl = `${this.config.baseURL.replace(/\/$/, '')}/wp-json/`;
+      const siteResponse = await fetch(siteInfoUrl, {
+        method: 'GET',
         headers: {
-          'Authorization': `Basic ${this.authHeader}`,
-        }
+          'Accept': 'application/json'
+        },
+        mode: 'cors',
+        credentials: 'omit',
+        cache: 'no-cache'
       });
 
       const siteData = siteResponse.ok ? await siteResponse.json() : {};
@@ -116,14 +164,26 @@ export class WordPressApiClient {
 
     } catch (error: any) {
       console.error('WordPress connection validation failed:', error);
+      
+      // Provide more specific error messages
+      let errorMessage = error.message;
+      
+      if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
+        errorMessage = 'Network error: Unable to reach WordPress site. Please check the URL and try again.';
+      } else if (error.message.includes('TypeError: Failed to fetch')) {
+        errorMessage = 'CORS or network error: The WordPress site may be blocking requests. Check if the site is accessible and CORS is properly configured.';
+      } else if (error.message.includes('timeout')) {
+        errorMessage = 'Connection timeout: WordPress site is taking too long to respond.';
+      }
+      
       return {
         success: false,
-        error: error.message
+        error: errorMessage
       };
     }
   }
 
-  // Get WordPress users
+  // Get WordPress users with improved error handling
   async getUsers(): Promise<WordPressUser[]> {
     try {
       const response = await this.makeRequest('/users');
@@ -148,7 +208,7 @@ export class WordPressApiClient {
     }
   }
 
-  // Get WordPress categories
+  // Get WordPress categories with improved error handling
   async getCategories(): Promise<WordPressCategory[]> {
     try {
       const response = await this.makeRequest('/categories?per_page=100');
@@ -173,7 +233,7 @@ export class WordPressApiClient {
     }
   }
 
-  // Create a new post
+  // Create a new post with improved error handling
   async createPost(postData: WordPressPost): Promise<{ success: boolean; data?: any; error?: string }> {
     try {
       console.log('Creating WordPress post:', postData);
@@ -196,7 +256,7 @@ export class WordPressApiClient {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.message || `HTTP ${response.status}`);
       }
 
@@ -233,7 +293,7 @@ export class WordPressApiClient {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.message || `HTTP ${response.status}`);
       }
 
@@ -259,7 +319,7 @@ export class WordPressApiClient {
     }
   }
 
-  // Upload media file
+  // Upload media file with improved CORS handling
   async uploadMedia(file: File, title?: string, alt?: string): Promise<{ success: boolean; data?: any; error?: string }> {
     try {
       console.log('Uploading media to WordPress:', file.name);
@@ -273,12 +333,15 @@ export class WordPressApiClient {
         method: 'POST',
         headers: {
           'Authorization': `Basic ${this.authHeader}`,
+          'X-Requested-With': 'XMLHttpRequest'
         },
-        body: formData
+        body: formData,
+        mode: 'cors',
+        credentials: 'omit'
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.message || `HTTP ${response.status}`);
       }
 
@@ -303,7 +366,7 @@ export class WordPressApiClient {
     }
   }
 
-  // Get site health information
+  // Get site health information with improved error handling
   async getSiteHealth(): Promise<{ latency: number; version?: string; accessible: boolean }> {
     const startTime = Date.now();
     
@@ -311,7 +374,11 @@ export class WordPressApiClient {
       const response = await fetch(`${this.config.baseURL.replace(/\/$/, '')}/wp-json/`, {
         headers: {
           'Authorization': `Basic ${this.authHeader}`,
-        }
+          'Accept': 'application/json'
+        },
+        mode: 'cors',
+        credentials: 'omit',
+        cache: 'no-cache'
       });
 
       const latency = Date.now() - startTime;
@@ -346,6 +413,7 @@ export const createWordPressClient = (
   return new WordPressApiClient({
     baseURL: wordpressUrl,
     username,
-    password
+    password,
+    timeout: 15000 // 15 second timeout
   });
 };
