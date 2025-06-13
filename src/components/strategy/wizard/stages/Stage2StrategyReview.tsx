@@ -43,12 +43,28 @@ const Stage2StrategyReview: React.FC<Stage2StrategyReviewProps> = ({
     setEditModalOpen(true);
   };
 
+  // Safety check to ensure strategy exists and has all required fields
+  if (!strategy || !strategy.contentGoals || !strategy.toneStyle || !strategy.contentTopics || !strategy.callToActions) {
+    return (
+      <div className="space-y-8">
+        <div className="text-center">
+          <h1 className="text-4xl font-bold text-white mb-4">
+            Loading Strategy...
+          </h1>
+          <p className="text-xl text-gray-300 max-w-3xl mx-auto">
+            Please wait while we prepare your content strategy.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const strategyCards = [
     {
       icon: Target,
       title: 'Content Goals',
       field: 'contentGoals' as keyof Strategy,
-      content: strategy.contentGoals,
+      content: strategy.contentGoals || [],
       renderContent: (content: string[]) => (
         <div className="space-y-1">
           {content.map((goal, index) => (
@@ -63,7 +79,7 @@ const Stage2StrategyReview: React.FC<Stage2StrategyReviewProps> = ({
       icon: Users,
       title: 'Target Audience',
       field: 'targetAudience' as keyof Strategy,
-      content: strategy.targetAudience,
+      content: strategy.targetAudience || '',
       renderContent: (content: string) => (
         <p className="text-gray-300">{content}</p>
       )
@@ -72,7 +88,7 @@ const Stage2StrategyReview: React.FC<Stage2StrategyReviewProps> = ({
       icon: MessageCircle,
       title: 'Tone & Style',
       field: 'toneStyle' as keyof Strategy,
-      content: strategy.toneStyle,
+      content: strategy.toneStyle || [],
       renderContent: (content: string[]) => (
         <div className="space-y-1">
           {content.map((tone, index) => (
@@ -87,7 +103,7 @@ const Stage2StrategyReview: React.FC<Stage2StrategyReviewProps> = ({
       icon: Lightbulb,
       title: 'Content Topics',
       field: 'contentTopics' as keyof Strategy,
-      content: strategy.contentTopics,
+      content: strategy.contentTopics || [],
       renderContent: (content: string[]) => (
         <div className="space-y-1">
           {content.map((topic, index) => (
@@ -102,7 +118,7 @@ const Stage2StrategyReview: React.FC<Stage2StrategyReviewProps> = ({
       icon: Megaphone,
       title: 'Call-to-Actions',
       field: 'callToActions' as keyof Strategy,
-      content: strategy.callToActions,
+      content: strategy.callToActions || [],
       renderContent: (content: string[]) => (
         <div className="space-y-1">
           {content.map((cta, index) => (
@@ -117,24 +133,24 @@ const Stage2StrategyReview: React.FC<Stage2StrategyReviewProps> = ({
       icon: Palette,
       title: 'Brand Colors & Visual Style',
       field: 'brandColors' as keyof Strategy,
-      content: strategy.brandColors,
+      content: strategy.brandColors || brandColors,
       renderContent: () => (
         <div className="space-y-3">
           <div className="flex items-center space-x-2">
             <div 
               className="w-4 h-4 rounded-full border border-white/20" 
-              style={{ backgroundColor: strategy.brandColors.primary }}
+              style={{ backgroundColor: (strategy.brandColors || brandColors).primary }}
             />
-            <span className="text-gray-300 text-sm">Primary: {strategy.brandColors.primary}</span>
+            <span className="text-gray-300 text-sm">Primary: {(strategy.brandColors || brandColors).primary}</span>
           </div>
           <div className="flex items-center space-x-2">
             <div 
               className="w-4 h-4 rounded-full border border-white/20" 
-              style={{ backgroundColor: strategy.brandColors.secondary }}
+              style={{ backgroundColor: (strategy.brandColors || brandColors).secondary }}
             />
-            <span className="text-gray-300 text-sm">Secondary: {strategy.brandColors.secondary}</span>
+            <span className="text-gray-300 text-sm">Secondary: {(strategy.brandColors || brandColors).secondary}</span>
           </div>
-          <p className="text-gray-300 text-sm">Style: {strategy.visualStyle}</p>
+          <p className="text-gray-300 text-sm">Style: {strategy.visualStyle || 'Professional'}</p>
         </div>
       )
     }

@@ -5,13 +5,26 @@ import { Customer } from '@/types/customer';
 import { useContentStrategy } from '@/hooks/strategy/useContentStrategy';
 import { toast } from '@/hooks/use-toast';
 
+const defaultStrategy = {
+  contentGoals: [],
+  targetAudience: '',
+  toneStyle: [],
+  contentTopics: [],
+  callToActions: [],
+  brandColors: {
+    primary: '#0066CC',
+    secondary: '#FF6600'
+  },
+  visualStyle: 'Professional'
+};
+
 export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () => void) => {
   const navigate = useNavigate();
   const [currentStage, setCurrentStage] = useState(1);
   const [websiteUrl, setWebsiteUrl] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisComplete, setAnalysisComplete] = useState(false);
-  const [generatedStrategy, setGeneratedStrategy] = useState<any>(null);
+  const [generatedStrategy, setGeneratedStrategy] = useState(defaultStrategy);
   const [brandColors, setBrandColors] = useState({ primary: '#0066CC', secondary: '#FF6600' });
   const [error, setError] = useState('');
 
@@ -48,9 +61,14 @@ export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () =
       const mockStrategy = {
         targetAudience: 'Small business owners looking to grow their online presence',
         contentGoals: ['Increase brand awareness', 'Generate leads', 'Build thought leadership'],
-        contentStyle: 'Professional yet approachable, informative',
-        publishingFrequency: '2-3 times per week',
-        keyTopics: ['Digital marketing', 'Business growth', 'Industry trends']
+        toneStyle: ['Professional', 'Approachable', 'Informative'],
+        contentTopics: ['Digital marketing', 'Business growth', 'Industry trends'],
+        callToActions: ['Contact us', 'Learn more', 'Get started'],
+        brandColors: {
+          primary: '#0066CC',
+          secondary: '#FF6600'
+        },
+        visualStyle: 'Professional yet approachable'
       };
 
       setGeneratedStrategy(mockStrategy);
