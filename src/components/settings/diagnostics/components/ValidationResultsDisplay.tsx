@@ -2,7 +2,7 @@
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
+import { CheckCircle, XCircle, AlertTriangle, Info } from 'lucide-react';
 import { AuthValidationResult } from '../types';
 import { normalizeUrl } from '../utils/validationUtils';
 
@@ -26,6 +26,10 @@ export const ValidationResultsDisplay: React.FC<ValidationResultsDisplayProps> =
       'bg-green-500/10 text-green-400 border-green-500/20' : 
       'bg-red-500/10 text-red-400 border-red-500/20';
   };
+
+  const hasCorsIssues = results.some(r => 
+    !r.success && r.details?.corsBlocked
+  );
 
   return (
     <div className="space-y-3">
@@ -59,6 +63,12 @@ export const ValidationResultsDisplay: React.FC<ValidationResultsDisplayProps> =
                 {result.details.apiNamespaces && <div>API: {result.details.apiNamespaces.join(', ')}</div>}
               </div>
             )}
+            {!result.success && result.details?.recommendation && (
+              <div className="text-xs text-blue-300 mt-2 bg-blue-500/10 p-2 rounded">
+                <div className="font-semibold">Recommendation:</div>
+                <div>{result.details.recommendation}</div>
+              </div>
+            )}
             {!result.success && result.details?.possibleCauses && (
               <div className="text-xs text-orange-300 mt-2">
                 <div className="font-semibold">Possible causes:</div>
@@ -73,7 +83,31 @@ export const ValidationResultsDisplay: React.FC<ValidationResultsDisplayProps> =
         </div>
       ))}
 
-      {results.some(r => !r.success) && (
+      {hasCorsIssues && (
+        <Alert className="bg-blue-500/10 border-blue-500/20">
+          <Info className="h-4 w-4 text-blue-400" />
+          <AlertDescription className="text-blue-300">
+            <div className="font-semibold mb-2">CORS Issue Detected</div>
+            <div className="text-sm space-y-2">
+              <p>
+                The "Failed to fetch" error indicates CORS (Cross-Origin Resource Sharing) is blocking the request.
+                This is normal browser security behavior.
+              </p>
+              <div>
+                <strong>Quick Test:</strong> Open this URL directly in your browser:
+                <div className="ml-4 text-xs bg-black/20 p-2 rounded mt-1 font-mono break-all">
+                  {normalizeUrl(wordpressUrl)}/wp-json/wp/v2/users/me
+                </div>
+                <div className="text-xs mt-1">
+                  If you see JSON data (not an error page), your WordPress API is working correctly.
+                </div>
+              </div>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {results.some(r => !r.success && !r.details?.corsBlocked) && (
         <Alert className="bg-orange-500/10 border-orange-500/20">
           <AlertTriangle className="h-4 w-4 text-orange-400" />
           <AlertDescription className="text-orange-300">

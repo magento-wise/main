@@ -12,6 +12,23 @@ export const testBasicAuthPlugin = async (
     
     console.log('Testing JSON Basic Auth plugin with credentials:', { username, baseUrl });
     
+    // First, try a simple approach with mode: 'no-cors' to bypass CORS for basic connectivity
+    try {
+      const corsTestResponse = await fetch(`${baseUrl}/wp-json/wp/v2/users/me`, {
+        method: 'GET',
+        mode: 'no-cors',
+        headers: {
+          'Authorization': `Basic ${auth}`,
+        }
+      });
+      
+      // If no-cors mode doesn't throw, the endpoint exists but we can't read the response
+      console.log('CORS test completed, endpoint is reachable');
+    } catch (noCorsError) {
+      console.log('No-cors test failed:', noCorsError);
+    }
+
+    // Now try the actual request
     const response = await fetch(`${baseUrl}/wp-json/wp/v2/users/me`, {
       method: 'GET',
       headers: {
@@ -75,19 +92,42 @@ export const testBasicAuthPlugin = async (
     }
   } catch (error) {
     console.error('Basic Auth network error:', error);
+    
+    // Enhanced error detection
+    const errorMessage = error instanceof Error ? error.message : 'Connection failed';
+    const isCorsError = errorMessage.includes('Failed to fetch') || errorMessage.includes('CORS');
+    const isNetworkError = errorMessage.includes('NetworkError') || errorMessage.includes('ERR_NETWORK');
+    
+    let diagnosis = 'Network connection error';
+    let causes = [
+      'CORS blocking the request',
+      'SSL certificate issues', 
+      'Firewall blocking the connection',
+      'WordPress site not accessible'
+    ];
+    
+    if (isCorsError) {
+      diagnosis = 'CORS (Cross-Origin) blocking detected';
+      causes = [
+        'WordPress site needs CORS headers configured',
+        'Use a browser extension to disable CORS (for testing only)',
+        'Configure WordPress to allow cross-origin requests',
+        'Use a proxy server to bypass CORS restrictions'
+      ];
+    }
+    
     return {
       method: 'JSON Basic Authentication Plugin',
       success: false,
-      error: `Network error: ${error instanceof Error ? error.message : 'Connection failed'}`,
+      error: `${diagnosis}: ${errorMessage}`,
       details: { 
         networkError: true,
+        corsBlocked: isCorsError,
         errorType: error instanceof Error ? error.constructor.name : 'Unknown',
-        possibleCauses: [
-          'CORS blocking the request',
-          'SSL certificate issues',
-          'Firewall blocking the connection',
-          'WordPress site not accessible'
-        ]
+        possibleCauses: causes,
+        recommendation: isCorsError ? 
+          'This is likely a CORS issue. The WordPress site may be working, but browser security is blocking the request.' :
+          'Check network connectivity and WordPress site accessibility'
       }
     };
   }
