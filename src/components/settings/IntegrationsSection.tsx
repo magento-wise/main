@@ -31,6 +31,14 @@ const IntegrationsSection = () => {
 
   return (
     <>
+      <WordPressSection
+        customer={customer}
+        wpSettings={wpSettings}
+        onWpInputChange={handleWpInputChange}
+        onSaveSettings={saveWordPressSettings}
+        loading={loading}
+      />
+
       <SetupSection />
       
       <ConnectionStatusSection customer={customer} />
@@ -39,14 +47,6 @@ const IntegrationsSection = () => {
         integrations={integrations}
         onIntegrationAdded={handleIntegrationAdded}
         onDeleteIntegration={handleDeleteIntegration}
-      />
-
-      <WordPressSection
-        customer={customer}
-        wpSettings={wpSettings}
-        onWpInputChange={handleWpInputChange}
-        onSaveSettings={saveWordPressSettings}
-        loading={loading}
       />
 
       <AdvancedPublishingSection
