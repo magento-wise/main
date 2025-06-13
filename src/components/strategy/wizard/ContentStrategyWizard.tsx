@@ -28,7 +28,7 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({
     handlePrevious,
     handleFinish,
     handleSkip,
-    setCurrentStep
+    handleStepNavigation
   } = useContentStrategyWizard(customer, onUpdate);
 
   return (
@@ -36,22 +36,26 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({
       <div className="max-w-4xl mx-auto">
         <WizardHeader />
 
-        {/* Progress Indicator */}
+        {/* Progress Indicator - Now clickable */}
         <div className="flex justify-center mb-8">
           <div className="flex items-center space-x-2">
             {Array.from({ length: totalSteps }, (_, i) => i + 1).map((step) => (
               <div key={step} className="flex items-center">
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-                  step <= currentStep 
-                    ? 'bg-blue-500 text-white' 
-                    : 'bg-gray-600 text-gray-300'
-                }`}>
+                <button
+                  onClick={() => handleStepNavigation(step)}
+                  className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-colors cursor-pointer hover:scale-110 ${
+                    step <= currentStep 
+                      ? 'bg-blue-500 text-white hover:bg-blue-600' 
+                      : 'bg-gray-600 text-gray-300 hover:bg-gray-500'
+                  }`}
+                  title={`Go to step ${step}`}
+                >
                   {step < currentStep ? (
                     <CheckCircle className="w-5 h-5" />
                   ) : (
                     step
                   )}
-                </div>
+                </button>
                 {step < totalSteps && (
                   <div className={`w-8 h-0.5 mx-2 ${
                     step < currentStep ? 'bg-blue-500' : 'bg-gray-600'
@@ -74,7 +78,7 @@ const ContentStrategyWizard: React.FC<ContentStrategyWizardProps> = ({
                 formData={formData}
                 updateFormData={updateFormData}
                 onFinish={handleFinish}
-                onEdit={() => setCurrentStep(1)}
+                onEdit={() => handleStepNavigation(1)}
                 isLoading={isLoading}
               />
             </div>

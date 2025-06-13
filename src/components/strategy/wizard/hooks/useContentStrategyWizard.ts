@@ -23,6 +23,7 @@ export const useContentStrategyWizard = (customer: Customer, onUpdate: () => voi
     }));
   };
 
+  // Allow free movement between steps without validation
   const handleNext = () => {
     if (currentStep < totalSteps) {
       setCurrentStep(prev => prev + 1);
@@ -32,6 +33,13 @@ export const useContentStrategyWizard = (customer: Customer, onUpdate: () => voi
   const handlePrevious = () => {
     if (currentStep > 1) {
       setCurrentStep(prev => prev - 1);
+    }
+  };
+
+  // Allow direct navigation to any step
+  const handleStepNavigation = (step: number) => {
+    if (step >= 1 && step <= totalSteps) {
+      setCurrentStep(step);
     }
   };
 
@@ -80,6 +88,7 @@ export const useContentStrategyWizard = (customer: Customer, onUpdate: () => voi
     handlePrevious,
     handleFinish,
     handleSkip,
-    setCurrentStep
+    setCurrentStep,
+    handleStepNavigation
   };
 };
