@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
@@ -51,28 +50,57 @@ const SystemMonitor = () => {
   const [isTriggering, setIsTriggering] = useState({ youtube: false, articles: false });
 
   // Fetch content queue
-  const { data: queueData, isLoading: queueLoading, refetch: refetchQueue } = useQuery({
+  const { data: queueData, isLoading: queueLoading, refetch: refetchQueue, error: queueError } = useQuery({
     queryKey: ['contentQueue'],
     queryFn: async () => {
-      console.log('Fetching content queue data...');
-      const { data, error } = await supabase
-        .from('content_queue')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(50);
+      console.log('=== Fetching content queue data ===');
       
-      console.log('Content queue query result:', { data, error });
-      
-      if (error) {
-        console.error('Content queue fetch error:', error);
-        throw error;
+      try {
+        const { data, error, count } = await supabase
+          .from('content_queue')
+          .select('*', { count: 'exact' })
+          .order('created_at', { ascending: false })
+          .limit(50);
+        
+        console.log('Raw Supabase response:');
+        console.log('- data:', data);
+        console.log('- error:', error);
+        console.log('- count:', count);
+        console.log('- data type:', typeof data);
+        console.log('- data is array:', Array.isArray(data));
+        
+        if (error) {
+          console.error('❌ Content queue fetch error:', error);
+          throw error;
+        }
+        
+        if (data) {
+          console.log('✅ Content queue data fetched successfully');
+          console.log('- Items count:', data.length);
+          if (data.length > 0) {
+            console.log('- First item:', data[0]);
+            console.log('- First item columns:', Object.keys(data[0]));
+          }
+        } else {
+          console.log('⚠️ No data returned from content_queue');
+        }
+        
+        return data as QueueItem[];
+      } catch (fetchError) {
+        console.error('❌ Exception during content queue fetch:', fetchError);
+        throw fetchError;
       }
-      
-      console.log('Content queue data count:', data?.length || 0);
-      return data as QueueItem[];
     },
-    refetchInterval: 10000 // Refresh every 10 seconds
+    refetchInterval: 10000, // Refresh every 10 seconds
+    retry: 3,
+    retryDelay: 1000
   });
+
+  // Log the final state
+  console.log('=== Final SystemMonitor state ===');
+  console.log('queueLoading:', queueLoading);
+  console.log('queueData:', queueData);
+  console.log('queueError:', queueError);
 
   // Fetch recent articles
   const { data: articlesData, isLoading: articlesLoading, refetch: refetchArticles } = useQuery({

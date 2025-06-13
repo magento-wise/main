@@ -24,9 +24,18 @@ interface QueueTabProps {
 }
 
 export const QueueTab = ({ queueData, queueLoading }: QueueTabProps) => {
-  // Add debugging
-  console.log('QueueTab - queueData:', queueData);
-  console.log('QueueTab - queueLoading:', queueLoading);
+  // Enhanced debugging
+  console.log('=== QueueTab Debug Info ===');
+  console.log('queueLoading:', queueLoading);
+  console.log('queueData type:', typeof queueData);
+  console.log('queueData value:', queueData);
+  console.log('queueData length:', queueData?.length);
+  console.log('queueData is array:', Array.isArray(queueData));
+  
+  if (queueData && queueData.length > 0) {
+    console.log('First item structure:', queueData[0]);
+    console.log('First item keys:', Object.keys(queueData[0]));
+  }
 
   const getStatusBadge = (status: string | null) => {
     const statusValue = status || 'unknown';
@@ -50,6 +59,14 @@ export const QueueTab = ({ queueData, queueLoading }: QueueTabProps) => {
         </CardDescription>
       </CardHeader>
       <CardContent>
+        <div className="mb-4 p-3 bg-blue-500/20 rounded text-blue-200 text-sm">
+          <strong>Debug Info:</strong><br />
+          Loading: {queueLoading ? 'Yes' : 'No'}<br />
+          Data exists: {queueData ? 'Yes' : 'No'}<br />
+          Items count: {queueData?.length || 0}<br />
+          Data type: {typeof queueData}
+        </div>
+
         {queueLoading ? (
           <div className="text-center py-8 text-gray-400">Loading queue...</div>
         ) : queueData && queueData.length > 0 ? (
@@ -87,8 +104,13 @@ export const QueueTab = ({ queueData, queueLoading }: QueueTabProps) => {
           </div>
         ) : (
           <div className="text-center py-8 text-gray-400">
-            No items in queue
-            <p className="text-xs mt-2">Check console for debugging info</p>
+            <p>No items in queue</p>
+            <p className="text-xs mt-2 text-red-300">
+              {queueData === undefined ? 'Data is undefined' : 
+               queueData === null ? 'Data is null' : 
+               'Data is empty array'}
+            </p>
+            <p className="text-xs mt-1">Check browser console for detailed debug info</p>
           </div>
         )}
       </CardContent>
