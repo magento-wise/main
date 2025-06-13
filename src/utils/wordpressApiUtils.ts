@@ -1,6 +1,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { decryptSensitiveData } from './securityUtils';
+import { createWordPressClient, WordPressPost, ConnectionValidationResult, WordPressUser, WordPressCategory } from './WordPressApiClient';
 
 export interface WordPressApiEndpoints {
   validateConnection: string;
@@ -8,22 +9,6 @@ export interface WordPressApiEndpoints {
   getUsers: string;
   getCategories: string;
   uploadMedia: string;
-}
-
-export interface WordPressUser {
-  id: number;
-  name: string;
-  username: string;
-  email: string;
-  roles: string[];
-}
-
-export interface WordPressCategory {
-  id: number;
-  name: string;
-  slug: string;
-  description: string;
-  count: number;
 }
 
 export interface PublishArticleRequest {
@@ -37,15 +22,7 @@ export interface PublishArticleRequest {
   meta?: Record<string, string>;
 }
 
-export interface ConnectionValidationResult {
-  isValid: boolean;
-  wpVersion?: string;
-  apiVersion?: string;
-  permissions?: string[];
-  error?: string;
-}
-
-// Validate WordPress connection and permissions
+// Validate WordPress connection and permissions using JSON Basic Auth
 export const validateWordPressConnection = async (
   customerId: string
 ): Promise<ConnectionValidationResult> => {
@@ -62,52 +39,23 @@ export const validateWordPressConnection = async (
     }
 
     const password = await decryptSensitiveData(customer.wordpress_password);
-    const auth = btoa(`${customer.wordpress_username}:${password}`);
+    
+    // Create WordPress API client
+    const wpClient = createWordPressClient(
+      customer.wordpress_url,
+      customer.wordpress_username,
+      password
+    );
 
-    // Test basic API connectivity
-    const apiResponse = await fetch(`${customer.wordpress_url}/wp-json/wp/v2/posts?per_page=1`, {
-      headers: {
-        'Authorization': `Basic ${auth}`,
-      }
-    });
-
-    if (!apiResponse.ok) {
-      throw new Error(`API request failed: ${apiResponse.status}`);
-    }
-
-    // Test user permissions
-    const userResponse = await fetch(`${customer.wordpress_url}/wp-json/wp/v2/users/me`, {
-      headers: {
-        'Authorization': `Basic ${auth}`,
-      }
-    });
-
-    if (!userResponse.ok) {
-      throw new Error(`User authentication failed: ${userResponse.status}`);
-    }
-
-    const userData = await userResponse.json();
-
-    // Get site info for version details
-    const siteResponse = await fetch(`${customer.wordpress_url}/wp-json/`, {
-      headers: {
-        'Authorization': `Basic ${auth}`,
-      }
-    });
-
-    const siteData = siteResponse.ok ? await siteResponse.json() : {};
-
-    return {
-      isValid: true,
-      wpVersion: siteData.gmt_offset !== undefined ? 'WordPress Site' : undefined,
-      apiVersion: siteData.namespaces ? 'wp/v2' : undefined,
-      permissions: userData.capabilities ? Object.keys(userData.capabilities) : []
-    };
+    // Validate connection
+    const result = await wpClient.validateConnection();
+    
+    return result;
 
   } catch (error: any) {
     console.error('WordPress connection validation failed:', error);
     return {
-      isValid: false,
+      success: false,
       error: error.message
     };
   }
@@ -127,26 +75,14 @@ export const getWordPressUsers = async (customerId: string): Promise<WordPressUs
     }
 
     const password = await decryptSensitiveData(customer.wordpress_password);
-    const auth = btoa(`${customer.wordpress_username}:${password}`);
+    
+    const wpClient = createWordPressClient(
+      customer.wordpress_url,
+      customer.wordpress_username,
+      password
+    );
 
-    const response = await fetch(`${customer.wordpress_url}/wp-json/wp/v2/users`, {
-      headers: {
-        'Authorization': `Basic ${auth}`,
-      }
-    });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch users: ${response.status}`);
-    }
-
-    const users = await response.json();
-    return users.map((user: any) => ({
-      id: user.id,
-      name: user.name,
-      username: user.slug,
-      email: user.email || '',
-      roles: user.roles || []
-    }));
+    return await wpClient.getUsers();
 
   } catch (error) {
     console.error('Error fetching WordPress users:', error);
@@ -168,26 +104,14 @@ export const getWordPressCategories = async (customerId: string): Promise<WordPr
     }
 
     const password = await decryptSensitiveData(customer.wordpress_password);
-    const auth = btoa(`${customer.wordpress_username}:${password}`);
+    
+    const wpClient = createWordPressClient(
+      customer.wordpress_url,
+      customer.wordpress_username,
+      password
+    );
 
-    const response = await fetch(`${customer.wordpress_url}/wp-json/wp/v2/categories?per_page=100`, {
-      headers: {
-        'Authorization': `Basic ${auth}`,
-      }
-    });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch categories: ${response.status}`);
-    }
-
-    const categories = await response.json();
-    return categories.map((category: any) => ({
-      id: category.id,
-      name: category.name,
-      slug: category.slug,
-      description: category.description,
-      count: category.count
-    }));
+    return await wpClient.getCategories();
 
   } catch (error) {
     console.error('Error fetching WordPress categories:', error);
@@ -195,7 +119,7 @@ export const getWordPressCategories = async (customerId: string): Promise<WordPr
   }
 };
 
-// Enhanced publish article with advanced options
+// Enhanced publish article with JSON Basic Auth
 export const publishArticleToWordPress = async (
   customerId: string,
   articleData: PublishArticleRequest
@@ -212,53 +136,100 @@ export const publishArticleToWordPress = async (
     }
 
     const password = await decryptSensitiveData(customer.wordpress_password);
-    const auth = btoa(`${customer.wordpress_username}:${password}`);
+    
+    const wpClient = createWordPressClient(
+      customer.wordpress_url,
+      customer.wordpress_username,
+      password
+    );
 
-    // Prepare post data with advanced options
-    const postData: any = {
+    // Prepare post data
+    const postData: WordPressPost = {
       title: articleData.title,
       content: articleData.content,
       status: articleData.status || 'publish',
       author: articleData.author || 1,
+      categories: articleData.categories,
+      featured_media: articleData.featured_media,
+      excerpt: articleData.excerpt,
+      meta: articleData.meta
     };
 
-    // Add optional fields
-    if (articleData.excerpt) postData.excerpt = articleData.excerpt;
-    if (articleData.categories) postData.categories = articleData.categories;
-    if (articleData.featured_media) postData.featured_media = articleData.featured_media;
-    if (articleData.meta) postData.meta = articleData.meta;
+    console.log('Publishing article with JSON Basic Auth:', postData);
 
-    console.log('Publishing article with advanced data:', postData);
-
-    const response = await fetch(`${customer.wordpress_url}/wp-json/wp/v2/posts`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Basic ${auth}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(postData)
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.message || `HTTP ${response.status}`);
-    }
-
-    const publishedPost = await response.json();
-
-    return {
-      success: true,
-      data: {
-        id: publishedPost.id,
-        link: publishedPost.link,
-        title: publishedPost.title.rendered,
-        status: publishedPost.status,
-        date: publishedPost.date
-      }
-    };
+    return await wpClient.createPost(postData);
 
   } catch (error: any) {
     console.error('Error publishing article to WordPress:', error);
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+};
+
+// Get WordPress site health information
+export const getWordPressSiteHealth = async (customerId: string) => {
+  try {
+    const { data: customer, error } = await supabase
+      .from('customers')
+      .select('wordpress_url, wordpress_username, wordpress_password')
+      .eq('id', customerId)
+      .single();
+
+    if (error || !customer) {
+      throw new Error('Customer not found');
+    }
+
+    const password = await decryptSensitiveData(customer.wordpress_password);
+    
+    const wpClient = createWordPressClient(
+      customer.wordpress_url,
+      customer.wordpress_username,
+      password
+    );
+
+    return await wpClient.getSiteHealth();
+
+  } catch (error) {
+    console.error('Error getting WordPress site health:', error);
+    return {
+      latency: 0,
+      accessible: false
+    };
+  }
+};
+
+// Upload media to WordPress
+export const uploadMediaToWordPress = async (
+  customerId: string,
+  file: File,
+  title?: string,
+  alt?: string
+): Promise<{ success: boolean; data?: any; error?: string }> => {
+  try {
+    const { data: customer, error } = await supabase
+      .from('customers')
+      .select('wordpress_url, wordpress_username, wordpress_password')
+      .eq('id', customerId)
+      .single();
+
+    if (error || !customer) {
+      throw new Error('Customer not found');
+    }
+
+    const password = await decryptSensitiveData(customer.wordpress_password);
+    
+    const wpClient = createWordPressClient(
+      customer.wordpress_url,
+      customer.wordpress_username,
+      password
+    );
+
+    return await wpClient.uploadMedia(file, title, alt);
+
+  } catch (error: any) {
+    console.error('Error uploading media to WordPress:', error);
     return {
       success: false,
       error: error.message

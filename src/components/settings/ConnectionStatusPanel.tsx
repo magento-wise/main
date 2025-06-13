@@ -3,6 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { CheckCircle, AlertCircle, XCircle, Clock, Wifi, Server } from 'lucide-react';
+import { getWordPressSiteHealth } from '@/utils/wordpressApiUtils';
+import { useAuth } from '@/hooks/useAuth';
 
 interface ConnectionStatusPanelProps {
   isConnected: boolean;
@@ -23,6 +25,7 @@ const ConnectionStatusPanel: React.FC<ConnectionStatusPanelProps> = ({
   wordpressUrl,
   onRefreshStatus
 }) => {
+  const { user } = useAuth();
   const [health, setHealth] = useState<ConnectionHealth>({
     status: 'healthy',
     latency: 0,
@@ -34,24 +37,29 @@ const ConnectionStatusPanel: React.FC<ConnectionStatusPanelProps> = ({
   const [isChecking, setIsChecking] = useState(false);
 
   const checkConnectionHealth = async () => {
-    if (!isConnected || !wordpressUrl) return;
+    if (!isConnected || !wordpressUrl || !user) return;
 
     setIsChecking(true);
     try {
-      const startTime = Date.now();
+      // Get customer ID from user
+      const { data: customerData } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (!customerData) return;
+
+      const healthData = await getWordPressSiteHealth(customerData.id);
       
-      // Simulate API health check
-      await new Promise(resolve => setTimeout(resolve, Math.random() * 1000 + 500));
-      
-      const latency = Date.now() - startTime;
-      
-      // Mock health data - in real implementation, this would call your WordPress API
       setHealth({
-        status: latency < 1000 ? 'healthy' : latency < 2000 ? 'warning' : 'error',
-        latency,
+        status: healthData.accessible 
+          ? (healthData.latency < 1000 ? 'healthy' : healthData.latency < 2000 ? 'warning' : 'error')
+          : 'error',
+        latency: healthData.latency,
         lastSync: new Date(),
-        wpVersion: '6.4.2',
-        apiAccessible: true
+        wpVersion: healthData.version || null,
+        apiAccessible: healthData.accessible
       });
     } catch (error) {
       setHealth(prev => ({
@@ -71,7 +79,7 @@ const ConnectionStatusPanel: React.FC<ConnectionStatusPanelProps> = ({
       const interval = setInterval(checkConnectionHealth, 5 * 60 * 1000);
       return () => clearInterval(interval);
     }
-  }, [isConnected, wordpressUrl]);
+  }, [isConnected, wordpressUrl, user]);
 
   if (!isConnected) {
     return null;
@@ -110,7 +118,7 @@ const ConnectionStatusPanel: React.FC<ConnectionStatusPanelProps> = ({
           </Badge>
         </CardTitle>
         <CardDescription className="text-gray-300">
-          Real-time WordPress connection monitoring
+          Real-time WordPress connection monitoring via JSON Basic Auth
         </CardDescription>
       </CardHeader>
       
@@ -136,7 +144,7 @@ const ConnectionStatusPanel: React.FC<ConnectionStatusPanelProps> = ({
           <div className="bg-white/5 rounded-lg p-3">
             <div className="flex items-center mb-2">
               <Clock className="w-4 h-4 text-green-400 mr-2" />
-              <span className="text-sm font-medium text-white">Last Sync</span>
+              <span className="text-sm font-medium text-white">Last Check</span>
             </div>
             <div className="text-sm text-white">
               {health.lastSync 
@@ -147,22 +155,22 @@ const ConnectionStatusPanel: React.FC<ConnectionStatusPanelProps> = ({
             <div className="text-xs text-gray-400">
               {health.lastSync 
                 ? health.lastSync.toLocaleDateString()
-                : 'No sync yet'
+                : 'No check yet'
               }
             </div>
           </div>
 
-          {/* WordPress Version */}
+          {/* WordPress Status */}
           <div className="bg-white/5 rounded-lg p-3">
             <div className="flex items-center mb-2">
               <Server className="w-4 h-4 text-purple-400 mr-2" />
-              <span className="text-sm font-medium text-white">WP Version</span>
+              <span className="text-sm font-medium text-white">WP Status</span>
             </div>
             <div className="text-sm text-white">
               {health.wpVersion || 'Unknown'}
             </div>
             <div className="text-xs text-gray-400">
-              {health.apiAccessible ? 'API Active' : 'API Inactive'}
+              {health.apiAccessible ? 'JSON API Active' : 'API Inactive'}
             </div>
           </div>
         </div>
@@ -176,6 +184,12 @@ const ConnectionStatusPanel: React.FC<ConnectionStatusPanelProps> = ({
           >
             {isChecking ? 'Checking...' : 'Refresh Status'}
           </button>
+          
+          {health.status === 'error' && (
+            <div className="mt-2 text-xs text-red-400">
+              Connection issues detected. Check WordPress site accessibility and JSON Basic Auth plugin status.
+            </div>
+          )}
         </div>
       </CardContent>
     </Card>

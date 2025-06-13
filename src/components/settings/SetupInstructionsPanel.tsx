@@ -14,7 +14,7 @@ const SetupInstructionsPanel = () => {
         <CardTitle className="text-white flex items-center justify-between">
           <div className="flex items-center">
             <Info className="w-5 h-5 mr-2" />
-            Enable Basic Authentication
+            Install JSON Basic Authentication Plugin
           </div>
           <Button
             variant="ghost"
@@ -26,7 +26,7 @@ const SetupInstructionsPanel = () => {
           </Button>
         </CardTitle>
         <CardDescription className="text-gray-300">
-          Setup instructions for WordPress Basic Authentication plugin
+          Setup instructions for WordPress JSON Basic Authentication plugin
         </CardDescription>
       </CardHeader>
       
@@ -35,9 +35,9 @@ const SetupInstructionsPanel = () => {
           <Alert className="bg-blue-500/10 border-blue-500/20">
             <Info className="h-4 w-4 text-blue-400" />
             <AlertDescription className="text-blue-300">
-              <div className="font-semibold">WordPress Basic Authentication Required</div>
+              <div className="font-semibold">JSON Basic Authentication Required</div>
               <div className="text-sm mt-1">
-                To enable secure API access, you need to install the Basic Authentication plugin on your WordPress site.
+                To enable secure API access with your regular WordPress credentials, you need to install the JSON Basic Authentication plugin on your WordPress site.
               </div>
             </AlertDescription>
           </Alert>
@@ -47,26 +47,36 @@ const SetupInstructionsPanel = () => {
             <div className="bg-white/5 rounded-lg p-4">
               <h4 className="text-white font-semibold mb-3 flex items-center">
                 <span className="bg-blue-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm mr-3">1</span>
-                Download Basic Auth Plugin
+                Download JSON Basic Auth Plugin
               </h4>
               <div className="space-y-2 ml-9">
                 <p className="text-gray-300 text-sm">
-                  Download the official WordPress Basic Authentication plugin from GitHub:
+                  Download the JSON Basic Authentication plugin from the WordPress repository or GitHub:
                 </p>
-                <Button
-                  variant="outline"
-                  className="bg-white/10 border-white/20 text-white hover:bg-white/20"
-                  asChild
-                >
-                  <a href="https://github.com/WP-API/Basic-Auth" target="_blank" rel="noopener noreferrer">
-                    <Download className="w-4 h-4 mr-2" />
-                    Download from GitHub
-                    <ExternalLink className="w-3 h-3 ml-2" />
-                  </a>
-                </Button>
-                <p className="text-xs text-gray-400">
-                  Click "Code" → "Download ZIP" to get the plugin files
-                </p>
+                <div className="flex gap-2 flex-wrap">
+                  <Button
+                    variant="outline"
+                    className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+                    asChild
+                  >
+                    <a href="https://wordpress.org/plugins/json-basic-authentication/" target="_blank" rel="noopener noreferrer">
+                      <Download className="w-4 h-4 mr-2" />
+                      WordPress.org
+                      <ExternalLink className="w-3 h-3 ml-2" />
+                    </a>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+                    asChild
+                  >
+                    <a href="https://github.com/WP-API/Basic-Auth" target="_blank" rel="noopener noreferrer">
+                      <Download className="w-4 h-4 mr-2" />
+                      GitHub
+                      <ExternalLink className="w-3 h-3 ml-2" />
+                    </a>
+                  </Button>
+                </div>
               </div>
             </div>
 
@@ -77,14 +87,23 @@ const SetupInstructionsPanel = () => {
                 Install Plugin in WordPress
               </h4>
               <div className="space-y-2 ml-9">
-                <ol className="text-gray-300 text-sm space-y-1 list-decimal list-inside">
-                  <li>Login to your WordPress admin dashboard</li>
-                  <li>Navigate to <strong>Plugins → Add New</strong></li>
-                  <li>Click <strong>"Upload Plugin"</strong> at the top</li>
-                  <li>Choose the downloaded ZIP file</li>
-                  <li>Click <strong>"Install Now"</strong></li>
-                  <li>Click <strong>"Activate Plugin"</strong> after installation</li>
-                </ol>
+                <div className="text-gray-300 text-sm space-y-2">
+                  <div><strong>Option A: From WordPress.org</strong></div>
+                  <ol className="list-decimal list-inside ml-4 space-y-1">
+                    <li>Login to your WordPress admin dashboard</li>
+                    <li>Navigate to <strong>Plugins → Add New</strong></li>
+                    <li>Search for <strong>"JSON Basic Authentication"</strong></li>
+                    <li>Click <strong>"Install Now"</strong> then <strong>"Activate"</strong></li>
+                  </ol>
+                  
+                  <div className="mt-4"><strong>Option B: Manual Upload</strong></div>
+                  <ol className="list-decimal list-inside ml-4 space-y-1">
+                    <li>Download the plugin ZIP file</li>
+                    <li>Go to <strong>Plugins → Add New → Upload Plugin</strong></li>
+                    <li>Choose the downloaded ZIP file</li>
+                    <li>Click <strong>"Install Now"</strong> then <strong>"Activate Plugin"</strong></li>
+                  </ol>
+                </div>
               </div>
             </div>
 
@@ -96,14 +115,33 @@ const SetupInstructionsPanel = () => {
               </h4>
               <div className="space-y-2 ml-9">
                 <p className="text-gray-300 text-sm">
-                  Test that the plugin is working by visiting:
+                  Test that the plugin is working by accessing your WordPress REST API:
                 </p>
                 <code className="bg-black/20 text-green-400 px-2 py-1 rounded text-xs block">
-                  https://yoursite.com/wp-json/wp/v2/posts
+                  https://yoursite.com/wp-json/wp/v2/users/me
                 </code>
                 <p className="text-xs text-gray-400">
-                  You should see a JSON response with your site's posts
+                  When prompted for credentials, use your WordPress username and password. You should see your user data in JSON format.
                 </p>
+              </div>
+            </div>
+
+            {/* Step 4: Security Configuration */}
+            <div className="bg-white/5 rounded-lg p-4">
+              <h4 className="text-white font-semibold mb-3 flex items-center">
+                <span className="bg-orange-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm mr-3">4</span>
+                Security Configuration
+              </h4>
+              <div className="space-y-2 ml-9">
+                <div className="text-gray-300 text-sm space-y-2">
+                  <p><strong>Important Security Notes:</strong></p>
+                  <ul className="list-disc list-inside ml-4 space-y-1">
+                    <li>Only use HTTPS (SSL) connections for production sites</li>
+                    <li>Consider creating a dedicated user account for API access</li>
+                    <li>Limit user permissions to only what's needed for publishing</li>
+                    <li>Monitor API access logs regularly</li>
+                  </ul>
+                </div>
               </div>
             </div>
 
@@ -116,9 +154,11 @@ const SetupInstructionsPanel = () => {
               <div className="space-y-2 ml-9">
                 <ul className="text-gray-300 text-sm space-y-1 list-disc list-inside">
                   <li><strong>404 Error:</strong> Ensure permalink structure is not set to "Plain"</li>
-                  <li><strong>Plugin Not Found:</strong> Check if WordPress version is 4.4 or higher</li>
-                  <li><strong>Authentication Failed:</strong> Use Application Password, not regular password</li>
-                  <li><strong>Permission Denied:</strong> Ensure user has "publish_posts" capability</li>
+                  <li><strong>Plugin Not Found:</strong> Check if WordPress version is compatible</li>
+                  <li><strong>Authentication Failed:</strong> Verify username and password are correct</li>
+                  <li><strong>Permission Denied:</strong> Ensure user has "publish_posts" and "edit_posts" capabilities</li>
+                  <li><strong>CORS Issues:</strong> Check if your hosting allows external API requests</li>
+                  <li><strong>SSL Certificate:</strong> Ensure your site has a valid SSL certificate for HTTPS</li>
                 </ul>
               </div>
             </div>

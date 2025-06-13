@@ -46,7 +46,7 @@ const WordPressConnectionCard: React.FC<WordPressConnectionCardProps> = ({
     setWpConnectionStatus(null);
 
     try {
-      console.log('Testing WordPress connection...');
+      console.log('Testing WordPress connection with JSON Basic Authentication...');
       
       let wpUrl = wpSettings.wordpress_url.trim();
       if (!wpUrl.startsWith('http://') && !wpUrl.startsWith('https://')) {
@@ -66,7 +66,7 @@ const WordPressConnectionCard: React.FC<WordPressConnectionCardProps> = ({
         setWpConnectionStatus('success');
         toast({
           title: "Connection successful! ✅",
-          description: `Successfully connected to your WordPress site`,
+          description: `Successfully connected to your WordPress site via JSON Basic Auth`,
         });
       } else {
         throw new Error(result.error || 'Connection failed');
@@ -76,16 +76,16 @@ const WordPressConnectionCard: React.FC<WordPressConnectionCardProps> = ({
       console.error('WordPress connection test failed:', error);
       setWpConnectionStatus('error');
       
-      let errorMessage = "Please check your WordPress credentials and URL";
+      let errorMessage = "Please check your WordPress credentials and ensure JSON Basic Auth plugin is installed";
       
       if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
         errorMessage = "Cannot reach WordPress site. Check the URL and ensure the site is accessible.";
       } else if (error.message.includes('401') || error.message.includes('Authentication failed')) {
-        errorMessage = "Invalid username or password. Make sure you're using an Application Password.";
+        errorMessage = "Invalid username or password. Ensure JSON Basic Auth plugin is active.";
       } else if (error.message.includes('403')) {
-        errorMessage = "Access forbidden. Check user permissions and Application Password.";
+        errorMessage = "Access forbidden. Check user permissions and JSON Basic Auth configuration.";
       } else if (error.message.includes('404')) {
-        errorMessage = "WordPress REST API not found. Ensure WordPress is up to date.";
+        errorMessage = "WordPress REST API not found. Ensure WordPress is up to date and JSON Basic Auth is installed.";
       }
       
       toast({
@@ -109,17 +109,35 @@ const WordPressConnectionCard: React.FC<WordPressConnectionCardProps> = ({
         <CardDescription className="text-gray-300">
           {isWebsiteConnected 
             ? "Your WordPress site is connected and locked to this account"
-            : "Connect your WordPress site to publish articles automatically"
+            : "Connect your WordPress site using JSON Basic Authentication"
           }
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        {/* One-time setup warning */}
+        {/* JSON Basic Auth Plugin Requirement */}
         <Alert className="bg-blue-500/10 border-blue-500/20">
           <AlertCircle className="h-4 w-4 text-blue-400" />
           <AlertDescription className="text-gray-300">
             <div className="space-y-2">
-              <div className="font-semibold text-blue-400">⚠️ WordPress Website Connection Policy</div>
+              <div className="font-semibold text-blue-400">📋 Prerequisites Required</div>
+              <div className="text-sm">
+                <strong>JSON Basic Authentication Plugin:</strong> This connection method requires the 
+                <strong> JSON Basic Authentication</strong> plugin to be installed and activated on your WordPress site. 
+                This plugin enables secure API access using your regular WordPress username and password.
+              </div>
+              <div className="text-xs text-blue-200 mt-2">
+                <em>Plugin available at: WordPress.org plugin directory or GitHub</em>
+              </div>
+            </div>
+          </AlertDescription>
+        </Alert>
+
+        {/* One-time setup warning */}
+        <Alert className="bg-yellow-500/10 border-yellow-500/20">
+          <AlertCircle className="h-4 w-4 text-yellow-400" />
+          <AlertDescription className="text-gray-300">
+            <div className="space-y-2">
+              <div className="font-semibold text-yellow-400">⚠️ WordPress Website Connection Policy</div>
               <div className="text-sm">
                 <strong>One Website Per Account:</strong> Each account can be connected to <strong>one WordPress website only</strong>. 
                 Once a website is selected and connected, <strong>it cannot be changed</strong>. 
@@ -163,20 +181,17 @@ const WordPressConnectionCard: React.FC<WordPressConnectionCardProps> = ({
             </div>
             
             <div>
-              <Label htmlFor="wordpress_password" className="text-white">Application Password</Label>
+              <Label htmlFor="wordpress_password" className="text-white">WordPress Password</Label>
               <Input
                 id="wordpress_password"
                 type="password"
                 value={wpSettings.wordpress_password}
                 onChange={(e) => onWpInputChange('wordpress_password', e.target.value)}
-                placeholder="WordPress application password"
+                placeholder="Your regular WordPress password"
                 className="bg-white/10 border-white/20 text-white placeholder-gray-400"
               />
               <p className="text-xs text-gray-400 mt-1">
-                Use a WordPress Application Password, not your main password. 
-                <a href="https://make.wordpress.org/core/2020/11/05/application-passwords-integration-guide/" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline ml-1">
-                  Learn how to create one
-                </a>
+                Use your regular WordPress login password. The JSON Basic Auth plugin handles secure authentication.
               </p>
             </div>
 
@@ -220,20 +235,17 @@ const WordPressConnectionCard: React.FC<WordPressConnectionCardProps> = ({
             </div>
             
             <div>
-              <Label htmlFor="wordpress_password" className="text-white">Application Password *</Label>
+              <Label htmlFor="wordpress_password" className="text-white">WordPress Password *</Label>
               <Input
                 id="wordpress_password"
                 type="password"
                 value={wpSettings.wordpress_password}
                 onChange={(e) => onWpInputChange('wordpress_password', e.target.value)}
-                placeholder="WordPress application password"
+                placeholder="Your regular WordPress password"
                 className="bg-white/10 border-white/20 text-white placeholder-gray-400"
               />
               <p className="text-xs text-gray-400 mt-1">
-                Use a WordPress Application Password, not your main password. 
-                <a href="https://make.wordpress.org/core/2020/11/05/application-passwords-integration-guide/" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline ml-1">
-                  Learn how to create one
-                </a>
+                Use your regular WordPress login password. The JSON Basic Auth plugin handles secure authentication.
               </p>
             </div>
 
