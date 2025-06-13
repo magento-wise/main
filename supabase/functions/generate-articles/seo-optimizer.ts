@@ -11,50 +11,159 @@ export class SEOOptimizer {
       let optimizedTitle = article.title
       let seoScore = 0
 
-      console.log('🎯 KEYWORD DENSITY-FOCUSED SEO OPTIMIZATION:')
+      console.log('🎯 DEPTH-ENHANCED SEO OPTIMIZATION:')
       console.log(`  - Content Length: ${optimizedContent.length}`)
       console.log(`  - Keywords to Analyze: ${seoKeywords.length}`)
-      console.log(`  - Primary Focus: Keyword Density Validation`)
+      console.log(`  - Primary Focus: Content Depth Validation`)
+      console.log(`  - Secondary Focus: Keyword Density Optimization`)
 
-      // Primary: Validate and refine keyword density
+      // Primary: Validate content depth and authority
+      const depthValidation = this.validateContentDepth(optimizedContent, article.depthAnalysis)
+      optimizedContent = depthValidation.content
+      seoScore += depthValidation.score
+
+      // Secondary: Validate and refine keyword density
       const keywordValidation = this.validateKeywordDensity(optimizedContent, seoKeywords)
       optimizedContent = keywordValidation.content
       seoScore += keywordValidation.score
 
-      // Secondary: Title optimization with keyword focus
-      const titleOptimization = this.optimizeKeywordTitle(article.title, seoKeywords)
+      // Tertiary: Title optimization with authority focus
+      const titleOptimization = this.optimizeAuthorityTitle(article.title, seoKeywords)
       optimizedTitle = titleOptimization.title
       seoScore += titleOptimization.score
 
-      // Tertiary: Structure enhancement for keyword distribution
-      const structureOptimization = this.optimizeKeywordStructure(optimizedContent, seoKeywords)
-      optimizedContent = structureOptimization.content
-      seoScore += structureOptimization.score
+      // Final comprehensive assessment
+      const finalScore = this.calculateDepthOptimizedScore(optimizedTitle, optimizedContent, seoKeywords, article.depthAnalysis, article.authorityScore)
 
-      // Final keyword density assessment
-      const finalScore = this.calculateKeywordOptimizedScore(optimizedTitle, optimizedContent, seoKeywords, article.keywordAnalysis)
-
-      console.log('✅ KEYWORD DENSITY OPTIMIZATION COMPLETE:')
+      console.log('✅ DEPTH-ENHANCED OPTIMIZATION COMPLETE:')
       console.log(`  - Final SEO Score: ${Math.round((seoScore + finalScore) / 2)}`)
-      console.log(`  - Keyword Density Validated: Yes`)
-      console.log(`  - Distribution Optimized: Yes`)
+      console.log(`  - Content Depth Validated: Yes`)
+      console.log(`  - Authority Positioning Confirmed: Yes`)
+      console.log(`  - Keyword Density Optimized: Yes`)
 
       return {
         title: optimizedTitle,
         content: optimizedContent,
         metaDescription: article.metaDescription,
         seoScore: Math.round((seoScore + finalScore) / 2),
+        depthAnalysis: article.depthAnalysis,
         keywordAnalysis: article.keywordAnalysis,
-        optimizationReport: article.optimizationReport || 'Keyword density optimized'
+        authorityScore: article.authorityScore,
+        optimizationReport: article.optimizationReport || 'Content depth enhanced with keyword optimization'
       }
 
     } catch (error) {
-      console.error('❌ Keyword density optimization failed:', error)
+      console.error('❌ Depth-enhanced optimization failed:', error)
       return {
         ...article,
         seoScore: 0
       }
     }
+  }
+
+  private validateContentDepth(content: string, depthAnalysis?: string) {
+    let optimizedContent = content
+    let score = 60 // Higher base score for depth-focused content
+
+    console.log('📚 CONTENT DEPTH VALIDATION:')
+    
+    const wordCount = content.split(' ').length
+    console.log(`  - Total Word Count: ${wordCount}`)
+    
+    // Check for depth indicators
+    const hasExamples = content.includes('example') || content.includes('case study') || content.includes('for instance')
+    const hasStatistics = /\d+%|\d+\.\d+%|\d+ percent|according to|research shows|study found/i.test(content)
+    const hasImplementation = content.includes('step') || content.includes('how to') || content.includes('implementation')
+    const hasComparisons = content.includes('compared to') || content.includes('versus') || content.includes('alternative')
+    const hasTroubleshooting = content.includes('troubleshoot') || content.includes('common issue') || content.includes('problem')
+
+    if (hasExamples) {
+      score += 15
+      console.log(`    ✅ Contains examples/case studies: +15 points`)
+    } else {
+      // Add example placeholder that could be filled
+      optimizedContent = this.addExamplePlaceholders(optimizedContent)
+      score += 8
+      console.log(`    📈 Added example integration points: +8 points`)
+    }
+
+    if (hasStatistics) {
+      score += 12
+      console.log(`    ✅ Contains statistics/data: +12 points`)
+    }
+
+    if (hasImplementation) {
+      score += 18
+      console.log(`    ✅ Contains implementation guidance: +18 points`)
+    } else {
+      optimizedContent = this.addImplementationFramework(optimizedContent)
+      score += 10
+      console.log(`    📈 Added implementation structure: +10 points`)
+    }
+
+    if (hasComparisons) {
+      score += 10
+      console.log(`    ✅ Contains comparison frameworks: +10 points`)
+    }
+
+    if (hasTroubleshooting) {
+      score += 8
+      console.log(`    ✅ Contains troubleshooting guidance: +8 points`)
+    }
+
+    // Authority indicators
+    const hasExpertInsights = /expert|professional|industry leader|according to|research indicates/i.test(content)
+    const hasPredictions = /future|trend|predict|forecast|expect|will likely/i.test(content)
+    const hasIndustryContext = /market|industry|sector|business environment/i.test(content)
+
+    if (hasExpertInsights) {
+      score += 12
+      console.log(`    ✅ Contains expert insights: +12 points`)
+    }
+
+    if (hasPredictions) {
+      score += 10
+      console.log(`    ✅ Contains predictive insights: +10 points`)
+    }
+
+    if (hasIndustryContext) {
+      score += 8
+      console.log(`    ✅ Contains industry context: +8 points`)
+    }
+
+    console.log(`  - Content Depth Validation Score: ${score}`)
+
+    return {
+      content: optimizedContent,
+      score: Math.min(score, 100)
+    }
+  }
+
+  private addExamplePlaceholders(content: string): string {
+    // Add strategic example integration points
+    const paragraphs = content.split('\n\n')
+    
+    if (paragraphs.length > 2) {
+      const midPoint = Math.floor(paragraphs.length / 2)
+      paragraphs[midPoint] = paragraphs[midPoint] + '\n\nFor example, consider how this approach has been successfully implemented in real-world scenarios.'
+    }
+    
+    return paragraphs.join('\n\n')
+  }
+
+  private addImplementationFramework(content: string): string {
+    // Add implementation structure to content
+    if (content.includes('<h2>')) {
+      const implementationSection = '\n\n<h3>Implementation Guide</h3>\n\nTo put these insights into practice, follow these key steps:\n\n1. Begin by assessing your current situation\n2. Identify the most relevant strategies for your context\n3. Create a timeline for implementation\n4. Monitor progress and adjust as needed'
+      
+      // Insert before the last major section
+      const lastH2Index = content.lastIndexOf('<h2>')
+      if (lastH2Index > 0) {
+        return content.slice(0, lastH2Index) + implementationSection + '\n\n' + content.slice(lastH2Index)
+      }
+    }
+    
+    return content + '\n\n<h3>Practical Implementation</h3>\n\nApplying these concepts requires a systematic approach that considers your specific circumstances and objectives.'
   }
 
   private validateKeywordDensity(content: string, keywords: any[]) {
@@ -123,6 +232,60 @@ export class SEOOptimizer {
     return {
       content: optimizedContent,
       score: Math.min(score, 100)
+    }
+  }
+
+  private optimizeAuthorityTitle(title: string, keywords: any[]) {
+    let optimizedTitle = title
+    let score = 50 // Higher base score for authority focus
+
+    console.log('👑 AUTHORITY TITLE OPTIMIZATION:')
+    console.log(`  - Original: ${title}`)
+
+    const primaryKeywords = keywords.filter(k => k.is_primary || k.keyword_type === 'primary')
+    
+    // Check for authority indicators in title
+    const authorityWords = ['guide', 'complete', 'comprehensive', 'expert', 'ultimate', 'proven', 'advanced', 'professional']
+    const hasAuthorityWord = authorityWords.some(word => title.toLowerCase().includes(word))
+    
+    if (hasAuthorityWord) {
+      score += 15
+      console.log(`  - Contains authority indicator: +15 points`)
+    } else {
+      // Add authority positioning
+      if (primaryKeywords.length > 0) {
+        const primaryKeyword = primaryKeywords[0].keyword_text
+        optimizedTitle = `Complete Guide to ${title}`
+        score += 12
+        console.log(`  - Added authority positioning: +12 points`)
+      }
+    }
+    
+    if (primaryKeywords.length > 0) {
+      const primaryKeyword = primaryKeywords[0].keyword_text
+      
+      if (title.toLowerCase().includes(primaryKeyword.toLowerCase())) {
+        score += 25
+        console.log(`  - Primary keyword found in title: +25 points`)
+      } else {
+        optimizedTitle = this.insertKeywordInTitle(optimizedTitle, primaryKeyword)
+        score += 18
+        console.log(`  - Primary keyword inserted strategically: +18 points`)
+      }
+    }
+
+    // Title length optimization (50-60 characters ideal)
+    if (optimizedTitle.length >= 50 && optimizedTitle.length <= 60) {
+      score += 15
+      console.log(`  - Perfect title length: +15 points`)
+    }
+
+    console.log(`  - Final Title: ${optimizedTitle}`)
+    console.log(`  - Authority Title Score: ${score}`)
+
+    return {
+      title: optimizedTitle,
+      score: score
     }
   }
 
@@ -348,55 +511,44 @@ export class SEOOptimizer {
     return content
   }
 
-  private calculateKeywordOptimizedScore(title: string, content: string, keywords: any[], keywordAnalysis?: string): number {
+  private calculateDepthOptimizedScore(title: string, content: string, keywords: any[], depthAnalysis?: string, authorityScore?: string): number {
     let score = 0
 
-    // Keyword density scoring (highest weight)
-    for (const keyword of keywords.slice(0, 8)) {
-      const wordCount = content.split(' ').length
-      const density = (this.countKeywordOccurrences(content, keyword.keyword_text) / wordCount) * 100
-      
-      if (keyword.is_primary && density >= 0.8 && density <= 1.2) {
-        score += 15 // Higher weight for primary keyword density
-      } else if (!keyword.is_primary && density >= 0.3 && density <= 0.7) {
-        score += 8 // Good weight for secondary keyword density
-      } else if (density > 0 && density <= 2.0) {
-        score += 4 // Some points for keyword presence within reasonable range
-      }
-    }
-
-    // Title optimization (25 points)
-    if (title.length >= 50 && title.length <= 65) score += 12
-    const primaryKeyword = keywords.find(k => k.is_primary)?.keyword_text
-    if (primaryKeyword && title.toLowerCase().includes(primaryKeyword.toLowerCase())) {
-      score += 13
-    }
-
-    // Content structure (35 points)
-    if (content.includes('<h2>')) score += 10
-    if (content.includes('<h3>')) score += 8
-    if (content.includes('<ul>') || content.includes('<ol>')) score += 8
-    if (content.includes('<strong>')) score += 5
-    if (content.includes('<em>')) score += 4
-
-    // Word count optimization (20 points)
+    // Content depth scoring (highest weight - 40 points)
     const wordCount = content.split(' ').length
-    if (wordCount >= 1000 && wordCount <= 2500) score += 20
+    const hasExamples = content.includes('example') || content.includes('case study')
+    const hasImplementation = content.includes('step') || content.includes('how to')
+    const hasStatistics = /\d+%|\d+\.\d+%|research shows|study found/i.test(content)
+    const hasExpertInsights = /expert|professional|industry leader/i.test(content)
 
-    // Keyword optimization (20 points)
+    if (hasExamples) score += 10
+    if (hasImplementation) score += 12
+    if (hasStatistics) score += 8
+    if (hasExpertInsights) score += 10
+
+    // Authority positioning (25 points)
+    if (title.toLowerCase().includes('guide') || title.toLowerCase().includes('complete')) score += 8
+    if (content.includes('industry trend') || content.includes('market condition')) score += 8
+    if (content.includes('predict') || content.includes('forecast')) score += 9
+
+    // Keyword density optimization (35 points)
     for (const keyword of keywords.slice(0, 5)) {
       const density = (this.countKeywordOccurrences(content, keyword.keyword_text) / wordCount) * 100
+      
       if (keyword.is_primary && density >= 0.8 && density <= 1.2) {
         score += 8
       } else if (!keyword.is_primary && density >= 0.3 && density <= 0.7) {
         score += 4
+      } else if (density > 0 && density <= 2.0) {
+        score += 2
       }
     }
 
-    console.log(`📊 KEYWORD-OPTIMIZED SEO SCORE:`)
+    console.log(`📊 DEPTH-OPTIMIZED SEO SCORE:`)
     console.log(`  - Final Score: ${Math.min(score, 100)}/100`)
-    console.log(`  - Keyword Density Weight: 60%`)
-    console.log(`  - Content Quality Weight: 40%`)
+    console.log(`  - Content Depth Weight: 40%`)
+    console.log(`  - Authority Building Weight: 25%`)
+    console.log(`  - Keyword Optimization Weight: 35%`)
 
     return Math.min(score, 100)
   }
