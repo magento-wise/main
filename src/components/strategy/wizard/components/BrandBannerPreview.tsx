@@ -24,7 +24,7 @@ const BrandBannerPreview: React.FC<BrandBannerPreviewProps> = ({ strategy }) => 
       <CardHeader>
         <CardTitle className="text-white flex items-center">
           <Eye className="w-5 h-5 mr-2" />
-          תצוגה מקדימה של בנר
+          Banner Preview
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -37,8 +37,8 @@ const BrandBannerPreview: React.FC<BrandBannerPreviewProps> = ({ strategy }) => 
             }}
           >
             <div className="text-center text-white">
-              <h3 className="text-2xl font-bold mb-2">כותרת הפוסט שלך</h3>
-              <p className="text-lg opacity-90">תיאור קצר ומעניין</p>
+              <h3 className="text-2xl font-bold mb-2">Your Post Title</h3>
+              <p className="text-lg opacity-90">Short and engaging description</p>
             </div>
             
             {/* Logo placeholder */}
@@ -50,7 +50,7 @@ const BrandBannerPreview: React.FC<BrandBannerPreviewProps> = ({ strategy }) => 
           {/* Preview Info */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
             <div className="bg-white/5 rounded-lg p-3">
-              <div className="text-white font-medium mb-1">צבע ראשי</div>
+              <div className="text-white font-medium mb-1">Primary Color</div>
               <div className="flex items-center gap-2">
                 <div 
                   className="w-4 h-4 rounded border border-white/20"
@@ -61,7 +61,7 @@ const BrandBannerPreview: React.FC<BrandBannerPreviewProps> = ({ strategy }) => 
             </div>
             
             <div className="bg-white/5 rounded-lg p-3">
-              <div className="text-white font-medium mb-1">צבע משני</div>
+              <div className="text-white font-medium mb-1">Secondary Color</div>
               <div className="flex items-center gap-2">
                 <div 
                   className="w-4 h-4 rounded border border-white/20"
@@ -72,14 +72,14 @@ const BrandBannerPreview: React.FC<BrandBannerPreviewProps> = ({ strategy }) => 
             </div>
             
             <div className="bg-white/5 rounded-lg p-3">
-              <div className="text-white font-medium mb-1">סגנון עיצוب</div>
+              <div className="text-white font-medium mb-1">Design Style</div>
               <span className="text-gray-300">{visualStyle || 'Professional'}</span>
             </div>
           </div>
 
           {/* Banner Variations */}
           <div className="mt-6">
-            <h4 className="text-white font-medium mb-3">וריאציות בנר</h4>
+            <h4 className="text-white font-medium mb-3">Banner Variations</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Variation 1 - Gradient */}
               <div 
@@ -88,7 +88,7 @@ const BrandBannerPreview: React.FC<BrandBannerPreviewProps> = ({ strategy }) => 
                   background: `linear-gradient(45deg, ${brandColors.primary || '#0066CC'}, ${brandColors.secondary || '#FF6600'})`
                 }}
               >
-                גרדיאנט אלכסוני
+                Diagonal Gradient
               </div>
               
               {/* Variation 2 - Split */}
@@ -97,20 +97,20 @@ const BrandBannerPreview: React.FC<BrandBannerPreviewProps> = ({ strategy }) => 
                   className="flex-1 flex items-center justify-center text-white text-sm"
                   style={{ backgroundColor: brandColors.primary || '#0066CC' }}
                 >
-                  צבע ראשי
+                  Primary Color
                 </div>
                 <div 
                   className="flex-1 flex items-center justify-center text-white text-sm"
                   style={{ backgroundColor: brandColors.secondary || '#FF6600' }}
                 >
-                  צבע משני
+                  Secondary Color
                 </div>
               </div>
             </div>
           </div>
 
           <div className="text-xs text-gray-400 mt-4">
-            💡 הבאנרים נוצרים אוטומטית עבור כל פוסט בהתבסס על ההגדרות שלך
+            💡 Banners are automatically created for each post based on your settings
           </div>
         </div>
       </CardContent>

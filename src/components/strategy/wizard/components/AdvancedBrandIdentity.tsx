@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -51,26 +52,6 @@ const AdvancedBrandIdentity: React.FC<AdvancedBrandIdentityProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Banner Previews */}
-      <Tabs defaultValue="template" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 bg-white/10">
-          <TabsTrigger value="template" className="text-white data-[state=active]:bg-purple-600">
-            Template Banners
-          </TabsTrigger>
-          <TabsTrigger value="dalle" className="text-white data-[state=active]:bg-purple-600">
-            AI Generated (DALL-E)
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="template" className="mt-6">
-          <BrandBannerPreview strategy={strategy} />
-        </TabsContent>
-
-        <TabsContent value="dalle" className="mt-6">
-          <DalleBannerPreview brandSettings={brandSettings} />
-        </TabsContent>
-      </Tabs>
-
       {/* Brand Colors Section */}
       <div>
         <h3 className="text-lg font-semibold text-white mb-4">Brand Colors</h3>
@@ -196,6 +177,26 @@ const AdvancedBrandIdentity: React.FC<AdvancedBrandIdentityProps> = ({
           </SelectContent>
         </Select>
       </div>
+
+      {/* Banner Previews - Moved to bottom */}
+      <Tabs defaultValue="template" className="w-full">
+        <TabsList className="grid w-full grid-cols-2 bg-white/10">
+          <TabsTrigger value="template" className="text-white data-[state=active]:bg-purple-600">
+            Template Banners
+          </TabsTrigger>
+          <TabsTrigger value="dalle" className="text-white data-[state=active]:bg-purple-600">
+            AI Generated (DALL-E)
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="template" className="mt-6">
+          <BrandBannerPreview strategy={strategy} />
+        </TabsContent>
+
+        <TabsContent value="dalle" className="mt-6">
+          <DalleBannerPreview brandSettings={brandSettings} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };
