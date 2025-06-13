@@ -18,21 +18,41 @@ const GoogleSignInButton = ({ disabled }: GoogleSignInButtonProps) => {
     try {
       cleanupAuthState();
       
+      // Force sign out first
+      try {
+        await supabase.auth.signOut({ scope: 'global' });
+        // Wait a moment for cleanup
+        await new Promise(resolve => setTimeout(resolve, 500));
+      } catch (err) {
+        console.log('Cleanup error (continuing):', err);
+      }
+
+      const redirectUrl = `${window.location.origin}/articles`;
+      console.log('Google OAuth redirect URL:', redirectUrl);
+
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${window.location.origin}/articles`
+          redirectTo: redirectUrl,
+          queryParams: {
+            access_type: 'offline',
+            prompt: 'consent',
+          }
         }
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Google OAuth error:', error);
+        throw error;
+      }
       
-      // OAuth redirect will handle the rest
+      console.log('Google OAuth initiated:', data);
+      
     } catch (error: any) {
       console.error('Google sign in error:', error);
       toast({
         title: "Error signing in with Google",
-        description: error.message,
+        description: error.message || "Please check your Google OAuth configuration in Supabase",
         variant: "destructive"
       });
     } finally {

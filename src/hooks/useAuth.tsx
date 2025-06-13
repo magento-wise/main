@@ -23,6 +23,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     const initializeAuth = async () => {
       try {
+        console.log('Initializing auth...');
+        
         // Set up auth state listener first
         const { data: { subscription } } = supabase.auth.onAuthStateChange(
           async (event, session) => {
@@ -33,18 +35,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             setSession(session);
             setUser(session?.user ?? null);
             
-            // Only set loading to false after we've processed the auth state
-            if (event === 'INITIAL_SESSION' || event === 'SIGNED_OUT' || event === 'SIGNED_IN') {
-              setLoading(false);
-            }
-
             // Handle different auth events
             if (event === 'SIGNED_OUT') {
+              console.log('User signed out, cleaning up...');
               cleanupAuthState();
             }
             
             if (event === 'TOKEN_REFRESHED') {
               console.log('Token refreshed successfully');
+            }
+
+            if (event === 'SIGNED_IN') {
+              console.log('User signed in successfully:', session?.user?.email);
+            }
+
+            // Set loading to false after processing auth state
+            if (event === 'INITIAL_SESSION' || event === 'SIGNED_OUT' || event === 'SIGNED_IN') {
+              setLoading(false);
             }
           }
         );
@@ -60,6 +67,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           }
           return;
         }
+
+        console.log('Existing session:', existingSession?.user?.id || 'none');
 
         if (mounted) {
           setSession(existingSession);
@@ -88,6 +97,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const signOut = async () => {
     try {
       setLoading(true);
+      console.log('Signing out...');
       
       // Clean up auth state first
       cleanupAuthState();
@@ -102,6 +112,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       // Force clean state
       setUser(null);
       setSession(null);
+      
+      console.log('Sign out complete, redirecting...');
       
       // Force page reload for a completely clean state
       window.location.href = '/';

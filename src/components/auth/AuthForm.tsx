@@ -36,39 +36,61 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
     try {
       cleanupAuthState();
       
+      // Force sign out first
       try {
         await supabase.auth.signOut({ scope: 'global' });
+        await new Promise(resolve => setTimeout(resolve, 500));
       } catch (err) {
-        // Continue even if this fails
+        console.log('Cleanup error (continuing):', err);
       }
 
+      const redirectUrl = `${window.location.origin}/articles`;
+      console.log('Sign up redirect URL:', redirectUrl);
+
       const { data, error } = await supabase.auth.signUp({
-        email: formData.email,
+        email: formData.email.trim(),
         password: formData.password,
         options: {
-          emailRedirectTo: `${window.location.origin}/articles`,
+          emailRedirectTo: redirectUrl,
           data: {
-            full_name: formData.fullName,
-            username: formData.username
+            full_name: formData.fullName.trim(),
+            username: formData.username.trim()
           }
         }
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Sign up error:', error);
+        throw error;
+      }
 
-      if (data.user) {
+      if (data.user && !data.user.email_confirmed_at) {
+        toast({
+          title: "Check your email",
+          description: "We've sent you a confirmation link. Click it to complete your registration.",
+        });
+      } else if (data.user) {
         toast({
           title: "Account created successfully!",
           description: "Welcome to AuthorityRank! Redirecting you to articles...",
         });
         
-        window.location.href = '/articles';
+        // Wait a moment before redirect
+        setTimeout(() => {
+          window.location.href = '/articles';
+        }, 1000);
       }
     } catch (error: any) {
       console.error('Sign up error:', error);
+      let errorMessage = error.message;
+      
+      if (error.message?.includes('User already registered')) {
+        errorMessage = 'An account with this email already exists. Try signing in instead.';
+      }
+      
       toast({
         title: "Error creating account",
-        description: error.message,
+        description: errorMessage,
         variant: "destructive"
       });
     } finally {
@@ -83,32 +105,51 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
     try {
       cleanupAuthState();
       
+      // Force sign out first
       try {
         await supabase.auth.signOut({ scope: 'global' });
+        await new Promise(resolve => setTimeout(resolve, 500));
       } catch (err) {
-        // Continue even if this fails
+        console.log('Cleanup error (continuing):', err);
       }
 
+      console.log('Attempting sign in with email:', formData.email.trim());
+
       const { data, error } = await supabase.auth.signInWithPassword({
-        email: formData.email,
+        email: formData.email.trim(),
         password: formData.password,
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Sign in error:', error);
+        throw error;
+      }
 
       if (data.user) {
+        console.log('Sign in successful:', data.user.id);
         toast({
           title: "Welcome back!",
           description: "Redirecting you to articles...",
         });
         
-        window.location.href = '/articles';
+        // Wait a moment before redirect
+        setTimeout(() => {
+          window.location.href = '/articles';
+        }, 1000);
       }
     } catch (error: any) {
       console.error('Sign in error:', error);
+      let errorMessage = error.message;
+      
+      if (error.message?.includes('Invalid login credentials')) {
+        errorMessage = 'Invalid email or password. Please check your credentials and try again.';
+      } else if (error.message?.includes('Email not confirmed')) {
+        errorMessage = 'Please check your email and click the confirmation link before signing in.';
+      }
+      
       toast({
         title: "Error signing in",
-        description: error.message,
+        description: errorMessage,
         variant: "destructive"
       });
     } finally {
@@ -178,6 +219,7 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
             className="bg-white/10 border-white/20 text-white placeholder-gray-400"
             placeholder="Enter your password"
             required
+            minLength={6}
           />
         </div>
 
