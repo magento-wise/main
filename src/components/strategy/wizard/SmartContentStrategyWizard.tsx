@@ -28,8 +28,18 @@ const SmartContentStrategyWizard: React.FC<SmartContentStrategyWizardProps> = ({
     handleGoToAdvanced,
     handleSaveAdvancedSettings,
     updateStrategyField,
-    error
+    error,
+    setCurrentStage
   } = useSmartContentStrategyWizard(customer, onUpdate);
+
+  const handleStageClick = (stage: number) => {
+    // Allow navigation to stage 2 only if analysis is complete
+    if (stage === 2 && !analysisComplete) {
+      return;
+    }
+    // Allow navigation to stage 3 from any stage
+    setCurrentStage(stage);
+  };
 
   const renderCurrentStage = () => {
     switch (currentStage) {
@@ -77,20 +87,31 @@ const SmartContentStrategyWizard: React.FC<SmartContentStrategyWizardProps> = ({
       } as React.CSSProperties}
     >
       <div className="max-w-4xl mx-auto">
-        {/* Progress Indicator */}
+        {/* Clickable Progress Indicator */}
         <div className="flex justify-center mb-8">
           <div className="flex items-center space-x-4">
             {[1, 2, 3].map((stage) => (
               <div key={stage} className="flex items-center">
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-                  currentStage >= stage 
-                    ? 'bg-blue-500 text-white' 
-                    : 'bg-gray-600 text-gray-300'
-                }`}>
+                <button
+                  onClick={() => handleStageClick(stage)}
+                  disabled={stage === 2 && !analysisComplete}
+                  className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-all hover:scale-110 ${
+                    currentStage >= stage 
+                      ? 'bg-blue-500 text-white cursor-pointer hover:bg-blue-600' 
+                      : stage === 2 && !analysisComplete
+                        ? 'bg-gray-600 text-gray-400 cursor-not-allowed'
+                        : 'bg-gray-600 text-gray-300 cursor-pointer hover:bg-gray-500'
+                  }`}
+                  title={
+                    stage === 1 ? 'Website Input' :
+                    stage === 2 ? (analysisComplete ? 'Strategy Review' : 'Complete analysis first') :
+                    'Advanced Settings'
+                  }
+                >
                   {stage}
-                </div>
+                </button>
                 {stage < 3 && (
-                  <div className={`w-8 h-0.5 mx-2 ${
+                  <div className={`w-8 h-0.5 mx-2 transition-colors ${
                     currentStage > stage ? 'bg-blue-500' : 'bg-gray-600'
                   }`} />
                 )}

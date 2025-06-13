@@ -165,6 +165,7 @@ export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () =
     handleGoToAdvanced,
     handleSaveAdvancedSettings,
     updateStrategyField,
-    error
+    error,
+    setCurrentStage
   };
 };
