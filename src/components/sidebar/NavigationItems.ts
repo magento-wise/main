@@ -1,3 +1,4 @@
+
 import { 
   Home, 
   FileText, 
@@ -12,7 +13,8 @@ import {
   Download,
   Upload,
   Shield,
-  Monitor
+  Monitor,
+  Link
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -63,6 +65,12 @@ export const navigationItems = [
     url: '/settings',
     icon: Settings,
     description: 'Account and app settings'
+  },
+  {
+    title: 'Integrations',
+    url: '/integrations',
+    icon: Link,
+    description: 'Third-party integrations'
   },
   {
     title: 'Support',

@@ -10,6 +10,7 @@ import Dashboard from "./pages/Dashboard";
 import Articles from "./pages/Articles";
 import Analytics from "./pages/Analytics";
 import Settings from "./pages/Settings";
+import Integrations from "./pages/Integrations";
 import Support from "./pages/Support";
 import Admin from "./pages/Admin";
 import SystemMonitor from "./pages/SystemMonitor";
@@ -42,6 +43,7 @@ const App = () => (
             <Route path="/articles" element={<Articles />} />
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/integrations" element={<Integrations />} />
             <Route path="/support" element={<Support />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/system-monitor" element={<SystemMonitor />} />

@@ -17,8 +17,8 @@ const Settings = () => {
             <div className="flex items-center gap-4">
               <SidebarTrigger className="text-white hover:bg-white/10" />
               <div>
-                <h1 className="text-2xl font-bold text-white">Integrations</h1>
-                <p className="text-sm text-gray-300">Manage your account integrations</p>
+                <h1 className="text-2xl font-bold text-white">Settings</h1>
+                <p className="text-sm text-gray-300">Manage your account settings and integrations</p>
               </div>
             </div>
           </header>
