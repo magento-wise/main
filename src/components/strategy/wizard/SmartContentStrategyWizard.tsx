@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Customer } from '@/types/customer';
 import { useSmartContentStrategyWizard } from './hooks/useSmartContentStrategyWizard';
@@ -34,31 +33,12 @@ const SmartContentStrategyWizard: React.FC<SmartContentStrategyWizardProps> = ({
 
   const handleStageNavigation = (targetStage: number) => {
     console.log(`Attempting to navigate to stage ${targetStage}`);
-    console.log(`Current stage: ${currentStage}, Analysis complete: ${analysisComplete}`);
+    console.log(`Current stage: ${currentStage}`);
     
-    // Always allow navigation to stage 1
-    if (targetStage === 1) {
-      console.log('Navigating to stage 1');
+    // Allow free navigation between all stages
+    if (targetStage >= 1 && targetStage <= 3) {
+      console.log(`Navigating to stage ${targetStage}`);
       setCurrentStage(targetStage);
-      return;
-    }
-    
-    // Allow stage 2 only if analysis is complete
-    if (targetStage === 2) {
-      if (analysisComplete) {
-        console.log('Navigating to stage 2');
-        setCurrentStage(targetStage);
-      } else {
-        console.log('Cannot navigate to stage 2 - analysis not complete');
-      }
-      return;
-    }
-    
-    // Always allow stage 3
-    if (targetStage === 3) {
-      console.log('Navigating to stage 3');
-      setCurrentStage(targetStage);
-      return;
     }
   };
 
@@ -116,21 +96,18 @@ const SmartContentStrategyWizard: React.FC<SmartContentStrategyWizardProps> = ({
                 <button
                   type="button"
                   onClick={() => handleStageNavigation(stage)}
-                  disabled={stage === 2 && !analysisComplete}
                   className={`
                     w-12 h-12 rounded-full flex items-center justify-center 
                     text-lg font-bold transition-all duration-300 
                     focus:outline-none focus:ring-4 focus:ring-blue-300
                     ${currentStage >= stage 
                       ? 'bg-blue-500 text-white shadow-lg transform hover:scale-110 hover:bg-blue-600 cursor-pointer' 
-                      : stage === 2 && !analysisComplete
-                        ? 'bg-gray-600 text-gray-400 cursor-not-allowed opacity-50'
-                        : 'bg-gray-700 text-gray-200 cursor-pointer hover:bg-gray-600 hover:text-white hover:scale-105 shadow-md'
+                      : 'bg-gray-700 text-gray-200 cursor-pointer hover:bg-gray-600 hover:text-white hover:scale-105 shadow-md'
                     }
                   `}
                   title={
                     stage === 1 ? 'שלב 1: קלט אתר אינטרנט' :
-                    stage === 2 ? (analysisComplete ? 'שלב 2: סקירת אסטרטגיה' : 'השלם ניתוח תחילה') :
+                    stage === 2 ? 'שלב 2: סקירת אסטרטגיה' :
                     'שלב 3: הגדרות מתקדמות'
                   }
                   aria-label={`Navigate to stage ${stage}`}
