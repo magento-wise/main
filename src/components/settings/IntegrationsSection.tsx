@@ -12,6 +12,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { testWordPressConnection } from '@/utils/wordpressUtils';
 import { useAuth } from '@/hooks/useAuth';
 import ConnectIntegrationModal from './ConnectIntegrationModal';
+import SetupInstructionsPanel from './SetupInstructionsPanel';
+import ConnectionStatusPanel from './ConnectionStatusPanel';
+import AdvancedPublishingOptions from './AdvancedPublishingOptions';
 import { Customer } from '@/types/customer';
 import { defaultSettings } from '@/hooks/strategy/types';
 
@@ -49,6 +52,17 @@ const IntegrationsSection = () => {
     publishing_mode: 'automatic' as 'automatic' | 'manual',
     automation_status: 'inactive' as 'active' | 'inactive',
     company: ''
+  });
+
+  const [advancedSettings, setAdvancedSettings] = useState({
+    defaultAuthor: 'admin',
+    defaultStatus: 'publish',
+    featuredImageEnabled: true,
+    seoFieldsEnabled: true,
+    customFields: '',
+    publishingFrequency: 'unlimited',
+    timeZone: 'UTC',
+    bulkScheduleEnabled: false
   });
 
   // Load customer data on component mount
@@ -122,6 +136,10 @@ const IntegrationsSection = () => {
 
   const handleWpInputChange = (field: string, value: string) => {
     setWpSettings(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleAdvancedSettingChange = (field: string, value: any) => {
+    setAdvancedSettings(prev => ({ ...prev, [field]: value }));
   };
 
   const testWordPressConnectionHandler = async () => {
@@ -244,6 +262,15 @@ const IntegrationsSection = () => {
 
   return (
     <>
+      {/* Setup Instructions Panel */}
+      <SetupInstructionsPanel />
+
+      {/* Connection Status Panel */}
+      <ConnectionStatusPanel 
+        isConnected={isWebsiteConnected}
+        wordpressUrl={customer?.wordpress_url}
+      />
+
       {/* AI Integrations Card */}
       <Card className="bg-white/5 backdrop-blur-md border-white/10 md:col-span-2">
         <CardHeader>
@@ -593,6 +620,14 @@ const IntegrationsSection = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Advanced Publishing Options */}
+      <div className="md:col-span-2">
+        <AdvancedPublishingOptions
+          settings={advancedSettings}
+          onSettingChange={handleAdvancedSettingChange}
+        />
+      </div>
 
       <ConnectIntegrationModal 
         isOpen={isModalOpen} 
