@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { timeZones } from '@/data/timeZones';
 
 interface NewSubscriptionModalProps {
   isOpen: boolean;
@@ -29,14 +30,6 @@ export const NewSubscriptionModal = ({ isOpen, onClose }: NewSubscriptionModalPr
     { value: 'basic', label: 'Basic (US$9.99/month)', price: 9.99 },
     { value: 'premium', label: 'Premium (US$19.99/month)', price: 19.99 },
     { value: 'enterprise', label: 'Enterprise (US$49.99/month)', price: 49.99 }
-  ];
-
-  const timeZones = [
-    'Asia/Hebron',
-    'America/New_York',
-    'Europe/London',
-    'Asia/Tokyo',
-    'Australia/Sydney'
   ];
 
   const selectedPlan = plans.find(p => p.value === formData.plan);
@@ -106,10 +99,10 @@ export const NewSubscriptionModal = ({ isOpen, onClose }: NewSubscriptionModalPr
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="max-h-[200px] overflow-y-auto">
                   {timeZones.map(tz => (
-                    <SelectItem key={tz} value={tz}>
-                      {tz}
+                    <SelectItem key={tz.value} value={tz.value}>
+                      {tz.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
