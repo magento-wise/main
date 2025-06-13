@@ -21,14 +21,14 @@ const Settings = () => {
 
     setResetting(true);
     try {
-      // Clear WordPress connection data
+      // Clear WordPress connection data completely
       const { error } = await supabase
         .from('customers')
         .update({
           wordpress_url: null,
           wordpress_username: null,
           wordpress_password: null,
-          wordpress_default_category: 'blog',
+          wordpress_default_category: null,
           publishing_mode: 'manual',
           automation_status: 'inactive',
           updated_at: new Date().toISOString()
@@ -42,8 +42,10 @@ const Settings = () => {
         description: "Your WordPress connection has been cleared. You can now connect to a new website.",
       });
 
-      // Refresh the page to update the UI
-      window.location.reload();
+      // Force a hard refresh to clear all cached state
+      setTimeout(() => {
+        window.location.reload();
+      }, 1000);
 
     } catch (error: any) {
       console.error('Error resetting WordPress connection:', error);
