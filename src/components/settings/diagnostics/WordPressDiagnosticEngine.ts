@@ -1,589 +1,466 @@
+import { toast } from '@/hooks/use-toast';
 
-export interface DiagnosticTest {
-  id: string;
-  name: string;
+interface DiagnosticConfig {
+  wordpressUrl: string;
+  username: string;
+  password: string;
+}
+
+interface DiagnosticIssue {
+  type: string;
+  severity: 'high' | 'medium' | 'low';
   description: string;
-  status: 'pending' | 'running' | 'success' | 'warning' | 'error';
-  result?: any;
-  error?: string;
+  solution?: string;
   autoFixAvailable?: boolean;
-  severity: 'low' | 'medium' | 'high';
+  autoFixCode?: string;
 }
 
-export interface AuthenticationStrategy {
-  primary: 'basic-auth' | 'app-passwords' | 'jwt';
-  fallback: string[];
-  autoDetect: boolean;
-  available: string[];
-}
-
-export interface DiagnosticResult {
-  overall: 'success' | 'warning' | 'error';
-  tests: DiagnosticTest[];
-  authStrategy: AuthenticationStrategy;
-  autoFixSuggestions: AutoFixSuggestion[];
-  performanceMetrics: PerformanceMetrics;
-}
-
-export interface AutoFixSuggestion {
-  id: string;
-  title: string;
-  description: string;
-  code?: string;
-  instructions: string[];
-  severity: 'low' | 'medium' | 'high';
-  canAutoApply: boolean;
-}
-
-export interface PerformanceMetrics {
-  responseTime: number;
-  sslValid: boolean;
-  httpToHttpsRedirect: boolean;
-  compressionEnabled: boolean;
+interface DiagnosticResult {
+  overallSuccess: boolean;
+  issues: DiagnosticIssue[];
+  recommendations: string[];
+  testResults: any[];
+  timestamp: number;
 }
 
 export class WordPressDiagnosticEngine {
-  private wordpressUrl: string;
-  private username: string;
-  private password: string;
-  private tests: DiagnosticTest[] = [];
-
-  constructor(wordpressUrl: string, username: string, password: string) {
-    this.wordpressUrl = this.normalizeUrl(wordpressUrl);
-    this.username = username;
-    this.password = password;
-    this.initializeTests();
+  constructor() {
+    // Initialize any necessary resources here
   }
 
   private normalizeUrl(url: string): string {
-    let normalizedUrl = url.trim();
-    if (!normalizedUrl.startsWith('http://') && !normalizedUrl.startsWith('https://')) {
-      normalizedUrl = 'https://' + normalizedUrl;
+    let normalized = url.trim();
+    if (!normalized.startsWith('http://') && !normalized.startsWith('https://')) {
+      normalized = 'https://' + normalized;
     }
-    return normalizedUrl.replace(/\/$/, '');
+    return normalized.replace(/\/$/, '');
   }
 
-  private initializeTests(): void {
-    this.tests = [
-      {
-        id: 'basic_connectivity',
-        name: 'Basic Site Connectivity',
-        description: 'Testing if WordPress site is accessible',
-        status: 'pending',
-        severity: 'high'
-      },
-      {
-        id: 'ssl_certificate',
-        name: 'SSL Certificate Validation',
-        description: 'Checking SSL certificate validity',
-        status: 'pending',
-        severity: 'medium'
-      },
-      {
-        id: 'rest_api_discovery',
-        name: 'REST API Discovery',
-        description: 'Testing WordPress REST API availability',
-        status: 'pending',
-        severity: 'high'
-      },
-      {
-        id: 'auth_method_detection',
-        name: 'Authentication Method Detection',
-        description: 'Detecting available authentication methods',
-        status: 'pending',
-        severity: 'high'
-      },
-      {
-        id: 'basic_auth_plugin',
-        name: 'Basic Auth Plugin Test',
-        description: 'Testing JSON Basic Authentication plugin',
-        status: 'pending',
-        severity: 'medium'
-      },
-      {
-        id: 'user_authentication',
-        name: 'User Authentication Test',
-        description: 'Testing user credentials and permissions',
-        status: 'pending',
-        severity: 'high'
-      },
-      {
-        id: 'publishing_permissions',
-        name: 'Publishing Permissions',
-        description: 'Checking post creation and publishing capabilities',
-        status: 'pending',
-        severity: 'high'
-      },
-      {
-        id: 'media_upload_test',
-        name: 'Media Upload Test',
-        description: 'Testing media upload capabilities',
-        status: 'pending',
-        severity: 'medium'
-      }
-    ];
-  }
-
-  async runComprehensiveDiagnostic(): Promise<DiagnosticResult> {
-    const startTime = Date.now();
-    const autoFixSuggestions: AutoFixSuggestion[] = [];
-
-    // Step 1: Basic Connectivity
-    await this.testBasicConnectivity();
-
-    // Step 2: SSL Certificate
-    await this.testSSLCertificate();
-
-    // Step 3: REST API Discovery
-    await this.testRestApiDiscovery();
-
-    // Step 4: Authentication Method Detection
-    const authStrategy = await this.detectAuthenticationMethods();
-
-    // Step 5: Plugin-Specific Testing
-    await this.testBasicAuthPlugin();
-
-    // Step 6: User Authentication
-    await this.testUserAuthentication();
-
-    // Step 7: Permission Testing
-    await this.testPublishingPermissions();
-    await this.testMediaUpload();
-
-    // Generate auto-fix suggestions
-    autoFixSuggestions.push(...this.generateAutoFixSuggestions());
-
-    const performanceMetrics: PerformanceMetrics = {
-      responseTime: Date.now() - startTime,
-      sslValid: this.getTestResult('ssl_certificate'),
-      httpToHttpsRedirect: await this.testHttpsRedirect(),
-      compressionEnabled: await this.testCompression()
-    };
-
-    const overall = this.determineOverallStatus();
-
-    return {
-      overall,
-      tests: this.tests,
-      authStrategy,
-      autoFixSuggestions,
-      performanceMetrics
-    };
-  }
-
-  private async testBasicConnectivity(): Promise<void> {
-    const test = this.getTest('basic_connectivity');
-    test.status = 'running';
-
+  private async testConnectivity(baseUrl: string): Promise<any> {
     try {
-      const response = await fetch(this.wordpressUrl, {
-        method: 'HEAD',
+      const response = await fetch(baseUrl, {
+        method: 'GET',
         mode: 'no-cors'
       });
 
-      test.status = 'success';
-      test.result = { accessible: true, status: response.status };
+      return {
+        method: 'Connectivity Test',
+        success: true,
+        details: `Successfully connected to ${baseUrl}`
+      };
     } catch (error) {
-      test.status = 'error';
-      test.error = `Site not accessible: ${error instanceof Error ? error.message : 'Unknown error'}`;
-      test.autoFixAvailable = true;
+      return {
+        method: 'Connectivity Test',
+        success: false,
+        error: `Cannot connect to ${baseUrl}: ${error instanceof Error ? error.message : 'Unknown error'}`
+      };
     }
   }
 
-  private async testSSLCertificate(): Promise<void> {
-    const test = this.getTest('ssl_certificate');
-    test.status = 'running';
-
+  private async testRestApiAvailability(baseUrl: string): Promise<any> {
     try {
-      if (this.wordpressUrl.startsWith('https://')) {
-        const response = await fetch(this.wordpressUrl, { method: 'HEAD' });
-        test.status = 'success';
-        test.result = { sslValid: true, httpsEnabled: true };
-      } else {
-        test.status = 'warning';
-        test.result = { sslValid: false, httpsEnabled: false };
-        test.error = 'HTTPS not enabled';
-        test.autoFixAvailable = true;
-      }
-    } catch (error: any) {
-      if (error.message?.includes('certificate')) {
-        test.status = 'error';
-        test.error = 'SSL certificate issues detected';
-        test.autoFixAvailable = true;
-      } else {
-        test.status = 'warning';
-        test.error = 'Unable to verify SSL certificate';
-      }
-    }
-  }
-
-  private async testRestApiDiscovery(): Promise<void> {
-    const test = this.getTest('rest_api_discovery');
-    test.status = 'running';
-
-    try {
-      const response = await fetch(`${this.wordpressUrl}/wp-json/wp/v2/`);
-      
-      if (response.ok) {
-        const apiData = await response.json();
-        test.status = 'success';
-        test.result = {
-          apiAvailable: true,
-          wpVersion: apiData.name || 'WordPress',
-          namespaces: apiData.namespaces || []
-        };
-      } else {
-        test.status = 'error';
-        test.error = `REST API not accessible (${response.status})`;
-        test.autoFixAvailable = true;
-      }
-    } catch (error) {
-      test.status = 'error';
-      test.error = `REST API connection failed: ${error instanceof Error ? error.message : 'Unknown error'}`;
-      test.autoFixAvailable = true;
-    }
-  }
-
-  private async detectAuthenticationMethods(): Promise<AuthenticationStrategy> {
-    const test = this.getTest('auth_method_detection');
-    test.status = 'running';
-
-    const availableMethods: string[] = [];
-
-    // Test Basic Auth
-    if (await this.testBasicAuthAvailability()) {
-      availableMethods.push('basic-auth');
-    }
-
-    // Test Application Passwords (WP 5.6+)
-    if (await this.testAppPasswordsAvailability()) {
-      availableMethods.push('app-passwords');
-    }
-
-    // Test JWT if available
-    if (await this.testJWTAvailability()) {
-      availableMethods.push('jwt');
-    }
-
-    const authStrategy: AuthenticationStrategy = {
-      primary: (availableMethods[0] as any) || 'app-passwords',
-      fallback: availableMethods.slice(1),
-      autoDetect: true,
-      available: availableMethods
-    };
-
-    test.status = availableMethods.length > 0 ? 'success' : 'warning';
-    test.result = authStrategy;
-
-    if (availableMethods.length === 0) {
-      test.error = 'No authentication methods detected';
-      test.autoFixAvailable = true;
-    }
-
-    return authStrategy;
-  }
-
-  private async testBasicAuthPlugin(): Promise<void> {
-    const test = this.getTest('basic_auth_plugin');
-    test.status = 'running';
-
-    try {
-      const response = await fetch(`${this.wordpressUrl}/wp-json/wp/v2/users/me`, {
+      const response = await fetch(`${baseUrl}/wp-json/wp/v2/`, {
+        method: 'GET',
         headers: {
-          'Authorization': `Basic ${btoa(`${this.username}:${this.password}`)}`
+          'Accept': 'application/json',
         }
       });
 
       if (response.ok) {
-        test.status = 'success';
-        test.result = { pluginActive: true, basicAuthWorking: true };
-      } else if (response.status === 401) {
-        test.status = 'warning';
-        test.error = 'Basic Auth plugin might be missing or credentials invalid';
-        test.autoFixAvailable = true;
+        const apiData = await response.json();
+        return {
+          method: 'REST API Availability',
+          success: true,
+          details: `REST API is available at ${baseUrl}/wp-json/wp/v2/`,
+          apiData
+        };
       } else {
-        test.status = 'error';
-        test.error = `Basic Auth test failed (${response.status})`;
-        test.autoFixAvailable = true;
+        return {
+          method: 'REST API Availability',
+          success: false,
+          error: `REST API not accessible (HTTP ${response.status})`
+        };
       }
     } catch (error) {
-      test.status = 'error';
-      test.error = `Basic Auth plugin test failed: ${error instanceof Error ? error.message : 'Unknown error'}`;
-      test.autoFixAvailable = true;
+      return {
+        method: 'REST API Availability',
+        success: false,
+        error: `REST API connection failed: ${error instanceof Error ? error.message : 'Network error'}`
+      };
     }
   }
 
-  private async testUserAuthentication(): Promise<void> {
-    const test = this.getTest('user_authentication');
-    test.status = 'running';
+  private async testSSLConfiguration(baseUrl: string): Promise<any> {
+    if (!baseUrl.startsWith('https://')) {
+      return {
+        method: 'SSL Configuration',
+        success: true,
+        details: 'SSL not required for HTTP connection'
+      };
+    }
 
     try {
-      const auth = btoa(`${this.username}:${this.password}`);
-      const response = await fetch(`${this.wordpressUrl}/wp-json/wp/v2/users/me`, {
-        headers: { 'Authorization': `Basic ${auth}` }
+      const response = await fetch(baseUrl, {
+        method: 'GET',
+        mode: 'cors'
+      });
+
+      return {
+        method: 'SSL Configuration',
+        success: true,
+        details: 'SSL is properly configured'
+      };
+    } catch (error) {
+      return {
+        method: 'SSL Configuration',
+        success: false,
+        error: `SSL configuration error: ${error instanceof Error ? error.message : 'Unknown error'}`
+      };
+    }
+  }
+
+  private async testCorsConfiguration(baseUrl: string): Promise<any> {
+    try {
+      const response = await fetch(`${baseUrl}/wp-json/wp/v2/`, {
+        method: 'OPTIONS'
+      });
+
+      const corsHeaders = response.headers.get('Access-Control-Allow-Origin');
+      const isCorsEnabled = corsHeaders !== null;
+
+      return {
+        method: 'CORS Configuration',
+        success: isCorsEnabled,
+        details: isCorsEnabled ? `CORS is enabled: ${corsHeaders}` : 'CORS headers not found',
+        corsHeaders
+      };
+    } catch (error) {
+      return {
+        method: 'CORS Configuration',
+        success: false,
+        error: `CORS test failed: ${error instanceof Error ? error.message : 'Unknown error'}`
+      };
+    }
+  }
+
+  private generateRestApiEnableCode(): string {
+    return `
+// Enable REST API in WordPress (functions.php)
+add_filter( 'rest_authentication_errors', function( $errors ) {
+  return $errors;
+});
+    `.trim();
+  }
+
+  private generateBasicAuthSetupCode(): string {
+    return `
+// Install JSON Basic Authentication plugin
+// 1. Download from: https://github.com/WP-API/Basic-Auth
+// 2. Upload to /wp-content/plugins/
+// 3. Activate in WordPress admin
+    `.trim();
+  }
+
+  private generateCorsFixCode(): string {
+    return `
+// Fix CORS issues in WordPress (functions.php)
+header("Access-Control-Allow-Origin: *");
+header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
+header("Access-Control-Allow-Headers: Content-Type, Authorization");
+    `.trim();
+  }
+
+  async runComprehensiveDiagnostic(config: DiagnosticConfig): Promise<DiagnosticResult> {
+    const issues: DiagnosticIssue[] = [];
+    const recommendations: string[] = [];
+    const testResults: any[] = [];
+
+    try {
+      const baseUrl = this.normalizeUrl(config.wordpressUrl);
+
+      // Test 1: Basic connectivity
+      const connectivityResult = await this.testConnectivity(baseUrl);
+      testResults.push(connectivityResult);
+      if (!connectivityResult.success) {
+        issues.push({
+          type: 'Connectivity Issue',
+          severity: 'high',
+          description: connectivityResult.error || 'Cannot reach WordPress site',
+          solution: 'Check if your WordPress site is accessible and the URL is correct',
+          autoFixAvailable: false
+        });
+      }
+
+      // Test 2: REST API availability
+      const apiResult = await this.testRestApiAvailability(baseUrl);
+      testResults.push(apiResult);
+      if (!apiResult.success) {
+        issues.push({
+          type: 'REST API Disabled',
+          severity: 'high',
+          description: 'WordPress REST API is not accessible',
+          solution: 'Enable REST API in WordPress settings or contact your hosting provider',
+          autoFixAvailable: true,
+          autoFixCode: this.generateRestApiEnableCode()
+        });
+      }
+
+      // Test 3: Authentication methods
+      const authResults = await this.testAuthenticationMethods(baseUrl, config.username, config.password);
+      testResults.push(...authResults);
+      
+      const successfulAuth = authResults.find(r => r.success);
+      if (!successfulAuth) {
+        issues.push({
+          type: 'Authentication Failed',
+          severity: 'high',
+          description: 'No working authentication method found',
+          solution: 'Install JSON Basic Authentication plugin or set up Application Passwords',
+          autoFixAvailable: true,
+          autoFixCode: this.generateBasicAuthSetupCode()
+        });
+      }
+
+      // Test 4: SSL/HTTPS configuration
+      const sslResult = await this.testSSLConfiguration(baseUrl);
+      testResults.push(sslResult);
+      if (!sslResult.success && baseUrl.startsWith('https://')) {
+        recommendations.push('Consider using HTTP if HTTPS is causing connection issues (not recommended for production)');
+      }
+
+      // Test 5: CORS configuration
+      const corsResult = await this.testCorsConfiguration(baseUrl);
+      testResults.push(corsResult);
+      if (!corsResult.success) {
+        issues.push({
+          type: 'CORS Configuration',
+          severity: 'medium',
+          description: 'CORS headers may be blocking API access',
+          solution: 'Configure CORS headers in WordPress or hosting settings',
+          autoFixAvailable: true,
+          autoFixCode: this.generateCorsFixCode()
+        });
+      }
+
+      // Test 6: Security plugin interference
+      const securityResult = await this.testSecurityPluginInterference(baseUrl);
+      testResults.push(securityResult);
+      if (!securityResult.success) {
+        issues.push({
+          type: 'Security Plugin Blocking',
+          severity: 'medium',
+          description: 'Security plugin may be blocking REST API access',
+          solution: 'Whitelist REST API endpoints in your security plugin settings',
+          autoFixAvailable: false
+        });
+      }
+
+      // Generate additional recommendations
+      if (successfulAuth) {
+        recommendations.push(`Successfully authenticated using ${successfulAuth.method}`);
+      }
+      
+      if (issues.length === 0) {
+        recommendations.push('Your WordPress connection is properly configured!');
+      }
+
+      const overallSuccess = issues.filter(i => i.severity === 'high').length === 0;
+
+      return {
+        overallSuccess,
+        issues,
+        recommendations,
+        testResults,
+        timestamp: Date.now()
+      };
+
+    } catch (error) {
+      console.error('Comprehensive diagnostic failed:', error);
+      return {
+        overallSuccess: false,
+        issues: [{
+          type: 'Diagnostic Error',
+          severity: 'high',
+          description: `Diagnostic process failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
+          solution: 'Check your network connection and try again',
+          autoFixAvailable: false
+        }],
+        recommendations: ['Please try running the diagnostic again'],
+        testResults: [],
+        timestamp: Date.now()
+      };
+    }
+  }
+
+  private async testAuthenticationMethods(baseUrl: string, username: string, password: string): Promise<any[]> {
+    const results = [];
+    const auth = btoa(`${username}:${password}`);
+
+    // Test Basic Auth
+    try {
+      const response = await fetch(`${baseUrl}/wp-json/wp/v2/users/me`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Basic ${auth}`,
+          'Accept': 'application/json',
+        }
       });
 
       if (response.ok) {
         const userData = await response.json();
-        test.status = 'success';
-        test.result = {
-          authenticated: true,
-          user: userData.name || this.username,
-          roles: userData.roles || [],
-          capabilities: userData.capabilities || {}
-        };
+        results.push({
+          method: 'Basic Authentication',
+          success: true,
+          details: userData
+        });
       } else {
-        test.status = 'error';
-        test.error = `Authentication failed (${response.status})`;
-        test.autoFixAvailable = true;
+        const errorData = await response.json().catch(() => ({}));
+        results.push({
+          method: 'Basic Authentication',
+          success: false,
+          error: `HTTP ${response.status}: ${errorData.message || 'Authentication failed'}`,
+          details: errorData
+        });
       }
     } catch (error) {
-      test.status = 'error';
-      test.error = `Authentication test failed: ${error instanceof Error ? error.message : 'Unknown error'}`;
+      results.push({
+        method: 'Basic Authentication',
+        success: false,
+        error: `Network error: ${error instanceof Error ? error.message : 'Unknown error'}`
+      });
     }
+
+    // Test Application Passwords (if Basic Auth failed)
+    if (!results.some(r => r.success)) {
+      try {
+        const response = await fetch(`${baseUrl}/wp-json/wp/v2/users/me`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Basic ${auth}`,
+            'Accept': 'application/json',
+            'X-WP-Application-Password': 'true'
+          }
+        });
+
+        if (response.ok) {
+          const userData = await response.json();
+          results.push({
+            method: 'Application Passwords',
+            success: true,
+            details: userData
+          });
+        } else {
+          results.push({
+            method: 'Application Passwords',
+            success: false,
+            error: 'Application Passwords not supported or configured'
+          });
+        }
+      } catch (error) {
+        results.push({
+          method: 'Application Passwords',
+          success: false,
+          error: `Error testing Application Passwords: ${error instanceof Error ? error.message : 'Unknown error'}`
+        });
+      }
+    }
+
+    return results;
   }
 
-  private async testPublishingPermissions(): Promise<void> {
-    const test = this.getTest('publishing_permissions');
-    test.status = 'running';
-
+  private async testSecurityPluginInterference(baseUrl: string): Promise<any> {
     try {
-      const auth = btoa(`${this.username}:${this.password}`);
-      
-      // Test if user can create posts
-      const response = await fetch(`${this.wordpressUrl}/wp-json/wp/v2/posts`, {
-        method: 'OPTIONS',
-        headers: { 'Authorization': `Basic ${auth}` }
+      // Test for common security plugin patterns
+      const response = await fetch(`${baseUrl}/wp-json/wp/v2/`, {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'User-Agent': 'AuthorityRank-Connector/1.0'
+        }
       });
 
-      if (response.ok) {
-        const allowedMethods = response.headers.get('Allow') || '';
-        const canPost = allowedMethods.includes('POST');
-        
-        test.status = canPost ? 'success' : 'warning';
-        test.result = {
-          canCreatePosts: canPost,
-          allowedMethods: allowedMethods.split(',').map(m => m.trim())
-        };
+      const responseText = await response.text();
+      
+      // Check for common security plugin blocking patterns
+      const securityPatterns = [
+        'wordfence',
+        'security',
+        'blocked',
+        'forbidden',
+        'access denied',
+        'rate limited'
+      ];
 
-        if (!canPost) {
-          test.error = 'User lacks post creation permissions';
-          test.autoFixAvailable = true;
-        }
-      } else {
-        test.status = 'error';
-        test.error = `Permission test failed (${response.status})`;
-      }
+      const hasSecurityBlocking = securityPatterns.some(pattern => 
+        responseText.toLowerCase().includes(pattern)
+      );
+
+      return {
+        method: 'Security Plugin Test',
+        success: !hasSecurityBlocking,
+        error: hasSecurityBlocking ? 'Security plugin may be blocking access' : undefined,
+        details: { responsePreview: responseText.substring(0, 200) }
+      };
+
     } catch (error) {
-      test.status = 'error';
-      test.error = `Publishing permission test failed: ${error instanceof Error ? error.message : 'Unknown error'}`;
+      return {
+        method: 'Security Plugin Test',
+        success: false,
+        error: `Error testing security interference: ${error instanceof Error ? error.message : 'Unknown error'}`
+      };
     }
   }
 
-  private async testMediaUpload(): Promise<void> {
-    const test = this.getTest('media_upload_test');
-    test.status = 'running';
+  generateSetupInstructions(): string {
+    return `
+WordPress Connection Setup Instructions
+======================================
 
-    try {
-      const auth = btoa(`${this.username}:${this.password}`);
-      
-      // Test media endpoint accessibility
-      const response = await fetch(`${this.wordpressUrl}/wp-json/wp/v2/media`, {
-        method: 'OPTIONS',
-        headers: { 'Authorization': `Basic ${auth}` }
-      });
+STEP 1: INSTALL JSON BASIC AUTHENTICATION PLUGIN
+------------------------------------------------
+1. Download the plugin from: https://github.com/WP-API/Basic-Auth
+2. Click "Code" → "Download ZIP"
+3. Log in to your WordPress admin dashboard
+4. Go to "Plugins" → "Add New" → "Upload Plugin"
+5. Select the downloaded ZIP file
+6. Click "Install Now" → "Activate Plugin"
 
-      if (response.ok) {
-        const allowedMethods = response.headers.get('Allow') || '';
-        const canUpload = allowedMethods.includes('POST');
-        
-        test.status = canUpload ? 'success' : 'warning';
-        test.result = { canUploadMedia: canUpload };
+STEP 2: VERIFY PLUGIN INSTALLATION
+----------------------------------
+1. Go to "Plugins" → "Installed Plugins"
+2. Look for "JSON Basic Authentication"
+3. Ensure it shows as "Active"
 
-        if (!canUpload) {
-          test.error = 'Media upload permissions limited';
-        }
-      } else {
-        test.status = 'warning';
-        test.error = `Media endpoint test failed (${response.status})`;
-      }
-    } catch (error) {
-      test.status = 'error';
-      test.error = `Media upload test failed: ${error instanceof Error ? error.message : 'Unknown error'}`;
-    }
-  }
+STEP 3: TEST YOUR CREDENTIALS
+-----------------------------
+1. Use your regular WordPress admin username
+2. Use your regular WordPress admin password
+3. For better security, create an Application Password:
+   - Go to "Users" → "Your Profile"
+   - Scroll to "Application Passwords"
+   - Create a new application password for AuthorityRank
 
-  // Helper methods for authentication detection
-  private async testBasicAuthAvailability(): Promise<boolean> {
-    try {
-      const response = await fetch(`${this.wordpressUrl}/wp-json/wp/v2/users/me`, {
-        headers: { 'Authorization': `Basic ${btoa('test:test')}` }
-      });
-      
-      // If we get 401, Basic Auth is available but credentials are wrong
-      // If we get 403 or other, Basic Auth might not be available
-      return response.status === 401;
-    } catch {
-      return false;
-    }
-  }
+STEP 4: VERIFY YOUR SITE URL
+----------------------------
+1. Ensure your WordPress site is publicly accessible
+2. Try accessing: [YOUR-SITE]/wp-json/wp/v2/
+3. You should see JSON data (WordPress REST API)
 
-  private async testAppPasswordsAvailability(): Promise<boolean> {
-    try {
-      // Application passwords are available in WP 5.6+ by default
-      const response = await fetch(`${this.wordpressUrl}/wp-json/wp/v2/`);
-      if (response.ok) {
-        const data = await response.json();
-        // Check if WordPress version supports app passwords
-        return data.name && data.name.includes('WordPress');
-      }
-    } catch {
-      return false;
-    }
-    return false;
-  }
+STEP 5: COMMON TROUBLESHOOTING
+------------------------------
+- If using a security plugin, whitelist REST API endpoints
+- If behind Cloudflare, ensure API calls aren't blocked
+- For shared hosting, contact your provider about REST API access
+- Try both HTTP and HTTPS versions of your site URL
 
-  private async testJWTAvailability(): Promise<boolean> {
-    try {
-      const response = await fetch(`${this.wordpressUrl}/wp-json/jwt-auth/v1/token/validate`);
-      return response.status !== 404;
-    } catch {
-      return false;
-    }
-  }
+STEP 6: ALTERNATIVE METHODS
+---------------------------
+If Basic Auth doesn't work, try:
+1. Application Passwords (WordPress 5.6+)
+2. Contact your hosting provider about API access
+3. Check if your host supports WordPress REST API
 
-  private async testHttpsRedirect(): Promise<boolean> {
-    try {
-      const httpUrl = this.wordpressUrl.replace('https://', 'http://');
-      const response = await fetch(httpUrl, { method: 'HEAD', redirect: 'manual' });
-      return response.status >= 300 && response.status < 400;
-    } catch {
-      return false;
-    }
-  }
-
-  private async testCompression(): Promise<boolean> {
-    try {
-      const response = await fetch(this.wordpressUrl, {
-        headers: { 'Accept-Encoding': 'gzip, deflate' }
-      });
-      return response.headers.get('content-encoding')?.includes('gzip') || false;
-    } catch {
-      return false;
-    }
-  }
-
-  private generateAutoFixSuggestions(): AutoFixSuggestion[] {
-    const suggestions: AutoFixSuggestion[] = [];
-
-    this.tests.forEach(test => {
-      if (test.status === 'error' || test.status === 'warning') {
-        switch (test.id) {
-          case 'basic_connectivity':
-            suggestions.push({
-              id: 'fix_connectivity',
-              title: 'Fix Site Connectivity',
-              description: 'Your WordPress site is not accessible. This could be due to server issues or incorrect URL.',
-              instructions: [
-                'Verify the WordPress URL is correct',
-                'Check if the site is currently online',
-                'Try using HTTPS instead of HTTP',
-                'Contact your hosting provider if issues persist'
-              ],
-              severity: 'high',
-              canAutoApply: false
-            });
-            break;
-
-          case 'ssl_certificate':
-            suggestions.push({
-              id: 'fix_ssl',
-              title: 'Enable HTTPS',
-              description: 'HTTPS is recommended for security and API access.',
-              instructions: [
-                'Contact your hosting provider to install SSL certificate',
-                'Update WordPress URL to use HTTPS',
-                'Install a free SSL certificate (Let\'s Encrypt)'
-              ],
-              severity: 'medium',
-              canAutoApply: false
-            });
-            break;
-
-          case 'rest_api_discovery':
-            suggestions.push({
-              id: 'fix_rest_api',
-              title: 'Enable WordPress REST API',
-              description: 'The WordPress REST API is disabled or blocked.',
-              code: `// Add to your theme's functions.php or a plugin
-add_filter('rest_enabled', '__return_true');
-add_filter('rest_jsonp_enabled', '__return_true');`,
-              instructions: [
-                'Add the provided code to your theme\'s functions.php file',
-                'Or install a plugin that enables the REST API',
-                'Check if security plugins are blocking API access',
-                'Verify .htaccess file doesn\'t block wp-json requests'
-              ],
-              severity: 'high',
-              canAutoApply: false
-            });
-            break;
-
-          case 'basic_auth_plugin':
-            suggestions.push({
-              id: 'install_basic_auth',
-              title: 'Install JSON Basic Authentication Plugin',
-              description: 'Install the required authentication plugin for API access.',
-              instructions: [
-                'Download "JSON Basic Authentication" plugin',
-                'Upload and activate the plugin in WordPress admin',
-                'Or install via WP-CLI: wp plugin install json-basic-authentication --activate',
-                'Verify the plugin is active and working'
-              ],
-              severity: 'medium',
-              canAutoApply: false
-            });
-            break;
-
-          case 'user_authentication':
-            suggestions.push({
-              id: 'fix_credentials',
-              title: 'Fix User Credentials',
-              description: 'Username or password is incorrect, or user lacks permissions.',
-              instructions: [
-                'Verify username and password are correct',
-                'Ensure user has Administrator or Editor role',
-                'Try creating a new user with Administrator privileges',
-                'Check if two-factor authentication is interfering'
-              ],
-              severity: 'high',
-              canAutoApply: false
-            });
-            break;
-        }
-      }
-    });
-
-    return suggestions;
-  }
-
-  private getTest(id: string): DiagnosticTest {
-    const test = this.tests.find(t => t.id === id);
-    if (!test) throw new Error(`Test ${id} not found`);
-    return test;
-  }
-
-  private getTestResult(id: string): any {
-    const test = this.getTest(id);
-    return test.result;
-  }
-
-  private determineOverallStatus(): 'success' | 'warning' | 'error' {
-    const hasErrors = this.tests.some(t => t.status === 'error' && t.severity === 'high');
-    const hasWarnings = this.tests.some(t => t.status === 'warning' || t.status === 'error');
-    
-    if (hasErrors) return 'error';
-    if (hasWarnings) return 'warning';
-    return 'success';
+For additional help, contact our support team with your diagnostic results.
+    `.trim();
   }
 }
