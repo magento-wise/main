@@ -60,10 +60,10 @@ export const navigationItems = [
     description: 'Manage subscription and billing'
   },
   {
-    title: 'Settings',
+    title: 'Integrations',
     url: '/settings',
     icon: Settings,
-    description: 'Account and app settings'
+    description: 'Account and app integrations'
   },
   {
     title: 'Support',
