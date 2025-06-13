@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { CheckCircle, AlertCircle, XCircle, Clock, Wifi, Server } from 'lucide-react';
 import { getWordPressSiteHealth } from '@/utils/wordpressApiUtils';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 
 interface ConnectionStatusPanelProps {
   isConnected: boolean;
