@@ -32,23 +32,34 @@ const SmartContentStrategyWizard: React.FC<SmartContentStrategyWizardProps> = ({
     setCurrentStage
   } = useSmartContentStrategyWizard(customer, onUpdate);
 
-  const handleStageClick = (stage: number) => {
-    console.log(`Clicking on stage ${stage}, current: ${currentStage}, analysisComplete: ${analysisComplete}`);
+  const handleStageNavigation = (targetStage: number) => {
+    console.log(`Attempting to navigate to stage ${targetStage}`);
+    console.log(`Current stage: ${currentStage}, Analysis complete: ${analysisComplete}`);
     
-    // Always allow stage 1
-    if (stage === 1) {
-      setCurrentStage(stage);
+    // Always allow navigation to stage 1
+    if (targetStage === 1) {
+      console.log('Navigating to stage 1');
+      setCurrentStage(targetStage);
       return;
     }
     
     // Allow stage 2 only if analysis is complete
-    if (stage === 2 && !analysisComplete) {
-      console.log('Cannot go to stage 2 - analysis not complete');
+    if (targetStage === 2) {
+      if (analysisComplete) {
+        console.log('Navigating to stage 2');
+        setCurrentStage(targetStage);
+      } else {
+        console.log('Cannot navigate to stage 2 - analysis not complete');
+      }
       return;
     }
     
-    // Allow stage 3 from any stage
-    setCurrentStage(stage);
+    // Always allow stage 3
+    if (targetStage === 3) {
+      console.log('Navigating to stage 3');
+      setCurrentStage(targetStage);
+      return;
+    }
   };
 
   const renderCurrentStage = () => {
@@ -97,32 +108,38 @@ const SmartContentStrategyWizard: React.FC<SmartContentStrategyWizardProps> = ({
       } as React.CSSProperties}
     >
       <div className="max-w-4xl mx-auto">
-        {/* Clickable Progress Indicator */}
+        {/* Interactive Progress Indicator */}
         <div className="flex justify-center mb-8">
           <div className="flex items-center space-x-4">
             {[1, 2, 3].map((stage) => (
               <div key={stage} className="flex items-center">
                 <button
-                  onClick={() => handleStageClick(stage)}
+                  type="button"
+                  onClick={() => handleStageNavigation(stage)}
                   disabled={stage === 2 && !analysisComplete}
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-all duration-200 ${
-                    currentStage >= stage 
-                      ? 'bg-blue-500 text-white cursor-pointer hover:bg-blue-600 hover:scale-110' 
+                  className={`
+                    w-12 h-12 rounded-full flex items-center justify-center 
+                    text-lg font-bold transition-all duration-300 
+                    focus:outline-none focus:ring-4 focus:ring-blue-300
+                    ${currentStage >= stage 
+                      ? 'bg-blue-500 text-white shadow-lg transform hover:scale-110 hover:bg-blue-600 cursor-pointer' 
                       : stage === 2 && !analysisComplete
                         ? 'bg-gray-600 text-gray-400 cursor-not-allowed opacity-50'
-                        : 'bg-gray-600 text-gray-300 cursor-pointer hover:bg-gray-500 hover:scale-105'
-                  }`}
+                        : 'bg-gray-700 text-gray-200 cursor-pointer hover:bg-gray-600 hover:text-white hover:scale-105 shadow-md'
+                    }
+                  `}
                   title={
-                    stage === 1 ? 'Website Input' :
-                    stage === 2 ? (analysisComplete ? 'Strategy Review' : 'Complete analysis first') :
-                    'Advanced Settings'
+                    stage === 1 ? 'שלב 1: קלט אתר אינטרנט' :
+                    stage === 2 ? (analysisComplete ? 'שלב 2: סקירת אסטרטגיה' : 'השלם ניתוח תחילה') :
+                    'שלב 3: הגדרות מתקדמות'
                   }
+                  aria-label={`Navigate to stage ${stage}`}
                 >
                   {stage}
                 </button>
                 {stage < 3 && (
-                  <div className={`w-8 h-0.5 mx-2 transition-colors duration-200 ${
-                    currentStage > stage ? 'bg-blue-500' : 'bg-gray-600'
+                  <div className={`w-12 h-1 mx-3 rounded-full transition-all duration-300 ${
+                    currentStage > stage ? 'bg-blue-500 shadow-sm' : 'bg-gray-600'
                   }`} />
                 )}
               </div>
@@ -130,6 +147,7 @@ const SmartContentStrategyWizard: React.FC<SmartContentStrategyWizardProps> = ({
           </div>
         </div>
 
+        {/* Stage Content */}
         {renderCurrentStage()}
       </div>
     </div>
