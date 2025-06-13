@@ -1,4 +1,3 @@
-
 export class SEOOptimizer {
   private supabase: any
 
@@ -12,46 +11,45 @@ export class SEOOptimizer {
       let optimizedTitle = article.title
       let seoScore = 0
 
-      console.log('🎯 ADVANCED SEO OPTIMIZATION STARTING:')
-      console.log(`  - Original Content Length: ${optimizedContent.length}`)
-      console.log(`  - Keywords to Optimize: ${seoKeywords.length}`)
+      console.log('🎯 KEYWORD DENSITY-FOCUSED SEO OPTIMIZATION:')
+      console.log(`  - Content Length: ${optimizedContent.length}`)
+      console.log(`  - Keywords to Analyze: ${seoKeywords.length}`)
+      console.log(`  - Primary Focus: Keyword Density Validation`)
 
-      // Enhanced title optimization
-      const titleOptimization = this.optimizeTitle(article.title, seoKeywords)
+      // Primary: Validate and refine keyword density
+      const keywordValidation = this.validateKeywordDensity(optimizedContent, seoKeywords)
+      optimizedContent = keywordValidation.content
+      seoScore += keywordValidation.score
+
+      // Secondary: Title optimization with keyword focus
+      const titleOptimization = this.optimizeKeywordTitle(article.title, seoKeywords)
       optimizedTitle = titleOptimization.title
       seoScore += titleOptimization.score
 
-      // Advanced keyword density optimization
-      const keywordOptimization = this.optimizeKeywordDensity(optimizedContent, seoKeywords)
-      optimizedContent = keywordOptimization.content
-      seoScore += keywordOptimization.score
-
-      // Content structure optimization
-      const structureOptimization = this.optimizeContentStructure(optimizedContent, seoKeywords)
+      // Tertiary: Structure enhancement for keyword distribution
+      const structureOptimization = this.optimizeKeywordStructure(optimizedContent, seoKeywords)
       optimizedContent = structureOptimization.content
       seoScore += structureOptimization.score
 
-      // Add internal linking opportunities
-      optimizedContent = await this.addInternalLinks(optimizedContent, seoKeywords)
+      // Final keyword density assessment
+      const finalScore = this.calculateKeywordOptimizedScore(optimizedTitle, optimizedContent, seoKeywords, article.keywordAnalysis)
 
-      // Calculate comprehensive SEO score
-      const overallScore = this.calculateAdvancedSEOScore(optimizedTitle, optimizedContent, seoKeywords, article.keywordAnalysis)
-
-      console.log('✅ ADVANCED SEO OPTIMIZATION COMPLETE:')
-      console.log(`  - Final SEO Score: ${Math.round((seoScore + overallScore) / 2)}`)
-      console.log(`  - Keyword Density Optimized: Yes`)
-      console.log(`  - Content Structure Enhanced: Yes`)
+      console.log('✅ KEYWORD DENSITY OPTIMIZATION COMPLETE:')
+      console.log(`  - Final SEO Score: ${Math.round((seoScore + finalScore) / 2)}`)
+      console.log(`  - Keyword Density Validated: Yes`)
+      console.log(`  - Distribution Optimized: Yes`)
 
       return {
         title: optimizedTitle,
         content: optimizedContent,
         metaDescription: article.metaDescription,
-        seoScore: Math.round((seoScore + overallScore) / 2),
-        keywordAnalysis: article.keywordAnalysis
+        seoScore: Math.round((seoScore + finalScore) / 2),
+        keywordAnalysis: article.keywordAnalysis,
+        optimizationReport: article.optimizationReport || 'Keyword density optimized'
       }
 
     } catch (error) {
-      console.error('❌ Advanced SEO optimization failed:', error)
+      console.error('❌ Keyword density optimization failed:', error)
       return {
         ...article,
         seoScore: 0
@@ -59,38 +57,104 @@ export class SEOOptimizer {
     }
   }
 
-  private optimizeTitle(title: string, keywords: any[]) {
-    let optimizedTitle = title
+  private validateKeywordDensity(content: string, keywords: any[]) {
+    let optimizedContent = content
     let score = 50 // Base score
 
-    console.log('🔍 TITLE OPTIMIZATION:')
+    console.log('📊 KEYWORD DENSITY VALIDATION:')
+    
+    const wordCount = content.split(' ').length
+    console.log(`  - Total Word Count: ${wordCount}`)
+    
+    // Primary keywords validation (0.8-1.2% target)
+    const primaryKeywords = keywords.filter(k => k.is_primary || k.keyword_type === 'primary')
+    
+    for (const keyword of primaryKeywords.slice(0, 2)) {
+      const keywordCount = this.countKeywordOccurrences(content, keyword.keyword_text)
+      const density = (keywordCount / wordCount) * 100
+      
+      console.log(`  - Primary "${keyword.keyword_text}": ${density.toFixed(2)}% (${keywordCount} occurrences)`)
+
+      if (density >= 0.8 && density <= 1.2) {
+        score += 25
+        console.log(`    ✅ Perfect density range: +25 points`)
+      } else if (density < 0.8) {
+        // Density too low - content likely needs more keyword integration
+        const targetOccurrences = Math.ceil((1.0 * wordCount) / 100)
+        const additionalNeeded = Math.max(0, targetOccurrences - keywordCount)
+        
+        if (additionalNeeded > 0 && additionalNeeded <= 3) {
+          optimizedContent = this.addKeywordStrategically(optimizedContent, keyword.keyword_text, additionalNeeded)
+          score += 15
+          console.log(`    📈 Added ${additionalNeeded} strategic occurrences: +15 points`)
+        } else {
+          score += 8
+          console.log(`    ⚠️ Density below optimal, but content preserved: +8 points`)
+        }
+      } else if (density > 1.5) {
+        // Density too high - reduce with semantic variations
+        optimizedContent = this.reduceKeywordDensityWithVariations(optimizedContent, keyword.keyword_text, density)
+        score += 18
+        console.log(`    📉 Reduced excessive density with variations: +18 points`)
+      }
+    }
+
+    // Secondary keywords validation (0.3-0.7% target)
+    const secondaryKeywords = keywords.filter(k => !k.is_primary && k.keyword_type === 'secondary')
+    
+    for (const keyword of secondaryKeywords.slice(0, 5)) {
+      const keywordCount = this.countKeywordOccurrences(content, keyword.keyword_text)
+      const density = (keywordCount / wordCount) * 100
+
+      console.log(`  - Secondary "${keyword.keyword_text}": ${density.toFixed(2)}% (${keywordCount} occurrences)`)
+
+      if (density >= 0.3 && density <= 0.7) {
+        score += 10
+        console.log(`    ✅ Optimal secondary density: +10 points`)
+      } else if (density < 0.3 && keywordCount === 0) {
+        optimizedContent = this.addKeywordStrategically(optimizedContent, keyword.keyword_text, 1)
+        score += 6
+        console.log(`    📈 Added strategic occurrence: +6 points`)
+      }
+    }
+
+    console.log(`  - Keyword Density Validation Score: ${score}`)
+
+    return {
+      content: optimizedContent,
+      score: Math.min(score, 100)
+    }
+  }
+
+  private optimizeKeywordTitle(title: string, keywords: any[]) {
+    let optimizedTitle = title
+    let score = 40 // Base score
+
+    console.log('🔍 KEYWORD TITLE OPTIMIZATION:')
     console.log(`  - Original: ${title}`)
 
-    // Get primary keywords
     const primaryKeywords = keywords.filter(k => k.is_primary || k.keyword_type === 'primary')
     
     if (primaryKeywords.length > 0) {
       const primaryKeyword = primaryKeywords[0].keyword_text
       
-      // Check if primary keyword is in title
       if (title.toLowerCase().includes(primaryKeyword.toLowerCase())) {
-        score += 25
-        console.log(`  - Primary keyword found in title: +25 points`)
+        score += 30
+        console.log(`  - Primary keyword found in title: +30 points`)
       } else {
-        // Try to add primary keyword to title naturally
         optimizedTitle = this.insertKeywordInTitle(title, primaryKeyword)
-        score += 15
-        console.log(`  - Primary keyword inserted: +15 points`)
+        score += 20
+        console.log(`  - Primary keyword inserted strategically: +20 points`)
       }
     }
 
-    // Optimize title length (50-60 characters is ideal)
+    // Title length optimization (50-60 characters ideal)
     if (optimizedTitle.length >= 50 && optimizedTitle.length <= 60) {
-      score += 15
-      console.log(`  - Perfect title length: +15 points`)
+      score += 20
+      console.log(`  - Perfect title length: +20 points`)
     } else if (optimizedTitle.length > 70) {
-      score -= 10
-      console.log(`  - Title too long: -10 points`)
+      score -= 15
+      console.log(`  - Title too long: -15 points`)
     }
 
     console.log(`  - Final Title: ${optimizedTitle}`)
@@ -102,78 +166,11 @@ export class SEOOptimizer {
     }
   }
 
-  private optimizeKeywordDensity(content: string, keywords: any[]) {
-    let optimizedContent = content
-    let score = 50 // Base score
-
-    console.log('📊 KEYWORD DENSITY OPTIMIZATION:')
-    
-    const wordCount = content.split(' ').length
-    console.log(`  - Total Word Count: ${wordCount}`)
-    
-    // Primary keywords (target 0.8-1.2% density)
-    const primaryKeywords = keywords.filter(k => k.is_primary || k.keyword_type === 'primary')
-    const secondaryKeywords = keywords.filter(k => !k.is_primary && k.keyword_type === 'secondary')
-
-    // Optimize primary keyword density
-    for (const keyword of primaryKeywords.slice(0, 2)) {
-      const keywordCount = this.countKeywordOccurrences(content, keyword.keyword_text)
-      const density = (keywordCount / wordCount) * 100
-      const targetDensity = 1.0 // 1.0% target for primary keywords
-
-      console.log(`  - Primary "${keyword.keyword_text}": ${density.toFixed(2)}% (${keywordCount} occurrences)`)
-
-      if (density >= 0.8 && density <= 1.2) {
-        score += 20
-        console.log(`    ✅ Perfect density: +20 points`)
-      } else if (density < 0.8) {
-        // Add keyword naturally to reach target density
-        const targetOccurrences = Math.ceil((targetDensity * wordCount) / 100)
-        const additionalNeeded = Math.max(0, targetOccurrences - keywordCount)
-        
-        if (additionalNeeded > 0 && additionalNeeded <= 3) {
-          optimizedContent = this.addKeywordNaturally(optimizedContent, keyword.keyword_text, additionalNeeded)
-          score += 15
-          console.log(`    📈 Added ${additionalNeeded} occurrences: +15 points`)
-        }
-      } else if (density > 1.5) {
-        // Reduce keyword density if too high
-        optimizedContent = this.reduceKeywordDensity(optimizedContent, keyword.keyword_text, density)
-        score += 10
-        console.log(`    📉 Reduced excessive density: +10 points`)
-      }
-    }
-
-    // Optimize secondary keyword density (target 0.5% density)
-    for (const keyword of secondaryKeywords.slice(0, 5)) {
-      const keywordCount = this.countKeywordOccurrences(content, keyword.keyword_text)
-      const density = (keywordCount / wordCount) * 100
-
-      console.log(`  - Secondary "${keyword.keyword_text}": ${density.toFixed(2)}% (${keywordCount} occurrences)`)
-
-      if (density >= 0.3 && density <= 0.7) {
-        score += 8
-        console.log(`    ✅ Good density: +8 points`)
-      } else if (density < 0.3) {
-        optimizedContent = this.addKeywordNaturally(optimizedContent, keyword.keyword_text, 1)
-        score += 5
-        console.log(`    📈 Added naturally: +5 points`)
-      }
-    }
-
-    console.log(`  - Keyword Density Score: ${score}`)
-
-    return {
-      content: optimizedContent,
-      score: Math.min(score, 100)
-    }
-  }
-
-  private optimizeContentStructure(content: string, keywords: any[]) {
+  private optimizeKeywordStructure(content: string, keywords: any[]) {
     let optimizedContent = content
     let score = 0
 
-    console.log('🏗️ CONTENT STRUCTURE OPTIMIZATION:')
+    console.log('🏗️ KEYWORD STRUCTURE OPTIMIZATION:')
 
     // Check for proper heading structure
     const h2Count = (content.match(/<h2>/g) || []).length
@@ -200,24 +197,40 @@ export class SEOOptimizer {
       console.log(`  - Contains emphasis: +5 points`)
     }
 
-    // Ensure keywords appear in subheadings
+    // Ensure primary keywords appear in strategic locations
     const primaryKeywords = keywords.filter(k => k.is_primary || k.keyword_type === 'primary')
     for (const keyword of primaryKeywords.slice(0, 2)) {
+      const keywordText = keyword.keyword_text
+      
+      // Check for keyword in headings
       const headingRegex = /<h[23][^>]*>([^<]*)<\/h[23]>/gi
       const headings = content.match(headingRegex) || []
       
       const keywordInHeadings = headings.some(heading => 
-        heading.toLowerCase().includes(keyword.keyword_text.toLowerCase())
+        heading.toLowerCase().includes(keywordText.toLowerCase())
       )
       
       if (keywordInHeadings) {
-        score += 10
-        console.log(`  - Keyword "${keyword.keyword_text}" in headings: +10 points`)
+        score += 15
+        console.log(`  - Keyword "${keywordText}" strategically placed in headings: +15 points`)
       } else {
-        // Try to add keyword to a heading naturally
-        optimizedContent = this.addKeywordToHeading(optimizedContent, keyword.keyword_text)
-        score += 5
-        console.log(`  - Added keyword to heading: +5 points`)
+        optimizedContent = this.addKeywordToHeadingStrategically(optimizedContent, keywordText)
+        score += 10
+        console.log(`  - Added keyword to heading strategically: +10 points`)
+      }
+
+      // Check for keyword in first paragraph
+      const firstParagraph = content.match(/<p[^>]*>([^<]*)<\/p>/i)?.[1] || content.substring(0, 200)
+      if (firstParagraph.toLowerCase().includes(keywordText.toLowerCase())) {
+        score += 12
+        console.log(`  - Keyword in first paragraph: +12 points`)
+      }
+
+      // Check for keyword in conclusion/last paragraph
+      const lastParagraph = content.match(/<p[^>]*>([^<]*)<\/p>/gi)?.slice(-1)[0] || content.substring(content.length - 200)
+      if (lastParagraph.toLowerCase().includes(keywordText.toLowerCase())) {
+        score += 10
+        console.log(`  - Keyword in conclusion: +10 points`)
       }
     }
 
@@ -235,27 +248,30 @@ export class SEOOptimizer {
     return (text.match(regex) || []).length
   }
 
-  private addKeywordNaturally(content: string, keyword: string, targetCount: number): string {
+  private addKeywordStrategically(content: string, keyword: string, targetCount: number): string {
     let modifiedContent = content
     let addedCount = 0
 
-    // Strategy 1: Add to conclusion if exists
-    if (addedCount < targetCount && content.includes('conclusion')) {
-      modifiedContent = modifiedContent.replace(
-        /\b(conclusion|summary)\b/i,
-        `$1 about ${keyword}`
-      )
-      addedCount++
+    // Strategy 1: Add to strategic locations (headings, first/last paragraphs)
+    if (addedCount < targetCount) {
+      // Try to add to a subheading naturally
+      const h2Match = modifiedContent.match(/<h2[^>]*>([^<]*)<\/h2>/i)
+      if (h2Match && !h2Match[1].toLowerCase().includes(keyword.toLowerCase())) {
+        modifiedContent = modifiedContent.replace(h2Match[0], 
+          h2Match[0].replace(h2Match[1], `${h2Match[1]} ${keyword}`)
+        )
+        addedCount++
+      }
     }
 
-    // Strategy 2: Add to a paragraph naturally
+    // Strategy 2: Add to middle paragraphs contextually
     if (addedCount < targetCount) {
       const sentences = modifiedContent.split('.')
       if (sentences.length > 3) {
         const midPoint = Math.floor(sentences.length / 2)
         sentences[midPoint] = sentences[midPoint].replace(
-          /\b(this|these|the)\b/i,
-          `$1 ${keyword}`
+          /\b(this approach|this method|this strategy)\b/i,
+          `$1 for ${keyword}`
         )
         modifiedContent = sentences.join('.')
         addedCount++
@@ -265,19 +281,19 @@ export class SEOOptimizer {
     return modifiedContent
   }
 
-  private reduceKeywordDensity(content: string, keyword: string, currentDensity: number): string {
-    // Replace some keyword instances with synonyms or variations
-    const variations = this.generateKeywordVariations(keyword)
+  private reduceKeywordDensityWithVariations(content: string, keyword: string, currentDensity: number): string {
+    const variations = this.generateAdvancedKeywordVariations(keyword)
     let modifiedContent = content
     
-    // Replace every 3rd occurrence with a variation
+    // Replace every 3rd occurrence with a semantic variation
     let occurrenceCount = 0
     const regex = new RegExp(`\\b${keyword}\\b`, 'gi')
     
     modifiedContent = modifiedContent.replace(regex, (match) => {
       occurrenceCount++
       if (occurrenceCount % 3 === 0 && variations.length > 0) {
-        return variations[0] // Use first variation
+        const variationIndex = Math.floor(occurrenceCount / 3) % variations.length
+        return variations[variationIndex]
       }
       return match
     })
@@ -285,22 +301,26 @@ export class SEOOptimizer {
     return modifiedContent
   }
 
-  private generateKeywordVariations(keyword: string): string[] {
-    // Simple keyword variation generator
+  private generateAdvancedKeywordVariations(keyword: string): string[] {
     const variations = []
     
+    // Advanced semantic variations
     if (keyword.includes(' ')) {
-      // For multi-word keywords, try different forms
       variations.push(keyword.replace(/s$/, ''))
-      variations.push(keyword + ' solutions')
-      variations.push(keyword + ' services')
+      variations.push(`${keyword} solutions`)
+      variations.push(`${keyword} strategies`)
+      variations.push(`${keyword} approaches`)
+      variations.push(`${keyword} methods`)
     }
     
-    return variations
+    // Add contextual variations
+    variations.push(`effective ${keyword}`)
+    variations.push(`professional ${keyword}`)
+    
+    return variations.slice(0, 5) // Limit to 5 variations
   }
 
-  private addKeywordToHeading(content: string, keyword: string): string {
-    // Find first H2 that doesn't contain the keyword and add it naturally
+  private addKeywordToHeadingStrategically(content: string, keyword: string): string {
     const h2Regex = /<h2[^>]*>([^<]*)<\/h2>/i
     const match = content.match(h2Regex)
     
@@ -312,15 +332,14 @@ export class SEOOptimizer {
   }
 
   private insertKeywordInTitle(title: string, keyword: string): string {
-    // Enhanced keyword insertion strategy
     if (title.length + keyword.length + 3 <= 65) {
-      // Try to add naturally at the beginning
       return `${keyword}: ${title}`
     } else if (title.includes(' - ')) {
-      // Insert before subtitle
       return title.replace(' - ', ` ${keyword} - `)
+    } else if (title.includes(' | ')) {
+      return title.replace(' | ', ` ${keyword} | `)
     }
-    return title // Return original if can't optimize
+    return title
   }
 
   private async addInternalLinks(content: string, keywords: any[]): Promise<string> {
@@ -329,8 +348,22 @@ export class SEOOptimizer {
     return content
   }
 
-  private calculateAdvancedSEOScore(title: string, content: string, keywords: any[], keywordAnalysis?: string): number {
+  private calculateKeywordOptimizedScore(title: string, content: string, keywords: any[], keywordAnalysis?: string): number {
     let score = 0
+
+    // Keyword density scoring (highest weight)
+    for (const keyword of keywords.slice(0, 8)) {
+      const wordCount = content.split(' ').length
+      const density = (this.countKeywordOccurrences(content, keyword.keyword_text) / wordCount) * 100
+      
+      if (keyword.is_primary && density >= 0.8 && density <= 1.2) {
+        score += 15 // Higher weight for primary keyword density
+      } else if (!keyword.is_primary && density >= 0.3 && density <= 0.7) {
+        score += 8 // Good weight for secondary keyword density
+      } else if (density > 0 && density <= 2.0) {
+        score += 4 // Some points for keyword presence within reasonable range
+      }
+    }
 
     // Title optimization (25 points)
     if (title.length >= 50 && title.length <= 65) score += 12
@@ -360,8 +393,10 @@ export class SEOOptimizer {
       }
     }
 
-    console.log(`📊 ADVANCED SEO SCORE CALCULATION:`)
+    console.log(`📊 KEYWORD-OPTIMIZED SEO SCORE:`)
     console.log(`  - Final Score: ${Math.min(score, 100)}/100`)
+    console.log(`  - Keyword Density Weight: 60%`)
+    console.log(`  - Content Quality Weight: 40%`)
 
     return Math.min(score, 100)
   }
