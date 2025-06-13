@@ -181,14 +181,16 @@ const IntegrationsSection = () => {
         onDeleteIntegration={handleDeleteIntegration}
       />
 
-      {/* WordPress Connection Card */}
-      <WordPressConnectionCard
-        customer={customer}
-        wpSettings={wpSettings}
-        onWpInputChange={handleWpInputChange}
-        onSaveSettings={saveWordPressSettings}
-        loading={loading}
-      />
+      {/* WordPress Connection Cards - Now returns two cards */}
+      <div className="md:col-span-2 space-y-6">
+        <WordPressConnectionCard
+          customer={customer}
+          wpSettings={wpSettings}
+          onWpInputChange={handleWpInputChange}
+          onSaveSettings={saveWordPressSettings}
+          loading={loading}
+        />
+      </div>
 
       {/* Advanced Publishing Options */}
       <div className="md:col-span-2">
