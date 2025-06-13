@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -36,6 +35,39 @@ export const WordPressAuthValidator: React.FC<WordPressAuthValidatorProps> = ({
       normalized = 'https://' + normalized;
     }
     return normalized.replace(/\/$/, '');
+  };
+
+  const getPossibleCauses = (status: number): string[] => {
+    switch (status) {
+      case 401:
+        return [
+          'JSON Basic Authentication plugin not installed',
+          'Plugin not activated',
+          'Incorrect username or password',
+          'User account disabled'
+        ];
+      case 403:
+        return [
+          'User lacks necessary permissions',
+          'Security plugin blocking access',
+          'IP address not whitelisted'
+        ];
+      case 404:
+        return [
+          'REST API disabled in WordPress',
+          'Permalink structure issues',
+          'Plugin conflicts'
+        ];
+      case 500:
+        return [
+          'WordPress fatal error',
+          'Plugin conflicts',
+          'Server configuration issues',
+          'Database connection problems'
+        ];
+      default:
+        return ['Unknown server error'];
+    }
   };
 
   const testBasicAuthPlugin = async (baseUrl: string): Promise<AuthValidationResult> => {
@@ -103,7 +135,7 @@ export const WordPressAuthValidator: React.FC<WordPressAuthValidatorProps> = ({
           details: { 
             status: response.status, 
             response: errorData,
-            possibleCauses: this.getPossibleCauses(response.status)
+            possibleCauses: getPossibleCauses(response.status)
           }
         };
       }
@@ -124,39 +156,6 @@ export const WordPressAuthValidator: React.FC<WordPressAuthValidatorProps> = ({
           ]
         }
       };
-    }
-  };
-
-  const getPossibleCauses = (status: number): string[] => {
-    switch (status) {
-      case 401:
-        return [
-          'JSON Basic Authentication plugin not installed',
-          'Plugin not activated',
-          'Incorrect username or password',
-          'User account disabled'
-        ];
-      case 403:
-        return [
-          'User lacks necessary permissions',
-          'Security plugin blocking access',
-          'IP address not whitelisted'
-        ];
-      case 404:
-        return [
-          'REST API disabled in WordPress',
-          'Permalink structure issues',
-          'Plugin conflicts'
-        ];
-      case 500:
-        return [
-          'WordPress fatal error',
-          'Plugin conflicts',
-          'Server configuration issues',
-          'Database connection problems'
-        ];
-      default:
-        return ['Unknown server error'];
     }
   };
 
