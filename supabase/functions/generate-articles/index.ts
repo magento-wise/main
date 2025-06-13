@@ -54,6 +54,21 @@ serve(async (req) => {
     for (const item of queueItems || []) {
       try {
         console.log(`🔄 Processing: ${item.video_title}`)
+        console.log('📊 CLIENT DATA BEING USED:')
+        console.log(`  - Client: ${item.clients.name} (${item.clients.email})`)
+        console.log(`  - Tone: ${item.clients.tone || 'professional'}`)
+        console.log(`  - Language Level: ${item.clients.language_level || 'intermediate'}`)
+        console.log(`  - Content Length: ${item.clients.content_length || 'medium'}`)
+        console.log(`  - CTA Text: ${item.clients.cta_text || 'None'}`)
+        console.log(`  - CTA Link: ${item.clients.cta_link || 'None'}`)
+        console.log(`  - Disallowed Topics: ${JSON.stringify(item.clients.disallowed_topics || [])}`)
+
+        console.log('🎬 VIDEO DATA:')
+        console.log(`  - Title: ${item.video_title}`)
+        console.log(`  - Topic: ${item.topic || 'General'}`)
+        console.log(`  - Channel: ${item.channel}`)
+        console.log(`  - Transcript Length: ${item.transcript?.length || 0} characters`)
+        console.log(`  - Target Content Length: ${item.content_length_target || item.clients.content_length || 'medium'}`)
 
         // Mark as processing
         await supabase
@@ -74,9 +89,43 @@ serve(async (req) => {
             .order('priority_order', { ascending: true })
           
           seoKeywords = keywords || []
+          console.log('🔍 SEO KEYWORDS DATA:')
+          console.log(`  - Total Keywords Found: ${seoKeywords.length}`)
+          
+          const primaryKeywords = seoKeywords.filter(k => k.is_primary || k.keyword_type === 'primary')
+          const secondaryKeywords = seoKeywords.filter(k => !k.is_primary && k.keyword_type === 'secondary')
+          
+          console.log(`  - Primary Keywords (${primaryKeywords.length}):`, primaryKeywords.map(k => k.keyword_text))
+          console.log(`  - Secondary Keywords (${secondaryKeywords.length}):`, secondaryKeywords.map(k => k.keyword_text))
+          
+          if (seoKeywords.length > 0) {
+            console.log('  - Full SEO Keywords Data:', JSON.stringify(seoKeywords, null, 2))
+          }
         } catch (error) {
-          console.log('No SEO keywords table found, continuing without SEO keywords')
+          console.log('⚠️ No SEO keywords table found, continuing without SEO keywords')
         }
+
+        // Prepare customer settings object
+        const customerSettings = {
+          communicationStyle: item.clients.tone || 'professional',
+          contentDepth: 'comprehensive',
+          language: item.clients.language_level || 'intermediate',
+          messageStyle: [item.clients.tone || 'professional']
+        }
+
+        const brandSettings = {
+          ctaText: item.clients.cta_text,
+          ctaLink: item.clients.cta_link
+        }
+
+        const contentLengthTarget = item.content_length_target || item.clients.content_length || 'medium'
+
+        console.log('⚙️ GENERATION SETTINGS:')
+        console.log(`  - Customer Settings:`, JSON.stringify(customerSettings, null, 2))
+        console.log(`  - Brand Settings:`, JSON.stringify(brandSettings, null, 2))
+        console.log(`  - Content Length Target: ${contentLengthTarget}`)
+        console.log(`  - Audience Challenges: ["General business challenges"]`)
+        console.log(`  - Audience Aspirations: "Professional growth and success"`)
 
         // Generate article with simplified client settings
         console.log(`🤖 Generating article for: ${item.video_title}`)
@@ -84,25 +133,22 @@ serve(async (req) => {
           videoTitle: item.video_title,
           transcript: item.transcript,
           topic: item.topic,
-          customerSettings: {
-            communicationStyle: item.clients.tone || 'professional',
-            contentDepth: 'comprehensive',
-            language: item.clients.language_level || 'intermediate',
-            messageStyle: [item.clients.tone || 'professional']
-          },
+          customerSettings: customerSettings,
           audienceChallenges: ['General business challenges'],
           audienceAspirations: 'Professional growth and success',
-          brandSettings: {
-            ctaText: item.clients.cta_text,
-            ctaLink: item.clients.cta_link
-          },
+          brandSettings: brandSettings,
           seoKeywords: seoKeywords,
-          contentLengthTarget: item.content_length_target || item.clients.content_length || 'medium'
+          contentLengthTarget: contentLengthTarget
         })
 
         if (!article) {
           throw new Error('Failed to generate article content')
         }
+
+        console.log('✅ ARTICLE GENERATED:')
+        console.log(`  - Title: ${article.title}`)
+        console.log(`  - Content Length: ${article.content?.length || 0} characters`)
+        console.log(`  - Meta Description: ${article.metaDescription || 'None'}`)
 
         // Optimize for SEO
         const optimizedArticle = await seoOptimizer.optimizeArticle(
@@ -113,6 +159,10 @@ serve(async (req) => {
             contentDepth: 'comprehensive'
           }
         )
+
+        console.log('🎯 SEO OPTIMIZATION COMPLETE:')
+        console.log(`  - SEO Score: ${optimizedArticle.seoScore || 0}`)
+        console.log(`  - Final Title: ${optimizedArticle.title}`)
 
         // Generate excerpt
         const excerpt = articleGenerator.generateExcerpt(optimizedArticle.content)
@@ -134,7 +184,16 @@ serve(async (req) => {
               source_video_url: item.video_url,
               generated_at: new Date().toISOString(),
               seo_score: optimizedArticle.seoScore || 0,
-              word_count: optimizedArticle.content.split(' ').length
+              word_count: optimizedArticle.content.split(' ').length,
+              client_settings_used: {
+                tone: item.clients.tone,
+                language_level: item.clients.language_level,
+                content_length: contentLengthTarget,
+                cta_text: item.clients.cta_text,
+                cta_link: item.clients.cta_link
+              },
+              seo_keywords_used: seoKeywords.length,
+              customization_applied: true
             }
           })
           .select()
@@ -159,10 +218,23 @@ serve(async (req) => {
           articleId: savedArticle.id,
           title: optimizedArticle.title,
           wordCount: optimizedArticle.content.split(' ').length,
+          seoScore: optimizedArticle.seoScore || 0,
+          clientName: item.clients.name,
+          customizationApplied: {
+            tone: item.clients.tone,
+            languageLevel: item.clients.language_level,
+            contentLength: contentLengthTarget,
+            seoKeywords: seoKeywords.length,
+            ctaIncluded: !!(item.clients.cta_text && item.clients.cta_link)
+          },
           status: 'success'
         })
 
-        console.log(`✅ Generated article: ${optimizedArticle.title}`)
+        console.log(`✅ ARTICLE SAVED SUCCESSFULLY:`)
+        console.log(`  - Article ID: ${savedArticle.id}`)
+        console.log(`  - Final Word Count: ${optimizedArticle.content.split(' ').length}`)
+        console.log(`  - Client Customization Applied: ✓`)
+        console.log(`─────────────────────────────────────────`)
 
       } catch (error) {
         console.error(`❌ Error processing item ${item.id}:`, error)
@@ -191,13 +263,25 @@ serve(async (req) => {
     }
 
     console.log(`🎉 Article generation complete. Processed ${processed} articles`)
+    console.log('📈 FINAL SUMMARY:')
+    results.forEach((result, index) => {
+      console.log(`${index + 1}. ${result.title}`)
+      console.log(`   Status: ${result.status}`)
+      if (result.status === 'success') {
+        console.log(`   Client: ${result.clientName}`)
+        console.log(`   Word Count: ${result.wordCount}`)
+        console.log(`   SEO Score: ${result.seoScore}`)
+        console.log(`   Customization: ${JSON.stringify(result.customizationApplied)}`)
+      }
+      console.log('   ─────')
+    })
 
     return new Response(
       JSON.stringify({
         success: true,
         processed: processed,
         results: results,
-        message: `Successfully generated ${processed} articles`
+        message: `Successfully generated ${processed} articles with full customization`
       }),
       { 
         status: 200, 
