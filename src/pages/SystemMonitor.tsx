@@ -304,7 +304,11 @@ const SystemMonitor = () => {
                 </TabsList>
 
                 <TabsContent value="queue">
-                  <QueueTab queueData={queueData} queueLoading={queueLoading} />
+                  <QueueTab 
+                    queueData={queueData} 
+                    queueLoading={queueLoading}
+                    onRefresh={refetchQueue}
+                  />
                 </TabsContent>
 
                 <TabsContent value="articles">

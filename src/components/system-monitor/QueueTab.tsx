@@ -1,6 +1,11 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { RefreshCw } from 'lucide-react';
+import { useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from '@/hooks/use-toast';
 
 interface QueueItem {
   id: string;
@@ -21,9 +26,12 @@ interface QueueItem {
 interface QueueTabProps {
   queueData: QueueItem[] | undefined;
   queueLoading: boolean;
+  onRefresh?: () => void;
 }
 
-export const QueueTab = ({ queueData, queueLoading }: QueueTabProps) => {
+export const QueueTab = ({ queueData, queueLoading, onRefresh }: QueueTabProps) => {
+  const [isResetting, setIsResetting] = useState(false);
+
   // Enhanced debugging
   console.log('=== QueueTab Debug Info ===');
   console.log('queueLoading:', queueLoading);
@@ -36,6 +44,45 @@ export const QueueTab = ({ queueData, queueLoading }: QueueTabProps) => {
     console.log('First item structure:', queueData[0]);
     console.log('First item keys:', Object.keys(queueData[0]));
   }
+
+  const resetQueue = async () => {
+    setIsResetting(true);
+    try {
+      const { error } = await supabase
+        .from('content_queue')
+        .update({
+          status: 'pending',
+          error_details: null,
+          retry_count: 0,
+          processing_started_at: null,
+          processed_at: null
+        })
+        .in('status', ['error', 'processing', 'completed']);
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Queue Reset",
+        description: "All queue items have been reset to pending status"
+      });
+
+      // Refresh the data if callback is provided
+      if (onRefresh) {
+        onRefresh();
+      }
+    } catch (error: any) {
+      console.error('Failed to reset queue:', error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to reset queue",
+        variant: "destructive"
+      });
+    } finally {
+      setIsResetting(false);
+    }
+  };
 
   const getStatusBadge = (status: string | null) => {
     const statusValue = status || 'unknown';
@@ -53,10 +100,28 @@ export const QueueTab = ({ queueData, queueLoading }: QueueTabProps) => {
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10">
       <CardHeader>
-        <CardTitle className="text-white">Content Processing Queue</CardTitle>
-        <CardDescription className="text-gray-300">
-          Videos being processed for article generation ({queueData?.length || 0} items)
-        </CardDescription>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle className="text-white">Content Processing Queue</CardTitle>
+            <CardDescription className="text-gray-300">
+              Videos being processed for article generation ({queueData?.length || 0} items)
+            </CardDescription>
+          </div>
+          <Button
+            onClick={resetQueue}
+            disabled={isResetting || queueLoading}
+            variant="outline"
+            size="sm"
+            className="bg-orange-600/20 border-orange-500/50 text-orange-400 hover:bg-orange-600/30"
+          >
+            {isResetting ? (
+              <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <RefreshCw className="w-4 h-4 mr-2" />
+            )}
+            {isResetting ? 'Resetting...' : 'Reset Queue'}
+          </Button>
+        </div>
       </CardHeader>
       <CardContent>
         <div className="mb-4 p-3 bg-blue-500/20 rounded text-blue-200 text-sm">
