@@ -10,9 +10,6 @@ import {
   HelpCircle,
   Archive,
   Database,
-  Download,
-  Upload,
-  Shield,
   Monitor,
   Link
 } from 'lucide-react';
@@ -92,23 +89,5 @@ export const ownerOnlyItems = [
     url: '/strategy-backup',
     icon: Database,
     description: 'Content strategy backup version'
-  },
-  {
-    title: 'Export Data',
-    url: '/backup/export',
-    icon: Download,
-    description: 'Export system data'
-  },
-  {
-    title: 'Import Data',
-    url: '/backup/import',
-    icon: Upload,
-    description: 'Import backup data'
-  },
-  {
-    title: 'Security Backup',
-    url: '/backup/security',
-    icon: Shield,
-    description: 'Security configurations backup'
   },
 ];
