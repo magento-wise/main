@@ -1,4 +1,3 @@
-
 import { toast } from '@/hooks/use-toast';
 
 export interface WordPressApiConfig {
@@ -66,8 +65,7 @@ export class WordPressApiClient {
     return {
       'Authorization': `Basic ${this.authHeader}`,
       'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      'X-Requested-With': 'XMLHttpRequest'
+      'Accept': 'application/json'
     };
   }
 
@@ -81,8 +79,7 @@ export class WordPressApiClient {
         ...options.headers,
       },
       mode: 'cors',
-      credentials: 'omit', // Changed from 'include' to 'omit' for better CORS compatibility
-      cache: 'no-cache'
+      credentials: 'omit'
     };
 
     // Add timeout support
@@ -103,61 +100,57 @@ export class WordPressApiClient {
     }
   }
 
-  // Enhanced validation with better CORS handling
+  // Enhanced validation following the Basic Auth plugin documentation
   async validateConnection(): Promise<ConnectionValidationResult> {
     try {
       console.log('Starting WordPress connection validation...');
       
-      // First, test basic API connectivity with a simple GET request
-      console.log('Testing API connectivity...');
-      const apiTestResponse = await this.makeRequest('/', {
-        method: 'GET'
+      // Step 1: Test basic authentication against wp-json endpoint (as per plugin docs)
+      console.log('Testing Basic Authentication...');
+      const baseUrl = this.config.baseURL.replace(/\/$/, '');
+      const authTestResponse = await fetch(`${baseUrl}/wp-json/`, {
+        method: 'GET',
+        headers: this.getAuthHeaders(),
+        mode: 'cors',
+        credentials: 'omit'
       });
 
-      if (!apiTestResponse.ok) {
-        throw new Error(`API not accessible: HTTP ${apiTestResponse.status}`);
+      if (!authTestResponse.ok) {
+        if (authTestResponse.status === 401) {
+          throw new Error('Authentication failed: Invalid username or password');
+        } else if (authTestResponse.status === 403) {
+          throw new Error('Authentication failed: Access forbidden - check user permissions');
+        } else {
+          throw new Error(`WordPress API error: HTTP ${authTestResponse.status}`);
+        }
       }
 
-      const apiData = await apiTestResponse.json();
-      console.log('API connectivity successful:', apiData);
+      const apiInfo = await authTestResponse.json();
+      console.log('Basic authentication successful, API info:', apiInfo);
 
-      // Test authentication with users/me endpoint
-      console.log('Testing authentication...');
+      // Step 2: Test user endpoint to get user information
+      console.log('Testing user endpoint...');
       const userResponse = await this.makeRequest('/users/me', {
         method: 'GET'
       });
 
       if (!userResponse.ok) {
         if (userResponse.status === 401) {
-          throw new Error('Authentication failed: Invalid username or password');
+          throw new Error('User authentication failed: Check Basic Auth plugin installation');
         } else if (userResponse.status === 403) {
-          throw new Error('Authentication failed: User does not have sufficient permissions');
+          throw new Error('User access forbidden: User may not have sufficient permissions');
         } else {
-          throw new Error(`Authentication failed: HTTP ${userResponse.status}`);
+          throw new Error(`User endpoint error: HTTP ${userResponse.status}`);
         }
       }
 
       const userInfo: WordPressUser = await userResponse.json();
-      console.log('Authentication successful:', userInfo);
-
-      // Get site information
-      const siteInfoUrl = `${this.config.baseURL.replace(/\/$/, '')}/wp-json/`;
-      const siteResponse = await fetch(siteInfoUrl, {
-        method: 'GET',
-        headers: {
-          'Accept': 'application/json'
-        },
-        mode: 'cors',
-        credentials: 'omit',
-        cache: 'no-cache'
-      });
-
-      const siteData = siteResponse.ok ? await siteResponse.json() : {};
+      console.log('User authentication successful:', userInfo);
 
       return {
         success: true,
-        wpVersion: siteData.name || 'WordPress Site',
-        apiVersion: siteData.namespaces?.includes('wp/v2') ? 'wp/v2' : 'unknown',
+        wpVersion: apiInfo.name || 'WordPress Site',
+        apiVersion: apiInfo.namespaces?.includes('wp/v2') ? 'wp/v2' : 'unknown',
         userInfo,
         permissions: userInfo.capabilities ? Object.keys(userInfo.capabilities).filter(cap => userInfo.capabilities[cap]) : []
       };
@@ -165,15 +158,17 @@ export class WordPressApiClient {
     } catch (error: any) {
       console.error('WordPress connection validation failed:', error);
       
-      // Provide more specific error messages
+      // Enhanced error messages based on common issues
       let errorMessage = error.message;
       
       if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
-        errorMessage = 'Network error: Unable to reach WordPress site. Please check the URL and try again.';
+        errorMessage = 'Connection failed: Unable to reach WordPress site. Please verify the URL is correct and the site is accessible.';
       } else if (error.message.includes('TypeError: Failed to fetch')) {
-        errorMessage = 'CORS or network error: The WordPress site may be blocking requests. Check if the site is accessible and CORS is properly configured.';
+        errorMessage = 'Connection blocked: This appears to be a network or CORS configuration issue. Ensure your WordPress site allows cross-origin requests.';
       } else if (error.message.includes('timeout')) {
-        errorMessage = 'Connection timeout: WordPress site is taking too long to respond.';
+        errorMessage = 'Connection timeout: WordPress site is not responding within the expected time.';
+      } else if (error.message.includes('401') || error.message.includes('Authentication failed')) {
+        errorMessage = 'Authentication failed: Please verify your username and password, and ensure the JSON Basic Authentication plugin is installed and activated.';
       }
       
       return {
@@ -332,8 +327,7 @@ export class WordPressApiClient {
       const response = await fetch(`${this.config.baseURL.replace(/\/$/, '')}/wp-json/wp/v2/media`, {
         method: 'POST',
         headers: {
-          'Authorization': `Basic ${this.authHeader}`,
-          'X-Requested-With': 'XMLHttpRequest'
+          'Authorization': `Basic ${this.authHeader}`
         },
         body: formData,
         mode: 'cors',
@@ -372,13 +366,9 @@ export class WordPressApiClient {
     
     try {
       const response = await fetch(`${this.config.baseURL.replace(/\/$/, '')}/wp-json/`, {
-        headers: {
-          'Authorization': `Basic ${this.authHeader}`,
-          'Accept': 'application/json'
-        },
+        headers: this.getAuthHeaders(),
         mode: 'cors',
-        credentials: 'omit',
-        cache: 'no-cache'
+        credentials: 'omit'
       });
 
       const latency = Date.now() - startTime;
@@ -414,6 +404,6 @@ export const createWordPressClient = (
     baseURL: wordpressUrl,
     username,
     password,
-    timeout: 15000 // 15 second timeout
+    timeout: 15000
   });
 };
