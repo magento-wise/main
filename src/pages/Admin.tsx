@@ -46,6 +46,14 @@ const Admin = () => {
                   <p className="text-sm text-gray-300">Manage your platform, clients, and system configuration</p>
                 </div>
               </div>
+              <div>
+                <button
+                  onClick={() => navigate('/system-monitor')}
+                  className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm font-medium transition-colors"
+                >
+                  System Monitor
+                </button>
+              </div>
             </header>
 
             <main className="flex-1 p-6">
