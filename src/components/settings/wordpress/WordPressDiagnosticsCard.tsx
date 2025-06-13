@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { TestTube } from 'lucide-react';
-import { WordPressConnectionTester } from '../WordPressConnectionTester';
+import { EnhancedWordPressDiagnostics } from '../diagnostics/EnhancedWordPressDiagnostics';
 
 interface WordPressDiagnosticsCardProps {
   wordpress_url: string;
@@ -38,17 +38,17 @@ export const WordPressDiagnosticsCard: React.FC<WordPressDiagnosticsCardProps> =
             className="border-blue-500/20 text-blue-400 hover:bg-blue-500/10"
           >
             <TestTube className="w-4 h-4 mr-1" />
-            {showDiagnostics ? 'Hide Diagnostics' : 'Test Connection'}
+            {showDiagnostics ? 'Hide Diagnostics' : 'Show Diagnostics'}
           </Button>
         </CardTitle>
         <CardDescription className="text-gray-300">
-          Test your WordPress connection and troubleshoot any issues
+          Enhanced diagnostic system with automatic issue detection and resolution
         </CardDescription>
       </CardHeader>
       
       <CardContent>
         {showDiagnostics && (
-          <WordPressConnectionTester
+          <EnhancedWordPressDiagnostics
             wordpressUrl={wordpress_url}
             username={wordpress_username}
             password={wordpress_password}
