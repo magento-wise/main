@@ -36,6 +36,79 @@ export class WordPressDiagnosticEngine {
     return normalized.replace(/\/$/, '');
   }
 
+  private async testJSONBasicAuthPlugin(baseUrl: string, username: string, password: string): Promise<any> {
+    try {
+      const auth = btoa(`${username}:${password}`);
+      
+      console.log('Testing JSON Basic Auth plugin specifically');
+      
+      // Test the exact endpoint that the plugin handles
+      const response = await fetch(`${baseUrl}/wp-json/wp/v2/users/me`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Basic ${auth}`,
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+        credentials: 'omit'
+      });
+
+      if (response.ok) {
+        const userData = await response.json();
+        return {
+          method: 'JSON Basic Auth Plugin Test',
+          success: true,
+          details: {
+            pluginWorking: true,
+            userId: userData.id,
+            userName: userData.name,
+            userRoles: userData.roles,
+            message: 'JSON Basic Authentication plugin is working correctly'
+          }
+        };
+      } else {
+        // Analyze the specific error
+        let errorData;
+        try {
+          errorData = await response.json();
+        } catch (e) {
+          errorData = { message: await response.text() };
+        }
+
+        let diagnosis = 'Unknown authentication error';
+        if (response.status === 401) {
+          diagnosis = 'JSON Basic Authentication plugin likely not installed or not working';
+        } else if (response.status === 403) {
+          diagnosis = 'Authentication working but user lacks permissions';
+        } else if (response.status === 404) {
+          diagnosis = 'REST API endpoint not found - API may be disabled';
+        }
+
+        return {
+          method: 'JSON Basic Auth Plugin Test',
+          success: false,
+          error: `${diagnosis} (HTTP ${response.status})`,
+          details: {
+            pluginWorking: false,
+            httpStatus: response.status,
+            diagnosis,
+            serverResponse: errorData
+          }
+        };
+      }
+    } catch (error) {
+      return {
+        method: 'JSON Basic Auth Plugin Test',
+        success: false,
+        error: `Connection failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        details: {
+          pluginWorking: false,
+          networkError: true
+        }
+      };
+    }
+  }
+
   private async testConnectivity(baseUrl: string): Promise<any> {
     try {
       const response = await fetch(baseUrl, {
@@ -143,6 +216,33 @@ export class WordPressDiagnosticEngine {
     }
   }
 
+  private generateJSONBasicAuthSetupCode(): string {
+    return `
+Steps to install JSON Basic Authentication plugin:
+
+1. Download the plugin:
+   https://github.com/WP-API/Basic-Auth
+
+2. Install via WordPress admin:
+   - Go to Plugins → Add New → Upload Plugin
+   - Select the downloaded ZIP file
+   - Click "Install Now" then "Activate"
+
+3. Alternative manual installation:
+   - Extract the ZIP file
+   - Upload the 'basic-auth' folder to /wp-content/plugins/
+   - Activate the plugin in WordPress admin
+
+4. Verify installation:
+   - The plugin should appear in your Plugins list as "JSON Basic Authentication"
+   - No additional configuration is required
+
+5. Test the connection:
+   - Use your WordPress admin username and password
+   - The plugin will handle REST API authentication automatically
+    `.trim();
+  }
+
   private generateRestApiEnableCode(): string {
     return `
 // Enable REST API in WordPress (functions.php)
@@ -178,6 +278,8 @@ header("Access-Control-Allow-Headers: Content-Type, Authorization");
     try {
       const baseUrl = this.normalizeUrl(config.wordpressUrl);
 
+      console.log('Starting comprehensive diagnostic for:', baseUrl);
+
       // Test 1: Basic connectivity
       const connectivityResult = await this.testConnectivity(baseUrl);
       testResults.push(connectivityResult);
@@ -186,7 +288,7 @@ header("Access-Control-Allow-Headers: Content-Type, Authorization");
           type: 'Connectivity Issue',
           severity: 'high',
           description: connectivityResult.error || 'Cannot reach WordPress site',
-          solution: 'Check if your WordPress site is accessible and the URL is correct',
+          solution: 'Verify the WordPress URL is correct and the site is accessible',
           autoFixAvailable: false
         });
       }
@@ -199,36 +301,58 @@ header("Access-Control-Allow-Headers: Content-Type, Authorization");
           type: 'REST API Disabled',
           severity: 'high',
           description: 'WordPress REST API is not accessible',
-          solution: 'Enable REST API in WordPress settings or contact your hosting provider',
+          solution: 'Enable REST API in WordPress settings',
           autoFixAvailable: true,
           autoFixCode: this.generateRestApiEnableCode()
         });
       }
 
-      // Test 3: Authentication methods
-      const authResults = await this.testAuthenticationMethods(baseUrl, config.username, config.password);
-      testResults.push(...authResults);
+      // Test 3: JSON Basic Auth Plugin specifically
+      const jsonBasicAuthResult = await this.testJSONBasicAuthPlugin(baseUrl, config.username, config.password);
+      testResults.push(jsonBasicAuthResult);
       
-      const successfulAuth = authResults.find(r => r.success);
-      if (!successfulAuth) {
+      if (!jsonBasicAuthResult.success) {
+        const severity = jsonBasicAuthResult.details?.httpStatus === 401 ? 'high' : 'medium';
         issues.push({
-          type: 'Authentication Failed',
-          severity: 'high',
-          description: 'No working authentication method found',
-          solution: 'Install JSON Basic Authentication plugin or set up Application Passwords',
+          type: 'JSON Basic Auth Plugin Issue',
+          severity,
+          description: jsonBasicAuthResult.error || 'JSON Basic Authentication plugin not working',
+          solution: 'Install and activate the JSON Basic Authentication plugin',
           autoFixAvailable: true,
-          autoFixCode: this.generateBasicAuthSetupCode()
+          autoFixCode: this.generateJSONBasicAuthSetupCode()
         });
+      } else {
+        recommendations.push('JSON Basic Authentication plugin is working correctly');
       }
 
-      // Test 4: SSL/HTTPS configuration
+      // Test 4: Alternative authentication methods (only if JSON Basic Auth failed)
+      if (!jsonBasicAuthResult.success) {
+        const altAuthResults = await this.testAlternativeAuthMethods(baseUrl, config.username, config.password);
+        testResults.push(...altAuthResults);
+        
+        const workingAuth = altAuthResults.find(r => r.success);
+        if (workingAuth) {
+          recommendations.push(`Alternative authentication working: ${workingAuth.method}`);
+        } else {
+          issues.push({
+            type: 'No Working Authentication',
+            severity: 'high',
+            description: 'No authentication method is working',
+            solution: 'Install JSON Basic Authentication plugin or set up Application Passwords',
+            autoFixAvailable: true,
+            autoFixCode: this.generateJSONBasicAuthSetupCode()
+          });
+        }
+      }
+
+      // Test 5: SSL/HTTPS configuration
       const sslResult = await this.testSSLConfiguration(baseUrl);
       testResults.push(sslResult);
       if (!sslResult.success && baseUrl.startsWith('https://')) {
         recommendations.push('Consider using HTTP if HTTPS is causing connection issues (not recommended for production)');
       }
 
-      // Test 5: CORS configuration
+      // Test 6: CORS configuration
       const corsResult = await this.testCorsConfiguration(baseUrl);
       testResults.push(corsResult);
       if (!corsResult.success) {
@@ -242,7 +366,7 @@ header("Access-Control-Allow-Headers: Content-Type, Authorization");
         });
       }
 
-      // Test 6: Security plugin interference
+      // Test 7: Security plugin interference
       const securityResult = await this.testSecurityPluginInterference(baseUrl);
       testResults.push(securityResult);
       if (!securityResult.success) {
@@ -256,8 +380,8 @@ header("Access-Control-Allow-Headers: Content-Type, Authorization");
       }
 
       // Generate additional recommendations
-      if (successfulAuth) {
-        recommendations.push(`Successfully authenticated using ${successfulAuth.method}`);
+      if (jsonBasicAuthResult.success) {
+        recommendations.push(`Successfully authenticated using JSON Basic Auth plugin`);
       }
       
       if (issues.length === 0) {
@@ -265,6 +389,8 @@ header("Access-Control-Allow-Headers: Content-Type, Authorization");
       }
 
       const overallSuccess = issues.filter(i => i.severity === 'high').length === 0;
+
+      console.log('Diagnostic complete. Overall success:', overallSuccess);
 
       return {
         overallSuccess,
@@ -282,87 +408,51 @@ header("Access-Control-Allow-Headers: Content-Type, Authorization");
           type: 'Diagnostic Error',
           severity: 'high',
           description: `Diagnostic process failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
-          solution: 'Check your network connection and try again',
+          solution: 'Check your network connection and WordPress site accessibility',
           autoFixAvailable: false
         }],
-        recommendations: ['Please try running the diagnostic again'],
+        recommendations: ['Please verify your WordPress site is accessible and try again'],
         testResults: [],
         timestamp: Date.now()
       };
     }
   }
 
-  private async testAuthenticationMethods(baseUrl: string, username: string, password: string): Promise<any[]> {
+  private async testAlternativeAuthMethods(baseUrl: string, username: string, password: string): Promise<any[]> {
     const results = [];
     const auth = btoa(`${username}:${password}`);
 
-    // Test Basic Auth
+    // Test Application Passwords (WordPress 5.6+)
     try {
       const response = await fetch(`${baseUrl}/wp-json/wp/v2/users/me`, {
         method: 'GET',
         headers: {
           'Authorization': `Basic ${auth}`,
           'Accept': 'application/json',
+          'X-WP-Application-Password': 'true'
         }
       });
 
       if (response.ok) {
         const userData = await response.json();
         results.push({
-          method: 'Basic Authentication',
+          method: 'Application Passwords',
           success: true,
           details: userData
         });
       } else {
-        const errorData = await response.json().catch(() => ({}));
         results.push({
-          method: 'Basic Authentication',
+          method: 'Application Passwords',
           success: false,
-          error: `HTTP ${response.status}: ${errorData.message || 'Authentication failed'}`,
-          details: errorData
+          error: 'Application Passwords not supported or configured'
         });
       }
     } catch (error) {
       results.push({
-        method: 'Basic Authentication',
+        method: 'Application Passwords',
         success: false,
-        error: `Network error: ${error instanceof Error ? error.message : 'Unknown error'}`
+        error: `Error testing Application Passwords: ${error instanceof Error ? error.message : 'Unknown error'}`
       });
-    }
-
-    // Test Application Passwords (if Basic Auth failed)
-    if (!results.some(r => r.success)) {
-      try {
-        const response = await fetch(`${baseUrl}/wp-json/wp/v2/users/me`, {
-          method: 'GET',
-          headers: {
-            'Authorization': `Basic ${auth}`,
-            'Accept': 'application/json',
-            'X-WP-Application-Password': 'true'
-          }
-        });
-
-        if (response.ok) {
-          const userData = await response.json();
-          results.push({
-            method: 'Application Passwords',
-            success: true,
-            details: userData
-          });
-        } else {
-          results.push({
-            method: 'Application Passwords',
-            success: false,
-            error: 'Application Passwords not supported or configured'
-          });
-        }
-      } catch (error) {
-        results.push({
-          method: 'Application Passwords',
-          success: false,
-          error: `Error testing Application Passwords: ${error instanceof Error ? error.message : 'Unknown error'}`
-        });
-      }
     }
 
     return results;
@@ -413,54 +503,79 @@ header("Access-Control-Allow-Headers: Content-Type, Authorization");
 
   generateSetupInstructions(): string {
     return `
-WordPress Connection Setup Instructions
-======================================
+WordPress Connection Setup Instructions for AuthorityRank
+========================================================
 
 STEP 1: INSTALL JSON BASIC AUTHENTICATION PLUGIN
 ------------------------------------------------
-1. Download the plugin from: https://github.com/WP-API/Basic-Auth
-2. Click "Code" → "Download ZIP"
-3. Log in to your WordPress admin dashboard
-4. Go to "Plugins" → "Add New" → "Upload Plugin"
-5. Select the downloaded ZIP file
-6. Click "Install Now" → "Activate Plugin"
+This is the REQUIRED plugin for AuthorityRank to connect to WordPress.
 
-STEP 2: VERIFY PLUGIN INSTALLATION
-----------------------------------
-1. Go to "Plugins" → "Installed Plugins"
-2. Look for "JSON Basic Authentication"
-3. Ensure it shows as "Active"
+1. Download the plugin:
+   → Go to: https://github.com/WP-API/Basic-Auth
+   → Click "Code" → "Download ZIP"
 
-STEP 3: TEST YOUR CREDENTIALS
------------------------------
-1. Use your regular WordPress admin username
-2. Use your regular WordPress admin password
-3. For better security, create an Application Password:
-   - Go to "Users" → "Your Profile"
-   - Scroll to "Application Passwords"
-   - Create a new application password for AuthorityRank
+2. Install in WordPress:
+   → Log in to your WordPress admin
+   → Go to "Plugins" → "Add New" → "Upload Plugin"
+   → Select the downloaded ZIP file
+   → Click "Install Now" → "Activate Plugin"
 
-STEP 4: VERIFY YOUR SITE URL
-----------------------------
-1. Ensure your WordPress site is publicly accessible
-2. Try accessing: [YOUR-SITE]/wp-json/wp/v2/
-3. You should see JSON data (WordPress REST API)
+3. Verify installation:
+   → Go to "Plugins" → "Installed Plugins"
+   → Look for "JSON Basic Authentication"
+   → Ensure it shows as "Active"
 
-STEP 5: COMMON TROUBLESHOOTING
+STEP 2: VERIFY YOUR CREDENTIALS
 ------------------------------
-- If using a security plugin, whitelist REST API endpoints
-- If behind Cloudflare, ensure API calls aren't blocked
-- For shared hosting, contact your provider about REST API access
-- Try both HTTP and HTTPS versions of your site URL
+1. Use your WordPress admin username (not email)
+2. Use your WordPress admin password
+3. Ensure the user has administrator role
 
-STEP 6: ALTERNATIVE METHODS
+STEP 3: TEST YOUR CONNECTION
 ---------------------------
-If Basic Auth doesn't work, try:
-1. Application Passwords (WordPress 5.6+)
-2. Contact your hosting provider about API access
-3. Check if your host supports WordPress REST API
+1. In AuthorityRank, go to Integrations
+2. Enter your WordPress details
+3. Click "Test Connection" in the diagnostics
+4. All tests should show "SUCCESS"
 
-For additional help, contact our support team with your diagnostic results.
+STEP 4: VERIFY REST API ACCESS
+-----------------------------
+Test this URL in your browser:
+[YOUR-WORDPRESS-URL]/wp-json/wp/v2/
+
+You should see JSON data, not an error page.
+
+COMMON ISSUES AND SOLUTIONS
+---------------------------
+❌ "401 Unauthorized" Error:
+   → JSON Basic Auth plugin not installed/activated
+   → Incorrect username or password
+   → User lacks administrator privileges
+
+❌ "404 Not Found" Error:
+   → REST API is disabled
+   → Permalink structure issues
+   → Contact your hosting provider
+
+❌ "403 Forbidden" Error:
+   → Security plugin blocking access
+   → Server-level restrictions
+   → IP address not whitelisted
+
+❌ Network/CORS Errors:
+   → Try HTTP instead of HTTPS (temporarily)
+   → Check if Cloudflare is blocking requests
+   → Contact hosting provider about API access
+
+HOSTING-SPECIFIC NOTES
+---------------------
+• WP Engine: Enable REST API in hosting panel
+• SiteGround: May need to contact support for API access
+• Cloudflare: Check security settings and rate limiting
+• Shared hosting: Some providers block REST API by default
+
+For additional support, use the AuthorityRank support system
+with your diagnostic results attached.
     `.trim();
   }
 }
