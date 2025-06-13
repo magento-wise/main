@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -8,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
-import { Eye, EyeOff, Wordpress, Save, TestTube } from 'lucide-react';
+import { Eye, EyeOff, Globe, Save, TestTube } from 'lucide-react';
 import { WordPressConnectionTester } from './WordPressConnectionTester';
 import { Customer } from '@/types/customer';
 import { WordPressSettings } from './IntegrationTypes';
@@ -46,7 +45,7 @@ const WordPressConnectionCard: React.FC<WordPressConnectionCardProps> = ({
       <CardHeader>
         <CardTitle className="text-white flex items-center justify-between">
           <div className="flex items-center">
-            <Wordpress className="w-5 h-5 mr-2" />
+            <Globe className="w-5 h-5 mr-2" />
             WordPress Connection
           </div>
           <div className="flex items-center space-x-2">
