@@ -241,18 +241,22 @@ serve(async (req) => {
         // Generate excerpt
         const excerpt = articleGenerator.generateExcerpt(optimizedArticle.content)
 
-        // Save article to database - using correct customer_id field and valid status
+        // Save article to database - Fix the customer_id field mapping
+        console.log('💾 SAVING ARTICLE TO DATABASE:')
+        console.log(`  - Using client_id: ${item.client_id}`)
+        console.log(`  - Article title: ${optimizedArticle.title}`)
+        
         const { data: savedArticle, error: saveError } = await supabase
           .from('articles')
           .insert({
-            customer_id: item.clients.id, // Using customer_id field name for articles table
+            customer_id: item.client_id, // Use the actual client_id from content_queue
             title: optimizedArticle.title,
             content: optimizedArticle.content,
             excerpt: excerpt,
             video_id: item.video_id,
             source_channel_id: null,
             channel_name: item.channel,
-            status: 'pending', // Using valid status value instead of 'draft'
+            status: 'pending', // Using valid status value
             analytics_data: {
               source_video_views: item.video_views,
               source_video_url: item.video_url,
@@ -274,6 +278,7 @@ serve(async (req) => {
           .single()
 
         if (saveError) {
+          console.error('❌ SAVE ERROR DETAILS:', saveError)
           throw new Error(`Failed to save article: ${saveError.message}`)
         }
 
