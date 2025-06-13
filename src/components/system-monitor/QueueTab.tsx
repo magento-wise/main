@@ -4,13 +4,18 @@ import { Badge } from '@/components/ui/badge';
 
 interface QueueItem {
   id: string;
-  video_title: string;
-  channel: string;
-  status: string;
-  priority: number;
+  video_title: string | null;
+  channel: string | null;
+  status: string | null;
+  priority: number | null;
   created_at: string;
   scheduled_for: string;
-  retry_count: number;
+  retry_count: number | null;
+  video_id: string | null;
+  client_id: string | null;
+  transcript: string;
+  video_url: string | null;
+  topic: string | null;
 }
 
 interface QueueTabProps {
@@ -19,7 +24,12 @@ interface QueueTabProps {
 }
 
 export const QueueTab = ({ queueData, queueLoading }: QueueTabProps) => {
-  const getStatusBadge = (status: string) => {
+  // Add debugging
+  console.log('QueueTab - queueData:', queueData);
+  console.log('QueueTab - queueLoading:', queueLoading);
+
+  const getStatusBadge = (status: string | null) => {
+    const statusValue = status || 'unknown';
     const colors = {
       'pending': 'bg-yellow-500/20 text-yellow-400',
       'processing': 'bg-blue-500/20 text-blue-400',
@@ -28,7 +38,7 @@ export const QueueTab = ({ queueData, queueLoading }: QueueTabProps) => {
       'draft': 'bg-purple-500/20 text-purple-400',
       'published': 'bg-green-500/20 text-green-400'
     };
-    return colors[status] || 'bg-gray-500/20 text-gray-400';
+    return colors[statusValue] || 'bg-gray-500/20 text-gray-400';
   };
 
   return (
@@ -36,7 +46,7 @@ export const QueueTab = ({ queueData, queueLoading }: QueueTabProps) => {
       <CardHeader>
         <CardTitle className="text-white">Content Processing Queue</CardTitle>
         <CardDescription className="text-gray-300">
-          Videos being processed for article generation
+          Videos being processed for article generation ({queueData?.length || 0} items)
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -52,15 +62,18 @@ export const QueueTab = ({ queueData, queueLoading }: QueueTabProps) => {
                 <div className="flex-1">
                   <div className="flex items-center gap-3">
                     <Badge className={getStatusBadge(item.status)}>
-                      {item.status}
+                      {item.status || 'unknown'}
                     </Badge>
                     <div>
                       <p className="text-white font-medium">
                         {item.video_title || 'Untitled'}
                       </p>
                       <p className="text-gray-400 text-sm">
-                        {item.channel} • Priority: {item.priority}
-                        {item.retry_count > 0 && ` • Retries: ${item.retry_count}`}
+                        {item.channel || 'Unknown Channel'} • Priority: {item.priority || 'N/A'}
+                        {(item.retry_count && item.retry_count > 0) && ` • Retries: ${item.retry_count}`}
+                      </p>
+                      <p className="text-gray-400 text-xs">
+                        Video ID: {item.video_id || 'N/A'} • Client: {item.client_id?.substring(0, 8) || 'N/A'}
                       </p>
                     </div>
                   </div>
@@ -73,7 +86,10 @@ export const QueueTab = ({ queueData, queueLoading }: QueueTabProps) => {
             ))}
           </div>
         ) : (
-          <div className="text-center py-8 text-gray-400">No items in queue</div>
+          <div className="text-center py-8 text-gray-400">
+            No items in queue
+            <p className="text-xs mt-2">Check console for debugging info</p>
+          </div>
         )}
       </CardContent>
     </Card>

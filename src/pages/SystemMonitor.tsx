@@ -49,13 +49,21 @@ const SystemMonitor = () => {
   const { data: queueData, isLoading: queueLoading, refetch: refetchQueue } = useQuery({
     queryKey: ['contentQueue'],
     queryFn: async () => {
+      console.log('Fetching content queue data...');
       const { data, error } = await supabase
         .from('content_queue')
         .select('*')
         .order('created_at', { ascending: false })
         .limit(50);
       
-      if (error) throw error;
+      console.log('Content queue query result:', { data, error });
+      
+      if (error) {
+        console.error('Content queue fetch error:', error);
+        throw error;
+      }
+      
+      console.log('Content queue data count:', data?.length || 0);
       return data as QueueItem[];
     },
     refetchInterval: 10000 // Refresh every 10 seconds
@@ -249,7 +257,7 @@ const SystemMonitor = () => {
               <Tabs defaultValue="queue" className="space-y-6">
                 <TabsList className="grid w-full grid-cols-4 bg-white/10">
                   <TabsTrigger value="queue" className="text-white data-[state=active]:bg-purple-600">
-                    Content Queue
+                    Content Queue ({queueData?.length || 0})
                   </TabsTrigger>
                   <TabsTrigger value="articles" className="text-white data-[state=active]:bg-purple-600">
                     Recent Articles
