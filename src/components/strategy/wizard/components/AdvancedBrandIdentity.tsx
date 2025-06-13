@@ -3,7 +3,9 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import BrandBannerPreview from './BrandBannerPreview';
+import DalleBannerPreview from './DalleBannerPreview';
 
 interface Strategy {
   contentGoals: string[];
@@ -35,10 +37,39 @@ const AdvancedBrandIdentity: React.FC<AdvancedBrandIdentityProps> = ({
     });
   };
 
+  // Convert strategy to brand settings for DALL-E
+  const brandSettings = {
+    primaryColor: strategy.brandColors.primary,
+    secondaryColor: strategy.brandColors.secondary,
+    accentColor: strategy.brandColors.accent,
+    style: strategy.visualStyle as any || 'professional',
+    industry: 'business', // Default or could be derived from strategy
+    mood: 'professional' as any, // Could be mapped from toneStyle
+    visualElements: ['modern elements', 'professional patterns'],
+    brandPersonality: strategy.toneStyle || ['professional']
+  };
+
   return (
     <div className="space-y-6">
-      {/* Add Banner Preview at the top */}
-      <BrandBannerPreview strategy={strategy} />
+      {/* Banner Previews */}
+      <Tabs defaultValue="template" className="w-full">
+        <TabsList className="grid w-full grid-cols-2 bg-white/10">
+          <TabsTrigger value="template" className="text-white data-[state=active]:bg-purple-600">
+            Template Banners
+          </TabsTrigger>
+          <TabsTrigger value="dalle" className="text-white data-[state=active]:bg-purple-600">
+            AI Generated (DALL-E)
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="template" className="mt-6">
+          <BrandBannerPreview strategy={strategy} />
+        </TabsContent>
+
+        <TabsContent value="dalle" className="mt-6">
+          <DalleBannerPreview brandSettings={brandSettings} />
+        </TabsContent>
+      </Tabs>
 
       {/* Brand Colors Section */}
       <div>
@@ -103,32 +134,36 @@ const AdvancedBrandIdentity: React.FC<AdvancedBrandIdentityProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <Label htmlFor="design-style" className="text-white">Design Style</Label>
-            <Select defaultValue="professional">
+            <Select 
+              value={strategy.visualStyle || 'professional'}
+              onValueChange={(value) => onUpdateField('visualStyle', value)}
+            >
               <SelectTrigger className="bg-white/10 border-white/20 text-white">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="professional">Professional</SelectItem>
                 <SelectItem value="modern">Modern</SelectItem>
-                <SelectItem value="minimalist">Minimalist</SelectItem>
+                <SelectItem value="minimal">Minimalist</SelectItem>
                 <SelectItem value="creative">Creative</SelectItem>
-                <SelectItem value="bold">Bold</SelectItem>
+                <SelectItem value="tech">Tech</SelectItem>
+                <SelectItem value="corporate">Corporate</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div>
             <Label htmlFor="visual-mood" className="text-white">Visual Mood</Label>
-            <Select defaultValue="trustworthy">
+            <Select defaultValue="authoritative">
               <SelectTrigger className="bg-white/10 border-white/20 text-white">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="trustworthy">Trustworthy</SelectItem>
-                <SelectItem value="innovative">Innovative</SelectItem>
-                <SelectItem value="approachable">Approachable</SelectItem>
-                <SelectItem value="premium">Premium</SelectItem>
+                <SelectItem value="authoritative">Authoritative</SelectItem>
                 <SelectItem value="energetic">Energetic</SelectItem>
+                <SelectItem value="calm">Calm</SelectItem>
+                <SelectItem value="sophisticated">Sophisticated</SelectItem>
+                <SelectItem value="playful">Playful</SelectItem>
               </SelectContent>
             </Select>
           </div>
