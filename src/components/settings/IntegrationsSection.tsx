@@ -8,6 +8,7 @@ import ConnectionStatusSection from './sections/ConnectionStatusSection';
 import AIIntegrationsSection from './sections/AIIntegrationsSection';
 import WordPressSection from './sections/WordPressSection';
 import AdvancedPublishingSection from './sections/AdvancedPublishingSection';
+import SocialMediaIntegrations from '../social/SocialMediaIntegrations';
 
 const IntegrationsSection = () => {
   const {
@@ -48,6 +49,8 @@ const IntegrationsSection = () => {
         onIntegrationAdded={handleIntegrationAdded}
         onDeleteIntegration={handleDeleteIntegration}
       />
+
+      <SocialMediaIntegrations />
 
       <AdvancedPublishingSection
         settings={advancedSettings}

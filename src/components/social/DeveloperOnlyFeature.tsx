@@ -1,0 +1,33 @@
+
+import { useAuth } from '@/hooks/useAuth';
+
+const DEVELOPER_ACCOUNTS = [
+  'yacov@ygl.co.il', // Main developer account
+];
+
+function isDeveloperAccount(userEmail: string): boolean {
+  return DEVELOPER_ACCOUNTS.includes(userEmail);
+}
+
+interface DeveloperOnlyFeatureProps {
+  children: React.ReactNode;
+}
+
+const DeveloperOnlyFeature = ({ children }: DeveloperOnlyFeatureProps) => {
+  const { user } = useAuth();
+  
+  if (!user || !isDeveloperAccount(user.email || '')) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+        <div className="text-center p-8 bg-white/5 backdrop-blur-md border border-white/10 rounded-lg">
+          <h3 className="text-lg font-semibold text-white mb-2">Feature Under Development</h3>
+          <p className="text-gray-300">This feature is currently in beta testing.</p>
+        </div>
+      </div>
+    );
+  }
+  return <>{children}</>;
+};
+
+export default DeveloperOnlyFeature;
+export { isDeveloperAccount, DEVELOPER_ACCOUNTS };

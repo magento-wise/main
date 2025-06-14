@@ -26,6 +26,7 @@ import PublishingPlan from "./pages/PublishingPlan";
 import UserPanelDemo from "./pages/UserPanelDemo";
 import NotFound from "./pages/NotFound";
 import PipelineDashboard from "./pages/PipelineDashboard";
+import SocialMedia from "./pages/SocialMedia";
 
 const queryClient = new QueryClient();
 
@@ -47,6 +48,7 @@ function App() {
             <Route path="/system-monitor" element={<SystemMonitor />} />
             <Route path="/billing" element={<Billing />} />
             <Route path="/integrations" element={<Integrations />} />
+            <Route path="/social-media" element={<SocialMedia />} />
             <Route path="/support" element={<Support />} />
             <Route path="/setup" element={<Setup />} />
             <Route path="/auth" element={<Auth />} />

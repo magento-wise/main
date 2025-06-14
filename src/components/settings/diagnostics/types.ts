@@ -20,6 +20,10 @@ export interface AuthValidationResult {
     apiNamespaces?: string[];
     status?: string;
     responsePreview?: string;
+    userId?: string;
+    diagnosis?: string;
+    authHeader?: string;
+    siteName?: string;
   };
 }
 

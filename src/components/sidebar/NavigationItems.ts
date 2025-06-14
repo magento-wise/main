@@ -13,7 +13,8 @@ import {
   Monitor,
   Link,
   Code,
-  GitBranch
+  GitBranch,
+  Share2
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -100,6 +101,13 @@ export const developerItems = [
     url: '/pipeline-dashboard',
     icon: GitBranch,
     description: 'Content generation pipeline management'
+  },
+  {
+    title: 'Social Media Hub',
+    url: '/social-media',
+    icon: Share2,
+    description: 'Distribute content across social platforms',
+    badge: 'BETA'
   },
   {
     title: 'Developer Tools',
