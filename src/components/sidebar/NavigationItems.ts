@@ -11,7 +11,9 @@ import {
   Archive,
   Database,
   Monitor,
-  Link
+  Link,
+  Code,
+  GitBranch
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -89,5 +91,20 @@ export const ownerOnlyItems = [
     url: '/strategy-backup',
     icon: Database,
     description: 'Content strategy backup version'
+  },
+];
+
+export const developerItems = [
+  {
+    title: 'Pipeline Dashboard',
+    url: '/pipeline-dashboard',
+    icon: GitBranch,
+    description: 'Content generation pipeline management'
+  },
+  {
+    title: 'Developer Tools',
+    url: '/dev-tools',
+    icon: Code,
+    description: 'Advanced development utilities'
   },
 ];
