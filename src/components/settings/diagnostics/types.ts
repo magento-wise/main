@@ -24,6 +24,10 @@ export interface AuthValidationResult {
     diagnosis?: string;
     authHeader?: string;
     siteName?: string;
+    userName?: string;
+    serverResponse?: string;
+    serverHeader?: string;
+    description?: string;
   };
 }
 

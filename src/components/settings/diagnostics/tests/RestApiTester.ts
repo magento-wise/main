@@ -1,55 +1,94 @@
 
 import { AuthValidationResult } from '../types';
 
-export const testRestApiAccess = async (baseUrl: string): Promise<AuthValidationResult> => {
-  try {
-    console.log('Testing REST API access at:', `${baseUrl}/wp-json/wp/v2/`);
-    
-    const response = await fetch(`${baseUrl}/wp-json/wp/v2/`, {
-      method: 'GET',
-      headers: {
-        'Accept': 'application/json',
+export class RestApiTester {
+  static async testRestApiAvailability(url: string): Promise<AuthValidationResult> {
+    try {
+      const response = await fetch(`${url}/wp-json/wp/v2/`, {
+        method: 'GET',
+        mode: 'cors'
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        return {
+          method: 'REST API Test',
+          success: true,
+          details: {
+            message: 'WordPress REST API is available',
+            description: data.description || 'WordPress REST API',
+            apiNamespaces: data.namespaces || [],
+            wpVersion: data.wp_version || 'Unknown'
+          }
+        };
+      } else {
+        return {
+          method: 'REST API Test',
+          success: false,
+          error: 'REST API not available',
+          details: {
+            httpStatus: response.status,
+            message: `HTTP ${response.status}: ${response.statusText}`,
+            status: response.status.toString()
+          }
+        };
       }
-    });
-
-    console.log('REST API response status:', response.status);
-
-    if (response.ok) {
-      const apiData = await response.json();
-      console.log('REST API data:', apiData);
-      
+    } catch (error) {
       return {
-        method: 'REST API Access',
-        success: true,
-        httpStatus: response.status,
-        details: {
-          apiNamespaces: apiData.namespaces || [],
-          siteName: apiData.name,
-          description: apiData.description,
-          wpVersion: apiData.gmt_offset !== undefined ? 'WordPress detected' : 'Unknown',
-          apiUrl: `${baseUrl}/wp-json/wp/v2/`
-        }
-      };
-    } else {
-      const errorText = await response.text();
-      return {
-        method: 'REST API Access',
+        method: 'REST API Test',
         success: false,
-        httpStatus: response.status,
-        error: `REST API not accessible (HTTP ${response.status})`,
-        details: { 
-          status: response.status,
-          responseBody: errorText.substring(0, 200)
+        error: 'Request failed',
+        details: {
+          message: error instanceof Error ? error.message : 'Unknown error',
+          networkError: true
         }
       };
     }
-  } catch (error) {
-    console.error('REST API test error:', error);
-    return {
-      method: 'REST API Access',
-      success: false,
-      error: `REST API connection failed: ${error instanceof Error ? error.message : 'Network error'}`,
-      details: { networkError: true }
-    };
   }
-};
+
+  static async testRestApiAuthentication(url: string, username: string, password: string): Promise<AuthValidationResult> {
+    try {
+      const credentials = btoa(`${username}:${password}`);
+      const response = await fetch(`${url}/wp-json/wp/v2/users/me`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Basic ${credentials}`,
+          'Content-Type': 'application/json'
+        },
+        mode: 'cors'
+      });
+
+      if (response.ok) {
+        const userData = await response.json();
+        return {
+          method: 'REST API Authentication',
+          success: true,
+          details: {
+            userInfo: userData,
+            message: 'REST API authentication successful',
+            userId: userData.id?.toString() || 'Unknown'
+          }
+        };
+      } else {
+        return {
+          method: 'REST API Authentication',
+          success: false,
+          error: 'Authentication failed',
+          details: {
+            httpStatus: response.status,
+            message: `Authentication failed: ${response.statusText}`
+          }
+        };
+      }
+    } catch (error) {
+      return {
+        method: 'REST API Authentication',
+        success: false,
+        error: 'Request failed',
+        details: {
+          message: error instanceof Error ? error.message : 'Unknown error'
+        }
+      };
+    }
+  }
+}

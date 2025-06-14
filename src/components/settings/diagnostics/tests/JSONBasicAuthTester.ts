@@ -1,81 +1,101 @@
 
 import { AuthValidationResult } from '../types';
 
-export const testJSONBasicAuthPlugin = async (
-  baseUrl: string, 
-  username: string, 
-  password: string
-): Promise<AuthValidationResult> => {
-  try {
-    const auth = btoa(`${username}:${password}`);
-    
-    console.log('Testing JSON Basic Auth plugin specifically');
-    
-    // Test the exact endpoint that the plugin handles
-    const response = await fetch(`${baseUrl}/wp-json/wp/v2/users/me`, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Basic ${auth}`,
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-      },
-      credentials: 'omit'
-    });
+export class JSONBasicAuthTester {
+  static async testJSONBasicAuth(url: string, username: string, password: string): Promise<AuthValidationResult> {
+    try {
+      const credentials = btoa(`${username}:${password}`);
+      const response = await fetch(`${url}/wp-json/wp/v2/users/me`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Basic ${credentials}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        mode: 'cors'
+      });
 
-    if (response.ok) {
-      const userData = await response.json();
-      return {
-        method: 'JSON Basic Auth Plugin Test',
-        success: true,
-        httpStatus: response.status,
-        details: {
-          pluginWorking: true,
-          userId: userData.id,
-          userName: userData.name,
-          userRoles: userData.roles,
-          message: 'JSON Basic Authentication plugin is working correctly'
-        }
-      };
-    } else {
-      // Analyze the specific error
-      let errorData;
-      try {
-        errorData = await response.json();
-      } catch (e) {
-        errorData = { message: await response.text() };
+      if (response.ok) {
+        const userData = await response.json();
+        return {
+          method: 'JSON Basic Auth',
+          success: true,
+          details: {
+            userInfo: userData,
+            userName: userData.name || userData.username,
+            message: 'JSON Basic Authentication successful'
+          }
+        };
+      } else {
+        return {
+          method: 'JSON Basic Auth',
+          success: false,
+          error: 'Authentication failed',
+          details: {
+            httpStatus: response.status,
+            message: `HTTP ${response.status}: ${response.statusText}`
+          }
+        };
       }
-
-      let diagnosis = 'Unknown authentication error';
-      if (response.status === 401) {
-        diagnosis = 'JSON Basic Authentication plugin likely not installed or not working';
-      } else if (response.status === 403) {
-        diagnosis = 'Authentication working but user lacks permissions';
-      } else if (response.status === 404) {
-        diagnosis = 'REST API endpoint not found - API may be disabled';
-      }
-
+    } catch (error) {
       return {
-        method: 'JSON Basic Auth Plugin Test',
+        method: 'JSON Basic Auth',
         success: false,
-        httpStatus: response.status,
-        error: `${diagnosis} (HTTP ${response.status})`,
+        error: 'Request failed',
         details: {
-          pluginWorking: false,
-          httpStatus: response.status,
-          diagnosis,
-          serverResponse: errorData
+          message: error instanceof Error ? error.message : 'Unknown error',
+          serverResponse: 'Request could not be completed'
         }
       };
     }
-  } catch (error) {
-    return {
-      method: 'JSON Basic Auth Plugin Test',
-      success: false,
-      error: `Connection failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
-      details: {
-        pluginWorking: false,
-        networkError: true
-      }
-    };
   }
-};
+
+  static async testApplicationPasswordAuth(url: string, username: string, appPassword: string): Promise<AuthValidationResult> {
+    try {
+      const credentials = btoa(`${username}:${appPassword}`);
+      const response = await fetch(`${url}/wp-json/wp/v2/users/me`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Basic ${credentials}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        mode: 'cors'
+      });
+
+      if (response.ok) {
+        const userData = await response.json();
+        return {
+          method: 'Application Password Auth',
+          success: true,
+          details: {
+            userInfo: userData,
+            userName: userData.name || userData.username,
+            message: 'Application Password authentication successful'
+          }
+        };
+      } else {
+        const errorText = await response.text();
+        return {
+          method: 'Application Password Auth',
+          success: false,
+          error: 'Authentication failed',
+          details: {
+            httpStatus: response.status,
+            message: `HTTP ${response.status}: ${response.statusText}`,
+            serverResponse: errorText
+          }
+        };
+      }
+    } catch (error) {
+      return {
+        method: 'Application Password Auth',
+        success: false,
+        error: 'Request failed',
+        details: {
+          message: error instanceof Error ? error.message : 'Unknown error'
+        }
+      };
+    }
+  }
+}

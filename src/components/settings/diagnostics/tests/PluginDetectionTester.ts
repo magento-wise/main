@@ -1,58 +1,60 @@
 
 import { AuthValidationResult } from '../types';
 
-export const testPluginDetection = async (
-  baseUrl: string,
-  username: string,
-  password: string
-): Promise<AuthValidationResult> => {
-  try {
-    const auth = btoa(`${username}:${password}`);
-    
-    const response = await fetch(`${baseUrl}/wp-json/wp/v2/users`, {
-      method: 'HEAD',
-      headers: {
-        'Authorization': `Basic ${auth}`,
+export class PluginDetectionTester {
+  static async detectWordPressPlugins(url: string): Promise<AuthValidationResult> {
+    try {
+      const response = await fetch(`${url}/wp-json/wp/v2/`, {
+        method: 'GET',
+        mode: 'cors'
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        const headers = Object.fromEntries(response.headers.entries());
+        
+        // Check for common plugin indicators
+        const pluginIndicators = [];
+        
+        if (headers['x-powered-by']?.includes('WP')) {
+          pluginIndicators.push('WordPress detected via headers');
+        }
+        
+        if (data.namespaces) {
+          pluginIndicators.push(`API namespaces: ${data.namespaces.join(', ')}`);
+        }
+
+        return {
+          method: 'Plugin Detection',
+          success: true,
+          details: {
+            indicators: pluginIndicators,
+            serverHeader: headers['server'] || 'Not detected',
+            wpVersion: data.wp_version || 'Unknown',
+            apiNamespaces: data.namespaces || [],
+            message: 'WordPress installation detected'
+          }
+        };
+      } else {
+        return {
+          method: 'Plugin Detection',
+          success: false,
+          error: 'Could not detect WordPress',
+          details: {
+            httpStatus: response.status,
+            message: 'WordPress API not accessible'
+          }
+        };
       }
-    });
-
-    const authHeader = response.headers.get('WWW-Authenticate');
-    const serverHeader = response.headers.get('Server');
-    
-    let pluginDetected = false;
-    let pluginIndicators = [];
-
-    if (response.status === 401 && authHeader) {
-      pluginIndicators.push('Basic auth challenge detected');
-      pluginDetected = true;
+    } catch (error) {
+      return {
+        method: 'Plugin Detection',
+        success: false,
+        error: 'Detection failed',
+        details: {
+          message: error instanceof Error ? error.message : 'Unknown error'
+        }
+      };
     }
-    
-    if (response.status === 200) {
-      pluginIndicators.push('Basic auth accepted');
-      pluginDetected = true;
-    }
-
-    return {
-      method: 'Plugin Detection',
-      success: pluginDetected,
-      httpStatus: response.status,
-      error: pluginDetected ? undefined : 'JSON Basic Authentication plugin may not be installed',
-      details: {
-        indicators: pluginIndicators,
-        authHeader,
-        serverHeader,
-        recommendation: pluginDetected ? 
-          'Plugin appears to be working' : 
-          'Install and activate the JSON Basic Authentication plugin'
-      }
-    };
-
-  } catch (error) {
-    return {
-      method: 'Plugin Detection',
-      success: false,
-      error: `Plugin detection failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
-      details: { networkError: true }
-    };
   }
-};
+}
