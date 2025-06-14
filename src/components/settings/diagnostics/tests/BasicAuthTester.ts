@@ -33,7 +33,7 @@ export const testBasicAuthPlugin = async (
         method: 'JSON Basic Authentication',
         success: false,
         error: result.error || 'Unknown connection error',
-        errorType: result.errorType,
+        errorType: result.errorType as 'CORS_ERROR' | 'AUTH_ERROR' | 'CONNECTION_ERROR' | 'API_ERROR',
         solution: result.solution,
         details: { latency }
       };
@@ -44,7 +44,7 @@ export const testBasicAuthPlugin = async (
     console.error('Basic auth test failed:', error);
     
     let errorMessage = error.message;
-    let errorType = 'CONNECTION_ERROR';
+    let errorType: 'CORS_ERROR' | 'AUTH_ERROR' | 'CONNECTION_ERROR' | 'API_ERROR' = 'CONNECTION_ERROR';
     let solution = 'Check WordPress site accessibility and configuration.';
     
     if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {

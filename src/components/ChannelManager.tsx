@@ -5,6 +5,7 @@ import { toast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import AddChannelForm from './channel/AddChannelForm';
 import ChannelList from './channel/ChannelList';
+import SuggestedChannels from './channel/SuggestedChannels';
 
 interface YouTubeChannel {
   id: string;
@@ -25,9 +26,11 @@ interface ChannelManagerProps {
 const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpdate }) => {
   const [channels, setChannels] = useState<YouTubeChannel[]>([]);
   const [loading, setLoading] = useState(true);
+  const [businessUrl, setBusinessUrl] = useState<string>();
 
   useEffect(() => {
     loadChannels();
+    loadCustomerInfo();
   }, [customerId]);
 
   const loadChannels = async () => {
@@ -52,6 +55,21 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
     }
   };
 
+  const loadCustomerInfo = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('customers')
+        .select('wordpress_url')
+        .eq('id', customerId)
+        .single();
+
+      if (error) throw error;
+      setBusinessUrl(data?.wordpress_url);
+    } catch (error: any) {
+      console.error('Error loading customer info:', error);
+    }
+  };
+
   const handleChannelAdded = () => {
     loadChannels();
     if (onStatsUpdate) onStatsUpdate();
@@ -69,6 +87,42 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
     if (onStatsUpdate) onStatsUpdate();
   };
 
+  const handleSuggestedChannelAdd = async (channelId: string, channelName: string) => {
+    try {
+      // Check if channel already exists
+      const existingChannel = channels.find(ch => ch.channel_id === channelId);
+      if (existingChannel) {
+        toast({
+          title: "Channel already added",
+          description: `${channelName} is already in your content sources`,
+          variant: "destructive"
+        });
+        return;
+      }
+
+      // Add channel to database
+      const channelUrl = `https://www.youtube.com/channel/${channelId}`;
+      const { error } = await supabase
+        .from('youtube_channels')
+        .insert({
+          customer_id: customerId,
+          channel_url: channelUrl,
+          channel_id: channelId,
+          channel_name: channelName,
+          subscriber_count: 0, // Will be updated by monitoring system
+          active_status: true,
+          articles_generated: 0
+        });
+
+      if (error) throw error;
+
+      handleChannelAdded();
+    } catch (error: any) {
+      console.error('Error adding suggested channel:', error);
+      throw error;
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center p-8">
@@ -82,6 +136,11 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
       <AddChannelForm 
         customerId={customerId} 
         onChannelAdded={handleChannelAdded} 
+      />
+      
+      <SuggestedChannels 
+        businessUrl={businessUrl}
+        onChannelAdd={handleSuggestedChannelAdd}
       />
       
       <ChannelList 

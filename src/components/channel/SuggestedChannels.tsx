@@ -1,0 +1,269 @@
+
+import { useState, useEffect } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Youtube, Plus, ExternalLink, Users, Video } from 'lucide-react';
+import { toast } from '@/hooks/use-toast';
+
+interface SuggestedChannel {
+  id: string;
+  name: string;
+  channelId: string;
+  description: string;
+  subscriberCount: number;
+  videoCount: number;
+  category: string;
+  thumbnailUrl: string;
+  frequency: string;
+  relevanceScore: number;
+}
+
+interface SuggestedChannelsProps {
+  businessUrl?: string;
+  onChannelAdd: (channelId: string, channelName: string) => void;
+}
+
+const SuggestedChannels = ({ businessUrl, onChannelAdd }: SuggestedChannelsProps) => {
+  const [suggestedChannels, setSuggestedChannels] = useState<SuggestedChannel[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Mock data for suggested channels based on business categories
+  const generateSuggestions = (businessUrl?: string) => {
+    // In a real implementation, this would analyze the business URL
+    // For now, we'll provide popular channels across different categories
+    const channels: SuggestedChannel[] = [
+      {
+        id: '1',
+        name: 'Neil Patel',
+        channelId: 'UCl-Zrl0QhLOsGCBhUGgnLiQ',
+        description: 'Digital marketing strategies and SEO tips',
+        subscriberCount: 1200000,
+        videoCount: 2500,
+        category: 'Marketing',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '2-3 videos/week',
+        relevanceScore: 95
+      },
+      {
+        id: '2',
+        name: 'Gary Vaynerchuk',
+        channelId: 'UCctXZhXmG-kf3tlIXgVZUlw',
+        description: 'Entrepreneurship and business insights',
+        subscriberCount: 3400000,
+        videoCount: 5200,
+        category: 'Business',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: 'Daily',
+        relevanceScore: 92
+      },
+      {
+        id: '3',
+        name: 'HubSpot',
+        channelId: 'UCQxnWo-jLNrWDe9n48nOHrA',
+        description: 'Inbound marketing and sales strategies',
+        subscriberCount: 185000,
+        videoCount: 1800,
+        category: 'Marketing',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '3-4 videos/week',
+        relevanceScore: 88
+      },
+      {
+        id: '4',
+        name: 'Rand Fishkin',
+        channelId: 'UCnBay7OLBesTdHOC46bB1iQ',
+        description: 'SEO expertise and marketing insights',
+        subscriberCount: 45000,
+        videoCount: 320,
+        category: 'SEO',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '1-2 videos/week',
+        relevanceScore: 85
+      },
+      {
+        id: '5',
+        name: 'Brian Dean',
+        channelId: 'UCKkptpJxkKKIq2XH7WgJaUg',
+        description: 'Advanced SEO strategies and link building',
+        subscriberCount: 235000,
+        videoCount: 180,
+        category: 'SEO',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '1 video/week',
+        relevanceScore: 90
+      },
+      {
+        id: '6',
+        name: 'Pat Flynn',
+        channelId: 'UCFKmF3kNSEiLfBM_HVajJkw',
+        description: 'Online business and passive income strategies',
+        subscriberCount: 280000,
+        videoCount: 950,
+        category: 'Business',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '2 videos/week',
+        relevanceScore: 87
+      }
+    ];
+
+    // Sort by relevance score
+    return channels.sort((a, b) => b.relevanceScore - a.relevanceScore);
+  };
+
+  useEffect(() => {
+    setLoading(true);
+    // Simulate API call delay
+    setTimeout(() => {
+      const suggestions = generateSuggestions(businessUrl);
+      setSuggestedChannels(suggestions);
+      setLoading(false);
+    }, 1000);
+  }, [businessUrl]);
+
+  const handleAddChannel = async (channel: SuggestedChannel) => {
+    try {
+      await onChannelAdd(channel.channelId, channel.name);
+      toast({
+        title: "Channel Added",
+        description: `${channel.name} has been added to your content sources`,
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to add channel. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const formatSubscriberCount = (count: number) => {
+    if (count >= 1000000) {
+      return `${(count / 1000000).toFixed(1)}M`;
+    } else if (count >= 1000) {
+      return `${(count / 1000).toFixed(0)}K`;
+    }
+    return count.toString();
+  };
+
+  if (loading) {
+    return (
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardContent className="p-6">
+          <div className="flex items-center justify-center py-8">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
+            <span className="ml-2 text-white">Finding suggested channels...</span>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="bg-white/5 backdrop-blur-md border-white/10">
+      <CardHeader>
+        <CardTitle className="text-white flex items-center">
+          <Youtube className="w-5 h-5 mr-2 text-red-500" />
+          Suggested YouTube Channels for Your Content
+        </CardTitle>
+        <CardDescription className="text-gray-300">
+          Popular channels in your industry that create high-quality content
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {suggestedChannels.map((channel) => (
+            <div key={channel.id} className="bg-white/5 rounded-lg p-4 border border-white/10 hover:bg-white/10 transition-colors">
+              <div className="flex items-start space-x-3">
+                <Avatar className="w-12 h-12">
+                  <AvatarImage src={channel.thumbnailUrl} alt={channel.name} />
+                  <AvatarFallback className="bg-red-500/20">
+                    <Youtube className="w-6 h-6 text-red-500" />
+                  </AvatarFallback>
+                </Avatar>
+                
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="text-white font-medium truncate">{channel.name}</h4>
+                    <Badge 
+                      variant="secondary" 
+                      className={`text-xs ${
+                        channel.relevanceScore >= 90 
+                          ? 'bg-green-500/20 text-green-400' 
+                          : channel.relevanceScore >= 85 
+                          ? 'bg-yellow-500/20 text-yellow-400'
+                          : 'bg-blue-500/20 text-blue-400'
+                      }`}
+                    >
+                      {channel.relevanceScore}% match
+                    </Badge>
+                  </div>
+                  
+                  <p className="text-gray-300 text-sm mb-3 line-clamp-2">
+                    {channel.description}
+                  </p>
+                  
+                  <div className="flex flex-wrap gap-2 mb-3">
+                    <div className="flex items-center text-xs text-gray-400">
+                      <Users className="w-3 h-3 mr-1" />
+                      {formatSubscriberCount(channel.subscriberCount)} subscribers
+                    </div>
+                    <div className="flex items-center text-xs text-gray-400">
+                      <Video className="w-3 h-3 mr-1" />
+                      {channel.videoCount.toLocaleString()} videos
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-2">
+                      <Badge variant="outline" className="text-xs bg-white/5 border-white/20 text-gray-300">
+                        {channel.category}
+                      </Badge>
+                      <span className="text-xs text-gray-400">{channel.frequency}</span>
+                    </div>
+                    
+                    <div className="flex space-x-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-2 bg-white/5 border-white/20 text-white hover:bg-white/10"
+                        onClick={() => window.open(`https://www.youtube.com/channel/${channel.channelId}`, '_blank')}
+                      >
+                        <ExternalLink className="w-3 h-3" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        className="h-7 px-3 bg-red-600 hover:bg-red-700 text-white"
+                        onClick={() => handleAddChannel(channel)}
+                      >
+                        <Plus className="w-3 h-3 mr-1" />
+                        Add
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        
+        <div className="mt-6 text-center">
+          <p className="text-sm text-gray-400 mb-2">
+            Don't see your industry? Try searching manually above.
+          </p>
+          <Button 
+            variant="outline" 
+            size="sm"
+            className="bg-white/5 border-white/20 text-white hover:bg-white/10"
+            onClick={() => setSuggestedChannels(generateSuggestions(businessUrl))}
+          >
+            Refresh Suggestions
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+export default SuggestedChannels;

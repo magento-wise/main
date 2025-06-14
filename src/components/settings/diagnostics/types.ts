@@ -11,6 +11,15 @@ export interface AuthValidationResult {
     message?: string;
     wpVersion?: string;
     permissions?: string[];
+    httpStatus?: number;
+    corsHeaders?: boolean;
+    recommendation?: string;
+    pluginWorking?: boolean;
+    indicators?: string[];
+    networkError?: boolean;
+    apiNamespaces?: string[];
+    status?: string;
+    responsePreview?: string;
   };
 }
 
