@@ -3,8 +3,15 @@ export interface AuthValidationResult {
   method: string;
   success: boolean;
   error?: string;
-  details?: any;
-  httpStatus?: number;
+  errorType?: 'CORS_ERROR' | 'AUTH_ERROR' | 'CONNECTION_ERROR' | 'API_ERROR';
+  solution?: string;
+  details?: {
+    userInfo?: any;
+    latency?: number;
+    message?: string;
+    wpVersion?: string;
+    permissions?: string[];
+  };
 }
 
 export interface WordPressAuthValidatorProps {

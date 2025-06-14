@@ -12,10 +12,7 @@ export const testBasicAuthPlugin = async (
   try {
     console.log('Testing Basic Auth with credentials:', { wordpressUrl, username });
     
-    // Create client with improved CORS handling
     const client = createWordPressClient(wordpressUrl, username, password);
-    
-    // Test connection using the improved validation method
     const result = await client.validateConnection();
     const latency = Date.now() - startTime;
     
@@ -36,6 +33,8 @@ export const testBasicAuthPlugin = async (
         method: 'JSON Basic Authentication',
         success: false,
         error: result.error || 'Unknown connection error',
+        errorType: result.errorType,
+        solution: result.solution,
         details: { latency }
       };
     }
@@ -44,23 +43,33 @@ export const testBasicAuthPlugin = async (
     const latency = Date.now() - startTime;
     console.error('Basic auth test failed:', error);
     
-    // Provide specific error messages based on error type
     let errorMessage = error.message;
+    let errorType = 'CONNECTION_ERROR';
+    let solution = 'Check WordPress site accessibility and configuration.';
     
     if (error.message.includes('NetworkError') || error.message.includes('Failed to fetch')) {
-      errorMessage = 'Network error: Unable to connect to WordPress site. Please verify the URL is correct and accessible.';
+      errorType = 'CORS_ERROR';
+      errorMessage = 'Network error: Unable to connect to WordPress site. This may be a CORS issue.';
+      solution = 'Install a WordPress CORS plugin or contact your hosting provider to enable CORS headers.';
     } else if (error.message.includes('TypeError')) {
-      errorMessage = 'Connection error: This may be a CORS issue or the WordPress site is not responding properly.';
+      errorType = 'CORS_ERROR';
+      errorMessage = 'Connection error: CORS configuration issue detected.';
+      solution = 'Enable CORS on your WordPress site or use a CORS plugin.';
     } else if (error.message.includes('timeout')) {
-      errorMessage = 'Connection timeout: WordPress site is taking too long to respond. Try again or check site performance.';
+      errorMessage = 'Connection timeout: WordPress site is taking too long to respond.';
+      solution = 'Check site performance or try again later.';
     } else if (error.message.includes('401')) {
-      errorMessage = 'Authentication failed: Invalid username or password. Make sure the JSON Basic Authentication plugin is installed and you are using the correct WordPress admin credentials.';
+      errorType = 'AUTH_ERROR';
+      errorMessage = 'Authentication failed: Invalid username or password.';
+      solution = 'Make sure the JSON Basic Authentication plugin is installed and you are using the correct WordPress admin credentials.';
     }
     
     return {
       method: 'JSON Basic Authentication',
       success: false,
       error: errorMessage,
+      errorType,
+      solution,
       details: { latency }
     };
   }

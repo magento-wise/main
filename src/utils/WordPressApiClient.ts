@@ -48,6 +48,8 @@ export interface ConnectionValidationResult {
   userInfo?: WordPressUser;
   permissions?: string[];
   error?: string;
+  errorType?: 'CORS_ERROR' | 'AUTH_ERROR' | 'CONNECTION_ERROR' | 'API_ERROR';
+  solution?: string;
 }
 
 export class WordPressApiClient {
@@ -57,9 +59,18 @@ export class WordPressApiClient {
   constructor(config: WordPressApiConfig) {
     this.config = {
       ...config,
-      timeout: config.timeout || 10000
+      baseURL: this.normalizeUrl(config.baseURL),
+      timeout: config.timeout || 15000
     };
     this.authHeader = btoa(`${config.username}:${config.password}`);
+  }
+
+  private normalizeUrl(url: string): string {
+    let normalizedUrl = url.trim();
+    if (!normalizedUrl.startsWith('http://') && !normalizedUrl.startsWith('https://')) {
+      normalizedUrl = 'https://' + normalizedUrl;
+    }
+    return normalizedUrl.replace(/\/$/, '');
   }
 
   private getAuthHeaders() {
@@ -67,12 +78,13 @@ export class WordPressApiClient {
       'Authorization': `Basic ${this.authHeader}`,
       'Content-Type': 'application/json',
       'Accept': 'application/json',
-      'X-Requested-With': 'XMLHttpRequest'
+      'X-Requested-With': 'XMLHttpRequest',
+      'Cache-Control': 'no-cache'
     };
   }
 
   private async makeRequest(endpoint: string, options: RequestInit = {}): Promise<Response> {
-    const url = `${this.config.baseURL.replace(/\/$/, '')}/wp-json/wp/v2${endpoint}`;
+    const url = `${this.config.baseURL}/wp-json/wp/v2${endpoint}`;
     
     const requestOptions: RequestInit = {
       ...options,
@@ -90,8 +102,15 @@ export class WordPressApiClient {
     requestOptions.signal = controller.signal;
 
     try {
+      console.log(`Making WordPress API request to: ${url}`);
+      console.log('Request headers:', requestOptions.headers);
+      
       const response = await fetch(url, requestOptions);
       clearTimeout(timeoutId);
+      
+      console.log(`Response status: ${response.status}`);
+      console.log('Response headers:', Object.fromEntries(response.headers.entries()));
+      
       return response;
     } catch (error) {
       clearTimeout(timeoutId);
@@ -102,56 +121,64 @@ export class WordPressApiClient {
     }
   }
 
-  // Enhanced validation following the Basic Auth plugin documentation
   async validateConnection(): Promise<ConnectionValidationResult> {
     try {
       console.log('Starting WordPress connection validation...');
       
-      // Step 1: Test the base wp-json endpoint first (as per plugin documentation)
+      // Step 1: Test base WordPress REST API availability
       console.log('Testing base WordPress REST API...');
-      const baseUrl = this.config.baseURL.replace(/\/$/, '');
-      
-      // Test without auth first to see if REST API is available
-      const baseResponse = await fetch(`${baseUrl}/wp-json/`, {
+      const baseResponse = await fetch(`${this.config.baseURL}/wp-json/`, {
         method: 'GET',
         headers: {
           'Accept': 'application/json',
           'Content-Type': 'application/json'
         },
         mode: 'cors',
-        credentials: 'include'
+        credentials: 'omit'
       });
 
       if (!baseResponse.ok) {
-        throw new Error(`WordPress REST API not accessible: HTTP ${baseResponse.status}`);
+        return {
+          success: false,
+          error: `WordPress REST API not accessible: HTTP ${baseResponse.status}`,
+          errorType: 'API_ERROR',
+          solution: 'Check if your WordPress site is accessible and the REST API is enabled'
+        };
       }
 
       const apiInfo = await baseResponse.json();
       console.log('WordPress REST API is available:', apiInfo);
 
-      // Step 2: Test authenticated endpoint with proper Basic Auth headers
-      console.log('Testing authenticated endpoint with Basic Auth...');
+      // Step 2: Test authenticated endpoint
+      console.log('Testing authenticated endpoint...');
       
-      const authResponse = await fetch(`${baseUrl}/wp-json/wp/v2/users/me`, {
-        method: 'GET',
-        headers: this.getAuthHeaders(),
-        mode: 'cors',
-        credentials: 'include'
-      });
-
-      console.log('Auth response status:', authResponse.status);
-      console.log('Auth response headers:', Object.fromEntries(authResponse.headers.entries()));
+      const authResponse = await this.makeRequest('/users/me');
 
       if (!authResponse.ok) {
         const errorData = await authResponse.json().catch(() => ({}));
         console.log('Auth error data:', errorData);
         
         if (authResponse.status === 401) {
-          throw new Error('Authentication failed: Invalid username or password, or Basic Authentication plugin not properly configured');
+          return {
+            success: false,
+            error: 'Authentication failed: Invalid username or password',
+            errorType: 'AUTH_ERROR',
+            solution: 'Verify your WordPress username and password. Make sure the JSON Basic Authentication plugin is installed and activated.'
+          };
         } else if (authResponse.status === 403) {
-          throw new Error('Access forbidden: User may not have sufficient permissions');
+          return {
+            success: false,
+            error: 'Access forbidden: Insufficient permissions',
+            errorType: 'AUTH_ERROR',
+            solution: 'The user account needs administrator or editor permissions to access the WordPress API.'
+          };
         } else {
-          throw new Error(`Authentication error: HTTP ${authResponse.status} - ${errorData.message || 'Unknown error'}`);
+          return {
+            success: false,
+            error: `Authentication error: HTTP ${authResponse.status} - ${errorData.message || 'Unknown error'}`,
+            errorType: 'CONNECTION_ERROR',
+            solution: 'Check WordPress site configuration and security settings.'
+          };
         }
       }
 
@@ -169,27 +196,32 @@ export class WordPressApiClient {
     } catch (error: any) {
       console.error('WordPress connection validation failed:', error);
       
-      // Enhanced error messages based on common issues
+      let errorType: ConnectionValidationResult['errorType'] = 'CONNECTION_ERROR';
+      let solution = 'Check your WordPress site accessibility and configuration.';
       let errorMessage = error.message;
       
       if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
-        errorMessage = 'Connection failed: Unable to reach WordPress site. Please verify the URL is correct and the site is accessible.';
+        errorType = 'CORS_ERROR';
+        errorMessage = 'Connection failed: Unable to reach WordPress site due to network or CORS restrictions.';
+        solution = 'Ensure your WordPress site allows cross-origin requests. You may need to install a CORS plugin or contact your hosting provider.';
       } else if (error.message.includes('TypeError: Failed to fetch')) {
-        errorMessage = 'Connection blocked: This appears to be a network or CORS configuration issue. Ensure your WordPress site allows cross-origin requests.';
+        errorType = 'CORS_ERROR';
+        errorMessage = 'Connection blocked: This appears to be a CORS configuration issue.';
+        solution = 'Install a WordPress CORS plugin or contact your hosting provider to enable CORS headers.';
       } else if (error.message.includes('timeout')) {
         errorMessage = 'Connection timeout: WordPress site is not responding within the expected time.';
-      } else if (error.message.includes('401') || error.message.includes('Authentication failed')) {
-        errorMessage = 'Authentication failed: Please verify your username and password, and ensure the JSON Basic Authentication plugin is installed and activated. Make sure you are using your WordPress admin username and password (not Application Password).';
+        solution = 'Check your site performance or try again later.';
       }
       
       return {
         success: false,
-        error: errorMessage
+        error: errorMessage,
+        errorType,
+        solution
       };
     }
   }
 
-  // Get WordPress users with improved error handling
   async getUsers(): Promise<WordPressUser[]> {
     try {
       const response = await this.makeRequest('/users');
@@ -214,7 +246,6 @@ export class WordPressApiClient {
     }
   }
 
-  // Get WordPress categories with improved error handling
   async getCategories(): Promise<WordPressCategory[]> {
     try {
       const response = await this.makeRequest('/categories?per_page=100');
@@ -239,7 +270,6 @@ export class WordPressApiClient {
     }
   }
 
-  // Create a new post with improved error handling
   async createPost(postData: WordPressPost): Promise<{ success: boolean; data?: any; error?: string }> {
     try {
       console.log('Creating WordPress post:', postData);
@@ -288,96 +318,14 @@ export class WordPressApiClient {
     }
   }
 
-  // Update an existing post
-  async updatePost(postId: number, postData: Partial<WordPressPost>): Promise<{ success: boolean; data?: any; error?: string }> {
-    try {
-      console.log('Updating WordPress post:', postId, postData);
-
-      const response = await this.makeRequest(`/posts/${postId}`, {
-        method: 'PUT',
-        body: JSON.stringify(postData)
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `HTTP ${response.status}`);
-      }
-
-      const updatedPost = await response.json();
-
-      return {
-        success: true,
-        data: {
-          id: updatedPost.id,
-          link: updatedPost.link,
-          title: updatedPost.title.rendered,
-          status: updatedPost.status,
-          date: updatedPost.date
-        }
-      };
-
-    } catch (error: any) {
-      console.error('Error updating WordPress post:', error);
-      return {
-        success: false,
-        error: error.message
-      };
-    }
-  }
-
-  // Upload media file with improved CORS handling
-  async uploadMedia(file: File, title?: string, alt?: string): Promise<{ success: boolean; data?: any; error?: string }> {
-    try {
-      console.log('Uploading media to WordPress:', file.name);
-
-      const formData = new FormData();
-      formData.append('file', file);
-      if (title) formData.append('title', title);
-      if (alt) formData.append('alt_text', alt);
-
-      const response = await fetch(`${this.config.baseURL.replace(/\/$/, '')}/wp-json/wp/v2/media`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Basic ${this.authHeader}`
-        },
-        body: formData,
-        mode: 'cors',
-        credentials: 'omit'
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `HTTP ${response.status}`);
-      }
-
-      const mediaData = await response.json();
-
-      return {
-        success: true,
-        data: {
-          id: mediaData.id,
-          url: mediaData.source_url,
-          title: mediaData.title.rendered,
-          alt: mediaData.alt_text
-        }
-      };
-
-    } catch (error: any) {
-      console.error('Error uploading media to WordPress:', error);
-      return {
-        success: false,
-        error: error.message
-      };
-    }
-  }
-
-  // Get site health information with improved error handling
   async getSiteHealth(): Promise<{ latency: number; version?: string; accessible: boolean }> {
     const startTime = Date.now();
     
     try {
-      const response = await fetch(`${this.config.baseURL.replace(/\/$/, '')}/wp-json/`, {
-        headers: this.getAuthHeaders(),
+      const response = await fetch(`${this.config.baseURL}/wp-json/`, {
+        headers: {
+          'Accept': 'application/json'
+        },
         mode: 'cors',
         credentials: 'omit'
       });
@@ -405,7 +353,6 @@ export class WordPressApiClient {
   }
 }
 
-// Factory function to create WordPress API client from customer data
 export const createWordPressClient = (
   wordpressUrl: string,
   username: string,

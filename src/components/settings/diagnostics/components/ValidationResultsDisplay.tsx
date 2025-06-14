@@ -1,10 +1,10 @@
 
 import React from 'react';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { CheckCircle, XCircle, AlertTriangle, Info } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { CheckCircle, XCircle, AlertTriangle, Clock, Globe, Key, Shield } from 'lucide-react';
 import { AuthValidationResult } from '../types';
-import { normalizeUrl } from '../utils/validationUtils';
 
 interface ValidationResultsDisplayProps {
   results: AuthValidationResult[];
@@ -27,117 +27,140 @@ export const ValidationResultsDisplay: React.FC<ValidationResultsDisplayProps> =
       'bg-red-500/10 text-red-400 border-red-500/20';
   };
 
-  const hasCorsIssues = results.some(r => 
-    !r.success && r.details?.corsBlocked
-  );
+  const getMethodIcon = (method: string) => {
+    if (method.includes('REST API')) return <Globe className="w-4 h-4" />;
+    if (method.includes('Authentication')) return <Key className="w-4 h-4" />;
+    if (method.includes('Plugin')) return <Shield className="w-4 h-4" />;
+    return <Clock className="w-4 h-4" />;
+  };
+
+  const successfulAuth = results.find(r => r.success && r.method.includes('Authentication'));
+  const hasErrors = results.some(r => !r.success);
 
   return (
-    <div className="space-y-3">
-      {results.map((result, index) => (
-        <div key={index} className="flex items-start space-x-3 p-3 bg-white/5 rounded-lg">
-          <div className="flex-shrink-0 mt-0.5">
-            {getStatusIcon(result.success)}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between">
-              <h4 className="text-sm font-medium text-white">{result.method}</h4>
-              <div className="flex items-center space-x-2">
-                {result.httpStatus && (
-                  <Badge variant="outline" className="text-xs text-gray-400">
-                    HTTP {result.httpStatus}
-                  </Badge>
-                )}
-                <Badge className={`text-xs ${getStatusColor(result.success)}`}>
-                  {result.success ? 'SUCCESS' : 'FAILED'}
-                </Badge>
-              </div>
+    <div className="space-y-4">
+      {/* Summary Alert */}
+      {successfulAuth ? (
+        <Alert className="bg-green-500/10 border-green-500/20">
+          <CheckCircle className="h-4 w-4 text-green-400" />
+          <AlertDescription className="text-green-300">
+            <div className="font-semibold">Connection Successful!</div>
+            <div className="text-sm mt-1">
+              Connected using {successfulAuth.method}. 
+              {successfulAuth.details?.userInfo && 
+                ` Logged in as: ${successfulAuth.details.userInfo.name}`
+              }
             </div>
-            {result.error && (
-              <p className="text-sm text-red-300 mt-1">{result.error}</p>
-            )}
-            {result.success && result.details && (
-              <div className="text-xs text-gray-400 mt-1">
-                {result.details.userName && <div>User: {result.details.userName}</div>}
-                {result.details.userRoles && <div>Roles: {result.details.userRoles.join(', ')}</div>}
-                {result.details.siteName && <div>Site: {result.details.siteName}</div>}
-                {result.details.apiNamespaces && <div>API: {result.details.apiNamespaces.join(', ')}</div>}
-              </div>
-            )}
-            {!result.success && result.details?.recommendation && (
-              <div className="text-xs text-blue-300 mt-2 bg-blue-500/10 p-2 rounded">
-                <div className="font-semibold">Recommendation:</div>
-                <div>{result.details.recommendation}</div>
-              </div>
-            )}
-            {!result.success && result.details?.possibleCauses && (
-              <div className="text-xs text-orange-300 mt-2">
-                <div className="font-semibold">Possible causes:</div>
-                <ul className="list-disc list-inside ml-2">
-                  {result.details.possibleCauses.map((cause: string, i: number) => (
-                    <li key={i}>{cause}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        </div>
-      ))}
-
-      {hasCorsIssues && (
-        <Alert className="bg-blue-500/10 border-blue-500/20">
-          <Info className="h-4 w-4 text-blue-400" />
-          <AlertDescription className="text-blue-300">
-            <div className="font-semibold mb-2">CORS Issue Detected</div>
-            <div className="text-sm space-y-2">
-              <p>
-                The "Failed to fetch" error indicates CORS (Cross-Origin Resource Sharing) is blocking the request.
-                This is normal browser security behavior.
-              </p>
-              <div>
-                <strong>Quick Test:</strong> Open this URL directly in your browser:
-                <div className="ml-4 text-xs bg-black/20 p-2 rounded mt-1 font-mono break-all">
-                  {normalizeUrl(wordpressUrl)}/wp-json/wp/v2/users/me
-                </div>
-                <div className="text-xs mt-1">
-                  If you see JSON data (not an error page), your WordPress API is working correctly.
-                </div>
-              </div>
+          </AlertDescription>
+        </Alert>
+      ) : hasErrors && (
+        <Alert className="bg-red-500/10 border-red-500/20">
+          <XCircle className="h-4 w-4 text-red-400" />
+          <AlertDescription className="text-red-300">
+            <div className="font-semibold">Connection Failed</div>
+            <div className="text-sm mt-1">
+              Please check the troubleshooting suggestions below.
             </div>
           </AlertDescription>
         </Alert>
       )}
 
-      {results.some(r => !r.success && !r.details?.corsBlocked) && (
-        <Alert className="bg-orange-500/10 border-orange-500/20">
-          <AlertTriangle className="h-4 w-4 text-orange-400" />
-          <AlertDescription className="text-orange-300">
-            <div className="font-semibold mb-2">Step-by-Step Fix Guide:</div>
-            <div className="text-sm space-y-2">
-              <div>
-                <strong>1. Install the JSON Basic Authentication plugin:</strong>
-                <div className="ml-4 text-xs bg-black/20 p-2 rounded mt-1 font-mono">
-                  Download: https://github.com/WP-API/Basic-Auth<br/>
-                  Upload to: /wp-content/plugins/<br/>
-                  Activate in WordPress admin → Plugins
+      {/* Detailed Results */}
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white">Validation Results</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {results.map((result, index) => (
+              <div key={index} className="flex items-start space-x-3 p-3 bg-white/5 rounded-lg">
+                <div className="flex-shrink-0 mt-0.5">
+                  {getMethodIcon(result.method)}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="text-sm font-medium text-white">{result.method}</h4>
+                    <Badge className={`text-xs flex items-center ${getStatusColor(result.success)}`}>
+                      {getStatusIcon(result.success)}
+                      <span className="ml-1">{result.success ? 'SUCCESS' : 'FAILED'}</span>
+                    </Badge>
+                  </div>
+                  
+                  {result.success ? (
+                    <div className="space-y-1">
+                      {result.details?.message && (
+                        <p className="text-sm text-green-300">{result.details.message}</p>
+                      )}
+                      {result.details?.latency && (
+                        <p className="text-xs text-gray-400">Response time: {result.details.latency}ms</p>
+                      )}
+                      {result.details?.wpVersion && (
+                        <p className="text-xs text-gray-400">WordPress: {result.details.wpVersion}</p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <p className="text-sm text-red-300">{result.error}</p>
+                      {result.solution && (
+                        <div className="p-2 bg-orange-500/10 border border-orange-500/20 rounded">
+                          <p className="text-xs text-orange-300">
+                            <strong>Solution:</strong> {result.solution}
+                          </p>
+                        </div>
+                      )}
+                      {result.details?.latency && (
+                        <p className="text-xs text-gray-400">Response time: {result.details.latency}ms</p>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Troubleshooting Guide */}
+      {hasErrors && (
+        <Card className="bg-orange-500/10 border-orange-500/20">
+          <CardHeader>
+            <CardTitle className="text-orange-400 flex items-center">
+              <AlertTriangle className="w-4 h-4 mr-2" />
+              Troubleshooting Guide
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3 text-sm text-orange-300">
               <div>
-                <strong>2. Verify REST API is enabled:</strong>
-                <div className="ml-4 text-xs">
-                  Visit: {normalizeUrl(wordpressUrl)}/wp-json/wp/v2/<br/>
-                  You should see JSON data, not an error page
-                </div>
+                <strong>CORS Issues:</strong>
+                <ul className="list-disc list-inside ml-4 space-y-1 text-orange-200">
+                  <li>Install a WordPress CORS plugin (e.g., "CORS Enable")</li>
+                  <li>Contact your hosting provider to enable CORS headers</li>
+                  <li>Try using HTTPS instead of HTTP in your WordPress URL</li>
+                </ul>
               </div>
+              
               <div>
-                <strong>3. Check credentials:</strong>
-                <div className="ml-4 text-xs">
-                  Use your WordPress admin username and password<br/>
-                  Ensure the user has administrator privileges
-                </div>
+                <strong>Authentication Issues:</strong>
+                <ul className="list-disc list-inside ml-4 space-y-1 text-orange-200">
+                  <li>Install the "JSON Basic Authentication" plugin</li>
+                  <li>Verify your WordPress username and password</li>
+                  <li>Ensure your user account has admin or editor permissions</li>
+                  <li>Check if security plugins are blocking REST API access</li>
+                </ul>
+              </div>
+              
+              <div>
+                <strong>Connection Issues:</strong>
+                <ul className="list-disc list-inside ml-4 space-y-1 text-orange-200">
+                  <li>Verify your WordPress URL is correct and accessible</li>
+                  <li>Check if your WordPress site is behind a firewall</li>
+                  <li>Ensure WordPress REST API is enabled</li>
+                </ul>
               </div>
             </div>
-          </AlertDescription>
-        </Alert>
+          </CardContent>
+        </Card>
       )}
     </div>
   );
