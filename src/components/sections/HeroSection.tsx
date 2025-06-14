@@ -4,7 +4,8 @@ import { Youtube, Brain, FileText, Globe, TrendingUp, Check, Clock, Search, BarC
 import AuthButton from '@/components/AuthButton';
 const HeroSection = () => {
   const benefits = ["Zero manual work - fully automated content pipeline", "Latest industry insights from leading YouTube channels", "Published directly to your website's blog section", "Boost SEO rankings & ChatGPT/AI search visibility"];
-  const painPoints = [{
+  const painPoints = [
+    {
     icon: Clock,
     title: "⏰ Time Pain",
     description: "Spending 15+ hours per week researching trending topics, analyzing competitors, and writing quality content - only to publish 1-2 posts that barely get noticed"
@@ -33,7 +34,8 @@ const HeroSection = () => {
     title: "🏆 Authority Pain",
     description: "Watching less knowledgeable competitors build authority faster because they consistently publish more relevant, timely content"
   }];
-  const processSteps = [{
+  const processSteps = [
+    {
     title: "You Choose the Leaders",
     description: "Pick the most trusted voices in your niche."
   }, {
@@ -65,10 +67,9 @@ const HeroSection = () => {
         <div className="text-center max-w-5xl mx-auto">
           <h1 className="text-5xl md:text-7xl font-bold text-white mb-6 leading-tight">
             <span className="bg-gradient-to-r from-green-400 to-blue-400 bg-clip-text text-transparent">
-              Build Authority.<br />
-              Own Trends Instantly.<br />
-              Boost SEO Rankings.<br />
-              Automatically!
+              Your Authority.<br />
+              Your SEO Rank.<br />
+              Our Business.
             </span>
           </h1>
 
@@ -85,7 +86,10 @@ const HeroSection = () => {
           </div>
           
           <p className="text-xl md:text-2xl text-gray-300 mb-12 max-w-4xl mx-auto leading-relaxed">
-            Become the trusted authority in your niche with great SEO — no hassle.
+            Build Authority.
+            Own Trends Instantly.
+            Boost SEO Rankings.
+            Automatically!
           </p>
 
           {/* Pain Points Section */}
