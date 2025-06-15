@@ -59,7 +59,7 @@ const ConnectionStatusPanel: React.FC<ConnectionStatusPanelProps> = ({
           : 'error',
         latency: healthData.latency,
         lastSync: new Date(),
-        wpVersion: healthData.version || null,
+        wpVersion: healthData.version,
         apiAccessible: healthData.accessible
       });
     } catch (error) {
