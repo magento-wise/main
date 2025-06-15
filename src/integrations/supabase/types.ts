@@ -421,6 +421,50 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_connections: {
+        Row: {
+          auth_data: Json | null
+          business_name: string | null
+          created_at: string
+          customer_id: string
+          id: string
+          platform: Database["public"]["Enums"]["platform_type"]
+          platform_business_id: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          auth_data?: Json | null
+          business_name?: string | null
+          created_at?: string
+          customer_id: string
+          id?: string
+          platform: Database["public"]["Enums"]["platform_type"]
+          platform_business_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          auth_data?: Json | null
+          business_name?: string | null
+          created_at?: string
+          customer_id?: string
+          id?: string
+          platform?: Database["public"]["Enums"]["platform_type"]
+          platform_business_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_connections_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       published_posts: {
         Row: {
           client_id: string | null
@@ -664,6 +708,27 @@ export type Database = {
           },
         ]
       }
+      websites: {
+        Row: {
+          created_at: string
+          id: string
+          url: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       youtube_api_keys: {
         Row: {
           api_key: string
@@ -783,7 +848,7 @@ export type Database = {
       }
     }
     Enums: {
-      [_ in never]: never
+      platform_type: "google_business_profile" | "facebook" | "yelp"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -898,6 +963,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      platform_type: ["google_business_profile", "facebook", "yelp"],
+    },
   },
 } as const
