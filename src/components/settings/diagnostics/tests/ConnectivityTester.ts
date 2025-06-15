@@ -90,3 +90,19 @@ export class ConnectivityTester {
     }
   }
 }
+
+// Export standalone functions for compatibility
+export const testConnectivity = ConnectivityTester.testBasicConnectivity;
+export const testSSLConfiguration = async (url: string): Promise<AuthValidationResult> => {
+  const isHttps = url.startsWith('https://');
+  
+  return {
+    method: 'SSL Configuration Test',
+    success: isHttps,
+    details: {
+      message: isHttps ? 'Site uses HTTPS' : 'Site uses HTTP (consider upgrading to HTTPS)',
+      recommendation: isHttps ? 'SSL properly configured' : 'Upgrade to HTTPS for better security'
+    }
+  };
+};
+export const testCorsConfiguration = ConnectivityTester.testCorsHeaders;

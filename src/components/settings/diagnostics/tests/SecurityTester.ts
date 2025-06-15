@@ -59,3 +59,8 @@ export class SecurityTester {
     };
   }
 }
+
+// Export standalone functions for compatibility
+export const testSecurityPluginInterference = async (url: string): Promise<AuthValidationResult> => {
+  return SecurityTester.testSecurityHeaders(url);
+};

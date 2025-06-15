@@ -92,3 +92,6 @@ export class RestApiTester {
     }
   }
 }
+
+// Export standalone functions for compatibility
+export const testRestApiAccess = RestApiTester.testRestApiAvailability;

@@ -58,3 +58,8 @@ export class PluginDetectionTester {
     }
   }
 }
+
+// Export standalone functions for compatibility
+export const testPluginDetection = async (url: string, username: string, password: string): Promise<AuthValidationResult> => {
+  return PluginDetectionTester.detectWordPressPlugins(url);
+};

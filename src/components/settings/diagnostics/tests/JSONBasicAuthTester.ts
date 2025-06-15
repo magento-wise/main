@@ -99,3 +99,6 @@ export class JSONBasicAuthTester {
     }
   }
 }
+
+// Export standalone functions for compatibility
+export const testJSONBasicAuthPlugin = JSONBasicAuthTester.testJSONBasicAuth;

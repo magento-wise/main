@@ -6,13 +6,42 @@ interface WordPressApiConfig {
   timeout?: number;
 }
 
-interface WordPressPost {
+export interface WordPressPost {
   title: string;
   content: string;
   status: 'draft' | 'publish' | 'private';
   excerpt?: string;
   categories?: number[];
   tags?: number[];
+  author?: number;
+  featured_media?: number;
+  meta?: Record<string, string>;
+}
+
+export interface ConnectionValidationResult {
+  success: boolean;
+  error?: string;
+  errorType?: 'CORS_ERROR' | 'AUTH_ERROR' | 'CONNECTION_ERROR' | 'API_ERROR';
+  solution?: string;
+  userInfo?: any;
+  wpVersion?: string;
+  permissions?: string[];
+}
+
+export interface WordPressUser {
+  id: number;
+  name: string;
+  username: string;
+  email: string;
+  roles: string[];
+}
+
+export interface WordPressCategory {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  count: number;
 }
 
 export class WordPressApiClient {
@@ -83,6 +112,45 @@ export class WordPressApiClient {
     } catch (error) {
       clearTimeout(timeoutId);
       throw error;
+    }
+  }
+  
+  async validateConnection(): Promise<ConnectionValidationResult> {
+    try {
+      console.log('Testing WordPress connection...');
+      const userData = await this.makeRequest('/users/me');
+      console.log('WordPress connection successful:', userData);
+      return { 
+        success: true, 
+        userInfo: userData,
+        wpVersion: userData.wp_version || 'Unknown'
+      };
+    } catch (error) {
+      console.error('WordPress connection failed:', error);
+      return { 
+        success: false, 
+        error: error instanceof Error ? error.message : 'Unknown error'
+      };
+    }
+  }
+
+  async getUsers(): Promise<WordPressUser[]> {
+    try {
+      const users = await this.makeRequest('/users');
+      return users;
+    } catch (error) {
+      console.error('Failed to get users:', error);
+      return [];
+    }
+  }
+
+  async getCategories(): Promise<WordPressCategory[]> {
+    try {
+      const categories = await this.makeRequest('/categories');
+      return categories;
+    } catch (error) {
+      console.error('Failed to get categories:', error);
+      return [];
     }
   }
   
@@ -170,4 +238,62 @@ export class WordPressApiClient {
       };
     }
   }
+
+  async uploadMedia(file: File, title?: string, alt?: string) {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      if (title) formData.append('title', title);
+      if (alt) formData.append('alt_text', alt);
+
+      const response = await fetch(`${this.config.baseURL}/wp-json/wp/v2/media`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Basic ${btoa(`${this.config.username}:${this.config.password}`)}`
+        },
+        body: formData
+      });
+
+      if (response.ok) {
+        const media = await response.json();
+        return { success: true, data: media };
+      } else {
+        throw new Error(`Upload failed: ${response.statusText}`);
+      }
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      };
+    }
+  }
+
+  async getSiteHealth() {
+    try {
+      const start = Date.now();
+      await this.makeRequest('/');
+      const latency = Date.now() - start;
+      
+      return {
+        accessible: true,
+        latency,
+        version: 'Unknown'
+      };
+    } catch (error) {
+      return {
+        accessible: false,
+        latency: 0,
+        version: null
+      };
+    }
+  }
+}
+
+// Factory function to create WordPress client
+export function createWordPressClient(baseURL: string, username: string, password: string): WordPressApiClient {
+  return new WordPressApiClient({
+    baseURL: baseURL.replace(/\/$/, ''), // Remove trailing slash
+    username,
+    password
+  });
 }
