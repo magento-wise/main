@@ -9,7 +9,7 @@ interface WordPressApiConfig {
 export interface WordPressPost {
   title: string;
   content: string;
-  status: 'draft' | 'publish' | 'private';
+  status: 'draft' | 'publish' | 'private' | 'pending';
   excerpt?: string;
   categories?: number[];
   tags?: number[];
