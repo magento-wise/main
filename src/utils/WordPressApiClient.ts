@@ -274,12 +274,14 @@ export class WordPressApiClient {
       await this.makeRequest('/');
       const latency = Date.now() - start;
 
-      let wpVersion: string | null = 'Unknown';
+      let wpVersion: string | null = null;
       try {
         // This second request attempts to get user-specific data, including WP version
         const userData = await this.makeRequest('/users/me');
         if (userData && userData.wp_version) {
           wpVersion = userData.wp_version;
+        } else {
+          wpVersion = 'Unknown';
         }
       } catch (e) {
         // If this fails, it might be an auth issue, but the site is still accessible.
