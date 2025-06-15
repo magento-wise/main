@@ -271,19 +271,33 @@ export class WordPressApiClient {
   async getSiteHealth() {
     try {
       const start = Date.now();
+      // This first request checks for basic authenticated API access
       await this.makeRequest('/');
       const latency = Date.now() - start;
       
+      let wpVersion: string | null = 'Unknown';
+      try {
+        // This second request attempts to get user-specific data, including WP version
+        const userData = await this.makeRequest('/users/me');
+        if (userData && userData.wp_version) {
+          wpVersion = userData.wp_version;
+        }
+      } catch (e) {
+        // If this fails, it might be an auth issue, but the site is still accessible.
+        // We just can't fetch the version.
+        console.warn('Could not fetch user data to get WP version, but site is connectable.');
+      }
+
       return {
         accessible: true,
         latency,
-        version: 'Unknown'
+        version: wpVersion,
       };
     } catch (error) {
       return {
         accessible: false,
         latency: 0,
-        version: null
+        version: null,
       };
     }
   }

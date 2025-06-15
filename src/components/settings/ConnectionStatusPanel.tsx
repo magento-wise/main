@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -59,7 +58,7 @@ const ConnectionStatusPanel: React.FC<ConnectionStatusPanelProps> = ({
           : 'error',
         latency: healthData.latency,
         lastSync: new Date(),
-        wpVersion: healthData.version,
+        wpVersion: healthData.version || null,
         apiAccessible: healthData.accessible
       });
     } catch (error) {
