@@ -7,7 +7,7 @@ import { WordPressDataManager } from './wordpress/dataManager';
 import { WordPressMediaManager } from './wordpress/mediaManager';
 import { WordPressHealthChecker } from './wordpress/healthChecker';
 
-export { WordPressPost, ConnectionValidationResult, WordPressUser, WordPressCategory } from './wordpress/types';
+export type { WordPressPost, ConnectionValidationResult, WordPressUser, WordPressCategory } from './wordpress/types';
 
 export class WordPressApiClient {
   private httpClient: WordPressHttpClient;
