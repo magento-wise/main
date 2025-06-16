@@ -122,19 +122,33 @@ export class WordPressApiClient {
       
       return {
         success: true,
-        data: {
-          apiAvailable: true,
-          authenticated: true,
-          user: userMe,
-          apiRoot: apiRoot
-        }
+        userInfo: userMe,
+        wpVersion: apiRoot?.description || 'Unknown'
       };
       
     } catch (error: any) {
       console.error('WordPress connection validation failed:', error);
+      
+      // Determine error type for better user feedback
+      let errorType: ConnectionValidationResult['errorType'] = 'CONNECTION_ERROR';
+      let solution = 'Please check your WordPress URL and credentials.';
+      
+      if (error.message.includes('CORS') || error.message.includes('cors')) {
+        errorType = 'CORS_ERROR';
+        solution = 'Install a CORS plugin on your WordPress site or contact your hosting provider.';
+      } else if (error.message.includes('401') || error.message.includes('Unauthorized')) {
+        errorType = 'AUTH_ERROR';
+        solution = 'Please verify your WordPress username and password are correct.';
+      } else if (error.message.includes('404') || error.message.includes('Not Found')) {
+        errorType = 'API_ERROR';
+        solution = 'WordPress REST API may not be enabled. Please check your WordPress configuration.';
+      }
+      
       return {
         success: false,
-        error: error.message
+        error: error.message,
+        errorType,
+        solution
       };
     }
   }
@@ -270,18 +284,20 @@ export class WordPressApiClient {
     try {
       // Test basic connectivity and response time
       const startTime = Date.now();
-      await this.makeRequest('');
+      const apiResponse = await this.makeRequest('');
       const endTime = Date.now();
       
       return {
         latency: endTime - startTime,
-        accessible: true
+        accessible: true,
+        version: apiResponse?.description || 'Unknown'
       };
     } catch (error) {
       console.error('WordPress site health check failed:', error);
       return {
         latency: 0,
-        accessible: false
+        accessible: false,
+        version: null
       };
     }
   }
