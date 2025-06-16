@@ -30,7 +30,12 @@ export const useAIIntegrationsManager = () => {
       if (customer?.brand_settings && typeof customer.brand_settings === 'object' && customer.brand_settings !== null) {
         const brandSettings = customer.brand_settings as Record<string, any>;
         if (brandSettings.ai_integrations && Array.isArray(brandSettings.ai_integrations)) {
-          setIntegrations(brandSettings.ai_integrations);
+          // Convert JSON data back to Integration objects with proper Date types
+          const loadedIntegrations = brandSettings.ai_integrations.map((item: any) => ({
+            ...item,
+            createdAt: new Date(item.createdAt)
+          }));
+          setIntegrations(loadedIntegrations);
         }
       }
     } catch (error) {
@@ -54,12 +59,18 @@ export const useAIIntegrationsManager = () => {
         ? customer.brand_settings as Record<string, any>
         : {};
 
+      // Convert Integration objects to JSON-compatible format
+      const jsonCompatibleIntegrations = updatedIntegrations.map(integration => ({
+        ...integration,
+        createdAt: integration.createdAt.toISOString()
+      }));
+
       const { error } = await supabase
         .from('customers')
         .update({
           brand_settings: {
             ...currentBrandSettings,
-            ai_integrations: updatedIntegrations
+            ai_integrations: jsonCompatibleIntegrations
           },
           updated_at: new Date().toISOString()
         })
