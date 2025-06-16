@@ -70,9 +70,9 @@ ${websiteData.cssColors && websiteData.cssColors.length > 0
 - Primary color should be the most prominent from: ${websiteData.cssColors.slice(0, 3).join(', ')}
 - Secondary color should be a complementary color from the list
 - If there's a clear brand color (like red/blue in logos), prioritize that`
-  : '- No colors were extracted from the website
+  : `- No colors were extracted from the website
 - Generate appropriate professional colors based on the industry/business type
-- Use colors that would be suitable for the brand described'}
+- Use colors that would be suitable for the brand described`}
 
 Based on this analysis, create a detailed content strategy with:
 1. Content goals (3-4 specific goals)
