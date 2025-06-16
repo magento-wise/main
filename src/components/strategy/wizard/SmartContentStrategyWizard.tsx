@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Customer } from '@/types/customer';
 import { useSmartContentStrategyWizard } from './hooks/useSmartContentStrategyWizard';
@@ -21,6 +22,7 @@ const SmartContentStrategyWizard: React.FC<SmartContentStrategyWizardProps> = ({
     analysisComplete,
     generatedStrategy,
     brandColors,
+    hasUnsavedChanges,
     setWebsiteUrl,
     handleAnalyzeWebsite,
     handleSaveAndContinue,
@@ -30,17 +32,6 @@ const SmartContentStrategyWizard: React.FC<SmartContentStrategyWizardProps> = ({
     error,
     setCurrentStage
   } = useSmartContentStrategyWizard(customer, onUpdate);
-
-  const handleStageNavigation = (targetStage: number) => {
-    console.log(`Attempting to navigate to stage ${targetStage}`);
-    console.log(`Current stage: ${currentStage}`);
-    
-    // Allow free navigation between all stages
-    if (targetStage >= 1 && targetStage <= 3) {
-      console.log(`Navigating to stage ${targetStage}`);
-      setCurrentStage(targetStage);
-    }
-  };
 
   const renderCurrentStage = () => {
     switch (currentStage) {
@@ -95,7 +86,7 @@ const SmartContentStrategyWizard: React.FC<SmartContentStrategyWizardProps> = ({
               <div key={stage} className="flex items-center">
                 <button
                   type="button"
-                  onClick={() => handleStageNavigation(stage)}
+                  onClick={() => setCurrentStage(stage)}
                   className={`
                     w-12 h-12 rounded-full flex items-center justify-center 
                     text-lg font-bold transition-all duration-300 
@@ -104,6 +95,7 @@ const SmartContentStrategyWizard: React.FC<SmartContentStrategyWizardProps> = ({
                       ? 'bg-blue-500 text-white shadow-lg transform hover:scale-110 hover:bg-blue-600 cursor-pointer' 
                       : 'bg-gray-700 text-gray-200 cursor-pointer hover:bg-gray-600 hover:text-white hover:scale-105 shadow-md'
                     }
+                    ${hasUnsavedChanges && currentStage === stage ? 'ring-2 ring-yellow-400' : ''}
                   `}
                   title={
                     stage === 1 ? 'שלב 1: קלט אתר אינטרנט' :
@@ -113,6 +105,9 @@ const SmartContentStrategyWizard: React.FC<SmartContentStrategyWizardProps> = ({
                   aria-label={`Navigate to stage ${stage}`}
                 >
                   {stage}
+                  {hasUnsavedChanges && currentStage === stage && (
+                    <span className="absolute -top-1 -right-1 w-3 h-3 bg-yellow-400 rounded-full animate-pulse" />
+                  )}
                 </button>
                 {stage < 3 && (
                   <div className={`w-12 h-1 mx-3 rounded-full transition-all duration-300 ${
@@ -123,6 +118,15 @@ const SmartContentStrategyWizard: React.FC<SmartContentStrategyWizardProps> = ({
             ))}
           </div>
         </div>
+
+        {/* Unsaved Changes Indicator */}
+        {hasUnsavedChanges && (
+          <div className="mb-4 p-3 bg-yellow-500/20 border border-yellow-400/30 rounded-lg text-center">
+            <p className="text-yellow-100 text-sm">
+              You have unsaved changes. They will be automatically saved when you navigate between stages.
+            </p>
+          </div>
+        )}
 
         {/* Stage Content */}
         {renderCurrentStage()}

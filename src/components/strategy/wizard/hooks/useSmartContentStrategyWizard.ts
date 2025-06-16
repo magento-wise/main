@@ -24,6 +24,7 @@ export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () =
   const [currentStage, setCurrentStage] = useState(1);
   const [websiteUrl, setWebsiteUrl] = useState('');
   const [generatedStrategy, setGeneratedStrategy] = useState(defaultStrategy);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   const { saveStrategy } = useContentStrategy(customer, onUpdate);
   const { isAnalyzing, analysisComplete, error, analyzeWebsite, setError } = useWebsiteAnalysis();
@@ -35,13 +36,93 @@ export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () =
       console.log('Website analysis result:', result);
       console.log('Brand colors from analysis:', result.brandColors);
       setGeneratedStrategy(result);
+      setHasUnsavedChanges(true);
       setCurrentStage(2);
+    }
+  };
+
+  const saveCurrentStrategy = async () => {
+    try {
+      // Convert strategy to the format expected by the database
+      const strategySettings = {
+        contentGoal: generatedStrategy.contentGoals[0] || 'brandBuilding',
+        messageStyle: generatedStrategy.toneStyle,
+        language: 'english',
+        audienceProfile: {
+          ageGroup: 'millennials',
+          genderFocus: 'neutral',
+          incomeLevel: 'middle',
+          education: 'university',
+          professionalLevel: 'mid-management',
+          companySize: 'small',
+          techSavviness: 'comfortable',
+          lifestyle: 'balanced'
+        },
+        contentDepth: 'overview',
+        communicationStyle: 'semiformal',
+        campaignStrategy: 'standalone',
+        contentLength: 'middle',
+        customPrompt: generatedStrategy.contentTopics.join(', '),
+        visualDesign: {
+          brand_color_1: generatedStrategy.brandColors.primary,
+          brand_color_2: generatedStrategy.brandColors.secondary,
+          brand_color_3: generatedStrategy.brandColors.accent || '',
+          brand_color_4: '',
+          brand_color_usage: 'Primary for headers, secondary for accents',
+          design_style: generatedStrategy.visualStyle,
+          visual_mood: 'Professional',
+          color_intensity: 6,
+          use_gradients: false,
+          visual_elements: [],
+          background_style: 'Clean',
+          business_industry: 'Technology',
+          custom_industry: '',
+          avoid_elements: '',
+          avoid_colors: '',
+          adapt_to_post_mood: false,
+          include_trends: false,
+          image_format: 'Square (1024x1024)',
+          image_quality: 'HD',
+          visual_complexity: 6,
+          use_photography: false,
+          use_layers: false,
+          enforce_colors: true,
+          enforce_consistency: true,
+          creative_freedom: 5,
+          use_metaphors: false,
+          include_content_icons: true
+        }
+      };
+
+      await saveStrategy(strategySettings);
+      setHasUnsavedChanges(false);
+      console.log('Strategy saved successfully');
+    } catch (error) {
+      console.error('Error saving strategy:', error);
+      // Don't throw error to prevent blocking navigation
+    }
+  };
+
+  const handleStageNavigation = async (targetStage: number) => {
+    console.log(`Attempting to navigate to stage ${targetStage}`);
+    console.log(`Current stage: ${currentStage}`);
+    
+    // Save current strategy before navigating if there are unsaved changes
+    if (hasUnsavedChanges && currentStage >= 2) {
+      console.log('Saving strategy before navigation...');
+      await saveCurrentStrategy();
+    }
+    
+    // Allow free navigation between all stages
+    if (targetStage >= 1 && targetStage <= 3) {
+      console.log(`Navigating to stage ${targetStage}`);
+      setCurrentStage(targetStage);
     }
   };
 
   const handleSaveAndContinue = async () => {
     try {
-      await saveStrategy();
+      await saveCurrentStrategy();
       onUpdate();
 
       toast({
@@ -63,13 +144,17 @@ export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () =
     }
   };
 
-  const handleGoToAdvanced = () => {
+  const handleGoToAdvanced = async () => {
+    // Save before going to advanced settings
+    if (hasUnsavedChanges) {
+      await saveCurrentStrategy();
+    }
     setCurrentStage(3);
   };
 
   const handleSaveAdvancedSettings = async () => {
     try {
-      await saveStrategy();
+      await saveCurrentStrategy();
       onUpdate();
 
       toast({
@@ -101,6 +186,7 @@ export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () =
       console.log('Updated strategy:', updated);
       return updated;
     });
+    setHasUnsavedChanges(true);
   };
 
   // Always use brandColors from generatedStrategy to ensure consistency
@@ -116,6 +202,7 @@ export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () =
     analysisComplete,
     generatedStrategy,
     brandColors: activeBrandColors,
+    hasUnsavedChanges,
     setWebsiteUrl,
     handleAnalyzeWebsite,
     handleSaveAndContinue,
@@ -123,6 +210,6 @@ export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () =
     handleSaveAdvancedSettings,
     updateStrategyField,
     error,
-    setCurrentStage
+    setCurrentStage: handleStageNavigation
   };
 };
