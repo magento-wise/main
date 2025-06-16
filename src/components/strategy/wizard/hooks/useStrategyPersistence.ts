@@ -1,23 +1,37 @@
 
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { GeneratedStrategy } from './types';
+import { StrategySettings } from '@/hooks/strategy/types';
+
+export interface GeneratedStrategy {
+  contentGoals: string[];
+  targetAudience: string;
+  toneStyle: string[];
+  contentTopics: string[];
+  callToActions: string[];
+  brandColors: {
+    primary: string;
+    secondary: string;
+    accent?: string;
+  };
+  visualStyle: string;
+}
 
 export const useStrategyPersistence = () => {
   const saveStrategy = async (strategy: GeneratedStrategy, customerId: string) => {
-    const strategySettings = {
+    const strategySettings: StrategySettings = {
       contentGoal: strategy.contentGoals[0] || 'brandBuilding',
-      messageStyle: strategy.toneStyle,
+      messageStyle: Array.isArray(strategy.toneStyle) ? strategy.toneStyle : ['authoritative'],
       language: 'english',
       audienceProfile: {
-        ageGroup: 'millennials',
-        genderFocus: 'neutral',
-        incomeLevel: 'middle',
-        education: 'university',
-        professionalLevel: 'mid-management',
-        companySize: 'small',
-        techSavviness: 'comfortable',
-        lifestyle: 'balanced'
+        ageGroup: 'millennials' as const,
+        genderFocus: 'neutral' as const,
+        incomeLevel: 'middle' as const,
+        education: 'university' as const,
+        professionalLevel: 'mid-management' as const,
+        companySize: 'small' as const,
+        techSavviness: 'comfortable' as const,
+        lifestyle: 'balanced' as const
       },
       contentDepth: 'overview',
       communicationStyle: 'semiformal',

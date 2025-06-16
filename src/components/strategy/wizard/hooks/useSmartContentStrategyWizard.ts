@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Customer } from '@/types/customer';
-import { useContentStrategy } from '@/hooks/strategy/useContentStrategy';
+import { useContentStrategy, StrategySettings } from '@/hooks/strategy/useContentStrategy';
 import { useWebsiteAnalysis } from './useWebsiteAnalysis';
 import { toast } from '@/hooks/use-toast';
 
@@ -43,20 +43,20 @@ export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () =
 
   const saveCurrentStrategy = async () => {
     try {
-      // Convert strategy to the format expected by the database
-      const strategySettings = {
+      // Convert strategy to the format expected by the database with proper typing
+      const strategySettings: StrategySettings = {
         contentGoal: generatedStrategy.contentGoals[0] || 'brandBuilding',
-        messageStyle: generatedStrategy.toneStyle,
+        messageStyle: Array.isArray(generatedStrategy.toneStyle) ? generatedStrategy.toneStyle : ['authoritative'],
         language: 'english',
         audienceProfile: {
-          ageGroup: 'millennials',
-          genderFocus: 'neutral',
-          incomeLevel: 'middle',
-          education: 'university',
-          professionalLevel: 'mid-management',
-          companySize: 'small',
-          techSavviness: 'comfortable',
-          lifestyle: 'balanced'
+          ageGroup: 'millennials' as const,
+          genderFocus: 'neutral' as const,
+          incomeLevel: 'middle' as const,
+          education: 'university' as const,
+          professionalLevel: 'mid-management' as const,
+          companySize: 'small' as const,
+          techSavviness: 'comfortable' as const,
+          lifestyle: 'balanced' as const
         },
         contentDepth: 'overview',
         communicationStyle: 'semiformal',

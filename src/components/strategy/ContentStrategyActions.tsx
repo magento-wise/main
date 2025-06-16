@@ -1,11 +1,11 @@
 
 import { Button } from '@/components/ui/button';
-import { Save, RotateCcw } from 'lucide-react';
+import { Save, RotateCcw, Loader2 } from 'lucide-react';
 
 interface ContentStrategyActionsProps {
   isLoading: boolean;
   hasUnsavedChanges: boolean;
-  onSaveStrategy: () => void;
+  onSaveStrategy: () => Promise<void>;
   onResetSettings: () => void;
 }
 
@@ -15,25 +15,24 @@ const ContentStrategyActions = ({
   onSaveStrategy,
   onResetSettings
 }: ContentStrategyActionsProps) => {
+  const handleSave = async () => {
+    try {
+      await onSaveStrategy();
+    } catch (error) {
+      console.error('Error saving strategy:', error);
+    }
+  };
+
   return (
-    <div className="flex justify-between items-center mt-8 pt-6 border-t border-white/10">
-      <Button
-        variant="outline"
-        onClick={onResetSettings}
-        className="border-white/20 text-white hover:bg-white/10"
-      >
-        <RotateCcw className="w-4 h-4 mr-2" />
-        Reset to Defaults
-      </Button>
-      
-      <Button
-        onClick={onSaveStrategy}
+    <div className="flex gap-4 mt-6 pt-6 border-t border-white/10">
+      <Button 
+        onClick={handleSave}
         disabled={isLoading || !hasUnsavedChanges}
-        className="bg-purple-600 hover:bg-purple-700 text-white"
+        className="bg-purple-600 hover:bg-purple-700 text-white min-w-[120px]"
       >
         {isLoading ? (
           <>
-            <div className="w-4 h-4 mr-2 animate-spin border-2 border-white border-t-transparent rounded-full" />
+            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
             Saving...
           </>
         ) : (
@@ -43,6 +42,23 @@ const ContentStrategyActions = ({
           </>
         )}
       </Button>
+      
+      <Button 
+        onClick={onResetSettings}
+        variant="outline" 
+        className="border-white/20 text-white hover:bg-white/10"
+        disabled={isLoading}
+      >
+        <RotateCcw className="w-4 h-4 mr-2" />
+        Reset to Defaults
+      </Button>
+      
+      {hasUnsavedChanges && (
+        <div className="flex items-center text-yellow-400 text-sm ml-2">
+          <div className="w-2 h-2 bg-yellow-400 rounded-full mr-2 animate-pulse" />
+          Unsaved changes
+        </div>
+      )}
     </div>
   );
 };
