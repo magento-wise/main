@@ -65,11 +65,12 @@ Keywords: ${websiteData.metaKeywords || 'Not available'}${brandColorInfo}${logoI
 🚨 CRITICAL BRAND COLOR INSTRUCTIONS:
 ${websiteData.cssColors && websiteData.cssColors.length > 0 
   ? `- YOU MUST USE THE ACTUAL EXTRACTED COLORS: ${websiteData.cssColors.slice(0, 5).join(', ')}
-- These are REAL colors from the website's CSS/styling
+- These are REAL colors from the website's CSS/styling including navigation bars and headers
 - DO NOT generate random colors - use these exact colors
 - Primary color should be the most prominent from: ${websiteData.cssColors.slice(0, 3).join(', ')}
 - Secondary color should be a complementary color from the list
-- If there's a clear brand color (like red/blue in logos), prioritize that`
+- If the logo is white/monochrome, prioritize navigation bar colors and header background colors
+- If there's a clear brand color (like blue in navigation/headers), prioritize that`
   : `- No colors were extracted from the website
 - Generate appropriate professional colors based on the industry/business type
 - Use colors that would be suitable for the brand described`}
@@ -156,7 +157,7 @@ Return as valid JSON with this structure:
           messages: [
             {
               role: 'system',
-              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text. ALWAYS prioritize actual website colors when available - never ignore them.'
+              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text. ALWAYS prioritize actual website colors when available - never ignore them. When logos are white, focus on navigation bar and header colors for brand detection.'
             },
             {
               role: 'user',
@@ -193,7 +194,7 @@ Return as valid JSON with this structure:
           messages: [
             {
               role: 'system',
-              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text. ALWAYS prioritize actual website colors when available - never ignore them.'
+              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text. ALWAYS prioritize actual website colors when available - never ignore them. When logos are white, focus on navigation bar and header colors for brand detection.'
             },
             {
               role: 'user',
@@ -229,7 +230,7 @@ Return as valid JSON with this structure:
             {
               parts: [
                 {
-                  text: `You are an expert content strategist. Always respond with valid JSON only, no additional text. ALWAYS prioritize actual website colors when available - never ignore them.\n\n${prompt}`
+                  text: `You are an expert content strategist. Always respond with valid JSON only, no additional text. ALWAYS prioritize actual website colors when available - never ignore them. When logos are white, focus on navigation bar and header colors for brand detection.\n\n${prompt}`
                 }
               ]
             }
@@ -265,8 +266,7 @@ Return as valid JSON with this structure:
           model: 'gpt-4o-mini',
           messages: [
             {
-              role: 'system',
-              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text. ALWAYS prioritize actual website colors when available - never ignore them.'
+              role: 'system',              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text. ALWAYS prioritize actual website colors when available - never ignore them. When logos are white, focus on navigation bar and header colors for brand detection.'
             },
             {
               role: 'user',
