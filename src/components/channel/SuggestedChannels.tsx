@@ -59,7 +59,7 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd }: SuggestedChannelsProps
       {
         id: '3',
         name: 'HubSpot',
-        channelId: 'UCQxnWo2R7sCvifDzjDqJYuA',
+        channelId: 'UCWB_cKKXoLONR-2N0eJNhNA',
         description: 'Inbound marketing and sales strategies',
         subscriberCount: 185000,
         videoCount: 1800,
@@ -83,7 +83,7 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd }: SuggestedChannelsProps
       {
         id: '5',
         name: 'Brian Dean',
-        channelId: 'UCKkptpJxkKKIq2XH7WgJaUg',
+        channelId: 'UCWquNQV8Y0_defMKnGKrFOQ',
         description: 'Advanced SEO strategies and link building',
         subscriberCount: 235000,
         videoCount: 180,
