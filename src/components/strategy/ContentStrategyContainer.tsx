@@ -63,6 +63,10 @@ const ContentStrategyContainer = ({ customer, onUpdate }: ContentStrategyContain
     }
   };
 
+  const handleSaveStrategy = async (): Promise<void> => {
+    await saveStrategy();
+  };
+
   return (
     <div className="space-y-6">
       <ContentStrategyCard
@@ -74,7 +78,7 @@ const ContentStrategyContainer = ({ customer, onUpdate }: ContentStrategyContain
         savedTabs={savedTabs}
         onSettingChange={handleSettingChange}
         onMessageStyleToggle={handleMessageStyleToggle}
-        onSaveStrategy={saveStrategy}
+        onSaveStrategy={handleSaveStrategy}
         onResetSettings={resetSettings}
       />
 
