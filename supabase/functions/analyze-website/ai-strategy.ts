@@ -41,13 +41,17 @@ export const generateContentStrategy = async (websiteData: any, websiteUrl: stri
     throw new Error('No AI API key configured. Please set up an AI integration (OpenAI, Anthropic, Gemini, DeepSeek, or xAI).');
   }
 
-  // Enhanced prompt with brand color extraction instructions
+  // Enhanced prompt with better brand color analysis instructions
   const brandColorInfo = websiteData.cssColors && websiteData.cssColors.length > 0 
-    ? `\nExtracted CSS Colors from website: ${websiteData.cssColors.slice(0, 10).join(', ')}`
+    ? `\n🎨 EXTRACTED BRAND COLORS FROM WEBSITE: ${websiteData.cssColors.slice(0, 8).join(', ')}`
     : '';
   
   const logoInfo = websiteData.logoUrls && websiteData.logoUrls.length > 0
-    ? `\nLogo URLs found: ${websiteData.logoUrls.slice(0, 3).join(', ')}`
+    ? `\n🖼️ LOGO URLs FOUND: ${websiteData.logoUrls.slice(0, 2).join(', ')}`
+    : '';
+
+  const brandElementsInfo = websiteData.brandElements && websiteData.brandElements.length > 0
+    ? `\n🔧 BRAND ELEMENTS: ${websiteData.brandElements.slice(0, 5).join(', ')}`
     : '';
 
   const prompt = `Analyze this website and create a comprehensive content strategy:
@@ -56,14 +60,19 @@ Website: ${websiteUrl}
 Title: ${websiteData.title || 'Not available'}
 Meta Description: ${websiteData.metaDescription || 'Not available'}
 Content: ${websiteData.paragraphs?.slice(0, 5).join(' ') || 'Not available'}
-Keywords: ${websiteData.metaKeywords || 'Not available'}${brandColorInfo}${logoInfo}
+Keywords: ${websiteData.metaKeywords || 'Not available'}${brandColorInfo}${logoInfo}${brandElementsInfo}
 
-IMPORTANT FOR BRAND COLORS:
+🚨 CRITICAL BRAND COLOR INSTRUCTIONS:
 ${websiteData.cssColors && websiteData.cssColors.length > 0 
-  ? `- PRIORITIZE the actual colors extracted from the website: ${websiteData.cssColors.slice(0, 5).join(', ')}
-- Use these REAL colors from the website, don't generate random colors
-- Select the most prominent/brand-relevant colors from the extracted list`
-  : '- Since no colors were extracted, analyze the industry/business type to suggest appropriate professional colors'}
+  ? `- YOU MUST USE THE ACTUAL EXTRACTED COLORS: ${websiteData.cssColors.slice(0, 5).join(', ')}
+- These are REAL colors from the website's CSS/styling
+- DO NOT generate random colors - use these exact colors
+- Primary color should be the most prominent from: ${websiteData.cssColors.slice(0, 3).join(', ')}
+- Secondary color should be a complementary color from the list
+- If there's a clear brand color (like red/blue in logos), prioritize that`
+  : '- No colors were extracted from the website
+- Generate appropriate professional colors based on the industry/business type
+- Use colors that would be suitable for the brand described'}
 
 Based on this analysis, create a detailed content strategy with:
 1. Content goals (3-4 specific goals)
@@ -71,7 +80,7 @@ Based on this analysis, create a detailed content strategy with:
 3. Tone and style preferences (2-3 styles)
 4. Content topics (4-6 topics)
 5. Call-to-action suggestions (3-4 CTAs)
-6. Brand colors (primary, secondary, optional accent) - USE ACTUAL WEBSITE COLORS IF AVAILABLE
+6. Brand colors (primary, secondary, optional accent) - MUST USE EXTRACTED COLORS IF AVAILABLE
 7. Visual style preference
 8. SEO keywords (8-12 relevant keywords)
 
@@ -133,13 +142,13 @@ Return as valid JSON with this structure:
       
       return JSON.parse(jsonMatch[0]);
       
-    } else if (xaiApiKey) {
+    } else if (xaiIntegration?.apiKey) {
       console.log('⭐ Using xAI Grok for analysis...');
       aiProvider = 'Grok';
       response = await fetch('https://api.x.ai/v1/chat/completions', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${xaiApiKey}`,
+          'Authorization': `Bearer ${xaiIntegration.apiKey}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
@@ -147,7 +156,7 @@ Return as valid JSON with this structure:
           messages: [
             {
               role: 'system',
-              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text. Prioritize actual website colors when available.'
+              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text. ALWAYS prioritize actual website colors when available - never ignore them.'
             },
             {
               role: 'user',
@@ -170,13 +179,13 @@ Return as valid JSON with this structure:
       const cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
       return JSON.parse(cleanedContent);
       
-    } else if (deepseekApiKey) {
+    } else if (deepseekIntegration?.apiKey) {
       console.log('🚀 Using DeepSeek for analysis...');
       aiProvider = 'DeepSeek';
       response = await fetch('https://api.deepseek.com/v1/chat/completions', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${deepseekApiKey}`,
+          'Authorization': `Bearer ${deepseekIntegration.apiKey}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
@@ -184,7 +193,7 @@ Return as valid JSON with this structure:
           messages: [
             {
               role: 'system',
-              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text. Prioritize actual website colors when available.'
+              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text. ALWAYS prioritize actual website colors when available - never ignore them.'
             },
             {
               role: 'user',
@@ -207,10 +216,10 @@ Return as valid JSON with this structure:
       const cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
       return JSON.parse(cleanedContent);
       
-    } else if (geminiApiKey) {
+    } else if (geminiIntegration?.apiKey) {
       console.log('✨ Using Google Gemini for analysis...');
       aiProvider = 'Gemini';
-      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${geminiApiKey}`, {
+      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${geminiIntegration.apiKey}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -220,7 +229,7 @@ Return as valid JSON with this structure:
             {
               parts: [
                 {
-                  text: `You are an expert content strategist. Always respond with valid JSON only, no additional text. Prioritize actual website colors when available.\n\n${prompt}`
+                  text: `You are an expert content strategist. Always respond with valid JSON only, no additional text. ALWAYS prioritize actual website colors when available - never ignore them.\n\n${prompt}`
                 }
               ]
             }
@@ -257,7 +266,7 @@ Return as valid JSON with this structure:
           messages: [
             {
               role: 'system',
-              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text. Prioritize actual website colors when available.'
+              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text. ALWAYS prioritize actual website colors when available - never ignore them.'
             },
             {
               role: 'user',
