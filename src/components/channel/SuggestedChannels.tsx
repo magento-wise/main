@@ -95,7 +95,7 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd }: SuggestedChannelsProps
       {
         id: '6',
         name: 'Pat Flynn',
-        channelId: 'UCKkptpJxkKKIq2XH7WgJaUg',
+        channelId: 'UCFbr7M-yqKyTyeJrZEYB-3w',
         description: 'Online business and passive income strategies',
         subscriberCount: 280000,
         videoCount: 950,
