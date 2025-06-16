@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -31,13 +30,12 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd }: SuggestedChannelsProps
 
   // Mock data for suggested channels based on business categories
   const generateSuggestions = (businessUrl?: string) => {
-    // In a real implementation, this would analyze the business URL
-    // For now, we'll provide popular channels across different categories
+    // Updated with correct YouTube channel IDs
     const channels: SuggestedChannel[] = [
       {
         id: '1',
         name: 'Neil Patel',
-        channelId: 'UCl-Zrl0QhLOsGCBhUGgnLiQ',
+        channelId: 'UCl-Zrl0QhF66lu1aGXaTbfw',
         description: 'Digital marketing strategies and SEO tips',
         subscriberCount: 1200000,
         videoCount: 2500,
@@ -61,7 +59,7 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd }: SuggestedChannelsProps
       {
         id: '3',
         name: 'HubSpot',
-        channelId: 'UCQxnWo-jLNrWDe9n48nOHrA',
+        channelId: 'UCQxnWo2R7sCvifDzjDqJYuA',
         description: 'Inbound marketing and sales strategies',
         subscriberCount: 185000,
         videoCount: 1800,
@@ -73,7 +71,7 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd }: SuggestedChannelsProps
       {
         id: '4',
         name: 'Rand Fishkin',
-        channelId: 'UCnBay7OLBesTdHOC46bB1iQ',
+        channelId: 'UCnBay7OLmHFkU4RQ0_Mkfsg',
         description: 'SEO expertise and marketing insights',
         subscriberCount: 45000,
         videoCount: 320,
@@ -97,7 +95,7 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd }: SuggestedChannelsProps
       {
         id: '6',
         name: 'Pat Flynn',
-        channelId: 'UCFKmF3kNSEiLfBM_HVajJkw',
+        channelId: 'UCKkptpJxkKKIq2XH7WgJaUg',
         description: 'Online business and passive income strategies',
         subscriberCount: 280000,
         videoCount: 950,
@@ -105,6 +103,30 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd }: SuggestedChannelsProps
         thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
         frequency: '2 videos/week',
         relevanceScore: 87
+      },
+      {
+        id: '7',
+        name: 'Moz',
+        channelId: 'UCs26XZkHaE3KgGrqG1_PAhA',
+        description: 'SEO tools and digital marketing insights',
+        subscriberCount: 95000,
+        videoCount: 850,
+        category: 'SEO',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '1-2 videos/week',
+        relevanceScore: 83
+      },
+      {
+        id: '8',
+        name: 'Social Media Examiner',
+        channelId: 'UCdlE-XBFjbBXJ_3fVfBd8-w',
+        description: 'Social media marketing tips and strategies',
+        subscriberCount: 175000,
+        videoCount: 1200,
+        category: 'Social Media',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '2-3 videos/week',
+        relevanceScore: 89
       }
     ];
 
