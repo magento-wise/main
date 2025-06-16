@@ -2,7 +2,7 @@
 export interface Integration {
   id: string;
   name: string;
-  type: 'openai' | 'anthropic' | 'gemini';
+  type: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'xai';
   apiKey: string;
   createdAt: Date;
 }

@@ -2,13 +2,13 @@
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Bot, Brain, Sparkles } from 'lucide-react';
+import { Bot, Brain, Sparkles, Zap, Stars } from 'lucide-react';
 import AddIntegrationForm from './AddIntegrationForm';
 
 interface ConnectIntegrationModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onIntegrationAdded: (integration: { name: string; type: 'openai' | 'anthropic' | 'gemini'; apiKey: string }) => void;
+  onIntegrationAdded: (integration: { name: string; type: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'xai'; apiKey: string }) => void;
 }
 
 interface IntegrationType {
@@ -36,6 +36,18 @@ const integrationTypes: IntegrationType[] = [
     name: 'Google Gemini',
     icon: Sparkles,
     description: 'Use Google Gemini for multimodal AI experiences'
+  },
+  {
+    id: 'deepseek',
+    name: 'DeepSeek',
+    icon: Zap,
+    description: 'Connect DeepSeek AI for advanced reasoning and code generation'
+  },
+  {
+    id: 'xai',
+    name: 'xAI (Grok)',
+    icon: Stars,
+    description: 'Integrate xAI Grok for real-time AI assistance'
   }
 ];
 

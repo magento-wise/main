@@ -1,3 +1,4 @@
+
 import { WebsiteData } from './scraper.ts'
 
 interface Strategy {
@@ -21,17 +22,23 @@ interface Strategy {
 export const generateContentStrategy = async (websiteData: any, websiteUrl: string, customer: any) => {
   console.log('🤖 Starting AI strategy generation...');
   
-  // Get AI integration from customer's brand settings
+  // Get AI integrations from customer's brand settings
   const aiIntegrations = customer.brand_settings?.ai_integrations || [];
   const openaiIntegration = aiIntegrations.find((integration: any) => integration.type === 'openai');
   const anthropicIntegration = aiIntegrations.find((integration: any) => integration.type === 'anthropic');
+  const geminiIntegration = aiIntegrations.find((integration: any) => integration.type === 'gemini');
+  const deepseekIntegration = aiIntegrations.find((integration: any) => integration.type === 'deepseek');
+  const xaiIntegration = aiIntegrations.find((integration: any) => integration.type === 'xai');
   
   // Fallback to environment variable for OpenAI
   const openaiApiKey = openaiIntegration?.apiKey || Deno.env.get('OPENAI_API_KEY');
   const anthropicApiKey = anthropicIntegration?.apiKey;
+  const geminiApiKey = geminiIntegration?.apiKey;
+  const deepseekApiKey = deepseekIntegration?.apiKey;
+  const xaiApiKey = xaiIntegration?.apiKey;
   
-  if (!openaiApiKey && !anthropicApiKey) {
-    throw new Error('No AI API key configured. Please set up OpenAI or Anthropic integration.');
+  if (!openaiApiKey && !anthropicApiKey && !geminiApiKey && !deepseekApiKey && !xaiApiKey) {
+    throw new Error('No AI API key configured. Please set up an AI integration (OpenAI, Anthropic, Gemini, DeepSeek, or xAI).');
   }
 
   const prompt = `Analyze this website and create a comprehensive content strategy:
@@ -70,10 +77,12 @@ Return as valid JSON with this structure:
 
   try {
     let response;
+    let aiProvider = 'AI';
     
-    // Try Anthropic first if available, then OpenAI
+    // Try providers in order: Anthropic, xAI, DeepSeek, Gemini, then OpenAI
     if (anthropicApiKey) {
       console.log('🧠 Using Anthropic Claude for analysis...');
+      aiProvider = 'Claude';
       response = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: {
@@ -108,8 +117,119 @@ Return as valid JSON with this structure:
       
       return JSON.parse(jsonMatch[0]);
       
+    } else if (xaiApiKey) {
+      console.log('⭐ Using xAI Grok for analysis...');
+      aiProvider = 'Grok';
+      response = await fetch('https://api.x.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${xaiApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'grok-beta',
+          messages: [
+            {
+              role: 'system',
+              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text.'
+            },
+            {
+              role: 'user',
+              content: prompt
+            }
+          ],
+          temperature: 0.7,
+          max_tokens: 2000
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`xAI API error: ${response.status} ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      const content = data.choices[0].message.content;
+      
+      // Clean and parse the JSON response
+      const cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
+      return JSON.parse(cleanedContent);
+      
+    } else if (deepseekApiKey) {
+      console.log('🚀 Using DeepSeek for analysis...');
+      aiProvider = 'DeepSeek';
+      response = await fetch('https://api.deepseek.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${deepseekApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'deepseek-chat',
+          messages: [
+            {
+              role: 'system',
+              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text.'
+            },
+            {
+              role: 'user',
+              content: prompt
+            }
+          ],
+          temperature: 0.7,
+          max_tokens: 2000
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`DeepSeek API error: ${response.status} ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      const content = data.choices[0].message.content;
+      
+      // Clean and parse the JSON response
+      const cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
+      return JSON.parse(cleanedContent);
+      
+    } else if (geminiApiKey) {
+      console.log('✨ Using Google Gemini for analysis...');
+      aiProvider = 'Gemini';
+      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${geminiApiKey}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  text: `You are an expert content strategist. Always respond with valid JSON only, no additional text.\n\n${prompt}`
+                }
+              ]
+            }
+          ],
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 2000,
+          }
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Gemini API error: ${response.status} ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      const content = data.candidates[0].content.parts[0].text;
+      
+      // Clean and parse the JSON response
+      const cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
+      return JSON.parse(cleanedContent);
+      
     } else if (openaiApiKey) {
       console.log('🤖 Using OpenAI GPT for analysis...');
+      aiProvider = 'ChatGPT';
       response = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
         headers: {

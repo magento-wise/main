@@ -16,47 +16,80 @@ interface HowToModalProps {
   onClose: () => void;
 }
 
-const getInstructions = (integrationId: string) => {
-  const instructions = {
-    openai: {
-      title: 'How to get your OpenAI API Key',
-      steps: [
-        'Go to the OpenAI Platform website',
-        'Sign in to your OpenAI account or create one',
-        'Navigate to the API section',
-        'Click on "View API keys" or "Create new secret key"',
-        'Copy your API key and paste it in the field above'
-      ],
-      link: 'https://platform.openai.com/api-keys',
-      linkText: 'Go to OpenAI API Keys'
-    },
-    anthropic: {
-      title: 'How to get your Anthropic API Key',
-      steps: [
-        'Visit the Anthropic Console',
-        'Sign in to your Anthropic account',
-        'Go to the API Keys section',
-        'Create a new API key',
-        'Copy the key and use it in the integration form'
-      ],
-      link: 'https://console.anthropic.com/',
-      linkText: 'Go to Anthropic Console'
-    },
-    gemini: {
-      title: 'How to get your Google Gemini API Key',
-      steps: [
-        'Go to Google AI Studio',
-        'Sign in with your Google account',
-        'Navigate to API keys section',
-        'Create a new API key',
-        'Copy the generated key for use in this integration'
-      ],
-      link: 'https://aistudio.google.com/app/apikey',
-      linkText: 'Go to Google AI Studio'
-    }
-  };
-
-  return instructions[integrationId as keyof typeof instructions] || instructions.openai;
+const getInstructions = (integrationType: string) => {
+  switch (integrationType) {
+    case 'openai':
+      return {
+        steps: [
+          'Go to OpenAI Platform (platform.openai.com)',
+          'Sign in to your account or create one',
+          'Navigate to API Keys section',
+          'Click "Create new secret key"',
+          'Copy the API key (it starts with "sk-")',
+          'Paste it in the API Key field above'
+        ],
+        link: 'https://platform.openai.com/api-keys',
+        linkText: 'OpenAI API Keys'
+      };
+    case 'anthropic':
+      return {
+        steps: [
+          'Go to Anthropic Console (console.anthropic.com)',
+          'Sign in to your account or create one',
+          'Navigate to API Keys section',
+          'Click "Create Key"',
+          'Copy the API key',
+          'Paste it in the API Key field above'
+        ],
+        link: 'https://console.anthropic.com/',
+        linkText: 'Anthropic Console'
+      };
+    case 'gemini':
+      return {
+        steps: [
+          'Go to Google AI Studio (aistudio.google.com)',
+          'Sign in with your Google account',
+          'Click "Get API key"',
+          'Create a new API key or use existing one',
+          'Copy the API key',
+          'Paste it in the API Key field above'
+        ],
+        link: 'https://aistudio.google.com/app/apikey',
+        linkText: 'Google AI Studio'
+      };
+    case 'deepseek':
+      return {
+        steps: [
+          'Go to DeepSeek Platform (platform.deepseek.com)',
+          'Sign in to your account or create one',
+          'Navigate to API Keys section',
+          'Click "Create API Key"',
+          'Copy the API key',
+          'Paste it in the API Key field above'
+        ],
+        link: 'https://platform.deepseek.com/',
+        linkText: 'DeepSeek Platform'
+      };
+    case 'xai':
+      return {
+        steps: [
+          'Go to xAI Console (console.x.ai)',
+          'Sign in to your account or create one',
+          'Navigate to API Keys section',
+          'Click "Create new API key"',
+          'Copy the API key',
+          'Paste it in the API Key field above'
+        ],
+        link: 'https://console.x.ai/',
+        linkText: 'xAI Console'
+      };
+    default:
+      return {
+        steps: ['Please refer to the provider documentation for API key instructions'],
+        link: '',
+        linkText: ''
+      };
+  }
 };
 
 const HowToModal = ({ integration, isOpen, onClose }: HowToModalProps) => {
@@ -66,17 +99,14 @@ const HowToModal = ({ integration, isOpen, onClose }: HowToModalProps) => {
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="bg-slate-900 border-white/10 text-white max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <integration.icon className="w-5 h-5" />
-            {instructions.title}
-          </DialogTitle>
+          <DialogTitle>How to get {integration.name} API Key</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           <ol className="space-y-2 text-sm text-gray-300">
             {instructions.steps.map((step, index) => (
-              <li key={index} className="flex gap-3">
-                <span className="flex-shrink-0 w-6 h-6 bg-purple-600 text-white rounded-full flex items-center justify-center text-xs">
+              <li key={index} className="flex">
+                <span className="bg-purple-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs mr-3 flex-shrink-0 mt-0.5">
                   {index + 1}
                 </span>
                 <span>{step}</span>
@@ -84,24 +114,23 @@ const HowToModal = ({ integration, isOpen, onClose }: HowToModalProps) => {
             ))}
           </ol>
 
-          <div className="flex gap-2 pt-4">
+          {instructions.link && (
             <Button
               variant="outline"
-              onClick={onClose}
-              className="flex-1 border-white/10 text-white hover:bg-white/5"
+              className="w-full border-white/10 text-white hover:bg-white/5"
+              onClick={() => window.open(instructions.link, '_blank')}
             >
-              Close
+              <ExternalLink className="w-4 h-4 mr-2" />
+              Open {instructions.linkText}
             </Button>
-            <Button
-              asChild
-              className="flex-1 bg-purple-600 hover:bg-purple-700 text-white"
-            >
-              <a href={instructions.link} target="_blank" rel="noopener noreferrer">
-                <ExternalLink className="w-4 h-4 mr-2" />
-                {instructions.linkText}
-              </a>
-            </Button>
-          </div>
+          )}
+
+          <Button
+            onClick={onClose}
+            className="w-full bg-purple-600 hover:bg-purple-700 text-white"
+          >
+            Got it
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

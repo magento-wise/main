@@ -35,7 +35,7 @@ const Stage1WebsiteInput: React.FC<Stage1WebsiteInputProps> = ({
         </div>
         <h1 className="text-3xl font-bold text-white">AI-Powered Website Analysis</h1>
         <p className="text-xl text-gray-300">
-          Let ChatGPT analyze your website and create a personalized content strategy
+          Let AI analyze your website and create a personalized content strategy using your preferred AI provider
         </p>
       </div>
 
@@ -46,7 +46,7 @@ const Stage1WebsiteInput: React.FC<Stage1WebsiteInputProps> = ({
             Enter Your Website URL
           </CardTitle>
           <CardDescription className="text-gray-300">
-            Our AI will scan your website and generate a custom content strategy
+            Our AI will scan your website and generate a custom content strategy using OpenAI, Anthropic, Gemini, DeepSeek, or xAI
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -76,7 +76,7 @@ const Stage1WebsiteInput: React.FC<Stage1WebsiteInputProps> = ({
               {isAnalyzing ? (
                 <div className="flex items-center">
                   <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-3"></div>
-                  Analyzing with ChatGPT...
+                  Analyzing with AI...
                 </div>
               ) : (
                 <div className="flex items-center">
@@ -95,7 +95,7 @@ const Stage1WebsiteInput: React.FC<Stage1WebsiteInputProps> = ({
           <CardContent className="p-6 text-center">
             <Target className="w-8 h-8 text-blue-400 mx-auto mb-3" />
             <h3 className="text-white font-semibold mb-2">Smart Analysis</h3>
-            <p className="text-gray-300 text-sm">ChatGPT scans your content, structure, and brand</p>
+            <p className="text-gray-300 text-sm">AI scans your content, structure, and brand using your preferred provider</p>
           </CardContent>
         </Card>
 
@@ -111,7 +111,7 @@ const Stage1WebsiteInput: React.FC<Stage1WebsiteInputProps> = ({
           <CardContent className="p-6 text-center">
             <Brain className="w-8 h-8 text-green-400 mx-auto mb-3" />
             <h3 className="text-white font-semibold mb-2">Custom Strategy</h3>
-            <p className="text-gray-300 text-sm">Tailored content plan for your audience</p>
+            <p className="text-gray-300 text-sm">Tailored content plan powered by multiple AI providers</p>
           </CardContent>
         </Card>
       </div>

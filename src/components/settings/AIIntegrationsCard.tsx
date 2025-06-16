@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Zap, Plus, Bot, Brain, Sparkles, Trash2 } from 'lucide-react';
+import { Zap, Plus, Bot, Brain, Sparkles, Trash2, Stars } from 'lucide-react';
 import ConnectIntegrationModal from './ConnectIntegrationModal';
 import { Integration } from './IntegrationTypes';
 
@@ -17,6 +17,8 @@ const getIntegrationIcon = (type: string) => {
     case 'openai': return Bot;
     case 'anthropic': return Brain;
     case 'gemini': return Sparkles;
+    case 'deepseek': return Zap;
+    case 'xai': return Stars;
     default: return Bot;
   }
 };

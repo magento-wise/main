@@ -47,12 +47,15 @@ serve(async (req) => {
     const aiIntegrations = customer.brand_settings?.ai_integrations || [];
     const hasOpenAI = aiIntegrations.some((integration: any) => integration.type === 'openai') || Deno.env.get('OPENAI_API_KEY');
     const hasAnthropic = aiIntegrations.some((integration: any) => integration.type === 'anthropic');
+    const hasGemini = aiIntegrations.some((integration: any) => integration.type === 'gemini');
+    const hasDeepSeek = aiIntegrations.some((integration: any) => integration.type === 'deepseek');
+    const hasXAI = aiIntegrations.some((integration: any) => integration.type === 'xai');
     
-    if (!hasOpenAI && !hasAnthropic) {
+    if (!hasOpenAI && !hasAnthropic && !hasGemini && !hasDeepSeek && !hasXAI) {
       console.error('❌ No AI API key configured')
       return new Response(
         JSON.stringify({ 
-          error: 'No AI API key is configured. Please set up OpenAI or Anthropic integration in your AI Integrations settings.',
+          error: 'No AI API key is configured. Please set up an AI integration (OpenAI, Anthropic, Gemini, DeepSeek, or xAI) in your AI Integrations settings.',
           success: false 
         }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -108,7 +111,13 @@ serve(async (req) => {
 
     console.log('✅ Analysis completed successfully')
 
-    const aiProvider = hasAnthropic ? 'Claude' : 'ChatGPT';
+    // Determine which AI provider was used
+    let aiProvider = 'AI';
+    if (hasAnthropic) aiProvider = 'Claude';
+    else if (hasXAI) aiProvider = 'Grok';
+    else if (hasDeepSeek) aiProvider = 'DeepSeek';
+    else if (hasGemini) aiProvider = 'Gemini';
+    else if (hasOpenAI) aiProvider = 'ChatGPT';
     
     return new Response(
       JSON.stringify({
