@@ -78,10 +78,15 @@ serve(async (req) => {
     console.log('🤖 Generating strategy with AI...')
     const strategy = await generateContentStrategy(scrapedData, websiteUrl, customer)
     
-    // Save SEO keywords to database
-    if (strategy.seo_keywords && strategy.seo_keywords.length > 0) {
-      await saveSeoKeywords(supabase, customerId, strategy.seo_keywords)
-      console.log(`✅ Generated ${strategy.seo_keywords.length} SEO keywords`)
+    // Save SEO keywords to database with better error handling
+    if (strategy.seo_keywords && Array.isArray(strategy.seo_keywords) && strategy.seo_keywords.length > 0) {
+      try {
+        await saveSeoKeywords(supabase, customerId, strategy.seo_keywords)
+        console.log(`✅ Generated ${strategy.seo_keywords.length} SEO keywords`)
+      } catch (keywordError) {
+        console.error('⚠️ Failed to save SEO keywords:', keywordError)
+        // Don't fail the entire analysis, just log the error
+      }
     }
 
     // Save website analysis data to customer record for advanced settings suggestions

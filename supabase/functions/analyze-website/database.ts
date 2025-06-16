@@ -1,36 +1,58 @@
 
-import { SeoKeyword } from './types.ts';
+import { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-// Save SEO keywords to database
-export async function saveSeoKeywords(supabaseClient: any, customerId: string, seoKeywords: SeoKeyword[]): Promise<void> {
+export async function saveSeoKeywords(supabase: SupabaseClient, customerId: string, keywords: string[]) {
+  console.log('Saving SEO keywords:', keywords);
+  
   try {
-    // Delete existing keywords for this customer
-    await supabaseClient
+    // Filter out null, undefined, empty strings, and non-string values
+    const validKeywords = keywords
+      .filter(keyword => keyword && typeof keyword === 'string' && keyword.trim().length > 0)
+      .map(keyword => keyword.trim())
+      .filter(keyword => keyword.length > 0); // Double check after trimming
+    
+    console.log('Valid keywords after filtering:', validKeywords);
+    
+    if (validKeywords.length === 0) {
+      console.log('No valid keywords to save');
+      return;
+    }
+
+    // First, delete existing keywords for this customer
+    const { error: deleteError } = await supabase
       .from('seo_keywords')
       .delete()
       .eq('customer_id', customerId);
 
-    // Insert new keywords
-    const keywordsToInsert = seoKeywords.map((keyword, index) => ({
+    if (deleteError) {
+      console.error('Error deleting existing keywords:', deleteError);
+      throw deleteError;
+    }
+
+    // Prepare keyword objects for insertion
+    const keywordObjects = validKeywords.map(keyword => ({
       customer_id: customerId,
-      keyword_text: keyword.keyword,
-      is_primary: keyword.type === 'primary' || keyword.priority === 'high',
-      priority_order: index,
-      search_intent: keyword.search_intent || 'informational',
-      estimated_difficulty: keyword.estimated_difficulty || 'medium',
-      keyword_type: keyword.type || 'secondary'
+      keyword_text: keyword,
+      is_primary: false,
+      search_volume: 0,
+      intent: 'informational',
+      difficulty: 'medium',
+      category: 'secondary'
     }));
 
-    const { error } = await supabaseClient
-      .from('seo_keywords')
-      .insert(keywordsToInsert);
+    console.log('Inserting keyword objects:', keywordObjects);
 
-    if (error) {
-      console.error('Error saving SEO keywords:', error);
-      throw error;
-    } else {
-      console.log('✅ SEO keywords saved successfully');
+    // Insert new keywords
+    const { error: insertError } = await supabase
+      .from('seo_keywords')
+      .insert(keywordObjects);
+
+    if (insertError) {
+      console.error('Error saving SEO keywords:', insertError);
+      throw insertError;
     }
+
+    console.log(`Successfully saved ${validKeywords.length} SEO keywords`);
   } catch (error) {
     console.error('Error in saveSeoKeywords:', error);
     throw error;
