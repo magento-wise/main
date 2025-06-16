@@ -1,74 +1,289 @@
 
 import { WordPressApiConfig, WordPressPost, ConnectionValidationResult, WordPressUser, WordPressCategory, SiteHealthResult } from './wordpress/types';
-import { WordPressHttpClient } from './wordpress/httpClient';
-import { WordPressConnectionValidator } from './wordpress/connectionValidator';
-import { WordPressPostManager } from './wordpress/postManager';
-import { WordPressDataManager } from './wordpress/dataManager';
-import { WordPressMediaManager } from './wordpress/mediaManager';
-import { WordPressHealthChecker } from './wordpress/healthChecker';
 
 export type { WordPressPost, ConnectionValidationResult, WordPressUser, WordPressCategory } from './wordpress/types';
 
 export class WordPressApiClient {
-  private httpClient: WordPressHttpClient;
-  private connectionValidator: WordPressConnectionValidator;
-  private postManager: WordPressPostManager;
-  private dataManager: WordPressDataManager;
-  private mediaManager: WordPressMediaManager;
-  private healthChecker: WordPressHealthChecker;
+  private baseURL: string;
+  private credentials: string;
+  private timeout: number;
   
   constructor(config: WordPressApiConfig) {
-    this.httpClient = new WordPressHttpClient(config);
-    this.connectionValidator = new WordPressConnectionValidator(this.httpClient);
-    this.postManager = new WordPressPostManager(this.httpClient);
-    this.dataManager = new WordPressDataManager(this.httpClient);
-    this.mediaManager = new WordPressMediaManager(config);
-    this.healthChecker = new WordPressHealthChecker(this.httpClient);
+    this.baseURL = config.baseURL.replace(/\/$/, ''); // Remove trailing slash
+    this.credentials = btoa(`${config.username}:${config.password}`);
+    this.timeout = config.timeout || 15000;
+  }
+  
+  private async makeRequest(endpoint: string, options: RequestInit = {}): Promise<any> {
+    const url = `${this.baseURL}/wp-json/wp/v2${endpoint}`;
+    
+    const defaultHeaders = {
+      'Authorization': `Basic ${this.credentials}`,
+      'Accept': 'application/json',
+      'User-Agent': 'AuthorityRank/1.0',
+      'X-Requested-With': 'XMLHttpRequest'
+    };
+    
+    // Only set Content-Type for JSON requests
+    if (options.method && options.method !== 'GET' && options.body && typeof options.body === 'string') {
+      defaultHeaders['Content-Type'] = 'application/json';
+    }
+    
+    const requestOptions: RequestInit = {
+      ...options,
+      headers: {
+        ...defaultHeaders,
+        ...options.headers,
+      },
+      credentials: 'omit', // Don't send cookies
+      mode: 'cors',
+      cache: 'no-cache'
+    };
+    
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), this.timeout);
+    
+    try {
+      console.log('Making WordPress API request:', {
+        url,
+        method: options.method || 'GET',
+        headers: requestOptions.headers
+      });
+      
+      const response = await fetch(url, {
+        ...requestOptions,
+        signal: controller.signal
+      });
+      
+      clearTimeout(timeoutId);
+      
+      console.log('WordPress API response:', {
+        status: response.status,
+        statusText: response.statusText,
+        headers: Object.fromEntries(response.headers.entries())
+      });
+      
+      if (!response.ok) {
+        const errorText = await response.text();
+        let errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+        
+        try {
+          const errorJson = JSON.parse(errorText);
+          errorMessage = errorJson.message || errorJson.data?.message || errorMessage;
+        } catch {
+          errorMessage = errorText || errorMessage;
+        }
+        
+        console.error('WordPress API Error Response:', errorMessage);
+        throw new Error(errorMessage);
+      }
+      
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.includes('application/json')) {
+        const jsonData = await response.json();
+        console.log('WordPress API JSON Response:', jsonData);
+        return jsonData;
+      } else {
+        const textData = await response.text();
+        console.log('WordPress API Text Response:', textData);
+        return textData;
+      }
+      
+    } catch (error: any) {
+      clearTimeout(timeoutId);
+      
+      if (error.name === 'AbortError') {
+        throw new Error('Request timeout - WordPress site may be slow to respond');
+      }
+      
+      console.error('WordPress API Request Failed:', {
+        url,
+        method: options.method || 'GET',
+        error: error.message,
+        stack: error.stack
+      });
+      
+      throw error;
+    }
   }
   
   // Connection methods
   async validateConnection(): Promise<ConnectionValidationResult> {
-    return this.connectionValidator.validateConnection();
+    try {
+      console.log('Testing WordPress connection...');
+      
+      // First test basic API availability
+      const apiRoot = await this.makeRequest('');
+      console.log('WordPress API Root response:', apiRoot);
+      
+      // Then test authentication by getting current user
+      const userMe = await this.makeRequest('/users/me');
+      console.log('WordPress authenticated user:', userMe);
+      
+      return {
+        success: true,
+        data: {
+          apiAvailable: true,
+          authenticated: true,
+          user: userMe,
+          apiRoot: apiRoot
+        }
+      };
+      
+    } catch (error: any) {
+      console.error('WordPress connection validation failed:', error);
+      return {
+        success: false,
+        error: error.message
+      };
+    }
   }
 
   async testConnection() {
-    return this.connectionValidator.testConnection();
+    return this.validateConnection();
   }
 
   // Data methods
   async getUsers(): Promise<WordPressUser[]> {
-    return this.dataManager.getUsers();
+    try {
+      return await this.makeRequest('/users');
+    } catch (error) {
+      console.error('Error fetching WordPress users:', error);
+      return [];
+    }
   }
 
   async getCategories(): Promise<WordPressCategory[]> {
-    return this.dataManager.getCategories();
+    try {
+      return await this.makeRequest('/categories');
+    } catch (error) {
+      console.error('Error fetching WordPress categories:', error);
+      return [];
+    }
   }
   
   // Post methods
-  async createPost(postData: WordPressPost) {
-    return this.postManager.createPost(postData);
+  async createPost(postData: WordPressPost): Promise<{ success: boolean; data?: any; error?: string }> {
+    try {
+      console.log('Creating WordPress post:', postData);
+      
+      // Prepare the post data according to WordPress REST API format
+      const wpPostData = {
+        title: postData.title,
+        content: postData.content,
+        status: postData.status || 'publish',
+        author: postData.author || 1,
+        excerpt: postData.excerpt || '',
+        categories: postData.categories || [],
+        featured_media: postData.featured_media || 0,
+        meta: postData.meta || {}
+      };
+      
+      const result = await this.makeRequest('/posts', {
+        method: 'POST',
+        body: JSON.stringify(wpPostData)
+      });
+      
+      console.log('WordPress post created successfully:', result);
+      
+      return {
+        success: true,
+        data: result
+      };
+      
+    } catch (error: any) {
+      console.error('Failed to create WordPress post:', error);
+      return {
+        success: false,
+        error: error.message
+      };
+    }
   }
   
   async updatePost(postId: number, postData: Partial<WordPressPost>) {
-    return this.postManager.updatePost(postId, postData);
+    try {
+      return await this.makeRequest(`/posts/${postId}`, {
+        method: 'POST', // WordPress REST API uses POST for updates
+        body: JSON.stringify(postData)
+      });
+    } catch (error) {
+      console.error('Error updating WordPress post:', error);
+      throw error;
+    }
   }
   
   async getPost(postId: number) {
-    return this.postManager.getPost(postId);
+    try {
+      return await this.makeRequest(`/posts/${postId}`);
+    } catch (error) {
+      console.error('Error fetching WordPress post:', error);
+      throw error;
+    }
   }
   
   async getPosts(params: Record<string, string | number> = {}) {
-    return this.postManager.getPosts(params);
+    try {
+      const queryString = new URLSearchParams(
+        Object.entries(params).map(([key, value]) => [key, String(value)])
+      ).toString();
+      const endpoint = queryString ? `/posts?${queryString}` : '/posts';
+      return await this.makeRequest(endpoint);
+    } catch (error) {
+      console.error('Error fetching WordPress posts:', error);
+      throw error;
+    }
   }
 
   // Media methods
-  async uploadMedia(file: File, title?: string, alt?: string) {
-    return this.mediaManager.uploadMedia(file, title, alt);
+  async uploadMedia(file: File, title?: string, alt?: string): Promise<{ success: boolean; data?: any; error?: string }> {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      if (title) formData.append('title', title);
+      if (alt) formData.append('alt_text', alt);
+      
+      const result = await this.makeRequest('/media', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Basic ${this.credentials}`,
+          // Don't set Content-Type for FormData - let browser set it with boundary
+        },
+        body: formData
+      });
+      
+      return {
+        success: true,
+        data: result
+      };
+      
+    } catch (error: any) {
+      console.error('Failed to upload media to WordPress:', error);
+      return {
+        success: false,
+        error: error.message
+      };
+    }
   }
 
   // Health methods
   async getSiteHealth(): Promise<SiteHealthResult> {
-    return this.healthChecker.getSiteHealth();
+    try {
+      // Test basic connectivity and response time
+      const startTime = Date.now();
+      await this.makeRequest('');
+      const endTime = Date.now();
+      
+      return {
+        latency: endTime - startTime,
+        accessible: true
+      };
+    } catch (error) {
+      console.error('WordPress site health check failed:', error);
+      return {
+        latency: 0,
+        accessible: false
+      };
+    }
   }
 }
 
@@ -77,6 +292,7 @@ export function createWordPressClient(baseURL: string, username: string, passwor
   return new WordPressApiClient({
     baseURL: baseURL.replace(/\/$/, ''), // Remove trailing slash
     username,
-    password
+    password,
+    timeout: 15000
   });
 }

@@ -371,6 +371,7 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
         throw new Error('Article not found');
       }
 
+      console.log('=== WORDPRESS PUBLISHING DEBUG ===');
       console.log('Publishing article to WordPress:', article.title);
       console.log('Customer ID:', customerId);
 
@@ -401,6 +402,7 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
         description: "Connecting to your WordPress site, please wait.",
       });
 
+      console.log('Calling publishArticleToWordPress function...');
       const result = await publishArticleToWordPress(customerId, {
         title: article.title,
         content: article.content || '',
@@ -409,6 +411,9 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
       });
 
       console.log('WordPress publish result:', result);
+      console.log('Result success:', result.success);
+      console.log('Result data:', result.data);
+      console.log('Result error:', result.error);
 
       if (result.success && result.data) {
         // Update article with WordPress post ID
@@ -432,14 +437,15 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
 
           toast({
             title: "Published to WordPress!",
-            description: `Article is now live at: ${result.data.link}`,
+            description: `Article "${article.title}" is now live on your WordPress site.`,
           });
         }
       } else {
-        throw new Error(result.error || 'Failed to publish to WordPress');
+        throw new Error(result.error || 'Failed to publish to WordPress - no error details provided');
       }
 
     } catch (error: any) {
+      console.error('=== WORDPRESS PUBLISHING ERROR ===');
       console.error('Error publishing to WordPress:', error);
       console.error('Error details:', {
         message: error.message,
@@ -451,24 +457,36 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
       let errorMessage = error.message;
       let errorTitle = "WordPress Publishing Failed";
       
-      if (error.message.includes('Failed to fetch') || error.message.includes('CORS') || error.message.includes('NetworkError')) {
+      if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
+        errorTitle = "Network Connection Issue";
+        errorMessage = `Cannot connect to your WordPress site. This could be:
+
+1. Your WordPress site is temporarily down
+2. Network connectivity issues
+3. CORS restrictions (if accessing from browser)
+
+Your WordPress credentials appear correct, but the connection failed.`;
+      } else if (error.message.includes('CORS')) {
         errorTitle = "CORS Issue Detected";
-        errorMessage = `Your WordPress site is blocking cross-origin requests. This is a common security feature. 
+        errorMessage = `Your WordPress site is blocking cross-origin requests. Solutions:
 
-Solutions:
-1. Add CORS headers to your WordPress (see Settings > Integrations > CORS Help)
-2. Install a WordPress CORS plugin
-3. Your article content is ready - the issue is just the connection method
+1. Install a WordPress CORS plugin
+2. Add CORS headers to your WordPress site
+3. Contact your hosting provider about CORS settings
 
-Your WordPress credentials appear to be correct, but the browser is blocking the request for security reasons.`;
+Your article content is ready - this is just a browser security restriction.`;
       } else if (error.message.includes('WordPress credentials not configured')) {
         errorMessage = 'WordPress credentials not configured. Please set up your WordPress connection in Settings > Integrations.';
       } else if (error.message.includes('401') || error.message.includes('Unauthorized')) {
         errorMessage = 'Invalid WordPress credentials. Please verify your username and password in Settings > Integrations.';
+      } else if (error.message.includes('403') || error.message.includes('Forbidden')) {
+        errorMessage = 'WordPress user lacks publishing permissions. Please verify your user has Editor or Administrator role.';
       } else if (error.message.includes('404') || error.message.includes('Not Found')) {
         errorMessage = 'WordPress REST API not found. Please verify your WordPress URL and ensure the REST API is enabled.';
       } else if (error.message.includes('timeout')) {
         errorMessage = 'Connection timeout. Your WordPress site may be slow to respond or temporarily unavailable.';
+      } else if (error.message.includes('AbortError')) {
+        errorMessage = 'Request was cancelled due to timeout. Please try again.';
       }
       
       toast({
