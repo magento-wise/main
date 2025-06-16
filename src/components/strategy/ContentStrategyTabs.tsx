@@ -1,12 +1,15 @@
 
+import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { Check } from 'lucide-react';
 import { Customer } from '@/types/customer';
 import { StrategySettings } from '@/hooks/strategy/useContentStrategy';
 import ContentGoals from './ContentGoals';
-import AudienceDemographics from './AudienceDemographics';
 import MessagePsychology from './MessagePsychology';
+import AudienceDemographics from './AudienceDemographics';
 import ContentStructure from './ContentStructure';
-import SEOKeywords from './SEOKeywords';
+import VisualDesign from './VisualDesign';
 
 interface ContentStrategyTabsProps {
   activeTab: string;
@@ -15,6 +18,7 @@ interface ContentStrategyTabsProps {
   customer: Customer;
   onSettingChange: (key: keyof StrategySettings, value: any) => void;
   onMessageStyleToggle: (style: string) => void;
+  onVisualDesignChange?: (visualDesign: any) => void;
 }
 
 const ContentStrategyTabs = ({
@@ -23,101 +27,93 @@ const ContentStrategyTabs = ({
   settings,
   customer,
   onSettingChange,
-  onMessageStyleToggle
+  onMessageStyleToggle,
+  onVisualDesignChange
 }: ContentStrategyTabsProps) => {
-  const handleContentGoalChange = (goal: string) => {
-    onSettingChange('contentGoal', goal);
-  };
+  const savedTabs = customer.strategy_settings ? new Set(['goals', 'psychology', 'demographics', 'structure', 'visual']) : new Set();
 
-  const handleSettingsChange = (newSettings: any) => {
-    onSettingChange('audienceProfile', newSettings.audienceProfile);
-  };
-
-  const handleContentDepthChange = (depth: string) => {
-    onSettingChange('contentDepth', depth);
-  };
-
-  const handleCommunicationStyleChange = (style: string) => {
-    onSettingChange('communicationStyle', style);
-  };
-
-  const handleCampaignStrategyChange = (strategy: string) => {
-    onSettingChange('campaignStrategy', strategy);
-  };
-
-  const handleContentLengthChange = (length: string) => {
-    onSettingChange('contentLength', length);
-  };
-
-  const handleLanguageChange = (language: string) => {
-    onSettingChange('language', language);
-  };
-
-  const handleCustomPromptChange = (prompt: string) => {
-    onSettingChange('customPrompt', prompt);
+  const TabBadge = ({ tabName }: { tabName: string }) => {
+    if (savedTabs.has(tabName)) {
+      return (
+        <Badge variant="secondary" className="ml-2 bg-green-600 text-white">
+          <Check className="w-3 h-3 mr-1" />
+          Saved
+        </Badge>
+      );
+    }
+    return null;
   };
 
   return (
-    <Tabs value={activeTab} onValueChange={setActiveTab}>
-      <TabsList className="grid w-full grid-cols-5 bg-white/10">
+    <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+      <TabsList className="grid grid-cols-5 w-full bg-white/10">
         <TabsTrigger value="goals" className="text-white data-[state=active]:bg-purple-600">
-          Content Goals
-        </TabsTrigger>
-        <TabsTrigger value="audience" className="text-white data-[state=active]:bg-purple-600">
-          Audience Profile
+          Goals
+          <TabBadge tabName="goals" />
         </TabsTrigger>
         <TabsTrigger value="psychology" className="text-white data-[state=active]:bg-purple-600">
-          Message Psychology
+          Psychology
+          <TabBadge tabName="psychology" />
+        </TabsTrigger>
+        <TabsTrigger value="demographics" className="text-white data-[state=active]:bg-purple-600">
+          Demographics
+          <TabBadge tabName="demographics" />
         </TabsTrigger>
         <TabsTrigger value="structure" className="text-white data-[state=active]:bg-purple-600">
-          Content Structure
+          Structure
+          <TabBadge tabName="structure" />
         </TabsTrigger>
-        <TabsTrigger value="seo" className="text-white data-[state=active]:bg-purple-600">
-          SEO Settings
+        <TabsTrigger value="visual" className="text-white data-[state=active]:bg-purple-600">
+          Visual
+          <TabBadge tabName="visual" />
         </TabsTrigger>
       </TabsList>
 
-      <TabsContent value="goals" className="mt-6">
-        <ContentGoals 
-          contentGoal={settings.contentGoal}
-          onContentGoalChange={handleContentGoalChange}
-        />
-      </TabsContent>
+      <div className="mt-6">
+        <TabsContent value="goals">
+          <ContentGoals
+            contentGoal={settings.contentGoal}
+            customPrompt={settings.customPrompt}
+            onContentGoalChange={(value) => onSettingChange('contentGoal', value)}
+            onCustomPromptChange={(value) => onSettingChange('customPrompt', value)}
+          />
+        </TabsContent>
 
-      <TabsContent value="audience" className="mt-6">
-        <AudienceDemographics 
-          settings={settings}
-          onSettingsChange={handleSettingsChange}
-        />
-      </TabsContent>
+        <TabsContent value="psychology">
+          <MessagePsychology
+            messageStyle={settings.messageStyle}
+            onMessageStyleToggle={onMessageStyleToggle}
+          />
+        </TabsContent>
 
-      <TabsContent value="psychology" className="mt-6">
-        <MessagePsychology 
-          messageStyle={settings.messageStyle}
-          onMessageStyleToggle={onMessageStyleToggle}
-        />
-      </TabsContent>
+        <TabsContent value="demographics">
+          <AudienceDemographics
+            audienceProfile={settings.audienceProfile}
+            onAudienceProfileChange={(value) => onSettingChange('audienceProfile', value)}
+          />
+        </TabsContent>
 
-      <TabsContent value="structure" className="mt-6">
-        <ContentStructure 
-          contentDepth={settings.contentDepth}
-          communicationStyle={settings.communicationStyle}
-          campaignStrategy={settings.campaignStrategy}
-          contentLength={settings.contentLength}
-          language={settings.language}
-          customPrompt={settings.customPrompt}
-          onContentDepthChange={handleContentDepthChange}
-          onCommunicationStyleChange={handleCommunicationStyleChange}
-          onCampaignStrategyChange={handleCampaignStrategyChange}
-          onContentLengthChange={handleContentLengthChange}
-          onLanguageChange={handleLanguageChange}
-          onCustomPromptChange={handleCustomPromptChange}
-        />
-      </TabsContent>
+        <TabsContent value="structure">
+          <ContentStructure
+            settings={settings}
+            onSettingChange={onSettingChange}
+          />
+        </TabsContent>
 
-      <TabsContent value="seo" className="mt-6">
-        <SEOKeywords customer={customer} />
-      </TabsContent>
+        <TabsContent value="visual">
+          <VisualDesign
+            settings={settings.visualDesign}
+            onSettingsChange={(newSettings) => {
+              console.log('VisualDesign onSettingsChange called with:', newSettings);
+              if (onVisualDesignChange) {
+                onVisualDesignChange(newSettings);
+              } else {
+                onSettingChange('visualDesign', newSettings);
+              }
+            }}
+          />
+        </TabsContent>
+      </div>
     </Tabs>
   );
 };

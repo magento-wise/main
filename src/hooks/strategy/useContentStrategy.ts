@@ -59,6 +59,7 @@ export const useContentStrategy = (customer: Customer, onUpdate: () => void) => 
   };
 
   const handleVisualDesignChange = (visualDesign: any) => {
+    console.log('handleVisualDesignChange called with:', visualDesign);
     setSettings(prev => ({ ...prev, visualDesign }));
     setSavedTabs(prev => {
       const newSet = new Set(prev);

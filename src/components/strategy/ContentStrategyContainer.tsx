@@ -22,6 +22,7 @@ const ContentStrategyContainer = ({ customer, onUpdate }: ContentStrategyContain
     savedTabs,
     handleSettingChange,
     handleMessageStyleToggle,
+    handleVisualDesignChange,
     saveStrategy,
     resetSettings
   } = useContentStrategy(customer, onUpdate);
@@ -78,6 +79,7 @@ const ContentStrategyContainer = ({ customer, onUpdate }: ContentStrategyContain
         savedTabs={savedTabs}
         onSettingChange={handleSettingChange}
         onMessageStyleToggle={handleMessageStyleToggle}
+        onVisualDesignChange={handleVisualDesignChange}
         onSaveStrategy={handleSaveStrategy}
         onResetSettings={resetSettings}
       />

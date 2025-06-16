@@ -14,6 +14,7 @@ interface ContentStrategyCardProps {
   savedTabs: Set<string>;
   onSettingChange: (key: keyof StrategySettings, value: any) => void;
   onMessageStyleToggle: (style: string) => void;
+  onVisualDesignChange: (visualDesign: any) => void;
   onSaveStrategy: () => Promise<void>;
   onResetSettings: () => void;
 }
@@ -27,12 +28,13 @@ const ContentStrategyCard = ({
   savedTabs,
   onSettingChange,
   onMessageStyleToggle,
+  onVisualDesignChange,
   onSaveStrategy,
   onResetSettings
 }: ContentStrategyCardProps) => {
   const hasUnsavedChanges = !savedTabs.has('goals') || !savedTabs.has('psychology') || 
                            !savedTabs.has('demographics') || !savedTabs.has('structure') || 
-                           !savedTabs.has('seo');
+                           !savedTabs.has('visual');
 
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10">
@@ -50,6 +52,7 @@ const ContentStrategyCard = ({
           customer={customer}
           onSettingChange={onSettingChange}
           onMessageStyleToggle={onMessageStyleToggle}
+          onVisualDesignChange={onVisualDesignChange}
         />
 
         <ContentStrategyActions
