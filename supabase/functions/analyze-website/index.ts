@@ -27,25 +27,12 @@ serve(async (req) => {
 
     console.log('🔍 Starting website analysis for:', websiteUrl)
 
-    // Check if OpenAI API key is configured
-    const openaiApiKey = Deno.env.get('OPENAI_API_KEY')
-    if (!openaiApiKey) {
-      console.error('❌ OpenAI API key not configured')
-      return new Response(
-        JSON.stringify({ 
-          error: 'OpenAI API key is not configured. Please contact your administrator to set up the ChatGPT integration.',
-          success: false 
-        }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
     // Initialize Supabase client
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     const supabase = createClient(supabaseUrl, supabaseKey)
 
-    // Get customer data
+    // Get customer data including AI integrations
     const { data: customer, error: customerError } = await supabase
       .from('customers')
       .select('*')
@@ -54,6 +41,22 @@ serve(async (req) => {
 
     if (customerError) {
       throw new Error(`Failed to fetch customer: ${customerError.message}`)
+    }
+
+    // Check if any AI API key is configured
+    const aiIntegrations = customer.brand_settings?.ai_integrations || [];
+    const hasOpenAI = aiIntegrations.some((integration: any) => integration.type === 'openai') || Deno.env.get('OPENAI_API_KEY');
+    const hasAnthropic = aiIntegrations.some((integration: any) => integration.type === 'anthropic');
+    
+    if (!hasOpenAI && !hasAnthropic) {
+      console.error('❌ No AI API key configured')
+      return new Response(
+        JSON.stringify({ 
+          error: 'No AI API key is configured. Please set up OpenAI or Anthropic integration in your AI Integrations settings.',
+          success: false 
+        }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
     }
 
     // Try to scrape website data, fallback to basic analysis if it fails
@@ -105,6 +108,8 @@ serve(async (req) => {
 
     console.log('✅ Analysis completed successfully')
 
+    const aiProvider = hasAnthropic ? 'Claude' : 'ChatGPT';
+    
     return new Response(
       JSON.stringify({
         success: true,
@@ -113,7 +118,8 @@ serve(async (req) => {
           domain: scrapedData.domain,
           title: scrapedData.title,
           wordCount: scrapedData.wordCount,
-          isBasicAnalysis: scrapedData.isBasicAnalysis || false
+          isBasicAnalysis: scrapedData.isBasicAnalysis || false,
+          aiProvider
         }
       }),
       { 

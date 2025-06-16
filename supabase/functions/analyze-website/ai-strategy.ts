@@ -1,272 +1,152 @@
+import { WebsiteData } from './scraper.ts'
 
-import { ScrapedData, CustomerInfo, GeneratedStrategy } from './types.ts';
+interface Strategy {
+  content_goals: string[]
+  target_audience: string
+  tone_style: string[]
+  content_topics: string[]
+  call_to_actions: string[]
+  brand_colors: {
+    primary: string
+    secondary: string
+    accent?: string
+  }
+  visual_style: string
+  seo_keywords: string[]
+  analysis_metadata?: {
+    is_basic_analysis?: boolean
+  }
+}
 
-export async function generateContentStrategy(
-  scrapedData: ScrapedData, 
-  websiteUrl: string, 
-  customer: CustomerInfo, 
-  isBasicAnalysis: boolean = false
-): Promise<GeneratedStrategy> {
+export const generateContentStrategy = async (websiteData: any, websiteUrl: string, customer: any) => {
+  console.log('🤖 Starting AI strategy generation...');
   
-  const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
-  if (!openaiApiKey) {
-    throw new Error('OpenAI API key not configured');
+  // Get AI integration from customer's brand settings
+  const aiIntegrations = customer.brand_settings?.ai_integrations || [];
+  const openaiIntegration = aiIntegrations.find((integration: any) => integration.type === 'openai');
+  const anthropicIntegration = aiIntegrations.find((integration: any) => integration.type === 'anthropic');
+  
+  // Fallback to environment variable for OpenAI
+  const openaiApiKey = openaiIntegration?.apiKey || Deno.env.get('OPENAI_API_KEY');
+  const anthropicApiKey = anthropicIntegration?.apiKey;
+  
+  if (!openaiApiKey && !anthropicApiKey) {
+    throw new Error('No AI API key configured. Please set up OpenAI or Anthropic integration.');
   }
 
-  // Enhanced prompt to generate comprehensive strategy with SEO keywords
-  const analysisPrompt = `
-You are an expert content strategist analyzing websites for AuthorityRank - a platform that creates authority-building content automatically.
+  const prompt = `Analyze this website and create a comprehensive content strategy:
 
-Website Data:
-- URL: ${websiteUrl}
-- Title: ${scrapedData.title}
-- Description: ${scrapedData.metaDescription}
-- Domain: ${scrapedData.domain}
-- Main headings: ${scrapedData.headings.h1.join(', ')}
-- Secondary headings: ${scrapedData.headings.h2.join(', ')}
-- CTA buttons: ${scrapedData.ctaButtons.slice(0, 5).join(', ')}
-- Content sample: ${scrapedData.paragraphs.slice(0, 3).join(' ').substring(0, 800)}
-- Meta keywords: ${scrapedData.metaKeywords}
-- Analysis type: ${isBasicAnalysis ? 'Basic (URL-based)' : 'Full content analysis'}
+Website: ${websiteUrl}
+Title: ${websiteData.title || 'Not available'}
+Meta Description: ${websiteData.metaDescription || 'Not available'}
+Content: ${websiteData.paragraphs?.slice(0, 5).join(' ') || 'Not available'}
+Keywords: ${websiteData.metaKeywords || 'Not available'}
 
-Customer Info:
-- Name: ${customer.full_name || 'Business owner'}
-- Strategy settings: ${JSON.stringify(customer.strategy_settings || {})}
+Based on this analysis, create a detailed content strategy with:
+1. Content goals (3-4 specific goals)
+2. Target audience description
+3. Tone and style preferences (2-3 styles)
+4. Content topics (4-6 topics)
+5. Call-to-action suggestions (3-4 CTAs)
+6. Brand colors (primary, secondary, optional accent)
+7. Visual style preference
+8. SEO keywords (8-12 relevant keywords)
 
-Generate a comprehensive content strategy including SEO keywords based on the website analysis.
-
-IMPORTANT: Generate 8-15 relevant SEO keywords that include:
-- Primary keywords (2-3): Main business focus, high commercial intent
-- Secondary keywords (4-6): Supporting topics, medium difficulty  
-- Long-tail keywords (4-6): Specific phrases, easier to rank
-
-Return ONLY valid JSON, no additional text:
+Return as valid JSON with this structure:
 {
-  "content_goals": ["Build industry authority", "Generate qualified leads", "Establish thought leadership"],
-  "target_audience": "Detailed description of ideal customer",
-  "tone_style": ["Professional", "Trustworthy", "Expert"],
-  "content_topics": ["Industry insights", "Best practices", "Case studies", "How-to guides"],
-  "call_to_actions": ["Contact us", "Get quote", "Learn more", "Schedule consultation"],
-  "brand_colors": {"primary": "#2563eb", "secondary": "#f59e0b"},
-  "visual_style": "Professional and modern",
-  "industry": "Identified industry",
-  "company_name": "Extracted or inferred company name",
-  "key_services": ["Service 1", "Service 2", "Service 3"],
-  "seo_keywords": [
-    {
-      "keyword": "primary business keyword",
-      "type": "primary",
-      "search_intent": "commercial",
-      "priority": "high",
-      "estimated_difficulty": "medium"
-    },
-    {
-      "keyword": "secondary related keyword",
-      "type": "secondary", 
-      "search_intent": "informational",
-      "priority": "medium",
-      "estimated_difficulty": "easy"
-    },
-    {
-      "keyword": "long tail specific phrase",
-      "type": "long-tail",
-      "search_intent": "transactional", 
-      "priority": "medium",
-      "estimated_difficulty": "easy"
-    }
-  ],
-  "confidence_score": 0.85,
-  "analysis_metadata": {
-    "analyzed_at": "${new Date().toISOString()}",
-    "word_count": ${scrapedData.wordCount},
-    "is_basic_analysis": ${isBasicAnalysis},
-    "confidence_factors": {
-      "content_richness": "${isBasicAnalysis ? 'limited' : 'comprehensive'}",
-      "cta_presence": "${scrapedData.ctaButtons.length > 0 ? 'good' : 'limited'}",
-      "analysis_type": "${isBasicAnalysis ? 'url_based' : 'content_based'}"
-    }
-  }
+  "content_goals": ["goal1", "goal2", "goal3"],
+  "target_audience": "detailed audience description",
+  "tone_style": ["style1", "style2"],
+  "content_topics": ["topic1", "topic2", "topic3", "topic4"],
+  "call_to_actions": ["cta1", "cta2", "cta3"],
+  "brand_colors": {
+    "primary": "#hexcolor",
+    "secondary": "#hexcolor",
+    "accent": "#hexcolor"
+  },
+  "visual_style": "style name",
+  "seo_keywords": ["keyword1", "keyword2", ...]
 }`;
 
   try {
-    console.log('🤖 Calling OpenAI API for strategy generation...');
+    let response;
     
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${openaiApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'gpt-4o-mini',
-        messages: [
-          {
-            role: 'system',
-            content: 'You are an expert content strategist who generates comprehensive marketing strategies in JSON format. Always return valid JSON only.'
-          },
-          {
-            role: 'user', 
-            content: analysisPrompt
-          }
-        ],
-        max_tokens: 2000,
-        temperature: 0.7,
-      }),
-    });
+    // Try Anthropic first if available, then OpenAI
+    if (anthropicApiKey) {
+      console.log('🧠 Using Anthropic Claude for analysis...');
+      response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': anthropicApiKey,
+          'anthropic-version': '2023-06-01'
+        },
+        body: JSON.stringify({
+          model: 'claude-3-sonnet-20240229',
+          max_tokens: 2000,
+          messages: [
+            {
+              role: 'user',
+              content: prompt
+            }
+          ]
+        })
+      });
 
-    if (!response.ok) {
-      throw new Error(`OpenAI API error: ${response.status} ${response.statusText}`);
-    }
+      if (!response.ok) {
+        throw new Error(`Anthropic API error: ${response.status} ${response.statusText}`);
+      }
 
-    const data = await response.json();
-    const aiResponse = data.choices[0]?.message?.content;
-
-    if (!aiResponse) {
-      throw new Error('No response from OpenAI API');
-    }
-
-    console.log('✅ Received AI response:', aiResponse.substring(0, 200) + '...');
-
-    // Parse the AI response
-    let strategy: GeneratedStrategy;
-    try {
-      strategy = JSON.parse(aiResponse);
-    } catch (parseError) {
-      console.error('Failed to parse AI response:', parseError);
-      console.log('Raw AI response:', aiResponse);
+      const data = await response.json();
+      const content = data.content[0].text;
       
-      // Fallback strategy with basic SEO keywords
-      strategy = createFallbackStrategy(scrapedData, websiteUrl);
-    }
+      // Extract JSON from the response
+      const jsonMatch = content.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) {
+        throw new Error('Failed to extract JSON from Anthropic response');
+      }
+      
+      return JSON.parse(jsonMatch[0]);
+      
+    } else if (openaiApiKey) {
+      console.log('🤖 Using OpenAI GPT for analysis...');
+      response = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${openaiApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          messages: [
+            {
+              role: 'system',
+              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text.'
+            },
+            {
+              role: 'user',
+              content: prompt
+            }
+          ],
+          temperature: 0.7,
+          max_tokens: 2000
+        }),
+      });
 
-    // Ensure SEO keywords are properly formatted
-    if (strategy.seo_keywords && Array.isArray(strategy.seo_keywords)) {
-      strategy.seo_keywords = strategy.seo_keywords.map(keyword => ({
-        keyword: keyword.keyword || 'business services',
-        type: keyword.type || 'secondary',
-        search_intent: keyword.search_intent || 'informational',
-        priority: keyword.priority || 'medium',
-        estimated_difficulty: keyword.estimated_difficulty || 'medium'
-      }));
-    } else {
-      // Generate basic SEO keywords if none provided
-      strategy.seo_keywords = generateBasicSeoKeywords(scrapedData, websiteUrl);
-    }
+      if (!response.ok) {
+        throw new Error(`OpenAI API error: ${response.status} ${response.statusText}`);
+      }
 
-    console.log(`✅ Generated ${strategy.seo_keywords?.length || 0} SEO keywords`);
+      const data = await response.json();
+      const content = data.choices[0].message.content;
+      
+      // Clean and parse the JSON response
+      const cleanedContent = content.replace(/```json\n?|\n?```/g, '').trim();
+      return JSON.parse(cleanedContent);
+    }
     
-    return strategy;
-
   } catch (error) {
     console.error('❌ AI strategy generation failed:', error);
-    
-    // Return fallback strategy with SEO keywords
-    const fallbackStrategy = createFallbackStrategy(scrapedData, websiteUrl);
-    fallbackStrategy.is_fallback = true;
-    
-    return fallbackStrategy;
+    throw new Error(`AI analysis failed: ${error.message}`);
   }
-}
-
-function createFallbackStrategy(scrapedData: ScrapedData, websiteUrl: string): GeneratedStrategy {
-  const domain = scrapedData.domain;
-  const companyName = domain.split('.')[0] || 'Business';
-  
-  return {
-    content_goals: [
-      "Build brand authority and trust",
-      "Generate qualified leads",
-      "Educate target audience",
-      "Establish industry expertise"
-    ],
-    target_audience: `Professional clients and businesses seeking ${companyName.toLowerCase()} services and solutions`,
-    tone_style: ["Professional", "Trustworthy", "Informative", "Solution-focused"],
-    content_topics: [
-      "Industry insights and trends",
-      "Best practices and guides", 
-      "Case studies and success stories",
-      "Product updates and announcements"
-    ],
-    call_to_actions: [
-      "Contact us today",
-      "Get your free consultation",
-      "Learn more about our services",
-      "Request a quote",
-      "Schedule a demo"
-    ],
-    brand_colors: {
-      primary: "#2563eb",
-      secondary: "#f59e0b"
-    },
-    visual_style: "Professional and modern",
-    industry: "Professional services",
-    company_name: companyName,
-    key_services: [
-      `${companyName} consulting`,
-      "Professional solutions",
-      "Expert services"
-    ],
-    seo_keywords: generateBasicSeoKeywords(scrapedData, websiteUrl),
-    confidence_score: 0.6,
-    analysis_metadata: {
-      analyzed_at: new Date().toISOString(),
-      word_count: scrapedData.wordCount || 0,
-      is_basic_analysis: true,
-      confidence_factors: {
-        content_richness: "limited",
-        cta_presence: scrapedData.ctaButtons.length > 0 ? "good" : "limited",
-        analysis_type: "fallback"
-      }
-    }
-  };
-}
-
-function generateBasicSeoKeywords(scrapedData: ScrapedData, websiteUrl: string) {
-  const domain = scrapedData.domain;
-  const companyName = domain.split('.')[0] || 'business';
-  
-  return [
-    {
-      keyword: `${companyName} services`,
-      type: 'primary' as const,
-      search_intent: 'commercial' as const,
-      priority: 'high' as const,
-      estimated_difficulty: 'medium' as const
-    },
-    {
-      keyword: `professional ${companyName}`,
-      type: 'primary' as const,
-      search_intent: 'commercial' as const,
-      priority: 'high' as const,
-      estimated_difficulty: 'medium' as const
-    },
-    {
-      keyword: `${companyName} solutions`,
-      type: 'secondary' as const,
-      search_intent: 'informational' as const,
-      priority: 'medium' as const,
-      estimated_difficulty: 'easy' as const
-    },
-    {
-      keyword: `how to choose ${companyName}`,
-      type: 'long-tail' as const,
-      search_intent: 'informational' as const,
-      priority: 'medium' as const,
-      estimated_difficulty: 'easy' as const
-    },
-    {
-      keyword: `best ${companyName} company`,
-      type: 'long-tail' as const,
-      search_intent: 'commercial' as const,
-      priority: 'medium' as const,
-      estimated_difficulty: 'medium' as const
-    },
-    {
-      keyword: `${companyName} consultation`,
-      type: 'secondary' as const,
-      search_intent: 'transactional' as const,
-      priority: 'medium' as const,
-      estimated_difficulty: 'easy' as const
-    }
-  ];
-}
+};

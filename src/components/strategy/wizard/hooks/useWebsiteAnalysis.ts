@@ -27,9 +27,9 @@ export const useWebsiteAnalysis = () => {
     setIsAnalyzing(true);
     
     try {
-      console.log('🔍 Starting OpenAI-powered website analysis for:', websiteUrl);
+      console.log('🔍 Starting AI-powered website analysis for:', websiteUrl);
       
-      // Call the analyze-website edge function which uses OpenAI
+      // Call the analyze-website edge function which uses AI
       const { data, error } = await supabase.functions.invoke('analyze-website', {
         body: {
           websiteUrl,
@@ -48,7 +48,7 @@ export const useWebsiteAnalysis = () => {
         throw new Error('No response data received from analysis service');
       }
 
-      console.log('✅ OpenAI analysis result:', data);
+      console.log('✅ AI analysis result:', data);
 
       if (data.success && data.strategy) {
         const strategy = data.strategy;
@@ -75,18 +75,19 @@ export const useWebsiteAnalysis = () => {
 
         setAnalysisComplete(true);
         
-        // Show different messages based on analysis type
+        // Show different messages based on analysis type and AI provider
         const isBasicAnalysis = data.websiteData?.isBasicAnalysis || strategy.analysis_metadata?.is_basic_analysis;
+        const aiProvider = data.websiteData?.aiProvider || 'AI';
         
         if (isBasicAnalysis) {
           toast({
             title: "✨ AI Analysis Complete!",
-            description: `ChatGPT has analyzed your domain and created a strategy with SEO keywords. The website content couldn't be fully accessed, but we've generated a solid foundation you can customize.`,
+            description: `${aiProvider} has analyzed your domain and created a strategy with SEO keywords. The website content couldn't be fully accessed, but we've generated a solid foundation you can customize.`,
           });
         } else {
           toast({
             title: "✨ AI Analysis Complete!",
-            description: `ChatGPT has analyzed ${data.websiteData?.title || 'your website'} and generated a personalized content strategy with SEO keywords.`,
+            description: `${aiProvider} has analyzed ${data.websiteData?.title || 'your website'} and generated a personalized content strategy with SEO keywords.`,
           });
         }
 
@@ -111,8 +112,8 @@ export const useWebsiteAnalysis = () => {
       // Provide more specific error messages
       let errorMessage = 'Failed to analyze website with AI. Please check the URL and try again.';
       
-      if (error.message.includes('OpenAI API key')) {
-        errorMessage = 'OpenAI API key is not configured. Please contact your administrator to set up the ChatGPT integration.';
+      if (error.message.includes('No AI API key')) {
+        errorMessage = 'No AI integration configured. Please set up OpenAI or Anthropic in your AI Integrations settings.';
       } else if (error.message.includes('403') || error.message.includes('Forbidden')) {
         errorMessage = 'The website is blocking our analysis tool. Please try a different URL or contact support.';
       } else if (error.message.includes('timeout') || error.message.includes('network')) {

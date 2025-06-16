@@ -1,20 +1,113 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Integration } from '../IntegrationTypes';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from '@/hooks/use-toast';
 
 export const useAIIntegrationsManager = () => {
+  const { user } = useAuth();
   const [integrations, setIntegrations] = useState<Integration[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const handleIntegrationAdded = (integration: Integration) => {
-    setIntegrations(prev => [...prev, integration]);
+  // Load integrations from database
+  useEffect(() => {
+    if (user) {
+      loadIntegrations();
+    }
+  }, [user]);
+
+  const loadIntegrations = async () => {
+    if (!user) return;
+    
+    try {
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('brand_settings')
+        .eq('user_id', user.id)
+        .single();
+
+      if (customer?.brand_settings?.ai_integrations) {
+        setIntegrations(customer.brand_settings.ai_integrations);
+      }
+    } catch (error) {
+      console.error('Error loading AI integrations:', error);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleDeleteIntegration = (id: string) => {
-    setIntegrations(prev => prev.filter(integration => integration.id !== id));
+  const saveIntegrationsToDatabase = async (updatedIntegrations: Integration[]) => {
+    if (!user) return;
+
+    try {
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('brand_settings')
+        .eq('user_id', user.id)
+        .single();
+
+      const currentBrandSettings = customer?.brand_settings || {};
+
+      const { error } = await supabase
+        .from('customers')
+        .update({
+          brand_settings: {
+            ...currentBrandSettings,
+            ai_integrations: updatedIntegrations
+          },
+          updated_at: new Date().toISOString()
+        })
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+    } catch (error) {
+      console.error('Error saving AI integrations:', error);
+      throw error;
+    }
+  };
+
+  const handleIntegrationAdded = async (integration: Integration) => {
+    try {
+      const updatedIntegrations = [...integrations, integration];
+      await saveIntegrationsToDatabase(updatedIntegrations);
+      setIntegrations(updatedIntegrations);
+      
+      toast({
+        title: "Integration Added",
+        description: `${integration.name} has been successfully connected and saved.`
+      });
+    } catch (error) {
+      toast({
+        title: "Save Failed",
+        description: "Failed to save the integration. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleDeleteIntegration = async (id: string) => {
+    try {
+      const updatedIntegrations = integrations.filter(integration => integration.id !== id);
+      await saveIntegrationsToDatabase(updatedIntegrations);
+      setIntegrations(updatedIntegrations);
+      
+      toast({
+        title: "Integration Removed",
+        description: "The integration has been successfully removed."
+      });
+    } catch (error) {
+      toast({
+        title: "Delete Failed",
+        description: "Failed to remove the integration. Please try again.",
+        variant: "destructive"
+      });
+    }
   };
 
   return {
     integrations,
+    isLoading,
     handleIntegrationAdded,
     handleDeleteIntegration
   };
