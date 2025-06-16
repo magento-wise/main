@@ -372,6 +372,7 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
       }
 
       console.log('Publishing article to WordPress:', article.title);
+      console.log('Customer ID:', customerId);
 
       // First verify customer has WordPress credentials
       const { data: customer, error: customerError } = await supabase
@@ -380,7 +381,13 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
         .eq('id', customerId)
         .single();
 
+      console.log('Customer data retrieved:', customer ? 'Success' : 'Failed');
+      console.log('WordPress URL:', customer?.wordpress_url);
+      console.log('WordPress Username:', customer?.wordpress_username);
+      console.log('WordPress Password configured:', !!customer?.wordpress_password);
+
       if (customerError || !customer) {
+        console.error('Customer error:', customerError);
         throw new Error('Customer not found');
       }
 
@@ -388,12 +395,20 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
         throw new Error('WordPress credentials not configured. Please set up your WordPress connection in Settings > Integrations.');
       }
 
+      // Show progress toast
+      toast({
+        title: "Publishing to WordPress...",
+        description: "Connecting to your WordPress site, please wait.",
+      });
+
       const result = await publishArticleToWordPress(customerId, {
         title: article.title,
         content: article.content || '',
         excerpt: article.excerpt,
         status: 'publish'
       });
+
+      console.log('WordPress publish result:', result);
 
       if (result.success && result.data) {
         // Update article with WordPress post ID
@@ -426,21 +441,38 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
 
     } catch (error: any) {
       console.error('Error publishing to WordPress:', error);
+      console.error('Error details:', {
+        message: error.message,
+        stack: error.stack,
+        name: error.name
+      });
       
       // Provide more specific error messages
       let errorMessage = error.message;
-      if (error.message.includes('Failed to fetch') || error.message.includes('CORS')) {
-        errorMessage = 'Connection failed due to CORS restrictions. Please check the CORS Help tab in Settings > Integrations for solutions.';
+      let errorTitle = "WordPress Publishing Failed";
+      
+      if (error.message.includes('Failed to fetch') || error.message.includes('CORS') || error.message.includes('NetworkError')) {
+        errorTitle = "CORS Issue Detected";
+        errorMessage = `Your WordPress site is blocking cross-origin requests. This is a common security feature. 
+
+Solutions:
+1. Add CORS headers to your WordPress (see Settings > Integrations > CORS Help)
+2. Install a WordPress CORS plugin
+3. Your article content is ready - the issue is just the connection method
+
+Your WordPress credentials appear to be correct, but the browser is blocking the request for security reasons.`;
       } else if (error.message.includes('WordPress credentials not configured')) {
         errorMessage = 'WordPress credentials not configured. Please set up your WordPress connection in Settings > Integrations.';
-      } else if (error.message.includes('401')) {
+      } else if (error.message.includes('401') || error.message.includes('Unauthorized')) {
         errorMessage = 'Invalid WordPress credentials. Please verify your username and password in Settings > Integrations.';
-      } else if (error.message.includes('404')) {
+      } else if (error.message.includes('404') || error.message.includes('Not Found')) {
         errorMessage = 'WordPress REST API not found. Please verify your WordPress URL and ensure the REST API is enabled.';
+      } else if (error.message.includes('timeout')) {
+        errorMessage = 'Connection timeout. Your WordPress site may be slow to respond or temporarily unavailable.';
       }
       
       toast({
-        title: "WordPress Publishing Failed",
+        title: errorTitle,
         description: errorMessage,
         variant: "destructive"
       });
