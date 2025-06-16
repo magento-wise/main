@@ -3,7 +3,6 @@ import React from 'react';
 import { useWordPressSettingsManager } from './integrations/WordPressSettingsManager';
 import { useAIIntegrationsManager } from './integrations/AIIntegrationsManager';
 import { useAdvancedSettingsManager } from './integrations/AdvancedSettingsManager';
-import SetupSection from './sections/SetupSection';
 import ConnectionStatusSection from './sections/ConnectionStatusSection';
 import AIIntegrationsSection from './sections/AIIntegrationsSection';
 import WordPressSection from './sections/WordPressSection';
@@ -39,8 +38,6 @@ const IntegrationsSection = () => {
         onSaveSettings={saveWordPressSettings}
         loading={loading}
       />
-
-      <SetupSection />
       
       <ConnectionStatusSection customer={customer} />
 
