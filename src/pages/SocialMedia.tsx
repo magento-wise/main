@@ -1,8 +1,7 @@
-
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
-import { AppSidebar } from '@/components/AppSidebar';
+import AppSidebar from '@/components/AppSidebar';
 import { Share2, BarChart3, Calendar, Zap } from 'lucide-react';
 import DeveloperOnlyFeature from '@/components/social/DeveloperOnlyFeature';
 import SocialMediaIntegrations from '@/components/social/SocialMediaIntegrations';
