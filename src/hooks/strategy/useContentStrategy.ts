@@ -67,7 +67,7 @@ export const useContentStrategy = (customer: Customer, onUpdate: () => void) => 
     });
   };
 
-  const saveStrategy = async () => {
+  const saveStrategy = async (): Promise<void> => {
     await saveStrategyInternal(settings);
     
     if (customer.activepieces_workflow_id) {
