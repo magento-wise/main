@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -74,8 +73,10 @@ const ContentStrategyTabs = ({
           <ContentGoals
             contentGoal={settings.contentGoal}
             customPrompt={settings.customPrompt}
+            enableLLMO={settings.enableLLMO}
             onContentGoalChange={(value) => onSettingChange('contentGoal', value)}
             onCustomPromptChange={(value) => onSettingChange('customPrompt', value)}
+            onEnableLLMOChange={(value) => onSettingChange('enableLLMO', value)}
           />
         </TabsContent>
 

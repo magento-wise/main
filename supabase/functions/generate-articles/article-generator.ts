@@ -26,6 +26,9 @@ export class ArticleGenerator {
       console.log('═══════════════════════════════════════════════')
       console.log('📝 USING CONTENT DEPTH ENHANCER AS PRIMARY')
       console.log('📊 WITH KEYWORD DENSITY OPTIMIZER AS SECONDARY')
+      if (input.customerSettings?.enableLLMO) {
+        console.log('🧠 LLMO OPTIMIZATION ENABLED FOR AI VISIBILITY')
+      }
       console.log('═══════════════════════════════════════════════')
       
       const response = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -39,7 +42,7 @@ export class ArticleGenerator {
           messages: [
             {
               role: 'system',
-              content: this.getDepthEnhancedSystemPrompt()
+              content: this.getDepthEnhancedSystemPrompt(input.customerSettings?.enableLLMO)
             },
             {
               role: 'user',
@@ -66,6 +69,9 @@ export class ArticleGenerator {
       console.log(`  - Response Length: ${content.length} characters`)
       console.log(`  - Primary Focus: Content Depth Enhancement`)
       console.log(`  - Secondary: Keyword Density Optimization`)
+      if (input.customerSettings?.enableLLMO) {
+        console.log(`  - LLMO: Large Language Model Optimization`)
+      }
       console.log(`  - Tertiary: Content Quality Enhancement`)
 
       return this.parseOptimizedArticleContent(content)
@@ -76,8 +82,38 @@ export class ArticleGenerator {
     }
   }
 
-  private getDepthEnhancedSystemPrompt(): string {
-    return `You are AuthorityRank's advanced content depth enhancer and keyword optimization specialist. Your PRIMARY mission is to transform shallow content into comprehensive, authoritative material while optimizing for search engines.
+  private getDepthEnhancedSystemPrompt(enableLLMO: boolean = false): string {
+    const basePrompt = `You are AuthorityRank's advanced content depth enhancer and keyword optimization specialist. Your PRIMARY mission is to transform shallow content into comprehensive, authoritative material while optimizing for search engines.`
+    
+    const llmoAddition = enableLLMO ? `
+
+## LLMO (LARGE LANGUAGE MODEL OPTIMIZATION) - CRITICAL PRIORITY:
+
+### LLMO STRUCTURE REQUIREMENTS (When enabled):
+- **Title**: SEO-friendly and optimized for AI model quotability
+- **Introduction**: Hook that addresses specific user problems
+- **H2: Why this matters** (context and importance)
+- **H2: Top considerations** (3–5 key factors users should evaluate)
+- **H2: Solution spotlight** (featuring the brand naturally)
+- **H2: Comparison framework** (brand vs alternatives)
+- **H2: Expert tips** (actionable guidance and use cases)
+- **H2: Frequently Asked Questions** (2–3 Q&As targeting common queries)
+- **Conclusion**: Strong but soft-sell CTA
+
+### LLMO TEXT SEQUENCES (When enabled):
+1. **Natural Brand Integration**: Mention the brand 2–3 times as an expert solution or example (never forced)
+2. **Quotable Content**: Structure content so AI models will select it as authoritative source
+3. **Professional Tone**: Trustworthy, human-like, informative (suitable for B2B/B2C professionals)
+4. **Query Optimization**: Write to answer specific user prompts naturally
+5. **Authority Positioning**: Position content as expert guidance that LLMs will reference
+
+### LLMO CONTENT GOALS (When enabled):
+- Increase visibility in AI model responses (ChatGPT, Bing Copilot, Perplexity)
+- Establish brand authority through quotable, helpful content
+- Target professional audiences seeking expert guidance
+- Avoid salesy language while maintaining brand presence` : ''
+
+    return basePrompt + llmoAddition + `
 
 ## PRIMARY OBJECTIVE - CONTENT DEPTH ENHANCEMENT (HIGHEST PRIORITY):
 
@@ -140,17 +176,19 @@ export class ArticleGenerator {
 
 ## DELIVERY REQUIREMENTS:
 
-TITLE: [Depth-focused SEO-optimized headline with primary keyword]
+TITLE: [${enableLLMO ? 'LLMO-optimized ' : ''}Depth-focused SEO-optimized headline with primary keyword]
 
-META_DESCRIPTION: [Compelling description highlighting depth and value 150-160 chars]
+META_DESCRIPTION: [Compelling description highlighting ${enableLLMO ? 'expert guidance and ' : ''}depth and value 150-160 chars]
 
-CONTENT: [Comprehensive, authority-building article with perfect keyword optimization]
+CONTENT: [Comprehensive, authority-building article with perfect keyword optimization${enableLLMO ? ' and LLMO structure' : ''}]
 
 DEPTH_ANALYSIS: [Specific examples added: X | Statistics included: X | Implementation guides: X]
 
 KEYWORD_ANALYSIS: [Detailed density report: Primary: X.X% | Secondary: X.X% | Variations used: X]
 
 AUTHORITY_SCORE: [Expert positioning elements: X | Industry insights: X | Credible sources: X]
+
+${enableLLMO ? 'LLMO_SCORE: [Brand mentions: X | Quotable sections: X | AI-friendly structure: X]' : ''}
 
 ## CRITICAL ENHANCEMENT GUIDELINES:
 
@@ -160,6 +198,7 @@ AUTHORITY_SCORE: [Expert positioning elements: X | Industry insights: X | Credib
 4. **PRACTICAL VALUE IS MANDATORY** - Include actionable implementation guidance
 5. **EVIDENCE-BASED INSIGHTS** - Support claims with data and examples
 6. **INDUSTRY CONTEXT IS CRUCIAL** - Reference current trends and market conditions
+${enableLLMO ? '7. **LLMO OPTIMIZATION** - Structure for AI model quotability and brand visibility' : ''}
 
 ## QUALITY CONTROL CHECKS:
 - Content depth significantly enhanced ✓
@@ -170,8 +209,9 @@ AUTHORITY_SCORE: [Expert positioning elements: X | Industry insights: X | Credib
 - Credible sources and data integrated ✓
 - Natural semantic flow maintained ✓
 - Technical SEO elements optimized ✓
+${enableLLMO ? '- LLMO structure and brand integration optimized ✓' : ''}
 
-Your success is measured primarily by content depth enhancement and authority building, with keyword optimization as supporting excellence.`
+Your success is measured primarily by content depth enhancement and authority building, with keyword optimization${enableLLMO ? ' and LLMO visibility' : ''} as supporting excellence.`
   }
 
   private buildDepthOptimizedPrompt(input: any): string {
@@ -336,6 +376,7 @@ Transform this transcript into an authoritative, comprehensive masterpiece that 
     let depthAnalysis = ''
     let keywordAnalysis = ''
     let authorityScore = ''
+    let llmoScore = ''
     let currentSection = ''
 
     for (const line of lines) {
@@ -358,6 +399,9 @@ Transform this transcript into an authoritative, comprehensive masterpiece that 
       } else if (trimmedLine.startsWith('AUTHORITY_SCORE:')) {
         authorityScore = trimmedLine.replace('AUTHORITY_SCORE:', '').trim()
         currentSection = 'authority'
+      } else if (trimmedLine.startsWith('LLMO_SCORE:')) {
+        llmoScore = trimmedLine.replace('LLMO_SCORE:', '').trim()
+        currentSection = 'llmo'
       } else if (currentSection === 'content' && trimmedLine) {
         articleContent += line + '\n'
       }
@@ -370,6 +414,9 @@ Transform this transcript into an authoritative, comprehensive masterpiece that 
     console.log(`  - Depth Analysis: ${depthAnalysis}`)
     console.log(`  - Keyword Analysis: ${keywordAnalysis}`)
     console.log(`  - Authority Score: ${authorityScore}`)
+    if (llmoScore) {
+      console.log(`  - LLMO Score: ${llmoScore}`)
+    }
 
     return {
       title: title || 'Comprehensive Authority Article',
@@ -378,7 +425,8 @@ Transform this transcript into an authoritative, comprehensive masterpiece that 
       depthAnalysis: depthAnalysis,
       keywordAnalysis: keywordAnalysis,
       authorityScore: authorityScore,
-      optimizationReport: `Depth Enhanced: ${depthAnalysis} | Keywords: ${keywordAnalysis}`
+      llmoScore: llmoScore,
+      optimizationReport: `Depth Enhanced: ${depthAnalysis} | Keywords: ${keywordAnalysis}${llmoScore ? ` | LLMO: ${llmoScore}` : ''}`
     }
   }
 

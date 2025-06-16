@@ -4,20 +4,25 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
-import { Target } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Target, Brain } from 'lucide-react';
 
 interface ContentGoalsProps {
   contentGoal: string;
   customPrompt: string;
+  enableLLMO: boolean;
   onContentGoalChange: (goal: string) => void;
   onCustomPromptChange: (prompt: string) => void;
+  onEnableLLMOChange: (enabled: boolean) => void;
 }
 
 const ContentGoals: React.FC<ContentGoalsProps> = ({ 
   contentGoal, 
   customPrompt,
+  enableLLMO,
   onContentGoalChange,
-  onCustomPromptChange 
+  onCustomPromptChange,
+  onEnableLLMOChange
 }) => {
   return (
     <div className="space-y-6">
@@ -68,6 +73,48 @@ const ContentGoals: React.FC<ContentGoalsProps> = ({
               </Label>
             </div>
           </RadioGroup>
+        </CardContent>
+      </Card>
+
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center">
+            <Brain className="w-5 h-5 mr-2" />
+            LLMO (Large Language Model Optimization)
+          </CardTitle>
+          <CardDescription className="text-gray-300">
+            Optimize content for inclusion in AI responses from ChatGPT, Bing Copilot, and Perplexity
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center space-x-3">
+            <Checkbox
+              id="enableLLMO"
+              checked={enableLLMO}
+              onCheckedChange={onEnableLLMOChange}
+            />
+            <div className="space-y-1">
+              <Label htmlFor="enableLLMO" className="text-white text-sm font-medium cursor-pointer">
+                Enable LLMO Text Sequences
+              </Label>
+              <p className="text-xs text-gray-400">
+                Articles will be structured and optimized to be quotable and useful for AI model responses, increasing brand visibility and authority.
+              </p>
+            </div>
+          </div>
+          
+          {enableLLMO && (
+            <div className="mt-4 p-4 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+              <h4 className="text-white text-sm font-medium mb-2">LLMO Features Enabled:</h4>
+              <ul className="text-xs text-gray-300 space-y-1">
+                <li>• Natural brand mentions (2-3 times per article)</li>
+                <li>• Structured format optimized for AI quotability</li>
+                <li>• Expert-tone content suitable for professional guidance</li>
+                <li>• FAQ sections for common user queries</li>
+                <li>• Comparison frameworks and solution spotlights</li>
+              </ul>
+            </div>
+          )}
         </CardContent>
       </Card>
 
