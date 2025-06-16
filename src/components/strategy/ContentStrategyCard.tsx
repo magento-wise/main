@@ -14,7 +14,7 @@ interface ContentStrategyCardProps {
   savedTabs: Set<string>;
   onSettingChange: (key: keyof StrategySettings, value: any) => void;
   onMessageStyleToggle: (style: string) => void;
-  onSaveStrategy: () => void;
+  onSaveStrategy: () => Promise<void>;
   onResetSettings: () => void;
 }
 
