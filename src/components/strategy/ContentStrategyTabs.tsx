@@ -88,15 +88,25 @@ const ContentStrategyTabs = ({
 
         <TabsContent value="demographics">
           <AudienceDemographics
-            audienceProfile={settings.audienceProfile}
+            audienceProfile={settings.audienceProfile!}
             onAudienceProfileChange={(value) => onSettingChange('audienceProfile', value)}
           />
         </TabsContent>
 
         <TabsContent value="structure">
           <ContentStructure
-            settings={settings}
-            onSettingChange={onSettingChange}
+            contentDepth={settings.contentDepth}
+            communicationStyle={settings.communicationStyle}
+            campaignStrategy={settings.campaignStrategy}
+            contentLength={settings.contentLength}
+            language={settings.language}
+            customPrompt={settings.customPrompt}
+            onContentDepthChange={(value) => onSettingChange('contentDepth', value)}
+            onCommunicationStyleChange={(value) => onSettingChange('communicationStyle', value)}
+            onCampaignStrategyChange={(value) => onSettingChange('campaignStrategy', value)}
+            onContentLengthChange={(value) => onSettingChange('contentLength', value)}
+            onLanguageChange={(value) => onSettingChange('language', value)}
+            onCustomPromptChange={(value) => onSettingChange('customPrompt', value)}
           />
         </TabsContent>
 
