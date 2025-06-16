@@ -29,15 +29,15 @@ export async function saveSeoKeywords(supabase: SupabaseClient, customerId: stri
       throw deleteError;
     }
 
-    // Prepare keyword objects for insertion
-    const keywordObjects = validKeywords.map(keyword => ({
+    // Prepare keyword objects for insertion using correct column names
+    const keywordObjects = validKeywords.map((keyword, index) => ({
       customer_id: customerId,
       keyword_text: keyword,
-      is_primary: false,
-      search_volume: 0,
-      intent: 'informational',
-      difficulty: 'medium',
-      category: 'secondary'
+      is_primary: index < 3, // Mark first 3 as primary
+      search_intent: 'informational',
+      estimated_difficulty: 'medium',
+      keyword_type: index < 3 ? 'primary' : 'secondary',
+      priority_order: index
     }));
 
     console.log('Inserting keyword objects:', keywordObjects);
