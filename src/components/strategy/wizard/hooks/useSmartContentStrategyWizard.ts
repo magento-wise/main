@@ -26,7 +26,7 @@ export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () =
   const [generatedStrategy, setGeneratedStrategy] = useState(defaultStrategy);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
-  const { saveStrategy } = useContentStrategy(customer, onUpdate);
+  const { saveStrategy, setSettings } = useContentStrategy(customer, onUpdate);
   const { isAnalyzing, analysisComplete, error, analyzeWebsite, setError } = useWebsiteAnalysis();
 
   const handleAnalyzeWebsite = async () => {
@@ -66,7 +66,7 @@ export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () =
         visualDesign: {
           brand_color_1: generatedStrategy.brandColors.primary,
           brand_color_2: generatedStrategy.brandColors.secondary,
-          brand_color_3: generatedStrategy.brandColors.accent || '',
+          brand_color_3: (generatedStrategy.brandColors as any).accent || '',
           brand_color_4: '',
           brand_color_usage: 'Primary for headers, secondary for accents',
           design_style: generatedStrategy.visualStyle,
@@ -94,7 +94,11 @@ export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () =
         }
       };
 
-      await saveStrategy(strategySettings);
+      // Update the settings in the hook
+      setSettings(strategySettings);
+      
+      // Save the strategy
+      await saveStrategy();
       setHasUnsavedChanges(false);
       console.log('Strategy saved successfully');
     } catch (error) {
