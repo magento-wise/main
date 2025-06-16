@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Customer } from '@/types/customer';
@@ -91,7 +90,8 @@ export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () =
           creative_freedom: 5,
           use_metaphors: false,
           include_content_icons: true
-        }
+        },
+        enableLLMO: false
       };
 
       // Update the settings in the hook

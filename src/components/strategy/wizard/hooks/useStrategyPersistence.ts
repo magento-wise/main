@@ -66,7 +66,8 @@ export const useStrategyPersistence = () => {
         creative_freedom: 5,
         use_metaphors: false,
         include_content_icons: true
-      }
+      },
+      enableLLMO: false
     };
 
     const { error } = await supabase

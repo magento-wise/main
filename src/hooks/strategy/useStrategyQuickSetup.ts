@@ -54,7 +54,8 @@ export const useStrategyQuickSetup = (setSettings: (settings: StrategySettings) 
             creative_freedom: 4,
             use_metaphors: false,
             include_content_icons: true
-          }
+          },
+          enableLLMO: false
         };
         break;
         
@@ -106,7 +107,8 @@ export const useStrategyQuickSetup = (setSettings: (settings: StrategySettings) 
             creative_freedom: 7,
             use_metaphors: true,
             include_content_icons: true
-          }
+          },
+          enableLLMO: false
         };
         break;
         
@@ -159,7 +161,8 @@ export const useStrategyQuickSetup = (setSettings: (settings: StrategySettings) 
             creative_freedom: 5,
             use_metaphors: false,
             include_content_icons: true
-          }
+          },
+          enableLLMO: false
         };
     }
     
