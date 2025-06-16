@@ -27,8 +27,11 @@ export const useAIIntegrationsManager = () => {
         .eq('user_id', user.id)
         .single();
 
-      if (customer?.brand_settings?.ai_integrations) {
-        setIntegrations(customer.brand_settings.ai_integrations);
+      if (customer?.brand_settings && typeof customer.brand_settings === 'object' && customer.brand_settings !== null) {
+        const brandSettings = customer.brand_settings as Record<string, any>;
+        if (brandSettings.ai_integrations && Array.isArray(brandSettings.ai_integrations)) {
+          setIntegrations(brandSettings.ai_integrations);
+        }
       }
     } catch (error) {
       console.error('Error loading AI integrations:', error);
@@ -47,7 +50,9 @@ export const useAIIntegrationsManager = () => {
         .eq('user_id', user.id)
         .single();
 
-      const currentBrandSettings = customer?.brand_settings || {};
+      const currentBrandSettings = (customer?.brand_settings && typeof customer.brand_settings === 'object' && customer.brand_settings !== null) 
+        ? customer.brand_settings as Record<string, any>
+        : {};
 
       const { error } = await supabase
         .from('customers')
