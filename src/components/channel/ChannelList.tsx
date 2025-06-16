@@ -36,15 +36,27 @@ const ChannelList = ({ channels, onChannelToggle, onChannelRemove }: ChannelList
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {channels.map((channel) => (
-        <ChannelCard
-          key={channel.id}
-          channel={channel}
-          onToggle={onChannelToggle}
-          onRemove={onChannelRemove}
-        />
-      ))}
+    <div className="space-y-6">
+      <div className="mb-6">
+        <h2 className="text-2xl font-bold text-white mb-2 flex items-center">
+          <Youtube className="w-6 h-6 mr-2 text-red-500" />
+          Approved YouTube Channels for Your Content
+        </h2>
+        <p className="text-gray-300">
+          Manage your active YouTube channels and their content generation settings
+        </p>
+      </div>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {channels.map((channel) => (
+          <ChannelCard
+            key={channel.id}
+            channel={channel}
+            onToggle={onChannelToggle}
+            onRemove={onChannelRemove}
+          />
+        ))}
+      </div>
     </div>
   );
 };
