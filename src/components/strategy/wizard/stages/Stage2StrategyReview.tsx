@@ -38,6 +38,8 @@ const Stage2StrategyReview: React.FC<Stage2StrategyReviewProps> = ({
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editingField, setEditingField] = useState<keyof Strategy | null>(null);
 
+  console.log('Stage2StrategyReview props:', { strategy, brandColors });
+
   const handleEdit = (field: keyof Strategy) => {
     setEditingField(field);
     setEditModalOpen(true);
@@ -59,8 +61,10 @@ const Stage2StrategyReview: React.FC<Stage2StrategyReviewProps> = ({
     );
   }
 
-  // Use strategy's brandColors if available, otherwise fall back to the passed brandColors prop
-  const activeBrandColors = strategy.brandColors || brandColors;
+  // Use brandColors from props (which comes from the hook) as the primary source
+  const activeBrandColors = brandColors;
+
+  console.log('Active brand colors in Stage2:', activeBrandColors);
 
   const strategyCards = [
     {
