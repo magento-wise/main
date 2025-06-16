@@ -24,7 +24,8 @@ export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () =
   const [currentStage, setCurrentStage] = useState(1);
   const [websiteUrl, setWebsiteUrl] = useState('');
   const [generatedStrategy, setGeneratedStrategy] = useState(defaultStrategy);
-  const [brandColors, setBrandColors] = useState({ primary: '#0066CC', secondary: '#FF6600' });
+  // Initialize brandColors from generatedStrategy to maintain consistency
+  const [brandColors, setBrandColors] = useState(defaultStrategy.brandColors);
 
   const { saveStrategy } = useContentStrategy(customer, onUpdate);
   const { isAnalyzing, analysisComplete, error, analyzeWebsite, setError } = useWebsiteAnalysis();
@@ -34,6 +35,7 @@ export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () =
     
     if (result) {
       setGeneratedStrategy(result);
+      // Update brandColors state when new strategy is generated
       setBrandColors(result.brandColors);
       setCurrentStage(2);
     }
@@ -92,10 +94,19 @@ export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () =
   };
 
   const updateStrategyField = (field: string, value: any) => {
-    setGeneratedStrategy((prev: any) => ({
-      ...prev,
-      [field]: value
-    }));
+    setGeneratedStrategy((prev: any) => {
+      const updated = {
+        ...prev,
+        [field]: value
+      };
+      
+      // If brandColors are being updated, also update the brandColors state
+      if (field === 'brandColors') {
+        setBrandColors(value);
+      }
+      
+      return updated;
+    });
   };
 
   return {
@@ -104,7 +115,8 @@ export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () =
     isAnalyzing,
     analysisComplete,
     generatedStrategy,
-    brandColors,
+    // Always return brandColors from the current generatedStrategy to ensure consistency
+    brandColors: generatedStrategy.brandColors || brandColors,
     setWebsiteUrl,
     handleAnalyzeWebsite,
     handleSaveAndContinue,

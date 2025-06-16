@@ -59,6 +59,9 @@ const Stage2StrategyReview: React.FC<Stage2StrategyReviewProps> = ({
     );
   }
 
+  // Use strategy's brandColors if available, otherwise fall back to the passed brandColors prop
+  const activeBrandColors = strategy.brandColors || brandColors;
+
   const strategyCards = [
     {
       icon: Target,
@@ -133,22 +136,22 @@ const Stage2StrategyReview: React.FC<Stage2StrategyReviewProps> = ({
       icon: Palette,
       title: 'Brand Colors & Visual Style',
       field: 'brandColors' as keyof Strategy,
-      content: strategy.brandColors || brandColors,
+      content: activeBrandColors,
       renderContent: () => (
         <div className="space-y-3">
           <div className="flex items-center space-x-2">
             <div 
               className="w-4 h-4 rounded-full border border-white/20" 
-              style={{ backgroundColor: (strategy.brandColors || brandColors).primary }}
+              style={{ backgroundColor: activeBrandColors.primary }}
             />
-            <span className="text-gray-300 text-sm">Primary: {(strategy.brandColors || brandColors).primary}</span>
+            <span className="text-gray-300 text-sm">Primary: {activeBrandColors.primary}</span>
           </div>
           <div className="flex items-center space-x-2">
             <div 
               className="w-4 h-4 rounded-full border border-white/20" 
-              style={{ backgroundColor: (strategy.brandColors || brandColors).secondary }}
+              style={{ backgroundColor: activeBrandColors.secondary }}
             />
-            <span className="text-gray-300 text-sm">Secondary: {(strategy.brandColors || brandColors).secondary}</span>
+            <span className="text-gray-300 text-sm">Secondary: {activeBrandColors.secondary}</span>
           </div>
           <p className="text-gray-300 text-sm">Style: {strategy.visualStyle || 'Professional'}</p>
         </div>
@@ -174,7 +177,7 @@ const Stage2StrategyReview: React.FC<Stage2StrategyReviewProps> = ({
           <Card key={card.field} className="bg-white/5 backdrop-blur-sm border-white/10 hover:bg-white/10 transition-colors">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
               <CardTitle className="text-white flex items-center">
-                <card.icon className="w-5 h-5 mr-2" style={{ color: brandColors.primary }} />
+                <card.icon className="w-5 h-5 mr-2" style={{ color: activeBrandColors.primary }} />
                 {card.title}
               </CardTitle>
               <Button
@@ -199,8 +202,8 @@ const Stage2StrategyReview: React.FC<Stage2StrategyReviewProps> = ({
           onClick={onSaveAndContinue}
           className="flex-1 h-12 text-lg font-semibold"
           style={{ 
-            backgroundColor: brandColors.primary,
-            borderColor: brandColors.primary 
+            backgroundColor: activeBrandColors.primary,
+            borderColor: activeBrandColors.primary 
           }}
         >
           Looks Good – Save & Continue
