@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { toast } from '@/hooks/use-toast';
 import { Loader2, FileText, Eye, Check, X, ExternalLink, Grid, Table as TableIcon } from 'lucide-react';
 import { Tables } from '@/integrations/supabase/types';
-import { publishToWordPress } from '@/utils/wordpressUtils';
+import { publishArticleToWordPress } from '@/utils/wordpressApiUtils';
 import { ArticleFilters } from './articles/ArticleFilters';
 import { BulkActionsBar } from './articles/BulkActionsBar';
 import { ArticleTable } from './articles/ArticleTable';
@@ -373,7 +373,22 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
 
       console.log('Publishing article to WordPress:', article.title);
 
-      const result = await publishToWordPress(customerId, {
+      // First verify customer has WordPress credentials
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('wordpress_url, wordpress_username, wordpress_password')
+        .eq('id', customerId)
+        .single();
+
+      if (customerError || !customer) {
+        throw new Error('Customer not found');
+      }
+
+      if (!customer.wordpress_url || !customer.wordpress_username || !customer.wordpress_password) {
+        throw new Error('WordPress credentials not configured. Please set up your WordPress connection in Settings > Integrations.');
+      }
+
+      const result = await publishArticleToWordPress(customerId, {
         title: article.title,
         content: article.content || '',
         excerpt: article.excerpt,
@@ -411,9 +426,22 @@ const ArticleManager: React.FC<ArticleManagerProps> = ({ customerId, publishingM
 
     } catch (error: any) {
       console.error('Error publishing to WordPress:', error);
+      
+      // Provide more specific error messages
+      let errorMessage = error.message;
+      if (error.message.includes('Failed to fetch') || error.message.includes('CORS')) {
+        errorMessage = 'Connection failed due to CORS restrictions. Please check the CORS Help tab in Settings > Integrations for solutions.';
+      } else if (error.message.includes('WordPress credentials not configured')) {
+        errorMessage = 'WordPress credentials not configured. Please set up your WordPress connection in Settings > Integrations.';
+      } else if (error.message.includes('401')) {
+        errorMessage = 'Invalid WordPress credentials. Please verify your username and password in Settings > Integrations.';
+      } else if (error.message.includes('404')) {
+        errorMessage = 'WordPress REST API not found. Please verify your WordPress URL and ensure the REST API is enabled.';
+      }
+      
       toast({
         title: "WordPress Publishing Failed",
-        description: error.message,
+        description: errorMessage,
         variant: "destructive"
       });
     }
