@@ -1,7 +1,7 @@
 
 import { useState } from 'react';
 import { toast } from '@/hooks/use-toast';
-import { AnalysisService } from '@/lib/analysisService';
+import { supabase } from '@/integrations/supabase/client';
 import { GeneratedStrategy } from './types';
 
 export const useWebsiteAnalysis = () => {
@@ -27,15 +27,24 @@ export const useWebsiteAnalysis = () => {
     setIsAnalyzing(true);
     
     try {
-      console.log('🔍 Starting website analysis for:', websiteUrl);
+      console.log('🔍 Starting OpenAI-powered website analysis for:', websiteUrl);
       
-      // Call the AnalysisService to analyze the website
-      const result = await AnalysisService.analyzeWebsite(websiteUrl, customerId);
-      
-      console.log('✅ Analysis result:', result);
+      // Call the analyze-website edge function which uses OpenAI
+      const { data, error } = await supabase.functions.invoke('analyze-website', {
+        body: {
+          websiteUrl,
+          customerId
+        }
+      });
 
-      if (result.success && result.strategy) {
-        const strategy = result.strategy;
+      if (error) {
+        throw new Error(error.message || 'Failed to analyze website');
+      }
+
+      console.log('✅ OpenAI analysis result:', data);
+
+      if (data.success && data.strategy) {
+        const strategy = data.strategy;
         
         // Map the API response to our component state
         const mappedStrategy: GeneratedStrategy = {
@@ -55,17 +64,17 @@ export const useWebsiteAnalysis = () => {
         setAnalysisComplete(true);
         
         // Show different messages based on analysis type
-        const isBasicAnalysis = result.websiteData?.isBasicAnalysis || strategy.analysis_metadata?.is_basic_analysis;
+        const isBasicAnalysis = data.websiteData?.isBasicAnalysis || strategy.analysis_metadata?.is_basic_analysis;
         
         if (isBasicAnalysis) {
           toast({
-            title: "✨ Analysis Complete!",
-            description: `We've created a strategy and SEO keywords based on your domain. The website content couldn't be fully accessed, but we've generated a solid foundation you can customize.`,
+            title: "✨ AI Analysis Complete!",
+            description: `ChatGPT has analyzed your domain and created a strategy with SEO keywords. The website content couldn't be fully accessed, but we've generated a solid foundation you can customize.`,
           });
         } else {
           toast({
-            title: "✨ Analysis Complete!",
-            description: `We've analyzed ${result.websiteData?.title || 'your website'} and generated a personalized content strategy with SEO keywords.`,
+            title: "✨ AI Analysis Complete!",
+            description: `ChatGPT has analyzed ${data.websiteData?.title || 'your website'} and generated a personalized content strategy with SEO keywords.`,
           });
         }
 
@@ -81,15 +90,17 @@ export const useWebsiteAnalysis = () => {
 
         return mappedStrategy;
       } else {
-        throw new Error('Invalid response from analysis service');
+        throw new Error('Invalid response from AI analysis service');
       }
     } catch (error) {
-      console.error('❌ Website analysis failed:', error);
+      console.error('❌ AI website analysis failed:', error);
       
       // Provide more specific error messages
-      let errorMessage = 'Failed to analyze website. Please check the URL and try again.';
+      let errorMessage = 'Failed to analyze website with AI. Please check the URL and try again.';
       
-      if (error.message.includes('403') || error.message.includes('Forbidden')) {
+      if (error.message.includes('OpenAI API key')) {
+        errorMessage = 'OpenAI API key is not configured. Please contact your administrator to set up the ChatGPT integration.';
+      } else if (error.message.includes('403') || error.message.includes('Forbidden')) {
         errorMessage = 'The website is blocking our analysis tool. Please try a different URL or contact support.';
       } else if (error.message.includes('timeout') || error.message.includes('network')) {
         errorMessage = 'Network timeout. Please check your connection and try again.';
@@ -99,7 +110,7 @@ export const useWebsiteAnalysis = () => {
       
       setError(errorMessage);
       toast({
-        title: "Analysis Failed",
+        title: "AI Analysis Failed",
         description: errorMessage,
         variant: "destructive"
       });

@@ -522,6 +522,72 @@ export type Database = {
           },
         ]
       }
+      reviews: {
+        Row: {
+          comment: string | null
+          created_at: string
+          customer_id: string
+          id: string
+          platform_connection_id: string
+          platform_created_at: string | null
+          platform_review_id: string
+          platform_updated_at: string | null
+          rating: Database["public"]["Enums"]["review_rating"]
+          reply_comment: string | null
+          reply_platform_updated_at: string | null
+          reviewer_name: string | null
+          reviewer_photo_url: string | null
+          updated_at: string
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          customer_id: string
+          id?: string
+          platform_connection_id: string
+          platform_created_at?: string | null
+          platform_review_id: string
+          platform_updated_at?: string | null
+          rating: Database["public"]["Enums"]["review_rating"]
+          reply_comment?: string | null
+          reply_platform_updated_at?: string | null
+          reviewer_name?: string | null
+          reviewer_photo_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          customer_id?: string
+          id?: string
+          platform_connection_id?: string
+          platform_created_at?: string | null
+          platform_review_id?: string
+          platform_updated_at?: string | null
+          rating?: Database["public"]["Enums"]["review_rating"]
+          reply_comment?: string | null
+          reply_platform_updated_at?: string | null
+          reviewer_name?: string | null
+          reviewer_photo_url?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_platform_connection_id_fkey"
+            columns: ["platform_connection_id"]
+            isOneToOne: false
+            referencedRelation: "platform_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       seo_keywords: {
         Row: {
           created_at: string
@@ -849,6 +915,7 @@ export type Database = {
     }
     Enums: {
       platform_type: "google_business_profile" | "facebook" | "yelp"
+      review_rating: "ONE" | "TWO" | "THREE" | "FOUR" | "FIVE"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -965,6 +1032,7 @@ export const Constants = {
   public: {
     Enums: {
       platform_type: ["google_business_profile", "facebook", "yelp"],
+      review_rating: ["ONE", "TWO", "THREE", "FOUR", "FIVE"],
     },
   },
 } as const
