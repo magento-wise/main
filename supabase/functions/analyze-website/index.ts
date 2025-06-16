@@ -27,6 +27,19 @@ serve(async (req) => {
 
     console.log('🔍 Starting website analysis for:', websiteUrl)
 
+    // Check if OpenAI API key is configured
+    const openaiApiKey = Deno.env.get('OPENAI_API_KEY')
+    if (!openaiApiKey) {
+      console.error('❌ OpenAI API key not configured')
+      return new Response(
+        JSON.stringify({ 
+          error: 'OpenAI API key is not configured. Please contact your administrator to set up the ChatGPT integration.',
+          success: false 
+        }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
     // Initialize Supabase client
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -89,6 +102,8 @@ serve(async (req) => {
       console.error('Warning: Failed to save analysis data:', updateError)
       // Don't throw here as the main analysis succeeded
     }
+
+    console.log('✅ Analysis completed successfully')
 
     return new Response(
       JSON.stringify({

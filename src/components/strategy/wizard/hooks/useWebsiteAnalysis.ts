@@ -37,14 +37,26 @@ export const useWebsiteAnalysis = () => {
         }
       });
 
+      console.log('🔍 Raw response from edge function:', { data, error });
+
       if (error) {
+        console.error('❌ Edge function error:', error);
         throw new Error(error.message || 'Failed to analyze website');
+      }
+
+      if (!data) {
+        throw new Error('No response data received from analysis service');
       }
 
       console.log('✅ OpenAI analysis result:', data);
 
       if (data.success && data.strategy) {
         const strategy = data.strategy;
+        
+        // Verify we have real AI-generated data, not mock data
+        if (!strategy.content_goals || !strategy.target_audience) {
+          throw new Error('Invalid AI response: Missing required strategy fields');
+        }
         
         // Map the API response to our component state
         const mappedStrategy: GeneratedStrategy = {
@@ -90,6 +102,7 @@ export const useWebsiteAnalysis = () => {
 
         return mappedStrategy;
       } else {
+        console.error('❌ Invalid response structure:', data);
         throw new Error('Invalid response from AI analysis service');
       }
     } catch (error) {
@@ -106,6 +119,8 @@ export const useWebsiteAnalysis = () => {
         errorMessage = 'Network timeout. Please check your connection and try again.';
       } else if (error.message.includes('non-2xx status code')) {
         errorMessage = 'Unable to access the website. Please verify the URL is correct and publicly accessible.';
+      } else if (error.message.includes('Invalid AI response')) {
+        errorMessage = 'The AI analysis returned incomplete data. Please try again or contact support.';
       }
       
       setError(errorMessage);
