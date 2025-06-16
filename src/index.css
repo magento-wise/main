@@ -138,6 +138,34 @@
   }
 }
 
+/* Liquid Glass Animation */
+@keyframes liquid-glass-exit {
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    filter: blur(0px);
+    backdrop-filter: blur(12px);
+  }
+  30% {
+    transform: translateY(-10px) scale(1.02);
+    opacity: 0.8;
+    filter: blur(1px);
+    backdrop-filter: blur(16px);
+  }
+  60% {
+    transform: translateY(-15px) scale(0.98);
+    opacity: 0.4;
+    filter: blur(2px);
+    backdrop-filter: blur(20px);
+  }
+  100% {
+    transform: translateY(-20px) scale(0.95);
+    opacity: 0;
+    filter: blur(3px);
+    backdrop-filter: blur(24px);
+  }
+}
+
 /* Utility classes for pipeline animations */
 .animate-shimmer {
   background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
@@ -155,6 +183,10 @@
 
 .animate-pipeline-bounce {
   animation: pipeline-bounce 1.4s infinite ease-in-out both;
+}
+
+.animate-liquid-glass-exit {
+  animation: liquid-glass-exit 1.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 /* Line clamp utilities */

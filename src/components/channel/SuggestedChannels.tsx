@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Youtube, Plus, ExternalLink, Users, Video } from 'lucide-react';
+import { Youtube, Plus, ExternalLink, Users, Video, Check } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
 interface SuggestedChannel {
@@ -27,6 +27,8 @@ interface SuggestedChannelsProps {
 const SuggestedChannels = ({ businessUrl, onChannelAdd }: SuggestedChannelsProps) => {
   const [suggestedChannels, setSuggestedChannels] = useState<SuggestedChannel[]>([]);
   const [loading, setLoading] = useState(true);
+  const [addingChannels, setAddingChannels] = useState<Set<string>>(new Set());
+  const [addedChannels, setAddedChannels] = useState<Set<string>>(new Set());
 
   // Mock data for suggested channels based on business categories
   const generateSuggestions = (businessUrl?: string) => {
@@ -146,12 +148,38 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd }: SuggestedChannelsProps
 
   const handleAddChannel = async (channel: SuggestedChannel) => {
     try {
+      setAddingChannels(prev => new Set([...prev, channel.id]));
+      
       await onChannelAdd(channel.channelId, channel.name);
+      
+      // Start the animation sequence
+      setAddedChannels(prev => new Set([...prev, channel.id]));
+      
+      // After animation completes, remove from suggested list
+      setTimeout(() => {
+        setSuggestedChannels(prev => prev.filter(ch => ch.id !== channel.id));
+        setAddingChannels(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(channel.id);
+          return newSet;
+        });
+        setAddedChannels(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(channel.id);
+          return newSet;
+        });
+      }, 1200);
+      
       toast({
         title: "Channel Added",
         description: `${channel.name} has been added to your content sources`,
       });
     } catch (error) {
+      setAddingChannels(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(channel.id);
+        return newSet;
+      });
       toast({
         title: "Error",
         description: "Failed to add channel. Please try again.",
@@ -195,79 +223,112 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd }: SuggestedChannelsProps
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {suggestedChannels.map((channel) => (
-            <div key={channel.id} className="bg-white/5 rounded-lg p-4 border border-white/10 hover:bg-white/10 transition-colors">
-              <div className="flex items-start space-x-3">
-                <Avatar className="w-12 h-12">
-                  <AvatarImage src={channel.thumbnailUrl} alt={channel.name} />
-                  <AvatarFallback className="bg-red-500/20">
-                    <Youtube className="w-6 h-6 text-red-500" />
-                  </AvatarFallback>
-                </Avatar>
-                
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-2">
-                    <h4 className="text-white font-medium truncate">{channel.name}</h4>
-                    <Badge 
-                      variant="secondary" 
-                      className={`text-xs ${
-                        channel.relevanceScore >= 90 
-                          ? 'bg-green-500/20 text-green-400' 
-                          : channel.relevanceScore >= 85 
-                          ? 'bg-yellow-500/20 text-yellow-400'
-                          : 'bg-blue-500/20 text-blue-400'
-                      }`}
-                    >
-                      {channel.relevanceScore}% match
-                    </Badge>
-                  </div>
+          {suggestedChannels.map((channel) => {
+            const isAdding = addingChannels.has(channel.id);
+            const isAdded = addedChannels.has(channel.id);
+            
+            return (
+              <div 
+                key={channel.id} 
+                className={`
+                  bg-white/5 rounded-lg p-4 border border-white/10 
+                  transition-all duration-1000 ease-out
+                  ${isAdded ? 'animate-liquid-glass-exit' : 'hover:bg-white/10'}
+                  ${isAdding ? 'pointer-events-none' : ''}
+                `}
+                style={{
+                  transform: isAdded ? 'translateY(-20px) scale(0.95)' : 'translateY(0) scale(1)',
+                  opacity: isAdded ? 0 : 1,
+                  filter: isAdded ? 'blur(2px)' : 'blur(0px)',
+                }}
+              >
+                <div className="flex items-start space-x-3">
+                  <Avatar className="w-12 h-12">
+                    <AvatarImage src={channel.thumbnailUrl} alt={channel.name} />
+                    <AvatarFallback className="bg-red-500/20">
+                      <Youtube className="w-6 h-6 text-red-500" />
+                    </AvatarFallback>
+                  </Avatar>
                   
-                  <p className="text-gray-300 text-sm mb-3 line-clamp-2">
-                    {channel.description}
-                  </p>
-                  
-                  <div className="flex flex-wrap gap-2 mb-3">
-                    <div className="flex items-center text-xs text-gray-400">
-                      <Users className="w-3 h-3 mr-1" />
-                      {formatSubscriberCount(channel.subscriberCount)} subscribers
-                    </div>
-                    <div className="flex items-center text-xs text-gray-400">
-                      <Video className="w-3 h-3 mr-1" />
-                      {channel.videoCount.toLocaleString()} videos
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <Badge variant="outline" className="text-xs bg-white/5 border-white/20 text-gray-300">
-                        {channel.category}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="text-white font-medium truncate">{channel.name}</h4>
+                      <Badge 
+                        variant="secondary" 
+                        className={`text-xs ${
+                          channel.relevanceScore >= 90 
+                            ? 'bg-green-500/20 text-green-400' 
+                            : channel.relevanceScore >= 85 
+                            ? 'bg-yellow-500/20 text-yellow-400'
+                            : 'bg-blue-500/20 text-blue-400'
+                        }`}
+                      >
+                        {channel.relevanceScore}% match
                       </Badge>
-                      <span className="text-xs text-gray-400">{channel.frequency}</span>
                     </div>
                     
-                    <div className="flex space-x-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 px-2 bg-white/5 border-white/20 text-white hover:bg-white/10"
-                        onClick={() => window.open(`https://www.youtube.com/channel/${channel.channelId}`, '_blank')}
-                      >
-                        <ExternalLink className="w-3 h-3" />
-                      </Button>
-                      <Button
-                        size="sm"
-                        className="h-7 px-3 bg-red-600 hover:bg-red-700 text-white"
-                        onClick={() => handleAddChannel(channel)}
-                      >
-                        <Plus className="w-3 h-3 mr-1" />
-                        Add
-                      </Button>
+                    <p className="text-gray-300 text-sm mb-3 line-clamp-2">
+                      {channel.description}
+                    </p>
+                    
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      <div className="flex items-center text-xs text-gray-400">
+                        <Users className="w-3 h-3 mr-1" />
+                        {formatSubscriberCount(channel.subscriberCount)} subscribers
+                      </div>
+                      <div className="flex items-center text-xs text-gray-400">
+                        <Video className="w-3 h-3 mr-1" />
+                        {channel.videoCount.toLocaleString()} videos
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-2">
+                        <Badge variant="outline" className="text-xs bg-white/5 border-white/20 text-gray-300">
+                          {channel.category}
+                        </Badge>
+                        <span className="text-xs text-gray-400">{channel.frequency}</span>
+                      </div>
+                      
+                      <div className="flex space-x-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-7 px-2 bg-white/5 border-white/20 text-white hover:bg-white/10"
+                          onClick={() => window.open(`https://www.youtube.com/channel/${channel.channelId}`, '_blank')}
+                          disabled={isAdding}
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          className={`h-7 px-3 transition-all duration-300 ${
+                            isAdding 
+                              ? 'bg-green-600 hover:bg-green-700 text-white' 
+                              : 'bg-red-600 hover:bg-red-700 text-white'
+                          }`}
+                          onClick={() => handleAddChannel(channel)}
+                          disabled={isAdding}
+                        >
+                          {isAdding ? (
+                            <>
+                              <Check className="w-3 h-3 mr-1 animate-pulse" />
+                              Added
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="w-3 h-3 mr-1" />
+                              Add
+                            </>
+                          )}
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
         
         <div className="mt-6 text-center">
