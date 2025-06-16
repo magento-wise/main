@@ -8,7 +8,7 @@ import SecurityGuard from '@/components/security/SecurityGuard';
 import ChannelManager from '@/components/ChannelManager';
 import ContentStrategy from '@/components/ContentStrategy';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
-import { AppSidebar } from '@/components/AppSidebar';
+import AppSidebar from '@/components/AppSidebar';
 import { Customer } from '@/types/customer';
 
 const Dashboard = () => {

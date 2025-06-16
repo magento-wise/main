@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -10,7 +9,7 @@ import SupportTicketsManager from '@/components/admin/SupportTicketsManager';
 import YouTubeSystem from '@/components/admin/YouTubeSystem';
 import YouTubeAPIKeyManager from '@/components/admin/YouTubeAPIKeyManager';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
-import { AppSidebar } from '@/components/AppSidebar';
+import AppSidebar from '@/components/AppSidebar';
 
 const Admin = () => {
   const { user, loading } = useAuth();

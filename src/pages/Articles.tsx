@@ -1,3 +1,4 @@
+
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -7,7 +8,7 @@ import SecurityGuard from '@/components/security/SecurityGuard';
 import ArticleManager from '@/components/ArticleManager';
 import SupportButton from '@/components/SupportButton';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
-import { AppSidebar } from '@/components/AppSidebar';
+import AppSidebar from '@/components/AppSidebar';
 import { Customer } from '@/types/customer';
 
 const Articles = () => {

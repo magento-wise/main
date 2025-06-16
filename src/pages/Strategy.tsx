@@ -2,7 +2,7 @@
 import React, { useCallback, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { AppSidebar } from '@/components/AppSidebar';
+import AppSidebar from '@/components/AppSidebar';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import SmartContentStrategyWizard from '@/components/strategy/wizard/SmartContentStrategyWizard';
 import { useAuth } from '@/hooks/useAuth';

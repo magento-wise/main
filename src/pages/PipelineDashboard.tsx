@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
-import { AppSidebar } from '@/components/AppSidebar';
+import AppSidebar from '@/components/AppSidebar';
 import SecurityGuard from '@/components/security/SecurityGuard';
 import PipelineDashboard from '@/components/pipeline/PipelineDashboard';
 
