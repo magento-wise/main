@@ -41,13 +41,29 @@ export const generateContentStrategy = async (websiteData: any, websiteUrl: stri
     throw new Error('No AI API key configured. Please set up an AI integration (OpenAI, Anthropic, Gemini, DeepSeek, or xAI).');
   }
 
+  // Enhanced prompt with brand color extraction instructions
+  const brandColorInfo = websiteData.cssColors && websiteData.cssColors.length > 0 
+    ? `\nExtracted CSS Colors from website: ${websiteData.cssColors.slice(0, 10).join(', ')}`
+    : '';
+  
+  const logoInfo = websiteData.logoUrls && websiteData.logoUrls.length > 0
+    ? `\nLogo URLs found: ${websiteData.logoUrls.slice(0, 3).join(', ')}`
+    : '';
+
   const prompt = `Analyze this website and create a comprehensive content strategy:
 
 Website: ${websiteUrl}
 Title: ${websiteData.title || 'Not available'}
 Meta Description: ${websiteData.metaDescription || 'Not available'}
 Content: ${websiteData.paragraphs?.slice(0, 5).join(' ') || 'Not available'}
-Keywords: ${websiteData.metaKeywords || 'Not available'}
+Keywords: ${websiteData.metaKeywords || 'Not available'}${brandColorInfo}${logoInfo}
+
+IMPORTANT FOR BRAND COLORS:
+${websiteData.cssColors && websiteData.cssColors.length > 0 
+  ? `- PRIORITIZE the actual colors extracted from the website: ${websiteData.cssColors.slice(0, 5).join(', ')}
+- Use these REAL colors from the website, don't generate random colors
+- Select the most prominent/brand-relevant colors from the extracted list`
+  : '- Since no colors were extracted, analyze the industry/business type to suggest appropriate professional colors'}
 
 Based on this analysis, create a detailed content strategy with:
 1. Content goals (3-4 specific goals)
@@ -55,7 +71,7 @@ Based on this analysis, create a detailed content strategy with:
 3. Tone and style preferences (2-3 styles)
 4. Content topics (4-6 topics)
 5. Call-to-action suggestions (3-4 CTAs)
-6. Brand colors (primary, secondary, optional accent)
+6. Brand colors (primary, secondary, optional accent) - USE ACTUAL WEBSITE COLORS IF AVAILABLE
 7. Visual style preference
 8. SEO keywords (8-12 relevant keywords)
 
@@ -131,7 +147,7 @@ Return as valid JSON with this structure:
           messages: [
             {
               role: 'system',
-              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text.'
+              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text. Prioritize actual website colors when available.'
             },
             {
               role: 'user',
@@ -168,7 +184,7 @@ Return as valid JSON with this structure:
           messages: [
             {
               role: 'system',
-              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text.'
+              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text. Prioritize actual website colors when available.'
             },
             {
               role: 'user',
@@ -204,7 +220,7 @@ Return as valid JSON with this structure:
             {
               parts: [
                 {
-                  text: `You are an expert content strategist. Always respond with valid JSON only, no additional text.\n\n${prompt}`
+                  text: `You are an expert content strategist. Always respond with valid JSON only, no additional text. Prioritize actual website colors when available.\n\n${prompt}`
                 }
               ]
             }
@@ -241,7 +257,7 @@ Return as valid JSON with this structure:
           messages: [
             {
               role: 'system',
-              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text.'
+              content: 'You are an expert content strategist. Always respond with valid JSON only, no additional text. Prioritize actual website colors when available.'
             },
             {
               role: 'user',

@@ -25,8 +25,99 @@ export async function createBasicAnalysisFromUrl(url: string): Promise<ScrapedDa
     ctaButtons: ['Contact Us', 'Learn More', 'Get Started', 'Request Quote'],
     domain: domain,
     wordCount: 150,
-    isBasicAnalysis: true
+    isBasicAnalysis: true,
+    logoUrls: [],
+    cssColors: [],
+    brandElements: []
   };
+}
+
+// Extract logo URLs from website
+function extractLogoUrls(html: string, baseUrl: string): string[] {
+  const logoUrls = [];
+  
+  // Common selectors for logos
+  const logoSelectors = [
+    'img[alt*="logo" i]',
+    'img[src*="logo" i]',
+    'img[class*="logo" i]',
+    'img[id*="logo" i]',
+    '.logo img',
+    '#logo img',
+    'header img:first-child',
+    '.header img:first-child',
+    '.navbar-brand img',
+    '.site-logo img'
+  ];
+  
+  // Extract logo URLs using regex patterns
+  for (const selector of logoSelectors) {
+    const matches = html.match(new RegExp(`<img[^>]*(?:class|id|alt|src).*?${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}.*?src=["']([^"']+)["'][^>]*>`, 'gi'));
+    if (matches) {
+      matches.forEach(match => {
+        const srcMatch = match.match(/src=["']([^"']+)["']/);
+        if (srcMatch) {
+          const src = srcMatch[1];
+          const fullUrl = src.startsWith('http') ? src : new URL(src, baseUrl).href;
+          logoUrls.push(fullUrl);
+        }
+      });
+    }
+  }
+  
+  // Also look for any image in header/nav areas
+  const headerImages = extractAllMatches(html, /<header[^>]*>[\s\S]*?<img[^>]*src=["']([^"']+)["'][^>]*>[\s\S]*?<\/header>/gi);
+  const navImages = extractAllMatches(html, /<nav[^>]*>[\s\S]*?<img[^>]*src=["']([^"']+)["'][^>]*>[\s\S]*?<\/nav>/gi);
+  
+  logoUrls.push(...headerImages.map(src => src.startsWith('http') ? src : new URL(src, baseUrl).href));
+  logoUrls.push(...navImages.map(src => src.startsWith('http') ? src : new URL(src, baseUrl).href));
+  
+  return [...new Set(logoUrls)]; // Remove duplicates
+}
+
+// Extract CSS colors from styles
+function extractCssColors(html: string): string[] {
+  const colors = [];
+  
+  // Extract from style tags
+  const styleBlocks = extractAllMatches(html, /<style[^>]*>([\s\S]*?)<\/style>/gi);
+  styleBlocks.forEach(styleContent => {
+    // Find hex colors
+    const hexColors = styleContent.match(/#[0-9a-fA-F]{3,6}/g);
+    if (hexColors) colors.push(...hexColors);
+    
+    // Find rgb colors
+    const rgbColors = styleContent.match(/rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)/g);
+    if (rgbColors) colors.push(...rgbColors);
+  });
+  
+  // Extract from inline styles
+  const inlineStyles = extractAllMatches(html, /style=["'][^"']*color:\s*([^;"']+)[^"']*["']/gi);
+  colors.push(...inlineStyles);
+  
+  return [...new Set(colors)]; // Remove duplicates
+}
+
+// Extract brand elements like fonts, classes
+function extractBrandElements(html: string): string[] {
+  const elements = [];
+  
+  // Extract brand-related class names
+  const brandClasses = html.match(/class=["'][^"']*(?:brand|logo|primary|secondary|accent|main)[^"']*["']/gi);
+  if (brandClasses) {
+    brandClasses.forEach(match => {
+      const classMatch = match.match(/class=["']([^"']+)["']/);
+      if (classMatch) elements.push(classMatch[1]);
+    });
+  }
+  
+  // Extract font families
+  const fontMatches = html.match(/font-family:\s*([^;}"']+)/gi);
+  if (fontMatches) {
+    elements.push(...fontMatches.map(match => match.replace('font-family:', '').trim()));
+  }
+  
+  return [...new Set(elements)]; // Remove duplicates
 }
 
 // Website scraping function with better error handling
@@ -97,6 +188,13 @@ function parseHtmlContent(html: string, url: string): ScrapedData {
   const ctaButtons = [...buttons, ...buttonLinks]
     .filter(text => text.length > 0 && text.length < 100);
 
+  // Extract brand-related elements
+  const logoUrls = extractLogoUrls(html, url);
+  const cssColors = extractCssColors(html);
+  const brandElements = extractBrandElements(html);
+
+  console.log('🎨 Extracted brand elements:', { logoUrls: logoUrls.length, cssColors: cssColors.length, brandElements: brandElements.length });
+
   return {
     title: cleanHtml(title),
     metaDescription: cleanHtml(metaDescription),
@@ -112,6 +210,11 @@ function parseHtmlContent(html: string, url: string): ScrapedData {
     ctaButtons: ctaButtons.map(cleanHtml),
     
     domain: new URL(url).hostname,
-    wordCount: html.replace(/<[^>]*>/g, '').split(/\s+/).length
+    wordCount: html.replace(/<[^>]*>/g, '').split(/\s+/).length,
+    
+    // Brand-related data
+    logoUrls,
+    cssColors,
+    brandElements
   };
 }
