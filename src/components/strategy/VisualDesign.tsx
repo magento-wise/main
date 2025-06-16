@@ -10,36 +10,7 @@ import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Palette, Eye, Shapes, Building, Settings } from 'lucide-react';
-
-interface VisualDesignSettings {
-  brand_color_1: string;
-  brand_color_2: string;
-  brand_color_3: string;
-  brand_color_4: string;
-  brand_color_usage: string;
-  design_style: string;
-  visual_mood: string;
-  color_intensity: number;
-  use_gradients: boolean;
-  visual_elements: string[];
-  background_style: string;
-  business_industry: string;
-  custom_industry: string;
-  avoid_elements: string;
-  avoid_colors: string;
-  adapt_to_post_mood: boolean;
-  include_trends: boolean;
-  image_format: string;
-  image_quality: string;
-  visual_complexity: number;
-  use_photography: boolean;
-  use_layers: boolean;
-  enforce_colors: boolean;
-  enforce_consistency: boolean;
-  creative_freedom: number;
-  use_metaphors: boolean;
-  include_content_icons: boolean;
-}
+import { VisualDesign as VisualDesignSettings } from '@/hooks/strategy/types';
 
 interface VisualDesignProps {
   settings: VisualDesignSettings;
