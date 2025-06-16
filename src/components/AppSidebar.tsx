@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -11,7 +12,6 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -27,9 +27,7 @@ import {
   Crown,
   Code
 } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { Customer } from '@/types/customer';
 
 interface MenuItem {
   title: string;
@@ -39,39 +37,19 @@ interface MenuItem {
 }
 
 const AppSidebar = () => {
-  const { user } = useAuth();
   const location = useLocation();
-  const [customer, setCustomer] = useState<Customer | null>(null);
   const navigate = useNavigate();
-  const { collapsed } = useSidebar();
+  const [user, setUser] = useState<any>(null);
 
   useEffect(() => {
-    const getCustomer = async () => {
-      if (!user) return;
-
-      const { data: customerData, error } = await supabase
-        .from('customers')
-        .select('*')
-        .eq('user_id', user.id)
-        .single();
-
-      if (error) {
-        console.error('Error fetching customer:', error);
-      } else {
-        setCustomer(customerData);
-      }
+    const getUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      setUser(user);
     };
-
-    getCustomer();
-  }, [user]);
+    getUser();
+  }, []);
 
   const menuItems = [
-    {
-      title: "Dashboard",
-      url: "/customer-dashboard",
-      icon: LayoutDashboard,
-      description: "Main dashboard overview"
-    },
     {
       title: "Integrations",
       url: "/integrations",
@@ -83,27 +61,6 @@ const AppSidebar = () => {
       url: "/dev-tools",
       icon: Code,
       description: "Development and testing tools"
-    },
-  ];
-
-  const adminItems = [
-    {
-      title: "Users",
-      url: "/admin-dashboard",
-      icon: Users,
-      description: "Manage user accounts"
-    },
-    {
-      title: "Analytics",
-      url: "/admin-dashboard/analytics",
-      icon: BarChart3,
-      description: "View system analytics"
-    },
-    {
-      title: "Security",
-      url: "/admin-dashboard/security",
-      icon: Shield,
-      description: "Manage security settings"
     },
   ];
 
@@ -122,18 +79,14 @@ const AppSidebar = () => {
                 <AvatarImage src={user?.user_metadata?.avatar_url} />
                 <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
               </Avatar>
-              {!collapsed && (
-                <div>
-                  <h3 className="text-md font-semibold text-white">{user?.user_metadata?.full_name || user?.email}</h3>
-                  <p className="text-sm text-gray-400">{customer?.company || 'No Company'}</p>
-                </div>
-              )}
+              <div>
+                <h3 className="text-md font-semibold text-white">{user?.user_metadata?.full_name || user?.email}</h3>
+                <p className="text-sm text-gray-400">Developer</p>
+              </div>
             </div>
-            {!collapsed && (
-              <Badge variant="secondary">
-                {user?.email}
-              </Badge>
-            )}
+            <Badge variant="secondary">
+              {user?.email}
+            </Badge>
           </CardContent>
         </Card>
       </SidebarHeader>
@@ -144,38 +97,21 @@ const AppSidebar = () => {
           <SidebarGroupContent>
             <SidebarMenu>
               {menuItems.map((item) => (
-                <SidebarMenuItem
-                  key={item.title}
-                  active={location.pathname === item.url}
-                  href={item.url}
-                >
-                  <item.icon className="mr-2 h-4 w-4" />
-                  <span>{item.title}</span>
+                <SidebarMenuItem key={item.title}>
+                  <SidebarMenuButton 
+                    asChild 
+                    isActive={location.pathname === item.url}
+                  >
+                    <a href={item.url}>
+                      <item.icon className="mr-2 h-4 w-4" />
+                      <span>{item.title}</span>
+                    </a>
+                  </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-
-        {user?.app_metadata?.roles?.includes('admin') && (
-          <SidebarGroup>
-            <SidebarGroupLabel>Admin Tools</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {adminItems.map((item) => (
-                  <SidebarMenuItem
-                    key={item.title}
-                    active={location.pathname.startsWith(item.url)}
-                    href={item.url}
-                  >
-                    <item.icon className="mr-2 h-4 w-4" />
-                    <span>{item.title}</span>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        )}
       </SidebarContent>
 
       <SidebarFooter className="h-20 border-t border-white/10">
@@ -183,12 +119,10 @@ const AppSidebar = () => {
           <CardContent className="p-3 flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <Crown className="mr-2 h-4 w-4 text-yellow-400" />
-              {!collapsed && (
-                <div>
-                  <h3 className="text-md font-semibold text-white">Authority Rank</h3>
-                  <p className="text-sm text-gray-400">Version 1.0</p>
-                </div>
-              )}
+              <div>
+                <h3 className="text-md font-semibold text-white">Authority Rank</h3>
+                <p className="text-sm text-gray-400">Version 1.0</p>
+              </div>
             </div>
             <Button variant="secondary" size="sm" onClick={handleLogout}>
               <LogOut className="mr-2 h-4 w-4" />
