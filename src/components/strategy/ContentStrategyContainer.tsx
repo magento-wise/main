@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Customer } from '@/types/customer';
 import { useContentStrategy } from '@/hooks/strategy/useContentStrategy';
+import { useAutoSave } from '@/hooks/strategy/useAutoSave';
 import ContentStrategyCard from './ContentStrategyCard';
 import ContentAdvancedSettings from './ContentAdvancedSettings';
 import { supabase } from '@/integrations/supabase/client';
@@ -24,6 +25,14 @@ const ContentStrategyContainer = ({ customer, onUpdate }: ContentStrategyContain
     saveStrategy,
     resetSettings
   } = useContentStrategy(customer, onUpdate);
+
+  // Add auto-save functionality
+  useAutoSave({
+    settings,
+    onSave: saveStrategy,
+    delay: 3000, // Auto-save after 3 seconds of inactivity
+    enabled: true
+  });
 
   const handleAdvancedSettingsUpdate = async (challenges: string[], aspirations: string) => {
     try {

@@ -72,7 +72,7 @@ export const useStrategyPersistence = () => {
     const { error } = await supabase
       .from('customers')
       .update({
-        strategy_settings: strategySettings,
+        strategy_settings: strategySettings as any,
         updated_at: new Date().toISOString()
       })
       .eq('id', customerId);
