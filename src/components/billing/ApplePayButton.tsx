@@ -30,6 +30,26 @@ const ApplePayButton = ({ amount, currency = 'usd', planName }: ApplePayButtonPr
     checkApplePayAvailability();
   }, []);
 
+  // Function to call the process_payment database function
+  const processPayment = async (userId: string, paymentAmount: number) => {
+    try {
+      const { error } = await supabase.rpc('process_payment', {
+        user_id: userId,
+        amount: paymentAmount
+      });
+
+      if (error) {
+        console.error('Error calling process_payment function:', error);
+        throw error;
+      }
+
+      console.log('Payment processing initiated successfully');
+    } catch (error) {
+      console.error('Failed to process payment:', error);
+      throw error;
+    }
+  };
+
   const handleApplePayClick = async () => {
     if (!user) {
       toast({
@@ -53,17 +73,6 @@ const ApplePayButton = ({ amount, currency = 'usd', planName }: ApplePayButtonPr
     setLoading(true);
 
     try {
-      // Call Supabase function to create Apple Pay session
-      const { data, error } = await supabase.functions.invoke('create-apple-pay-session', {
-        body: {
-          amount: amount * 100, // Convert to cents
-          currency,
-          plan_name: planName
-        }
-      });
-
-      if (error) throw error;
-
       // Create the payment request object
       const paymentRequest: ApplePayJS.ApplePayPaymentRequest = {
         countryCode: 'US',
@@ -81,9 +90,12 @@ const ApplePayButton = ({ amount, currency = 'usd', planName }: ApplePayButtonPr
 
       session.onvalidatemerchant = async (event) => {
         try {
-          const { data: validationData } = await supabase.functions.invoke('validate-apple-pay-merchant', {
+          // Call your backend to validate the merchant
+          const { data: validationData, error } = await supabase.functions.invoke('validate-apple-pay-merchant', {
             body: { validationURL: event.validationURL }
           });
+          
+          if (error) throw error;
           session.completeMerchantValidation(validationData);
         } catch (error) {
           console.error('Merchant validation failed:', error);
@@ -98,33 +110,47 @@ const ApplePayButton = ({ amount, currency = 'usd', planName }: ApplePayButtonPr
 
       session.onpaymentauthorized = async (event) => {
         try {
-          const { data: result } = await supabase.functions.invoke('process-apple-pay-payment', {
+          console.log('Apple Pay payment authorized, processing payment...');
+          
+          // First, call our process_payment function to create the transaction record
+          await processPayment(user.id, amount);
+
+          // Then process the actual payment with Apple Pay
+          const { data: result, error } = await supabase.functions.invoke('process-apple-pay-payment', {
             body: {
               payment: event.payment,
-              amount: amount * 100,
+              amount: amount,
               currency,
-              plan_name: planName
+              plan_name: planName,
+              user_id: user.id
             }
           });
 
-          if (result.success) {
+          if (error) throw error;
+
+          if (result?.success) {
             session.completePayment(window.ApplePaySession.STATUS_SUCCESS);
+            
             toast({
               title: "Payment Successful",
               description: `Successfully subscribed to ${planName}`,
             });
-            // Redirect to success page or refresh subscription status
-            window.location.reload();
+            
+            // Refresh the page or redirect to success page
+            setTimeout(() => {
+              window.location.reload();
+            }, 2000);
           } else {
             session.completePayment(window.ApplePaySession.STATUS_FAILURE);
-            throw new Error(result.error || 'Payment failed');
+            throw new Error(result?.error || 'Payment failed');
           }
         } catch (error) {
           console.error('Payment processing failed:', error);
           session.completePayment(window.ApplePaySession.STATUS_FAILURE);
+          
           toast({
             title: "Payment Failed",
-            description: "There was an error processing your payment",
+            description: "There was an error processing your payment. Please try again.",
             variant: "destructive"
           });
         }
