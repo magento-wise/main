@@ -17,7 +17,7 @@ const GoogleSignInButton = ({ disabled }: GoogleSignInButtonProps) => {
     try {
       console.log('Starting Google OAuth...');
       
-      const redirectUrl = `${window.location.origin}/articles`;
+      const redirectUrl = `${window.location.origin}/dashboard`;
       console.log('Google OAuth redirect URL:', redirectUrl);
 
       const { data, error } = await supabase.auth.signInWithOAuth({
