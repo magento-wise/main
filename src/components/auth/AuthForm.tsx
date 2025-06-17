@@ -8,6 +8,7 @@ import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import GoogleSignInButton from './GoogleSignInButton';
+import AppleSignInButton from './AppleSignInButton';
 
 interface AuthFormProps {
   isLogin: boolean;
@@ -166,7 +167,10 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
 
   return (
     <div className="space-y-4">
-      <GoogleSignInButton disabled={loading} />
+      <div className="space-y-3">
+        <GoogleSignInButton disabled={loading} />
+        <AppleSignInButton disabled={loading} />
+      </div>
 
       <div className="relative">
         <Separator className="bg-white/20" />
