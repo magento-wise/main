@@ -981,6 +981,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      process_payment: {
+        Args: { user_id: string; amount: number }
+        Returns: undefined
+      }
     }
     Enums: {
       platform_type: "google_business_profile" | "facebook" | "yelp"
