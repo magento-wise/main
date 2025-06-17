@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2, Apple } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
@@ -14,7 +14,21 @@ interface ApplePayButtonProps {
 
 const ApplePayButton = ({ amount, currency = 'usd', planName }: ApplePayButtonProps) => {
   const [loading, setLoading] = useState(false);
+  const [isApplePayAvailable, setIsApplePayAvailable] = useState(false);
   const { user } = useAuth();
+
+  // Check Apple Pay availability on component mount
+  useEffect(() => {
+    const checkApplePayAvailability = () => {
+      if (window.ApplePaySession && window.ApplePaySession.canMakePayments()) {
+        setIsApplePayAvailable(true);
+      } else {
+        setIsApplePayAvailable(false);
+      }
+    };
+
+    checkApplePayAvailability();
+  }, []);
 
   const handleApplePayClick = async () => {
     if (!user) {
@@ -26,7 +40,7 @@ const ApplePayButton = ({ amount, currency = 'usd', planName }: ApplePayButtonPr
       return;
     }
 
-    // Check if Apple Pay is available
+    // Double-check Apple Pay availability
     if (!window.ApplePaySession || !window.ApplePaySession.canMakePayments()) {
       toast({
         title: "Apple Pay Not Available",
@@ -50,8 +64,8 @@ const ApplePayButton = ({ amount, currency = 'usd', planName }: ApplePayButtonPr
 
       if (error) throw error;
 
-      // Start Apple Pay session
-      const session = new window.ApplePaySession(3, {
+      // Create the payment request object
+      const paymentRequest: ApplePayJS.ApplePayPaymentRequest = {
         countryCode: 'US',
         currencyCode: currency.toUpperCase(),
         supportedNetworks: ['visa', 'masterCard', 'amex'],
@@ -60,7 +74,10 @@ const ApplePayButton = ({ amount, currency = 'usd', planName }: ApplePayButtonPr
           label: planName,
           amount: amount.toString()
         }
-      });
+      };
+
+      // Start Apple Pay session
+      const session = new window.ApplePaySession(3, paymentRequest);
 
       session.onvalidatemerchant = async (event) => {
         try {
@@ -71,6 +88,11 @@ const ApplePayButton = ({ amount, currency = 'usd', planName }: ApplePayButtonPr
         } catch (error) {
           console.error('Merchant validation failed:', error);
           session.abort();
+          toast({
+            title: "Payment Failed",
+            description: "Merchant validation failed",
+            variant: "destructive"
+          });
         }
       };
 
@@ -120,6 +142,11 @@ const ApplePayButton = ({ amount, currency = 'usd', planName }: ApplePayButtonPr
       setLoading(false);
     }
   };
+
+  // Don't render the button if Apple Pay is not available
+  if (!isApplePayAvailable) {
+    return null;
+  }
 
   return (
     <Button
