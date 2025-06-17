@@ -36,7 +36,7 @@ const ApplePayButton = ({ amount, currency = 'usd', planName }: ApplePayButtonPr
       const { error } = await supabase.rpc('process_payment', {
         user_id: userId,
         amount: paymentAmount
-      });
+      } as any);
 
       if (error) {
         console.error('Error calling process_payment function:', error);
