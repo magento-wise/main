@@ -112,6 +112,8 @@ export const useWordPressSettingsManager = () => {
       );
 
       if (!connectionResult.success) {
+        // IMPORTANT: Don't reset form data on connection failure
+        // Just show the error and let user fix the specific issue
         throw new Error(connectionResult.error || 'WordPress connection test failed');
       }
 
@@ -152,19 +154,27 @@ export const useWordPressSettingsManager = () => {
     } catch (error: any) {
       console.error('Error saving settings:', error);
       
+      // PRESERVE USER INPUT - Don't reset wpSettings here
+      // Let user fix the specific field that's causing the issue
+      
       // Provide helpful error messages based on the error
       let errorMessage = error.message;
+      let suggestion = '';
+      
       if (error.message.includes('Failed to fetch') || error.message.includes('CORS')) {
-        errorMessage = 'Connection failed due to CORS restrictions. Please check the CORS Help tab for solutions.';
+        errorMessage = 'Connection failed due to CORS restrictions.';
+        suggestion = 'Please check that your WordPress URL is correct and accessible.';
       } else if (error.message.includes('401')) {
-        errorMessage = 'Invalid WordPress credentials. Please check your username and password.';
+        errorMessage = 'Invalid WordPress credentials.';
+        suggestion = 'Please check your username and password.';
       } else if (error.message.includes('404')) {
-        errorMessage = 'WordPress REST API not found. Please verify your WordPress URL.';
+        errorMessage = 'WordPress REST API not found.';
+        suggestion = 'Please verify your WordPress URL is correct.';
       }
       
       toast({
-        title: "Save failed",
-        description: errorMessage,
+        title: "Connection failed",
+        description: `${errorMessage} ${suggestion}`,
         variant: "destructive"
       });
     } finally {

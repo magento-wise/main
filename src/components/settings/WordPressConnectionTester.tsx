@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -193,7 +192,8 @@ export const WordPressConnectionTester: React.FC<WordPressConnectionTesterProps>
             } : test
           ));
 
-          onTestComplete?.(false, { status: authResponse.status, error: errorData });
+          // Don't call onTestComplete with false to avoid resetting form data
+          // Let the user see the error and fix the specific field
         }
       } catch (error) {
         setTests(prev => prev.map((test, i) => 
@@ -205,14 +205,14 @@ export const WordPressConnectionTester: React.FC<WordPressConnectionTesterProps>
           } : test
         ));
 
-        onTestComplete?.(false, { error: error instanceof Error ? error.message : 'Unknown error' });
+        // Don't call onTestComplete with false to avoid resetting form data
       }
 
     } catch (error) {
       console.error('Diagnostic test error:', error);
       toast({
         title: "Test Failed",
-        description: "An unexpected error occurred during testing.",
+        description: "An unexpected error occurred during testing. Your form data has been preserved.",
         variant: "destructive"
       });
     } finally {
@@ -311,6 +311,9 @@ export const WordPressConnectionTester: React.FC<WordPressConnectionTesterProps>
                     <li>Verify your username and password in WordPress admin</li>
                     <li>Contact your hosting provider about CORS settings</li>
                   </ul>
+                  <div className="mt-2 text-xs text-orange-200">
+                    💡 Your form data has been preserved. Fix the issue and try again.
+                  </div>
                 </AlertDescription>
               </Alert>
             )}
