@@ -801,6 +801,48 @@ export type Database = {
           },
         ]
       }
+      transactions: {
+        Row: {
+          amount: number
+          apple_pay_transaction_id: string | null
+          created_at: string | null
+          currency: string
+          id: number
+          payment_method: string | null
+          plan_name: string | null
+          status: string
+          stripe_payment_intent_id: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          amount: number
+          apple_pay_transaction_id?: string | null
+          created_at?: string | null
+          currency?: string
+          id?: never
+          payment_method?: string | null
+          plan_name?: string | null
+          status?: string
+          stripe_payment_intent_id?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          amount?: number
+          apple_pay_transaction_id?: string | null
+          created_at?: string | null
+          currency?: string
+          id?: never
+          payment_method?: string | null
+          plan_name?: string | null
+          status?: string
+          stripe_payment_intent_id?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       websites: {
         Row: {
           created_at: string
