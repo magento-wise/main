@@ -27,7 +27,7 @@ const ApplePayButton = ({ amount, currency = 'usd', planName }: ApplePayButtonPr
     }
 
     // Check if Apple Pay is available
-    if (!window.ApplePaySession || !ApplePaySession.canMakePayments()) {
+    if (!window.ApplePaySession || !window.ApplePaySession.canMakePayments()) {
       toast({
         title: "Apple Pay Not Available",
         description: "Apple Pay is not supported on this device or browser",
@@ -51,7 +51,7 @@ const ApplePayButton = ({ amount, currency = 'usd', planName }: ApplePayButtonPr
       if (error) throw error;
 
       // Start Apple Pay session
-      const session = new ApplePaySession(3, {
+      const session = new window.ApplePaySession(3, {
         countryCode: 'US',
         currencyCode: currency.toUpperCase(),
         supportedNetworks: ['visa', 'masterCard', 'amex'],
@@ -86,7 +86,7 @@ const ApplePayButton = ({ amount, currency = 'usd', planName }: ApplePayButtonPr
           });
 
           if (result.success) {
-            session.completePayment(ApplePaySession.STATUS_SUCCESS);
+            session.completePayment(window.ApplePaySession.STATUS_SUCCESS);
             toast({
               title: "Payment Successful",
               description: `Successfully subscribed to ${planName}`,
@@ -94,12 +94,12 @@ const ApplePayButton = ({ amount, currency = 'usd', planName }: ApplePayButtonPr
             // Redirect to success page or refresh subscription status
             window.location.reload();
           } else {
-            session.completePayment(ApplePaySession.STATUS_FAILURE);
+            session.completePayment(window.ApplePaySession.STATUS_FAILURE);
             throw new Error(result.error || 'Payment failed');
           }
         } catch (error) {
           console.error('Payment processing failed:', error);
-          session.completePayment(ApplePaySession.STATUS_FAILURE);
+          session.completePayment(window.ApplePaySession.STATUS_FAILURE);
           toast({
             title: "Payment Failed",
             description: "There was an error processing your payment",
