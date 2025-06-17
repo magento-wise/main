@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
+import ApplePayButton from '@/components/billing/ApplePayButton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -184,12 +185,18 @@ const Billing = () => {
                           ))}
                         </TableRow>
                         <TableRow className="border-gray-700">
-                          <TableCell className="text-gray-300 font-medium"></TableCell>
+                          <TableCell className="text-gray-300 font-medium">Payment Options</TableCell>
                           {pricingPlans.map((plan) => (
                             <TableCell key={plan.name} className="text-center pt-6">
-                              <Button className={`w-full ${plan.popular ? 'bg-purple-600 hover:bg-purple-700' : 'bg-blue-600 hover:bg-blue-700'} text-white font-semibold py-3`}>
-                                Get {plan.name}
-                              </Button>
+                              <div className="space-y-3">
+                                <Button className={`w-full ${plan.popular ? 'bg-purple-600 hover:bg-purple-700' : 'bg-blue-600 hover:bg-blue-700'} text-white font-semibold py-3`}>
+                                  Get {plan.name}
+                                </Button>
+                                <ApplePayButton
+                                  amount={getPrice(plan.price)}
+                                  planName={plan.name}
+                                />
+                              </div>
                             </TableCell>
                           ))}
                         </TableRow>
@@ -204,14 +211,20 @@ const Billing = () => {
                 <CardHeader>
                   <CardTitle className="text-white">Quick Payment Option</CardTitle>
                   <CardDescription className="text-gray-300">
-                    Use our secure Stripe checkout for immediate access
+                    Use our secure payment options for immediate access
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="flex justify-center">
+                <CardContent className="space-y-4">
                   <div className="stripe-buy-button-wrapper">
                     <stripe-buy-button
                       buy-button-id="buy_btn_1RWzOsINWli6ErIyvJwH6cIv"
                       publishable-key="pk_test_51RV5xWINWli6ErIye9AIUsFXtQPr8P6mKWBXzUQ4LDa0AZmEwu1VlO2G1dSVEfFy7UGLoaGUoU4V3fCC8vgtmJPl00AnELeAym"
+                    />
+                  </div>
+                  <div className="flex justify-center">
+                    <ApplePayButton
+                      amount={79}
+                      planName="Professional Plan"
                     />
                   </div>
                 </CardContent>
