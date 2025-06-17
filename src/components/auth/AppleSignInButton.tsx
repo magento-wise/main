@@ -17,7 +17,7 @@ const AppleSignInButton = ({ disabled }: AppleSignInButtonProps) => {
     try {
       console.log('Starting Apple OAuth...');
       
-      const redirectUrl = `${window.location.origin}/dashboard`;
+      const redirectUrl = `${window.location.origin}/`;
       console.log('Apple OAuth redirect URL:', redirectUrl);
 
       const { data, error } = await supabase.auth.signInWithOAuth({

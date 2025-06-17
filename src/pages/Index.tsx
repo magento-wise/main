@@ -15,18 +15,25 @@ const Index = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
 
+  console.log('Index: user=', user?.email, 'loading=', loading);
+
   // Check if user is an owner
   const { data: ownerConfig, isLoading: ownerLoading } = useQuery({
     queryKey: ['ownerConfig', user?.id],
     queryFn: async () => {
       if (!user) return null;
+      console.log('Checking owner config for user:', user.id);
       const { data, error } = await supabase
         .from('owner_config')
         .select('*')
         .eq('owner_user_id', user.id)
         .maybeSingle();
       
-      if (error) throw error;
+      if (error) {
+        console.error('Owner config error:', error);
+        throw error;
+      }
+      console.log('Owner config result:', data);
       return data;
     },
     enabled: !!user
@@ -37,28 +44,42 @@ const Index = () => {
     queryKey: ['customer', user?.id],
     queryFn: async () => {
       if (!user) return null;
+      console.log('Checking customer data for user:', user.id);
       const { data, error } = await supabase
         .from('customers')
         .select('*')
         .eq('user_id', user.id)
         .maybeSingle();
       
-      if (error) throw error;
+      if (error) {
+        console.error('Customer data error:', error);
+        throw error;
+      }
+      console.log('Customer data result:', data);
       return data;
     },
     enabled: !!user && !ownerLoading && !ownerConfig
   });
 
   useEffect(() => {
+    console.log('Index useEffect: user=', user?.email, 'loading=', loading, 'ownerLoading=', ownerLoading, 'customerLoading=', customerLoading);
+    
     // Don't redirect while still loading authentication state
-    if (loading) return;
+    if (loading) {
+      console.log('Still loading auth, waiting...');
+      return;
+    }
 
     if (user) {
       console.log('User authenticated, checking role...');
       console.log('Owner config:', ownerConfig);
+      console.log('Customer data:', customerData);
       
       // Wait for owner check to complete
-      if (ownerLoading) return;
+      if (ownerLoading) {
+        console.log('Owner check still loading, waiting...');
+        return;
+      }
       
       // SECURITY FIX: Only redirect to admin if user is actually an owner
       if (ownerConfig) {
@@ -68,9 +89,10 @@ const Index = () => {
       }
       
       // Wait for customer check to complete if not an owner
-      if (customerLoading) return;
-      
-      console.log('Customer data:', customerData);
+      if (customerLoading) {
+        console.log('Customer check still loading, waiting...');
+        return;
+      }
       
       // If user is a customer, redirect to articles
       if (customerData) {
@@ -82,11 +104,14 @@ const Index = () => {
       // If user exists but no customer record and not an owner, redirect to setup
       console.log('User has no role, redirecting to setup');
       navigate('/setup', { replace: true });
+    } else {
+      console.log('No user, showing homepage');
     }
   }, [user, loading, ownerLoading, customerLoading, ownerConfig, customerData, navigate]);
 
   // Show loading state while checking authentication or user roles
   if (loading || (user && (ownerLoading || customerLoading))) {
+    console.log('Showing loading state');
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
         <div className="text-white text-lg">Loading...</div>
@@ -96,6 +121,7 @@ const Index = () => {
 
   // Only show the homepage content if user is not authenticated
   if (!user) {
+    console.log('Showing homepage for non-authenticated user');
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
         <HeroSection />
@@ -109,6 +135,7 @@ const Index = () => {
   }
 
   // Return loading while redirecting (this shouldn't be visible for long)
+  console.log('Showing redirect loading state');
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
       <div className="text-white text-lg">Redirecting...</div>
