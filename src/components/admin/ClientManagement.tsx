@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -6,13 +5,16 @@ import { Badge } from '@/components/ui/badge';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { Plus, Edit, Trash2, Users, DollarSign, Shield } from 'lucide-react';
+import { Plus, Edit, Trash2, Users, DollarSign, Shield, MessageSquare } from 'lucide-react';
 import AddClientForm from './AddClientForm';
 import { logAuditAction, validateOwnerAccess } from '@/utils/securityUtils';
+import ClientStrategyModal from './ClientStrategyModal';
 
 const ClientManagement = () => {
   const [showAddForm, setShowAddForm] = useState(false);
   const [selectedClient, setSelectedClient] = useState(null);
+  const [showStrategyModal, setShowStrategyModal] = useState(false);
+  const [strategyClient, setStrategyClient] = useState(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -92,6 +94,20 @@ const ClientManagement = () => {
       description: "This action would require additional confirmation and audit logging.",
       variant: "destructive"
     });
+  };
+
+  const handleViewStrategy = async (client) => {
+    // Log strategy access for audit
+    await logAuditAction(
+      'CLIENT_STRATEGY_VIEW',
+      'customers',
+      client.id,
+      undefined,
+      { clientName: client.full_name || client.name, timestamp: new Date().toISOString() }
+    );
+    
+    setStrategyClient(client);
+    setShowStrategyModal(true);
   };
 
   if (isLoading) {
@@ -193,7 +209,7 @@ const ClientManagement = () => {
                   <tr key={client.id} className="border-b border-white/5 hover:bg-white/5">
                     <td className="py-3 px-4">
                       <div>
-                        <div className="text-white font-medium">{client.name}</div>
+                        <div className="text-white font-medium">{client.full_name || client.name}</div>
                         <div className="text-gray-400 text-sm">{client.email}</div>
                       </div>
                     </td>
@@ -223,6 +239,15 @@ const ClientManagement = () => {
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex space-x-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="bg-blue-500/20 border-blue-500/20 text-blue-400 hover:bg-blue-500/30"
+                          onClick={() => handleViewStrategy(client)}
+                        >
+                          <MessageSquare className="w-3 h-3 mr-1" />
+                          Strategy
+                        </Button>
                         <Button
                           size="sm"
                           variant="outline"
@@ -257,6 +282,18 @@ const ClientManagement = () => {
             setShowAddForm(false);
             queryClient.invalidateQueries({ queryKey: ['clients'] });
           }}
+        />
+      )}
+
+      {/* Client Strategy Modal */}
+      {showStrategyModal && strategyClient && (
+        <ClientStrategyModal
+          isOpen={showStrategyModal}
+          onClose={() => {
+            setShowStrategyModal(false);
+            setStrategyClient(null);
+          }}
+          client={strategyClient}
         />
       )}
     </div>
