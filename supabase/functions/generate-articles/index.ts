@@ -45,17 +45,12 @@ serve(async (req) => {
       }
     }
 
-    // Get pending items from content queue - Enhanced query with detailed logging
-    console.log('🔄 FETCHING PENDING QUEUE ITEMS WITH CLIENTS:')
+    // Get pending items from content queue with customer strategy settings
+    console.log('🔄 FETCHING PENDING QUEUE ITEMS WITH FULL CUSTOMER STRATEGY:')
     const { data: queueItems, error: queueError } = await supabase
       .from('content_queue')
       .select(`
-        *,
-        clients!inner(
-          id, email, name, wordpress_url, wordpress_username,
-          tone, language_level, content_length,
-          cta_text, cta_link, disallowed_topics
-        )
+        *
       `)
       .eq('status', 'pending')
       .order('priority', { ascending: true })
@@ -94,11 +89,6 @@ serve(async (req) => {
     for (const item of queueItems || []) {
       try {
         console.log(`🔄 Processing: ${item.video_title}`)
-        console.log('📊 CLIENT DATA BEING USED:')
-        console.log(`  - Client: ${item.clients.name} (${item.clients.email})`)
-        console.log(`  - Tone: ${item.clients.tone || 'professional'}`)
-        console.log(`  - Language Level: ${item.clients.language_level || 'intermediate'}`)
-        console.log(`  - Content Length: ${item.clients.content_length || 'medium'}`)
 
         // Mark as processing
         await supabase
@@ -109,47 +99,78 @@ serve(async (req) => {
           })
           .eq('id', item.id)
 
-        // CRITICAL FIX: Find or create corresponding customer record
-        console.log('🔍 LOOKING FOR CUSTOMER RECORD:')
-        console.log(`  - Looking for client email: ${item.clients.email}`)
+        // FIXED: Get customer data with complete strategy settings
+        console.log('🔍 FETCHING COMPLETE CUSTOMER DATA:')
+        console.log(`  - Looking for client_id: ${item.client_id}`)
         
-        let customerId = null
+        let customer = null
         
-        // First, try to find existing customer by email
-        const { data: existingCustomer, error: customerError } = await supabase
+        // First, try to find customer by client_id (which should be user_id)
+        const { data: customerByUserId, error: customerError1 } = await supabase
           .from('customers')
-          .select('id')
-          .eq('email', item.clients.email)
+          .select('*')
+          .eq('user_id', item.client_id)
           .maybeSingle()
 
-        if (customerError) {
-          console.error('❌ Error looking up customer:', customerError)
+        if (customerError1) {
+          console.error('❌ Error looking up customer by user_id:', customerError1)
         }
 
-        if (existingCustomer) {
-          customerId = existingCustomer.id
-          console.log(`✅ Found existing customer: ${customerId}`)
+        if (customerByUserId) {
+          customer = customerByUserId
+          console.log(`✅ Found customer by user_id: ${customer.id}`)
         } else {
-          // Create new customer record from client data
-          console.log('📝 Creating new customer record from client data')
-          const { data: newCustomer, error: createError } = await supabase
+          // Fallback: try to find by customer id directly
+          const { data: customerById, error: customerError2 } = await supabase
             .from('customers')
-            .insert({
-              email: item.clients.email,
-              full_name: item.clients.name,
-              // Generate a user_id for this customer - using the client_id as reference
-              user_id: item.client_id
-            })
-            .select('id')
-            .single()
+            .select('*')
+            .eq('id', item.client_id)
+            .maybeSingle()
 
-          if (createError) {
-            console.error('❌ Error creating customer:', createError)
-            throw new Error(`Failed to create customer record: ${createError.message}`)
+          if (customerError2) {
+            console.error('❌ Error looking up customer by id:', customerError2)
           }
 
-          customerId = newCustomer.id
-          console.log(`✅ Created new customer: ${customerId}`)
+          if (customerById) {
+            customer = customerById
+            console.log(`✅ Found customer by id: ${customer.id}`)
+          }
+        }
+
+        if (!customer) {
+          console.error('❌ No customer found for client_id:', item.client_id)
+          throw new Error(`Customer not found for client_id: ${item.client_id}`)
+        }
+
+        console.log('📊 COMPLETE CUSTOMER STRATEGY DATA:')
+        console.log(`  - Customer: ${customer.full_name} (${customer.email})`)
+        console.log(`  - Publishing Mode: ${customer.publishing_mode}`)
+        console.log(`  - Strategy Settings: ${customer.strategy_settings ? 'Present' : 'Missing'}`)
+
+        // Parse strategy settings with defaults
+        const strategySettings = customer.strategy_settings || {}
+        console.log('🎯 PARSED STRATEGY SETTINGS:')
+        console.log(`  - Content Goal: ${strategySettings.contentGoal || 'brandBuilding'}`)
+        console.log(`  - Message Style: ${JSON.stringify(strategySettings.messageStyle || ['professional'])}`)
+        console.log(`  - Communication Style: ${strategySettings.communicationStyle || 'professional'}`)
+        console.log(`  - Content Depth: ${strategySettings.contentDepth || 'comprehensive'}`)
+        console.log(`  - Content Length: ${strategySettings.contentLength || 'medium'}`)
+        console.log(`  - Language: ${strategySettings.language || 'english'}`)
+        console.log(`  - LLMO Enabled: ${strategySettings.enableLLMO || false}`)
+        console.log(`  - Campaign Strategy: ${strategySettings.campaignStrategy || 'standalone'}`)
+        console.log(`  - Custom Prompt: ${strategySettings.customPrompt ? 'Present' : 'None'}`)
+
+        // Log audience profile if available
+        if (strategySettings.audienceProfile) {
+          console.log('👥 AUDIENCE PROFILE:')
+          console.log(`  - Age Group: ${strategySettings.audienceProfile.ageGroup}`)
+          console.log(`  - Gender Focus: ${strategySettings.audienceProfile.genderFocus}`)
+          console.log(`  - Income Level: ${strategySettings.audienceProfile.incomeLevel}`)
+          console.log(`  - Education: ${strategySettings.audienceProfile.education}`)
+          console.log(`  - Professional Level: ${strategySettings.audienceProfile.professionalLevel}`)
+          console.log(`  - Company Size: ${strategySettings.audienceProfile.companySize}`)
+          console.log(`  - Tech Savviness: ${strategySettings.audienceProfile.techSavviness}`)
+          console.log(`  - Lifestyle: ${strategySettings.audienceProfile.lifestyle}`)
         }
 
         // Get client's SEO keywords
@@ -158,7 +179,7 @@ serve(async (req) => {
           const { data: keywords } = await supabase
             .from('seo_keywords')
             .select('*')
-            .eq('customer_id', customerId) // Use the actual customer ID
+            .eq('customer_id', customer.id)
             .order('priority_order', { ascending: true })
           
           seoKeywords = keywords || []
@@ -168,20 +189,35 @@ serve(async (req) => {
           console.log('⚠️ No SEO keywords found for this customer')
         }
 
-        // Prepare customer settings object
+        // Prepare comprehensive customer settings object using strategy_settings
         const customerSettings = {
-          communicationStyle: item.clients.tone || 'professional',
-          contentDepth: 'comprehensive',
-          language: item.clients.language_level || 'intermediate',
-          messageStyle: [item.clients.tone || 'professional']
+          communicationStyle: strategySettings.communicationStyle || 'professional',
+          contentDepth: strategySettings.contentDepth || 'comprehensive',
+          language: strategySettings.language || 'english',
+          messageStyle: strategySettings.messageStyle || ['professional'],
+          contentGoal: strategySettings.contentGoal || 'brandBuilding',
+          campaignStrategy: strategySettings.campaignStrategy || 'standalone',
+          audienceProfile: strategySettings.audienceProfile || {},
+          customPrompt: strategySettings.customPrompt || '',
+          enableLLMO: strategySettings.enableLLMO || false
         }
 
-        const brandSettings = {
-          ctaText: item.clients.cta_text,
-          ctaLink: item.clients.cta_link
-        }
+        // Prepare brand settings
+        const brandSettings = customer.brand_settings || {}
 
-        const contentLengthTarget = item.content_length_target || item.clients.content_length || 'medium'
+        // Get content length target from strategy settings or fallback to customer data
+        const contentLengthTarget = strategySettings.contentLength || 'medium'
+
+        // Prepare audience data from customer
+        const audienceChallenges = customer.audience_challenges || ['General business challenges']
+        const audienceAspirations = customer.audience_aspirations || 'Professional growth and success'
+
+        console.log('🚀 GENERATING ARTICLE WITH COMPLETE STRATEGY:')
+        console.log(`  - Using Strategy Settings: ${Object.keys(customerSettings).length} parameters`)
+        console.log(`  - Content Length Target: ${contentLengthTarget}`)
+        console.log(`  - Brand Settings: ${Object.keys(brandSettings).length} parameters`)
+        console.log(`  - Audience Challenges: ${audienceChallenges.length} items`)
+        console.log(`  - SEO Keywords: ${seoKeywords.length} keywords`)
 
         // Generate article
         console.log(`🤖 Generating article for: ${item.video_title}`)
@@ -190,8 +226,8 @@ serve(async (req) => {
           transcript: item.transcript,
           topic: item.topic,
           customerSettings: customerSettings,
-          audienceChallenges: ['General business challenges'],
-          audienceAspirations: 'Professional growth and success',
+          audienceChallenges: audienceChallenges,
+          audienceAspirations: audienceAspirations,
           brandSettings: brandSettings,
           seoKeywords: seoKeywords,
           contentLengthTarget: contentLengthTarget
@@ -209,10 +245,7 @@ serve(async (req) => {
         const optimizedArticle = await seoOptimizer.optimizeArticle(
           article,
           seoKeywords,
-          {
-            communicationStyle: item.clients.tone || 'professional',
-            contentDepth: 'comprehensive'
-          }
+          customerSettings
         )
 
         console.log('🎯 SEO OPTIMIZATION COMPLETE:')
@@ -221,15 +254,15 @@ serve(async (req) => {
         // Generate excerpt
         const excerpt = articleGenerator.generateExcerpt(optimizedArticle.content)
 
-        // Save article to database - FIXED: Using the correct customer_id
+        // Save article to database with comprehensive analytics
         console.log('💾 SAVING ARTICLE TO DATABASE:')
-        console.log(`  - Using customer_id: ${customerId}`)
+        console.log(`  - Using customer_id: ${customer.id}`)
         console.log(`  - Article title: ${optimizedArticle.title}`)
         
         const { data: savedArticle, error: saveError } = await supabase
           .from('articles')
           .insert({
-            customer_id: customerId, // FIXED: Use the actual customer ID
+            customer_id: customer.id,
             title: optimizedArticle.title,
             content: optimizedArticle.content,
             excerpt: excerpt,
@@ -243,15 +276,26 @@ serve(async (req) => {
               generated_at: new Date().toISOString(),
               seo_score: optimizedArticle.seoScore || 0,
               word_count: optimizedArticle.content.split(' ').length,
-              client_settings_used: {
-                tone: item.clients.tone,
-                language_level: item.clients.language_level,
-                content_length: contentLengthTarget,
-                cta_text: item.clients.cta_text,
-                cta_link: item.clients.cta_link
+              strategy_settings_used: {
+                contentGoal: customerSettings.contentGoal,
+                messageStyle: customerSettings.messageStyle,
+                communicationStyle: customerSettings.communicationStyle,
+                contentDepth: customerSettings.contentDepth,
+                contentLength: contentLengthTarget,
+                language: customerSettings.language,
+                campaignStrategy: customerSettings.campaignStrategy,
+                enableLLMO: customerSettings.enableLLMO,
+                audienceProfile: customerSettings.audienceProfile,
+                customPrompt: customerSettings.customPrompt
+              },
+              brand_settings_used: brandSettings,
+              audience_data_used: {
+                challenges: audienceChallenges,
+                aspirations: audienceAspirations
               },
               seo_keywords_used: seoKeywords.length,
-              customization_applied: true
+              customization_applied: true,
+              strategy_version: 'v2_complete'
             }
           })
           .select()
@@ -278,15 +322,17 @@ serve(async (req) => {
           title: optimizedArticle.title,
           wordCount: optimizedArticle.content.split(' ').length,
           seoScore: optimizedArticle.seoScore || 0,
-          clientName: item.clients.name,
-          customerId: customerId,
+          customerName: customer.full_name,
+          customerId: customer.id,
+          strategyUsed: customerSettings,
           status: 'success'
         })
 
         console.log(`✅ ARTICLE SAVED SUCCESSFULLY:`)
         console.log(`  - Article ID: ${savedArticle.id}`)
-        console.log(`  - Customer ID: ${customerId}`)
+        console.log(`  - Customer ID: ${customer.id}`)
         console.log(`  - Final Word Count: ${optimizedArticle.content.split(' ').length}`)
+        console.log(`  - Strategy Applied: Complete customer strategy used`)
         console.log(`─────────────────────────────────────────`)
 
       } catch (error) {
@@ -315,14 +361,14 @@ serve(async (req) => {
       }
     }
 
-    console.log(`🎉 Article generation complete. Processed ${processed} articles`)
+    console.log(`🎉 Article generation complete. Processed ${processed} articles with complete strategy integration`)
 
     return new Response(
       JSON.stringify({
         success: true,
         processed: processed,
         results: results,
-        message: `Successfully generated ${processed} articles with full customization`
+        message: `Successfully generated ${processed} articles with complete customer strategy integration`
       }),
       { 
         status: 200, 
