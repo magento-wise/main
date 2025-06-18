@@ -3,6 +3,20 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { logAuditAction, validateOwnerAccess } from '@/utils/securityUtils';
 
+// Define the auth user type based on Supabase's auth user structure
+interface AuthUser {
+  id: string;
+  email?: string;
+  created_at: string;
+  last_sign_in_at?: string;
+  email_confirmed_at?: string;
+  user_metadata?: {
+    full_name?: string;
+    username?: string;
+    avatar_url?: string;
+  };
+}
+
 export const useUserData = () => {
   return useQuery({
     queryKey: ['admin-users'],
@@ -14,7 +28,7 @@ export const useUserData = () => {
       }
 
       // Get auth users data using admin access
-      const { data: authUsers, error: authError } = await supabase.auth.admin.listUsers();
+      const { data: authData, error: authError } = await supabase.auth.admin.listUsers();
       
       if (authError) {
         console.error('Error fetching auth users:', authError);
@@ -53,33 +67,33 @@ export const useUserData = () => {
       const combinedUsers = [];
       
       // Start with auth users as the primary source
-      if (authUsers?.users) {
-        authUsers.users.forEach(authUser => {
-          // Find corresponding profile
-          const profile = profiles?.find(p => p.id === authUser.id);
-          
-          // Find corresponding customer
-          const customer = customers?.find(c => c.user_id === authUser.id);
-          
-          // Determine user type
-          let userType = 'auth_user';
-          if (customer) userType = 'customer';
-          else if (profile) userType = 'profile';
-          
-          combinedUsers.push({
-            id: authUser.id,
-            email: authUser.email,
-            full_name: customer?.full_name || profile?.full_name || authUser.user_metadata?.full_name || 'Unknown User',
-            username: profile?.username || authUser.user_metadata?.username,
-            created_at: authUser.created_at,
-            type: userType,
-            avatar_url: profile?.avatar_url || authUser.user_metadata?.avatar_url,
-            company: customer?.company,
-            last_sign_in: authUser.last_sign_in_at,
-            email_confirmed: authUser.email_confirmed_at ? true : false
-          });
+      const authUsers = authData?.users as AuthUser[] || [];
+      
+      authUsers.forEach(authUser => {
+        // Find corresponding profile
+        const profile = profiles?.find(p => p.id === authUser.id);
+        
+        // Find corresponding customer
+        const customer = customers?.find(c => c.user_id === authUser.id);
+        
+        // Determine user type
+        let userType = 'auth_user';
+        if (customer) userType = 'customer';
+        else if (profile) userType = 'profile';
+        
+        combinedUsers.push({
+          id: authUser.id,
+          email: authUser.email,
+          full_name: customer?.full_name || profile?.full_name || authUser.user_metadata?.full_name || 'Unknown User',
+          username: profile?.username || authUser.user_metadata?.username,
+          created_at: authUser.created_at,
+          type: userType,
+          avatar_url: profile?.avatar_url || authUser.user_metadata?.avatar_url,
+          company: customer?.company,
+          last_sign_in: authUser.last_sign_in_at,
+          email_confirmed: authUser.email_confirmed_at ? true : false
         });
-      }
+      });
       
       // Add any customers that might not be in auth.users (shouldn't happen but just in case)
       if (customers) {
