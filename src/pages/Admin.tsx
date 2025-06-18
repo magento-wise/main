@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -8,6 +9,7 @@ import SettingsManagement from '@/components/admin/SettingsManagement';
 import SupportTicketsManager from '@/components/admin/SupportTicketsManager';
 import YouTubeSystem from '@/components/admin/YouTubeSystem';
 import YouTubeAPIKeyManager from '@/components/admin/YouTubeAPIKeyManager';
+import ClientManagement from '@/components/admin/ClientManagement';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 
@@ -57,9 +59,12 @@ const Admin = () => {
 
             <main className="flex-1 p-6">
               <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-6 bg-white/10">
+                <TabsList className="grid w-full grid-cols-7 bg-white/10">
                   <TabsTrigger value="overview" className="text-white data-[state=active]:bg-purple-600">
                     Overview
+                  </TabsTrigger>
+                  <TabsTrigger value="clients" className="text-white data-[state=active]:bg-purple-600">
+                    Clients
                   </TabsTrigger>
                   <TabsTrigger value="users" className="text-white data-[state=active]:bg-purple-600">
                     Users
@@ -82,6 +87,10 @@ const Admin = () => {
                   <div className="space-y-8">
                     <UserManagement />
                   </div>
+                </TabsContent>
+
+                <TabsContent value="clients" className="mt-6">
+                  <ClientManagement />
                 </TabsContent>
 
                 <TabsContent value="users" className="mt-6">
