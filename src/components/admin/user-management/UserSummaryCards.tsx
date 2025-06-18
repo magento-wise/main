@@ -11,6 +11,7 @@ const UserSummaryCards: React.FC<UserSummaryCardsProps> = ({ users }) => {
   const totalUsers = users?.length || 0;
   const customerUsers = users?.filter(u => u.type === 'customer').length || 0;
   const profileOnlyUsers = users?.filter(u => u.type === 'profile').length || 0;
+  const customerOnlyUsers = users?.filter(u => u.type === 'customer_only').length || 0;
   const usersWithCompany = users?.filter(u => u.company).length || 0;
 
   return (
@@ -22,6 +23,7 @@ const UserSummaryCards: React.FC<UserSummaryCardsProps> = ({ users }) => {
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold text-white">{totalUsers}</div>
+          <p className="text-xs text-gray-400 mt-1">All registered users</p>
         </CardContent>
       </Card>
 
@@ -32,6 +34,7 @@ const UserSummaryCards: React.FC<UserSummaryCardsProps> = ({ users }) => {
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold text-white">{customerUsers}</div>
+          <p className="text-xs text-gray-400 mt-1">Users with customer data</p>
         </CardContent>
       </Card>
 
@@ -42,6 +45,7 @@ const UserSummaryCards: React.FC<UserSummaryCardsProps> = ({ users }) => {
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold text-white">{profileOnlyUsers}</div>
+          <p className="text-xs text-gray-400 mt-1">Basic profiles only</p>
         </CardContent>
       </Card>
 
@@ -52,6 +56,7 @@ const UserSummaryCards: React.FC<UserSummaryCardsProps> = ({ users }) => {
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold text-white">{usersWithCompany}</div>
+          <p className="text-xs text-gray-400 mt-1">Business users</p>
         </CardContent>
       </Card>
     </div>

@@ -17,10 +17,23 @@ const UserTable: React.FC<UserTableProps> = ({ users, onViewUser }) => {
         return 'bg-green-500/20 text-green-400';
       case 'profile':
         return 'bg-blue-500/20 text-blue-400';
-      case 'customer_orphaned':
-        return 'bg-red-500/20 text-red-400';
+      case 'customer_only':
+        return 'bg-yellow-500/20 text-yellow-400';
       default:
         return 'bg-gray-500/20 text-gray-400';
+    }
+  };
+
+  const getTypeLabel = (type: string) => {
+    switch (type) {
+      case 'customer':
+        return 'Customer';
+      case 'profile':
+        return 'Profile Only';
+      case 'customer_only':
+        return 'Customer Data Only';
+      default:
+        return 'Unknown';
     }
   };
 
@@ -29,7 +42,7 @@ const UserTable: React.FC<UserTableProps> = ({ users, onViewUser }) => {
       <CardHeader>
         <CardTitle className="text-white">All Users</CardTitle>
         <CardDescription className="text-gray-300">
-          All registered users from profiles and customers tables
+          All registered users from profiles and customers tables ({users?.length || 0} total)
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -82,8 +95,7 @@ const UserTable: React.FC<UserTableProps> = ({ users, onViewUser }) => {
                   </td>
                   <td className="py-3 px-4">
                     <Badge className={getBadgeColor(user.type)}>
-                      {user.type === 'customer_orphaned' ? 'Customer (Orphaned)' : 
-                       user.type === 'customer' ? 'Customer' : 'Profile Only'}
+                      {getTypeLabel(user.type)}
                     </Badge>
                   </td>
                   <td className="py-3 px-4">

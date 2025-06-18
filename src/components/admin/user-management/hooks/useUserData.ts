@@ -35,6 +35,8 @@ export const useUserData = () => {
         throw new Error('Unauthorized access to user data');
       }
 
+      console.log('Fetching user data...');
+
       // Get profiles data (users who have signed up)
       const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
@@ -43,6 +45,8 @@ export const useUserData = () => {
       
       if (profilesError) {
         console.error('Error fetching profiles:', profilesError);
+      } else {
+        console.log('Profiles data:', profiles);
       }
 
       // Get customers data
@@ -53,6 +57,8 @@ export const useUserData = () => {
       
       if (customersError) {
         console.error('Error fetching customers:', customersError);
+      } else {
+        console.log('Customers data:', customers);
       }
 
       // Log data access for audit purposes
@@ -67,21 +73,34 @@ export const useUserData = () => {
       // Combine all user data sources
       const combinedUsers = [];
       
-      // Start with profiles as the primary source (all authenticated users should have a profile)
+      // Create a map to track users we've seen
+      const seenUsers = new Set();
+      
+      // Start with profiles as they contain basic user info
       const profileUsers = profiles as ProfileUser[] || [];
+      console.log('Processing profiles:', profileUsers.length);
       
       profileUsers.forEach(profile => {
+        seenUsers.add(profile.id);
+        
         // Find corresponding customer
         const customer = customers?.find(c => c.user_id === profile.id);
         
-        // Determine user type
+        // Determine user type based on what data we have
         let userType = 'profile';
-        if (customer) userType = 'customer';
+        let email = 'N/A';
+        let fullName = profile.full_name || 'Unknown User';
+        
+        if (customer) {
+          userType = 'customer';
+          email = customer.email;
+          fullName = customer.full_name || profile.full_name || 'Unknown User';
+        }
         
         combinedUsers.push({
           id: profile.id,
-          email: customer?.email || 'N/A', // Email comes from customer record
-          full_name: customer?.full_name || profile.full_name || 'Unknown User',
+          email: email,
+          full_name: fullName,
           username: profile.username,
           created_at: profile.created_at,
           type: userType,
@@ -92,18 +111,17 @@ export const useUserData = () => {
         });
       });
       
-      // Add any customers that might not have profiles (shouldn't happen but just in case)
+      // Add any customers that might not have profiles (edge case)
       if (customers) {
         customers.forEach(customer => {
-          const existingUser = combinedUsers.find(u => u.id === customer.user_id);
-          if (!existingUser) {
+          if (!seenUsers.has(customer.user_id)) {
             combinedUsers.push({
               id: customer.user_id,
               email: customer.email,
               full_name: customer.full_name,
               company: customer.company,
               created_at: customer.created_at,
-              type: 'customer_orphaned',
+              type: 'customer_only',
               username: null,
               avatar_url: null,
               last_sign_in: null,
@@ -112,6 +130,8 @@ export const useUserData = () => {
           }
         });
       }
+      
+      console.log('Combined users result:', combinedUsers);
       
       // Sort by creation date (newest first)
       return combinedUsers.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
