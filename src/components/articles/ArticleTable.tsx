@@ -18,7 +18,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { cleanArticleTitle, extractExcerpt } from '@/utils/contentUtils';
+import { cleanArticleTitle, extractExcerpt, validateCustomerPreferencesIntegration } from '@/utils/contentUtils';
 
 interface Article {
   id: string;
@@ -32,6 +32,10 @@ interface Article {
   wordpress_post_id?: number;
   created_at: string;
   published_at?: string;
+  analytics_data?: {
+    strategy_settings_used?: any;
+    generation_metadata?: any;
+  };
 }
 
 interface ArticleTableProps {
@@ -70,6 +74,26 @@ export const ArticleTable = ({
     }
   };
 
+  const getPreferencesScore = (article: Article) => {
+    if (!article.analytics_data?.strategy_settings_used) {
+      return null;
+    }
+    
+    const validation = validateCustomerPreferencesIntegration(
+      article, 
+      article.analytics_data.strategy_settings_used
+    );
+    
+    return validation.score;
+  };
+
+  const getPreferencesScoreColor = (score: number | null) => {
+    if (score === null) return 'bg-gray-500/20 text-gray-400';
+    if (score >= 80) return 'bg-green-500/20 text-green-400';
+    if (score >= 60) return 'bg-yellow-500/20 text-yellow-400';
+    return 'bg-red-500/20 text-red-400';
+  };
+
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
       month: 'short',
@@ -98,6 +122,7 @@ export const ArticleTable = ({
             <TableHead className="text-gray-300">Title</TableHead>
             <TableHead className="text-gray-300">Channel</TableHead>
             <TableHead className="text-gray-300">Status</TableHead>
+            <TableHead className="text-gray-300">Preferences</TableHead>
             <TableHead className="text-gray-300">Created</TableHead>
             <TableHead className="text-gray-300">Published</TableHead>
             <TableHead className="text-gray-300 text-right">Actions</TableHead>
@@ -110,6 +135,8 @@ export const ArticleTable = ({
             const cleanExcerpt = article.excerpt ? 
               extractExcerpt(article.excerpt, 80) : 
               extractExcerpt(article.content || '', 80);
+            
+            const preferencesScore = getPreferencesScore(article);
 
             return (
               <TableRow 
@@ -147,6 +174,18 @@ export const ArticleTable = ({
                   <Badge className={getStatusColor(article.status)}>
                     {article.status}
                   </Badge>
+                </TableCell>
+                
+                <TableCell>
+                  {preferencesScore !== null ? (
+                    <Badge className={getPreferencesScoreColor(preferencesScore)}>
+                      {preferencesScore}%
+                    </Badge>
+                  ) : (
+                    <Badge className="bg-gray-500/20 text-gray-400">
+                      N/A
+                    </Badge>
+                  )}
                 </TableCell>
                 
                 <TableCell>
