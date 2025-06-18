@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -100,10 +101,10 @@ const ClientManagement = () => {
     // Log strategy access for audit
     await logAuditAction(
       'CLIENT_STRATEGY_VIEW',
-      'customers',
+      'clients',
       client.id,
       undefined,
-      { clientName: client.full_name || client.name, timestamp: new Date().toISOString() }
+      { clientName: client.name, timestamp: new Date().toISOString() }
     );
     
     setStrategyClient(client);
@@ -209,7 +210,7 @@ const ClientManagement = () => {
                   <tr key={client.id} className="border-b border-white/5 hover:bg-white/5">
                     <td className="py-3 px-4">
                       <div>
-                        <div className="text-white font-medium">{client.full_name || client.name}</div>
+                        <div className="text-white font-medium">{client.name}</div>
                         <div className="text-gray-400 text-sm">{client.email}</div>
                       </div>
                     </td>
