@@ -3,7 +3,7 @@ import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Users, Mail, Calendar, CheckCircle, XCircle } from 'lucide-react';
+import { Users, Mail, Calendar, CheckCircle, Building } from 'lucide-react';
 
 interface UserTableProps {
   users: any[];
@@ -17,8 +17,6 @@ const UserTable: React.FC<UserTableProps> = ({ users, onViewUser }) => {
         return 'bg-green-500/20 text-green-400';
       case 'profile':
         return 'bg-blue-500/20 text-blue-400';
-      case 'auth_user':
-        return 'bg-purple-500/20 text-purple-400';
       case 'customer_orphaned':
         return 'bg-red-500/20 text-red-400';
       default:
@@ -31,7 +29,7 @@ const UserTable: React.FC<UserTableProps> = ({ users, onViewUser }) => {
       <CardHeader>
         <CardTitle className="text-white">All Users</CardTitle>
         <CardDescription className="text-gray-300">
-          All registered users from auth, profiles, and customers tables
+          All registered users from profiles and customers tables
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -84,23 +82,23 @@ const UserTable: React.FC<UserTableProps> = ({ users, onViewUser }) => {
                   </td>
                   <td className="py-3 px-4">
                     <Badge className={getBadgeColor(user.type)}>
-                      {user.type.replace('_', ' ')}
+                      {user.type === 'customer_orphaned' ? 'Customer (Orphaned)' : 
+                       user.type === 'customer' ? 'Customer' : 'Profile Only'}
                     </Badge>
                   </td>
                   <td className="py-3 px-4">
-                    <span className="text-white text-sm">
-                      {user.company || 'N/A'}
-                    </span>
+                    <div className="flex items-center space-x-2">
+                      {user.company && <Building className="w-4 h-4 text-gray-400" />}
+                      <span className="text-white text-sm">
+                        {user.company || 'N/A'}
+                      </span>
+                    </div>
                   </td>
                   <td className="py-3 px-4">
                     <div className="flex items-center space-x-2">
-                      {user.email_confirmed ? (
-                        <CheckCircle className="w-4 h-4 text-green-400" />
-                      ) : (
-                        <XCircle className="w-4 h-4 text-red-400" />
-                      )}
+                      <CheckCircle className="w-4 h-4 text-green-400" />
                       <span className="text-gray-400 text-sm">
-                        {user.email_confirmed ? 'Verified' : 'Unverified'}
+                        Registered
                       </span>
                     </div>
                   </td>
