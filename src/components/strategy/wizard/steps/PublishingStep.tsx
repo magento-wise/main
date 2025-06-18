@@ -40,16 +40,16 @@ const PublishingStep: React.FC<PublishingStepProps> = ({ formData, updateFormDat
           <SelectTrigger className="bg-white/10 border-white/20 text-white">
             <SelectValue placeholder="Select frequency" />
           </SelectTrigger>
-          <SelectContent className="bg-gray-800 border-gray-600">
+          <SelectContent className="z-50 bg-white border-gray-200 shadow-lg">
             {frequencyOptions.map((option) => (
               <SelectItem 
                 key={option.value} 
                 value={option.value} 
-                className="text-white hover:bg-gray-700"
+                className="text-gray-900 hover:bg-gray-100"
               >
                 <div>
                   <div className="font-medium">{option.value}</div>
-                  <div className="text-sm text-gray-400">{option.description}</div>
+                  <div className="text-sm text-gray-600">{option.description}</div>
                 </div>
               </SelectItem>
             ))}
@@ -154,16 +154,16 @@ const PublishingStep: React.FC<PublishingStepProps> = ({ formData, updateFormDat
           <SelectTrigger className="bg-white/10 border-white/20 text-white">
             <SelectValue placeholder="Select quality level" />
           </SelectTrigger>
-          <SelectContent className="bg-gray-800 border-gray-600">
+          <SelectContent className="z-50 bg-white border-gray-200 shadow-lg">
             {qualityOptions.map((option) => (
               <SelectItem 
                 key={option.value} 
                 value={option.value} 
-                className="text-white hover:bg-gray-700"
+                className="text-gray-900 hover:bg-gray-100"
               >
                 <div>
                   <div className="font-medium">{option.label}</div>
-                  <div className="text-sm text-gray-400">{option.description}</div>
+                  <div className="text-sm text-gray-600">{option.description}</div>
                 </div>
               </SelectItem>
             ))}

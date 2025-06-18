@@ -25,11 +25,11 @@ const BrandElementsSettings: React.FC = () => {
           <SelectTrigger className="bg-white/10 border-white/20 text-white">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="modern">Modern Sans-serif</SelectItem>
-            <SelectItem value="classic">Classic Serif</SelectItem>
-            <SelectItem value="elegant">Elegant Script</SelectItem>
-            <SelectItem value="bold">Bold Display</SelectItem>
+          <SelectContent className="z-50 bg-white border-gray-200 shadow-lg">
+            <SelectItem value="modern" className="text-gray-900 hover:bg-gray-100">Modern Sans-serif</SelectItem>
+            <SelectItem value="classic" className="text-gray-900 hover:bg-gray-100">Classic Serif</SelectItem>
+            <SelectItem value="elegant" className="text-gray-900 hover:bg-gray-100">Elegant Script</SelectItem>
+            <SelectItem value="bold" className="text-gray-900 hover:bg-gray-100">Bold Display</SelectItem>
           </SelectContent>
         </Select>
       </div>
