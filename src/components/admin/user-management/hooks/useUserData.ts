@@ -13,7 +13,14 @@ export const useUserData = () => {
         throw new Error('Unauthorized access to user data');
       }
 
-      // First get profiles data
+      // Get auth users data using admin access
+      const { data: authUsers, error: authError } = await supabase.auth.admin.listUsers();
+      
+      if (authError) {
+        console.error('Error fetching auth users:', authError);
+      }
+
+      // Get profiles data
       const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
         .select('*')
@@ -21,10 +28,9 @@ export const useUserData = () => {
       
       if (profilesError) {
         console.error('Error fetching profiles:', profilesError);
-        // Continue even if profiles fail
       }
 
-      // Get customers data for additional user info
+      // Get customers data
       const { data: customers, error: customersError } = await supabase
         .from('customers')
         .select('*')
@@ -37,55 +43,67 @@ export const useUserData = () => {
       // Log data access for audit purposes
       await logAuditAction(
         'USER_DATA_ACCESS',
-        'profiles',
+        'auth.users,profiles,customers',
         undefined,
         undefined,
         { accessType: 'bulk_read', timestamp: new Date().toISOString() }
       );
       
-      // Combine profiles and customers data
+      // Combine all user data sources
       const combinedUsers = [];
       
-      // Add profile users
-      if (profiles) {
-        profiles.forEach(profile => {
+      // Start with auth users as the primary source
+      if (authUsers?.users) {
+        authUsers.users.forEach(authUser => {
+          // Find corresponding profile
+          const profile = profiles?.find(p => p.id === authUser.id);
+          
+          // Find corresponding customer
+          const customer = customers?.find(c => c.user_id === authUser.id);
+          
+          // Determine user type
+          let userType = 'auth_user';
+          if (customer) userType = 'customer';
+          else if (profile) userType = 'profile';
+          
           combinedUsers.push({
-            id: profile.id,
-            email: 'N/A', // Can't access auth.users directly
-            full_name: profile.full_name,
-            username: profile.username,
-            created_at: profile.created_at,
-            type: 'profile',
-            avatar_url: profile.avatar_url
+            id: authUser.id,
+            email: authUser.email,
+            full_name: customer?.full_name || profile?.full_name || authUser.user_metadata?.full_name || 'Unknown User',
+            username: profile?.username || authUser.user_metadata?.username,
+            created_at: authUser.created_at,
+            type: userType,
+            avatar_url: profile?.avatar_url || authUser.user_metadata?.avatar_url,
+            company: customer?.company,
+            last_sign_in: authUser.last_sign_in_at,
+            email_confirmed: authUser.email_confirmed_at ? true : false
           });
         });
       }
       
-      // Add customer users (they might overlap with profiles)
+      // Add any customers that might not be in auth.users (shouldn't happen but just in case)
       if (customers) {
         customers.forEach(customer => {
-          // Check if this user already exists in profiles
           const existingUser = combinedUsers.find(u => u.id === customer.user_id);
-          if (existingUser) {
-            // Update existing user with customer data
-            existingUser.email = customer.email;
-            existingUser.company = customer.company;
-            existingUser.type = 'customer';
-          } else {
-            // Add new user from customers
+          if (!existingUser) {
             combinedUsers.push({
               id: customer.user_id,
               email: customer.email,
               full_name: customer.full_name,
               company: customer.company,
               created_at: customer.created_at,
-              type: 'customer'
+              type: 'customer_orphaned',
+              username: null,
+              avatar_url: null,
+              last_sign_in: null,
+              email_confirmed: false
             });
           }
         });
       }
       
-      return combinedUsers;
+      // Sort by creation date (newest first)
+      return combinedUsers.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
     }
   });
 };

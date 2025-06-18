@@ -3,7 +3,7 @@ import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Users, Mail, Calendar } from 'lucide-react';
+import { Users, Mail, Calendar, CheckCircle, XCircle } from 'lucide-react';
 
 interface UserTableProps {
   users: any[];
@@ -11,12 +11,27 @@ interface UserTableProps {
 }
 
 const UserTable: React.FC<UserTableProps> = ({ users, onViewUser }) => {
+  const getBadgeColor = (type: string) => {
+    switch (type) {
+      case 'customer':
+        return 'bg-green-500/20 text-green-400';
+      case 'profile':
+        return 'bg-blue-500/20 text-blue-400';
+      case 'auth_user':
+        return 'bg-purple-500/20 text-purple-400';
+      case 'customer_orphaned':
+        return 'bg-red-500/20 text-red-400';
+      default:
+        return 'bg-gray-500/20 text-gray-400';
+    }
+  };
+
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10">
       <CardHeader>
         <CardTitle className="text-white">All Users</CardTitle>
         <CardDescription className="text-gray-300">
-          Platform users from profiles and customers tables
+          All registered users from auth, profiles, and customers tables
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -28,6 +43,7 @@ const UserTable: React.FC<UserTableProps> = ({ users, onViewUser }) => {
                 <th className="text-left py-3 px-4 text-gray-300 font-medium">Email</th>
                 <th className="text-left py-3 px-4 text-gray-300 font-medium">Type</th>
                 <th className="text-left py-3 px-4 text-gray-300 font-medium">Company</th>
+                <th className="text-left py-3 px-4 text-gray-300 font-medium">Status</th>
                 <th className="text-left py-3 px-4 text-gray-300 font-medium">Created</th>
                 <th className="text-left py-3 px-4 text-gray-300 font-medium">Actions</th>
               </tr>
@@ -67,18 +83,26 @@ const UserTable: React.FC<UserTableProps> = ({ users, onViewUser }) => {
                     </div>
                   </td>
                   <td className="py-3 px-4">
-                    <Badge className={
-                      user.type === 'customer' 
-                        ? 'bg-green-500/20 text-green-400' 
-                        : 'bg-blue-500/20 text-blue-400'
-                    }>
-                      {user.type}
+                    <Badge className={getBadgeColor(user.type)}>
+                      {user.type.replace('_', ' ')}
                     </Badge>
                   </td>
                   <td className="py-3 px-4">
                     <span className="text-white text-sm">
                       {user.company || 'N/A'}
                     </span>
+                  </td>
+                  <td className="py-3 px-4">
+                    <div className="flex items-center space-x-2">
+                      {user.email_confirmed ? (
+                        <CheckCircle className="w-4 h-4 text-green-400" />
+                      ) : (
+                        <XCircle className="w-4 h-4 text-red-400" />
+                      )}
+                      <span className="text-gray-400 text-sm">
+                        {user.email_confirmed ? 'Verified' : 'Unverified'}
+                      </span>
+                    </div>
                   </td>
                   <td className="py-3 px-4">
                     <div className="flex items-center space-x-2">
@@ -102,7 +126,7 @@ const UserTable: React.FC<UserTableProps> = ({ users, onViewUser }) => {
               ))}
               {(!users || users.length === 0) && (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-gray-400">
+                  <td colSpan={7} className="py-8 text-center text-gray-400">
                     No users found in the system
                   </td>
                 </tr>
