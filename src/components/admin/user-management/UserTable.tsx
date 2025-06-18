@@ -1,0 +1,118 @@
+
+import React from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Users, Mail, Calendar } from 'lucide-react';
+
+interface UserTableProps {
+  users: any[];
+  onViewUser: (user: any) => void;
+}
+
+const UserTable: React.FC<UserTableProps> = ({ users, onViewUser }) => {
+  return (
+    <Card className="bg-white/5 backdrop-blur-md border-white/10">
+      <CardHeader>
+        <CardTitle className="text-white">All Users</CardTitle>
+        <CardDescription className="text-gray-300">
+          Platform users from profiles and customers tables
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-white/10">
+                <th className="text-left py-3 px-4 text-gray-300 font-medium">User</th>
+                <th className="text-left py-3 px-4 text-gray-300 font-medium">Email</th>
+                <th className="text-left py-3 px-4 text-gray-300 font-medium">Type</th>
+                <th className="text-left py-3 px-4 text-gray-300 font-medium">Company</th>
+                <th className="text-left py-3 px-4 text-gray-300 font-medium">Created</th>
+                <th className="text-left py-3 px-4 text-gray-300 font-medium">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {users?.map((user) => (
+                <tr key={user.id} className="border-b border-white/5 hover:bg-white/5">
+                  <td className="py-3 px-4">
+                    <div className="flex items-center space-x-3">
+                      {user.avatar_url ? (
+                        <img 
+                          src={user.avatar_url} 
+                          alt={user.full_name || 'User'} 
+                          className="w-8 h-8 rounded-full"
+                        />
+                      ) : (
+                        <div className="w-8 h-8 rounded-full bg-purple-500/20 flex items-center justify-center">
+                          <Users className="w-4 h-4 text-purple-400" />
+                        </div>
+                      )}
+                      <div>
+                        <div className="text-white font-medium">
+                          {user.full_name || user.username || 'Unknown User'}
+                        </div>
+                        <div className="text-gray-400 text-sm">
+                          ID: {user.id.slice(0, 8)}...
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="py-3 px-4">
+                    <div className="flex items-center space-x-2">
+                      <Mail className="w-4 h-4 text-gray-400" />
+                      <span className="text-white text-sm">
+                        {user.email || 'No email'}
+                      </span>
+                    </div>
+                  </td>
+                  <td className="py-3 px-4">
+                    <Badge className={
+                      user.type === 'customer' 
+                        ? 'bg-green-500/20 text-green-400' 
+                        : 'bg-blue-500/20 text-blue-400'
+                    }>
+                      {user.type}
+                    </Badge>
+                  </td>
+                  <td className="py-3 px-4">
+                    <span className="text-white text-sm">
+                      {user.company || 'N/A'}
+                    </span>
+                  </td>
+                  <td className="py-3 px-4">
+                    <div className="flex items-center space-x-2">
+                      <Calendar className="w-4 h-4 text-gray-400" />
+                      <span className="text-gray-400 text-sm">
+                        {user.created_at ? new Date(user.created_at).toLocaleDateString() : 'Unknown'}
+                      </span>
+                    </div>
+                  </td>
+                  <td className="py-3 px-4">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+                      onClick={() => onViewUser(user)}
+                    >
+                      View Details
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+              {(!users || users.length === 0) && (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-gray-400">
+                    No users found in the system
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+export default UserTable;
