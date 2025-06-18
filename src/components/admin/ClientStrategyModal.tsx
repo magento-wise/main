@@ -51,7 +51,7 @@ const ClientStrategyModal: React.FC<ClientStrategyModalProps> = ({ isOpen, onClo
             {client?.name} - Content Strategy & AI Prompt
           </DialogTitle>
           <DialogDescription className="text-gray-300">
-            הצג את האסטרטגיה המלאה והפרומפט שנשלח ל-AI עבור לקוח זה
+            View the complete strategy and AI prompt used for this client
           </DialogDescription>
         </DialogHeader>
         
@@ -63,26 +63,26 @@ const ClientStrategyModal: React.FC<ClientStrategyModalProps> = ({ isOpen, onClo
               <CardHeader className="pb-3">
                 <CardTitle className="text-white text-sm flex items-center gap-2">
                   <User className="h-4 w-4" />
-                  פרטי לקוח
+                  Client Information
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="text-gray-400">שם:</span>
-                    <span className="text-white mr-2">{client?.name}</span>
+                    <span className="text-gray-400">Name:</span>
+                    <span className="text-white ml-2">{client?.name}</span>
                   </div>
                   <div>
-                    <span className="text-gray-400">אימייל:</span>
-                    <span className="text-white mr-2">{client?.email}</span>
+                    <span className="text-gray-400">Email:</span>
+                    <span className="text-white ml-2">{client?.email}</span>
                   </div>
                   <div>
-                    <span className="text-gray-400">תוכנית:</span>
-                    <span className="text-white mr-2">{client?.plan_tier || 'לא הוגדר'}</span>
+                    <span className="text-gray-400">Plan:</span>
+                    <span className="text-white ml-2">{client?.plan_tier || 'Not set'}</span>
                   </div>
                   <div>
-                    <span className="text-gray-400">אתר:</span>
-                    <span className="text-white mr-2">{client?.wordpress_url || 'לא הוגדר'}</span>
+                    <span className="text-gray-400">Website:</span>
+                    <span className="text-white ml-2">{client?.wordpress_url || 'Not configured'}</span>
                   </div>
                 </div>
               </CardContent>
@@ -93,40 +93,40 @@ const ClientStrategyModal: React.FC<ClientStrategyModalProps> = ({ isOpen, onClo
               <CardHeader className="pb-3">
                 <CardTitle className="text-white text-sm flex items-center gap-2">
                   <Target className="h-4 w-4" />
-                  אסטרטגיית תוכן
+                  Content Strategy
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <div className="text-gray-400 text-xs mb-1">סגנון תקשורת</div>
+                    <div className="text-gray-400 text-xs mb-1">Communication Style</div>
                     <Badge className="bg-green-500/20 text-green-400">
-                      {client.tone || 'לא הוגדר'}
+                      {client.tone || 'Not set'}
                     </Badge>
                   </div>
                   <div>
-                    <div className="text-gray-400 text-xs mb-1">אורך תוכן</div>
+                    <div className="text-gray-400 text-xs mb-1">Content Length</div>
                     <Badge className="bg-purple-500/20 text-purple-400">
-                      {client.content_length || 'לא הוגדר'}
+                      {client.content_length || 'Not set'}
                     </Badge>
                   </div>
                   <div>
-                    <div className="text-gray-400 text-xs mb-1">רמת שפה</div>
+                    <div className="text-gray-400 text-xs mb-1">Language Level</div>
                     <Badge className="bg-orange-500/20 text-orange-400">
-                      {client.language_level || 'לא הוגדר'}
+                      {client.language_level || 'Not set'}
                     </Badge>
                   </div>
                   <div>
-                    <div className="text-gray-400 text-xs mb-1">מגבלת מאמרים חודשית</div>
+                    <div className="text-gray-400 text-xs mb-1">Monthly Article Limit</div>
                     <Badge className="bg-blue-500/20 text-blue-400">
-                      {client.monthly_article_limit || 'לא הוגדר'}
+                      {client.monthly_article_limit || 'Not set'}
                     </Badge>
                   </div>
                 </div>
                 
                 {client.disallowed_topics && client.disallowed_topics.length > 0 && (
                   <div>
-                    <div className="text-gray-400 text-xs mb-2">נושאים אסורים</div>
+                    <div className="text-gray-400 text-xs mb-2">Forbidden Topics</div>
                     <div className="flex flex-wrap gap-1">
                       {client.disallowed_topics.map((topic: string, index: number) => (
                         <Badge key={index} className="bg-red-500/20 text-red-400 text-xs">
@@ -145,18 +145,18 @@ const ClientStrategyModal: React.FC<ClientStrategyModalProps> = ({ isOpen, onClo
                 <CardHeader className="pb-3">
                   <CardTitle className="text-white text-sm flex items-center gap-2">
                     <MessageSquare className="h-4 w-4" />
-                    קריאה לפעולה
+                    Call to Action
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div>
-                      <span className="text-gray-400">טקסט:</span>
-                      <span className="text-white mr-2">{client.cta_text || 'לא הוגדר'}</span>
+                      <span className="text-gray-400">Text:</span>
+                      <span className="text-white ml-2">{client.cta_text || 'Not set'}</span>
                     </div>
                     <div>
-                      <span className="text-gray-400">קישור:</span>
-                      <span className="text-white mr-2">{client.cta_link || 'לא הוגדר'}</span>
+                      <span className="text-gray-400">Link:</span>
+                      <span className="text-white ml-2">{client.cta_link || 'Not set'}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -170,7 +170,7 @@ const ClientStrategyModal: React.FC<ClientStrategyModalProps> = ({ isOpen, onClo
               <CardHeader className="pb-3">
                 <CardTitle className="text-white text-sm flex items-center gap-2">
                   <FileText className="h-4 w-4" />
-                  הפרומפט המלא שנשלח ל-AI
+                  Complete AI Prompt Sent to AI
                 </CardTitle>
               </CardHeader>
               <CardContent>
