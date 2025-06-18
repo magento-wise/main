@@ -6,14 +6,15 @@ import { Button } from '@/components/ui/button';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { Users, UserCheck, UserX, Mail, Calendar, Shield } from 'lucide-react';
+import { Users, UserCheck, UserX, Mail, Calendar, Shield, RefreshCw } from 'lucide-react';
 import { logAuditAction, validateOwnerAccess } from '@/utils/securityUtils';
 
 const UserManagement = () => {
   const { toast } = useToast();
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Fetch all users with security validation
-  const { data: users, isLoading, error } = useQuery({
+  const { data: users, isLoading, error, refetch } = useQuery({
     queryKey: ['admin-users'],
     queryFn: async () => {
       // Validate owner access before fetching sensitive data
@@ -98,6 +99,25 @@ const UserManagement = () => {
     }
   });
 
+  const handleSyncUsers = async () => {
+    setIsRefreshing(true);
+    try {
+      await refetch();
+      toast({
+        title: "Users Synced",
+        description: "User list has been refreshed successfully",
+      });
+    } catch (error) {
+      toast({
+        title: "Sync Failed",
+        description: "Failed to refresh user list",
+        variant: "destructive"
+      });
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
   const handleViewUser = async (user: any) => {
     // Log user access attempt
     await logAuditAction(
@@ -151,6 +171,14 @@ const UserManagement = () => {
           <h2 className="text-2xl font-bold text-white mb-2">User Management</h2>
           <p className="text-gray-300">Manage platform users and their access</p>
         </div>
+        <Button
+          onClick={handleSyncUsers}
+          disabled={isRefreshing}
+          className="bg-purple-600 hover:bg-purple-700 text-white"
+        >
+          <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+          Sync Users
+        </Button>
       </div>
 
       {/* Summary Cards */}
