@@ -15,7 +15,7 @@ serve(async (req) => {
   }
 
   try {
-    console.log('📝 Starting article generation process...')
+    console.log('📝 Starting comprehensive article generation process...')
 
     // Initialize Supabase client
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
@@ -26,40 +26,15 @@ serve(async (req) => {
     const articleGenerator = new ArticleGenerator()
     const seoOptimizer = new SEOOptimizer(supabase)
 
-    // Enhanced logging for debugging - First check what's in the content_queue table
-    console.log('🔍 DEBUGGING CONTENT QUEUE:')
-    const { data: allQueueItems, error: allQueueError } = await supabase
-      .from('content_queue')
-      .select('id, video_title, status, client_id, created_at')
-      .order('created_at', { ascending: false })
-
-    if (allQueueError) {
-      console.error('❌ Error fetching all queue items:', allQueueError)
-    } else {
-      console.log(`📊 Total items in content_queue: ${allQueueItems?.length || 0}`)
-      if (allQueueItems && allQueueItems.length > 0) {
-        console.log('📋 All queue items:')
-        allQueueItems.forEach((item, index) => {
-          console.log(`  ${index + 1}. ID: ${item.id}, Title: ${item.video_title}, Status: ${item.status}, Client: ${item.client_id?.substring(0, 8)}`)
-        })
-      }
-    }
-
-    // Get pending items from content queue with customer strategy settings
-    console.log('🔄 FETCHING PENDING QUEUE ITEMS WITH FULL CUSTOMER STRATEGY:')
+    // Get pending items from content queue
+    console.log('🔄 FETCHING PENDING QUEUE ITEMS:')
     const { data: queueItems, error: queueError } = await supabase
       .from('content_queue')
-      .select(`
-        *
-      `)
+      .select(`*`)
       .eq('status', 'pending')
       .order('priority', { ascending: true })
       .order('scheduled_for', { ascending: true })
-      .limit(5) // Process 5 at a time
-
-    console.log('📊 QUEUE QUERY RESULTS:')
-    console.log(`  - Query Error: ${queueError ? queueError.message : 'None'}`)
-    console.log(`  - Items Found: ${queueItems?.length || 0}`)
+      .limit(5)
 
     if (queueError) {
       throw new Error(`Failed to fetch queue items: ${queueError.message}`)
@@ -68,7 +43,6 @@ serve(async (req) => {
     console.log(`📋 Found ${queueItems?.length || 0} items to process`)
 
     if (!queueItems || queueItems.length === 0) {
-      console.log('🔍 NO PENDING ITEMS FOUND')
       return new Response(
         JSON.stringify({
           success: true,
@@ -99,13 +73,13 @@ serve(async (req) => {
           })
           .eq('id', item.id)
 
-        // FIXED: Get customer data with complete strategy settings
-        console.log('🔍 FETCHING COMPLETE CUSTOMER DATA:')
+        // COMPREHENSIVE CUSTOMER DATA RETRIEVAL
+        console.log('🔍 FETCHING COMPLETE CUSTOMER DATA WITH ALL PARAMETERS:')
         console.log(`  - Looking for client_id: ${item.client_id}`)
         
         let customer = null
         
-        // First, try to find customer by client_id (which should be user_id)
+        // Get customer with ALL data including strategy_settings and website_analysis_data
         const { data: customerByUserId, error: customerError1 } = await supabase
           .from('customers')
           .select('*')
@@ -142,14 +116,18 @@ serve(async (req) => {
           throw new Error(`Customer not found for client_id: ${item.client_id}`)
         }
 
-        console.log('📊 COMPLETE CUSTOMER STRATEGY DATA:')
+        console.log('📊 COMPLETE CUSTOMER DATA ANALYSIS:')
         console.log(`  - Customer: ${customer.full_name} (${customer.email})`)
         console.log(`  - Publishing Mode: ${customer.publishing_mode}`)
         console.log(`  - Strategy Settings: ${customer.strategy_settings ? 'Present' : 'Missing'}`)
+        console.log(`  - Website Analysis Data: ${customer.website_analysis_data ? 'Present' : 'Missing'}`)
+        console.log(`  - Brand Settings: ${customer.brand_settings ? 'Present' : 'Missing'}`)
+        console.log(`  - Audience Challenges: ${customer.audience_challenges?.length || 0} items`)
+        console.log(`  - Audience Aspirations: ${customer.audience_aspirations ? 'Present' : 'Missing'}`)
 
-        // Parse strategy settings with defaults
+        // Parse and validate strategy settings with comprehensive defaults
         const strategySettings = customer.strategy_settings || {}
-        console.log('🎯 PARSED STRATEGY SETTINGS:')
+        console.log('🎯 COMPLETE STRATEGY SETTINGS ANALYSIS:')
         console.log(`  - Content Goal: ${strategySettings.contentGoal || 'brandBuilding'}`)
         console.log(`  - Message Style: ${JSON.stringify(strategySettings.messageStyle || ['professional'])}`)
         console.log(`  - Communication Style: ${strategySettings.communicationStyle || 'professional'}`)
@@ -160,105 +138,180 @@ serve(async (req) => {
         console.log(`  - Campaign Strategy: ${strategySettings.campaignStrategy || 'standalone'}`)
         console.log(`  - Custom Prompt: ${strategySettings.customPrompt ? 'Present' : 'None'}`)
 
-        // Log audience profile if available
-        if (strategySettings.audienceProfile) {
-          console.log('👥 AUDIENCE PROFILE:')
-          console.log(`  - Age Group: ${strategySettings.audienceProfile.ageGroup}`)
-          console.log(`  - Gender Focus: ${strategySettings.audienceProfile.genderFocus}`)
-          console.log(`  - Income Level: ${strategySettings.audienceProfile.incomeLevel}`)
-          console.log(`  - Education: ${strategySettings.audienceProfile.education}`)
-          console.log(`  - Professional Level: ${strategySettings.audienceProfile.professionalLevel}`)
-          console.log(`  - Company Size: ${strategySettings.audienceProfile.companySize}`)
-          console.log(`  - Tech Savviness: ${strategySettings.audienceProfile.techSavviness}`)
-          console.log(`  - Lifestyle: ${strategySettings.audienceProfile.lifestyle}`)
+        // Extract audience profile details
+        const audienceProfile = strategySettings.audienceProfile || {}
+        if (Object.keys(audienceProfile).length > 0) {
+          console.log('👥 DETAILED AUDIENCE PROFILE:')
+          console.log(`  - Age Group: ${audienceProfile.ageGroup || 'not specified'}`)
+          console.log(`  - Gender Focus: ${audienceProfile.genderFocus || 'not specified'}`)
+          console.log(`  - Income Level: ${audienceProfile.incomeLevel || 'not specified'}`)
+          console.log(`  - Education: ${audienceProfile.education || 'not specified'}`)
+          console.log(`  - Professional Level: ${audienceProfile.professionalLevel || 'not specified'}`)
+          console.log(`  - Company Size: ${audienceProfile.companySize || 'not specified'}`)
+          console.log(`  - Tech Savviness: ${audienceProfile.techSavviness || 'not specified'}`)
+          console.log(`  - Lifestyle: ${audienceProfile.lifestyle || 'not specified'}`)
         }
 
-        // Get client's SEO keywords
-        let seoKeywords = []
-        try {
-          const { data: keywords } = await supabase
-            .from('seo_keywords')
-            .select('*')
-            .eq('customer_id', customer.id)
-            .order('priority_order', { ascending: true })
+        // Extract visual design settings
+        const visualDesign = strategySettings.visualDesign || {}
+        if (Object.keys(visualDesign).length > 0) {
+          console.log('🎨 VISUAL DESIGN SETTINGS:')
+          console.log(`  - Brand Colors: ${visualDesign.brand_color_1}, ${visualDesign.brand_color_2}`)
+          console.log(`  - Design Style: ${visualDesign.design_style || 'not specified'}`)
+          console.log(`  - Visual Mood: ${visualDesign.visual_mood || 'not specified'}`)
+          console.log(`  - Business Industry: ${visualDesign.business_industry || 'not specified'}`)
+        }
+
+        // COMPREHENSIVE SEO KEYWORDS RETRIEVAL (User + System Generated)
+        console.log('🔍 FETCHING ALL SEO KEYWORDS (USER + SYSTEM):')
+        const { data: allSeoKeywords, error: keywordsError } = await supabase
+          .from('seo_keywords')
+          .select('*')
+          .eq('customer_id', customer.id)
+          .order('priority_order', { ascending: true })
+        
+        let seoKeywords = allSeoKeywords || []
+        console.log(`  - Total SEO Keywords Found: ${seoKeywords.length}`)
+        
+        if (seoKeywords.length > 0) {
+          const primaryKeywords = seoKeywords.filter(k => k.is_primary)
+          const secondaryKeywords = seoKeywords.filter(k => !k.is_primary)
+          console.log(`  - Primary Keywords: ${primaryKeywords.length}`)
+          console.log(`  - Secondary Keywords: ${secondaryKeywords.length}`)
           
-          seoKeywords = keywords || []
-          console.log('🔍 SEO KEYWORDS DATA:')
-          console.log(`  - Total Keywords Found: ${seoKeywords.length}`)
-        } catch (error) {
-          console.log('⚠️ No SEO keywords found for this customer')
+          primaryKeywords.forEach((keyword, index) => {
+            console.log(`    P${index + 1}: "${keyword.keyword_text}" (${keyword.keyword_type || 'primary'})`)
+          })
+          
+          secondaryKeywords.slice(0, 5).forEach((keyword, index) => {
+            console.log(`    S${index + 1}: "${keyword.keyword_text}" (${keyword.keyword_type || 'secondary'})`)
+          })
         }
 
-        // Prepare comprehensive customer settings object using strategy_settings
-        const customerSettings = {
+        // WEBSITE ANALYSIS DATA EXTRACTION (System-Generated Insights)
+        const websiteAnalysisData = customer.website_analysis_data || {}
+        console.log('🌐 WEBSITE ANALYSIS DATA (SYSTEM-GENERATED):')
+        
+        // Extract AI-generated strategy suggestions
+        let aiStrategySuggestions = {}
+        if (websiteAnalysisData.ai_strategy) {
+          aiStrategySuggestions = websiteAnalysisData.ai_strategy
+          console.log(`  - AI Strategy Available: Yes`)
+          console.log(`  - Suggested Content Types: ${aiStrategySuggestions.content_types?.join(', ') || 'none'}`)
+          console.log(`  - Suggested Topics: ${aiStrategySuggestions.content_topics?.slice(0, 3).join(', ') || 'none'}`)
+          console.log(`  - Target Audience: ${aiStrategySuggestions.target_audience || 'not specified'}`)
+        }
+
+        // Extract brand analysis
+        let brandAnalysis = {}
+        if (websiteAnalysisData.brand_analysis) {
+          brandAnalysis = websiteAnalysisData.brand_analysis
+          console.log(`  - Brand Analysis Available: Yes`)
+          console.log(`  - Brand Tone: ${brandAnalysis.tone || 'not specified'}`)
+          console.log(`  - Industry: ${brandAnalysis.industry || 'not specified'}`)
+          console.log(`  - Brand Values: ${brandAnalysis.values?.slice(0, 3).join(', ') || 'none'}`)
+        }
+
+        // Extract color palette from website analysis
+        let extractedColors = []
+        if (websiteAnalysisData.colors) {
+          extractedColors = websiteAnalysisData.colors
+          console.log(`  - Website Colors Extracted: ${extractedColors.length} colors`)
+          if (extractedColors.length > 0) {
+            console.log(`    Primary Colors: ${extractedColors.slice(0, 3).join(', ')}`)
+          }
+        }
+
+        // COMPREHENSIVE CUSTOMER SETTINGS OBJECT
+        const comprehensiveCustomerSettings = {
+          // Strategy Settings (User Input)
+          contentGoal: strategySettings.contentGoal || 'brandBuilding',
+          messageStyle: strategySettings.messageStyle || ['professional'],
           communicationStyle: strategySettings.communicationStyle || 'professional',
           contentDepth: strategySettings.contentDepth || 'comprehensive',
+          contentLength: strategySettings.contentLength || 'medium',
           language: strategySettings.language || 'english',
-          messageStyle: strategySettings.messageStyle || ['professional'],
-          contentGoal: strategySettings.contentGoal || 'brandBuilding',
           campaignStrategy: strategySettings.campaignStrategy || 'standalone',
-          audienceProfile: strategySettings.audienceProfile || {},
+          enableLLMO: strategySettings.enableLLMO || false,
           customPrompt: strategySettings.customPrompt || '',
-          enableLLMO: strategySettings.enableLLMO || false
+          
+          // Audience Profile (User Input)
+          audienceProfile: audienceProfile,
+          
+          // Visual Design (User Input)
+          visualDesign: visualDesign,
+          
+          // System-Generated Website Analysis
+          aiStrategySuggestions: aiStrategySuggestions,
+          brandAnalysis: brandAnalysis,
+          extractedColors: extractedColors,
+          websiteAnalysisAvailable: Object.keys(websiteAnalysisData).length > 0
         }
 
-        // Prepare brand settings
-        const brandSettings = customer.brand_settings || {}
+        // Brand settings with website analysis integration
+        const enhancedBrandSettings = {
+          ...(customer.brand_settings || {}),
+          // Merge website analysis colors if no brand colors are set
+          brand_colors: customer.brand_settings?.brand_colors || extractedColors.slice(0, 4),
+          // Use website analysis tone if no brand tone is set
+          brand_tone: customer.brand_settings?.brand_tone || brandAnalysis.tone,
+          // Use website analysis industry if not set
+          industry: customer.brand_settings?.industry || brandAnalysis.industry
+        }
 
-        // Get content length target from strategy settings or fallback to customer data
-        const contentLengthTarget = strategySettings.contentLength || 'medium'
+        // Enhanced audience data
+        const enhancedAudienceData = {
+          challenges: customer.audience_challenges || ['General business challenges'],
+          aspirations: customer.audience_aspirations || 'Professional growth and success',
+          // Add AI-suggested target audience if available
+          aiSuggestedAudience: aiStrategySuggestions.target_audience || null
+        }
 
-        // Prepare audience data from customer
-        const audienceChallenges = customer.audience_challenges || ['General business challenges']
-        const audienceAspirations = customer.audience_aspirations || 'Professional growth and success'
+        console.log('🚀 GENERATING ARTICLE WITH COMPLETE INTEGRATION:')
+        console.log(`  - Strategy Parameters: ${Object.keys(comprehensiveCustomerSettings).length}`)
+        console.log(`  - SEO Keywords: ${seoKeywords.length}`)
+        console.log(`  - Website Analysis Integration: ${comprehensiveCustomerSettings.websiteAnalysisAvailable ? 'Yes' : 'No'}`)
+        console.log(`  - Brand Settings Enhanced: ${Object.keys(enhancedBrandSettings).length} parameters`)
+        console.log(`  - AI Strategy Suggestions: ${Object.keys(aiStrategySuggestions).length} items`)
 
-        console.log('🚀 GENERATING ARTICLE WITH COMPLETE STRATEGY:')
-        console.log(`  - Using Strategy Settings: ${Object.keys(customerSettings).length} parameters`)
-        console.log(`  - Content Length Target: ${contentLengthTarget}`)
-        console.log(`  - Brand Settings: ${Object.keys(brandSettings).length} parameters`)
-        console.log(`  - Audience Challenges: ${audienceChallenges.length} items`)
-        console.log(`  - SEO Keywords: ${seoKeywords.length} keywords`)
-
-        // Generate article
-        console.log(`🤖 Generating article for: ${item.video_title}`)
+        // Generate article with ALL parameters
         const article = await articleGenerator.generateArticle({
           videoTitle: item.video_title,
           transcript: item.transcript,
           topic: item.topic,
-          customerSettings: customerSettings,
-          audienceChallenges: audienceChallenges,
-          audienceAspirations: audienceAspirations,
-          brandSettings: brandSettings,
+          customerSettings: comprehensiveCustomerSettings,
+          audienceChallenges: enhancedAudienceData.challenges,
+          audienceAspirations: enhancedAudienceData.aspirations,
+          brandSettings: enhancedBrandSettings,
           seoKeywords: seoKeywords,
-          contentLengthTarget: contentLengthTarget
+          contentLengthTarget: strategySettings.contentLength || 'medium',
+          // Additional system-provided data
+          websiteAnalysisData: websiteAnalysisData,
+          aiStrategySuggestions: aiStrategySuggestions,
+          brandAnalysis: brandAnalysis
         })
 
         if (!article) {
           throw new Error('Failed to generate article content')
         }
 
-        console.log('✅ ARTICLE GENERATED:')
+        console.log('✅ COMPREHENSIVE ARTICLE GENERATED:')
         console.log(`  - Title: ${article.title}`)
         console.log(`  - Content Length: ${article.content?.length || 0} characters`)
+        console.log(`  - Strategy Integration: Complete`)
+        console.log(`  - Website Analysis Integration: ${comprehensiveCustomerSettings.websiteAnalysisAvailable ? 'Applied' : 'Not Available'}`)
 
-        // Optimize for SEO
+        // Optimize for SEO with all keywords
         const optimizedArticle = await seoOptimizer.optimizeArticle(
           article,
           seoKeywords,
-          customerSettings
+          comprehensiveCustomerSettings
         )
-
-        console.log('🎯 SEO OPTIMIZATION COMPLETE:')
-        console.log(`  - SEO Score: ${optimizedArticle.seoScore || 0}`)
 
         // Generate excerpt
         const excerpt = articleGenerator.generateExcerpt(optimizedArticle.content)
 
-        // Save article to database with comprehensive analytics
-        console.log('💾 SAVING ARTICLE TO DATABASE:')
-        console.log(`  - Using customer_id: ${customer.id}`)
-        console.log(`  - Article title: ${optimizedArticle.title}`)
-        
+        // Save article with comprehensive analytics
         const { data: savedArticle, error: saveError } = await supabase
           .from('articles')
           .insert({
@@ -276,26 +329,56 @@ serve(async (req) => {
               generated_at: new Date().toISOString(),
               seo_score: optimizedArticle.seoScore || 0,
               word_count: optimizedArticle.content.split(' ').length,
+              
+              // Complete strategy tracking
               strategy_settings_used: {
-                contentGoal: customerSettings.contentGoal,
-                messageStyle: customerSettings.messageStyle,
-                communicationStyle: customerSettings.communicationStyle,
-                contentDepth: customerSettings.contentDepth,
-                contentLength: contentLengthTarget,
-                language: customerSettings.language,
-                campaignStrategy: customerSettings.campaignStrategy,
-                enableLLMO: customerSettings.enableLLMO,
-                audienceProfile: customerSettings.audienceProfile,
-                customPrompt: customerSettings.customPrompt
+                contentGoal: comprehensiveCustomerSettings.contentGoal,
+                messageStyle: comprehensiveCustomerSettings.messageStyle,
+                communicationStyle: comprehensiveCustomerSettings.communicationStyle,
+                contentDepth: comprehensiveCustomerSettings.contentDepth,
+                contentLength: comprehensiveCustomerSettings.contentLength,
+                language: comprehensiveCustomerSettings.language,
+                campaignStrategy: comprehensiveCustomerSettings.campaignStrategy,
+                enableLLMO: comprehensiveCustomerSettings.enableLLMO,
+                customPrompt: comprehensiveCustomerSettings.customPrompt,
+                audienceProfile: comprehensiveCustomerSettings.audienceProfile,
+                visualDesign: comprehensiveCustomerSettings.visualDesign
               },
-              brand_settings_used: brandSettings,
-              audience_data_used: {
-                challenges: audienceChallenges,
-                aspirations: audienceAspirations
+              
+              // Enhanced brand settings tracking
+              brand_settings_used: enhancedBrandSettings,
+              
+              // Enhanced audience data tracking
+              audience_data_used: enhancedAudienceData,
+              
+              // SEO keywords tracking
+              seo_keywords_used: {
+                total_count: seoKeywords.length,
+                primary_keywords: seoKeywords.filter(k => k.is_primary).map(k => k.keyword_text),
+                secondary_keywords: seoKeywords.filter(k => !k.is_primary).slice(0, 8).map(k => k.keyword_text)
               },
-              seo_keywords_used: seoKeywords.length,
-              customization_applied: true,
-              strategy_version: 'v2_complete'
+              
+              // Website analysis integration tracking
+              website_analysis_integration: {
+                available: comprehensiveCustomerSettings.websiteAnalysisAvailable,
+                ai_strategy_applied: Object.keys(aiStrategySuggestions).length > 0,
+                brand_analysis_applied: Object.keys(brandAnalysis).length > 0,
+                colors_extracted: extractedColors.length,
+                content_suggestions_used: aiStrategySuggestions.content_types?.length || 0
+              },
+              
+              // System metadata
+              generation_metadata: {
+                customer_parameters_count: Object.keys(strategySettings).length,
+                system_parameters_count: Object.keys(websiteAnalysisData).length,
+                total_integration_score: (
+                  (Object.keys(strategySettings).length > 0 ? 30 : 0) +
+                  (seoKeywords.length > 0 ? 25 : 0) +
+                  (Object.keys(websiteAnalysisData).length > 0 ? 25 : 0) +
+                  (customer.audience_challenges?.length > 0 ? 20 : 0)
+                ),
+                strategy_version: 'v3_comprehensive_integration'
+              }
             }
           })
           .select()
@@ -324,21 +407,28 @@ serve(async (req) => {
           seoScore: optimizedArticle.seoScore || 0,
           customerName: customer.full_name,
           customerId: customer.id,
-          strategyUsed: customerSettings,
+          integrationDetails: {
+            strategySettingsUsed: Object.keys(strategySettings).length,
+            seoKeywordsUsed: seoKeywords.length,
+            websiteAnalysisApplied: comprehensiveCustomerSettings.websiteAnalysisAvailable,
+            aiSuggestionsUsed: Object.keys(aiStrategySuggestions).length,
+            brandAnalysisApplied: Object.keys(brandAnalysis).length
+          },
           status: 'success'
         })
 
-        console.log(`✅ ARTICLE SAVED SUCCESSFULLY:`)
+        console.log(`✅ COMPREHENSIVE ARTICLE SAVED:`)
         console.log(`  - Article ID: ${savedArticle.id}`)
-        console.log(`  - Customer ID: ${customer.id}`)
-        console.log(`  - Final Word Count: ${optimizedArticle.content.split(' ').length}`)
-        console.log(`  - Strategy Applied: Complete customer strategy used`)
-        console.log(`─────────────────────────────────────────`)
+        console.log(`  - Customer Parameters Used: ${Object.keys(strategySettings).length}`)
+        console.log(`  - System Parameters Used: ${Object.keys(websiteAnalysisData).length}`)
+        console.log(`  - SEO Keywords Applied: ${seoKeywords.length}`)
+        console.log(`  - Website Analysis Applied: ${comprehensiveCustomerSettings.websiteAnalysisAvailable ? 'Yes' : 'No'}`)
+        console.log(`  - Total Integration Score: ${savedArticle.analytics_data.generation_metadata.total_integration_score}%`)
+        console.log(`═══════════════════════════════════════════════════════════════`)
 
       } catch (error) {
         console.error(`❌ Error processing item ${item.id}:`, error)
         
-        // Update queue with error
         await supabase
           .from('content_queue')
           .update({
@@ -361,14 +451,28 @@ serve(async (req) => {
       }
     }
 
-    console.log(`🎉 Article generation complete. Processed ${processed} articles with complete strategy integration`)
+    console.log(`🎉 Comprehensive article generation complete. Processed ${processed} articles with full parameter integration`)
 
     return new Response(
       JSON.stringify({
         success: true,
         processed: processed,
         results: results,
-        message: `Successfully generated ${processed} articles with complete customer strategy integration`
+        summary: {
+          total_processed: processed,
+          integration_level: 'comprehensive',
+          parameters_included: [
+            'customer_strategy_settings',
+            'audience_profile',
+            'visual_design',
+            'seo_keywords',
+            'website_analysis_data',
+            'ai_strategy_suggestions',
+            'brand_analysis',
+            'extracted_colors'
+          ]
+        },
+        message: `Successfully generated ${processed} articles with comprehensive customer and system parameter integration`
       }),
       { 
         status: 200, 
@@ -377,7 +481,7 @@ serve(async (req) => {
     )
 
   } catch (error) {
-    console.error('❌ Article generation failed:', error)
+    console.error('❌ Comprehensive article generation failed:', error)
     return new Response(
       JSON.stringify({ 
         error: error.message || 'Failed to generate articles',
