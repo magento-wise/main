@@ -11,7 +11,7 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { Badge } from '@/components/ui/badge';
-import { navigationItems, ownerOnlyItems, developerItems } from './NavigationItems';
+import { navigationItems, ownerOnlyItems, developerItems, promptsCenterItems } from './NavigationItems';
 import { useAuth } from '@/hooks/useAuth';
 
 export function SidebarNavigation() {
@@ -73,6 +73,32 @@ export function SidebarNavigation() {
                               {item.badge}
                             </Badge>
                           )}
+                        </span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+
+          <SidebarGroup>
+            <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
+              PROMPTS CENTER
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {promptsCenterItems.map((item) => (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton 
+                      asChild 
+                      isActive={location.pathname === item.url}
+                      tooltip={item.title}
+                    >
+                      <Link to={item.url}>
+                        <item.icon className="w-5 h-5 shrink-0" />
+                        <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
+                          {item.title}
                         </span>
                       </Link>
                     </SidebarMenuButton>

@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -34,7 +33,8 @@ import {
   Share2,
   Code,
   LogOut,
-  Crown
+  Crown,
+  MessageSquare
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -166,6 +166,15 @@ const AppSidebar = () => {
     },
   ];
 
+  const promptsCenterItems = [
+    {
+      title: 'Prompt Center',
+      url: '/prompt-center',
+      icon: MessageSquare,
+      description: 'User-specific article writing prompts'
+    },
+  ];
+
   const handleLogout = async () => {
     await supabase.auth.signOut();
     navigate('/auth');
@@ -222,6 +231,27 @@ const AppSidebar = () => {
               <SidebarGroupContent>
                 <SidebarMenu>
                   {developerItems.map((item) => (
+                    <SidebarMenuItem key={item.title}>
+                      <SidebarMenuButton 
+                        asChild 
+                        isActive={location.pathname === item.url}
+                      >
+                        <a href={item.url}>
+                          <item.icon className="mr-2 h-4 w-4" />
+                          <span>{item.title}</span>
+                        </a>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+
+            <SidebarGroup>
+              <SidebarGroupLabel>Prompts Center</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {promptsCenterItems.map((item) => (
                     <SidebarMenuItem key={item.title}>
                       <SidebarMenuButton 
                         asChild 

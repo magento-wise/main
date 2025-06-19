@@ -111,15 +111,18 @@ export const developerItems = [
     badge: 'BETA'
   },
   {
-    title: 'Prompt Center',
-    url: '/prompt-center',
-    icon: MessageSquare,
-    description: 'User-specific article writing prompts'
-  },
-  {
     title: 'Developer Tools',
     url: '/dev-tools',
     icon: Code,
     description: 'Advanced development utilities'
+  },
+];
+
+export const promptsCenterItems = [
+  {
+    title: 'Prompt Center',
+    url: '/prompt-center',
+    icon: MessageSquare,
+    description: 'User-specific article writing prompts'
   },
 ];
