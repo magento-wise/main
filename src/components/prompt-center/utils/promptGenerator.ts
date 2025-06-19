@@ -77,21 +77,6 @@ CRITICAL: This content must be optimized for AI quotability and inclusion in res
 - Lifestyle: ${audienceProfile.lifestyle || 'Balanced'}`;
   }
 
-  // Visual Design & Brand Colors (if configured)
-  if (visualDesign && Object.keys(visualDesign).length > 0) {
-    prompt += `
-
-## Visual Design & Brand Identity
-${visualDesign.brand_color_1 ? `- Primary Brand Color: ${visualDesign.brand_color_1}` : ''}
-${visualDesign.brand_color_2 ? `- Secondary Brand Color: ${visualDesign.brand_color_2}` : ''}
-${visualDesign.brand_color_3 ? `- Accent Color: ${visualDesign.brand_color_3}` : ''}
-${visualDesign.design_style ? `- Design Style: ${visualDesign.design_style}` : ''}
-${visualDesign.visual_mood ? `- Visual Mood: ${visualDesign.visual_mood}` : ''}
-${visualDesign.business_industry ? `- Industry: ${visualDesign.business_industry}` : ''}
-${visualDesign.brand_color_usage ? `- Color Usage Guidelines: ${visualDesign.brand_color_usage}` : ''}
-${visualDesign.visual_elements && visualDesign.visual_elements.length > 0 ? `- Visual Elements: ${visualDesign.visual_elements.join(', ')}` : ''}`;
-  }
-
   // Key Topics (if available)
   if (keyTopics.length > 0) {
     prompt += `
