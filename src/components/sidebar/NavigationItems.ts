@@ -14,7 +14,8 @@ import {
   Link,
   Code,
   GitBranch,
-  Share2
+  Share2,
+  MessageSquare
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -108,6 +109,12 @@ export const developerItems = [
     icon: Share2,
     description: 'Distribute content across social platforms',
     badge: 'BETA'
+  },
+  {
+    title: 'Prompt Center',
+    url: '/prompt-center',
+    icon: MessageSquare,
+    description: 'User-specific article writing prompts'
   },
   {
     title: 'Developer Tools',
