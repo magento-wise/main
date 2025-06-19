@@ -99,10 +99,18 @@ const Stage3AdvancedSettings: React.FC<Stage3AdvancedSettingsProps> = ({
               </TabsContent>
 
               <TabsContent value="goals">
-                <AdvancedContentGoals
-                  strategy={strategy}
-                  onUpdateField={onUpdateField}
-                />
+                <div className="space-y-6">
+                  {customer && (
+                    <div className="mb-6">
+                      <h3 className="text-lg font-semibold text-white mb-4">Content Strategy & Voice</h3>
+                      <ContentStrategy customer={customer} onUpdate={() => {}} />
+                    </div>
+                  )}
+                  <AdvancedContentGoals
+                    strategy={strategy}
+                    onUpdateField={onUpdateField}
+                  />
+                </div>
               </TabsContent>
 
               <TabsContent value="tone">
@@ -127,15 +135,10 @@ const Stage3AdvancedSettings: React.FC<Stage3AdvancedSettingsProps> = ({
               </TabsContent>
 
               <TabsContent value="brand">
-                <div className="space-y-6">
-                  {customer && (
-                    <ContentStrategy customer={customer} onUpdate={() => {}} />
-                  )}
-                  <AdvancedBrandIdentity
-                    strategy={strategy}
-                    onUpdateField={onUpdateField}
-                  />
-                </div>
+                <AdvancedBrandIdentity
+                  strategy={strategy}
+                  onUpdateField={onUpdateField}
+                />
               </TabsContent>
             </div>
           </Tabs>
