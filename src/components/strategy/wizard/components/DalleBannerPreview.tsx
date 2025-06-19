@@ -37,6 +37,21 @@ interface DalleBannerPreviewProps {
   brandSettings: BrandSettings;
 }
 
+// Add proper typing for strategy settings
+interface StrategySettings {
+  visualDesign?: {
+    design_style?: string;
+    brand_color_1?: string;
+    brand_color_2?: string;
+    visual_mood?: string;
+    visual_elements?: string[];
+    background_style?: string;
+    avoid_elements?: string;
+    image_format?: string;
+    image_quality?: string;
+  };
+}
+
 const defaultDALLESettings: DALLEBrandExtension = {
   imageStyle: 'abstract',
   colorIntensity: 'moderate',
@@ -92,8 +107,9 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
 
   const selectedArticle = articles?.find(article => article.id === selectedArticleId);
 
-  // Get visual design settings from customer strategy
-  const visualDesign = customer?.strategy_settings?.visualDesign;
+  // Get visual design settings from customer strategy with proper typing
+  const strategySettings = customer?.strategy_settings as StrategySettings | null;
+  const visualDesign = strategySettings?.visualDesign;
 
   const {
     generateBanner,
