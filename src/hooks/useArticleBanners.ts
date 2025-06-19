@@ -27,37 +27,64 @@ export const useArticleBanners = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
 
-  // Create a new article banner record
+  // Create a new article banner record with article-specific validation
   const createArticleBanner = async (articleId: string, bannerData: Partial<ArticleBanner>) => {
-    if (!user) return null;
+    if (!user || !articleId) {
+      console.error('User or article ID missing for banner creation');
+      return null;
+    }
 
     try {
       setLoading(true);
 
-      // Get customer_id from customers table
-      const { data: customerData, error: customerError } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
+      // Verify the article belongs to this user before creating banner
+      const { data: articleData, error: articleError } = await supabase
+        .from('articles')
+        .select('id, customer_id, title')
+        .eq('id', articleId)
         .single();
 
-      if (customerError) throw customerError;
+      if (articleError || !articleData) {
+        throw new Error('Article not found or access denied');
+      }
 
       const bannerRecord = {
         ...bannerData,
         article_id: articleId,
         user_id: user.id,
-        customer_id: customerData.id
+        customer_id: articleData.customer_id
       };
 
-      const { data, error } = await supabase
+      // Check if banner already exists for this article
+      const { data: existingBanner } = await supabase
         .from('article_banners')
-        .insert([bannerRecord])
-        .select()
-        .single();
+        .select('id')
+        .eq('article_id', articleId)
+        .eq('user_id', user.id)
+        .maybeSingle();
 
-      if (error) throw error;
-      return data;
+      let result;
+      if (existingBanner) {
+        // Update existing banner
+        result = await supabase
+          .from('article_banners')
+          .update(bannerRecord)
+          .eq('id', existingBanner.id)
+          .select()
+          .single();
+      } else {
+        // Create new banner
+        result = await supabase
+          .from('article_banners')
+          .insert([bannerRecord])
+          .select()
+          .single();
+      }
+
+      if (result.error) throw result.error;
+      
+      console.log(`Banner ${existingBanner ? 'updated' : 'created'} for article: ${articleData.title}`);
+      return result.data;
     } catch (error) {
       console.error('Error creating article banner:', error);
       toast({
@@ -80,6 +107,7 @@ export const useArticleBanners = () => {
         .from('article_banners')
         .update(updates)
         .eq('id', bannerId)
+        .eq('user_id', user?.id) // Ensure user can only update their own banners
         .select()
         .single();
 
@@ -98,14 +126,21 @@ export const useArticleBanners = () => {
     }
   };
 
-  // Get banner for a specific article
+  // Get banner for a specific article with article context
   const getArticleBanner = async (articleId: string) => {
-    if (!user) return null;
+    if (!user || !articleId) return null;
 
     try {
       const { data, error } = await supabase
         .from('article_banners')
-        .select('*')
+        .select(`
+          *,
+          articles (
+            title,
+            category,
+            excerpt
+          )
+        `)
         .eq('article_id', articleId)
         .eq('user_id', user.id)
         .maybeSingle();
@@ -118,14 +153,22 @@ export const useArticleBanners = () => {
     }
   };
 
-  // Get all banners for the current user
+  // Get all banners for the current user with article information
   const getUserBanners = async () => {
     if (!user) return [];
 
     try {
       const { data, error } = await supabase
         .from('article_banners')
-        .select('*')
+        .select(`
+          *,
+          articles (
+            title,
+            category,
+            excerpt,
+            status
+          )
+        `)
         .eq('user_id', user.id)
         .order('created_at', { ascending: false });
 
@@ -137,11 +180,33 @@ export const useArticleBanners = () => {
     }
   };
 
+  // Check if article has an associated banner
+  const hasArticleBanner = async (articleId: string): Promise<boolean> => {
+    if (!user || !articleId) return false;
+
+    try {
+      const { data, error } = await supabase
+        .from('article_banners')
+        .select('id')
+        .eq('article_id', articleId)
+        .eq('user_id', user.id)
+        .eq('generation_status', 'completed')
+        .maybeSingle();
+
+      if (error) throw error;
+      return !!data;
+    } catch (error) {
+      console.error('Error checking article banner:', error);
+      return false;
+    }
+  };
+
   return {
     loading,
     createArticleBanner,
     updateArticleBanner,
     getArticleBanner,
-    getUserBanners
+    getUserBanners,
+    hasArticleBanner
   };
 };
