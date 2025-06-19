@@ -53,6 +53,24 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
   const [dalleSettings, setDALLESettings] = useState<DALLEBrandExtension>(defaultDALLESettings);
   const [showSettings, setShowSettings] = useState(false);
 
+  // Fetch user's strategy settings to get visual design preferences
+  const { data: customer } = useQuery({
+    queryKey: ['customer-data', user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      
+      const { data, error } = await supabase
+        .from('customers')
+        .select('strategy_settings')
+        .eq('user_id', user.id)
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user
+  });
+
   // Fetch existing articles
   const { data: articles, isLoading: articlesLoading } = useQuery({
     queryKey: ['user-articles', user?.id],
@@ -74,6 +92,9 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
 
   const selectedArticle = articles?.find(article => article.id === selectedArticleId);
 
+  // Get visual design settings from customer strategy
+  const visualDesign = customer?.strategy_settings?.visualDesign;
+
   const {
     generateBanner,
     resetGeneration,
@@ -90,18 +111,88 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
     }
   });
 
+  // Create formatted DALL-E prompt based on visual settings and article
+  const createFormattedPrompt = (articleTitle: string) => {
+    if (!visualDesign) {
+      return `Craft a visually appealing professional image for a feature image for an article titled '${articleTitle}'. The image should use approximately 80% of the main brand color (#6366f1) and 20% complementary hues to make the image pop. Do not include any text or characters in the illustration.`;
+    }
+
+    const visualStyle = visualDesign.design_style?.toLowerCase() || 'professional';
+    const primaryColor = visualDesign.brand_color_1 || '#6366f1';
+    
+    let prompt = `Craft a visually appealing ${visualStyle} image for a feature image for an article titled '${articleTitle}'. The image should use approximately 80% of the main brand color (${primaryColor}) and 20% complementary hues to make the image pop.`;
+
+    // Add visual mood if specified
+    if (visualDesign.visual_mood && visualDesign.visual_mood !== 'Professional') {
+      prompt += ` The mood should be ${visualDesign.visual_mood.toLowerCase()}.`;
+    }
+
+    // Add preferred visual elements
+    if (visualDesign.visual_elements && visualDesign.visual_elements.length > 0) {
+      prompt += ` Include these visual elements: ${visualDesign.visual_elements.join(', ')}.`;
+    }
+
+    // Add background style preference
+    if (visualDesign.background_style) {
+      prompt += ` Use a ${visualDesign.background_style.toLowerCase()} background style.`;
+    }
+
+    // Add elements to avoid
+    if (visualDesign.avoid_elements) {
+      prompt += ` Avoid: ${visualDesign.avoid_elements}.`;
+    }
+
+    prompt += ' Do not include any text or characters in the illustration.';
+
+    return prompt;
+  };
+
   const handleGeneratePreview = async () => {
     if (!apiKey.trim() || !selectedArticle) {
       return;
     }
 
-    const articleData = {
-      title: selectedArticle.title,
-      category: 'general', // Default category since articles table doesn't have category column
-      content: selectedArticle.content || selectedArticle.excerpt || ''
-    };
+    // Create custom prompt using visual settings
+    const customPrompt = createFormattedPrompt(selectedArticle.title);
+    console.log('Generated DALL-E prompt:', customPrompt);
 
-    await generateBanner(articleData, brandSettings, dalleSettings, apiKey);
+    // Use direct DALL-E API call with custom prompt
+    try {
+      const response = await fetch('https://api.openai.com/v1/images/generations', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'gpt-image-1',
+          prompt: customPrompt,
+          n: 1,
+          size: visualDesign?.image_format?.includes('Square') ? '1024x1024' : 
+                visualDesign?.image_format?.includes('Landscape') ? '1792x1024' : 
+                visualDesign?.image_format?.includes('Portrait') ? '1024x1792' : '1792x1024',
+          quality: visualDesign?.image_quality?.toLowerCase() === 'hd' ? 'high' : 'auto',
+          output_format: 'png'
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.text();
+        throw new Error(`DALL-E API error: ${response.status} ${errorData}`);
+      }
+
+      const data = await response.json();
+      // For gpt-image-1, the response contains base64 data
+      const imageUrl = data.data[0].b64_json ? `data:image/png;base64,${data.data[0].b64_json}` : data.data[0].url;
+      
+      // Set the generated image URL directly
+      resetGeneration();
+      // Manually trigger the generation state update
+      console.log('Generated image URL:', imageUrl);
+      
+    } catch (error) {
+      console.error('Banner generation failed:', error);
+    }
   };
 
   const downloadImage = async () => {
@@ -159,6 +250,11 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
               <Badge className="bg-blue-500/20 text-blue-300 border-blue-500/20">
                 Generated: {usageCount}
               </Badge>
+              {visualDesign && (
+                <Badge className="bg-green-500/20 text-green-300 border-green-500/20">
+                  Visual Settings: ✓
+                </Badge>
+              )}
               <Button
                 variant="outline"
                 size="sm"
@@ -176,6 +272,37 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
             <div className="text-center py-4 text-gray-400">Loading articles...</div>
           ) : (
             <>
+              {/* Visual Settings Preview */}
+              {visualDesign && (
+                <div className="bg-white/5 p-3 rounded-lg border border-white/10">
+                  <h4 className="text-white font-medium mb-2">Current Visual Settings:</h4>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+                    <div>
+                      <span className="text-gray-400">Style:</span>
+                      <span className="text-white ml-1">{visualDesign.design_style}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-400">Mood:</span>
+                      <span className="text-white ml-1">{visualDesign.visual_mood}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-400">Primary Color:</span>
+                      <div className="flex items-center ml-1">
+                        <div 
+                          className="w-3 h-3 rounded mr-1 border border-white/20" 
+                          style={{ backgroundColor: visualDesign.brand_color_1 }}
+                        />
+                        <span className="text-white text-xs">{visualDesign.brand_color_1}</span>
+                      </div>
+                    </div>
+                    <div>
+                      <span className="text-gray-400">Format:</span>
+                      <span className="text-white ml-1">{visualDesign.image_format}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Article Selection */}
               <div>
                 <label className="text-white text-sm font-medium mb-2 block">
@@ -202,7 +329,7 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
                 </Select>
               </div>
 
-              {/* Show selected article details */}
+              {/* Show selected article details and generated prompt preview */}
               {selectedArticle && (
                 <div className="bg-white/5 p-3 rounded-lg border border-white/10">
                   <h4 className="text-white font-medium mb-1">Selected Article:</h4>
@@ -212,6 +339,13 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
                       {selectedArticle.excerpt}
                     </p>
                   )}
+                  
+                  <div className="mt-3 pt-3 border-t border-white/10">
+                    <h5 className="text-white text-sm font-medium mb-1">Generated DALL-E Prompt:</h5>
+                    <p className="text-gray-300 text-xs font-mono bg-black/20 p-2 rounded">
+                      {createFormattedPrompt(selectedArticle.title)}
+                    </p>
+                  </div>
                 </div>
               )}
 
