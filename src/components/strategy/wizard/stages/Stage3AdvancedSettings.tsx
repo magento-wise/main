@@ -3,7 +3,7 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Settings, Users, Target, MessageCircle, Calendar, Sparkles, Palette, Brain } from 'lucide-react';
+import { Settings, Users, Target, MessageCircle, Calendar, Sparkles, Palette } from 'lucide-react';
 import AdvancedAudienceSettings from '../components/AdvancedAudienceSettings';
 import AdvancedContentGoals from '../components/AdvancedContentGoals';
 import AdvancedToneVoice from '../components/AdvancedToneVoice';
@@ -62,12 +62,8 @@ const Stage3AdvancedSettings: React.FC<Stage3AdvancedSettingsProps> = ({
       {/* Advanced Settings Tabs */}
       <Card className="bg-white/5 backdrop-blur-sm border-white/10 shadow-2xl">
         <CardContent className="p-6">
-          <Tabs defaultValue="strategy" className="w-full">
-            <TabsList className="grid w-full grid-cols-7 bg-white/10">
-              <TabsTrigger value="strategy" className="text-white data-[state=active]:bg-purple-600">
-                <Brain className="w-4 h-4 mr-2" />
-                Strategy
-              </TabsTrigger>
+          <Tabs defaultValue="audience" className="w-full">
+            <TabsList className="grid w-full grid-cols-6 bg-white/10">
               <TabsTrigger value="audience" className="text-white data-[state=active]:bg-purple-600">
                 <Users className="w-4 h-4 mr-2" />
                 Audience
@@ -95,12 +91,6 @@ const Stage3AdvancedSettings: React.FC<Stage3AdvancedSettingsProps> = ({
             </TabsList>
 
             <div className="mt-6">
-              <TabsContent value="strategy">
-                {customer && (
-                  <ContentStrategy customer={customer} onUpdate={() => {}} />
-                )}
-              </TabsContent>
-
               <TabsContent value="audience">
                 <AdvancedAudienceSettings
                   strategy={strategy}
@@ -137,10 +127,15 @@ const Stage3AdvancedSettings: React.FC<Stage3AdvancedSettingsProps> = ({
               </TabsContent>
 
               <TabsContent value="brand">
-                <AdvancedBrandIdentity
-                  strategy={strategy}
-                  onUpdateField={onUpdateField}
-                />
+                <div className="space-y-6">
+                  {customer && (
+                    <ContentStrategy customer={customer} onUpdate={() => {}} />
+                  )}
+                  <AdvancedBrandIdentity
+                    strategy={strategy}
+                    onUpdateField={onUpdateField}
+                  />
+                </div>
               </TabsContent>
             </div>
           </Tabs>
