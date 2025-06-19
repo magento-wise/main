@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -10,26 +10,36 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Copy, Globe, Settings, Target } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Copy, Globe, Settings, Target, Palette } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { generateUserPrompt } from './utils/promptGenerator';
+import { generateVisualPrompt } from './utils/visualPromptGenerator';
 
 interface UserPromptModalProps {
   user: any;
   isOpen: boolean;
   onClose: () => void;
+  initialTab?: 'article' | 'visual';
 }
 
-const UserPromptModal: React.FC<UserPromptModalProps> = ({ user, isOpen, onClose }) => {
+const UserPromptModal: React.FC<UserPromptModalProps> = ({ 
+  user, 
+  isOpen, 
+  onClose, 
+  initialTab = 'article' 
+}) => {
   const { toast } = useToast();
+  const [activeTab, setActiveTab] = useState(initialTab);
   
-  const generatedPrompt = generateUserPrompt(user);
+  const articlePrompt = generateUserPrompt(user);
+  const visualPrompt = generateVisualPrompt(user);
 
-  const copyToClipboard = () => {
-    navigator.clipboard.writeText(generatedPrompt);
+  const copyToClipboard = (content: string, type: string) => {
+    navigator.clipboard.writeText(content);
     toast({
       title: "Copied to clipboard",
-      description: "The prompt has been copied to your clipboard",
+      description: `The ${type} prompt has been copied to your clipboard`,
     });
   };
 
@@ -39,10 +49,10 @@ const UserPromptModal: React.FC<UserPromptModalProps> = ({ user, isOpen, onClose
         <DialogHeader>
           <DialogTitle className="text-white flex items-center gap-2">
             <Target className="h-5 w-5 text-purple-400" />
-            Article Writing Prompt for {user.full_name || user.email}
+            AI Prompts for {user.full_name || user.email}
           </DialogTitle>
           <DialogDescription className="text-gray-300">
-            Personalized prompt based on user's website analysis and content strategy
+            Personalized prompts based on user's website analysis and content strategy
           </DialogDescription>
         </DialogHeader>
 
@@ -66,27 +76,61 @@ const UserPromptModal: React.FC<UserPromptModalProps> = ({ user, isOpen, onClose
             )}
           </div>
 
-          {/* Generated Prompt */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-white">Generated Prompt</h3>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={copyToClipboard}
-                className="bg-white/10 border-white/20 text-white hover:bg-white/20"
-              >
-                <Copy className="h-4 w-4 mr-2" />
-                Copy Prompt
-              </Button>
-            </div>
-            
-            <Textarea
-              value={generatedPrompt}
-              readOnly
-              className="min-h-[400px] bg-white/5 border-white/20 text-white font-mono text-sm"
-            />
-          </div>
+          {/* Tabs for Article and Visual Prompts */}
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList className="grid w-full grid-cols-2 bg-white/10">
+              <TabsTrigger value="article" className="data-[state=active]:bg-white/20 text-white">
+                <Target className="h-4 w-4 mr-2" />
+                Article Writing
+              </TabsTrigger>
+              <TabsTrigger value="visual" className="data-[state=active]:bg-white/20 text-white">
+                <Palette className="h-4 w-4 mr-2" />
+                Visual Design
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="article" className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-white">Article Writing Prompt</h3>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => copyToClipboard(articlePrompt, 'article')}
+                  className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+                >
+                  <Copy className="h-4 w-4 mr-2" />
+                  Copy Prompt
+                </Button>
+              </div>
+              
+              <Textarea
+                value={articlePrompt}
+                readOnly
+                className="min-h-[400px] bg-white/5 border-white/20 text-white font-mono text-sm"
+              />
+            </TabsContent>
+
+            <TabsContent value="visual" className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-white">Visual Design Prompt</h3>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => copyToClipboard(visualPrompt, 'visual')}
+                  className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+                >
+                  <Copy className="h-4 w-4 mr-2" />
+                  Copy Prompt
+                </Button>
+              </div>
+              
+              <Textarea
+                value={visualPrompt}
+                readOnly
+                className="min-h-[400px] bg-white/5 border-white/20 text-white font-mono text-sm"
+              />
+            </TabsContent>
+          </Tabs>
 
           {/* User Data Summary */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

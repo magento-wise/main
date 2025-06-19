@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, Eye, Users, FileText } from 'lucide-react';
+import { Search, Eye, Users, FileText, Palette } from 'lucide-react';
 import { usePromptCenterData } from './hooks/usePromptCenterData';
 import UserPromptModal from './UserPromptModal';
 
@@ -12,12 +12,18 @@ const PromptCenterContent = () => {
   const { data: users, isLoading, error } = usePromptCenterData();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedUser, setSelectedUser] = useState<any>(null);
+  const [modalTab, setModalTab] = useState<'article' | 'visual'>('article');
 
   const filteredUsers = users?.filter(user => 
     user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     user.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     user.company?.toLowerCase().includes(searchTerm.toLowerCase())
   ) || [];
+
+  const openModal = (user: any, tab: 'article' | 'visual') => {
+    setSelectedUser(user);
+    setModalTab(tab);
+  };
 
   if (isLoading) {
     return (
@@ -92,7 +98,7 @@ const PromptCenterContent = () => {
         <CardHeader>
           <CardTitle className="text-white">User Prompts</CardTitle>
           <CardDescription className="text-gray-300">
-            All users with their personalized article writing prompts ({filteredUsers.length} users)
+            All users with their personalized article writing and visual design prompts ({filteredUsers.length} users)
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -134,15 +140,26 @@ const PromptCenterContent = () => {
                   </div>
                 </div>
 
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="bg-white/10 border-white/20 text-white hover:bg-white/20"
-                  onClick={() => setSelectedUser(user)}
-                >
-                  <Eye className="h-4 w-4 mr-2" />
-                  View Prompt
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+                    onClick={() => openModal(user, 'article')}
+                  >
+                    <Eye className="h-4 w-4 mr-2" />
+                    View Prompt
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="bg-purple-500/20 border-purple-400/20 text-purple-300 hover:bg-purple-500/30"
+                    onClick={() => openModal(user, 'visual')}
+                  >
+                    <Palette className="h-4 w-4 mr-2" />
+                    View Visual Prompt
+                  </Button>
+                </div>
               </div>
             ))}
 
@@ -161,6 +178,7 @@ const PromptCenterContent = () => {
           user={selectedUser}
           isOpen={!!selectedUser}
           onClose={() => setSelectedUser(null)}
+          initialTab={modalTab}
         />
       )}
     </div>
