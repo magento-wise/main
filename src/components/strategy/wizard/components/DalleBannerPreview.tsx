@@ -61,8 +61,8 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
       
       const { data, error } = await supabase
         .from('articles')
-        .select('id, title, category, excerpt, content')
-        .eq('user_id', user.id)
+        .select('id, title, excerpt, content')
+        .eq('customer_id', user.id)
         .order('created_at', { ascending: false })
         .limit(20);
 
@@ -97,7 +97,7 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
 
     const articleData = {
       title: selectedArticle.title,
-      category: selectedArticle.category || 'general',
+      category: 'general', // Default category since articles table doesn't have category column
       content: selectedArticle.content || selectedArticle.excerpt || ''
     };
 
@@ -194,9 +194,7 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
                       >
                         <div className="flex flex-col items-start">
                           <span className="font-medium">{article.title}</span>
-                          {article.category && (
-                            <span className="text-xs text-gray-400">{article.category}</span>
-                          )}
+                          <span className="text-xs text-gray-400">General</span>
                         </div>
                       </SelectItem>
                     ))}
@@ -222,7 +220,7 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
                 onApiKeyChange={setApiKey}
                 sampleTitle={selectedArticle?.title || ''}
                 onSampleTitleChange={() => {}} // Read-only for existing articles
-                sampleCategory={selectedArticle?.category || ''}
+                sampleCategory="general" // Fixed category since articles table doesn't have category
                 onSampleCategoryChange={() => {}} // Read-only for existing articles
                 onGenerate={handleGeneratePreview}
                 onDownload={downloadImage}
