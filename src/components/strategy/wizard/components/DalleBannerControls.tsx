@@ -17,6 +17,7 @@ interface DalleBannerControlsProps {
   onReset: () => void;
   isGenerating: boolean;
   hasGeneratedImage: boolean;
+  disabled?: boolean;
 }
 
 const DalleBannerControls: React.FC<DalleBannerControlsProps> = ({
@@ -30,7 +31,8 @@ const DalleBannerControls: React.FC<DalleBannerControlsProps> = ({
   onDownload,
   onReset,
   isGenerating,
-  hasGeneratedImage
+  hasGeneratedImage,
+  disabled = false
 }) => {
   return (
     <div className="space-y-4">
@@ -49,14 +51,16 @@ const DalleBannerControls: React.FC<DalleBannerControlsProps> = ({
         </p>
       </div>
 
-      {/* Sample Article Settings */}
+      {/* Article Info Display (Read-only when using existing articles) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <Label className="text-white">Sample Article Title</Label>
+          <Label className="text-white">Article Title</Label>
           <Input
             value={sampleTitle}
             onChange={(e) => onSampleTitleChange(e.target.value)}
             className="bg-white/10 border-white/20 text-white"
+            readOnly={sampleTitle !== '' && disabled}
+            placeholder={disabled ? "Select an article above" : "Enter article title"}
           />
         </div>
         <div>
@@ -65,6 +69,8 @@ const DalleBannerControls: React.FC<DalleBannerControlsProps> = ({
             value={sampleCategory}
             onChange={(e) => onSampleCategoryChange(e.target.value)}
             className="bg-white/10 border-white/20 text-white"
+            readOnly={sampleCategory !== '' && disabled}
+            placeholder={disabled ? "Category from selected article" : "Enter category"}
           />
         </div>
       </div>
@@ -73,11 +79,11 @@ const DalleBannerControls: React.FC<DalleBannerControlsProps> = ({
       <div className="flex gap-2">
         <Button
           onClick={onGenerate}
-          disabled={isGenerating || !apiKey.trim()}
-          className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+          disabled={isGenerating || !apiKey.trim() || (!sampleTitle && disabled)}
+          className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 disabled:opacity-50"
         >
           <Sparkles className="w-4 h-4 mr-2" />
-          {isGenerating ? 'Generating...' : 'Generate Preview Banner'}
+          {isGenerating ? 'Generating...' : 'Generate Banner for Article'}
         </Button>
         {hasGeneratedImage && (
           <>
@@ -98,6 +104,12 @@ const DalleBannerControls: React.FC<DalleBannerControlsProps> = ({
           </>
         )}
       </div>
+
+      {disabled && !sampleTitle && (
+        <p className="text-sm text-yellow-400">
+          Please select an article from the dropdown above to generate a banner.
+        </p>
+      )}
     </div>
   );
 };
