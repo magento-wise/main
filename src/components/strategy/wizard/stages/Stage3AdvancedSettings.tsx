@@ -84,9 +84,9 @@ const Stage3AdvancedSettings: React.FC<Stage3AdvancedSettingsProps> = ({
                 <Sparkles className="w-4 h-4 mr-2" />
                 AI Options
               </TabsTrigger>
-              <TabsTrigger value="brand" className="text-white data-[state=active]:bg-purple-600">
+              <TabsTrigger value="visual" className="text-white data-[state=active]:bg-purple-600">
                 <Palette className="w-4 h-4 mr-2" />
-                Brand
+                Visual
               </TabsTrigger>
             </TabsList>
 
@@ -134,7 +134,7 @@ const Stage3AdvancedSettings: React.FC<Stage3AdvancedSettingsProps> = ({
                 />
               </TabsContent>
 
-              <TabsContent value="brand">
+              <TabsContent value="visual">
                 <AdvancedBrandIdentity
                   strategy={strategy}
                   onUpdateField={onUpdateField}
