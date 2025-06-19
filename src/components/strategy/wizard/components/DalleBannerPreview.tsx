@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -43,12 +42,30 @@ interface StrategySettings {
     design_style?: string;
     brand_color_1?: string;
     brand_color_2?: string;
+    brand_color_3?: string;
+    brand_color_4?: string;
+    brand_color_usage?: string;
     visual_mood?: string;
     visual_elements?: string[];
     background_style?: string;
     avoid_elements?: string;
+    avoid_colors?: string;
     image_format?: string;
     image_quality?: string;
+    color_intensity?: number;
+    use_gradients?: boolean;
+    business_industry?: string;
+    custom_industry?: string;
+    adapt_to_post_mood?: boolean;
+    include_trends?: boolean;
+    visual_complexity?: number;
+    use_photography?: boolean;
+    use_layers?: boolean;
+    enforce_colors?: boolean;
+    enforce_consistency?: boolean;
+    creative_freedom?: number;
+    use_metaphors?: boolean;
+    include_content_icons?: boolean;
   };
 }
 
@@ -127,7 +144,7 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
     }
   });
 
-  // Create formatted DALL-E prompt based on visual settings and article
+  // Enhanced prompt creation function that includes ALL visual preferences
   const createFormattedPrompt = (articleTitle: string) => {
     if (!visualDesign) {
       return `Craft a visually appealing professional image for a feature image for an article titled '${articleTitle}'. The image should use approximately 80% of the main brand color (#6366f1) and 20% complementary hues to make the image pop. Do not include any text or characters in the illustration.`;
@@ -135,27 +152,151 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
 
     const visualStyle = visualDesign.design_style?.toLowerCase() || 'professional';
     const primaryColor = visualDesign.brand_color_1 || '#6366f1';
+    const secondaryColor = visualDesign.brand_color_2 || '';
+    const accentColor1 = visualDesign.brand_color_3 || '';
+    const accentColor2 = visualDesign.brand_color_4 || '';
     
-    let prompt = `Craft a visually appealing ${visualStyle} image for a feature image for an article titled '${articleTitle}'. The image should use approximately 80% of the main brand color (${primaryColor}) and 20% complementary hues to make the image pop.`;
+    let prompt = `Craft a visually appealing ${visualStyle} image for a feature image for an article titled '${articleTitle}'.`;
 
-    // Add visual mood if specified
+    // Color composition with comprehensive color palette
+    prompt += ` The image should use approximately 80% of the main brand color (${primaryColor})`;
+    if (secondaryColor) {
+      prompt += ` and incorporate ${secondaryColor} as a secondary color`;
+    }
+    if (accentColor1 || accentColor2) {
+      const accents = [accentColor1, accentColor2].filter(Boolean);
+      prompt += ` with accent colors: ${accents.join(', ')}`;
+    }
+    prompt += ' and 20% complementary hues to make the image pop.';
+
+    // Color usage guidelines
+    if (visualDesign.brand_color_usage) {
+      prompt += ` Color usage: ${visualDesign.brand_color_usage}.`;
+    }
+
+    // Visual mood and style preferences
     if (visualDesign.visual_mood && visualDesign.visual_mood !== 'Professional') {
       prompt += ` The mood should be ${visualDesign.visual_mood.toLowerCase()}.`;
     }
 
-    // Add preferred visual elements
+    // Color intensity
+    if (visualDesign.color_intensity) {
+      const intensityMap = {
+        1: 'very subtle',
+        2: 'subtle',
+        3: 'muted',
+        4: 'moderate',
+        5: 'balanced',
+        6: 'vivid',
+        7: 'vibrant',
+        8: 'bold',
+        9: 'intense',
+        10: 'highly saturated'
+      };
+      const intensityLevel = intensityMap[visualDesign.color_intensity as keyof typeof intensityMap] || 'moderate';
+      prompt += ` Use ${intensityLevel} color intensity.`;
+    }
+
+    // Gradient preferences
+    if (visualDesign.use_gradients) {
+      prompt += ' Incorporate smooth gradients and color blending.';
+    }
+
+    // Visual elements and style
     if (visualDesign.visual_elements && visualDesign.visual_elements.length > 0) {
       prompt += ` Include these visual elements: ${visualDesign.visual_elements.join(', ')}.`;
     }
 
-    // Add background style preference
+    // Background style
     if (visualDesign.background_style) {
       prompt += ` Use a ${visualDesign.background_style.toLowerCase()} background style.`;
     }
 
-    // Add elements to avoid
+    // Industry context
+    if (visualDesign.business_industry) {
+      const industry = visualDesign.business_industry === 'Other' && visualDesign.custom_industry 
+        ? visualDesign.custom_industry 
+        : visualDesign.business_industry;
+      prompt += ` The design should reflect the ${industry.toLowerCase()} industry context.`;
+    }
+
+    // Visual complexity
+    if (visualDesign.visual_complexity) {
+      const complexityMap = {
+        1: 'extremely simple',
+        2: 'very simple',
+        3: 'simple',
+        4: 'moderately simple',
+        5: 'balanced',
+        6: 'moderately complex',
+        7: 'complex',
+        8: 'very complex',
+        9: 'highly detailed',
+        10: 'extremely intricate'
+      };
+      const complexityLevel = complexityMap[visualDesign.visual_complexity as keyof typeof complexityMap] || 'balanced';
+      prompt += ` Create a ${complexityLevel} composition.`;
+    }
+
+    // Photography style preference
+    if (visualDesign.use_photography) {
+      prompt += ' Use a photographic or realistic style approach.';
+    }
+
+    // Layer preferences
+    if (visualDesign.use_layers) {
+      prompt += ' Incorporate multiple visual layers and depth.';
+    }
+
+    // Metaphorical elements
+    if (visualDesign.use_metaphors) {
+      prompt += ' Include metaphorical or symbolic visual elements that relate to the content.';
+    }
+
+    // Content-related icons
+    if (visualDesign.include_content_icons) {
+      prompt += ' Incorporate subtle content-related icons or objects.';
+    }
+
+    // Seasonal/trending elements
+    if (visualDesign.include_trends) {
+      prompt += ' Include current seasonal or trending visual elements.';
+    }
+
+    // Creative freedom level
+    if (visualDesign.creative_freedom) {
+      const freedomMap = {
+        1: 'very strict adherence to brand guidelines',
+        2: 'strict brand adherence',
+        3: 'mostly brand-focused',
+        4: 'balanced brand interpretation',
+        5: 'moderate creative interpretation',
+        6: 'creative brand expression',
+        7: 'artistic interpretation',
+        8: 'highly creative approach',
+        9: 'very artistic freedom',
+        10: 'maximum creative expression'
+      };
+      const freedomLevel = freedomMap[visualDesign.creative_freedom as keyof typeof freedomMap] || 'balanced brand interpretation';
+      prompt += ` Apply ${freedomLevel}.`;
+    }
+
+    // Elements to avoid
+    const avoidElements = [];
     if (visualDesign.avoid_elements) {
-      prompt += ` Avoid: ${visualDesign.avoid_elements}.`;
+      avoidElements.push(visualDesign.avoid_elements);
+    }
+    if (visualDesign.avoid_colors) {
+      avoidElements.push(`colors: ${visualDesign.avoid_colors}`);
+    }
+    
+    if (avoidElements.length > 0) {
+      prompt += ` Avoid: ${avoidElements.join(', ')}.`;
+    }
+
+    // Post mood adaptation
+    if (visualDesign.adapt_to_post_mood) {
+      prompt += ' Adapt the visual tone to match the article\'s emotional context.';
     }
 
     prompt += ' Do not include any text or characters in the illustration.';
@@ -288,11 +429,11 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
             <div className="text-center py-4 text-gray-400">Loading articles...</div>
           ) : (
             <>
-              {/* Visual Settings Preview */}
+              {/* Enhanced Visual Settings Preview */}
               {visualDesign && (
-                <div className="bg-white/5 p-3 rounded-lg border border-white/10">
-                  <h4 className="text-white font-medium mb-2">Current Visual Settings:</h4>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+                <div className="bg-white/5 p-4 rounded-lg border border-white/10">
+                  <h4 className="text-white font-medium mb-3">Current Visual Settings:</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
                     <div>
                       <span className="text-gray-400">Style:</span>
                       <span className="text-white ml-1">{visualDesign.design_style}</span>
@@ -311,11 +452,63 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
                         <span className="text-white text-xs">{visualDesign.brand_color_1}</span>
                       </div>
                     </div>
+                    {visualDesign.brand_color_2 && (
+                      <div>
+                        <span className="text-gray-400">Secondary:</span>
+                        <div className="flex items-center ml-1">
+                          <div 
+                            className="w-3 h-3 rounded mr-1 border border-white/20" 
+                            style={{ backgroundColor: visualDesign.brand_color_2 }}
+                          />
+                          <span className="text-white text-xs">{visualDesign.brand_color_2}</span>
+                        </div>
+                      </div>
+                    )}
                     <div>
                       <span className="text-gray-400">Format:</span>
                       <span className="text-white ml-1">{visualDesign.image_format}</span>
                     </div>
+                    <div>
+                      <span className="text-gray-400">Quality:</span>
+                      <span className="text-white ml-1">{visualDesign.image_quality}</span>
+                    </div>
+                    {visualDesign.color_intensity && (
+                      <div>
+                        <span className="text-gray-400">Color Intensity:</span>
+                        <span className="text-white ml-1">{visualDesign.color_intensity}/10</span>
+                      </div>
+                    )}
+                    {visualDesign.visual_complexity && (
+                      <div>
+                        <span className="text-gray-400">Complexity:</span>
+                        <span className="text-white ml-1">{visualDesign.visual_complexity}/10</span>
+                      </div>
+                    )}
+                    {visualDesign.background_style && (
+                      <div>
+                        <span className="text-gray-400">Background:</span>
+                        <span className="text-white ml-1">{visualDesign.background_style}</span>
+                      </div>
+                    )}
                   </div>
+                  
+                  {/* Visual Elements */}
+                  {visualDesign.visual_elements && visualDesign.visual_elements.length > 0 && (
+                    <div className="mt-3 pt-3 border-t border-white/10">
+                      <span className="text-gray-400 text-xs">Visual Elements: </span>
+                      <span className="text-white text-xs">{visualDesign.visual_elements.join(', ')}</span>
+                    </div>
+                  )}
+                  
+                  {/* Avoid Elements */}
+                  {(visualDesign.avoid_elements || visualDesign.avoid_colors) && (
+                    <div className="mt-2">
+                      <span className="text-gray-400 text-xs">Avoiding: </span>
+                      <span className="text-red-300 text-xs">
+                        {[visualDesign.avoid_elements, visualDesign.avoid_colors].filter(Boolean).join(', ')}
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -358,9 +551,11 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
                   
                   <div className="mt-3 pt-3 border-t border-white/10">
                     <h5 className="text-white text-sm font-medium mb-1">Generated DALL-E Prompt:</h5>
-                    <p className="text-gray-300 text-xs font-mono bg-black/20 p-2 rounded">
-                      {createFormattedPrompt(selectedArticle.title)}
-                    </p>
+                    <div className="max-h-32 overflow-y-auto">
+                      <p className="text-gray-300 text-xs font-mono bg-black/20 p-2 rounded leading-relaxed">
+                        {createFormattedPrompt(selectedArticle.title)}
+                      </p>
+                    </div>
                   </div>
                 </div>
               )}
