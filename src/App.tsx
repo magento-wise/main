@@ -1,9 +1,11 @@
+
 import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Toaster as Sonner } from '@/components/ui/sonner';
+import { AuthProvider } from '@/hooks/useAuth';
 
 import Index from '@/pages/Index';
 import Auth from '@/pages/Auth';
@@ -36,39 +38,41 @@ const queryClient = new QueryClient();
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/auth" element={<Auth />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/articles" element={<Articles />} />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route path="/strategy" element={<Strategy />} />
-            <Route path="/channels" element={<Channels />} />
-            <Route path="/system-monitor" element={<SystemMonitor />} />
-            <Route path="/billing" element={<Billing />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/integrations" element={<Integrations />} />
-            <Route path="/support" element={<Support />} />
-            <Route path="/setup" element={<Setup />} />
-            <Route path="/welcome" element={<Welcome />} />
-            <Route path="/new-subscription" element={<NewSubscription />} />
-            <Route path="/backup" element={<Backup />} />
-            <Route path="/strategy-backup" element={<StrategyBackup />} />
-            <Route path="/pipeline-dashboard" element={<PipelineDashboard />} />
-            <Route path="/social-media" element={<SocialMedia />} />
-            <Route path="/prompt-center" element={<PromptCenter />} />
-            <Route path="/dev-tools" element={<DevTools />} />
-            <Route path="/admin" element={<Admin />} />
-            <Route path="/user-panel-demo" element={<UserPanelDemo />} />
-            <Route path="/publishing-plan" element={<PublishingPlan />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
+      <AuthProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/auth" element={<Auth />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/articles" element={<Articles />} />
+              <Route path="/analytics" element={<Analytics />} />
+              <Route path="/strategy" element={<Strategy />} />
+              <Route path="/channels" element={<Channels />} />
+              <Route path="/system-monitor" element={<SystemMonitor />} />
+              <Route path="/billing" element={<Billing />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/integrations" element={<Integrations />} />
+              <Route path="/support" element={<Support />} />
+              <Route path="/setup" element={<Setup />} />
+              <Route path="/welcome" element={<Welcome />} />
+              <Route path="/new-subscription" element={<NewSubscription />} />
+              <Route path="/backup" element={<Backup />} />
+              <Route path="/strategy-backup" element={<StrategyBackup />} />
+              <Route path="/pipeline-dashboard" element={<PipelineDashboard />} />
+              <Route path="/social-media" element={<SocialMedia />} />
+              <Route path="/prompt-center" element={<PromptCenter />} />
+              <Route path="/dev-tools" element={<DevTools />} />
+              <Route path="/admin" element={<Admin />} />
+              <Route path="/user-panel-demo" element={<UserPanelDemo />} />
+              <Route path="/publishing-plan" element={<PublishingPlan />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </TooltipProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
