@@ -9,6 +9,84 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      article_banners: {
+        Row: {
+          ai_service_used: string | null
+          article_id: string
+          banner_height: number | null
+          banner_prompt: string | null
+          banner_url: string | null
+          banner_width: number | null
+          created_at: string | null
+          customer_id: string
+          error_message: string | null
+          file_format: string | null
+          file_size_bytes: number | null
+          generation_completed_at: string | null
+          generation_settings: Json | null
+          generation_started_at: string | null
+          generation_status: string | null
+          id: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          ai_service_used?: string | null
+          article_id: string
+          banner_height?: number | null
+          banner_prompt?: string | null
+          banner_url?: string | null
+          banner_width?: number | null
+          created_at?: string | null
+          customer_id: string
+          error_message?: string | null
+          file_format?: string | null
+          file_size_bytes?: number | null
+          generation_completed_at?: string | null
+          generation_settings?: Json | null
+          generation_started_at?: string | null
+          generation_status?: string | null
+          id?: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          ai_service_used?: string | null
+          article_id?: string
+          banner_height?: number | null
+          banner_prompt?: string | null
+          banner_url?: string | null
+          banner_width?: number | null
+          created_at?: string | null
+          customer_id?: string
+          error_message?: string | null
+          file_format?: string | null
+          file_size_bytes?: number | null
+          generation_completed_at?: string | null
+          generation_settings?: Json | null
+          generation_started_at?: string | null
+          generation_status?: string | null
+          id?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "article_banners_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "article_banners_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       articles: {
         Row: {
           analytics_data: Json | null
@@ -842,6 +920,86 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
+      }
+      user_banner_settings: {
+        Row: {
+          accent_color: string | null
+          ai_service_settings: Json | null
+          avoid_elements: string[] | null
+          banner_style: string | null
+          brand_color_usage: string | null
+          business_industry: string | null
+          color_intensity: string | null
+          complexity_level: string | null
+          created_at: string | null
+          customer_id: string
+          default_ai_service: string | null
+          design_style: string | null
+          id: string
+          inspiration_keywords: string[] | null
+          preferred_elements: string[] | null
+          primary_brand_color: string | null
+          secondary_brand_color: string | null
+          updated_at: string | null
+          user_id: string
+          visual_elements: string[] | null
+          visual_mood: string | null
+        }
+        Insert: {
+          accent_color?: string | null
+          ai_service_settings?: Json | null
+          avoid_elements?: string[] | null
+          banner_style?: string | null
+          brand_color_usage?: string | null
+          business_industry?: string | null
+          color_intensity?: string | null
+          complexity_level?: string | null
+          created_at?: string | null
+          customer_id: string
+          default_ai_service?: string | null
+          design_style?: string | null
+          id?: string
+          inspiration_keywords?: string[] | null
+          preferred_elements?: string[] | null
+          primary_brand_color?: string | null
+          secondary_brand_color?: string | null
+          updated_at?: string | null
+          user_id: string
+          visual_elements?: string[] | null
+          visual_mood?: string | null
+        }
+        Update: {
+          accent_color?: string | null
+          ai_service_settings?: Json | null
+          avoid_elements?: string[] | null
+          banner_style?: string | null
+          brand_color_usage?: string | null
+          business_industry?: string | null
+          color_intensity?: string | null
+          complexity_level?: string | null
+          created_at?: string | null
+          customer_id?: string
+          default_ai_service?: string | null
+          design_style?: string | null
+          id?: string
+          inspiration_keywords?: string[] | null
+          preferred_elements?: string[] | null
+          primary_brand_color?: string | null
+          secondary_brand_color?: string | null
+          updated_at?: string | null
+          user_id?: string
+          visual_elements?: string[] | null
+          visual_mood?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_banner_settings_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       websites: {
         Row: {

@@ -15,7 +15,8 @@ import {
   Code,
   GitBranch,
   Share2,
-  MessageSquare
+  MessageSquare,
+  Palette
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -42,6 +43,12 @@ export const navigationItems = [
     url: '/strategy',
     icon: Target,
     description: 'Configure content goals and voice'
+  },
+  {
+    title: 'Banner Settings',
+    url: '/banner-settings',
+    icon: Palette,
+    description: 'Configure AI banner generation settings'
   },
   {
     title: 'Channel Manager',
