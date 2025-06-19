@@ -43,6 +43,12 @@ const UserPromptModal: React.FC<UserPromptModalProps> = ({
     });
   };
 
+  const handleTabChange = (value: string) => {
+    if (value === 'article' || value === 'visual') {
+      setActiveTab(value);
+    }
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl max-h-[80vh] bg-slate-900 border-white/10">
@@ -77,7 +83,7 @@ const UserPromptModal: React.FC<UserPromptModalProps> = ({
           </div>
 
           {/* Tabs for Article and Visual Prompts */}
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
             <TabsList className="grid w-full grid-cols-2 bg-white/10">
               <TabsTrigger value="article" className="data-[state=active]:bg-white/20 text-white">
                 <Target className="h-4 w-4 mr-2" />
