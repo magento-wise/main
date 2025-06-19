@@ -79,6 +79,58 @@ export const useWordPressSettingsManager = () => {
     loadCustomerData();
   }, [user]);
 
+  // Auto-save WordPress settings whenever they change
+  useEffect(() => {
+    const autoSaveSettings = async () => {
+      if (!customer || !user) return;
+      
+      // Only auto-save if we have actual data to save (not empty initial state)
+      if (!wpSettings.wordpress_url && !wpSettings.wordpress_username && !wpSettings.company) {
+        return;
+      }
+
+      try {
+        const { error } = await supabase
+          .from('customers')
+          .update({
+            company: wpSettings.company,
+            wordpress_url: wpSettings.wordpress_url,
+            wordpress_username: wpSettings.wordpress_username,
+            wordpress_password: wpSettings.wordpress_password,
+            wordpress_default_category: wpSettings.wordpress_default_category,
+            publishing_mode: wpSettings.publishing_mode,
+            automation_status: wpSettings.automation_status,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', customer.id);
+
+        if (error) {
+          console.error('Auto-save error:', error);
+          return;
+        }
+
+        // Update local customer state
+        setCustomer(prev => prev ? { 
+          ...prev, 
+          company: wpSettings.company,
+          wordpress_url: wpSettings.wordpress_url,
+          wordpress_username: wpSettings.wordpress_username,
+          wordpress_password: wpSettings.wordpress_password,
+          wordpress_default_category: wpSettings.wordpress_default_category,
+          publishing_mode: wpSettings.publishing_mode,
+          automation_status: wpSettings.automation_status as 'active' | 'inactive' | 'setup'
+        } : null);
+
+      } catch (error) {
+        console.error('Auto-save failed:', error);
+      }
+    };
+
+    // Debounce auto-save to avoid too many requests
+    const timeoutId = setTimeout(autoSaveSettings, 1000);
+    return () => clearTimeout(timeoutId);
+  }, [wpSettings, customer, user]);
+
   const handleWpInputChange = (field: string, value: string) => {
     setWpSettings(prev => ({ ...prev, [field]: value }));
   };
@@ -102,7 +154,7 @@ export const useWordPressSettingsManager = () => {
       // Test connection first
       toast({
         title: "Testing connection...",
-        description: "Verifying WordPress credentials before saving.",
+        description: "Verifying WordPress credentials.",
       });
 
       const connectionResult = await testBasicAuthPlugin(
@@ -113,67 +165,40 @@ export const useWordPressSettingsManager = () => {
 
       if (!connectionResult.success) {
         // IMPORTANT: Don't reset form data on connection failure
-        // Just show the error and let user fix the specific issue
+        // User data is already auto-saved, just show the error
         throw new Error(connectionResult.error || 'WordPress connection test failed');
       }
 
-      // Connection successful, proceed with saving
-      const { error } = await supabase
-        .from('customers')
-        .update({
-          company: wpSettings.company,
-          wordpress_url: wpSettings.wordpress_url,
-          wordpress_username: wpSettings.wordpress_username,
-          wordpress_password: wpSettings.wordpress_password,
-          wordpress_default_category: wpSettings.wordpress_default_category,
-          publishing_mode: wpSettings.publishing_mode,
-          automation_status: wpSettings.automation_status,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', customer.id);
-
-      if (error) throw error;
-
+      // Connection successful
       toast({
-        title: "Settings saved successfully!",
-        description: "WordPress connection verified and settings updated.",
+        title: "Connection successful!",
+        description: "WordPress settings verified and saved.",
       });
 
-      // Update local customer state with proper typing
-      setCustomer(prev => prev ? { 
-        ...prev, 
-        company: wpSettings.company,
-        wordpress_url: wpSettings.wordpress_url,
-        wordpress_username: wpSettings.wordpress_username,
-        wordpress_password: wpSettings.wordpress_password,
-        wordpress_default_category: wpSettings.wordpress_default_category,
-        publishing_mode: wpSettings.publishing_mode,
-        automation_status: wpSettings.automation_status as 'active' | 'inactive' | 'setup'
-      } : null);
-
     } catch (error: any) {
-      console.error('Error saving settings:', error);
+      console.error('Error testing connection:', error);
       
       // PRESERVE USER INPUT - Don't reset wpSettings here
-      // Let user fix the specific field that's causing the issue
+      // Data is already auto-saved, just show helpful error message
       
-      // Provide helpful error messages based on the error
       let errorMessage = error.message;
       let suggestion = '';
       
       if (error.message.includes('Failed to fetch') || error.message.includes('CORS')) {
         errorMessage = 'Connection failed due to CORS restrictions.';
-        suggestion = 'Please check that your WordPress URL is correct and accessible.';
+        suggestion = 'Your settings have been saved. Please check that your WordPress URL is correct and accessible.';
       } else if (error.message.includes('401')) {
         errorMessage = 'Invalid WordPress credentials.';
-        suggestion = 'Please check your username and password.';
+        suggestion = 'Your settings have been saved. Please check your username and password.';
       } else if (error.message.includes('404')) {
         errorMessage = 'WordPress REST API not found.';
-        suggestion = 'Please verify your WordPress URL is correct.';
+        suggestion = 'Your settings have been saved. Please verify your WordPress URL is correct.';
+      } else {
+        suggestion = 'Your settings have been saved. You can try the connection test again.';
       }
       
       toast({
-        title: "Connection failed",
+        title: "Connection test failed",
         description: `${errorMessage} ${suggestion}`,
         variant: "destructive"
       });
