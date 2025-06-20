@@ -372,6 +372,33 @@ export type Database = {
         }
         Relationships: []
       }
+      developer_accounts: {
+        Row: {
+          added_by: string | null
+          created_at: string
+          email: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          added_by?: string | null
+          created_at?: string
+          email: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          added_by?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       owner_config: {
         Row: {
           activepieces_api_key: string | null

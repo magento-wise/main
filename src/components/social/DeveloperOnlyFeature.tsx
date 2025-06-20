@@ -15,6 +15,15 @@ interface DeveloperOnlyFeatureProps {
   children: React.ReactNode;
 }
 
+interface DeveloperAccount {
+  id: string;
+  user_id: string;
+  email: string;
+  added_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 const DeveloperOnlyFeature = ({ children }: DeveloperOnlyFeatureProps) => {
   const { user } = useAuth();
   
