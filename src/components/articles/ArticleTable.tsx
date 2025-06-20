@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { Eye, Check, X, ExternalLink, MoreHorizontal, Image, Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -120,6 +119,15 @@ export const ArticleTable = ({
     return `${baseUrl}/?p=${wordpressPostId}`;
   };
 
+  const openBannerPreview = (article: Article) => {
+    if (article.featured_image_url) {
+      setSelectedBanner({
+        url: article.featured_image_url,
+        title: cleanArticleTitle(article.title)
+      });
+    }
+  };
+
   return (
     <>
       <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-lg overflow-hidden">
@@ -208,13 +216,11 @@ export const ArticleTable = ({
                   <TableCell>
                     {article.featured_image_url ? (
                       <Button
-                        onClick={() => setSelectedBanner({ 
-                          url: article.featured_image_url!, 
-                          title: cleanTitle 
-                        })}
+                        onClick={() => openBannerPreview(article)}
                         variant="ghost"
                         size="sm"
                         className="h-8 w-8 p-0 text-purple-400 hover:text-purple-300 hover:bg-purple-500/10"
+                        title="Preview banner"
                       >
                         <Image className="h-4 w-4" />
                       </Button>
