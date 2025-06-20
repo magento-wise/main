@@ -76,56 +76,53 @@ export const useUserData = () => {
       // Create a map to track users we've seen
       const seenUsers = new Set();
       
-      // Start with profiles as they contain basic user info
-      const profileUsers = profiles as ProfileUser[] || [];
-      console.log('Processing profiles:', profileUsers.length);
-      
-      profileUsers.forEach(profile => {
-        seenUsers.add(profile.id);
-        
-        // Find corresponding customer
-        const customer = customers?.find(c => c.user_id === profile.id);
-        
-        // Determine user type based on what data we have
-        let userType = 'profile';
-        let email = 'N/A';
-        let fullName = profile.full_name || 'Unknown User';
-        
-        if (customer) {
-          userType = 'customer';
-          email = customer.email;
-          fullName = customer.full_name || profile.full_name || 'Unknown User';
-        }
-        
-        combinedUsers.push({
-          id: profile.id,
-          email: email,
-          full_name: fullName,
-          username: profile.username,
-          created_at: profile.created_at,
-          type: userType,
-          avatar_url: profile.avatar_url,
-          company: customer?.company,
-          last_sign_in: null, // Not available without admin access
-          email_confirmed: true // Assume true if they have a profile
-        });
-      });
-      
-      // Add any customers that might not have profiles (edge case)
+      // Start with customers as they are the primary data source
       if (customers) {
         customers.forEach(customer => {
-          if (!seenUsers.has(customer.user_id)) {
+          seenUsers.add(customer.user_id);
+          
+          // Find corresponding profile
+          const profile = profiles?.find(p => p.id === customer.user_id);
+          
+          combinedUsers.push({
+            id: customer.user_id,
+            email: customer.email,
+            full_name: customer.full_name,
+            username: profile?.username,
+            created_at: customer.created_at,
+            type: 'customer',
+            avatar_url: profile?.avatar_url,
+            company: customer.company,
+            last_sign_in: null, // Not available without admin access
+            email_confirmed: true, // Assume true if they are customers
+            // Include customer data for additional context
+            customer_id: customer.id,
+            automation_status: customer.automation_status,
+            strategy_settings: customer.strategy_settings,
+            wordpress_url: customer.wordpress_url
+          });
+        });
+      }
+      
+      // Add any profiles that might not have customer records (edge case)
+      if (profiles) {
+        profiles.forEach(profile => {
+          if (!seenUsers.has(profile.id)) {
             combinedUsers.push({
-              id: customer.user_id,
-              email: customer.email,
-              full_name: customer.full_name,
-              company: customer.company,
-              created_at: customer.created_at,
-              type: 'customer_only',
-              username: null,
-              avatar_url: null,
+              id: profile.id,
+              email: 'N/A',
+              full_name: profile.full_name || 'Unknown User',
+              username: profile.username,
+              created_at: profile.created_at,
+              type: 'profile_only',
+              avatar_url: profile.avatar_url,
+              company: null,
               last_sign_in: null,
-              email_confirmed: true
+              email_confirmed: true,
+              customer_id: null,
+              automation_status: null,
+              strategy_settings: null,
+              wordpress_url: null
             });
           }
         });
