@@ -49,26 +49,36 @@ const DeveloperManagement = () => {
     mutationFn: async ({ email }: { email: string }) => {
       console.log('Adding existing user as developer:', email);
       
-      // First, check if user exists in profiles table
-      const { data: profileData, error: profileError } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('id', '(SELECT id FROM auth.users WHERE email = $1)')
-        .single();
+      // First, try to find user in customers table
+      const { data: customerData, error: customerError } = await supabase
+        .from('customers')
+        .select('user_id, email')
+        .eq('email', email)
+        .maybeSingle();
       
-      if (profileError) {
-        // Try to find user by looking up customers table
-        const { data: customerData, error: customerError } = await supabase
-          .from('customers')
-          .select('user_id')
-          .eq('email', email)
-          .single();
+      console.log('Customer lookup result:', { customerData, customerError });
+      
+      if (customerData) {
+        // User found in customers table
+        console.log('Found user in customers table:', customerData);
         
-        if (customerError) {
-          throw new Error('User with this email does not exist in the system. They need to register first.');
+        // Check if already a developer
+        const { data: existingDev, error: checkError } = await supabase
+          .from('developer_accounts')
+          .select('id')
+          .eq('user_id', customerData.user_id)
+          .maybeSingle();
+        
+        if (checkError) {
+          console.error('Error checking existing developer:', checkError);
+          throw new Error('Error checking if user is already a developer');
         }
         
-        // Add to developer_accounts table using customer data
+        if (existingDev) {
+          throw new Error('User is already a developer');
+        }
+        
+        // Add to developer_accounts table
         const { data, error } = await supabase
           .from('developer_accounts')
           .insert({
@@ -84,28 +94,21 @@ const DeveloperManagement = () => {
           throw error;
         }
         
-        console.log('Developer account created:', data);
+        console.log('Developer account created from customer:', data);
         return data;
       }
       
-      // If found in profiles, add to developer_accounts
-      const { data, error } = await supabase
-        .from('developer_accounts')
-        .insert({
-          user_id: profileData.id,
-          email: email,
-          added_by: (await supabase.auth.getUser()).data.user?.id
-        })
-        .select()
-        .single();
+      // If not found in customers, try profiles table
+      const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('id')
+        .maybeSingle();
       
-      if (error) {
-        console.error('Error adding to developer_accounts:', error);
-        throw error;
-      }
+      console.log('Profile lookup attempt for email lookup');
       
-      console.log('Developer account created:', data);
-      return data;
+      // Note: Profiles table doesn't have email, so we need to get it from auth.users
+      // But we can't directly query auth.users, so if not in customers, user needs to be there
+      throw new Error('User with this email does not exist in the system. They need to register first.');
     },
     onSuccess: () => {
       toast({
