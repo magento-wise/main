@@ -89,7 +89,7 @@ export const usePromptCenterData = () => {
 
       // Add any profiles that don't have customer records (edge case)
       if (profiles && profiles.length > 0) {
-        profiles.forEach(profile => {
+        for (const profile of profiles) {
           if (!addedUserIds.has(profile.id)) {
             combinedUsers.push({
               id: profile.id,
@@ -114,7 +114,7 @@ export const usePromptCenterData = () => {
               customer_id: null
             });
           }
-        });
+        }
       }
 
       console.log('Final combined users for prompt center:', combinedUsers.length, combinedUsers);

@@ -49,12 +49,12 @@ export const useUserData = () => {
         { accessType: 'bulk_read', timestamp: new Date().toISOString() }
       );
       
-      // Combine all user data sources - prioritize customers
+      // Create combined users array - customers are the priority
       const combinedUsers = [];
       
       // Add all customers first
       if (customers && customers.length > 0) {
-        customers.forEach(customer => {
+        for (const customer of customers) {
           // Find corresponding profile
           const profile = profiles?.find(p => p.id === customer.user_id);
           
@@ -75,7 +75,7 @@ export const useUserData = () => {
             strategy_settings: customer.strategy_settings,
             wordpress_url: customer.wordpress_url
           });
-        });
+        }
       }
       
       // Track which user IDs we've already added from customers
@@ -83,7 +83,7 @@ export const useUserData = () => {
       
       // Add any profiles that might not have customer records (edge case)
       if (profiles && profiles.length > 0) {
-        profiles.forEach(profile => {
+        for (const profile of profiles) {
           if (!addedUserIds.has(profile.id)) {
             combinedUsers.push({
               id: profile.id,
@@ -102,10 +102,10 @@ export const useUserData = () => {
               wordpress_url: null
             });
           }
-        });
+        }
       }
       
-      console.log('Combined users result for admin:', combinedUsers.length, combinedUsers);
+      console.log('Final combined users result for admin:', combinedUsers.length, combinedUsers);
       
       // Sort by creation date (newest first)
       return combinedUsers.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
