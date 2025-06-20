@@ -49,6 +49,9 @@ const DeveloperManagement = () => {
     mutationFn: async ({ email }: { email: string }) => {
       console.log('Adding existing user as developer:', email);
       
+      let userId = null;
+      let foundInTable = '';
+      
       // First, try to find user in customers table
       const { data: customerData, error: customerError } = await supabase
         .from('customers')
@@ -59,56 +62,68 @@ const DeveloperManagement = () => {
       console.log('Customer lookup result:', { customerData, customerError });
       
       if (customerData) {
-        // User found in customers table
+        userId = customerData.user_id;
+        foundInTable = 'customers';
         console.log('Found user in customers table:', customerData);
+      } else {
+        // If not found in customers, try to find in profiles table
+        // Since profiles doesn't have email, we need to get all profiles and match with auth users
+        console.log('User not found in customers, checking profiles...');
         
-        // Check if already a developer
-        const { data: existingDev, error: checkError } = await supabase
-          .from('developer_accounts')
-          .select('id')
-          .eq('user_id', customerData.user_id)
-          .maybeSingle();
+        const { data: allProfiles, error: profilesError } = await supabase
+          .from('profiles')
+          .select('*');
         
-        if (checkError) {
-          console.error('Error checking existing developer:', checkError);
-          throw new Error('Error checking if user is already a developer');
+        console.log('All profiles:', allProfiles);
+        
+        if (profilesError) {
+          console.error('Error fetching profiles:', profilesError);
         }
         
-        if (existingDev) {
-          throw new Error('User is already a developer');
+        // For now, if not in customers table, we'll ask them to register as a customer first
+        if (!customerData) {
+          throw new Error(`User with email "${email}" was not found in the customers table. Please ensure they have completed the full registration process and have a customer account before adding them as a developer.`);
         }
-        
-        // Add to developer_accounts table
-        const { data, error } = await supabase
-          .from('developer_accounts')
-          .insert({
-            user_id: customerData.user_id,
-            email: email,
-            added_by: (await supabase.auth.getUser()).data.user?.id
-          })
-          .select()
-          .single();
-        
-        if (error) {
-          console.error('Error adding to developer_accounts:', error);
-          throw error;
-        }
-        
-        console.log('Developer account created from customer:', data);
-        return data;
       }
       
-      // If not found in customers, try profiles table
-      const { data: profileData, error: profileError } = await supabase
-        .from('profiles')
+      if (!userId) {
+        throw new Error('User with this email does not exist in the system. They need to register first.');
+      }
+      
+      // Check if already a developer
+      const { data: existingDev, error: checkError } = await supabase
+        .from('developer_accounts')
         .select('id')
+        .eq('user_id', userId)
         .maybeSingle();
       
-      console.log('Profile lookup attempt for email lookup');
+      if (checkError) {
+        console.error('Error checking existing developer:', checkError);
+        throw new Error('Error checking if user is already a developer');
+      }
       
-      // Note: Profiles table doesn't have email, so we need to get it from auth.users
-      // But we can't directly query auth.users, so if not in customers, user needs to be there
-      throw new Error('User with this email does not exist in the system. They need to register first.');
+      if (existingDev) {
+        throw new Error('User is already a developer');
+      }
+      
+      // Add to developer_accounts table
+      const { data, error } = await supabase
+        .from('developer_accounts')
+        .insert({
+          user_id: userId,
+          email: email,
+          added_by: (await supabase.auth.getUser()).data.user?.id
+        })
+        .select()
+        .single();
+      
+      if (error) {
+        console.error('Error adding to developer_accounts:', error);
+        throw error;
+      }
+      
+      console.log(`Developer account created from ${foundInTable} table:`, data);
+      return data;
     },
     onSuccess: () => {
       toast({
@@ -194,14 +209,14 @@ const DeveloperManagement = () => {
   return (
     <div className="space-y-6">
       {/* Information Banner */}
-      <Card className="bg-blue-500/10 border-blue-500/20">
+      <Card className="bg-orange-500/10 border-orange-500/20">
         <CardContent className="p-4">
           <div className="flex items-start space-x-3">
-            <AlertCircle className="w-5 h-5 text-blue-400 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-orange-400 mt-0.5" />
             <div>
-              <p className="text-blue-300 text-sm">
-                <strong>Note:</strong> You can only grant developer access to users who already have accounts in the system. 
-                New users must register first before being added as developers.
+              <p className="text-orange-300 text-sm">
+                <strong>Important:</strong> You can only grant developer access to users who are registered as customers in the system. 
+                If the user has an account but isn't a customer, they need to complete the customer registration process first.
               </p>
             </div>
           </div>
@@ -216,18 +231,18 @@ const DeveloperManagement = () => {
             Grant Developer Access
           </CardTitle>
           <CardDescription className="text-gray-300">
-            Add an existing user to the developers list. The user must already be registered in the system.
+            Add an existing customer to the developers list. The user must be registered as a customer in the system.
           </CardDescription>
         </CardHeader>
         
         <CardContent>
           <form onSubmit={handleAddDeveloper} className="space-y-4">
             <div>
-              <Label htmlFor="developerEmail" className="text-white">User Email Address</Label>
+              <Label htmlFor="developerEmail" className="text-white">Customer Email Address</Label>
               <Input
                 id="developerEmail"
                 type="email"
-                placeholder="Enter email of existing user"
+                placeholder="Enter email of existing customer"
                 value={newDeveloperEmail}
                 onChange={(e) => setNewDeveloperEmail(e.target.value)}
                 className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"
