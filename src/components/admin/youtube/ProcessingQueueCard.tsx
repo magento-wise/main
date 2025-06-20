@@ -1,22 +1,41 @@
 
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Clock } from 'lucide-react';
+import { Clock, RefreshCw } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { useProcessingQueue } from '@/hooks/admin/useProcessingQueue';
 
 const ProcessingQueueCard = () => {
-  const { processingQueue } = useProcessingQueue();
+  const { processingQueue, fetchProcessingQueue, isLoading } = useProcessingQueue();
 
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10">
       <CardHeader>
-        <CardTitle className="text-white flex items-center">
-          <Clock className="w-5 h-5 mr-2" />
-          Processing Queue Overview
-        </CardTitle>
-        <CardDescription className="text-gray-300">
-          Monitor content processing status and customer queue
-        </CardDescription>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle className="text-white flex items-center">
+              <Clock className="w-5 h-5 mr-2" />
+              Processing Queue Overview
+            </CardTitle>
+            <CardDescription className="text-gray-300">
+              Monitor content processing status and customer queue ({processingQueue.length} items)
+            </CardDescription>
+          </div>
+          <Button
+            onClick={fetchProcessingQueue}
+            disabled={isLoading}
+            variant="outline"
+            size="sm"
+            className="bg-blue-600/20 border-blue-500/50 text-blue-400 hover:bg-blue-600/30"
+          >
+            {isLoading ? (
+              <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <RefreshCw className="w-4 h-4 mr-2" />
+            )}
+            {isLoading ? 'Refreshing...' : 'Refresh'}
+          </Button>
+        </div>
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
@@ -48,7 +67,7 @@ const ProcessingQueueCard = () => {
                   <div className="text-right">
                     <p className="text-white text-sm">Priority: {item.priority}</p>
                     <p className="text-gray-400 text-xs">
-                      {item.scheduled_for ? new Date(item.scheduled_for).toLocaleDateString() : 'Not scheduled'}
+                      {item.scheduled_for ? new Date(item.scheduled_for).toLocaleString() : 'Not scheduled'}
                     </p>
                   </div>
                 </div>

@@ -16,21 +16,26 @@ interface ProcessingQueueItem {
 
 export const useProcessingQueue = () => {
   const [processingQueue, setProcessingQueue] = useState<ProcessingQueueItem[]>([]);
-
-  useEffect(() => {
-    fetchProcessingQueue();
-  }, []);
+  const [isLoading, setIsLoading] = useState(false);
 
   const fetchProcessingQueue = async () => {
+    setIsLoading(true);
     try {
-      // First, get the content queue items
+      console.log('🔄 Fetching fresh processing queue data...');
+      
+      // First, get the content queue items with a fresh query
       const { data: queueData, error: queueError } = await supabase
         .from('content_queue')
         .select('*')
         .order('created_at', { ascending: false })
         .limit(50);
 
-      if (queueError) throw queueError;
+      if (queueError) {
+        console.error('❌ Error fetching queue data:', queueError);
+        throw queueError;
+      }
+
+      console.log(`📋 Found ${queueData?.length || 0} queue items`);
 
       // Then get customer data separately and combine
       const queueWithCustomers: ProcessingQueueItem[] = [];
@@ -62,19 +67,34 @@ export const useProcessingQueue = () => {
         }
       }
       
+      console.log(`✅ Processed ${queueWithCustomers.length} items with customer data`);
       setProcessingQueue(queueWithCustomers);
+      
     } catch (error) {
-      console.error('Error fetching processing queue:', error);
+      console.error('❌ Error fetching processing queue:', error);
       toast({
         title: "Error",
         description: "Failed to fetch processing queue",
         variant: "destructive"
       });
+    } finally {
+      setIsLoading(false);
     }
   };
 
+  useEffect(() => {
+    // Initial load
+    fetchProcessingQueue();
+    
+    // Set up interval to refresh every 30 seconds
+    const interval = setInterval(fetchProcessingQueue, 30000);
+    
+    return () => clearInterval(interval);
+  }, []);
+
   return {
     processingQueue,
-    fetchProcessingQueue
+    fetchProcessingQueue,
+    isLoading
   };
 };
