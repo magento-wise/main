@@ -8,7 +8,7 @@ export const useDeveloperActions = () => {
 
   const addDeveloperMutation = useMutation({
     mutationFn: async ({ email }: { email: string }) => {
-      console.log('Adding existing user as developer:', email);
+      console.log('Adding user as developer:', email);
       
       // Trim whitespace and convert to lowercase for consistent matching
       const cleanEmail = email.trim().toLowerCase();
@@ -16,7 +16,7 @@ export const useDeveloperActions = () => {
       
       let userId = null;
       
-      // First, try to find user in customers table (preferred but not required)
+      // Strategy 1: Look for user in customers table
       const { data: customerData, error: customerError } = await supabase
         .from('customers')
         .select('user_id, email, id')
@@ -25,11 +25,13 @@ export const useDeveloperActions = () => {
       
       console.log('Customer lookup result:', { customerData, customerError });
       
-      if (customerData) {
+      if (customerData && customerData.user_id) {
         userId = customerData.user_id;
         console.log('Found user in customers table:', customerData);
-      } else {
-        // If not found in customers, try to find in profiles table
+      }
+      
+      // Strategy 2: If not found in customers, try profiles table  
+      if (!userId) {
         console.log('User not found in customers, checking profiles...');
         
         const { data: profileData, error: profileError } = await supabase
@@ -43,40 +45,57 @@ export const useDeveloperActions = () => {
         if (profileData) {
           userId = profileData.id;
           console.log('Found user in profiles table:', profileData);
-        } else {
-          // As a last resort, we'll create the developer account with the email
-          // and let them complete their profile later
-          console.log('User not found in existing tables, will create developer account anyway');
         }
+      }
+      
+      // Strategy 3: Try to find user by email in auth.users via profiles (if username matches email)
+      if (!userId) {
+        console.log('Checking if profiles has user with email as username...');
+        
+        const { data: authProfileData, error: authProfileError } = await supabase
+          .from('profiles')
+          .select('id, username, full_name')
+          .eq('username', cleanEmail)
+          .maybeSingle();
+        
+        console.log('Auth profile lookup result:', { authProfileData, authProfileError });
+        
+        if (authProfileData) {
+          userId = authProfileData.id;
+          console.log('Found user via exact email match in profiles:', authProfileData);
+        }
+      }
+      
+      // If we still don't have a userId, we cannot proceed
+      if (!userId) {
+        console.error('Could not find user_id for email:', cleanEmail);
+        throw new Error(`User with email "${email}" was not found in the system. Please ensure the user has an account first.`);
       }
       
       // Check if already a developer
-      if (userId) {
-        const { data: existingDev, error: checkError } = await supabase
-          .from('developer_accounts')
-          .select('id')
-          .eq('user_id', userId)
-          .maybeSingle();
-        
-        if (checkError) {
-          console.error('Error checking existing developer:', checkError);
-          throw new Error('Error checking if user is already a developer');
-        }
-        
-        if (existingDev) {
-          throw new Error('User is already a developer');
-        }
+      const { data: existingDev, error: checkError } = await supabase
+        .from('developer_accounts')
+        .select('id')
+        .eq('user_id', userId)
+        .maybeSingle();
+      
+      if (checkError) {
+        console.error('Error checking existing developer:', checkError);
+        throw new Error('Error checking if user is already a developer');
       }
       
-      // Add to developer_accounts table
-      const insertData: any = {
+      if (existingDev) {
+        throw new Error('User is already a developer');
+      }
+      
+      // Add to developer_accounts table with the found user_id
+      const insertData = {
         email: cleanEmail,
+        user_id: userId,
         added_by: (await supabase.auth.getUser()).data.user?.id
       };
       
-      if (userId) {
-        insertData.user_id = userId;
-      }
+      console.log('Inserting developer account with data:', insertData);
       
       const { data, error } = await supabase
         .from('developer_accounts')
