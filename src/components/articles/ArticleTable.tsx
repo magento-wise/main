@@ -1,5 +1,6 @@
+
 import { useState } from 'react';
-import { Eye, Check, X, ExternalLink, MoreHorizontal, Image } from 'lucide-react';
+import { Eye, Check, X, ExternalLink, MoreHorizontal, Image, Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -47,6 +48,7 @@ interface ArticleTableProps {
   onStatusUpdate: (id: string, status: Article['status']) => void;
   publishingMode: 'automatic' | 'manual';
   isAllSelected: boolean;
+  customerWordPressUrl?: string;
 }
 
 export const ArticleTable = ({
@@ -57,7 +59,8 @@ export const ArticleTable = ({
   onViewArticle,
   onStatusUpdate,
   publishingMode,
-  isAllSelected
+  isAllSelected,
+  customerWordPressUrl
 }: ArticleTableProps) => {
   const [selectedBanner, setSelectedBanner] = useState<{ url: string; title: string } | null>(null);
 
@@ -109,6 +112,14 @@ export const ArticleTable = ({
     return text.substring(0, maxLength) + '...';
   };
 
+  const getWordPressPostUrl = (wordpressPostId: number) => {
+    if (!customerWordPressUrl || !wordpressPostId) return null;
+    
+    // Remove trailing slash and construct the post URL
+    const baseUrl = customerWordPressUrl.replace(/\/$/, '');
+    return `${baseUrl}/?p=${wordpressPostId}`;
+  };
+
   return (
     <>
       <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-lg overflow-hidden">
@@ -127,6 +138,7 @@ export const ArticleTable = ({
               <TableHead className="text-gray-300">Status</TableHead>
               <TableHead className="text-gray-300">Preferences</TableHead>
               <TableHead className="text-gray-300">Banner</TableHead>
+              <TableHead className="text-gray-300">WordPress</TableHead>
               <TableHead className="text-gray-300">Created</TableHead>
               <TableHead className="text-gray-300">Published</TableHead>
               <TableHead className="text-gray-300 text-right">Actions</TableHead>
@@ -141,6 +153,7 @@ export const ArticleTable = ({
                 extractExcerpt(article.content || '', 80);
               
               const preferencesScore = getPreferencesScore(article);
+              const wordpressUrl = getWordPressPostUrl(article.wordpress_post_id || 0);
 
               return (
                 <TableRow 
@@ -207,6 +220,22 @@ export const ArticleTable = ({
                       </Button>
                     ) : (
                       <span className="text-xs text-gray-500">No banner</span>
+                    )}
+                  </TableCell>
+
+                  <TableCell>
+                    {wordpressUrl ? (
+                      <Button
+                        onClick={() => window.open(wordpressUrl, '_blank')}
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0 text-blue-400 hover:text-blue-300 hover:bg-blue-500/10"
+                        title="View article on WordPress"
+                      >
+                        <Globe className="h-4 w-4" />
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-gray-500">Not published</span>
                     )}
                   </TableCell>
                   
