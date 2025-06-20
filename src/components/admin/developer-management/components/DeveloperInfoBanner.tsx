@@ -5,14 +5,14 @@ import { AlertCircle } from 'lucide-react';
 
 const DeveloperInfoBanner = () => {
   return (
-    <Card className="bg-orange-500/10 border-orange-500/20">
+    <Card className="bg-blue-500/10 border-blue-500/20">
       <CardContent className="p-4">
         <div className="flex items-start space-x-3">
-          <AlertCircle className="w-5 h-5 text-orange-400 mt-0.5" />
+          <AlertCircle className="w-5 h-5 text-blue-400 mt-0.5" />
           <div>
-            <p className="text-orange-300 text-sm">
-              <strong>Important:</strong> You can only grant developer access to users who are registered as customers in the system. 
-              If the user has an account but isn't a customer, they need to complete the customer registration process first.
+            <p className="text-blue-300 text-sm">
+              <strong>Developer Access:</strong> You can grant developer access to any user by their email address. 
+              If they don't have an account yet, they can complete their registration after being added.
             </p>
           </div>
         </div>

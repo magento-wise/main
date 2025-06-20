@@ -39,18 +39,18 @@ const AddDeveloperForm: React.FC<AddDeveloperFormProps> = ({ onAddDeveloper, isL
           Grant Developer Access
         </CardTitle>
         <CardDescription className="text-gray-300">
-          Add an existing customer to the developers list. The user must be registered as a customer in the system.
+          Add a user to the developers list by their email address. They can complete their account setup after being added.
         </CardDescription>
       </CardHeader>
       
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <Label htmlFor="developerEmail" className="text-white">Customer Email Address</Label>
+            <Label htmlFor="developerEmail" className="text-white">User Email Address</Label>
             <Input
               id="developerEmail"
               type="email"
-              placeholder="Enter email of existing customer"
+              placeholder="Enter user email address"
               value={newDeveloperEmail}
               onChange={(e) => setNewDeveloperEmail(e.target.value)}
               className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"

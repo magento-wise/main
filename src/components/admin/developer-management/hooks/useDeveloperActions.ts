@@ -16,91 +16,71 @@ export const useDeveloperActions = () => {
       
       let userId = null;
       
-      // First, try to find user in customers table with exact email match
+      // First, try to find user in customers table (preferred but not required)
       const { data: customerData, error: customerError } = await supabase
         .from('customers')
         .select('user_id, email, id')
-        .ilike('email', cleanEmail) // Use case-insensitive like match
+        .ilike('email', cleanEmail)
         .maybeSingle();
       
       console.log('Customer lookup result:', { customerData, customerError });
-      
-      if (customerError) {
-        console.error('Error looking up customer:', customerError);
-        throw new Error('Error searching for user in customer records');
-      }
       
       if (customerData) {
         userId = customerData.user_id;
         console.log('Found user in customers table:', customerData);
       } else {
-        // Let's also try exact match in case ilike doesn't work as expected
-        console.log('Trying exact match lookup...');
-        const { data: exactMatch, error: exactError } = await supabase
-          .from('customers')
-          .select('user_id, email, id')
-          .eq('email', cleanEmail)
+        // If not found in customers, try to find in profiles table
+        console.log('User not found in customers, checking profiles...');
+        
+        const { data: profileData, error: profileError } = await supabase
+          .from('profiles')
+          .select('id, username, full_name')
+          .ilike('username', cleanEmail)
           .maybeSingle();
         
-        console.log('Exact match result:', { exactMatch, exactError });
+        console.log('Profile lookup result:', { profileData, profileError });
         
-        if (exactMatch) {
-          userId = exactMatch.user_id;
-          console.log('Found user with exact match:', exactMatch);
+        if (profileData) {
+          userId = profileData.id;
+          console.log('Found user in profiles table:', profileData);
         } else {
-          // Let's get all customers to see what emails we have
-          console.log('User not found. Fetching all customers for debugging...');
-          const { data: allCustomers } = await supabase
-            .from('customers')
-            .select('email, user_id, id');
-          
-          console.log('All customers in database:', allCustomers);
-          console.log('Looking for email:', cleanEmail);
-          
-          const manualMatch = allCustomers?.find(customer => 
-            customer.email.toLowerCase().trim() === cleanEmail
-          );
-          console.log('Manual match result:', manualMatch);
-          
-          if (manualMatch) {
-            userId = manualMatch.user_id;
-            console.log('Found user via manual matching:', manualMatch);
-          } else {
-            throw new Error(`User with email "${email}" was not found in the customers table. Please ensure they have completed the full registration process and have a customer account before adding them as a developer.`);
-          }
+          // As a last resort, we'll create the developer account with the email
+          // and let them complete their profile later
+          console.log('User not found in existing tables, will create developer account anyway');
         }
       }
       
-      if (!userId) {
-        throw new Error('User ID could not be determined from customer record');
-      }
-      
-      console.log('Using user ID:', userId);
-      
       // Check if already a developer
-      const { data: existingDev, error: checkError } = await supabase
-        .from('developer_accounts')
-        .select('id')
-        .eq('user_id', userId)
-        .maybeSingle();
-      
-      if (checkError) {
-        console.error('Error checking existing developer:', checkError);
-        throw new Error('Error checking if user is already a developer');
-      }
-      
-      if (existingDev) {
-        throw new Error('User is already a developer');
+      if (userId) {
+        const { data: existingDev, error: checkError } = await supabase
+          .from('developer_accounts')
+          .select('id')
+          .eq('user_id', userId)
+          .maybeSingle();
+        
+        if (checkError) {
+          console.error('Error checking existing developer:', checkError);
+          throw new Error('Error checking if user is already a developer');
+        }
+        
+        if (existingDev) {
+          throw new Error('User is already a developer');
+        }
       }
       
       // Add to developer_accounts table
+      const insertData: any = {
+        email: cleanEmail,
+        added_by: (await supabase.auth.getUser()).data.user?.id
+      };
+      
+      if (userId) {
+        insertData.user_id = userId;
+      }
+      
       const { data, error } = await supabase
         .from('developer_accounts')
-        .insert({
-          user_id: userId,
-          email: cleanEmail,
-          added_by: (await supabase.auth.getUser()).data.user?.id
-        })
+        .insert(insertData)
         .select()
         .single();
       
