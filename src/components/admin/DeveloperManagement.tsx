@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { UserPlus, Trash2, Shield } from 'lucide-react';
+import { UserPlus, Trash2, Shield, AlertCircle } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
@@ -21,8 +21,6 @@ interface DeveloperAccount {
 
 const DeveloperManagement = () => {
   const [newDeveloperEmail, setNewDeveloperEmail] = useState('');
-  const [newDeveloperPassword, setNewDeveloperPassword] = useState('');
-  const [isAdding, setIsAdding] = useState(false);
   const queryClient = useQueryClient();
 
   // Fetch current developers list
@@ -46,30 +44,55 @@ const DeveloperManagement = () => {
     }
   });
 
-  // Add new developer mutation
+  // Add existing user as developer mutation
   const addDeveloperMutation = useMutation({
-    mutationFn: async ({ email, password }: { email: string; password: string }) => {
-      console.log('Adding new developer:', email);
+    mutationFn: async ({ email }: { email: string }) => {
+      console.log('Adding existing user as developer:', email);
       
-      // First create the auth user
-      const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-        email,
-        password,
-        email_confirm: true
-      });
+      // First, check if user exists in profiles table
+      const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('id', '(SELECT id FROM auth.users WHERE email = $1)')
+        .single();
       
-      if (authError) {
-        console.error('Error creating auth user:', authError);
-        throw authError;
+      if (profileError) {
+        // Try to find user by looking up customers table
+        const { data: customerData, error: customerError } = await supabase
+          .from('customers')
+          .select('user_id')
+          .eq('email', email)
+          .single();
+        
+        if (customerError) {
+          throw new Error('User with this email does not exist in the system. They need to register first.');
+        }
+        
+        // Add to developer_accounts table using customer data
+        const { data, error } = await supabase
+          .from('developer_accounts')
+          .insert({
+            user_id: customerData.user_id,
+            email: email,
+            added_by: (await supabase.auth.getUser()).data.user?.id
+          })
+          .select()
+          .single();
+        
+        if (error) {
+          console.error('Error adding to developer_accounts:', error);
+          throw error;
+        }
+        
+        console.log('Developer account created:', data);
+        return data;
       }
       
-      console.log('Auth user created:', authData.user?.id);
-      
-      // Then add to developer_accounts table
+      // If found in profiles, add to developer_accounts
       const { data, error } = await supabase
         .from('developer_accounts')
         .insert({
-          user_id: authData.user!.id,
+          user_id: profileData.id,
           email: email,
           added_by: (await supabase.auth.getUser()).data.user?.id
         })
@@ -87,10 +110,9 @@ const DeveloperManagement = () => {
     onSuccess: () => {
       toast({
         title: "Developer Added",
-        description: "New developer account has been created successfully."
+        description: "User has been granted developer access successfully."
       });
       setNewDeveloperEmail('');
-      setNewDeveloperPassword('');
       queryClient.invalidateQueries({ queryKey: ['developers'] });
     },
     onError: (error: any) => {
@@ -123,7 +145,7 @@ const DeveloperManagement = () => {
     onSuccess: () => {
       toast({
         title: "Developer Removed",
-        description: "Developer account has been removed successfully."
+        description: "Developer access has been revoked successfully."
       });
       queryClient.invalidateQueries({ queryKey: ['developers'] });
     },
@@ -140,30 +162,16 @@ const DeveloperManagement = () => {
   const handleAddDeveloper = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!newDeveloperEmail || !newDeveloperPassword) {
+    if (!newDeveloperEmail) {
       toast({
         title: "Validation Error",
-        description: "Please provide both email and password.",
+        description: "Please provide an email address.",
         variant: "destructive"
       });
       return;
     }
     
-    if (newDeveloperPassword.length < 6) {
-      toast({
-        title: "Validation Error",
-        description: "Password must be at least 6 characters long.",
-        variant: "destructive"
-      });
-      return;
-    }
-    
-    setIsAdding(true);
-    addDeveloperMutation.mutate({
-      email: newDeveloperEmail,
-      password: newDeveloperPassword
-    });
-    setIsAdding(false);
+    addDeveloperMutation.mutate({ email: newDeveloperEmail });
   };
 
   const handleRemoveDeveloper = (developerId: string) => {
@@ -182,55 +190,54 @@ const DeveloperManagement = () => {
 
   return (
     <div className="space-y-6">
-      {/* Add New Developer */}
+      {/* Information Banner */}
+      <Card className="bg-blue-500/10 border-blue-500/20">
+        <CardContent className="p-4">
+          <div className="flex items-start space-x-3">
+            <AlertCircle className="w-5 h-5 text-blue-400 mt-0.5" />
+            <div>
+              <p className="text-blue-300 text-sm">
+                <strong>Note:</strong> You can only grant developer access to users who already have accounts in the system. 
+                New users must register first before being added as developers.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Add Existing User as Developer */}
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
         <CardHeader>
           <CardTitle className="text-white flex items-center">
             <UserPlus className="w-5 h-5 mr-2" />
-            Add New Developer
+            Grant Developer Access
           </CardTitle>
           <CardDescription className="text-gray-300">
-            Grant developer access to another user. They will have access to all developer menu functions.
+            Add an existing user to the developers list. The user must already be registered in the system.
           </CardDescription>
         </CardHeader>
         
         <CardContent>
           <form onSubmit={handleAddDeveloper} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="developerEmail" className="text-white">Email Address</Label>
-                <Input
-                  id="developerEmail"
-                  type="email"
-                  placeholder="developer@example.com"
-                  value={newDeveloperEmail}
-                  onChange={(e) => setNewDeveloperEmail(e.target.value)}
-                  className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"
-                  required
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="developerPassword" className="text-white">Password</Label>
-                <Input
-                  id="developerPassword"
-                  type="password"
-                  placeholder="Minimum 6 characters"
-                  value={newDeveloperPassword}
-                  onChange={(e) => setNewDeveloperPassword(e.target.value)}
-                  className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"
-                  minLength={6}
-                  required
-                />
-              </div>
+            <div>
+              <Label htmlFor="developerEmail" className="text-white">User Email Address</Label>
+              <Input
+                id="developerEmail"
+                type="email"
+                placeholder="Enter email of existing user"
+                value={newDeveloperEmail}
+                onChange={(e) => setNewDeveloperEmail(e.target.value)}
+                className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"
+                required
+              />
             </div>
             
             <Button
               type="submit"
-              disabled={isAdding || addDeveloperMutation.isPending}
+              disabled={addDeveloperMutation.isPending}
               className="bg-blue-600 hover:bg-blue-700"
             >
-              {isAdding || addDeveloperMutation.isPending ? 'Adding...' : 'Add Developer'}
+              {addDeveloperMutation.isPending ? 'Adding...' : 'Grant Developer Access'}
             </Button>
           </form>
         </CardContent>
