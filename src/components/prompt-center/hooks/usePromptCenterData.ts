@@ -7,15 +7,15 @@ export const usePromptCenterData = () => {
   return useQuery({
     queryKey: ['prompt-center-data'],
     queryFn: async () => {
-      // Validate owner access
+      // Validate owner access for viewing the prompt center
       const isOwner = await validateOwnerAccess();
       if (!isOwner) {
         throw new Error('Unauthorized access to prompt center');
       }
 
-      console.log('Fetching prompt center data...');
+      console.log('Fetching all users for prompt center...');
 
-      // Get customers with their complete data for prompt generation
+      // Get all customers (this represents all users in the system)
       const { data: customers, error } = await supabase
         .from('customers')
         .select(`
@@ -33,7 +33,7 @@ export const usePromptCenterData = () => {
         throw error;
       }
 
-      console.log('Customers data for prompts:', customers);
+      console.log('All customers data for prompts:', customers);
 
       return customers || [];
     },
