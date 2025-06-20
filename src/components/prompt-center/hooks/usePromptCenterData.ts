@@ -44,15 +44,19 @@ export const usePromptCenterData = () => {
       const combinedUsers = [];
 
       if (customers && customers.length > 0) {
-        customers.forEach(customer => {
+        // Get all YouTube channels for all customers at once
+        const customerIds = customers.map(customer => customer.id);
+        const { data: allYoutubeChannels } = await supabase
+          .from('youtube_channels')
+          .select('*')
+          .in('customer_id', customerIds);
+
+        for (const customer of customers) {
           // Find corresponding profile
           const profile = profiles?.find(p => p.id === customer.user_id);
           
           // Get YouTube channels for this customer
-          const { data: youtubeChannels } = await supabase
-            .from('youtube_channels')
-            .select('*')
-            .eq('customer_id', customer.id);
+          const youtubeChannels = allYoutubeChannels?.filter(channel => channel.customer_id === customer.id) || [];
 
           combinedUsers.push({
             id: customer.user_id,
@@ -70,14 +74,14 @@ export const usePromptCenterData = () => {
             website_analysis_data: customer.website_analysis_data,
             brand_settings: customer.brand_settings,
             automation_status: customer.automation_status,
-            youtube_channels: youtubeChannels || [],
+            youtube_channels: youtubeChannels,
             // Indicate the source of data
             hasCustomerData: true,
             hasProfileData: !!profile,
             // Include customer ID for reference
             customer_id: customer.id
           });
-        });
+        }
       }
 
       // Track which user IDs we've already added from customers
