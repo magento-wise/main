@@ -12,6 +12,8 @@ const UserManagement = () => {
   const { data: users, isLoading, error, refetch } = useUserData();
   const { isRefreshing, handleSyncUsers, handleViewUser } = useUserActions(refetch);
 
+  console.log('UserManagement render - users:', users?.length || 0, users);
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -21,6 +23,7 @@ const UserManagement = () => {
   }
 
   if (error) {
+    console.error('UserManagement error:', error);
     return (
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
         <CardContent className="flex items-center justify-center py-12">

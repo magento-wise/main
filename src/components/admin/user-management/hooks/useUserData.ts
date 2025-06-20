@@ -36,6 +36,8 @@ export const useUserData = () => {
       
       if (profilesError) {
         console.error('Error fetching profiles for admin:', profilesError);
+        // Don't throw error for profiles, just log it
+        console.log('Continuing without profiles data');
       }
 
       console.log('Profiles data for admin:', profiles?.length || 0, profiles);
@@ -110,7 +112,7 @@ export const useUserData = () => {
       // Sort by creation date (newest first)
       return combinedUsers.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
     },
-    staleTime: 1 * 60 * 1000, // 1 minute
+    staleTime: 30 * 1000, // 30 seconds - shorter to see updates faster
     retry: 2,
   });
 };
