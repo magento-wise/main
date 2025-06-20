@@ -3,28 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { logAuditAction, validateOwnerAccess } from '@/utils/securityUtils';
 
-// Define the profile type based on our profiles table
-interface ProfileUser {
-  id: string;
-  email?: string;
-  full_name?: string;
-  username?: string;
-  avatar_url?: string;
-  created_at: string;
-  updated_at: string;
-}
-
-// Define the customer type based on our customers table
-interface CustomerUser {
-  id: string;
-  user_id: string;
-  email: string;
-  full_name: string;
-  company?: string;
-  created_at: string;
-  updated_at: string;
-}
-
 export const useUserData = () => {
   return useQuery({
     queryKey: ['admin-users'],
@@ -35,7 +13,7 @@ export const useUserData = () => {
         throw new Error('Unauthorized access to user data');
       }
 
-      console.log('Fetching user data...');
+      console.log('Fetching user data for admin...');
 
       // Get customers data first as primary source
       const { data: customers, error: customersError } = await supabase
@@ -44,11 +22,11 @@ export const useUserData = () => {
         .order('created_at', { ascending: false });
       
       if (customersError) {
-        console.error('Error fetching customers:', customersError);
+        console.error('Error fetching customers for admin:', customersError);
         throw customersError;
       }
 
-      console.log('Customers data for admin:', customers?.length || 0, customers);
+      console.log('Raw customers data for admin:', customers?.length || 0, customers);
 
       // Get profiles data (users who have signed up)
       const { data: profiles, error: profilesError } = await supabase
@@ -57,7 +35,7 @@ export const useUserData = () => {
         .order('created_at', { ascending: false });
       
       if (profilesError) {
-        console.error('Error fetching profiles:', profilesError);
+        console.error('Error fetching profiles for admin:', profilesError);
       }
 
       console.log('Profiles data for admin:', profiles?.length || 0, profiles);
@@ -131,6 +109,8 @@ export const useUserData = () => {
       
       // Sort by creation date (newest first)
       return combinedUsers.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-    }
+    },
+    staleTime: 1 * 60 * 1000, // 1 minute
+    retry: 2,
   });
 };

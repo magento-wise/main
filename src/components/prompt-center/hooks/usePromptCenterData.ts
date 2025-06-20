@@ -13,49 +13,47 @@ export const usePromptCenterData = () => {
         throw new Error('Unauthorized access to prompt center');
       }
 
-      console.log('Fetching all users for prompt center...');
+      console.log('Fetching all customers for prompt center...');
 
-      // Get all customers first as they are the primary data source
+      // Get all customers - this is our primary data source
       const { data: customers, error: customersError } = await supabase
         .from('customers')
-        .select(`
-          *,
-          youtube_channels (
-            channel_name,
-            channel_url,
-            min_views_threshold
-          )
-        `)
+        .select('*')
         .order('created_at', { ascending: false });
 
       if (customersError) {
-        console.error('Error fetching customers:', customersError);
+        console.error('Error fetching customers for prompt center:', customersError);
         throw customersError;
       }
 
-      console.log('Customers fetched:', customers?.length || 0, customers);
+      console.log('Raw customers data for prompt center:', customers?.length || 0, customers);
 
-      // Get all profiles (users who have signed up)
+      // Get all profiles to supplement customer data
       const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
         .select('*')
         .order('created_at', { ascending: false });
 
       if (profilesError) {
-        console.error('Error fetching profiles:', profilesError);
+        console.error('Error fetching profiles for prompt center:', profilesError);
       }
 
-      console.log('Profiles fetched:', profiles?.length || 0, profiles);
+      console.log('Profiles data for prompt center:', profiles?.length || 0, profiles);
 
-      // Create combined users array - prioritize customers table
+      // Create combined users array - customers are the priority
       const combinedUsers = [];
 
-      // Add all customers first
       if (customers && customers.length > 0) {
         customers.forEach(customer => {
-          // Find corresponding profile data
+          // Find corresponding profile
           const profile = profiles?.find(p => p.id === customer.user_id);
           
+          // Get YouTube channels for this customer
+          const { data: youtubeChannels } = await supabase
+            .from('youtube_channels')
+            .select('*')
+            .eq('customer_id', customer.id);
+
           combinedUsers.push({
             id: customer.user_id,
             user_id: customer.user_id,
@@ -72,7 +70,7 @@ export const usePromptCenterData = () => {
             website_analysis_data: customer.website_analysis_data,
             brand_settings: customer.brand_settings,
             automation_status: customer.automation_status,
-            youtube_channels: customer.youtube_channels,
+            youtube_channels: youtubeChannels || [],
             // Indicate the source of data
             hasCustomerData: true,
             hasProfileData: !!profile,
@@ -85,7 +83,7 @@ export const usePromptCenterData = () => {
       // Track which user IDs we've already added from customers
       const addedUserIds = new Set(customers?.map(c => c.user_id) || []);
 
-      // Add any profiles that don't have customer records (rare edge case)
+      // Add any profiles that don't have customer records (edge case)
       if (profiles && profiles.length > 0) {
         profiles.forEach(profile => {
           if (!addedUserIds.has(profile.id)) {
@@ -105,7 +103,7 @@ export const usePromptCenterData = () => {
               website_analysis_data: null,
               brand_settings: null,
               automation_status: null,
-              youtube_channels: null,
+              youtube_channels: [],
               // Indicate the source of data
               hasCustomerData: false,
               hasProfileData: true,
@@ -119,6 +117,7 @@ export const usePromptCenterData = () => {
 
       return combinedUsers || [];
     },
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 1 * 60 * 1000, // 1 minute - shorter to see updates faster
+    retry: 2,
   });
 };
