@@ -1,4 +1,3 @@
-
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
@@ -30,28 +29,9 @@ export const useDeveloperActions = () => {
         console.log('Found user in customers table:', customerData);
       }
       
-      // Strategy 2: If not found in customers, try clients table (legacy table)
+      // Strategy 2: If not found in customers, try profiles table by username (email)
       if (!userId) {
-        console.log('User not found in customers, checking clients table...');
-        
-        const { data: clientData, error: clientError } = await supabase
-          .from('clients')
-          .select('id, email, name')
-          .ilike('email', cleanEmail)
-          .maybeSingle();
-        
-        console.log('Client lookup result:', { clientData, clientError });
-        
-        if (clientData) {
-          // For clients table, the user_id would be the client's id
-          userId = clientData.id;
-          console.log('Found user in clients table:', clientData);
-        }
-      }
-      
-      // Strategy 3: If not found in customers or clients, try profiles table  
-      if (!userId) {
-        console.log('User not found in customers/clients, checking profiles...');
+        console.log('User not found in customers, checking profiles by username...');
         
         const { data: profileData, error: profileError } = await supabase
           .from('profiles')
@@ -67,9 +47,9 @@ export const useDeveloperActions = () => {
         }
       }
       
-      // Strategy 4: Try to find user by email in auth.users via profiles (if username matches email)
+      // Strategy 3: Try exact email match in profiles username
       if (!userId) {
-        console.log('Checking if profiles has user with email as username...');
+        console.log('Checking if profiles has user with exact email as username...');
         
         const { data: authProfileData, error: authProfileError } = await supabase
           .from('profiles')
