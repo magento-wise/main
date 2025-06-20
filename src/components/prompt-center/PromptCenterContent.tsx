@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, Eye, Users, FileText, Palette } from 'lucide-react';
+import { Search, Eye, Users, FileText, Palette, User } from 'lucide-react';
 import { usePromptCenterData } from './hooks/usePromptCenterData';
 import UserPromptModal from './UserPromptModal';
 
@@ -17,7 +17,8 @@ const PromptCenterContent = () => {
   const filteredUsers = users?.filter(user => 
     user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     user.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.company?.toLowerCase().includes(searchTerm.toLowerCase())
+    user.company?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    user.username?.toLowerCase().includes(searchTerm.toLowerCase())
   ) || [];
 
   const openModal = (user: any, tab: 'article' | 'visual') => {
@@ -46,7 +47,7 @@ const PromptCenterContent = () => {
   return (
     <div className="space-y-6">
       {/* Header Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <Card className="bg-white/5 backdrop-blur-md border-white/10">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-gray-300">Total Users</CardTitle>
@@ -54,6 +55,18 @@ const PromptCenterContent = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-white">{users?.length || 0}</div>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-white/5 backdrop-blur-md border-white/10">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium text-gray-300">With Customer Data</CardTitle>
+            <User className="h-4 w-4 text-green-400" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-white">
+              {users?.filter(u => u.hasCustomerData).length || 0}
+            </div>
           </CardContent>
         </Card>
 
@@ -86,7 +99,7 @@ const PromptCenterContent = () => {
       <div className="relative">
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
         <Input
-          placeholder="Search users by email, name, or company..."
+          placeholder="Search users by email, name, username, or company..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="pl-10 bg-white/10 border-white/20 text-white placeholder-gray-400"
@@ -110,9 +123,20 @@ const PromptCenterContent = () => {
               >
                 <div className="flex-1">
                   <div className="flex items-center space-x-3">
+                    {user.avatar_url ? (
+                      <img 
+                        src={user.avatar_url} 
+                        alt={user.full_name || user.username || 'User'} 
+                        className="w-10 h-10 rounded-full"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-purple-500/20 flex items-center justify-center">
+                        <User className="w-5 h-5 text-purple-400" />
+                      </div>
+                    )}
                     <div>
                       <h3 className="text-white font-medium">
-                        {user.full_name || user.email}
+                        {user.full_name || user.username || user.email}
                       </h3>
                       <p className="text-gray-400 text-sm">{user.email}</p>
                       {user.company && (
@@ -122,19 +146,34 @@ const PromptCenterContent = () => {
                   </div>
                   
                   <div className="flex items-center space-x-2 mt-2">
-                    {user.strategy_settings && (
+                    {user.hasProfileData && (
+                      <Badge className="bg-blue-500/20 text-blue-400">
+                        Profile
+                      </Badge>
+                    )}
+                    {user.hasCustomerData && (
                       <Badge className="bg-green-500/20 text-green-400">
+                        Customer
+                      </Badge>
+                    )}
+                    {user.strategy_settings && (
+                      <Badge className="bg-purple-500/20 text-purple-400">
                         Has Strategy
                       </Badge>
                     )}
                     {user.website_analysis_data && Object.keys(user.website_analysis_data).length > 0 && (
-                      <Badge className="bg-purple-500/20 text-purple-400">
+                      <Badge className="bg-orange-500/20 text-orange-400">
                         Website Analyzed
                       </Badge>
                     )}
                     {user.wordpress_url && (
-                      <Badge className="bg-blue-500/20 text-blue-400">
+                      <Badge className="bg-indigo-500/20 text-indigo-400">
                         WordPress Connected
+                      </Badge>
+                    )}
+                    {user.automation_status === 'active' && (
+                      <Badge className="bg-emerald-500/20 text-emerald-400">
+                        Active
                       </Badge>
                     )}
                   </div>
