@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -8,6 +7,7 @@ import { Switch } from '@/components/ui/switch';
 import { Clock, KeyRound, Settings } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import YouTubeMonitoringControls from './YouTubeMonitoringControls';
 
 interface ProcessingQueueItem {
   id: string;
@@ -185,6 +185,9 @@ const YouTubeSystem = () => {
 
   return (
     <div className="space-y-6">
+      {/* YouTube Monitoring Controls - New Section */}
+      <YouTubeMonitoringControls />
+
       {/* API Key Management */}
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
         <CardHeader>
