@@ -231,6 +231,13 @@ export type Database = {
             referencedRelation: "clients"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "client_monthly_usage_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients_backup_data"
+            referencedColumns: ["id"]
+          },
         ]
       }
       clients: {
@@ -384,6 +391,13 @@ export type Database = {
             columns: ["client_id"]
             isOneToOne: false
             referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_queue_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients_backup_data"
             referencedColumns: ["id"]
           },
         ]
@@ -616,6 +630,13 @@ export type Database = {
             columns: ["client_id"]
             isOneToOne: false
             referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "published_posts_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients_backup_data"
             referencedColumns: ["id"]
           },
           {
@@ -877,6 +898,13 @@ export type Database = {
             referencedRelation: "clients"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "system_logs_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients_backup_data"
+            referencedColumns: ["id"]
+          },
         ]
       }
       transactions: {
@@ -1122,7 +1150,51 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      clients_backup_data: {
+        Row: {
+          content_length: string | null
+          created_at: string | null
+          email: string | null
+          flow_status: string | null
+          id: string | null
+          language_level: string | null
+          monthly_article_limit: number | null
+          name: string | null
+          plan_tier: string | null
+          status: string | null
+          tone: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          content_length?: string | null
+          created_at?: string | null
+          email?: string | null
+          flow_status?: string | null
+          id?: string | null
+          language_level?: string | null
+          monthly_article_limit?: number | null
+          name?: string | null
+          plan_tier?: string | null
+          status?: string | null
+          tone?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          content_length?: string | null
+          created_at?: string | null
+          email?: string | null
+          flow_status?: string | null
+          id?: string | null
+          language_level?: string | null
+          monthly_article_limit?: number | null
+          name?: string | null
+          plan_tier?: string | null
+          status?: string | null
+          tone?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       generate_ticket_number: {

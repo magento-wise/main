@@ -19,7 +19,7 @@ const ClientManagement = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Fetch clients with security validation
+  // Fetch customers (migrated from clients) with security validation
   const { data: clients, isLoading } = useQuery({
     queryKey: ['clients'],
     queryFn: async () => {
@@ -30,7 +30,7 @@ const ClientManagement = () => {
       }
 
       const { data, error } = await supabase
-        .from('clients')
+        .from('customers')
         .select('*')
         .order('created_at', { ascending: false });
       
@@ -39,13 +39,31 @@ const ClientManagement = () => {
       // Log data access for audit purposes
       await logAuditAction(
         'CLIENT_DATA_ACCESS',
-        'clients',
+        'customers',
         undefined,
         undefined,
         { accessType: 'bulk_read', timestamp: new Date().toISOString() }
       );
       
-      return data;
+      // Transform customer data to match client structure for display
+      const transformedData = data.map(customer => ({
+        id: customer.id,
+        name: customer.full_name,
+        email: customer.email,
+        plan_tier: customer.strategy_settings?.plan_tier || 'Basic',
+        status: customer.strategy_settings?.status || 'active',
+        wordpress_url: customer.wordpress_url,
+        wordpress_username: customer.wordpress_username,
+        created_at: customer.created_at,
+        // Map other client fields from strategy_settings
+        monthly_article_limit: customer.strategy_settings?.monthly_article_limit,
+        tone: customer.strategy_settings?.tone,
+        language_level: customer.strategy_settings?.language_level,
+        content_length: customer.strategy_settings?.content_length,
+        flow_status: customer.strategy_settings?.flow_status
+      }));
+      
+      return transformedData;
     }
   });
 
@@ -71,7 +89,7 @@ const ClientManagement = () => {
     // Log client access attempt
     await logAuditAction(
       'CLIENT_EDIT_ATTEMPT',
-      'clients',
+      'customers',
       client.id,
       undefined,
       { clientName: client.name, timestamp: new Date().toISOString() }
@@ -84,7 +102,7 @@ const ClientManagement = () => {
     // Log deletion attempt
     await logAuditAction(
       'CLIENT_DELETE_ATTEMPT',
-      'clients',
+      'customers',
       client.id,
       { clientData: client },
       { timestamp: new Date().toISOString() }
@@ -101,7 +119,7 @@ const ClientManagement = () => {
     // Log strategy access for audit
     await logAuditAction(
       'CLIENT_STRATEGY_VIEW',
-      'clients',
+      'customers',
       client.id,
       undefined,
       { clientName: client.name, timestamp: new Date().toISOString() }
@@ -126,8 +144,8 @@ const ClientManagement = () => {
         <CardContent className="flex items-center space-x-3 py-4">
           <Shield className="h-5 w-5 text-yellow-400" />
           <div>
-            <p className="text-yellow-400 font-medium">Security Enhanced</p>
-            <p className="text-yellow-300 text-sm">All client data access is now logged and encrypted</p>
+            <p className="text-yellow-400 font-medium">Data Migration Complete</p>
+            <p className="text-yellow-300 text-sm">Client data has been migrated to the customers table with enhanced security</p>
           </div>
         </CardContent>
       </Card>
@@ -136,7 +154,7 @@ const ClientManagement = () => {
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-2xl font-bold text-white mb-2">Client Management</h2>
-          <p className="text-gray-300">Manage client accounts and subscriptions</p>
+          <p className="text-gray-300">Manage client accounts and subscriptions (now using customers table)</p>
         </div>
         <Button
           onClick={() => setShowAddForm(true)}
@@ -189,7 +207,7 @@ const ClientManagement = () => {
         <CardHeader>
           <CardTitle className="text-white">Client List</CardTitle>
           <CardDescription className="text-gray-300">
-            All registered clients and their subscription details (sensitive data encrypted)
+            All registered clients from the migrated customers table with enhanced security
           </CardDescription>
         </CardHeader>
         <CardContent>
