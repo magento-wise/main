@@ -1,3 +1,4 @@
+
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
@@ -14,11 +15,12 @@ export const useDeveloperActions = () => {
       console.log('Cleaned email for lookup:', cleanEmail);
       
       let userId = null;
+      let foundInTable = null;
       
       // Strategy 1: Look for user in customers table
       const { data: customerData, error: customerError } = await supabase
         .from('customers')
-        .select('user_id, email, id')
+        .select('user_id, email, id, full_name')
         .ilike('email', cleanEmail)
         .maybeSingle();
       
@@ -26,7 +28,14 @@ export const useDeveloperActions = () => {
       
       if (customerData && customerData.user_id) {
         userId = customerData.user_id;
+        foundInTable = 'customers';
         console.log('Found user in customers table:', customerData);
+        
+        // Verify the user_id is valid and not null
+        if (!userId || userId.length === 0) {
+          console.error('Customer found but user_id is null or empty:', customerData);
+          throw new Error(`User found in customers table but has no valid user_id. Please contact support.`);
+        }
       }
       
       // Strategy 2: If not found in customers, try profiles table by username (email)
@@ -43,6 +52,7 @@ export const useDeveloperActions = () => {
         
         if (profileData) {
           userId = profileData.id;
+          foundInTable = 'profiles';
           console.log('Found user in profiles table:', profileData);
         }
       }
@@ -61,6 +71,7 @@ export const useDeveloperActions = () => {
         
         if (authProfileData) {
           userId = authProfileData.id;
+          foundInTable = 'profiles';
           console.log('Found user via exact email match in profiles:', authProfileData);
         }
       }
@@ -68,8 +79,11 @@ export const useDeveloperActions = () => {
       // If we still don't have a userId, we cannot proceed
       if (!userId) {
         console.error('Could not find user_id for email:', cleanEmail);
-        throw new Error(`User with email "${email}" was not found in the system. Please ensure the user has an account first.`);
+        console.log('Available tables searched: customers, profiles');
+        throw new Error(`User with email "${email}" was not found in the system. The user must first create an account or be registered as a customer before being granted developer access.`);
       }
+      
+      console.log(`User found in ${foundInTable} table with user_id:`, userId);
       
       // Check if already a developer
       const { data: existingDev, error: checkError } = await supabase
