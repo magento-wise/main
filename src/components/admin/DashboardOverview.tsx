@@ -12,9 +12,9 @@ const DashboardOverview = () => {
   const { data: dashboardData, isLoading } = useQuery({
     queryKey: ['dashboardOverview'],
     queryFn: async () => {
-      // Fetch clients data
-      const { data: clients } = await supabase
-        .from('clients')
+      // Fetch customers data (migrated from clients)
+      const { data: customers } = await supabase
+        .from('customers')
         .select('*');
 
       // Fetch articles data for current month
@@ -33,21 +33,30 @@ const DashboardOverview = () => {
 
       // Calculate metrics
       const planPricing = { 'Starter': 49, 'Basic': 59, 'Pro': 69, 'Scale': 99 };
-      const mrr = clients?.reduce((sum, client) => sum + (planPricing[client.plan_tier] || 0), 0) || 0;
-      const activeClients = clients?.filter(c => c.status === 'active').length || 0;
+      const activeCustomers = customers?.filter(c => c.automation_status === 'active') || [];
+      
+      const mrr = activeCustomers.reduce((sum, customer) => {
+        const strategySettings = customer.strategy_settings as any || {};
+        const planTier = strategySettings.plan_tier || 'Basic';
+        return sum + (planPricing[planTier] || 0);
+      }, 0);
+      
       const articlesThisMonth = articles?.length || 0;
-      const totalCapacity = clients?.reduce((sum, client) => sum + (client.monthly_article_limit || 0), 0) || 1;
+      const totalCapacity = activeCustomers.reduce((sum, customer) => {
+        const strategySettings = customer.strategy_settings as any || {};
+        return sum + (strategySettings.monthly_article_limit || 10);
+      }, 0) || 1;
       const capacityUsed = Math.round((articlesThisMonth / totalCapacity) * 100);
 
       return {
         mrr,
         mrrGrowth: 12, // Calculate from historical data
-        activeClients,
+        activeClients: activeCustomers.length,
         newClients: 3, // Calculate from recent signups
         articlesGenerated: articlesThisMonth,
         capacityUsed,
         systemUptime: 99.8,
-        clients: clients || [],
+        customers: customers || [],
         articles: articles || []
       };
     }

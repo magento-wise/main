@@ -157,18 +157,6 @@ const YouTubeSystem = () => {
             if (customerData) {
               customerName = customerData.full_name || 'Unknown';
               customerEmail = customerData.email || 'Unknown';
-            } else {
-              // Try clients table as fallback
-              const { data: clientData } = await supabase
-                .from('clients')
-                .select('name, email')
-                .eq('id', item.client_id)
-                .single();
-              
-              if (clientData) {
-                customerName = clientData.name || 'Unknown';
-                customerEmail = clientData.email || 'Unknown';
-              }
             }
           }
           
