@@ -56,15 +56,32 @@ const AddClientForm = ({ onClose, onSuccess }: AddClientFormProps) => {
         'Scale': 60
       };
 
-      const clientData = {
-        ...formData,
+      // Create strategy settings object with all the client-specific data
+      const strategySettings = {
+        plan_tier: formData.plan_tier,
+        monthly_article_limit: planLimits[formData.plan_tier as keyof typeof planLimits],
+        tone: formData.tone,
+        language_level: formData.language_level,
+        content_length: formData.content_length,
+        cta_text: formData.cta_text,
+        cta_link: formData.cta_link,
         disallowed_topics: disallowedTopicsArray,
-        monthly_article_limit: planLimits[formData.plan_tier as keyof typeof planLimits]
+        status: 'active'
       };
 
+      // Insert into customers table instead of clients
       const { error } = await supabase
-        .from('clients')
-        .insert([clientData]);
+        .from('customers')
+        .insert([{
+          user_id: crypto.randomUUID(), // Generate a placeholder user_id
+          email: formData.email,
+          full_name: formData.name,
+          wordpress_url: formData.wordpress_url,
+          wordpress_username: formData.wordpress_username,
+          wordpress_password: formData.wordpress_api_key, // Store API key as password for now
+          strategy_settings: strategySettings,
+          automation_status: 'active'
+        }]);
 
       if (error) throw error;
 
