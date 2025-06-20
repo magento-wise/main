@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -10,6 +9,7 @@ import SupportTicketsManager from '@/components/admin/SupportTicketsManager';
 import YouTubeSystem from '@/components/admin/YouTubeSystem';
 import YouTubeAPIKeyManager from '@/components/admin/YouTubeAPIKeyManager';
 import ClientManagement from '@/components/admin/ClientManagement';
+import DeveloperManagement from '@/components/admin/DeveloperManagement';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 
@@ -59,7 +59,7 @@ const Admin = () => {
 
             <main className="flex-1 p-6">
               <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-7 bg-white/10">
+                <TabsList className="grid w-full grid-cols-8 bg-white/10">
                   <TabsTrigger value="overview" className="text-white data-[state=active]:bg-purple-600">
                     Overview
                   </TabsTrigger>
@@ -77,6 +77,9 @@ const Admin = () => {
                   </TabsTrigger>
                   <TabsTrigger value="support" className="text-white data-[state=active]:bg-purple-600">
                     Support
+                  </TabsTrigger>
+                  <TabsTrigger value="developers" className="text-white data-[state=active]:bg-purple-600">
+                    Developers
                   </TabsTrigger>
                   <TabsTrigger value="settings" className="text-white data-[state=active]:bg-purple-600">
                     Settings
@@ -107,6 +110,10 @@ const Admin = () => {
 
                 <TabsContent value="support" className="mt-6">
                   <SupportTicketsManager />
+                </TabsContent>
+
+                <TabsContent value="developers" className="mt-6">
+                  <DeveloperManagement />
                 </TabsContent>
 
                 <TabsContent value="settings" className="mt-6">
