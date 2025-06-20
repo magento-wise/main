@@ -33,6 +33,8 @@ export const usePromptCenterData = () => {
         throw customersError;
       }
 
+      console.log('Customers fetched:', customers?.length || 0, customers);
+
       // Get all profiles (users who have signed up)
       const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
@@ -43,15 +45,14 @@ export const usePromptCenterData = () => {
         console.error('Error fetching profiles:', profilesError);
       }
 
-      // Combine all user data
-      const combinedUsers = [];
-      const seenUserIds = new Set();
+      console.log('Profiles fetched:', profiles?.length || 0, profiles);
 
-      // Start with customers as they contain the business data we need
-      if (customers) {
+      // Create combined users array - prioritize customers table
+      const combinedUsers = [];
+
+      // Add all customers first
+      if (customers && customers.length > 0) {
         customers.forEach(customer => {
-          seenUserIds.add(customer.user_id);
-          
           // Find corresponding profile data
           const profile = profiles?.find(p => p.id === customer.user_id);
           
@@ -60,8 +61,8 @@ export const usePromptCenterData = () => {
             user_id: customer.user_id,
             email: customer.email,
             full_name: customer.full_name,
-            username: profile?.username,
-            avatar_url: profile?.avatar_url,
+            username: profile?.username || null,
+            avatar_url: profile?.avatar_url || null,
             company: customer.company,
             created_at: customer.created_at,
             updated_at: customer.updated_at,
@@ -81,10 +82,13 @@ export const usePromptCenterData = () => {
         });
       }
 
-      // Add any profiles that might not have customer records (edge case)
-      if (profiles) {
+      // Track which user IDs we've already added from customers
+      const addedUserIds = new Set(customers?.map(c => c.user_id) || []);
+
+      // Add any profiles that don't have customer records (rare edge case)
+      if (profiles && profiles.length > 0) {
         profiles.forEach(profile => {
-          if (!seenUserIds.has(profile.id)) {
+          if (!addedUserIds.has(profile.id)) {
             combinedUsers.push({
               id: profile.id,
               user_id: profile.id,
@@ -111,7 +115,7 @@ export const usePromptCenterData = () => {
         });
       }
 
-      console.log('Combined users data for prompts:', combinedUsers);
+      console.log('Final combined users for prompt center:', combinedUsers.length, combinedUsers);
 
       return combinedUsers || [];
     },

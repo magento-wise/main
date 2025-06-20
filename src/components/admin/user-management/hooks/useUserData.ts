@@ -37,6 +37,19 @@ export const useUserData = () => {
 
       console.log('Fetching user data...');
 
+      // Get customers data first as primary source
+      const { data: customers, error: customersError } = await supabase
+        .from('customers')
+        .select('*')
+        .order('created_at', { ascending: false });
+      
+      if (customersError) {
+        console.error('Error fetching customers:', customersError);
+        throw customersError;
+      }
+
+      console.log('Customers data for admin:', customers?.length || 0, customers);
+
       // Get profiles data (users who have signed up)
       const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
@@ -45,21 +58,9 @@ export const useUserData = () => {
       
       if (profilesError) {
         console.error('Error fetching profiles:', profilesError);
-      } else {
-        console.log('Profiles data:', profiles);
       }
 
-      // Get customers data
-      const { data: customers, error: customersError } = await supabase
-        .from('customers')
-        .select('*')
-        .order('created_at', { ascending: false });
-      
-      if (customersError) {
-        console.error('Error fetching customers:', customersError);
-      } else {
-        console.log('Customers data:', customers);
-      }
+      console.log('Profiles data for admin:', profiles?.length || 0, profiles);
 
       // Log data access for audit purposes
       await logAuditAction(
@@ -70,17 +71,12 @@ export const useUserData = () => {
         { accessType: 'bulk_read', timestamp: new Date().toISOString() }
       );
       
-      // Combine all user data sources
+      // Combine all user data sources - prioritize customers
       const combinedUsers = [];
       
-      // Create a map to track users we've seen
-      const seenUsers = new Set();
-      
-      // Start with customers as they are the primary data source
-      if (customers) {
+      // Add all customers first
+      if (customers && customers.length > 0) {
         customers.forEach(customer => {
-          seenUsers.add(customer.user_id);
-          
           // Find corresponding profile
           const profile = profiles?.find(p => p.id === customer.user_id);
           
@@ -88,10 +84,10 @@ export const useUserData = () => {
             id: customer.user_id,
             email: customer.email,
             full_name: customer.full_name,
-            username: profile?.username,
+            username: profile?.username || null,
             created_at: customer.created_at,
             type: 'customer',
-            avatar_url: profile?.avatar_url,
+            avatar_url: profile?.avatar_url || null,
             company: customer.company,
             last_sign_in: null, // Not available without admin access
             email_confirmed: true, // Assume true if they are customers
@@ -104,10 +100,13 @@ export const useUserData = () => {
         });
       }
       
+      // Track which user IDs we've already added from customers
+      const addedUserIds = new Set(customers?.map(c => c.user_id) || []);
+      
       // Add any profiles that might not have customer records (edge case)
-      if (profiles) {
+      if (profiles && profiles.length > 0) {
         profiles.forEach(profile => {
-          if (!seenUsers.has(profile.id)) {
+          if (!addedUserIds.has(profile.id)) {
             combinedUsers.push({
               id: profile.id,
               email: 'N/A',
@@ -128,7 +127,7 @@ export const useUserData = () => {
         });
       }
       
-      console.log('Combined users result:', combinedUsers);
+      console.log('Combined users result for admin:', combinedUsers.length, combinedUsers);
       
       // Sort by creation date (newest first)
       return combinedUsers.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
