@@ -5,10 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
-import { Play, Clock, Youtube, AlertCircle, Timer } from 'lucide-react';
+import { Play, Clock, Youtube, AlertCircle, Timer, TestTube } from 'lucide-react';
 
 const YouTubeMonitoringControls = () => {
   const [isRunning, setIsRunning] = useState(false);
+  const [isTestingCron, setIsTestingCron] = useState(false);
   const [lastResult, setLastResult] = useState<any>(null);
   const [systemConfig, setSystemConfig] = useState<any>(null);
   const [nextCheckTime, setNextCheckTime] = useState<string | null>(null);
@@ -98,6 +99,46 @@ const YouTubeMonitoringControls = () => {
     }
   };
 
+  const testCronSchedule = async () => {
+    if (isTestingCron) return;
+    
+    setIsTestingCron(true);
+    try {
+      console.log('🧪 Testing cron schedule trigger...');
+      
+      const { data, error } = await supabase.functions.invoke('schedule-youtube-monitor', {
+        body: { 
+          test: true, 
+          trigger: 'manual-test',
+          timestamp: new Date().toISOString()
+        }
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      console.log('Cron test response:', data);
+      setLastResult(data);
+      await loadSystemConfig(); // Refresh config after test
+      
+      toast({
+        title: "Cron Test Complete",
+        description: data.message || "Cron schedule test completed successfully",
+      });
+
+    } catch (error: any) {
+      console.error('Cron test failed:', error);
+      toast({
+        title: "Cron Test Failed",
+        description: error.message || "Failed to test cron schedule",
+        variant: "destructive"
+      });
+    } finally {
+      setIsTestingCron(false);
+    }
+  };
+
   const getTimeUntilNext = () => {
     if (!nextCheckTime) return null;
     
@@ -168,14 +209,14 @@ const YouTubeMonitoringControls = () => {
           )}
         </div>
 
-        <div className="flex gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <Button
             onClick={runMonitoring}
             disabled={isRunning}
-            className="flex-1 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800"
+            className="bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800"
           >
             <Play className="w-4 h-4 mr-2" />
-            {isRunning ? 'Running Monitoring...' : 'Run Manual Check'}
+            {isRunning ? 'Running...' : 'Manual Check'}
           </Button>
           
           <Button
@@ -185,6 +226,16 @@ const YouTubeMonitoringControls = () => {
           >
             <Clock className="w-4 h-4 mr-2" />
             Check Schedule
+          </Button>
+
+          <Button
+            onClick={testCronSchedule}
+            disabled={isTestingCron}
+            variant="outline"
+            className="border-green-500/30 text-green-400 hover:bg-green-500/10"
+          >
+            <TestTube className="w-4 h-4 mr-2" />
+            {isTestingCron ? 'Testing...' : 'Test Cron'}
           </Button>
         </div>
 
@@ -207,7 +258,7 @@ const YouTubeMonitoringControls = () => {
               </div>
               {lastResult.message && (
                 <p className="text-xs text-gray-400 mt-2">{lastResult.message}</p>
-              )}
+              </div>
             </div>
           </div>
         )}
