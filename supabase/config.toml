@@ -1,1 +1,8 @@
+
 project_id = "kwouztrxlpqynyzsxutq"
+
+[functions.youtube-monitor]
+verify_jwt = false
+
+[db]
+shadow_database_url = "postgresql://postgres:password@localhost:54322/postgres"

@@ -1,15 +1,45 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
-import { Play, Clock, Youtube, AlertCircle } from 'lucide-react';
+import { Play, Clock, Youtube, AlertCircle, Timer } from 'lucide-react';
 
 const YouTubeMonitoringControls = () => {
   const [isRunning, setIsRunning] = useState(false);
   const [lastResult, setLastResult] = useState<any>(null);
+  const [systemConfig, setSystemConfig] = useState<any>(null);
+  const [nextCheckTime, setNextCheckTime] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadSystemConfig();
+    const interval = setInterval(loadSystemConfig, 30000); // Update every 30 seconds
+    return () => clearInterval(interval);
+  }, []);
+
+  const loadSystemConfig = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('system_config')
+        .select('*')
+        .single();
+
+      if (error) throw error;
+      
+      setSystemConfig(data);
+      
+      if (data?.last_global_check && data?.monitoring_interval_hours) {
+        const lastCheck = new Date(data.last_global_check);
+        const intervalMs = data.monitoring_interval_hours * 60 * 60 * 1000;
+        const nextCheck = new Date(lastCheck.getTime() + intervalMs);
+        setNextCheckTime(nextCheck.toISOString());
+      }
+    } catch (error) {
+      console.error('Error loading system config:', error);
+    }
+  };
 
   const runMonitoring = async () => {
     if (isRunning) return;
@@ -27,6 +57,7 @@ const YouTubeMonitoringControls = () => {
       }
 
       setLastResult(data);
+      await loadSystemConfig(); // Refresh config after monitoring
       
       toast({
         title: "Monitoring Complete",
@@ -43,6 +74,46 @@ const YouTubeMonitoringControls = () => {
     } finally {
       setIsRunning(false);
     }
+  };
+
+  const triggerScheduledCheck = async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke('schedule-youtube-monitor');
+      
+      if (error) throw error;
+      
+      toast({
+        title: "Scheduled Check Triggered",
+        description: data.message || "Scheduled monitoring check completed",
+      });
+      
+      await loadSystemConfig();
+    } catch (error: any) {
+      console.error('Scheduled check failed:', error);
+      toast({
+        title: "Scheduled Check Failed",
+        description: error.message || "Failed to trigger scheduled check",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const getTimeUntilNext = () => {
+    if (!nextCheckTime) return null;
+    
+    const now = new Date();
+    const next = new Date(nextCheckTime);
+    const diffMs = next.getTime() - now.getTime();
+    
+    if (diffMs <= 0) return "Checking now...";
+    
+    const hours = Math.floor(diffMs / (1000 * 60 * 60));
+    const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+    
+    if (hours > 0) {
+      return `${hours}h ${minutes}m`;
+    }
+    return `${minutes}m`;
   };
 
   return (
@@ -71,6 +142,32 @@ const YouTubeMonitoringControls = () => {
           </div>
         </div>
 
+        {/* Scheduling Status */}
+        <div className="p-3 bg-blue-500/10 rounded-lg border border-blue-500/20">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center">
+              <Timer className="w-4 h-4 mr-2 text-blue-400" />
+              <span className="text-blue-400 font-medium">Automatic Scheduling</span>
+            </div>
+            <Badge className={systemConfig?.enable_auto_monitoring ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"}>
+              {systemConfig?.enable_auto_monitoring ? 'Enabled' : 'Disabled'}
+            </Badge>
+          </div>
+          {systemConfig?.enable_auto_monitoring && (
+            <div className="text-sm text-gray-300">
+              <p>Interval: Every {systemConfig.monitoring_interval_hours || 6} hours</p>
+              {nextCheckTime && (
+                <p>Next check: {getTimeUntilNext()}</p>
+              )}
+              {systemConfig.last_global_check && (
+                <p className="text-gray-400">
+                  Last check: {new Date(systemConfig.last_global_check).toLocaleString()}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
         <div className="flex gap-3">
           <Button
             onClick={runMonitoring}
@@ -79,6 +176,15 @@ const YouTubeMonitoringControls = () => {
           >
             <Play className="w-4 h-4 mr-2" />
             {isRunning ? 'Running Monitoring...' : 'Run Manual Check'}
+          </Button>
+          
+          <Button
+            onClick={triggerScheduledCheck}
+            variant="outline"
+            className="border-white/20 text-white hover:bg-white/10"
+          >
+            <Clock className="w-4 h-4 mr-2" />
+            Check Schedule
           </Button>
         </div>
 
@@ -111,7 +217,7 @@ const YouTubeMonitoringControls = () => {
             <Clock className="w-4 h-4 mr-2 text-blue-400 mt-0.5 flex-shrink-0" />
             <div>
               <p className="font-medium text-blue-400 mb-1">Automatic Monitoring</p>
-              <p>The system runs automatically every 6 hours to check for new content. Use this manual trigger for immediate testing or when adding new channels.</p>
+              <p>The system runs automatically based on your configured interval. Use manual triggers for immediate testing or when adding new channels.</p>
             </div>
           </div>
         </div>
