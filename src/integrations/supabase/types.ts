@@ -223,93 +223,6 @@ export type Database = {
           month?: string
           updated_at?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "client_monthly_usage_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "client_monthly_usage_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "clients_backup_data"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      clients: {
-        Row: {
-          automation_flow_id: string | null
-          content_length: string | null
-          created_at: string | null
-          cta_link: string | null
-          cta_text: string | null
-          disallowed_topics: string[] | null
-          email: string
-          flow_status: string | null
-          id: string
-          language_level: string | null
-          monthly_article_limit: number | null
-          name: string
-          plan_tier: string | null
-          posting_schedule_cron: string | null
-          status: string | null
-          tone: string | null
-          updated_at: string | null
-          webhook_url: string | null
-          wordpress_api_key: string
-          wordpress_url: string
-          wordpress_username: string | null
-        }
-        Insert: {
-          automation_flow_id?: string | null
-          content_length?: string | null
-          created_at?: string | null
-          cta_link?: string | null
-          cta_text?: string | null
-          disallowed_topics?: string[] | null
-          email: string
-          flow_status?: string | null
-          id?: string
-          language_level?: string | null
-          monthly_article_limit?: number | null
-          name: string
-          plan_tier?: string | null
-          posting_schedule_cron?: string | null
-          status?: string | null
-          tone?: string | null
-          updated_at?: string | null
-          webhook_url?: string | null
-          wordpress_api_key: string
-          wordpress_url: string
-          wordpress_username?: string | null
-        }
-        Update: {
-          automation_flow_id?: string | null
-          content_length?: string | null
-          created_at?: string | null
-          cta_link?: string | null
-          cta_text?: string | null
-          disallowed_topics?: string[] | null
-          email?: string
-          flow_status?: string | null
-          id?: string
-          language_level?: string | null
-          monthly_article_limit?: number | null
-          name?: string
-          plan_tier?: string | null
-          posting_schedule_cron?: string | null
-          status?: string | null
-          tone?: string | null
-          updated_at?: string | null
-          webhook_url?: string | null
-          wordpress_api_key?: string
-          wordpress_url?: string
-          wordpress_username?: string | null
-        }
         Relationships: []
       }
       content_queue: {
@@ -385,22 +298,7 @@ export type Database = {
           video_url?: string | null
           video_views?: number | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "content_queue_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "content_queue_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "clients_backup_data"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       customers: {
         Row: {
@@ -625,20 +523,6 @@ export type Database = {
           wordpress_url?: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "published_posts_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "published_posts_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "clients_backup_data"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "published_posts_content_queue_id_fkey"
             columns: ["content_queue_id"]
@@ -890,22 +774,7 @@ export type Database = {
           metadata?: Json | null
           status?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "system_logs_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "clients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "system_logs_client_id_fkey"
-            columns: ["client_id"]
-            isOneToOne: false
-            referencedRelation: "clients_backup_data"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       transactions: {
         Row: {
@@ -1150,51 +1019,7 @@ export type Database = {
       }
     }
     Views: {
-      clients_backup_data: {
-        Row: {
-          content_length: string | null
-          created_at: string | null
-          email: string | null
-          flow_status: string | null
-          id: string | null
-          language_level: string | null
-          monthly_article_limit: number | null
-          name: string | null
-          plan_tier: string | null
-          status: string | null
-          tone: string | null
-          updated_at: string | null
-        }
-        Insert: {
-          content_length?: string | null
-          created_at?: string | null
-          email?: string | null
-          flow_status?: string | null
-          id?: string | null
-          language_level?: string | null
-          monthly_article_limit?: number | null
-          name?: string | null
-          plan_tier?: string | null
-          status?: string | null
-          tone?: string | null
-          updated_at?: string | null
-        }
-        Update: {
-          content_length?: string | null
-          created_at?: string | null
-          email?: string | null
-          flow_status?: string | null
-          id?: string | null
-          language_level?: string | null
-          monthly_article_limit?: number | null
-          name?: string | null
-          plan_tier?: string | null
-          status?: string | null
-          tone?: string | null
-          updated_at?: string | null
-        }
-        Relationships: []
-      }
+      [_ in never]: never
     }
     Functions: {
       generate_ticket_number: {

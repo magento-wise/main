@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,6 +9,24 @@ import { Plus, Edit, Trash2, Users, DollarSign, Shield, MessageSquare } from 'lu
 import AddClientForm from './AddClientForm';
 import { logAuditAction, validateOwnerAccess } from '@/utils/securityUtils';
 import ClientStrategyModal from './ClientStrategyModal';
+
+// Type for strategy settings from migrated client data
+interface StrategySettings {
+  plan_tier?: string;
+  monthly_article_limit?: number;
+  tone?: string;
+  language_level?: string;
+  content_length?: string;
+  posting_schedule_cron?: string;
+  cta_link?: string;
+  cta_text?: string;
+  disallowed_topics?: string[];
+  automation_flow_id?: string;
+  webhook_url?: string;
+  flow_status?: string;
+  status?: string;
+  [key: string]: any; // For other strategy settings
+}
 
 const ClientManagement = () => {
   const [showAddForm, setShowAddForm] = useState(false);
@@ -46,22 +63,26 @@ const ClientManagement = () => {
       );
       
       // Transform customer data to match client structure for display
-      const transformedData = data.map(customer => ({
-        id: customer.id,
-        name: customer.full_name,
-        email: customer.email,
-        plan_tier: customer.strategy_settings?.plan_tier || 'Basic',
-        status: customer.strategy_settings?.status || 'active',
-        wordpress_url: customer.wordpress_url,
-        wordpress_username: customer.wordpress_username,
-        created_at: customer.created_at,
-        // Map other client fields from strategy_settings
-        monthly_article_limit: customer.strategy_settings?.monthly_article_limit,
-        tone: customer.strategy_settings?.tone,
-        language_level: customer.strategy_settings?.language_level,
-        content_length: customer.strategy_settings?.content_length,
-        flow_status: customer.strategy_settings?.flow_status
-      }));
+      const transformedData = data.map(customer => {
+        const strategySettings = customer.strategy_settings as StrategySettings || {};
+        
+        return {
+          id: customer.id,
+          name: customer.full_name,
+          email: customer.email,
+          plan_tier: strategySettings.plan_tier || 'Basic',
+          status: strategySettings.status || 'active',
+          wordpress_url: customer.wordpress_url,
+          wordpress_username: customer.wordpress_username,
+          created_at: customer.created_at,
+          // Map other client fields from strategy_settings
+          monthly_article_limit: strategySettings.monthly_article_limit,
+          tone: strategySettings.tone,
+          language_level: strategySettings.language_level,
+          content_length: strategySettings.content_length,
+          flow_status: strategySettings.flow_status
+        };
+      });
       
       return transformedData;
     }
