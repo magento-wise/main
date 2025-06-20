@@ -17,7 +17,7 @@ export const useDeveloperActions = () => {
       let userId = null;
       let foundInTable = null;
       
-      // Strategy 1: Look for user in customers table
+      // Strategy 1: Look for user in customers table first
       const { data: customerData, error: customerError } = await supabase
         .from('customers')
         .select('user_id, email, id, full_name')
@@ -26,21 +26,45 @@ export const useDeveloperActions = () => {
       
       console.log('Customer lookup result:', { customerData, customerError });
       
-      if (customerData && customerData.user_id) {
-        userId = customerData.user_id;
-        foundInTable = 'customers';
-        console.log('Found user in customers table:', customerData);
-        
-        // Verify the user_id is valid and not null
-        if (!userId || userId.length === 0) {
-          console.error('Customer found but user_id is null or empty:', customerData);
-          throw new Error(`User found in customers table but has no valid user_id. Please contact support.`);
+      if (customerData) {
+        // Check if user_id exists and is valid
+        if (customerData.user_id && customerData.user_id.length > 0) {
+          userId = customerData.user_id;
+          foundInTable = 'customers';
+          console.log('Found user in customers table with valid user_id:', customerData);
+        } else {
+          console.log('Customer found but user_id is null/empty, checking profiles...');
+          
+          // Try to find the user in profiles table using the customer's email
+          const { data: profileByEmail, error: profileError } = await supabase
+            .from('profiles')
+            .select('id, username, full_name')
+            .ilike('username', cleanEmail)
+            .maybeSingle();
+          
+          console.log('Profile lookup for customer email:', { profileByEmail, profileError });
+          
+          if (profileByEmail) {
+            // Update the customer record with the found user_id
+            const { error: updateError } = await supabase
+              .from('customers')
+              .update({ user_id: profileByEmail.id })
+              .eq('id', customerData.id);
+            
+            if (updateError) {
+              console.error('Failed to update customer with user_id:', updateError);
+            } else {
+              console.log('Updated customer record with user_id from profiles');
+              userId = profileByEmail.id;
+              foundInTable = 'customers (updated)';
+            }
+          }
         }
       }
       
-      // Strategy 2: If not found in customers, try profiles table by username (email)
+      // Strategy 2: If not found in customers or no valid user_id, try profiles table directly
       if (!userId) {
-        console.log('User not found in customers, checking profiles by username...');
+        console.log('User not found in customers or no valid user_id, checking profiles by username...');
         
         const { data: profileData, error: profileError } = await supabase
           .from('profiles')
