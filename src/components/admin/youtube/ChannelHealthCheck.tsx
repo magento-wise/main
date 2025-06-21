@@ -51,15 +51,15 @@ const ChannelHealthCheck: React.FC<ChannelHealthCheckProps> = ({ onRefresh }) =>
           });
         }
 
-        // Check for inactive channels with high error counts
-        if (!channel.active_status && channel.error_count && channel.error_count > 5) {
+        // Check for inactive channels
+        if (!channel.active_status) {
           foundIssues.push({
             id: channel.id,
             channel_name: channel.channel_name,
             channel_id: channel.channel_id,
-            issue: 'Channel deactivated due to errors',
+            issue: 'Channel is currently inactive',
             severity: 'warning',
-            suggestion: 'Review and fix channel configuration, then reactivate'
+            suggestion: 'Review channel configuration and reactivate if needed'
           });
         }
       });
@@ -92,8 +92,7 @@ const ChannelHealthCheck: React.FC<ChannelHealthCheckProps> = ({ onRefresh }) =>
         const { error } = await supabase
           .from('youtube_channels')
           .update({ 
-            active_status: false,
-            last_error: 'Channel deactivated due to invalid channel ID format'
+            active_status: false
           })
           .eq('id', channelId);
 
