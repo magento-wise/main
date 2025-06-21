@@ -182,7 +182,7 @@ serve(async (req) => {
         const skippedReasons: string[] = []
 
         // Process each video (limit to prevent overwhelming in manual mode)
-        const videosToProcess = isManualRun ? videos.slice(0, 2) : videos
+        const videosToProcess = isManualRun ? videos.slice(0, 3) : videos
         
         for (const video of videosToProcess) {
           try {
@@ -204,9 +204,71 @@ serve(async (req) => {
             console.log(`📝 Extracting transcript for video: ${video.snippet?.title || 'Unknown'}`)
             const transcript = await transcriptExtractor.extractTranscript(video.id)
 
-            if (!transcript || transcript.length < 500) {
-              console.log(`⚠️ Transcript too short or unavailable for ${video.id}`)
-              skippedReasons.push(`Video "${video.snippet?.title}" has insufficient transcript (${transcript?.length || 0} chars)`)
+            // More lenient transcript requirement for manual runs
+            const minTranscriptLength = isManualRun ? 100 : 500
+            
+            if (!transcript || transcript.length < minTranscriptLength) {
+              console.log(`⚠️ Transcript too short or unavailable for ${video.id} (${transcript?.length || 0} chars, need ${minTranscriptLength})`)
+              
+              // For manual runs, try to create article with available metadata
+              if (isManualRun && video.snippet?.title && video.snippet?.description) {
+                const fallbackContent = `Video Title: ${video.snippet.title}\n\nDescription: ${video.snippet.description}`
+                if (fallbackContent.length >= minTranscriptLength) {
+                  console.log(`📝 Using video metadata as fallback content for manual run`)
+                  
+                  const article = await contentProcessor.generateArticle(
+                    video.snippet.title,
+                    fallbackContent,
+                    channel.customers?.strategy_settings || {},
+                    {
+                      channelName: channel.channel_name,
+                      videoUrl: `https://www.youtube.com/watch?v=${video.id}`,
+                      videoViews: parseInt(video.statistics?.viewCount) || 0
+                    }
+                  )
+
+                  if (article) {
+                    const { data: newArticle, error: articleError } = await supabase
+                      .from('articles')
+                      .insert({
+                        customer_id: channel.customer_id,
+                        video_id: video.id,
+                        channel_name: channel.channel_name,
+                        title: article.title,
+                        content: article.content,
+                        excerpt: article.excerpt,
+                        status: 'pending',
+                        analytics_data: {
+                          strategy_settings_used: channel.customers?.strategy_settings,
+                          generation_metadata: {
+                            video_views: parseInt(video.statistics?.viewCount) || 0,
+                            video_duration: video.contentDetails?.duration || 0,
+                            transcript_source: 'fallback_metadata'
+                          }
+                        }
+                      })
+                      .select()
+                      .single()
+
+                    if (!articleError) {
+                      console.log(`✅ Created article from metadata: ${article.title}`)
+                      articlesCreated++
+                      channelArticlesCreated++
+                      totalProcessed++
+
+                      // Generate banner for the new article
+                      try {
+                        await generateBannerForArticle(supabase, newArticle, channel.customers)
+                      } catch (bannerError) {
+                        console.error(`⚠️ Banner generation failed for article ${newArticle.id}:`, bannerError)
+                      }
+                      continue
+                    }
+                  }
+                }
+              }
+              
+              skippedReasons.push(`Video "${video.snippet?.title}" has insufficient transcript (${transcript?.length || 0} chars, need ${minTranscriptLength})`)
               continue
             }
 
