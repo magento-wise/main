@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Trash2, Plus, Loader2, CheckCircle, XCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
+import QuotaResetButton from './QuotaResetButton';
 
 const YouTubeApiKeyStatus = () => {
   const [newApiKey, setNewApiKey] = useState('');
@@ -167,9 +168,12 @@ const YouTubeApiKeyStatus = () => {
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10">
       <CardHeader>
-        <CardTitle className="text-white flex items-center">
-          <CheckCircle className="w-5 h-5 mr-2" />
-          API Key Status
+        <CardTitle className="text-white flex items-center justify-between">
+          <div className="flex items-center">
+            <CheckCircle className="w-5 h-5 mr-2" />
+            API Key Status
+          </div>
+          <QuotaResetButton />
         </CardTitle>
         <CardDescription className="text-gray-300">
           Manage your active YouTube API keys
@@ -231,12 +235,26 @@ const YouTubeApiKeyStatus = () => {
                   <span className="text-white font-mono text-sm">
                     {key.api_key.substring(0, 8)}...{key.api_key.substring(key.api_key.length - 4)}
                   </span>
-                  <Badge variant="default" className="bg-green-600">
+                  <Badge 
+                    variant="default" 
+                    className={
+                      Math.round((key.daily_quota_used / key.daily_quota_limit) * 100) >= 95 
+                        ? "bg-red-600" 
+                        : Math.round((key.daily_quota_used / key.daily_quota_limit) * 100) >= 80 
+                          ? "bg-yellow-600" 
+                          : "bg-green-600"
+                    }
+                  >
                     {Math.round((key.daily_quota_used / key.daily_quota_limit) * 100)}% used
                   </Badge>
                   {key.error_count > 0 && (
                     <Badge variant="destructive">
                       {key.error_count} errors
+                    </Badge>
+                  )}
+                  {key.daily_quota_used >= key.daily_quota_limit * 0.95 && (
+                    <Badge variant="destructive">
+                      Over Quota
                     </Badge>
                   )}
                 </div>
@@ -255,6 +273,15 @@ const YouTubeApiKeyStatus = () => {
                 </Button>
               </div>
             ))}
+            <div className="mt-4 p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+              <p className="text-blue-400 text-sm font-medium mb-1">💡 Quota Management Tips:</p>
+              <ul className="text-blue-300 text-xs space-y-1">
+                <li>• YouTube API quotas reset daily at midnight Pacific Time</li>
+                <li>• Each API key has a default quota of 10,000 units per day</li>
+                <li>• Keys over 95% quota are automatically skipped until reset</li>
+                <li>• Use the "Reset API Quotas" button above for manual reset (testing only)</li>
+              </ul>
+            </div>
           </div>
         ) : (
           <div className="text-center py-6">

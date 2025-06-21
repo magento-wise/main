@@ -1,3 +1,4 @@
+
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { YouTubeApiManager } from './youtube-api-manager.ts'
@@ -36,6 +37,25 @@ serve(async (req) => {
 
     // Initialize managers
     const apiManager = new YouTubeApiManager(supabase)
+    
+    // Initialize API manager and check for available keys
+    try {
+      const keyCount = await apiManager.initialize()
+      console.log(`🔑 Successfully initialized with ${keyCount} usable API keys`)
+    } catch (initError) {
+      console.error('❌ Failed to initialize API manager:', initError)
+      return new Response(JSON.stringify({ 
+        success: false,
+        error: initError.message,
+        message: 'YouTube API initialization failed. Please check your API keys.',
+        processed: 0,
+        articlesCreated: 0
+      }), { 
+        status: 500, 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+      })
+    }
+
     const transcriptExtractor = new TranscriptExtractor(apiManager)
     const contentProcessor = new ContentProcessor(supabase)
 
@@ -75,14 +95,27 @@ serve(async (req) => {
       throw new Error(`Failed to fetch channels: ${channelsError.message}`)
     }
 
-    console.log(`📺 Found ${channels?.length || 0} channels to monitor`)
+    if (!channels || channels.length === 0) {
+      console.log('📺 No active channels found for monitoring')
+      return new Response(JSON.stringify({ 
+        success: true, 
+        message: 'No active channels found for monitoring',
+        processed: 0,
+        articlesCreated: 0
+      }), { 
+        status: 200, 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+      })
+    }
+
+    console.log(`📺 Found ${channels.length} channels to monitor`)
 
     let totalProcessed = 0
     let articlesCreated = 0
     const results = []
 
     // Process each channel
-    for (const channel of channels || []) {
+    for (const channel of channels) {
       try {
         console.log(`🔍 Monitoring channel: ${channel.channel_name}`)
         
@@ -117,19 +150,41 @@ serve(async (req) => {
         }
         
         // Get videos from channel - if manual run, force getting latest videos
-        const videos = await apiManager.getRecentVideos(
-          cleanChannelId,
-          channel.last_checked_at,
-          channel.min_views_threshold || 1000,
-          isManualRun // Force latest videos for manual runs
-        )
+        let videos = []
+        try {
+          videos = await apiManager.getRecentVideos(
+            cleanChannelId,
+            channel.last_checked_at,
+            channel.min_views_threshold || 1000,
+            isManualRun // Force latest videos for manual runs
+          )
+        } catch (apiError) {
+          console.error(`❌ API error for channel ${channel.channel_name}:`, apiError)
+          
+          // Update channel with error information
+          await supabase
+            .from('youtube_channels')
+            .update({
+              last_error: apiError.message,
+              last_checked_at: new Date().toISOString()
+            })
+            .eq('id', channel.id)
+          
+          results.push({
+            channel: channel.channel_name,
+            error: `API Error: ${apiError.message}`
+          })
+          continue
+        }
 
         console.log(`📹 Found ${videos.length} ${isManualRun ? 'latest' : 'new'} videos for ${channel.channel_name}`)
         let channelArticlesCreated = 0
         const skippedReasons: string[] = []
 
-        // Process each video
-        for (const video of videos) {
+        // Process each video (limit to prevent overwhelming in manual mode)
+        const videosToProcess = isManualRun ? videos.slice(0, 2) : videos
+        
+        for (const video of videosToProcess) {
           try {
             // Check if already processed
             const { data: existing } = await supabase
@@ -216,12 +271,6 @@ serve(async (req) => {
 
             totalProcessed++
 
-            // For manual runs, limit to 1 article per channel to avoid overwhelming
-            if (isManualRun && channelArticlesCreated >= 1) {
-              console.log(`📋 Manual run: limiting to 1 article per channel`)
-              break
-            }
-
           } catch (videoError) {
             console.error(`❌ Error processing video ${video.id}:`, videoError)
             skippedReasons.push(`Video "${video.snippet?.title}" processing error: ${videoError.message}`)
@@ -279,7 +328,7 @@ serve(async (req) => {
 
     // Log API key status
     const keyStatus = apiManager.getKeyStatus()
-    console.log(`🔑 API Key Status: ${keyStatus.totalKeys} available, current: ${keyStatus.currentKey}, failed: ${keyStatus.failedKeys.length}`)
+    console.log(`🔑 API Key Status: ${keyStatus.totalKeys} total, current: ${keyStatus.currentKey}, failed: ${keyStatus.failedKeys.length}`)
 
     console.log(`🎉 Monitoring cycle complete. Created ${articlesCreated} articles`)
 
@@ -290,7 +339,7 @@ serve(async (req) => {
         articlesCreated: articlesCreated,
         results: results,
         apiKeyStatus: keyStatus,
-        message: `Successfully created ${articlesCreated} articles from ${channels?.length || 0} channels${isManualRun ? ' (manual mode - latest videos)' : ''}`
+        message: `Successfully created ${articlesCreated} articles from ${channels.length} channels${isManualRun ? ' (manual mode - latest videos)' : ''}`
       }),
       { 
         status: 200, 
@@ -303,7 +352,9 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({ 
         error: error.message || 'Failed to monitor YouTube channels',
-        success: false 
+        success: false,
+        processed: 0,
+        articlesCreated: 0
       }),
       { 
         status: 500, 
