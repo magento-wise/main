@@ -3,7 +3,7 @@ import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Queue, Play, X, Clock } from 'lucide-react';
+import { ListOrdered, Play, X, Clock } from 'lucide-react';
 import { useProcessingQueue } from '@/hooks/admin/useProcessingQueue';
 
 const WaitingQueueTable = () => {
@@ -13,7 +13,7 @@ const WaitingQueueTable = () => {
     <Card className="bg-white/5 backdrop-blur-md border-white/10">
       <CardHeader>
         <CardTitle className="text-white flex items-center">
-          <Queue className="w-5 h-5 mr-2" />
+          <ListOrdered className="w-5 h-5 mr-2" />
           Processing Queue ({processingQueue.length} items)
         </CardTitle>
         <CardDescription className="text-gray-300">
@@ -28,7 +28,7 @@ const WaitingQueueTable = () => {
           </div>
         ) : processingQueue.length === 0 ? (
           <div className="text-center py-8">
-            <Queue className="w-12 h-12 text-gray-500 mx-auto mb-4" />
+            <ListOrdered className="w-12 h-12 text-gray-500 mx-auto mb-4" />
             <p className="text-gray-400">No items in processing queue</p>
           </div>
         ) : (

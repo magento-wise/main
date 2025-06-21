@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Clock, CheckCircle, AlertTriangle, Queue } from 'lucide-react';
+import { Clock, CheckCircle, AlertTriangle, ListOrdered } from 'lucide-react';
 
 const CronStatusCards = () => {
   return (
@@ -31,7 +31,7 @@ const CronStatusCards = () => {
       <Card className="bg-yellow-500/10 border-yellow-500/20">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium text-yellow-400">Queue Items</CardTitle>
-          <Queue className="h-4 w-4 text-yellow-400" />
+          <ListOrdered className="h-4 w-4 text-yellow-400" />
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold text-yellow-400">8</div>

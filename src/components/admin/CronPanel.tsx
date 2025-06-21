@@ -2,7 +2,7 @@
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Clock, Activity, Queue, AlertCircle, CheckCircle, XCircle } from 'lucide-react';
+import { Clock, Activity, ListOrdered, AlertCircle, CheckCircle, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import CronActivitiesTable from './cron/CronActivitiesTable';
 import WaitingQueueTable from './cron/WaitingQueueTable';
@@ -38,7 +38,7 @@ const CronPanel = () => {
             Cron Activities
           </TabsTrigger>
           <TabsTrigger value="queue" className="text-white data-[state=active]:bg-purple-600">
-            <Queue className="w-4 h-4 mr-2" />
+            <ListOrdered className="w-4 h-4 mr-2" />
             Waiting Queue
           </TabsTrigger>
           <TabsTrigger value="logs" className="text-white data-[state=active]:bg-purple-600">
