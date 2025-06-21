@@ -214,18 +214,25 @@ export class YouTubeApiManager {
       const channelUrl = `https://www.googleapis.com/youtube/v3/channels?part=contentDetails&id=${channelId}`
       const channelData = await this.makeApiRequest(channelUrl)
       
-      if (!channelData.items || channelData.items.length === 0) {
-        throw new Error(`Channel not found: ${channelId}`)
+      // Critical fix: Check if channelData and items exist
+      if (!channelData || !channelData.items || channelData.items.length === 0) {
+        console.log(`⚠️ Channel not found or no data returned for: ${channelId}`)
+        return []
       }
 
-      const uploadsPlaylistId = channelData.items[0].contentDetails.relatedPlaylists.uploads
+      const uploadsPlaylistId = channelData.items[0].contentDetails?.relatedPlaylists?.uploads
+      if (!uploadsPlaylistId) {
+        console.log(`⚠️ No uploads playlist found for channel: ${channelId}`)
+        return []
+      }
+      
       console.log(`📋 Found uploads playlist: ${uploadsPlaylistId}`)
       
       // Get recent videos from uploads playlist
       const videosUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&order=date`
       const videosData = await this.makeApiRequest(videosUrl)
 
-      if (!videosData.items || videosData.items.length === 0) {
+      if (!videosData || !videosData.items || videosData.items.length === 0) {
         console.log(`📹 No videos found in playlist: ${uploadsPlaylistId}`)
         return []
       }
@@ -233,25 +240,31 @@ export class YouTubeApiManager {
       console.log(`📹 Found ${videosData.items.length} videos in playlist`)
 
       // Get video statistics
-      const videoIds = videosData.items.map((item: any) => item.snippet.resourceId.videoId).join(',')
+      const videoIds = videosData.items.map((item: any) => item.snippet?.resourceId?.videoId).filter(Boolean).join(',')
+      if (!videoIds) {
+        console.log(`⚠️ No valid video IDs found`)
+        return []
+      }
+      
       const statsUrl = `https://www.googleapis.com/youtube/v3/videos?part=statistics,contentDetails&id=${videoIds}`
       const statsData = await this.makeApiRequest(statsUrl)
 
       // Combine video data with statistics
       const videos = videosData.items.map((item: any) => {
-        const stats = statsData.items?.find((stat: any) => stat.id === item.snippet.resourceId.videoId)
+        const videoId = item.snippet?.resourceId?.videoId
+        const stats = statsData?.items?.find((stat: any) => stat.id === videoId)
         return {
-          id: item.snippet.resourceId.videoId,
+          id: videoId,
           snippet: item.snippet,
           statistics: stats?.statistics || {},
           contentDetails: stats?.contentDetails || {}
         }
-      })
+      }).filter(video => video.id) // Filter out videos without valid IDs
 
       // Filter videos based on criteria
       const filteredVideos = videos.filter((video: any) => {
-        const publishedAt = new Date(video.snippet.publishedAt)
-        const viewCount = parseInt(video.statistics.viewCount || '0')
+        const publishedAt = new Date(video.snippet?.publishedAt)
+        const viewCount = parseInt(video.statistics?.viewCount || '0')
         
         // For manual runs, get latest videos regardless of last checked time
         if (forceLatest) {
