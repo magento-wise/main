@@ -57,7 +57,7 @@ export const useChannelHealth = (onRefresh?: () => void) => {
             severity: 'warning',
             suggestion: 'Review channel configuration and reactivate if needed',
             last_error: 'Channel has been deactivated due to configuration issues',
-            error_timestamp: channel.updated_at || new Date().toISOString()
+            error_timestamp: channel.created_at || new Date().toISOString()
           });
         }
 
@@ -71,7 +71,7 @@ export const useChannelHealth = (onRefresh?: () => void) => {
             severity: 'warning',
             suggestion: 'Enable monitoring to track new videos from this channel',
             last_error: 'Channel monitoring has been manually disabled',
-            error_timestamp: channel.updated_at || new Date().toISOString()
+            error_timestamp: channel.created_at || new Date().toISOString()
           });
         }
 
@@ -127,9 +127,7 @@ export const useChannelHealth = (onRefresh?: () => void) => {
         const { error } = await supabase
           .from('youtube_channels')
           .update({ 
-            active_status: false,
-            last_error: `Deactivated due to invalid channel ID: ${issueType}`,
-            updated_at: new Date().toISOString()
+            active_status: false
           })
           .eq('id', channelId);
 
@@ -145,8 +143,7 @@ export const useChannelHealth = (onRefresh?: () => void) => {
         const { error } = await supabase
           .from('youtube_channels')
           .update({ 
-            monitoring_enabled: true,
-            updated_at: new Date().toISOString()
+            monitoring_enabled: true
           })
           .eq('id', channelId);
 
