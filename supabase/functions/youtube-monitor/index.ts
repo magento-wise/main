@@ -1,4 +1,3 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { YouTubeApiManager } from './youtube-api-manager.ts'
@@ -18,6 +17,18 @@ serve(async (req) => {
   try {
     console.log('🎬 Starting YouTube monitoring cycle...')
 
+    // Parse request body to check if this is a manual run
+    const body = await req.text()
+    let requestData: any = {}
+    try {
+      requestData = JSON.parse(body)
+    } catch (e) {
+      // If parsing fails, treat as automated run
+    }
+
+    const isManualRun = requestData.manual === true
+    console.log(`📋 Running in ${isManualRun ? 'MANUAL' : 'AUTOMATIC'} mode`)
+
     // Initialize Supabase client
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -34,7 +45,7 @@ serve(async (req) => {
       .select('*')
       .single()
 
-    if (!config?.enable_auto_monitoring) {
+    if (!config?.enable_auto_monitoring && !isManualRun) {
       console.log('⏸️ Auto monitoring is disabled')
       return new Response(JSON.stringify({ 
         success: true, 
@@ -105,15 +116,17 @@ serve(async (req) => {
           continue
         }
         
-        // Get recent videos from channel
+        // Get videos from channel - if manual run, force getting latest videos
         const videos = await apiManager.getRecentVideos(
           cleanChannelId,
           channel.last_checked_at,
-          channel.min_views_threshold || 1000
+          channel.min_views_threshold || 1000,
+          isManualRun // Force latest videos for manual runs
         )
 
-        console.log(`📹 Found ${videos.length} new videos for ${channel.channel_name}`)
+        console.log(`📹 Found ${videos.length} ${isManualRun ? 'latest' : 'new'} videos for ${channel.channel_name}`)
         let channelArticlesCreated = 0
+        const skippedReasons: string[] = []
 
         // Process each video
         for (const video of videos) {
@@ -128,6 +141,7 @@ serve(async (req) => {
 
             if (existing) {
               console.log(`⏭️ Video ${video.id} already processed`)
+              skippedReasons.push(`Video "${video.snippet?.title}" already processed`)
               continue
             }
 
@@ -137,6 +151,7 @@ serve(async (req) => {
 
             if (!transcript || transcript.length < 500) {
               console.log(`⚠️ Transcript too short or unavailable for ${video.id}`)
+              skippedReasons.push(`Video "${video.snippet?.title}" has insufficient transcript (${transcript?.length || 0} chars)`)
               continue
             }
 
@@ -154,6 +169,7 @@ serve(async (req) => {
 
             if (!article) {
               console.log(`❌ Failed to generate article for ${video.id}`)
+              skippedReasons.push(`Video "${video.snippet?.title}" failed article generation`)
               continue
             }
 
@@ -182,6 +198,7 @@ serve(async (req) => {
 
             if (articleError) {
               console.error(`❌ Failed to create article for ${video.id}:`, articleError)
+              skippedReasons.push(`Video "${video.snippet?.title}" failed database insertion`)
               continue
             }
 
@@ -199,8 +216,15 @@ serve(async (req) => {
 
             totalProcessed++
 
+            // For manual runs, limit to 1 article per channel to avoid overwhelming
+            if (isManualRun && channelArticlesCreated >= 1) {
+              console.log(`📋 Manual run: limiting to 1 article per channel`)
+              break
+            }
+
           } catch (videoError) {
             console.error(`❌ Error processing video ${video.id}:`, videoError)
+            skippedReasons.push(`Video "${video.snippet?.title}" processing error: ${videoError.message}`)
             continue
           }
         }
@@ -224,7 +248,8 @@ serve(async (req) => {
         results.push({
           channel: channel.channel_name,
           videosFound: videos.length,
-          articlesCreated: channelArticlesCreated
+          articlesCreated: channelArticlesCreated,
+          skippedReasons: skippedReasons.length > 0 ? skippedReasons : undefined
         })
 
       } catch (channelError) {
@@ -265,7 +290,7 @@ serve(async (req) => {
         articlesCreated: articlesCreated,
         results: results,
         apiKeyStatus: keyStatus,
-        message: `Successfully created ${articlesCreated} articles from ${channels?.length || 0} channels`
+        message: `Successfully created ${articlesCreated} articles from ${channels?.length || 0} channels${isManualRun ? ' (manual mode - latest videos)' : ''}`
       }),
       { 
         status: 200, 

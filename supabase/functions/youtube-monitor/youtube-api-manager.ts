@@ -212,7 +212,7 @@ export class YouTubeApiManager {
     throw lastError || new Error('All YouTube API keys exhausted')
   }
 
-  async getRecentVideos(channelId: string, lastChecked: string, minViews = 500) {
+  async getRecentVideos(channelId: string, lastChecked: string, minViews = 500, forceLatest = false) {
     try {
       // Validate channel ID format
       if (!channelId || typeof channelId !== 'string' || channelId.trim().length === 0) {
@@ -226,28 +226,33 @@ export class YouTubeApiManager {
         return []
       }
 
-      console.log(`🔍 Checking channel ${cleanChannelId} for videos since ${lastChecked}`)
+      console.log(`🔍 Checking channel ${cleanChannelId} for videos${forceLatest ? ' (latest video mode)' : ` since ${lastChecked}`}`)
       
-      // Get videos from the last 7 days (increased window)
-      const publishedAfter = new Date(Math.max(
-        new Date(lastChecked).getTime(),
-        Date.now() - (7 * 24 * 60 * 60 * 1000) // 7 days ago
-      )).toISOString()
-
-      console.log(`📅 Looking for videos published after: ${publishedAfter}`)
-
-      // Search for recent videos
-      const searchData = await this.makeApiRequest('search', {
+      let searchParams: any = {
         part: 'id,snippet',
         channelId: cleanChannelId,
         type: 'video',
         order: 'date',
-        publishedAfter: publishedAfter,
-        maxResults: 50
-      })
+        maxResults: forceLatest ? 5 : 50
+      }
+
+      // If not forcing latest, use the time filter
+      if (!forceLatest) {
+        const publishedAfter = new Date(Math.max(
+          new Date(lastChecked).getTime(),
+          Date.now() - (7 * 24 * 60 * 60 * 1000) // 7 days ago
+        )).toISOString()
+        searchParams.publishedAfter = publishedAfter
+        console.log(`📅 Looking for videos published after: ${publishedAfter}`)
+      } else {
+        console.log(`📅 Getting latest videos from channel`)
+      }
+
+      // Search for recent videos
+      const searchData = await this.makeApiRequest('search', searchParams)
 
       if (!searchData.items?.length) {
-        console.log(`📺 No videos found for channel ${cleanChannelId} since ${publishedAfter}`)
+        console.log(`📺 No videos found for channel ${cleanChannelId}`)
         return []
       }
 
@@ -260,7 +265,7 @@ export class YouTubeApiManager {
         id: videoIds
       })
 
-      // Filter by view count with lower threshold and return relevant videos
+      // Filter by view count and return relevant videos
       const filteredVideos = videosData.items?.filter((video: any) => {
         const views = parseInt(video.statistics?.viewCount || 0)
         const publishedAt = new Date(video.snippet?.publishedAt)
@@ -268,11 +273,15 @@ export class YouTubeApiManager {
         
         console.log(`📊 Video "${video.snippet?.title}": ${views} views, published ${publishedAt.toISOString()}`)
         
-        // Check if video is newer than last check AND meets minimum views
-        return publishedAt > lastCheckedDate && views >= minViews
+        // If forcing latest, check if meets minimum views. Otherwise, check if newer than last check AND meets minimum views
+        if (forceLatest) {
+          return views >= minViews
+        } else {
+          return publishedAt > lastCheckedDate && views >= minViews
+        }
       }) || []
 
-      console.log(`✅ Filtered to ${filteredVideos.length} qualifying videos (min ${minViews} views, newer than ${lastChecked})`)
+      console.log(`✅ Filtered to ${filteredVideos.length} qualifying videos (min ${minViews} views${forceLatest ? '' : `, newer than ${lastChecked}`})`)
       
       return filteredVideos
 

@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -66,7 +65,7 @@ export const useYouTubeMonitoring = () => {
       toast({
         title: "Monitoring Complete",
         description: data?.message || `Successfully created ${data?.articlesCreated || 0} articles`,
-        variant: data?.articlesCreated > 0 ? "default" : "secondary"
+        variant: data?.articlesCreated > 0 ? "default" : "destructive"
       });
       
     } catch (error: any) {
