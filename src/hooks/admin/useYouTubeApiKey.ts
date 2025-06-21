@@ -8,44 +8,74 @@ export const useYouTubeApiKey = () => {
   const [isApiKeyValid, setIsApiKeyValid] = useState(false);
 
   useEffect(() => {
-    loadApiKey();
+    checkExistingKeys();
   }, []);
 
-  const loadApiKey = async () => {
+  const checkExistingKeys = async () => {
     try {
       const { data, error } = await supabase
         .from('youtube_api_keys')
-        .select('api_key')
-        .limit(1)
-        .single();
+        .select('id')
+        .eq('is_active', true)
+        .limit(1);
 
       if (error) throw error;
-      if (data?.api_key) {
-        setApiKey(data.api_key);
-        setIsApiKeyValid(true);
-      }
+      setIsApiKeyValid(data && data.length > 0);
     } catch (error) {
-      console.error('Error loading API key:', error);
-      toast({
-        title: "Error",
-        description: "Failed to load API key",
-        variant: "destructive"
-      });
+      console.error('Error checking existing keys:', error);
     }
   };
 
   const saveApiKey = async () => {
+    if (!apiKey.trim()) {
+      toast({
+        title: "Error",
+        description: "Please enter a valid API key",
+        variant: "destructive"
+      });
+      return;
+    }
+
     try {
+      // Check if this API key already exists
+      const { data: existingKey } = await supabase
+        .from('youtube_api_keys')
+        .select('id')
+        .eq('api_key', apiKey.trim())
+        .single();
+
+      if (existingKey) {
+        toast({
+          title: "Error",
+          description: "This API key already exists",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      // Insert new API key
       const { error } = await supabase
         .from('youtube_api_keys')
-        .upsert({ api_key: apiKey }, { onConflict: 'api_key' });
+        .insert({
+          api_key: apiKey.trim(),
+          is_active: true,
+          daily_quota_limit: 10000, // Default YouTube API quota
+          daily_quota_used: 0,
+          error_count: 0
+        });
 
       if (error) throw error;
+
+      setApiKey('');
       setIsApiKeyValid(true);
+      
       toast({
         title: "Success",
-        description: "API key saved successfully",
+        description: "API key added successfully",
       });
+
+      // Refresh the page to show updated status
+      window.location.reload();
     } catch (error) {
       console.error('Error saving API key:', error);
       toast({
