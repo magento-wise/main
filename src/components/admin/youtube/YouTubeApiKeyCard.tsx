@@ -4,12 +4,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { KeyRound } from 'lucide-react';
+import { KeyRound, Loader2 } from 'lucide-react';
 import { useYouTubeApiKey } from '@/hooks/admin/useYouTubeApiKey';
 import YouTubeApiKeyStatus from './YouTubeApiKeyStatus';
 
 const YouTubeApiKeyCard = () => {
-  const { apiKey, setApiKey, isApiKeyValid, saveApiKey } = useYouTubeApiKey();
+  const { apiKey, setApiKey, isApiKeyValid, isValidating, saveApiKey } = useYouTubeApiKey();
 
   return (
     <div className="space-y-6">
@@ -32,10 +32,25 @@ const YouTubeApiKeyCard = () => {
               onChange={(e) => setApiKey(e.target.value)}
               placeholder="AIza..."
               type="password"
+              disabled={isValidating}
             />
+            <p className="text-xs text-gray-400">
+              API key will be validated before saving to ensure it's working correctly.
+            </p>
           </div>
-          <Button onClick={saveApiKey} disabled={!apiKey} className="w-full bg-purple-600 hover:bg-purple-700 text-white">
-            Add API Key
+          <Button 
+            onClick={saveApiKey} 
+            disabled={!apiKey || isValidating} 
+            className="w-full bg-purple-600 hover:bg-purple-700 text-white"
+          >
+            {isValidating ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Validating API Key...
+              </>
+            ) : (
+              'Add API Key'
+            )}
           </Button>
         </CardContent>
       </Card>

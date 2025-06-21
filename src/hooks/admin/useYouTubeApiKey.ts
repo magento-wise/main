@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 export const useYouTubeApiKey = () => {
   const [apiKey, setApiKey] = useState('');
   const [isApiKeyValid, setIsApiKeyValid] = useState(false);
+  const [isValidating, setIsValidating] = useState(false);
 
   useEffect(() => {
     checkExistingKeys();
@@ -26,6 +27,26 @@ export const useYouTubeApiKey = () => {
     }
   };
 
+  const validateYouTubeApiKey = async (key: string): Promise<boolean> => {
+    try {
+      // Test the API key by making a simple request to YouTube API
+      const testUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=test&type=video&maxResults=1&key=${key}`;
+      
+      const response = await fetch(testUrl);
+      
+      if (response.ok) {
+        return true;
+      } else {
+        const errorData = await response.json();
+        console.error('YouTube API validation error:', errorData);
+        return false;
+      }
+    } catch (error) {
+      console.error('Error validating YouTube API key:', error);
+      return false;
+    }
+  };
+
   const saveApiKey = async () => {
     if (!apiKey.trim()) {
       toast({
@@ -36,7 +57,32 @@ export const useYouTubeApiKey = () => {
       return;
     }
 
+    // Basic format validation for YouTube API keys
+    if (!apiKey.startsWith('AIza') || apiKey.length < 35) {
+      toast({
+        title: "Invalid Format",
+        description: "YouTube API keys should start with 'AIza' and be at least 35 characters long",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsValidating(true);
+
     try {
+      // Validate the API key by testing it
+      console.log('Validating YouTube API key...');
+      const isValid = await validateYouTubeApiKey(apiKey.trim());
+      
+      if (!isValid) {
+        toast({
+          title: "Invalid API Key",
+          description: "The provided API key is not valid or doesn't have access to YouTube Data API v3",
+          variant: "destructive"
+        });
+        return;
+      }
+
       // Check if this API key already exists
       const { data: existingKey } = await supabase
         .from('youtube_api_keys')
@@ -71,7 +117,7 @@ export const useYouTubeApiKey = () => {
       
       toast({
         title: "Success",
-        description: "API key added successfully",
+        description: "Valid API key added successfully",
       });
 
       // Refresh the page to show updated status
@@ -83,6 +129,8 @@ export const useYouTubeApiKey = () => {
         description: "Failed to save API key",
         variant: "destructive"
       });
+    } finally {
+      setIsValidating(false);
     }
   };
 
@@ -90,6 +138,7 @@ export const useYouTubeApiKey = () => {
     apiKey,
     setApiKey,
     isApiKeyValid,
+    isValidating,
     saveApiKey
   };
 };

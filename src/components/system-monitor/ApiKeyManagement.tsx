@@ -6,13 +6,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Key, Trash2 } from 'lucide-react';
+import { Key, Trash2, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 
 export const ApiKeyManagement = () => {
   const [apiKey, setApiKey] = useState('');
   const [isSavingApiKey, setIsSavingApiKey] = useState(false);
+  const [isValidating, setIsValidating] = useState(false);
   const [deletingKeyId, setDeletingKeyId] = useState<string | null>(null);
 
   // Fetch YouTube API keys
@@ -30,6 +31,26 @@ export const ApiKeyManagement = () => {
     }
   });
 
+  const validateYouTubeApiKey = async (key: string): Promise<boolean> => {
+    try {
+      // Test the API key by making a simple request to YouTube API
+      const testUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=test&type=video&maxResults=1&key=${key}`;
+      
+      const response = await fetch(testUrl);
+      
+      if (response.ok) {
+        return true;
+      } else {
+        const errorData = await response.json();
+        console.error('YouTube API validation error:', errorData);
+        return false;
+      }
+    } catch (error) {
+      console.error('Error validating YouTube API key:', error);
+      return false;
+    }
+  };
+
   const saveApiKey = async () => {
     if (!apiKey.trim()) {
       toast({
@@ -40,8 +61,33 @@ export const ApiKeyManagement = () => {
       return;
     }
 
+    // Basic format validation for YouTube API keys
+    if (!apiKey.startsWith('AIza') || apiKey.length < 35) {
+      toast({
+        title: "Invalid Format",
+        description: "YouTube API keys should start with 'AIza' and be at least 35 characters long",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsValidating(true);
     setIsSavingApiKey(true);
+
     try {
+      // Validate the API key by testing it
+      console.log('Validating YouTube API key...');
+      const isValid = await validateYouTubeApiKey(apiKey.trim());
+      
+      if (!isValid) {
+        toast({
+          title: "Invalid API Key",
+          description: "The provided API key is not valid or doesn't have access to YouTube Data API v3",
+          variant: "destructive"
+        });
+        return;
+      }
+
       const { error } = await supabase
         .from('youtube_api_keys')
         .insert({
@@ -54,7 +100,7 @@ export const ApiKeyManagement = () => {
 
       toast({
         title: "Success",
-        description: "YouTube API key saved successfully"
+        description: "Valid YouTube API key saved successfully"
       });
 
       setApiKey('');
@@ -68,6 +114,7 @@ export const ApiKeyManagement = () => {
       });
     } finally {
       setIsSavingApiKey(false);
+      setIsValidating(false);
     }
   };
 
@@ -99,6 +146,8 @@ export const ApiKeyManagement = () => {
     }
   };
 
+  const isProcessing = isSavingApiKey || isValidating;
+
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10">
       <CardHeader>
@@ -120,15 +169,31 @@ export const ApiKeyManagement = () => {
               onChange={(e) => setApiKey(e.target.value)}
               placeholder="AIzaSy..."
               className="bg-white/10 border-white/20 text-white"
+              disabled={isProcessing}
             />
+            <p className="text-xs text-gray-400">
+              API key will be validated before saving to ensure it's working correctly.
+            </p>
           </div>
           <div className="flex items-end">
             <Button 
               onClick={saveApiKey} 
-              disabled={isSavingApiKey || !apiKey.trim()}
+              disabled={isProcessing || !apiKey.trim()}
               className="w-full bg-green-600 hover:bg-green-700 text-white"
             >
-              {isSavingApiKey ? 'Saving...' : 'Save API Key'}
+              {isValidating ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Validating...
+                </>
+              ) : isSavingApiKey ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                'Save API Key'
+              )}
             </Button>
           </div>
         </div>

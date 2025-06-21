@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, HelpCircle } from 'lucide-react';
+import { ArrowLeft, HelpCircle, Loader2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import HowToModal from './HowToModal';
+import { getApiKeyValidator } from '@/utils/apiValidation';
 
 interface IntegrationType {
   id: string;
@@ -26,6 +27,7 @@ const AddIntegrationForm = ({ integration, onBack, onClose, onIntegrationAdded }
   const [apiKey, setApiKey] = useState('');
   const [isHowToOpen, setIsHowToOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isValidating, setIsValidating] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,10 +41,30 @@ const AddIntegrationForm = ({ integration, onBack, onClose, onIntegrationAdded }
       return;
     }
 
-    setIsLoading(true);
+    setIsValidating(true);
     
-    // Simulate API call - replace with actual integration logic
     try {
+      // Validate API key if validator is available
+      const validator = getApiKeyValidator(integration.id);
+      if (validator) {
+        console.log(`Validating ${integration.name} API key...`);
+        const isValid = await validator(apiKey.trim());
+        
+        if (!isValid) {
+          toast({
+            title: "Invalid API Key",
+            description: `The provided ${integration.name} API key is not valid or doesn't have proper access.`,
+            variant: "destructive"
+          });
+          return;
+        }
+        
+        console.log(`${integration.name} API key validation successful`);
+      }
+
+      setIsLoading(true);
+      
+      // Simulate API call - replace with actual integration logic
       await new Promise(resolve => setTimeout(resolve, 1000));
       
       // Add the integration to the parent component
@@ -66,8 +88,11 @@ const AddIntegrationForm = ({ integration, onBack, onClose, onIntegrationAdded }
       });
     } finally {
       setIsLoading(false);
+      setIsValidating(false);
     }
   };
+
+  const isProcessing = isLoading || isValidating;
 
   return (
     <>
@@ -79,6 +104,7 @@ const AddIntegrationForm = ({ integration, onBack, onClose, onIntegrationAdded }
             size="sm"
             onClick={onBack}
             className="text-gray-400 hover:text-white p-1"
+            disabled={isProcessing}
           >
             <ArrowLeft className="w-4 h-4" />
           </Button>
@@ -96,6 +122,7 @@ const AddIntegrationForm = ({ integration, onBack, onClose, onIntegrationAdded }
             onChange={(e) => setName(e.target.value)}
             className="bg-slate-800 border-white/10 text-white"
             placeholder={`My ${integration.name} Integration`}
+            disabled={isProcessing}
           />
         </div>
 
@@ -110,6 +137,7 @@ const AddIntegrationForm = ({ integration, onBack, onClose, onIntegrationAdded }
               size="sm"
               onClick={() => setIsHowToOpen(true)}
               className="text-blue-400 hover:text-blue-300 text-xs p-1"
+              disabled={isProcessing}
             >
               <HelpCircle className="w-3 h-3 mr-1" />
               How to get API key
@@ -122,7 +150,13 @@ const AddIntegrationForm = ({ integration, onBack, onClose, onIntegrationAdded }
             onChange={(e) => setApiKey(e.target.value)}
             className="bg-slate-800 border-white/10 text-white"
             placeholder="Enter your API key"
+            disabled={isProcessing}
           />
+          {getApiKeyValidator(integration.id) && (
+            <p className="text-xs text-gray-400">
+              API key will be validated before saving to ensure it's working correctly.
+            </p>
+          )}
         </div>
 
         <div className="flex gap-2 pt-4">
@@ -131,15 +165,28 @@ const AddIntegrationForm = ({ integration, onBack, onClose, onIntegrationAdded }
             variant="outline"
             onClick={onBack}
             className="flex-1 border-white/10 text-white hover:bg-white/5"
+            disabled={isProcessing}
           >
             Back
           </Button>
           <Button
             type="submit"
-            disabled={isLoading}
+            disabled={isProcessing}
             className="flex-1 bg-purple-600 hover:bg-purple-700 text-white"
           >
-            {isLoading ? 'Connecting...' : 'Connect'}
+            {isValidating ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Validating...
+              </>
+            ) : isLoading ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Connecting...
+              </>
+            ) : (
+              'Connect'
+            )}
           </Button>
         </div>
       </form>
