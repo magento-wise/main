@@ -30,9 +30,9 @@ export class YouTubeApiManager {
 
     const key = this.availableKeys[this.currentKeyIndex]
     
-    // Check if key is near quota limit
-    if (key.daily_quota_used >= key.daily_quota_limit * 0.9) {
-      console.log(`⚠️ API key ${key.id} near quota limit, rotating...`)
+    // Check if key is near quota limit (reduced threshold)
+    if (key.daily_quota_used >= key.daily_quota_limit * 0.8) {
+      console.log(`⚠️ API key ${key.id} near quota limit (${key.daily_quota_used}/${key.daily_quota_limit}), rotating...`)
       await this.rotateKey()
       return this.getCurrentKey()
     }
@@ -66,7 +66,7 @@ export class YouTubeApiManager {
   }
 
   async makeApiRequest(endpoint: string, params: Record<string, any> = {}) {
-    const maxRetries = this.availableKeys.length
+    const maxRetries = Math.max(this.availableKeys.length, 3)
     let attempt = 0
 
     while (attempt < maxRetries) {
@@ -82,18 +82,21 @@ export class YouTubeApiManager {
           }
         })
 
-        console.log(`🌐 Making YouTube API request to: ${endpoint}`)
+        console.log(`🌐 Making YouTube API request to: ${endpoint} (attempt ${attempt + 1})`)
         const response = await fetch(url.toString())
         
         if (!response.ok) {
+          const errorText = await response.text()
+          console.error(`❌ YouTube API error: ${response.status} ${response.statusText} - ${errorText}`)
+          
           if (response.status === 403 || response.status === 429) {
-            console.log(`⚠️ API key quota exceeded, rotating...`)
+            console.log(`⚠️ API key quota exceeded or forbidden, rotating...`)
             await this.updateKeyUsage(key.id, key.daily_quota_limit, true)
             await this.rotateKey()
             attempt++
             continue
           }
-          throw new Error(`YouTube API error: ${response.status} ${response.statusText}`)
+          throw new Error(`YouTube API error: ${response.status} ${response.statusText} - ${errorText}`)
         }
 
         const data = await response.json()
@@ -101,6 +104,7 @@ export class YouTubeApiManager {
         // Update successful usage
         await this.updateKeyUsage(key.id, key.daily_quota_used + 1)
         
+        console.log(`✅ API request successful, found ${data.items?.length || 0} items`)
         return data
 
       } catch (error) {
@@ -119,13 +123,17 @@ export class YouTubeApiManager {
     throw new Error('All YouTube API keys exhausted')
   }
 
-  async getRecentVideos(channelId: string, lastChecked: string, minViews = 1000) {
+  async getRecentVideos(channelId: string, lastChecked: string, minViews = 500) {
     try {
-      // Get videos from the last 24-48 hours
+      console.log(`🔍 Checking channel ${channelId} for videos since ${lastChecked}`)
+      
+      // Get videos from the last 7 days (increased window)
       const publishedAfter = new Date(Math.max(
         new Date(lastChecked).getTime(),
-        Date.now() - (48 * 60 * 60 * 1000) // 48 hours ago
+        Date.now() - (7 * 24 * 60 * 60 * 1000) // 7 days ago
       )).toISOString()
+
+      console.log(`📅 Looking for videos published after: ${publishedAfter}`)
 
       // Search for recent videos
       const searchData = await this.makeApiRequest('search', {
@@ -134,12 +142,15 @@ export class YouTubeApiManager {
         type: 'video',
         order: 'date',
         publishedAfter: publishedAfter,
-        maxResults: 20
+        maxResults: 50
       })
 
       if (!searchData.items?.length) {
+        console.log(`📺 No videos found for channel ${channelId} since ${publishedAfter}`)
         return []
       }
+
+      console.log(`📹 Found ${searchData.items.length} potential videos for channel ${channelId}`)
 
       // Get detailed video information
       const videoIds = searchData.items.map((item: any) => item.id.videoId).join(',')
@@ -148,11 +159,21 @@ export class YouTubeApiManager {
         id: videoIds
       })
 
-      // Filter by view count and return relevant videos
-      return videosData.items?.filter((video: any) => {
+      // Filter by view count with lower threshold and return relevant videos
+      const filteredVideos = videosData.items?.filter((video: any) => {
         const views = parseInt(video.statistics?.viewCount || 0)
-        return views >= minViews
+        const publishedAt = new Date(video.snippet?.publishedAt)
+        const lastCheckedDate = new Date(lastChecked)
+        
+        console.log(`📊 Video "${video.snippet?.title}": ${views} views, published ${publishedAt.toISOString()}`)
+        
+        // Check if video is newer than last check AND meets minimum views
+        return publishedAt > lastCheckedDate && views >= minViews
       }) || []
+
+      console.log(`✅ Filtered to ${filteredVideos.length} qualifying videos (min ${minViews} views, newer than ${lastChecked})`)
+      
+      return filteredVideos
 
     } catch (error) {
       console.error(`❌ Failed to get videos for channel ${channelId}:`, error)
