@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
 import { Loader2, Plus, Youtube } from 'lucide-react';
 import ChannelHelp from './ChannelHelp';
+import ChannelValidation, { validateChannelId } from './ChannelValidation';
 
 interface AddChannelFormProps {
   customerId: string;
@@ -17,11 +18,7 @@ interface AddChannelFormProps {
 const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAdded }) => {
   const [channelId, setChannelId] = useState('');
   const [loading, setLoading] = useState(false);
-
-  const validateChannelId = (id: string): boolean => {
-    // YouTube channel IDs are exactly 24 characters and start with 'UC'
-    return /^UC[a-zA-Z0-9_-]{22}$/.test(id);
-  };
+  const [showValidation, setShowValidation] = useState(false);
 
   const fetchChannelInfo = async (channelId: string) => {
     try {
@@ -43,6 +40,11 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
     }
   };
 
+  const handleChannelIdChange = (value: string) => {
+    setChannelId(value);
+    setShowValidation(value.length > 0);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -55,10 +57,12 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
       return;
     }
 
-    if (!validateChannelId(channelId.trim())) {
+    // Validate channel ID format
+    const validation = validateChannelId(channelId);
+    if (!validation.isValid) {
       toast({
         title: "Invalid Channel ID",
-        description: "YouTube channel IDs must be 24 characters long and start with 'UC'",
+        description: validation.error,
         variant: "destructive"
       });
       return;
@@ -70,15 +74,24 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
       const trimmedChannelId = channelId.trim();
 
       // Check if channel already exists
-      const { data: existingChannel } = await supabase
+      const { data: existingChannel, error: checkError } = await supabase
         .from('youtube_channels')
-        .select('id')
+        .select('id, channel_name')
         .eq('customer_id', customerId)
         .eq('channel_id', trimmedChannelId)
         .single();
 
+      if (checkError && checkError.code !== 'PGRST116') {
+        throw checkError;
+      }
+
       if (existingChannel) {
-        throw new Error('This channel has already been added');
+        toast({
+          title: "Channel Already Added",
+          description: `This channel (${existingChannel.channel_name}) has already been added to your account`,
+          variant: "destructive"
+        });
+        return;
       }
 
       // Fetch channel information
@@ -103,24 +116,37 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
       if (error) throw error;
 
       toast({
-        title: "Channel Added",
+        title: "Channel Added Successfully",
         description: `${channelInfo.channelName} has been added to your content sources`,
       });
 
       setChannelId('');
+      setShowValidation(false);
       onChannelAdded();
 
     } catch (error: any) {
       console.error('Error adding channel:', error);
+      
+      let errorMessage = 'Failed to add channel';
+      if (error.message?.includes('duplicate key')) {
+        errorMessage = 'This channel has already been added';
+      } else if (error.message?.includes('network')) {
+        errorMessage = 'Network error. Please check your connection and try again';
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+
       toast({
-        title: "Error adding channel",
-        description: error.message,
+        title: "Error Adding Channel",
+        description: errorMessage,
         variant: "destructive"
       });
     } finally {
       setLoading(false);
     }
   };
+
+  const validation = channelId ? validateChannelId(channelId) : { isValid: false };
 
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10">
@@ -130,7 +156,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
           Add YouTube Channel
         </CardTitle>
         <CardDescription className="text-gray-300">
-          Add a YouTube channel by entering its Channel ID
+          Add a YouTube channel by entering its Channel ID. Make sure to use the correct 24-character channel ID format.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -140,20 +166,23 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
               YouTube Channel ID
             </Label>
             <div className="flex gap-2">
-              <Input
-                id="channel-id"
-                type="text"
-                placeholder="UCxxxxxxxxxxxxxxxxxx (24 characters starting with UC)"
-                value={channelId}
-                onChange={(e) => setChannelId(e.target.value)}
-                className="bg-white/10 border-white/20 text-white placeholder-gray-400 w-80"
-                disabled={loading}
-                maxLength={24}
-              />
+              <div className="flex-1 space-y-2">
+                <Input
+                  id="channel-id"
+                  type="text"
+                  placeholder="UCxxxxxxxxxxxxxxxxxx (24 characters starting with UC)"
+                  value={channelId}
+                  onChange={(e) => handleChannelIdChange(e.target.value)}
+                  className="bg-white/10 border-white/20 text-white placeholder-gray-400"
+                  disabled={loading}
+                  maxLength={24}
+                />
+                <ChannelValidation channelId={channelId} showValidation={showValidation} />
+              </div>
               <Button 
                 type="submit" 
-                disabled={loading}
-                className="bg-red-600 hover:bg-red-700 text-white px-6"
+                disabled={loading || !validation.isValid}
+                className="bg-red-600 hover:bg-red-700 text-white px-6 shrink-0"
               >
                 {loading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -166,7 +195,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
               </Button>
             </div>
             <p className="text-xs text-gray-400">
-              Channel IDs are 24 characters long and start with "UC"
+              Channel IDs are exactly 24 characters long and start with "UC". Example: UCbNIC-svDbtUOH2qsLnPQPg
             </p>
           </div>
         </form>

@@ -5,12 +5,22 @@ import YouTubeApiKeyCard from './youtube/YouTubeApiKeyCard';
 import ProcessingQueueCard from './youtube/ProcessingQueueCard';
 import MonitoringControlsCard from './youtube/MonitoringControlsCard';
 import SystemStatisticsCard from './youtube/SystemStatisticsCard';
+import ChannelHealthCheck from './youtube/ChannelHealthCheck';
 
 const YouTubeSystem = () => {
+  const [refreshTrigger, setRefreshTrigger] = React.useState(0);
+
+  const handleRefresh = () => {
+    setRefreshTrigger(prev => prev + 1);
+  };
+
   return (
     <div className="space-y-6">
       {/* YouTube Monitoring Controls - New Section */}
-      <YouTubeMonitoringControls />
+      <YouTubeMonitoringControls key={refreshTrigger} />
+
+      {/* Channel Health Check */}
+      <ChannelHealthCheck onRefresh={handleRefresh} />
 
       {/* API Key Management */}
       <YouTubeApiKeyCard />
