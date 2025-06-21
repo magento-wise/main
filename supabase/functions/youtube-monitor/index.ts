@@ -117,7 +117,7 @@ serve(async (req) => {
     // Process each channel
     for (const channel of channels) {
       try {
-        console.log(`🔍 Monitoring channel: ${channel.channel_name}`)
+        console.log(`🔍 Monitoring channel: ${channel.channel_name} (ID: ${channel.channel_id})`)
         
         // Validate channel ID before making API calls
         if (!channel.channel_id || typeof channel.channel_id !== 'string') {
@@ -149,15 +149,16 @@ serve(async (req) => {
           continue
         }
         
-        // Get videos from channel - if manual run, force getting latest videos
+        // Get videos from channel
         let videos = []
         try {
           videos = await apiManager.getRecentVideos(
             cleanChannelId,
             channel.last_checked_at,
             channel.min_views_threshold || 1000,
-            isManualRun // Force latest videos for manual runs
+            isManualRun
           )
+          console.log(`📹 Successfully retrieved ${videos.length} videos for ${channel.channel_name}`)
         } catch (apiError) {
           console.error(`❌ API error for channel ${channel.channel_name}:`, apiError)
           
@@ -186,6 +187,8 @@ serve(async (req) => {
         
         for (const video of videosToProcess) {
           try {
+            console.log(`🎬 Processing video: ${video.snippet?.title || 'Unknown'} (${video.id})`)
+            
             // Check if already processed
             const { data: existing } = await supabase
               .from('articles')
@@ -263,6 +266,8 @@ serve(async (req) => {
                         console.error(`⚠️ Banner generation failed for article ${newArticle.id}:`, bannerError)
                       }
                       continue
+                    } else {
+                      console.error(`❌ Failed to save article: ${articleError.message}`)
                     }
                   }
                 }
@@ -273,6 +278,7 @@ serve(async (req) => {
             }
 
             // Generate article content using OpenAI
+            console.log(`🤖 Generating article for: ${video.snippet?.title || 'Unknown'}`)
             const article = await contentProcessor.generateArticle(
               video.snippet?.title || 'Untitled',
               transcript,

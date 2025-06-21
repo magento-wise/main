@@ -28,54 +28,26 @@ export class YouTubeApiManager {
       throw new Error('No active YouTube API keys found. Please add at least one valid API key.')
     }
 
-    // More lenient filtering - only skip keys that are truly over quota or have excessive errors
-    const usableKeys = keys.filter(key => {
-      const quotaUsed = key.daily_quota_used || 0
-      const quotaLimit = key.daily_quota_limit || 10000
-      const errorCount = key.error_count || 0
-      
-      // Only skip keys that are actually over quota or have too many consecutive errors
-      if (quotaUsed >= quotaLimit) {
-        console.log(`⚠️ Skipping key ${key.id}: over quota (${quotaUsed}/${quotaLimit})`)
-        return false
-      }
-      
-      if (errorCount > 20) { // Increased threshold
-        console.log(`⚠️ Skipping key ${key.id}: too many errors (${errorCount})`)
-        return false
-      }
-      
-      return true
-    })
+    // Reset all quotas and errors to start fresh
+    console.log('🔄 Resetting all API key quotas and errors...')
+    await this.resetAllQuotas()
 
-    if (usableKeys.length === 0) {
-      console.error('❌ No usable YouTube API keys found')
-      // Instead of throwing an error, try to reset quotas first
-      console.log('🔄 Attempting to reset quotas for all keys...')
-      await this.resetAllQuotas()
-      
-      // Try again after reset
-      const resetKeys = keys.filter(key => key.is_active)
-      if (resetKeys.length === 0) {
-        throw new Error('No active YouTube API keys found. Please add at least one valid API key.')
-      }
-      this.apiKeys = resetKeys
-    } else {
-      this.apiKeys = usableKeys
-    }
+    // Use all active keys
+    this.apiKeys = keys
+    this.failedKeys.clear()
+    this.currentKeyIndex = 0
 
-    console.log(`🔑 Initialized ${this.apiKeys.length} usable YouTube API keys out of ${keys.length} total`)
+    console.log(`🔑 Initialized ${this.apiKeys.length} YouTube API keys`)
     
     // Log current quota status for debugging
     for (const key of this.apiKeys) {
-      console.log(`📊 Key ${key.id}: ${key.daily_quota_used}/${key.daily_quota_limit} quota used, ${key.error_count} errors`)
+      console.log(`📊 Key ${key.id}: ${key.daily_quota_used || 0}/${key.daily_quota_limit || 10000} quota used, ${key.error_count || 0} errors`)
     }
     
     return this.apiKeys.length
   }
 
   async resetAllQuotas() {
-    console.log('🔄 Resetting all API key quotas...')
     try {
       const { error } = await this.supabase
         .from('youtube_api_keys')
@@ -104,9 +76,8 @@ export class YouTubeApiManager {
 
     // If all keys have failed, try reinitializing
     if (this.failedKeys.size >= this.apiKeys.length) {
-      console.log('🔄 All keys failed, reinitializing...')
+      console.log('🔄 All keys failed, clearing failed keys set...')
       this.failedKeys.clear()
-      await this.initialize()
       this.currentKeyIndex = 0
     }
 
@@ -176,11 +147,14 @@ export class YouTubeApiManager {
         const requestUrl = `${url}&key=${apiKey}`
         
         console.log(`🌐 Making YouTube API request (attempt ${attempt}/${retries})`)
+        console.log(`📋 Request URL: ${url.split('?')[0]}`) // Log endpoint without parameters
         
         const response = await fetch(requestUrl)
         
         if (!response.ok) {
           const errorText = await response.text()
+          console.log(`❌ API response not OK: ${response.status} - ${errorText}`)
+          
           let errorData
           try {
             errorData = JSON.parse(errorText)
@@ -189,7 +163,7 @@ export class YouTubeApiManager {
           }
 
           // Handle quota exceeded
-          if (response.status === 403 && errorData.error?.message?.includes('quota')) {
+          if (response.status === 403 && (errorData.error?.message?.includes('quota') || errorData.error?.message?.includes('Quota'))) {
             console.log(`⚠️ Quota exceeded for current key, trying next key...`)
             await this.markKeyAsFailed(apiKey, new Error('Quota exceeded'))
             continue
@@ -205,10 +179,18 @@ export class YouTubeApiManager {
           }
         }
 
+        const data = await response.json()
+        
+        // Check if response has expected structure
+        if (!data || typeof data !== 'object') {
+          console.log(`⚠️ Invalid response structure: ${JSON.stringify(data)}`)
+          throw new Error('Invalid API response structure')
+        }
+
         // Success - update quota usage with conservative estimate (1 unit per request)
         await this.updateQuotaUsage(apiKey, 1)
         
-        const data = await response.json()
+        console.log(`✅ API request successful, response contains: ${Object.keys(data).join(', ')}`)
         return data
 
       } catch (error) {
@@ -237,14 +219,18 @@ export class YouTubeApiManager {
       }
 
       const uploadsPlaylistId = channelData.items[0].contentDetails.relatedPlaylists.uploads
+      console.log(`📋 Found uploads playlist: ${uploadsPlaylistId}`)
       
       // Get recent videos from uploads playlist
       const videosUrl = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&order=date`
       const videosData = await this.makeApiRequest(videosUrl)
 
-      if (!videosData.items) {
+      if (!videosData.items || videosData.items.length === 0) {
+        console.log(`📹 No videos found in playlist: ${uploadsPlaylistId}`)
         return []
       }
+
+      console.log(`📹 Found ${videosData.items.length} videos in playlist`)
 
       // Get video statistics
       const videoIds = videosData.items.map((item: any) => item.snippet.resourceId.videoId).join(',')
@@ -284,7 +270,7 @@ export class YouTubeApiManager {
         return publishedAt > weekAgo && viewCount >= minViews
       })
 
-      console.log(`📹 Found ${filteredVideos.length} videos matching criteria`)
+      console.log(`📹 Found ${filteredVideos.length} videos matching criteria (min views: ${minViews})`)
       return filteredVideos
 
     } catch (error) {
