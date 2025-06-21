@@ -75,14 +75,45 @@ serve(async (req) => {
       try {
         console.log(`🔍 Monitoring channel: ${channel.channel_name}`)
         
+        // Validate channel ID before making API calls
+        if (!channel.channel_id || typeof channel.channel_id !== 'string') {
+          console.log(`⚠️ Invalid channel ID for ${channel.channel_name}: ${channel.channel_id}`)
+          results.push({
+            channel: channel.channel_name,
+            error: 'Invalid channel ID format'
+          })
+          continue
+        }
+
+        const cleanChannelId = channel.channel_id.trim()
+        if (cleanChannelId.length !== 24 || !cleanChannelId.startsWith('UC')) {
+          console.log(`⚠️ Invalid channel ID format for ${channel.channel_name}: ${cleanChannelId}`)
+          
+          // Update channel status to indicate invalid ID
+          await supabase
+            .from('youtube_channels')
+            .update({ 
+              active_status: false,
+              last_error: 'Invalid channel ID format'
+            })
+            .eq('id', channel.id)
+          
+          results.push({
+            channel: channel.channel_name,
+            error: 'Invalid channel ID format - channel deactivated'
+          })
+          continue
+        }
+        
         // Get recent videos from channel
         const videos = await apiManager.getRecentVideos(
-          channel.channel_id,
+          cleanChannelId,
           channel.last_checked_at,
           channel.min_views_threshold || 1000
         )
 
         console.log(`📹 Found ${videos.length} new videos for ${channel.channel_name}`)
+        let channelArticlesCreated = 0
 
         // Process each video
         for (const video of videos) {
@@ -101,7 +132,7 @@ serve(async (req) => {
             }
 
             // Extract transcript
-            console.log(`📝 Extracting transcript for video: ${video.title}`)
+            console.log(`📝 Extracting transcript for video: ${video.snippet?.title || 'Unknown'}`)
             const transcript = await transcriptExtractor.extractTranscript(video.id)
 
             if (!transcript || transcript.length < 500) {
@@ -111,7 +142,7 @@ serve(async (req) => {
 
             // Generate article content using OpenAI
             const article = await contentProcessor.generateArticle(
-              video.title,
+              video.snippet?.title || 'Untitled',
               transcript,
               channel.customers?.strategy_settings || {},
               {
@@ -156,6 +187,7 @@ serve(async (req) => {
 
             console.log(`✅ Created article: ${article.title}`)
             articlesCreated++
+            channelArticlesCreated++
 
             // Generate banner for the new article
             try {
@@ -173,25 +205,40 @@ serve(async (req) => {
           }
         }
 
-        // Update channel last checked time and last video processed
-        const latestVideo = videos[0]
+        // Update channel last checked time and stats
+        const updateData: any = {
+          last_checked_at: new Date().toISOString(),
+          articles_generated: (channel.articles_generated || 0) + channelArticlesCreated,
+          last_error: null // Clear any previous errors
+        }
+
+        if (videos.length > 0) {
+          updateData.last_video_processed = videos[0].id
+        }
+
         await supabase
           .from('youtube_channels')
-          .update({
-            last_checked_at: new Date().toISOString(),
-            last_video_processed: latestVideo?.id || channel.last_video_processed,
-            articles_generated: (channel.articles_generated || 0) + videos.length
-          })
+          .update(updateData)
           .eq('id', channel.id)
 
         results.push({
           channel: channel.channel_name,
           videosFound: videos.length,
-          articlesCreated: videos.length
+          articlesCreated: channelArticlesCreated
         })
 
       } catch (channelError) {
         console.error(`❌ Error processing channel ${channel.channel_name}:`, channelError)
+        
+        // Update channel with error information
+        await supabase
+          .from('youtube_channels')
+          .update({
+            last_error: channelError.message,
+            last_checked_at: new Date().toISOString()
+          })
+          .eq('id', channel.id)
+        
         results.push({
           channel: channel.channel_name,
           error: channelError.message
@@ -205,6 +252,10 @@ serve(async (req) => {
       .update({ last_global_check: new Date().toISOString() })
       .eq('id', config.id)
 
+    // Log API key status
+    const keyStatus = apiManager.getKeyStatus()
+    console.log(`🔑 API Key Status: ${keyStatus.totalKeys} available, current: ${keyStatus.currentKey}, failed: ${keyStatus.failedKeys.length}`)
+
     console.log(`🎉 Monitoring cycle complete. Created ${articlesCreated} articles`)
 
     return new Response(
@@ -213,6 +264,7 @@ serve(async (req) => {
         processed: totalProcessed,
         articlesCreated: articlesCreated,
         results: results,
+        apiKeyStatus: keyStatus,
         message: `Successfully created ${articlesCreated} articles from ${channels?.length || 0} channels`
       }),
       { 
