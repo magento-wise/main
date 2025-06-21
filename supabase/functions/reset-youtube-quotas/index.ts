@@ -20,7 +20,18 @@ serve(async (req) => {
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     const supabase = createClient(supabaseUrl, supabaseKey)
 
-    // Reset all YouTube API key quotas
+    // Get current quota status before reset
+    const { data: beforeReset } = await supabase
+      .from('youtube_api_keys')
+      .select('id, daily_quota_used, daily_quota_limit, error_count')
+      .eq('is_active', true)
+
+    console.log('📊 Quota status before reset:')
+    beforeReset?.forEach(key => {
+      console.log(`Key ${key.id}: ${key.daily_quota_used}/${key.daily_quota_limit} used, ${key.error_count} errors`)
+    })
+
+    // Reset all YouTube API key quotas and error counts
     const { data, error } = await supabase
       .from('youtube_api_keys')
       .update({
@@ -41,8 +52,9 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         success: true,
-        message: `Successfully reset quotas for ${data?.length || 0} API keys`,
-        resetKeys: data?.length || 0
+        message: `Successfully reset quotas and errors for ${data?.length || 0} API keys`,
+        resetKeys: data?.length || 0,
+        beforeReset: beforeReset || []
       }),
       { 
         status: 200, 

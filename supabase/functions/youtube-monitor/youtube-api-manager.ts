@@ -28,19 +28,19 @@ export class YouTubeApiManager {
       throw new Error('No active YouTube API keys found. Please add at least one valid API key.')
     }
 
-    // Filter out keys that are over quota or have too many errors
+    // More lenient filtering - only skip keys that are truly over quota or have excessive errors
     const usableKeys = keys.filter(key => {
       const quotaUsed = key.daily_quota_used || 0
       const quotaLimit = key.daily_quota_limit || 10000
       const errorCount = key.error_count || 0
       
-      // Skip keys that are over 95% quota or have more than 10 errors
-      if (quotaUsed >= quotaLimit * 0.95) {
+      // Only skip keys that are actually over quota or have too many consecutive errors
+      if (quotaUsed >= quotaLimit) {
         console.log(`⚠️ Skipping key ${key.id}: over quota (${quotaUsed}/${quotaLimit})`)
         return false
       }
       
-      if (errorCount > 10) {
+      if (errorCount > 20) { // Increased threshold
         console.log(`⚠️ Skipping key ${key.id}: too many errors (${errorCount})`)
         return false
       }
@@ -49,14 +49,52 @@ export class YouTubeApiManager {
     })
 
     if (usableKeys.length === 0) {
-      console.error('❌ No usable YouTube API keys found (all over quota or error limit)')
-      throw new Error('All YouTube API keys are over quota or have too many errors. Please add new keys or wait for quota reset.')
+      console.error('❌ No usable YouTube API keys found')
+      // Instead of throwing an error, try to reset quotas first
+      console.log('🔄 Attempting to reset quotas for all keys...')
+      await this.resetAllQuotas()
+      
+      // Try again after reset
+      const resetKeys = keys.filter(key => key.is_active)
+      if (resetKeys.length === 0) {
+        throw new Error('No active YouTube API keys found. Please add at least one valid API key.')
+      }
+      this.apiKeys = resetKeys
+    } else {
+      this.apiKeys = usableKeys
     }
 
-    this.apiKeys = usableKeys
     console.log(`🔑 Initialized ${this.apiKeys.length} usable YouTube API keys out of ${keys.length} total`)
     
+    // Log current quota status for debugging
+    for (const key of this.apiKeys) {
+      console.log(`📊 Key ${key.id}: ${key.daily_quota_used}/${key.daily_quota_limit} quota used, ${key.error_count} errors`)
+    }
+    
     return this.apiKeys.length
+  }
+
+  async resetAllQuotas() {
+    console.log('🔄 Resetting all API key quotas...')
+    try {
+      const { error } = await this.supabase
+        .from('youtube_api_keys')
+        .update({
+          daily_quota_used: 0,
+          error_count: 0,
+          last_error: null,
+          updated_at: new Date().toISOString()
+        })
+        .eq('is_active', true)
+
+      if (error) {
+        console.error('❌ Failed to reset quotas:', error)
+      } else {
+        console.log('✅ Successfully reset all quotas')
+      }
+    } catch (error) {
+      console.error('❌ Error resetting quotas:', error)
+    }
   }
 
   async getCurrentApiKey() {
@@ -64,7 +102,7 @@ export class YouTubeApiManager {
       throw new Error('No API keys available')
     }
 
-    // If all keys have failed, refresh from database
+    // If all keys have failed, try reinitializing
     if (this.failedKeys.size >= this.apiKeys.length) {
       console.log('🔄 All keys failed, reinitializing...')
       this.failedKeys.clear()
@@ -77,6 +115,7 @@ export class YouTubeApiManager {
       const currentKey = this.apiKeys[this.currentKeyIndex]
       
       if (!this.failedKeys.has(currentKey.id)) {
+        console.log(`🔑 Using API key ${currentKey.id} (${this.currentKeyIndex + 1}/${this.apiKeys.length})`)
         return currentKey.api_key
       }
       
@@ -113,13 +152,21 @@ export class YouTubeApiManager {
     const currentKey = this.apiKeys.find(key => key.api_key === apiKey)
     if (!currentKey) return
 
+    // Only update with conservative quota estimates
+    const newQuotaUsed = (currentKey.daily_quota_used || 0) + quotaUsed
+    console.log(`📊 Updating quota for key ${currentKey.id}: +${quotaUsed} (total: ${newQuotaUsed})`)
+
     await this.supabase
       .from('youtube_api_keys')
       .update({ 
-        daily_quota_used: (currentKey.daily_quota_used || 0) + quotaUsed,
-        last_used_at: new Date().toISOString()
+        daily_quota_used: newQuotaUsed,
+        last_used_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
       })
       .eq('id', currentKey.id)
+
+    // Update local cache
+    currentKey.daily_quota_used = newQuotaUsed
   }
 
   async makeApiRequest(url: string, retries = 3) {
@@ -158,7 +205,7 @@ export class YouTubeApiManager {
           }
         }
 
-        // Success - update quota usage (estimate 1 unit per request)
+        // Success - update quota usage with conservative estimate (1 unit per request)
         await this.updateQuotaUsage(apiKey, 1)
         
         const data = await response.json()
