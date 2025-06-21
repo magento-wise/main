@@ -4,13 +4,11 @@ import { supabase } from '@/integrations/supabase/client';
 
 export interface YouTubeApiKeyStatus {
   id: string;
-  name?: string;
   is_active: boolean;
   daily_quota_used: number;
   daily_quota_limit: number;
   error_count: number;
   last_used_at: string | null;
-  last_error_at: string | null;
   status: 'healthy' | 'warning' | 'error' | 'disabled';
   quota_percentage: number;
 }
@@ -43,13 +41,11 @@ export const useYouTubeApiKeys = () => {
 
         return {
           id: key.id,
-          name: key.name,
           is_active: key.is_active,
           daily_quota_used: key.daily_quota_used,
           daily_quota_limit: key.daily_quota_limit,
           error_count: key.error_count,
           last_used_at: key.last_used_at,
-          last_error_at: key.last_error_at,
           status,
           quota_percentage: quotaPercentage
         };

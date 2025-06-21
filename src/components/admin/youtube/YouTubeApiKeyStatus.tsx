@@ -91,7 +91,7 @@ const YouTubeApiKeyStatus = () => {
                   {getStatusIcon(key.status)}
                   <div>
                     <h4 className="text-white font-medium">
-                      {key.name || `API Key ${key.id.substring(0, 8)}...`}
+                      API Key {key.id.substring(0, 8)}...
                     </h4>
                     <div className="flex items-center space-x-4 text-sm text-gray-400 mt-1">
                       <span>Quota: {key.daily_quota_used.toLocaleString()}/{key.daily_quota_limit.toLocaleString()} ({key.quota_percentage.toFixed(1)}%)</span>
