@@ -35,6 +35,22 @@ serve(async (req) => {
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     const supabase = createClient(supabaseUrl, supabaseKey)
 
+    // Check if OpenAI API key is available
+    const openaiApiKey = Deno.env.get('OPENAI_API_KEY')
+    if (!openaiApiKey) {
+      console.error('❌ OpenAI API key not found in environment variables')
+      return new Response(JSON.stringify({ 
+        success: false,
+        error: 'OpenAI API key not configured. Please add your OpenAI API key in the Supabase secrets.',
+        message: 'OpenAI API key required for article generation.',
+        processed: 0,
+        articlesCreated: 0
+      }), { 
+        status: 500, 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+      })
+    }
+
     // Initialize managers
     const apiManager = new YouTubeApiManager(supabase)
     
@@ -203,77 +219,15 @@ serve(async (req) => {
               continue
             }
 
-            // Extract transcript
-            console.log(`📝 Extracting transcript for video: ${video.snippet?.title || 'Unknown'}`)
-            const transcript = await transcriptExtractor.extractTranscript(video.id)
+            // Extract content from video metadata
+            console.log(`📝 Extracting content for video: ${video.snippet?.title || 'Unknown'}`)
+            const content = await transcriptExtractor.extractTranscript(video.id)
 
-            // More lenient transcript requirement for manual runs
-            const minTranscriptLength = isManualRun ? 100 : 500
+            const minContentLength = isManualRun ? 100 : 500
             
-            if (!transcript || transcript.length < minTranscriptLength) {
-              console.log(`⚠️ Transcript too short or unavailable for ${video.id} (${transcript?.length || 0} chars, need ${minTranscriptLength})`)
-              
-              // For manual runs, try to create article with available metadata
-              if (isManualRun && video.snippet?.title && video.snippet?.description) {
-                const fallbackContent = `Video Title: ${video.snippet.title}\n\nDescription: ${video.snippet.description}`
-                if (fallbackContent.length >= minTranscriptLength) {
-                  console.log(`📝 Using video metadata as fallback content for manual run`)
-                  
-                  const article = await contentProcessor.generateArticle(
-                    video.snippet.title,
-                    fallbackContent,
-                    channel.customers?.strategy_settings || {},
-                    {
-                      channelName: channel.channel_name,
-                      videoUrl: `https://www.youtube.com/watch?v=${video.id}`,
-                      videoViews: parseInt(video.statistics?.viewCount) || 0
-                    }
-                  )
-
-                  if (article) {
-                    const { data: newArticle, error: articleError } = await supabase
-                      .from('articles')
-                      .insert({
-                        customer_id: channel.customer_id,
-                        video_id: video.id,
-                        channel_name: channel.channel_name,
-                        title: article.title,
-                        content: article.content,
-                        excerpt: article.excerpt,
-                        status: 'pending',
-                        analytics_data: {
-                          strategy_settings_used: channel.customers?.strategy_settings,
-                          generation_metadata: {
-                            video_views: parseInt(video.statistics?.viewCount) || 0,
-                            video_duration: video.contentDetails?.duration || 0,
-                            transcript_source: 'fallback_metadata'
-                          }
-                        }
-                      })
-                      .select()
-                      .single()
-
-                    if (!articleError) {
-                      console.log(`✅ Created article from metadata: ${article.title}`)
-                      articlesCreated++
-                      channelArticlesCreated++
-                      totalProcessed++
-
-                      // Generate banner for the new article
-                      try {
-                        await generateBannerForArticle(supabase, newArticle, channel.customers)
-                      } catch (bannerError) {
-                        console.error(`⚠️ Banner generation failed for article ${newArticle.id}:`, bannerError)
-                      }
-                      continue
-                    } else {
-                      console.error(`❌ Failed to save article: ${articleError.message}`)
-                    }
-                  }
-                }
-              }
-              
-              skippedReasons.push(`Video "${video.snippet?.title}" has insufficient transcript (${transcript?.length || 0} chars, need ${minTranscriptLength})`)
+            if (!content || content.length < minContentLength) {
+              console.log(`⚠️ Content too short or unavailable for ${video.id} (${content?.length || 0} chars, need ${minContentLength})`)
+              skippedReasons.push(`Video "${video.snippet?.title}" has insufficient content (${content?.length || 0} chars, need ${minContentLength})`)
               continue
             }
 
@@ -281,7 +235,7 @@ serve(async (req) => {
             console.log(`🤖 Generating article for: ${video.snippet?.title || 'Unknown'}`)
             const article = await contentProcessor.generateArticle(
               video.snippet?.title || 'Untitled',
-              transcript,
+              content,
               channel.customers?.strategy_settings || {},
               {
                 channelName: channel.channel_name,
@@ -312,7 +266,8 @@ serve(async (req) => {
                   generation_metadata: {
                     video_views: parseInt(video.statistics?.viewCount) || 0,
                     video_duration: video.contentDetails?.duration || 0,
-                    transcript_length: transcript.length
+                    content_length: content.length,
+                    content_source: 'video_metadata'
                   }
                 }
               })
@@ -449,14 +404,11 @@ async function generateBannerForArticle(supabase: any, article: any, customer: a
       return
     }
 
-    // Get OpenAI API key from customer settings
-    const brandSettings = customer?.brand_settings as any
-    const openaiApiKey = brandSettings?.ai_integrations?.find(
-      (integration: any) => integration.type === 'openai'
-    )?.apiKey
+    // Get OpenAI API key from environment
+    const openaiApiKey = Deno.env.get('OPENAI_API_KEY')
 
     if (!openaiApiKey) {
-      console.log('No OpenAI API key found, skipping banner generation')
+      console.log('No OpenAI API key found in environment, skipping banner generation')
       return
     }
 

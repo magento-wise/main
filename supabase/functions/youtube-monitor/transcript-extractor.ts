@@ -10,50 +10,11 @@ export class TranscriptExtractor {
     try {
       console.log(`🎬 Extracting transcript for video: ${videoId}`)
 
-      // First, try to get captions list from YouTube API
-      const captionsUrl = `https://www.googleapis.com/youtube/v3/captions?part=snippet&videoId=${videoId}`
-      const captionsData = await this.apiManager.makeApiRequest(captionsUrl)
-
-      if (!captionsData.items || captionsData.items.length === 0) {
-        console.log(`⚠️ No captions available for video: ${videoId}`)
-        return null
-      }
-
-      // Find English captions or auto-generated ones
-      let captionTrack = captionsData.items.find((caption: any) => 
-        caption.snippet.language === 'en' && caption.snippet.trackKind === 'standard'
-      )
-
-      if (!captionTrack) {
-        captionTrack = captionsData.items.find((caption: any) => 
-          caption.snippet.language === 'en' && caption.snippet.trackKind === 'ASR'
-        )
-      }
-
-      if (!captionTrack) {
-        captionTrack = captionsData.items[0] // Take any available caption
-      }
-
-      console.log(`📝 Found caption track: ${captionTrack.snippet.language} (${captionTrack.snippet.trackKind})`)
-
-      // Download the caption content
-      const captionDownloadUrl = `https://www.googleapis.com/youtube/v3/captions/${captionTrack.id}`
+      // Skip caption download attempts - YouTube API requires OAuth2 for captions
+      // Go directly to fallback method using video metadata
+      console.log(`📝 Using video metadata as content source for video: ${videoId}`)
       
-      try {
-        const captionContent = await this.apiManager.makeApiRequest(captionDownloadUrl)
-        
-        if (typeof captionContent === 'string' && captionContent.length > 100) {
-          console.log(`✅ Successfully extracted transcript: ${captionContent.length} characters`)
-          return this.cleanTranscript(captionContent)
-        }
-      } catch (downloadError) {
-        console.log(`⚠️ Failed to download caption content: ${downloadError.message}`)
-      }
-
-      // Fallback: Try to extract from video description or use placeholder
-      console.log(`⚠️ Caption download failed, trying fallback methods for video: ${videoId}`)
-      
-      // Get video details to use description as fallback
+      // Get video details to use description and title as content
       const videoUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}`
       const videoData = await this.apiManager.makeApiRequest(videoUrl)
       
@@ -61,22 +22,25 @@ export class TranscriptExtractor {
         const description = videoData.items[0].snippet.description || ''
         const title = videoData.items[0].snippet.title || ''
         
-        if (description.length > 200) {
-          console.log(`📝 Using video description as fallback transcript: ${description.length} characters`)
-          return `Video Title: ${title}\n\nDescription: ${description}`
+        // Create comprehensive content from video metadata
+        const content = `Video Title: ${title}\n\nDescription: ${description}`
+        
+        if (content.length > 100) {
+          console.log(`📝 Successfully extracted content from video metadata: ${content.length} characters`)
+          return this.cleanTranscript(content)
         }
         
         if (title.length > 20) {
-          console.log(`📝 Using video title as minimal transcript: ${title.length} characters`)
-          return `Video Title: ${title}\n\nNo transcript available, but this video discusses: ${title}`
+          console.log(`📝 Using video title as minimal content: ${title.length} characters`)
+          return `Video Title: ${title}\n\nThis video discusses: ${title}`
         }
       }
 
-      console.log(`❌ No usable transcript found for video: ${videoId}`)
+      console.log(`❌ No usable content found for video: ${videoId}`)
       return null
 
     } catch (error) {
-      console.error(`❌ Error extracting transcript for ${videoId}:`, error)
+      console.error(`❌ Error extracting content for ${videoId}:`, error)
       return null
     }
   }
@@ -109,11 +73,20 @@ export class TranscriptExtractor {
 
   async isTranscriptAvailable(videoId: string): Promise<boolean> {
     try {
-      const captionsUrl = `https://www.googleapis.com/youtube/v3/captions?part=snippet&videoId=${videoId}`
-      const captionsData = await this.apiManager.makeApiRequest(captionsUrl)
-      return captionsData.items && captionsData.items.length > 0
+      // Since we're using video metadata instead of captions, 
+      // check if video has sufficient metadata
+      const videoUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${videoId}`
+      const videoData = await this.apiManager.makeApiRequest(videoUrl)
+      
+      if (videoData.items && videoData.items.length > 0) {
+        const description = videoData.items[0].snippet.description || ''
+        const title = videoData.items[0].snippet.title || ''
+        return (description.length + title.length) > 50
+      }
+      
+      return false
     } catch (error) {
-      console.error(`Error checking transcript availability for ${videoId}:`, error)
+      console.error(`Error checking content availability for ${videoId}:`, error)
       return false
     }
   }
