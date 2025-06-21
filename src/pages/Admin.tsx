@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -10,6 +11,7 @@ import YouTubeSystem from '@/components/admin/YouTubeSystem';
 import YouTubeAPIKeyManager from '@/components/admin/YouTubeAPIKeyManager';
 import ClientManagement from '@/components/admin/ClientManagement';
 import DeveloperManagement from '@/components/admin/DeveloperManagement';
+import CronPanel from '@/components/admin/CronPanel';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 
@@ -59,7 +61,7 @@ const Admin = () => {
 
             <main className="flex-1 p-6">
               <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-8 bg-white/10">
+                <TabsList className="grid w-full grid-cols-9 bg-white/10">
                   <TabsTrigger value="overview" className="text-white data-[state=active]:bg-purple-600">
                     Overview
                   </TabsTrigger>
@@ -71,6 +73,9 @@ const Admin = () => {
                   </TabsTrigger>
                   <TabsTrigger value="youtube" className="text-white data-[state=active]:bg-purple-600">
                     YouTube
+                  </TabsTrigger>
+                  <TabsTrigger value="cron" className="text-white data-[state=active]:bg-purple-600">
+                    Cron Jobs
                   </TabsTrigger>
                   <TabsTrigger value="api-keys" className="text-white data-[state=active]:bg-purple-600">
                     API Keys
@@ -102,6 +107,10 @@ const Admin = () => {
 
                 <TabsContent value="youtube" className="mt-6">
                   <YouTubeSystem />
+                </TabsContent>
+
+                <TabsContent value="cron" className="mt-6">
+                  <CronPanel />
                 </TabsContent>
 
                 <TabsContent value="api-keys" className="mt-6">
