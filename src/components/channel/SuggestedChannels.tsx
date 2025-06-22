@@ -3,20 +3,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Youtube, Plus, ExternalLink, Users, Video, Check } from 'lucide-react';
+import { Youtube, Plus, ExternalLink, Users, Video, Check, Sparkles, Brain } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 interface SuggestedChannel {
   id: string;
   name: string;
   channelId: string;
   description: string;
-  subscriberCount: number;
-  videoCount: number;
+  subscriberCount?: number;
+  videoCount?: number;
   category: string;
   thumbnailUrl: string;
-  frequency: string;
+  frequency?: string;
   relevanceScore: number;
+  reason?: string;
 }
 
 interface SuggestedChannelsProps {
@@ -30,175 +32,11 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
   const [loading, setLoading] = useState(true);
   const [addingChannels, setAddingChannels] = useState<Set<string>>(new Set());
   const [addedChannels, setAddedChannels] = useState<Set<string>>(new Set());
+  const [isAiPowered, setIsAiPowered] = useState(false);
+  const [aiAnalysisInfo, setAiAnalysisInfo] = useState<string>('');
 
-  // Enhanced industry-specific channel databases
-  const channelDatabase = {
-    health: [
-      {
-        id: 'health-1',
-        name: 'Thomas DeLauer',
-        channelId: 'UC70SrI3VkT1MXALRtf0pcHg',
-        description: 'Health, nutrition, intermittent fasting and wellness science',
-        subscriberCount: 3200000,
-        videoCount: 1400,
-        category: 'Health & Nutrition',
-        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
-        frequency: '2-3 videos/week',
-        relevanceScore: 95
-      },
-      {
-        id: 'health-2',
-        name: 'Dr. Berg',
-        channelId: 'UC3w193M5tYPJqF0Hi-7U-2g',
-        description: 'Keto diet, healthy weight loss, and nutrition education',
-        subscriberCount: 11800000,
-        videoCount: 2800,
-        category: 'Health & Nutrition',
-        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
-        frequency: 'Daily',
-        relevanceScore: 93
-      },
-      {
-        id: 'health-3',
-        name: 'Nutrition Made Simple!',
-        channelId: 'UCXuoaJPa2_x_FGgJzGmvlJw',
-        description: 'Evidence-based nutrition and supplement science',
-        subscriberCount: 485000,
-        videoCount: 180,
-        category: 'Nutrition Science',
-        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
-        frequency: '1-2 videos/week',
-        relevanceScore: 92
-      },
-      {
-        id: 'health-4',
-        name: 'What I\'ve Learned',
-        channelId: 'UCqYPhGiB9tkShUorfX7n0OA',
-        description: 'Health optimization, nutrition research, and wellness',
-        subscriberCount: 4200000,
-        videoCount: 95,
-        category: 'Health Research',
-        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
-        frequency: '1 video/month',
-        relevanceScore: 90
-      }
-    ],
-    supplements: [
-      {
-        id: 'supp-1',
-        name: 'MorePlatesMoreDates',
-        channelId: 'UC3bEhrtjcP_hZEHIxhbD7qg',
-        description: 'Supplements, performance enhancement, and health optimization',
-        subscriberCount: 1800000,
-        videoCount: 1200,
-        category: 'Supplements',
-        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
-        frequency: '3-4 videos/week',
-        relevanceScore: 94
-      },
-      {
-        id: 'supp-2',
-        name: 'Jeff Nippard',
-        channelId: 'UC68TLK0mAEzUyHx5x5k-S1Q',
-        description: 'Science-based fitness, nutrition and supplementation',
-        subscriberCount: 4100000,
-        videoCount: 250,
-        category: 'Fitness & Supplements',
-        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
-        frequency: '1-2 videos/week',
-        relevanceScore: 88
-      }
-    ],
-    sports: [
-      {
-        id: 'sports-1',
-        name: 'Athlean-X',
-        channelId: 'UCe0TLA0EsQbE-MjuHXevj2A',
-        description: 'Science-based fitness and training tips',
-        subscriberCount: 13500000,
-        videoCount: 1100,
-        category: 'Fitness',
-        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
-        frequency: '2-3 videos/week',
-        relevanceScore: 95
-      },
-      {
-        id: 'sports-2',
-        name: 'Nike',
-        channelId: 'UCDvZTWvHZPTxJ4x9f8CBSLA',
-        description: 'Sports motivation and athlete stories',
-        subscriberCount: 1800000,
-        videoCount: 2500,
-        category: 'Sports Brand',
-        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
-        frequency: '3-4 videos/week',
-        relevanceScore: 90
-      },
-      {
-        id: 'sports-3',
-        name: 'FitnessBlender',
-        channelId: 'UCiP6wvz-6gGfpMsqeCEjUDw',
-        description: 'Home workouts and fitness routines',
-        subscriberCount: 6800000,
-        videoCount: 600,
-        category: 'Fitness',
-        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
-        frequency: '2-3 videos/week',
-        relevanceScore: 88
-      }
-    ],
-    technology: [
-      {
-        id: 'tech-1',
-        name: 'Marques Brownlee',
-        channelId: 'UCBJycsmduvYEL83R_U4JriQ',
-        description: 'Tech reviews and product analysis',
-        subscriberCount: 17500000,
-        videoCount: 1800,
-        category: 'Tech Reviews',
-        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
-        frequency: '2-3 videos/week',
-        relevanceScore: 95
-      },
-      {
-        id: 'tech-2',
-        name: 'Linus Tech Tips',
-        channelId: 'UCXuqSBlHAE6Xw-yeJA0Tunw',
-        description: 'Computer hardware and tech tutorials',
-        subscriberCount: 15200000,
-        videoCount: 6000,
-        category: 'Tech Education',
-        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
-        frequency: 'Daily',
-        relevanceScore: 92
-      }
-    ],
-    food: [
-      {
-        id: 'food-1',
-        name: 'Bon Appétit',
-        channelId: 'UCbpMy0Fg74eXXkvXkbmiwyg',
-        description: 'Professional cooking techniques and recipes',
-        subscriberCount: 5900000,
-        videoCount: 3200,
-        category: 'Cooking',
-        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
-        frequency: '3-4 videos/week',
-        relevanceScore: 94
-      },
-      {
-        id: 'food-2',
-        name: 'Tasty',
-        channelId: 'UCJFp8uSYCjXOMnkUyb3CQ3Q',
-        description: 'Quick and easy recipe videos',
-        subscriberCount: 21000000,
-        videoCount: 4500,
-        category: 'Recipe',
-        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
-        frequency: 'Daily',
-        relevanceScore: 90
-      }
-    ],
+  // Fallback channel database for when AI fails or no URL provided
+  const fallbackChannelDatabase = {
     business: [
       {
         id: 'biz-1',
@@ -210,7 +48,7 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
         category: 'Marketing',
         thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
         frequency: '2-3 videos/week',
-        relevanceScore: 95
+        relevanceScore: 85
       },
       {
         id: 'biz-2',
@@ -222,7 +60,7 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
         category: 'Business',
         thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
         frequency: 'Daily',
-        relevanceScore: 92
+        relevanceScore: 80
       },
       {
         id: 'biz-3',
@@ -234,161 +72,108 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
         category: 'Marketing',
         thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
         frequency: '3-4 videos/week',
-        relevanceScore: 88
-      }
-    ],
-    fashion: [
-      {
-        id: 'fashion-1',
-        name: 'Justine Leconte',
-        channelId: 'UC3vWJPh6B7DgCZFCBLEhcxA',
-        description: 'Fashion design and styling tips',
-        subscriberCount: 1200000,
-        videoCount: 300,
-        category: 'Fashion',
-        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
-        frequency: '1-2 videos/week',
-        relevanceScore: 92
+        relevanceScore: 75
       }
     ]
   };
 
-  // Enhanced industry detection with specific business recognition
-  const detectIndustry = (url?: string, analysisData?: any): string => {
-    console.log('Detecting industry for:', { url, analysisData });
-    
-    // Enhanced URL-based detection with specific business patterns
-    if (url) {
-      const urlLower = url.toLowerCase();
-      const domain = urlLower.replace(/^https?:\/\//, '').replace(/^www\./, '');
+  const fetchAiChannelSuggestions = async (url: string) => {
+    try {
+      console.log('🤖 Fetching AI-powered channel suggestions for:', url);
       
-      console.log('Analyzing domain:', domain);
-      
-      // Specific business detection
-      if (domain.includes('iherb') || domain.includes('vitacost') || domain.includes('bodybuilding.com')) {
-        console.log('Detected supplements/health business');
-        return 'supplements';
-      }
-      
-      // Health and wellness patterns
-      if (urlLower.includes('health') || urlLower.includes('wellness') || urlLower.includes('nutrition') || 
-          urlLower.includes('supplement') || urlLower.includes('vitamin') || urlLower.includes('medical') ||
-          urlLower.includes('pharma') || urlLower.includes('clinic') || urlLower.includes('doctor')) {
-        console.log('Detected health/wellness business');
-        return 'health';
-      }
-      
-      // Sports and fitness patterns  
-      if (urlLower.includes('sport') || urlLower.includes('fitness') || urlLower.includes('athletic') || 
-          urlLower.includes('gym') || urlLower.includes('training') || urlLower.includes('exercise') ||
-          urlLower.includes('dick')) {
-        console.log('Detected sports/fitness business');
-        return 'sports';
-      }
-      
-      // Technology patterns
-      if (urlLower.includes('tech') || urlLower.includes('software') || urlLower.includes('digital') ||
-          urlLower.includes('app') || urlLower.includes('saas') || urlLower.includes('cloud')) {
-        console.log('Detected technology business');
-        return 'technology';
-      }
-      
-      // Food patterns
-      if (urlLower.includes('food') || urlLower.includes('restaurant') || urlLower.includes('recipe') ||
-          urlLower.includes('culinary') || urlLower.includes('kitchen') || urlLower.includes('cooking')) {
-        console.log('Detected food business');
-        return 'food';
-      }
-      
-      // Fashion patterns
-      if (urlLower.includes('fashion') || urlLower.includes('clothing') || urlLower.includes('apparel') ||
-          urlLower.includes('style') || urlLower.includes('boutique') || urlLower.includes('wear')) {
-        console.log('Detected fashion business');
-        return 'fashion';
-      }
-    }
-    
-    // Check website analysis data if available
-    if (analysisData?.business_industry) {
-      const industry = analysisData.business_industry.toLowerCase();
-      console.log('Industry from analysis:', industry);
-      
-      if (industry.includes('health') || industry.includes('supplement') || industry.includes('nutrition')) return 'health';
-      if (industry.includes('sport') || industry.includes('fitness') || industry.includes('athletic')) return 'sports';
-      if (industry.includes('tech') || industry.includes('software') || industry.includes('digital')) return 'technology';
-      if (industry.includes('food') || industry.includes('restaurant') || industry.includes('culinary')) return 'food';
-      if (industry.includes('fashion') || industry.includes('clothing') || industry.includes('apparel')) return 'fashion';
-    }
-    
-    console.log('Defaulting to business industry');
-    return 'business';
-  };
+      const { data, error } = await supabase.functions.invoke('find-relevant-channels', {
+        body: { websiteUrl: url }
+      });
 
-  const generateSuggestions = (businessUrl?: string, customer?: any) => {
-    console.log('Generating suggestions with:', { businessUrl, customer });
-    
-    const industry = detectIndustry(businessUrl, customer?.website_analysis_data);
-    console.log('Detected industry:', industry);
-    
-    let channels = channelDatabase[industry] || channelDatabase.business;
-    
-    // For health/supplements, combine both databases for more variety
-    if (industry === 'health') {
-      channels = [...channelDatabase.health, ...channelDatabase.supplements];
-    }
-    
-    // Add some cross-industry suggestions for diversity (but fewer)
-    let suggestions = [...channels];
-    
-    // Add a few business/marketing channels if not already business industry (reduced from 2 to 1)
-    if (industry !== 'business') {
-      suggestions = [...suggestions, channelDatabase.business[0]]; // Only add Neil Patel
-    }
-    
-    // Sort by relevance score and limit to 6-8 suggestions
-    return suggestions
-      .sort((a, b) => b.relevanceScore - a.relevanceScore)
-      .slice(0, 6)
-      .map((channel, index) => ({
-        ...channel,
-        id: `${industry}-${index + 1}` // Ensure unique IDs
+      if (error) {
+        console.error('❌ Error calling find-relevant-channels function:', error);
+        throw new Error(error.message || 'Failed to get AI suggestions');
+      }
+
+      if (!data.success) {
+        throw new Error(data.error || 'AI analysis failed');
+      }
+
+      console.log('✅ AI channel suggestions received:', data.channels);
+      
+      // Transform AI suggestions to match our interface
+      const aiChannels: SuggestedChannel[] = data.channels.map((channel: any, index: number) => ({
+        id: `ai-${index + 1}`,
+        name: channel.name,
+        channelId: channel.channelId,
+        description: channel.description,
+        category: channel.category,
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        relevanceScore: channel.relevanceScore,
+        reason: channel.reason,
+        subscriberCount: undefined, // We don't get this from AI
+        videoCount: undefined,
+        frequency: 'Variable'
       }));
+
+      setIsAiPowered(true);
+      setAiAnalysisInfo(data.websiteInfo || '');
+      return aiChannels;
+
+    } catch (error) {
+      console.error('❌ AI channel suggestion failed:', error);
+      toast({
+        title: "AI Analysis Unavailable",
+        description: "Using curated channel suggestions instead. AI analysis will be available once configured.",
+        variant: "default"
+      });
+      return null;
+    }
   };
 
-  // Validate YouTube channel URL function
-  const validateChannelUrl = (channelId: string): boolean => {
-    // YouTube channel IDs should be 24 characters long and start with UC
-    const channelIdPattern = /^UC[a-zA-Z0-9_-]{22}$/;
-    return channelIdPattern.test(channelId);
+  const generateFallbackSuggestions = () => {
+    console.log('📋 Using fallback channel suggestions');
+    setIsAiPowered(false);
+    return fallbackChannelDatabase.business.slice(0, 4);
   };
 
   useEffect(() => {
-    setLoading(true);
-    console.log('SuggestedChannels useEffect triggered with:', { businessUrl, customer });
-    
-    // Simulate API call delay and generate personalized suggestions
-    setTimeout(() => {
-      const suggestions = generateSuggestions(businessUrl, customer);
-      console.log('Generated suggestions:', suggestions);
+    const loadChannelSuggestions = async () => {
+      setLoading(true);
+      console.log('🔄 Loading channel suggestions for URL:', businessUrl);
       
-      // Validate all channel IDs
-      const validatedSuggestions = suggestions.filter(channel => {
-        const isValid = validateChannelUrl(channel.channelId);
-        if (!isValid) {
-          console.warn(`Invalid channel ID for ${channel.name}: ${channel.channelId}`);
+      try {
+        let channels: SuggestedChannel[] = [];
+        
+        if (businessUrl && businessUrl.trim() && businessUrl !== '') {
+          // Try AI-powered suggestions first
+          const aiChannels = await fetchAiChannelSuggestions(businessUrl);
+          channels = aiChannels || generateFallbackSuggestions();
+        } else {
+          // No URL provided, use fallback
+          channels = generateFallbackSuggestions();
         }
-        return isValid;
-      });
-      
-      setSuggestedChannels(validatedSuggestions);
-      setLoading(false);
-    }, 1000);
-  }, [businessUrl, customer?.id, customer?.website_analysis_data]);
+
+        // Validate all channel IDs
+        const validatedChannels = channels.filter(channel => {
+          const isValid = channel.channelId && channel.channelId.startsWith('UC') && channel.channelId.length === 24;
+          if (!isValid) {
+            console.warn(`Invalid channel ID for ${channel.name}: ${channel.channelId}`);
+          }
+          return isValid;
+        });
+        
+        setSuggestedChannels(validatedChannels);
+        
+      } catch (error) {
+        console.error('❌ Error loading channel suggestions:', error);
+        setSuggestedChannels(generateFallbackSuggestions());
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadChannelSuggestions();
+  }, [businessUrl, customer?.id]);
 
   const handleAddChannel = async (channel: SuggestedChannel) => {
     try {
-      // Validate channel ID before adding
-      if (!validateChannelUrl(channel.channelId)) {
+      if (!channel.channelId || !channel.channelId.startsWith('UC') || channel.channelId.length !== 24) {
         toast({
           title: "Invalid Channel",
           description: `${channel.name} has an invalid YouTube channel ID`,
@@ -401,10 +186,8 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
       
       await onChannelAdd(channel.channelId, channel.name);
       
-      // Start the animation sequence
       setAddedChannels(prev => new Set([...prev, channel.id]));
       
-      // After animation completes, remove from suggested list
       setTimeout(() => {
         setSuggestedChannels(prev => prev.filter(ch => ch.id !== channel.id));
         setAddingChannels(prev => {
@@ -437,7 +220,8 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
     }
   };
 
-  const formatSubscriberCount = (count: number) => {
+  const formatSubscriberCount = (count?: number) => {
+    if (!count) return 'N/A';
     if (count >= 1000000) {
       return `${(count / 1000000).toFixed(1)}M`;
     } else if (count >= 1000) {
@@ -446,27 +230,15 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
     return count.toString();
   };
 
-  const getIndustryDisplayName = () => {
-    const industry = detectIndustry(businessUrl, customer?.website_analysis_data);
-    const industryNames = {
-      health: 'Health & Wellness',
-      supplements: 'Health & Supplements',
-      sports: 'Sports & Fitness',
-      technology: 'Technology',
-      food: 'Food & Culinary',
-      fashion: 'Fashion & Style',
-      business: 'Business & Marketing'
-    };
-    return industryNames[industry] || 'Business & Marketing';
-  };
-
   if (loading) {
     return (
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
         <CardContent className="p-6">
           <div className="flex items-center justify-center py-8">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
-            <span className="ml-2 text-white">Analyzing your business and finding relevant channels...</span>
+            <span className="ml-2 text-white">
+              {businessUrl ? 'AI is analyzing your website and finding relevant channels...' : 'Loading channel suggestions...'}
+            </span>
           </div>
         </CardContent>
       </Card>
@@ -478,10 +250,31 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
       <CardHeader>
         <CardTitle className="text-white flex items-center">
           <Youtube className="w-5 h-5 mr-2 text-red-500" />
-          Suggested YouTube Channels for {getIndustryDisplayName()}
+          {isAiPowered ? (
+            <>
+              <Brain className="w-4 h-4 mr-1 text-blue-400" />
+              AI-Powered YouTube Channel Suggestions
+            </>
+          ) : (
+            'Suggested YouTube Channels'
+          )}
         </CardTitle>
         <CardDescription className="text-gray-300">
-          Personalized channel recommendations based on your business website and industry (All links validated ✓)
+          {isAiPowered ? (
+            <>
+              <div className="flex items-center mb-2">
+                <Sparkles className="w-4 h-4 mr-1 text-yellow-400" />
+                Personalized suggestions powered by AI analysis of your website
+              </div>
+              {businessUrl && (
+                <div className="text-xs text-gray-400">
+                  Analyzed: {businessUrl}
+                </div>
+              )}
+            </>
+          ) : (
+            'Curated channel recommendations for business and marketing'
+          )}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -523,32 +316,45 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
                           className={`text-xs ${
                             channel.relevanceScore >= 90 
                               ? 'bg-green-500/20 text-green-400' 
-                              : channel.relevanceScore >= 85 
+                              : channel.relevanceScore >= 80 
                               ? 'bg-yellow-500/20 text-yellow-400'
                               : 'bg-blue-500/20 text-blue-400'
                           }`}
                         >
                           {channel.relevanceScore}% match
                         </Badge>
-                        <Badge variant="outline" className="text-xs bg-green-500/10 border-green-500/30 text-green-400">
-                          ✓
-                        </Badge>
+                        {isAiPowered && (
+                          <Badge variant="outline" className="text-xs bg-blue-500/10 border-blue-500/30 text-blue-400">
+                            <Brain className="w-3 h-3 mr-1" />
+                            AI
+                          </Badge>
+                        )}
                       </div>
                     </div>
                     
-                    <p className="text-gray-300 text-sm mb-3 line-clamp-2">
+                    <p className="text-gray-300 text-sm mb-2 line-clamp-2">
                       {channel.description}
                     </p>
+
+                    {channel.reason && isAiPowered && (
+                      <p className="text-blue-300 text-xs mb-3 italic">
+                        🎯 {channel.reason}
+                      </p>
+                    )}
                     
                     <div className="flex flex-wrap gap-2 mb-3">
-                      <div className="flex items-center text-xs text-gray-400">
-                        <Users className="w-3 h-3 mr-1" />
-                        {formatSubscriberCount(channel.subscriberCount)} subscribers
-                      </div>
-                      <div className="flex items-center text-xs text-gray-400">
-                        <Video className="w-3 h-3 mr-1" />
-                        {channel.videoCount.toLocaleString()} videos
-                      </div>
+                      {channel.subscriberCount && (
+                        <div className="flex items-center text-xs text-gray-400">
+                          <Users className="w-3 h-3 mr-1" />
+                          {formatSubscriberCount(channel.subscriberCount)} subscribers
+                        </div>
+                      )}
+                      {channel.videoCount && (
+                        <div className="flex items-center text-xs text-gray-400">
+                          <Video className="w-3 h-3 mr-1" />
+                          {channel.videoCount.toLocaleString()} videos
+                        </div>
+                      )}
                     </div>
                     
                     <div className="flex items-center justify-between">
@@ -556,7 +362,9 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
                         <Badge variant="outline" className="text-xs bg-white/5 border-white/20 text-gray-300">
                           {channel.category}
                         </Badge>
-                        <span className="text-xs text-gray-400">{channel.frequency}</span>
+                        {channel.frequency && (
+                          <span className="text-xs text-gray-400">{channel.frequency}</span>
+                        )}
                       </div>
                       
                       <div className="flex space-x-2">
@@ -603,16 +411,29 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
         
         <div className="mt-6 text-center">
           <p className="text-sm text-gray-400 mb-2">
-            Channels personalized for your {getIndustryDisplayName().toLowerCase()} business ✓ 
-            {businessUrl && ` (Based on: ${businessUrl})`}
+            {isAiPowered ? (
+              <>
+                ✨ AI-powered suggestions based on your website analysis
+                {businessUrl && ` (${businessUrl})`}
+              </>
+            ) : (
+              'Curated business and marketing channels'
+            )}
           </p>
           <Button 
             variant="outline" 
             size="sm"
             className="bg-white/5 border-white/20 text-white hover:bg-white/10"
-            onClick={() => setSuggestedChannels(generateSuggestions(businessUrl, customer))}
+            onClick={() => window.location.reload()}
           >
-            Refresh Suggestions
+            {isAiPowered ? (
+              <>
+                <Brain className="w-4 h-4 mr-1" />
+                Refresh AI Analysis
+              </>
+            ) : (
+              'Refresh Suggestions'
+            )}
           </Button>
         </div>
       </CardContent>
