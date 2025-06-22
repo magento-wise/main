@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { AuthProvider } from "@/hooks/useAuth";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -60,39 +61,41 @@ const App = () => {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/auth" element={<Auth />} />
-            <Route path="/welcome" element={session ? <Welcome /> : <Navigate to="/auth" />} />
-            <Route path="/setup" element={session ? <Setup /> : <Navigate to="/auth" />} />
-            <Route path="/dashboard" element={session ? <Dashboard /> : <Navigate to="/auth" />} />
-            <Route path="/articles" element={session ? <Articles /> : <Navigate to="/auth" />} />
-            <Route path="/analytics" element={session ? <Analytics /> : <Navigate to="/auth" />} />
-            <Route path="/strategy" element={session ? <Strategy /> : <Navigate to="/auth" />} />
-            <Route path="/channels" element={session ? <Channels /> : <Navigate to="/auth" />} />
-            <Route path="/settings" element={session ? <Settings /> : <Navigate to="/auth" />} />
-            <Route path="/integrations" element={session ? <Integrations /> : <Navigate to="/auth" />} />
-            <Route path="/integrations/ai-tools" element={session ? <AIToolAPIs /> : <Navigate to="/auth" />} />
-            <Route path="/banner-settings" element={session ? <BannerSettings /> : <Navigate to="/auth" />} />
-            <Route path="/support" element={session ? <Support /> : <Navigate to="/auth" />} />
-            <Route path="/billing" element={session ? <Billing /> : <Navigate to="/auth" />} />
-            <Route path="/new-subscription" element={session ? <NewSubscription /> : <Navigate to="/auth" />} />
-            <Route path="/system-monitor" element={session ? <SecurityGuard><SystemMonitor /></SecurityGuard> : <Navigate to="/auth" />} />
-            <Route path="/backup" element={session ? <SecurityGuard><Backup /></SecurityGuard> : <Navigate to="/auth" />} />
-            <Route path="/strategy-backup" element={session ? <SecurityGuard><StrategyBackup /></SecurityGuard> : <Navigate to="/auth" />} />
-            <Route path="/admin" element={session ? <SecurityGuard><Admin /></SecurityGuard> : <Navigate to="/auth" />} />
-            <Route path="/dev-tools" element={session ? <SecurityGuard><DevTools /></SecurityGuard> : <Navigate to="/auth" />} />
-            <Route path="/pipeline-dashboard" element={session ? <SecurityGuard><PipelineDashboard /></SecurityGuard> : <Navigate to="/auth" />} />
-            <Route path="/social-media" element={session ? <SecurityGuard><SocialMedia /></SecurityGuard> : <Navigate to="/auth" />} />
-            <Route path="/prompt-center" element={session ? <SecurityGuard><PromptCenter /></SecurityGuard> : <Navigate to="/auth" />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
+      <AuthProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/auth" element={<Auth />} />
+              <Route path="/welcome" element={session ? <Welcome /> : <Navigate to="/auth" />} />
+              <Route path="/setup" element={session ? <Setup /> : <Navigate to="/auth" />} />
+              <Route path="/dashboard" element={session ? <Dashboard /> : <Navigate to="/auth" />} />
+              <Route path="/articles" element={session ? <Articles /> : <Navigate to="/auth" />} />
+              <Route path="/analytics" element={session ? <Analytics /> : <Navigate to="/auth" />} />
+              <Route path="/strategy" element={session ? <Strategy /> : <Navigate to="/auth" />} />
+              <Route path="/channels" element={session ? <Channels /> : <Navigate to="/auth" />} />
+              <Route path="/settings" element={session ? <Settings /> : <Navigate to="/auth" />} />
+              <Route path="/integrations" element={session ? <Integrations /> : <Navigate to="/auth" />} />
+              <Route path="/integrations/ai-tools" element={session ? <AIToolAPIs /> : <Navigate to="/auth" />} />
+              <Route path="/banner-settings" element={session ? <BannerSettings /> : <Navigate to="/auth" />} />
+              <Route path="/support" element={session ? <Support /> : <Navigate to="/auth" />} />
+              <Route path="/billing" element={session ? <Billing /> : <Navigate to="/auth" />} />
+              <Route path="/new-subscription" element={session ? <NewSubscription /> : <Navigate to="/auth" />} />
+              <Route path="/system-monitor" element={session ? <SecurityGuard><SystemMonitor /></SecurityGuard> : <Navigate to="/auth" />} />
+              <Route path="/backup" element={session ? <SecurityGuard><Backup /></SecurityGuard> : <Navigate to="/auth" />} />
+              <Route path="/strategy-backup" element={session ? <SecurityGuard><StrategyBackup /></SecurityGuard> : <Navigate to="/auth" />} />
+              <Route path="/admin" element={session ? <SecurityGuard><Admin /></SecurityGuard> : <Navigate to="/auth" />} />
+              <Route path="/dev-tools" element={session ? <SecurityGuard><DevTools /></SecurityGuard> : <Navigate to="/auth" />} />
+              <Route path="/pipeline-dashboard" element={session ? <SecurityGuard><PipelineDashboard /></SecurityGuard> : <Navigate to="/auth" />} />
+              <Route path="/social-media" element={session ? <SecurityGuard><SocialMedia /></SecurityGuard> : <Navigate to="/auth" />} />
+              <Route path="/prompt-center" element={session ? <SecurityGuard><PromptCenter /></SecurityGuard> : <Navigate to="/auth" />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </TooltipProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 };
