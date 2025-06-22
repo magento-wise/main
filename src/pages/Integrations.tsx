@@ -1,3 +1,4 @@
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
@@ -44,15 +45,22 @@ const Integrations = () => {
         }
 
         if (data) {
-          setCustomer(data);
+          // Properly cast the data to Customer type
+          const customerData: Customer = {
+            ...data,
+            publishing_mode: (data.publishing_mode as 'automatic' | 'manual') || 'manual',
+            automation_status: (data.automation_status as 'active' | 'inactive' | 'setup') || 'inactive'
+          };
+          
+          setCustomer(customerData);
           setWpSettings({
             company: data.company || '',
             wordpress_url: data.wordpress_url || '',
             wordpress_username: data.wordpress_username || '',
             wordpress_password: data.wordpress_password || '',
             wordpress_default_category: data.wordpress_default_category || '',
-            publishing_mode: data.publishing_mode || 'manual',
-            automation_status: data.automation_status || 'inactive'
+            publishing_mode: (data.publishing_mode as 'automatic' | 'manual') || 'manual',
+            automation_status: (data.automation_status as 'active' | 'inactive') || 'inactive'
           });
         }
       } catch (error) {
@@ -79,6 +87,8 @@ const Integrations = () => {
         .from('customers')
         .upsert({
           user_id: user.id,
+          email: user.email || '',
+          full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
           company: wpSettings.company,
           wordpress_url: wpSettings.wordpress_url,
           wordpress_username: wpSettings.wordpress_username,
@@ -104,7 +114,12 @@ const Integrations = () => {
         .single();
 
       if (data) {
-        setCustomer(data);
+        const customerData: Customer = {
+          ...data,
+          publishing_mode: (data.publishing_mode as 'automatic' | 'manual') || 'manual',
+          automation_status: (data.automation_status as 'active' | 'inactive' | 'setup') || 'inactive'
+        };
+        setCustomer(customerData);
       }
 
     } catch (error: any) {
