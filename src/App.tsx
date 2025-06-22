@@ -31,7 +31,7 @@ import SocialMedia from "./pages/SocialMedia";
 import BannerSettings from "./pages/BannerSettings";
 import PromptCenter from "./pages/PromptCenter";
 import NotFound from "./pages/NotFound";
-import { SecurityGuard } from "./components/security/SecurityGuard";
+import SecurityGuard from "./components/security/SecurityGuard";
 
 const queryClient = new QueryClient();
 
