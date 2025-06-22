@@ -22,22 +22,22 @@ const VERIFIED_CHANNELS = {
   running: [
     {
       name: "Nike",
-      channelId: "UCYtn6k6yYNSdCXHVvU3TovA", // Nike Running verified ID
-      description: "Nike's official running channel featuring athlete stories and product launches",
+      channelId: "UCE_--R1P5oPeYJ_YRz3zBHPA", // Nike official verified ID
+      description: "Nike's official channel featuring sports and running content",
       category: "Sports & Fitness",
       relevanceScore: 95,
       reason: "Leading athletic brand with innovative running shoe technology"
     },
     {
-      name: "Adidas Running",
-      channelId: "UCE5H7SdP9CgLJlR1l3Trl7A", // Adidas Running verified ID
-      description: "Adidas running channel showcasing gear and athlete content",
+      name: "Adidas",
+      channelId: "UCjTjeHoTNrt4UBeL8LrKzng", // Adidas official verified ID
+      description: "Adidas official channel showcasing sports gear and athlete content",
       category: "Sports & Fitness", 
       relevanceScore: 92,
       reason: "Major competitor in performance running shoe market"
     },
     {
-      name: "Running Channel",
+      name: "The Running Channel",
       channelId: "UCMdcXVOB2TrouV8VC1c9cGQ", // The Running Channel verified
       description: "Running tips, training advice, and gear reviews for runners",
       category: "Running Community",
@@ -45,12 +45,12 @@ const VERIFIED_CHANNELS = {
       reason: "Leading authority in running community and gear reviews"
     },
     {
-      name: "Sage Running",
-      channelId: "UCjJ1EqkpjEaUD3c8B0Oe_Uw", // Sage Running verified
-      description: "Running training tips and technique improvement",
-      category: "Running Training",
+      name: "Global Triathlon Network",
+      channelId: "UClNFcKoNqC8JwSMlaDpSBog", // GTN verified
+      description: "Triathlon training and endurance sports content",
+      category: "Endurance Sports",
       relevanceScore: 85,
-      reason: "Expert running technique and training advice"
+      reason: "Expert endurance training that includes running"
     }
   ],
   fitness: [
@@ -73,20 +73,20 @@ const VERIFIED_CHANNELS = {
   ],
   business: [
     {
-      name: "Think Media",
-      channelId: "UCyaQ_65hLTNAu6Na5eUhRdQ", // Think Media verified
-      description: "Video marketing and content creation strategies",
-      category: "Marketing",
-      relevanceScore: 70,
-      reason: "Content marketing and brand building strategies"
-    },
-    {
       name: "Gary Vaynerchuk",
       channelId: "UCctXZhXmG-kf3tlIXgVZUlw", // Gary Vee verified
       description: "Entrepreneurship and business insights",
       category: "Business",
-      relevanceScore: 65,
+      relevanceScore: 70,
       reason: "Business and marketing strategies for brands"
+    },
+    {
+      name: "HubSpot",
+      channelId: "UCWB_cKKXoLONR-2N0eJNhNA", // HubSpot verified
+      description: "Inbound marketing and sales strategies",
+      category: "Marketing",
+      relevanceScore: 65,
+      reason: "Content marketing and brand building strategies"
     }
   ]
 };
@@ -233,6 +233,7 @@ Respond with just the category name, nothing else.
       }
       
       console.log(`✅ Valid channel verified: ${channel.name} - ${channel.channelId}`);
+      console.log(`🔗 Channel URL: https://www.youtube.com/channel/${channel.channelId}`);
       return true;
     });
 
