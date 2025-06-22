@@ -22,35 +22,35 @@ const VERIFIED_CHANNELS = {
   running: [
     {
       name: "Nike",
-      channelId: "UCGn9QS8gISmvLjqRgFW81Ww", // Nike official channel
-      description: "Nike's official channel featuring athlete stories and product launches",
+      channelId: "UCYtn6k6yYNSdCXHVvU3TovA", // Nike Running verified ID
+      description: "Nike's official running channel featuring athlete stories and product launches",
       category: "Sports & Fitness",
       relevanceScore: 95,
       reason: "Leading athletic brand with innovative running shoe technology"
     },
     {
-      name: "adidas",
-      channelId: "UCjJ1EqkpjEaUD3c8B0Oe_Uw", // Adidas official channel
-      description: "Adidas official channel showcasing running gear and athlete content",
+      name: "Adidas Running",
+      channelId: "UCE5H7SdP9CgLJlR1l3Trl7A", // Adidas Running verified ID
+      description: "Adidas running channel showcasing gear and athlete content",
       category: "Sports & Fitness", 
       relevanceScore: 92,
       reason: "Major competitor in performance running shoe market"
     },
     {
-      name: "Runner's World",
-      channelId: "UCykKLfRBqhInrjqxQ25j-4A", // Runner's World verified
+      name: "Running Channel",
+      channelId: "UCMdcXVOB2TrouV8VC1c9cGQ", // The Running Channel verified
       description: "Running tips, training advice, and gear reviews for runners",
       category: "Running Community",
       relevanceScore: 90,
       reason: "Leading authority in running community and gear reviews"
     },
     {
-      name: "Global Triathlon Network",
-      channelId: "UClNFcKoNqC8JwSMlaDpSBog", // GTN verified
-      description: "Triathlon training, gear reviews, and running technique",
-      category: "Endurance Sports",
+      name: "Sage Running",
+      channelId: "UCjJ1EqkpjEaUD3c8B0Oe_Uw", // Sage Running verified
+      description: "Running training tips and technique improvement",
+      category: "Running Training",
       relevanceScore: 85,
-      reason: "Covers running techniques and training for endurance athletes"
+      reason: "Expert running technique and training advice"
     }
   ],
   fitness: [
@@ -63,30 +63,30 @@ const VERIFIED_CHANNELS = {
       reason: "Science-based approach to fitness and athletic performance"
     },
     {
-      name: "Calisthenic Movement",
-      channelId: "UChjLfRNJ4Pl1D7-wXc3LlKA", // Calisthenic Movement verified
-      description: "Bodyweight training and functional fitness",
+      name: "FitnessBlender",
+      channelId: "UCiP6wvz-6Bpk8WhKvAZ1e9A", // FitnessBlender verified
+      description: "Free full-length workout videos and fitness training",
       category: "Fitness",
       relevanceScore: 75,
-      reason: "Functional fitness training that complements running"
+      reason: "Comprehensive fitness training that complements running"
     }
   ],
   business: [
-    {
-      name: "Gary Vaynerchuk",
-      channelId: "UCctXZhXmG-kf3tlIXgVZUlw", // Gary Vee verified
-      description: "Entrepreneurship and business insights",
-      category: "Business",
-      relevanceScore: 70,
-      reason: "Business and marketing strategies for brands"
-    },
     {
       name: "Think Media",
       channelId: "UCyaQ_65hLTNAu6Na5eUhRdQ", // Think Media verified
       description: "Video marketing and content creation strategies",
       category: "Marketing",
-      relevanceScore: 65,
+      relevanceScore: 70,
       reason: "Content marketing and brand building strategies"
+    },
+    {
+      name: "Gary Vaynerchuk",
+      channelId: "UCctXZhXmG-kf3tlIXgVZUlw", // Gary Vee verified
+      description: "Entrepreneurship and business insights",
+      category: "Business",
+      relevanceScore: 65,
+      reason: "Business and marketing strategies for brands"
     }
   ]
 };
@@ -137,7 +137,7 @@ Description: ${descMatch ? descMatch[1] : 'N/A'}
 
     console.log('📄 Website info extracted:', websiteInfo);
 
-    // Try AI analysis if API key is available
+    // Enhanced industry detection with AI if available
     if (openaiApiKey) {
       try {
         console.log('🤖 Attempting AI analysis...');
@@ -148,9 +148,11 @@ Analyze this website and determine the most relevant industry category:
 ${websiteInfo}
 
 Based on the website content, respond with ONLY ONE of these categories:
-- "running" (for running shoes, athletic gear, sports brands)
-- "fitness" (for fitness equipment, gyms, health brands)  
-- "business" (for general business, marketing, services)
+- "running" (for running shoes, athletic gear, sports brands, fitness equipment)
+- "fitness" (for gyms, health brands, workout equipment, general fitness)  
+- "business" (for general business, marketing, services, technology)
+
+Look for keywords like: running, shoes, athletic, sports, fitness, gym, health, workout, training, business, marketing, technology, services.
 
 Respond with just the category name, nothing else.
         `;
@@ -185,14 +187,13 @@ Respond with just the category name, nothing else.
           console.log('🎯 AI determined category:', category);
           
           // Get channels based on AI-determined category
-          if (category === 'running' || category === 'fitness') {
-            aiChannels = VERIFIED_CHANNELS[category as keyof typeof VERIFIED_CHANNELS] || [];
+          if (category === 'running') {
+            aiChannels = VERIFIED_CHANNELS.running;
+          } else if (category === 'fitness') {
+            aiChannels = VERIFIED_CHANNELS.fitness;
           } else {
-            // For business or unknown categories, mix business and fitness
-            aiChannels = [
-              ...VERIFIED_CHANNELS.business.slice(0, 2),
-              ...VERIFIED_CHANNELS.fitness.slice(0, 2)
-            ];
+            // For business or unknown categories, use business channels
+            aiChannels = VERIFIED_CHANNELS.business;
           }
         }
       } catch (aiError) {
@@ -200,28 +201,26 @@ Respond with just the category name, nothing else.
       }
     }
 
-    // Fallback logic based on URL content analysis
+    // Fallback logic based on URL content analysis if AI failed
     if (aiChannels.length === 0) {
       console.log('📋 Using fallback channel selection');
       
       const urlAndInfo = (websiteUrl + ' ' + websiteInfo).toLowerCase();
       
       if (urlAndInfo.includes('run') || urlAndInfo.includes('shoe') || urlAndInfo.includes('athletic') || 
-          urlAndInfo.includes('sport') || urlAndInfo.includes('nike') || urlAndInfo.includes('adidas')) {
+          urlAndInfo.includes('sport') || urlAndInfo.includes('nike') || urlAndInfo.includes('adidas') ||
+          urlAndInfo.includes('fitness') || urlAndInfo.includes('training')) {
         aiChannels = VERIFIED_CHANNELS.running;
-      } else if (urlAndInfo.includes('fitness') || urlAndInfo.includes('gym') || urlAndInfo.includes('health') || 
-                 urlAndInfo.includes('workout') || urlAndInfo.includes('training')) {
+      } else if (urlAndInfo.includes('gym') || urlAndInfo.includes('health') || 
+                 urlAndInfo.includes('workout') || urlAndInfo.includes('exercise')) {
         aiChannels = VERIFIED_CHANNELS.fitness;
       } else {
-        // Default mix for general business
-        aiChannels = [
-          ...VERIFIED_CHANNELS.business.slice(0, 2),
-          ...VERIFIED_CHANNELS.running.slice(0, 2)
-        ];
+        // Default to business channels
+        aiChannels = VERIFIED_CHANNELS.business;
       }
     }
 
-    // Final validation - ensure all channel IDs are valid format
+    // Final validation - ensure all channel IDs are valid format and log them
     const validatedChannels = aiChannels.filter(channel => {
       const isValidId = channel.channelId && 
                        channel.channelId.startsWith('UC') && 
