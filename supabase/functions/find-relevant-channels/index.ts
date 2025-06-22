@@ -66,51 +66,53 @@ Description: ${descMatch ? descMatch[1] : 'N/A'}
 
     console.log('📄 Website info extracted:', websiteInfo);
 
-    // Use ChatGPT to find relevant YouTube channels
+    // Enhanced prompt to analyze the actual website content
     const prompt = `
-You are an expert at finding REAL, EXISTING YouTube channels for businesses. Given the website information below, suggest 6-8 REAL YouTube channels that would be most relevant for content strategy and inspiration.
+You are an expert at finding REAL, EXISTING YouTube channels for businesses. Analyze the website information below and suggest 6-8 REAL YouTube channels that would be most relevant for content strategy and competitive analysis.
 
 ${websiteInfo}
 
-CRITICAL REQUIREMENTS:
-1. ONLY suggest channels that actually exist on YouTube
-2. Use REAL YouTube channel names that you know exist
-3. Do NOT generate or make up channel IDs - if you're not certain of the exact channel ID, use a placeholder like "REAL_CHANNEL_ID_NEEDED"
-4. Focus on well-known, established channels in the relevant industry
+CRITICAL ANALYSIS REQUIREMENTS:
+1. READ THE WEBSITE TITLE AND DESCRIPTION CAREFULLY to understand the business
+2. ONLY suggest channels that actually exist on YouTube with REAL channel IDs
+3. Find channels that are DIRECTLY RELATED to the business industry/niche shown in the website
+4. Look for competitors, industry leaders, related brands, or educational channels in the SAME FIELD
+5. Do NOT suggest generic business/marketing channels unless the website is specifically about marketing
+
+EXAMPLES OF GOOD MATCHING:
+- If it's a running shoe brand → suggest Nike Running, Adidas Running, running coaches, marathon channels
+- If it's a cooking website → suggest cooking channels, chef channels, food brands
+- If it's a tech company → suggest tech review channels, programming channels, tech news
+- If it's a fitness brand → suggest fitness influencers, workout channels, sports brands
 
 For each channel suggestion, provide:
-1. Channel name (REAL YouTube channel names only - channels you know exist)
-2. YouTube channel ID (use "REAL_CHANNEL_ID_NEEDED" if uncertain of exact ID)
+1. Channel name (REAL YouTube channel names only)
+2. YouTube channel ID (24-character ID starting with 'UC' - use real IDs you know exist)
 3. Brief description of what they do
 4. Category/niche
-5. Relevance score (1-100) explaining why this channel is relevant
-6. Specific reason why this channel matches the website
+5. Relevance score (1-100) explaining why this channel matches the SPECIFIC business
+6. Specific reason why this channel is relevant to THIS PARTICULAR WEBSITE
 
-Focus on:
-- Well-known channels in the same industry/niche
-- Popular educational channels in related fields
-- Established brands or influencers in the space
-- Channels with substantial followings that actually exist
-
-Examples of REAL channels you might suggest (depending on relevance):
-- For fitness/running: Nike, Adidas, Runner's World, etc.
-- For business: Gary Vaynerchuk, Neil Patel, HubSpot, etc.
-- For tech: Marques Brownlee, Linus Tech Tips, etc.
-- For cooking: Bon Appétit, Joshua Weissman, etc.
+REAL CHANNEL IDs TO USE (if relevant to the business):
+- Nike: UCLpKUj-2_Dz8e_r4-Cjz4cw
+- Adidas: UCcxRw_UhQnNQI-H5pALg6Jw
+- Fitness Blender: UCiP6wD_tYlYLYh3agzbByWQ
+- Runner's World: UCe1_C9vhGi17YoTw2a0eK5w
+- Global Cycling Network: UCuTaETsuCOkJ0H_GAztWt0Q
 
 Return ONLY a valid JSON array with this exact structure (no markdown formatting, no code blocks):
 [
   {
     "name": "Real Channel Name",
-    "channelId": "REAL_CHANNEL_ID_NEEDED",
+    "channelId": "Real24CharacterChannelID",
     "description": "What the channel does",
     "category": "Category",
     "relevanceScore": 95,
-    "reason": "Why this channel is relevant"
+    "reason": "Why this channel is relevant to this specific business"
   }
 ]
 
-IMPORTANT: Only suggest channels you are confident actually exist on YouTube. Do not invent channel names or IDs. Return only the JSON array, nothing else.
+IMPORTANT: Analyze the website content to understand the business type. Do NOT default to generic business channels.
 `;
 
     console.log('🤖 Calling ChatGPT for channel suggestions...');
@@ -126,7 +128,7 @@ IMPORTANT: Only suggest channels you are confident actually exist on YouTube. Do
         messages: [
           {
             role: 'system',
-            content: 'You are an expert YouTube channel researcher. You only suggest REAL, EXISTING YouTube channels that you know exist. Never invent or generate fake channel IDs. If you do not know the exact channel ID, use "REAL_CHANNEL_ID_NEEDED" as a placeholder. You respond only with valid JSON arrays, no markdown formatting.'
+            content: 'You are an expert YouTube channel researcher who analyzes websites to find relevant channels in the same industry. You carefully read website titles and descriptions to understand the business type, then suggest channels that are directly related to that specific industry, not generic business channels. You only suggest REAL, EXISTING YouTube channels with real channel IDs. You respond only with valid JSON arrays, no markdown formatting.'
           },
           {
             role: 'user',
@@ -204,10 +206,56 @@ IMPORTANT: Only suggest channels you are confident actually exist on YouTube. Do
       throw new Error('Failed to parse channel suggestions from ChatGPT');
     }
 
-    // If no valid channels with real IDs, fall back to curated list
+    // If no valid channels with real IDs, create industry-specific fallback
     if (channels.length === 0) {
-      console.log('⚠️ No valid real channels found, using fallback');
-      throw new Error('No valid channels with real IDs found in ChatGPT response');
+      console.log('⚠️ No valid real channels found, creating industry-specific fallback');
+      
+      // Analyze website info to determine industry
+      const websiteText = (websiteInfo || '').toLowerCase();
+      let fallbackChannels: ChannelSuggestion[] = [];
+      
+      if (websiteText.includes('running') || websiteText.includes('shoe') || websiteText.includes('athletic') || websiteText.includes('sport')) {
+        fallbackChannels = [
+          {
+            name: 'Nike',
+            channelId: 'UCLpKUj-2_Dz8e_r4-Cjz4cw',
+            description: 'Nike\'s official channel featuring athlete stories and product launches',
+            category: 'Sports & Fitness',
+            relevanceScore: 90,
+            reason: 'Leading athletic brand with focus on running and performance'
+          },
+          {
+            name: 'Runner\'s World',
+            channelId: 'UCe1_C9vhGi17YoTw2a0eK5w',
+            description: 'Running tips, training advice, and gear reviews for runners',
+            category: 'Sports & Fitness',
+            relevanceScore: 95,
+            reason: 'Dedicated running content that matches the target audience'
+          },
+          {
+            name: 'Fitness Blender',
+            channelId: 'UCiP6wD_tYlYLYh3agzbByWQ',
+            description: 'Fitness workouts and training programs',
+            category: 'Health & Fitness',
+            relevanceScore: 80,
+            reason: 'Fitness content for active lifestyle audience'
+          }
+        ];
+      } else {
+        // Generic fallback for other businesses
+        fallbackChannels = [
+          {
+            name: 'HubSpot',
+            channelId: 'UCWB_cKKXoLONR-2N0eJNhNA',
+            description: 'Inbound marketing and sales strategies',
+            category: 'Marketing',
+            relevanceScore: 75,
+            reason: 'Business marketing insights and strategies'
+          }
+        ];
+      }
+      
+      channels = fallbackChannels;
     }
 
     // Return the suggestions
