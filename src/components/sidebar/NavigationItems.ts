@@ -57,12 +57,6 @@ export const navigationItems = [
     description: 'Manage publishing channels'
   },
   {
-    title: 'System Monitor',
-    url: '/system-monitor',
-    icon: Monitor,
-    description: 'Monitor YouTube processing and article generation'
-  },
-  {
     title: 'Billing',
     url: '/billing',
     icon: CreditCard,
@@ -89,6 +83,12 @@ export const navigationItems = [
 ];
 
 export const ownerOnlyItems = [
+  {
+    title: 'System Monitor',
+    url: '/system-monitor',
+    icon: Monitor,
+    description: 'Monitor YouTube processing and article generation'
+  },
   {
     title: 'System Backup',
     url: '/backup',

@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -34,7 +35,8 @@ import {
   Code,
   LogOut,
   Crown,
-  MessageSquare
+  MessageSquare,
+  Palette
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -87,16 +89,16 @@ const AppSidebar = () => {
       description: 'Configure content goals and voice'
     },
     {
+      title: 'Banner Settings',
+      url: '/banner-settings',
+      icon: Palette,
+      description: 'Configure AI banner generation settings'
+    },
+    {
       title: 'Channel Manager',
       url: '/channels',
       icon: Zap,
       description: 'Manage publishing channels'
-    },
-    {
-      title: 'System Monitor',
-      url: '/system-monitor',
-      icon: Monitor,
-      description: 'Monitor YouTube processing and article generation'
     },
     {
       title: 'Billing',
@@ -125,6 +127,12 @@ const AppSidebar = () => {
   ];
 
   const ownerOnlyItems = [
+    {
+      title: 'System Monitor',
+      url: '/system-monitor',
+      icon: Monitor,
+      description: 'Monitor YouTube processing and article generation'
+    },
     {
       title: 'System Backup',
       url: '/backup',
@@ -269,7 +277,7 @@ const AppSidebar = () => {
             </SidebarGroup>
 
             <SidebarGroup>
-              <SidebarGroupLabel>Backup</SidebarGroupLabel>
+              <SidebarGroupLabel>Admin</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {ownerOnlyItems.map((item) => (
