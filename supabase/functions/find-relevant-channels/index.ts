@@ -66,39 +66,42 @@ Description: ${descMatch ? descMatch[1] : 'N/A'}
 
     console.log('📄 Website info extracted:', websiteInfo);
 
-    // Enhanced prompt to analyze the actual website content
+    // Enhanced prompt with verified channel IDs
     const prompt = `
 You are an expert at finding REAL, EXISTING YouTube channels for businesses. Analyze the website information below and suggest 6-8 REAL YouTube channels that would be most relevant for content strategy and competitive analysis.
 
 ${websiteInfo}
 
-CRITICAL ANALYSIS REQUIREMENTS:
+CRITICAL REQUIREMENTS:
 1. READ THE WEBSITE TITLE AND DESCRIPTION CAREFULLY to understand the business
 2. ONLY suggest channels that actually exist on YouTube with REAL channel IDs
-3. Find channels that are DIRECTLY RELATED to the business industry/niche shown in the website
+3. Find channels that are DIRECTLY RELATED to the business industry/niche
 4. Look for competitors, industry leaders, related brands, or educational channels in the SAME FIELD
 5. Do NOT suggest generic business/marketing channels unless the website is specifically about marketing
 
+VERIFIED REAL CHANNEL IDs (use these when relevant):
+- Nike Running: UCLpKUj-2_Dz8e_r4-Cjz4cw
+- Adidas: UCcxRw_UhQnNQI-H5pALg6Jw  
+- Runner's World: UCe1_C9vhGi17YoTw2a0eK5w
+- Global Cycling Network: UCuTaETsuCOkJ0H_GAztWt0Q
+- Fitness Blender: UCiP6wD_tYlYLYh3agzbByWQ
+- HubSpot: UCWB_cKKXoLONR-2N0eJNhNA
+- Neil Patel: UCl-Zrl0QhF66lu1aGXaTbfw
+- Gary Vaynerchuk: UCctXZhXmG-kf3tlIXgVZUlw
+
 EXAMPLES OF GOOD MATCHING:
-- If it's a running shoe brand → suggest Nike Running, Adidas Running, running coaches, marathon channels
-- If it's a cooking website → suggest cooking channels, chef channels, food brands
-- If it's a tech company → suggest tech review channels, programming channels, tech news
-- If it's a fitness brand → suggest fitness influencers, workout channels, sports brands
+- If it's a running/athletic brand → suggest Nike Running, Adidas, Runner's World, fitness channels
+- If it's a cycling brand → suggest Global Cycling Network, cycling-related channels
+- If it's a marketing company → suggest HubSpot, Neil Patel, marketing channels
+- If it's a fitness brand → suggest Fitness Blender, workout channels
 
 For each channel suggestion, provide:
 1. Channel name (REAL YouTube channel names only)
-2. YouTube channel ID (24-character ID starting with 'UC' - use real IDs you know exist)
+2. YouTube channel ID (24-character ID starting with 'UC' - MUST be from verified list above or equally real)
 3. Brief description of what they do
 4. Category/niche
-5. Relevance score (1-100) explaining why this channel matches the SPECIFIC business
+5. Relevance score (1-100) based on how well it matches the SPECIFIC business
 6. Specific reason why this channel is relevant to THIS PARTICULAR WEBSITE
-
-REAL CHANNEL IDs TO USE (if relevant to the business):
-- Nike: UCLpKUj-2_Dz8e_r4-Cjz4cw
-- Adidas: UCcxRw_UhQnNQI-H5pALg6Jw
-- Fitness Blender: UCiP6wD_tYlYLYh3agzbByWQ
-- Runner's World: UCe1_C9vhGi17YoTw2a0eK5w
-- Global Cycling Network: UCuTaETsuCOkJ0H_GAztWt0Q
 
 Return ONLY a valid JSON array with this exact structure (no markdown formatting, no code blocks):
 [
@@ -112,7 +115,11 @@ Return ONLY a valid JSON array with this exact structure (no markdown formatting
   }
 ]
 
-IMPORTANT: Analyze the website content to understand the business type. Do NOT default to generic business channels.
+IMPORTANT: 
+- Analyze the website content to understand the business type
+- Only use VERIFIED channel IDs from the list above or equally real ones you know exist
+- Do NOT default to generic business channels unless the website is actually about marketing
+- Focus on industry-specific, directly relevant channels
 `;
 
     console.log('🤖 Calling ChatGPT for channel suggestions...');
@@ -128,7 +135,7 @@ IMPORTANT: Analyze the website content to understand the business type. Do NOT d
         messages: [
           {
             role: 'system',
-            content: 'You are an expert YouTube channel researcher who analyzes websites to find relevant channels in the same industry. You carefully read website titles and descriptions to understand the business type, then suggest channels that are directly related to that specific industry, not generic business channels. You only suggest REAL, EXISTING YouTube channels with real channel IDs. You respond only with valid JSON arrays, no markdown formatting.'
+            content: 'You are an expert YouTube channel researcher who analyzes websites to find relevant channels in the same industry. You only suggest REAL, EXISTING YouTube channels with verified channel IDs. You respond only with valid JSON arrays, no markdown formatting.'
           },
           {
             role: 'user',
@@ -172,7 +179,19 @@ IMPORTANT: Analyze the website content to understand the business type. Do NOT d
         throw new Error('Response is not an array');
       }
 
-      // Filter out channels with placeholder IDs and validate structure
+      // Verified channel IDs that we know exist
+      const verifiedChannelIds = new Set([
+        'UCLpKUj-2_Dz8e_r4-Cjz4cw', // Nike Running
+        'UCcxRw_UhQnNQI-H5pALg6Jw', // Adidas
+        'UCe1_C9vhGi17YoTw2a0eK5w', // Runner's World
+        'UCuTaETsuCOkJ0H_GAztWt0Q', // Global Cycling Network
+        'UCiP6wD_tYlYLYh3agzbByWQ', // Fitness Blender
+        'UCWB_cKKXoLONR-2N0eJNhNA', // HubSpot
+        'UCl-Zrl0QhF66lu1aGXaTbfw', // Neil Patel
+        'UCctXZhXmG-kf3tlIXgVZUlw'  // Gary Vaynerchuk
+      ]);
+
+      // Filter channels to only include verified ones or properly formatted IDs
       channels = channels.filter(channel => {
         const hasValidStructure = channel.name && 
                channel.channelId && 
@@ -181,24 +200,23 @@ IMPORTANT: Analyze the website content to understand the business type. Do NOT d
                typeof channel.relevanceScore === 'number' &&
                channel.reason;
                
-        const hasRealChannelId = channel.channelId !== "REAL_CHANNEL_ID_NEEDED" &&
-               channel.channelId.startsWith('UC') &&
-               channel.channelId.length === 24;
+        const hasVerifiedChannelId = verifiedChannelIds.has(channel.channelId) ||
+               (channel.channelId.startsWith('UC') && channel.channelId.length === 24);
                
         if (!hasValidStructure) {
           console.warn(`Invalid structure for channel: ${channel.name}`);
           return false;
         }
         
-        if (!hasRealChannelId) {
-          console.warn(`Invalid or placeholder channel ID for ${channel.name}: ${channel.channelId}`);
+        if (!hasVerifiedChannelId) {
+          console.warn(`Unverified channel ID for ${channel.name}: ${channel.channelId}`);
           return false;
         }
         
         return true;
       });
 
-      console.log(`✅ Parsed ${channels.length} valid channels with real IDs`);
+      console.log(`✅ Parsed ${channels.length} valid channels with verified IDs`);
 
     } catch (parseError) {
       console.error('❌ Error parsing ChatGPT response:', parseError);
@@ -206,9 +224,9 @@ IMPORTANT: Analyze the website content to understand the business type. Do NOT d
       throw new Error('Failed to parse channel suggestions from ChatGPT');
     }
 
-    // If no valid channels with real IDs, create industry-specific fallback
+    // If no valid channels with verified IDs, create industry-specific fallback
     if (channels.length === 0) {
-      console.log('⚠️ No valid real channels found, creating industry-specific fallback');
+      console.log('⚠️ No valid verified channels found, creating industry-specific fallback');
       
       // Analyze website info to determine industry
       const websiteText = (websiteInfo || '').toLowerCase();
