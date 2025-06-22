@@ -1,4 +1,3 @@
-
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
@@ -49,7 +48,8 @@ const Integrations = () => {
           const customerData: Customer = {
             ...data,
             publishing_mode: (data.publishing_mode as 'automatic' | 'manual') || 'manual',
-            automation_status: (data.automation_status as 'active' | 'inactive' | 'setup') || 'inactive'
+            automation_status: (data.automation_status as 'active' | 'inactive' | 'setup') || 'inactive',
+            strategy_settings: (data.strategy_settings as any) || {}
           };
           
           setCustomer(customerData);
@@ -117,7 +117,8 @@ const Integrations = () => {
         const customerData: Customer = {
           ...data,
           publishing_mode: (data.publishing_mode as 'automatic' | 'manual') || 'manual',
-          automation_status: (data.automation_status as 'active' | 'inactive' | 'setup') || 'inactive'
+          automation_status: (data.automation_status as 'active' | 'inactive' | 'setup') || 'inactive',
+          strategy_settings: (data.strategy_settings as any) || {}
         };
         setCustomer(customerData);
       }
