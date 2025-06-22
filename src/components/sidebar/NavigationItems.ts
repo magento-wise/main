@@ -16,7 +16,8 @@ import {
   GitBranch,
   Share2,
   MessageSquare,
-  Palette
+  Palette,
+  Bot
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -131,5 +132,14 @@ export const promptsCenterItems = [
     url: '/prompt-center',
     icon: MessageSquare,
     description: 'User-specific article writing prompts'
+  },
+];
+
+export const apiIntegrationsItems = [
+  {
+    title: 'AI Tool APIs',
+    url: '/integrations/ai-tools',
+    icon: Bot,
+    description: 'Manage AI service API keys for content generation'
   },
 ];
