@@ -86,7 +86,7 @@ Focus on:
 - Educational/informational channels in related fields
 - Popular channels that create content the website owner could learn from
 
-Return ONLY a valid JSON array with this exact structure:
+Return ONLY a valid JSON array with this exact structure (no markdown formatting, no code blocks):
 [
   {
     "name": "Channel Name",
@@ -98,7 +98,7 @@ Return ONLY a valid JSON array with this exact structure:
   }
 ]
 
-Important: Only suggest real, existing YouTube channels with valid channel IDs. Do not make up channels.
+Important: Only suggest real, existing YouTube channels with valid channel IDs. Do not make up channels. Return only the JSON array, nothing else.
 `;
 
     console.log('🤖 Calling ChatGPT for channel suggestions...');
@@ -114,7 +114,7 @@ Important: Only suggest real, existing YouTube channels with valid channel IDs. 
         messages: [
           {
             role: 'system',
-            content: 'You are an expert YouTube channel researcher. You only suggest real, existing YouTube channels with valid channel IDs. You respond only with valid JSON.'
+            content: 'You are an expert YouTube channel researcher. You only suggest real, existing YouTube channels with valid channel IDs. You respond only with valid JSON arrays, no markdown formatting.'
           },
           {
             role: 'user',
@@ -133,13 +133,21 @@ Important: Only suggest real, existing YouTube channels with valid channel IDs. 
     }
 
     const chatData = await chatResponse.json();
-    const suggestion = chatData.choices[0]?.message?.content;
+    let suggestion = chatData.choices[0]?.message?.content;
 
     if (!suggestion) {
       throw new Error('No suggestion received from ChatGPT');
     }
 
     console.log('🎯 ChatGPT suggestion received:', suggestion);
+
+    // Clean up the response - remove markdown code blocks if present
+    suggestion = suggestion.trim();
+    if (suggestion.startsWith('```json')) {
+      suggestion = suggestion.replace(/^```json\s*/, '').replace(/\s*```$/, '');
+    } else if (suggestion.startsWith('```')) {
+      suggestion = suggestion.replace(/^```\s*/, '').replace(/\s*```$/, '');
+    }
 
     // Parse the JSON response
     let channels: ChannelSuggestion[];
