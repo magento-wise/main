@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -32,8 +31,84 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
   const [addingChannels, setAddingChannels] = useState<Set<string>>(new Set());
   const [addedChannels, setAddedChannels] = useState<Set<string>>(new Set());
 
-  // Industry-specific channel databases
+  // Enhanced industry-specific channel databases
   const channelDatabase = {
+    health: [
+      {
+        id: 'health-1',
+        name: 'Thomas DeLauer',
+        channelId: 'UC70SrI3VkT1MXALRtf0pcHg',
+        description: 'Health, nutrition, intermittent fasting and wellness science',
+        subscriberCount: 3200000,
+        videoCount: 1400,
+        category: 'Health & Nutrition',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '2-3 videos/week',
+        relevanceScore: 95
+      },
+      {
+        id: 'health-2',
+        name: 'Dr. Berg',
+        channelId: 'UC3w193M5tYPJqF0Hi-7U-2g',
+        description: 'Keto diet, healthy weight loss, and nutrition education',
+        subscriberCount: 11800000,
+        videoCount: 2800,
+        category: 'Health & Nutrition',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: 'Daily',
+        relevanceScore: 93
+      },
+      {
+        id: 'health-3',
+        name: 'Nutrition Made Simple!',
+        channelId: 'UCXuoaJPa2_x_FGgJzGmvlJw',
+        description: 'Evidence-based nutrition and supplement science',
+        subscriberCount: 485000,
+        videoCount: 180,
+        category: 'Nutrition Science',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '1-2 videos/week',
+        relevanceScore: 92
+      },
+      {
+        id: 'health-4',
+        name: 'What I\'ve Learned',
+        channelId: 'UCqYPhGiB9tkShUorfX7n0OA',
+        description: 'Health optimization, nutrition research, and wellness',
+        subscriberCount: 4200000,
+        videoCount: 95,
+        category: 'Health Research',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '1 video/month',
+        relevanceScore: 90
+      }
+    ],
+    supplements: [
+      {
+        id: 'supp-1',
+        name: 'MorePlatesMoreDates',
+        channelId: 'UC3bEhrtjcP_hZEHIxhbD7qg',
+        description: 'Supplements, performance enhancement, and health optimization',
+        subscriberCount: 1800000,
+        videoCount: 1200,
+        category: 'Supplements',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '3-4 videos/week',
+        relevanceScore: 94
+      },
+      {
+        id: 'supp-2',
+        name: 'Jeff Nippard',
+        channelId: 'UC68TLK0mAEzUyHx5x5k-S1Q',
+        description: 'Science-based fitness, nutrition and supplementation',
+        subscriberCount: 4100000,
+        videoCount: 250,
+        category: 'Fitness & Supplements',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '1-2 videos/week',
+        relevanceScore: 88
+      }
+    ],
     sports: [
       {
         id: 'sports-1',
@@ -175,49 +250,74 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
         frequency: '1-2 videos/week',
         relevanceScore: 92
       }
-    ],
-    health: [
-      {
-        id: 'health-1',
-        name: 'Thomas DeLauer',
-        channelId: 'UC70SrI3VkT1MXALRtf0pcHg',
-        description: 'Health, nutrition and wellness science',
-        subscriberCount: 3200000,
-        videoCount: 1400,
-        category: 'Health',
-        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
-        frequency: '2-3 videos/week',
-        relevanceScore: 90
-      }
     ]
   };
 
-  // Detect industry from website analysis or URL
+  // Enhanced industry detection with specific business recognition
   const detectIndustry = (url?: string, analysisData?: any): string => {
     console.log('Detecting industry for:', { url, analysisData });
     
-    // First check website analysis data if available
+    // Enhanced URL-based detection with specific business patterns
+    if (url) {
+      const urlLower = url.toLowerCase();
+      const domain = urlLower.replace(/^https?:\/\//, '').replace(/^www\./, '');
+      
+      console.log('Analyzing domain:', domain);
+      
+      // Specific business detection
+      if (domain.includes('iherb') || domain.includes('vitacost') || domain.includes('bodybuilding.com')) {
+        console.log('Detected supplements/health business');
+        return 'supplements';
+      }
+      
+      // Health and wellness patterns
+      if (urlLower.includes('health') || urlLower.includes('wellness') || urlLower.includes('nutrition') || 
+          urlLower.includes('supplement') || urlLower.includes('vitamin') || urlLower.includes('medical') ||
+          urlLower.includes('pharma') || urlLower.includes('clinic') || urlLower.includes('doctor')) {
+        console.log('Detected health/wellness business');
+        return 'health';
+      }
+      
+      // Sports and fitness patterns  
+      if (urlLower.includes('sport') || urlLower.includes('fitness') || urlLower.includes('athletic') || 
+          urlLower.includes('gym') || urlLower.includes('training') || urlLower.includes('exercise') ||
+          urlLower.includes('dick')) {
+        console.log('Detected sports/fitness business');
+        return 'sports';
+      }
+      
+      // Technology patterns
+      if (urlLower.includes('tech') || urlLower.includes('software') || urlLower.includes('digital') ||
+          urlLower.includes('app') || urlLower.includes('saas') || urlLower.includes('cloud')) {
+        console.log('Detected technology business');
+        return 'technology';
+      }
+      
+      // Food patterns
+      if (urlLower.includes('food') || urlLower.includes('restaurant') || urlLower.includes('recipe') ||
+          urlLower.includes('culinary') || urlLower.includes('kitchen') || urlLower.includes('cooking')) {
+        console.log('Detected food business');
+        return 'food';
+      }
+      
+      // Fashion patterns
+      if (urlLower.includes('fashion') || urlLower.includes('clothing') || urlLower.includes('apparel') ||
+          urlLower.includes('style') || urlLower.includes('boutique') || urlLower.includes('wear')) {
+        console.log('Detected fashion business');
+        return 'fashion';
+      }
+    }
+    
+    // Check website analysis data if available
     if (analysisData?.business_industry) {
       const industry = analysisData.business_industry.toLowerCase();
       console.log('Industry from analysis:', industry);
       
+      if (industry.includes('health') || industry.includes('supplement') || industry.includes('nutrition')) return 'health';
       if (industry.includes('sport') || industry.includes('fitness') || industry.includes('athletic')) return 'sports';
       if (industry.includes('tech') || industry.includes('software') || industry.includes('digital')) return 'technology';
       if (industry.includes('food') || industry.includes('restaurant') || industry.includes('culinary')) return 'food';
       if (industry.includes('fashion') || industry.includes('clothing') || industry.includes('apparel')) return 'fashion';
-      if (industry.includes('health') || industry.includes('medical') || industry.includes('wellness')) return 'health';
-    }
-    
-    // Fallback to URL analysis
-    if (url) {
-      const urlLower = url.toLowerCase();
-      console.log('Analyzing URL:', urlLower);
-      
-      if (urlLower.includes('sport') || urlLower.includes('fitness') || urlLower.includes('athletic') || urlLower.includes('dick')) return 'sports';
-      if (urlLower.includes('tech') || urlLower.includes('software') || urlLower.includes('digital')) return 'technology';
-      if (urlLower.includes('food') || urlLower.includes('restaurant') || urlLower.includes('recipe')) return 'food';
-      if (urlLower.includes('fashion') || urlLower.includes('clothing') || urlLower.includes('apparel')) return 'fashion';
-      if (urlLower.includes('health') || urlLower.includes('medical') || urlLower.includes('wellness')) return 'health';
     }
     
     console.log('Defaulting to business industry');
@@ -230,20 +330,25 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
     const industry = detectIndustry(businessUrl, customer?.website_analysis_data);
     console.log('Detected industry:', industry);
     
-    const channels = channelDatabase[industry] || channelDatabase.business;
+    let channels = channelDatabase[industry] || channelDatabase.business;
     
-    // Add some cross-industry suggestions for diversity
-    let suggestions = [...channels];
-    
-    // Add a few business/marketing channels if not already business industry
-    if (industry !== 'business') {
-      suggestions = [...suggestions, ...channelDatabase.business.slice(0, 2)];
+    // For health/supplements, combine both databases for more variety
+    if (industry === 'health') {
+      channels = [...channelDatabase.health, ...channelDatabase.supplements];
     }
     
-    // Sort by relevance score and limit to 8-10 suggestions
+    // Add some cross-industry suggestions for diversity (but fewer)
+    let suggestions = [...channels];
+    
+    // Add a few business/marketing channels if not already business industry (reduced from 2 to 1)
+    if (industry !== 'business') {
+      suggestions = [...suggestions, channelDatabase.business[0]]; // Only add Neil Patel
+    }
+    
+    // Sort by relevance score and limit to 6-8 suggestions
     return suggestions
       .sort((a, b) => b.relevanceScore - a.relevanceScore)
-      .slice(0, 8)
+      .slice(0, 6)
       .map((channel, index) => ({
         ...channel,
         id: `${industry}-${index + 1}` // Ensure unique IDs
@@ -344,11 +449,12 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
   const getIndustryDisplayName = () => {
     const industry = detectIndustry(businessUrl, customer?.website_analysis_data);
     const industryNames = {
+      health: 'Health & Wellness',
+      supplements: 'Health & Supplements',
       sports: 'Sports & Fitness',
       technology: 'Technology',
       food: 'Food & Culinary',
       fashion: 'Fashion & Style',
-      health: 'Health & Wellness',
       business: 'Business & Marketing'
     };
     return industryNames[industry] || 'Business & Marketing';
