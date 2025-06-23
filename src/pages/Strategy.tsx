@@ -133,16 +133,18 @@ const Strategy = () => {
       <SidebarProvider>
         <div className="min-h-screen flex w-full">
           <AppSidebar />
-          <SidebarInset className="flex-1 flex flex-col">
+          <SidebarInset className="flex-1 flex flex-col bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
             <StrategyHeader customer={customer} />
             
             {/* Main Content */}
-            <main className="flex-1 overflow-auto">
+            <main className="flex-1 overflow-auto bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
               {hasCompletedStrategy ? (
-                <ContentStrategyContainer 
-                  customer={customer} 
-                  onUpdate={handleCustomerUpdate} 
-                />
+                <div className="bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+                  <ContentStrategyContainer 
+                    customer={customer} 
+                    onUpdate={handleCustomerUpdate} 
+                  />
+                </div>
               ) : (
                 <SmartContentStrategyWizard 
                   customer={customer} 
