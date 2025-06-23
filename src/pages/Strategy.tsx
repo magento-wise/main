@@ -1,4 +1,3 @@
-
 import React, { useCallback, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -10,6 +9,7 @@ import { useCustomerData } from '@/hooks/strategy/useCustomerData';
 import LoadingSpinner from '@/components/strategy/LoadingSpinner';
 import ErrorDisplay from '@/components/strategy/ErrorDisplay';
 import StrategyHeader from '@/components/strategy/StrategyHeader';
+import StrategyContainer from '@/components/strategy/StrategyContainer';
 
 const Strategy = () => {
   const navigate = useNavigate();
@@ -29,7 +29,9 @@ const Strategy = () => {
     authLoading, 
     customerLoading, 
     customerExists: !!customer,
-    error: customerError?.message 
+    error: customerError?.message,
+    customerEmail: user?.email,
+    hasStrategySettings: customer?.strategy_settings ? Object.keys(customer.strategy_settings).length > 0 : false
   });
 
   // Handle customer updates with optimistic updates
@@ -129,7 +131,7 @@ const Strategy = () => {
             
             {/* Main Content */}
             <main className="flex-1 overflow-auto">
-              <SmartContentStrategyWizard 
+              <StrategyContainer 
                 customer={customer} 
                 onUpdate={handleCustomerUpdate} 
               />
