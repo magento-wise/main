@@ -3,13 +3,12 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Settings, Users, Target, MessageCircle, Calendar, Sparkles, Palette } from 'lucide-react';
+import { Settings, Users, Target, MessageCircle, Calendar, Sparkles } from 'lucide-react';
 import AdvancedAudienceSettings from '../components/AdvancedAudienceSettings';
 import AdvancedContentGoals from '../components/AdvancedContentGoals';
 import AdvancedToneVoice from '../components/AdvancedToneVoice';
 import AdvancedPublishingSettings from '../components/AdvancedPublishingSettings';
 import AdvancedAIOptions from '../components/AdvancedAIOptions';
-import AdvancedBrandIdentity from '../components/AdvancedBrandIdentity';
 import ContentStrategy from '@/components/ContentStrategy';
 import { Customer } from '@/types/customer';
 
@@ -63,7 +62,7 @@ const Stage3AdvancedSettings: React.FC<Stage3AdvancedSettingsProps> = ({
       <Card className="bg-white/5 backdrop-blur-sm border-white/10 shadow-2xl">
         <CardContent className="p-6">
           <Tabs defaultValue="audience" className="w-full">
-            <TabsList className="grid w-full grid-cols-6 bg-white/10">
+            <TabsList className="grid w-full grid-cols-5 bg-white/10">
               <TabsTrigger value="audience" className="text-white data-[state=active]:bg-purple-600">
                 <Users className="w-4 h-4 mr-2" />
                 Audience
@@ -83,10 +82,6 @@ const Stage3AdvancedSettings: React.FC<Stage3AdvancedSettingsProps> = ({
               <TabsTrigger value="ai" className="text-white data-[state=active]:bg-purple-600">
                 <Sparkles className="w-4 h-4 mr-2" />
                 AI Options
-              </TabsTrigger>
-              <TabsTrigger value="visual" className="text-white data-[state=active]:bg-purple-600">
-                <Palette className="w-4 h-4 mr-2" />
-                Visual
               </TabsTrigger>
             </TabsList>
 
@@ -129,13 +124,6 @@ const Stage3AdvancedSettings: React.FC<Stage3AdvancedSettingsProps> = ({
 
               <TabsContent value="ai">
                 <AdvancedAIOptions
-                  strategy={strategy}
-                  onUpdateField={onUpdateField}
-                />
-              </TabsContent>
-
-              <TabsContent value="visual">
-                <AdvancedBrandIdentity
                   strategy={strategy}
                   onUpdateField={onUpdateField}
                 />

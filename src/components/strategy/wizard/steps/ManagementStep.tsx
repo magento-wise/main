@@ -6,8 +6,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Settings, Clock, Bell, Users, Palette } from 'lucide-react';
-import BannerStyleSelector from '../components/BannerStyleSelector';
+import { Settings, Clock, Bell, Users } from 'lucide-react';
 
 interface ManagementStepProps {
   formData: any;
@@ -24,29 +23,15 @@ const ManagementStep: React.FC<ManagementStepProps> = ({ formData, updateFormDat
     });
   };
 
-  const handleBannerStyleChange = (updates: any) => {
-    updateFormData({
-      management: {
-        ...formData.management,
-        bannerSettings: {
-          ...formData.management?.bannerSettings,
-          ...updates
-        }
-      }
-    });
-  };
-
-  const bannerSettings = formData.management?.bannerSettings || {};
-
   return (
     <div className="space-y-6">
       <div className="text-center mb-8">
         <h2 className="text-2xl font-bold text-white mb-2">Content Management</h2>
-        <p className="text-gray-300">Configure your content publishing, workflow, and design settings</p>
+        <p className="text-gray-300">Configure your content publishing, workflow, and notification settings</p>
       </div>
 
       <Tabs defaultValue="publishing" className="w-full">
-        <TabsList className="grid w-full grid-cols-4 mb-6 bg-black/20 border border-white/10">
+        <TabsList className="grid w-full grid-cols-3 mb-6 bg-black/20 border border-white/10">
           <TabsTrigger value="publishing" className="data-[state=active]:bg-white/10 text-white">
             Publishing
           </TabsTrigger>
@@ -55,9 +40,6 @@ const ManagementStep: React.FC<ManagementStepProps> = ({ formData, updateFormDat
           </TabsTrigger>
           <TabsTrigger value="notifications" className="data-[state=active]:bg-white/10 text-white">
             Notifications
-          </TabsTrigger>
-          <TabsTrigger value="banner-design" className="data-[state=active]:bg-white/10 text-white">
-            Banner Design
           </TabsTrigger>
         </TabsList>
 
@@ -263,45 +245,24 @@ const ManagementStep: React.FC<ManagementStepProps> = ({ formData, updateFormDat
             </CardContent>
           </Card>
         </TabsContent>
-
-        <TabsContent value="banner-design" className="space-y-6">
-          <BannerStyleSelector
-            selectedStyle={bannerSettings.selectedStyle || ''}
-            primaryColor={bannerSettings.primaryColor || '#6366f1'}
-            secondaryColor={bannerSettings.secondaryColor || '#8b5cf6'}
-            logoUrl={bannerSettings.logoUrl || ''}
-            onStyleChange={(style) => handleBannerStyleChange({ selectedStyle: style })}
-            onPrimaryColorChange={(color) => handleBannerStyleChange({ primaryColor: color })}
-            onSecondaryColorChange={(color) => handleBannerStyleChange({ secondaryColor: color })}
-            onLogoUpload={(file) => {
-              // Here you would handle the file upload and get a URL
-              console.log('Logo file uploaded:', file);
-              // For now, just store the file name
-              handleBannerStyleChange({ logoUrl: file.name });
-            }}
-          />
-
-          <Card className="bg-gradient-to-r from-green-900/20 to-emerald-900/20 border-green-500/20">
-            <CardContent className="p-6">
-              <div className="text-center">
-                <h3 className="text-xl font-semibold text-white mb-2">✅ Banner Settings Complete</h3>
-                <p className="text-gray-300 mb-4">
-                  Your banner style has been configured. We'll apply it to all your upcoming posts automatically.
-                </p>
-                <p className="text-sm text-gray-400 mb-4">
-                  Banners will be generated at 1200x630 pixels, perfect for WordPress featured images and social media sharing.
-                </p>
-                <Button 
-                  className="bg-green-600 hover:bg-green-700 text-white"
-                  onClick={() => console.log('Save banner settings', bannerSettings)}
-                >
-                  Save My Banner Settings
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
       </Tabs>
+
+      <Card className="bg-gradient-to-r from-blue-900/20 to-purple-900/20 border-blue-500/20">
+        <CardContent className="p-6">
+          <div className="text-center">
+            <h3 className="text-xl font-semibold text-white mb-2">✅ Management Settings Complete</h3>
+            <p className="text-gray-300 mb-4">
+              Your content management preferences have been configured. Visit Banner Settings to configure visual design preferences.
+            </p>
+            <Button 
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+              onClick={() => console.log('Save management settings', formData.management)}
+            >
+              Save Management Settings
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 };
