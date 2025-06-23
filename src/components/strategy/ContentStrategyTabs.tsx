@@ -47,35 +47,35 @@ const ContentStrategyTabs = ({
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <TabsList className="grid grid-cols-6 w-full bg-white/10">
-        <TabsTrigger value="goals" className="text-white data-[state=active]:bg-purple-600">
+      <TabsList className="grid grid-cols-6 w-full bg-black/20 border border-white/10">
+        <TabsTrigger value="goals" className="text-white data-[state=active]:bg-purple-600 data-[state=active]:text-white">
           Goals
           <TabBadge tabName="goals" />
         </TabsTrigger>
-        <TabsTrigger value="psychology" className="text-white data-[state=active]:bg-purple-600">
+        <TabsTrigger value="psychology" className="text-white data-[state=active]:bg-purple-600 data-[state=active]:text-white">
           Psychology
           <TabBadge tabName="psychology" />
         </TabsTrigger>
-        <TabsTrigger value="demographics" className="text-white data-[state=active]:bg-purple-600">
+        <TabsTrigger value="demographics" className="text-white data-[state=active]:bg-purple-600 data-[state=active]:text-white">
           Demographics
           <TabBadge tabName="demographics" />
         </TabsTrigger>
-        <TabsTrigger value="structure" className="text-white data-[state=active]:bg-purple-600">
+        <TabsTrigger value="structure" className="text-white data-[state=active]:bg-purple-600 data-[state=active]:text-white">
           Structure
           <TabBadge tabName="structure" />
         </TabsTrigger>
-        <TabsTrigger value="builder" className="text-white data-[state=active]:bg-purple-600">
+        <TabsTrigger value="builder" className="text-white data-[state=active]:bg-purple-600 data-[state=active]:text-white">
           Article Builder
           <TabBadge tabName="builder" />
         </TabsTrigger>
-        <TabsTrigger value="visual" className="text-white data-[state=active]:bg-purple-600">
+        <TabsTrigger value="visual" className="text-white data-[state=active]:bg-purple-600 data-[state=active]:text-white">
           Visual
           <TabBadge tabName="visual" />
         </TabsTrigger>
       </TabsList>
 
       <div className="mt-6">
-        <TabsContent value="goals">
+        <TabsContent value="goals" className="bg-transparent">
           <ContentGoals
             contentGoal={settings.contentGoal}
             customPrompt={settings.customPrompt}
@@ -86,21 +86,21 @@ const ContentStrategyTabs = ({
           />
         </TabsContent>
 
-        <TabsContent value="psychology">
+        <TabsContent value="psychology" className="bg-transparent">
           <MessagePsychology
             messageStyle={settings.messageStyle}
             onMessageStyleToggle={onMessageStyleToggle}
           />
         </TabsContent>
 
-        <TabsContent value="demographics">
+        <TabsContent value="demographics" className="bg-transparent">
           <AudienceDemographics
             audienceProfile={settings.audienceProfile!}
             onAudienceProfileChange={(value) => onSettingChange('audienceProfile', value)}
           />
         </TabsContent>
 
-        <TabsContent value="structure">
+        <TabsContent value="structure" className="bg-transparent">
           <ContentStructure
             contentDepth={settings.contentDepth}
             communicationStyle={settings.communicationStyle}
@@ -117,11 +117,11 @@ const ContentStrategyTabs = ({
           />
         </TabsContent>
 
-        <TabsContent value="builder">
+        <TabsContent value="builder" className="bg-transparent">
           <ArticleStructureBuilder />
         </TabsContent>
 
-        <TabsContent value="visual">
+        <TabsContent value="visual" className="bg-transparent">
           <VisualDesign
             settings={settings.visualDesign}
             onSettingsChange={(newSettings) => {
