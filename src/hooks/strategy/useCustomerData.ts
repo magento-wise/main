@@ -27,14 +27,16 @@ export const useCustomerData = (user: any, loading: boolean) => {
       let restrictionsInfo = null;
 
       if (analysisData && data.strategy_settings) {
-        // Try to get industry info from stored strategy
-        const strategy = data.strategy_settings as any;
-        if (strategy && typeof strategy === 'object') {
-          if (strategy.industry || strategy.industry_details) {
+        // Type guard to ensure strategy_settings is an object
+        const strategy = data.strategy_settings;
+        if (strategy && typeof strategy === 'object' && strategy !== null && !Array.isArray(strategy)) {
+          const strategyObj = strategy as Record<string, any>;
+          
+          if (strategyObj.industry || strategyObj.industry_details) {
             industryInfo = {
-              industry: strategy.industry || 'General Business',
-              details: strategy.industry_details || {
-                primary_sector: strategy.industry || 'General Business',
+              industry: strategyObj.industry || 'General Business',
+              details: strategyObj.industry_details || {
+                primary_sector: strategyObj.industry || 'General Business',
                 sub_categories: [],
                 business_type: 'B2B',
                 market_focus: 'national'
@@ -42,16 +44,20 @@ export const useCustomerData = (user: any, loading: boolean) => {
             };
           }
 
-          if (strategy.content_restrictions) {
-            restrictionsInfo = strategy.content_restrictions;
+          if (strategyObj.content_restrictions) {
+            restrictionsInfo = strategyObj.content_restrictions;
           }
         }
       }
 
+      // Ensure proper type casting for enum fields
+      const publishingMode = data.publishing_mode as 'automatic' | 'manual';
+      const automationStatus = data.automation_status as 'active' | 'inactive' | 'setup';
+
       return {
         ...data,
-        publishing_mode: data.publishing_mode as 'automatic' | 'manual',
-        automation_status: data.automation_status as 'active' | 'inactive' | 'setup',
+        publishing_mode: publishingMode || 'manual',
+        automation_status: automationStatus || 'setup',
         derived_industry: industryInfo,
         derived_restrictions: restrictionsInfo
       };

@@ -83,7 +83,7 @@ export interface Customer {
     targetMarket?: string;
     secondaryMarkets?: string[];
     marketAdaptations?: Record<string, any>;
-  };
+  } | any; // Allow any for backwards compatibility with Json type
   // Add derived fields for industry and restrictions
   derived_industry?: {
     industry: string;
