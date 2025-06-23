@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +10,7 @@ import MessagePsychology from './MessagePsychology';
 import AudienceDemographics from './AudienceDemographics';
 import ContentStructure from './ContentStructure';
 import VisualDesign from './VisualDesign';
+import ArticleStructureBuilder from './wizard/components/ArticleStructureBuilder';
 
 interface ContentStrategyTabsProps {
   activeTab: string;
@@ -29,7 +31,7 @@ const ContentStrategyTabs = ({
   onMessageStyleToggle,
   onVisualDesignChange
 }: ContentStrategyTabsProps) => {
-  const savedTabs = customer.strategy_settings ? new Set(['goals', 'psychology', 'demographics', 'structure', 'visual']) : new Set();
+  const savedTabs = customer.strategy_settings ? new Set(['goals', 'psychology', 'demographics', 'structure', 'visual', 'builder']) : new Set();
 
   const TabBadge = ({ tabName }: { tabName: string }) => {
     if (savedTabs.has(tabName)) {
@@ -45,7 +47,7 @@ const ContentStrategyTabs = ({
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <TabsList className="grid grid-cols-5 w-full bg-white/10">
+      <TabsList className="grid grid-cols-6 w-full bg-white/10">
         <TabsTrigger value="goals" className="text-white data-[state=active]:bg-purple-600">
           Goals
           <TabBadge tabName="goals" />
@@ -61,6 +63,10 @@ const ContentStrategyTabs = ({
         <TabsTrigger value="structure" className="text-white data-[state=active]:bg-purple-600">
           Structure
           <TabBadge tabName="structure" />
+        </TabsTrigger>
+        <TabsTrigger value="builder" className="text-white data-[state=active]:bg-purple-600">
+          Article Builder
+          <TabBadge tabName="builder" />
         </TabsTrigger>
         <TabsTrigger value="visual" className="text-white data-[state=active]:bg-purple-600">
           Visual
@@ -109,6 +115,10 @@ const ContentStrategyTabs = ({
             onLanguageChange={(value) => onSettingChange('language', value)}
             onCustomPromptChange={(value) => onSettingChange('customPrompt', value)}
           />
+        </TabsContent>
+
+        <TabsContent value="builder">
+          <ArticleStructureBuilder />
         </TabsContent>
 
         <TabsContent value="visual">
