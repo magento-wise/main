@@ -10,6 +10,7 @@ import MessagePsychology from './MessagePsychology';
 import AudienceDemographics from './AudienceDemographics';
 import ContentStructure from './ContentStructure';
 import ArticleStructureBuilder from './wizard/components/ArticleStructureBuilder';
+import IndustryRestrictionsDisplay from './IndustryRestrictionsDisplay';
 
 interface ContentStrategyTabsProps {
   activeTab: string;
@@ -29,7 +30,7 @@ const ContentStrategyTabs = ({
   onSettingChange,
   onMessageStyleToggle
 }: ContentStrategyTabsProps) => {
-  const savedTabs = customer.strategy_settings ? new Set(['goals', 'psychology', 'demographics', 'structure', 'builder']) : new Set();
+  const savedTabs = customer.strategy_settings ? new Set(['goals', 'psychology', 'demographics', 'structure', 'builder', 'industry']) : new Set();
 
   const TabBadge = ({ tabName }: { tabName: string }) => {
     if (savedTabs.has(tabName)) {
@@ -45,7 +46,7 @@ const ContentStrategyTabs = ({
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <TabsList className="grid grid-cols-5 w-full bg-black/20 border border-white/10">
+      <TabsList className="grid grid-cols-6 w-full bg-black/20 border border-white/10">
         <TabsTrigger value="goals" className="text-white data-[state=active]:bg-purple-600 data-[state=active]:text-white">
           Goals
           <TabBadge tabName="goals" />
@@ -61,6 +62,10 @@ const ContentStrategyTabs = ({
         <TabsTrigger value="structure" className="text-white data-[state=active]:bg-purple-600 data-[state=active]:text-white">
           Structure
           <TabBadge tabName="structure" />
+        </TabsTrigger>
+        <TabsTrigger value="industry" className="text-white data-[state=active]:bg-purple-600 data-[state=active]:text-white">
+          Industry
+          <TabBadge tabName="industry" />
         </TabsTrigger>
         <TabsTrigger value="builder" className="text-white data-[state=active]:bg-purple-600 data-[state=active]:text-white">
           Article Builder
@@ -108,6 +113,13 @@ const ContentStrategyTabs = ({
             onContentLengthChange={(value) => onSettingChange('contentLength', value)}
             onLanguageChange={(value) => onSettingChange('language', value)}
             onCustomPromptChange={(value) => onSettingChange('customPrompt', value)}
+          />
+        </TabsContent>
+
+        <TabsContent value="industry" className="bg-transparent">
+          <IndustryRestrictionsDisplay
+            industryInfo={(customer as any).derived_industry}
+            restrictionsInfo={(customer as any).derived_restrictions}
           />
         </TabsContent>
 
