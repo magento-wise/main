@@ -86,7 +86,7 @@ const SmartContentStrategyWizard: React.FC<SmartContentStrategyWizardProps> = ({
 
   return (
     <div 
-      className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6"
+      className="p-6"
       style={{
         '--brand-primary': brandColors.primary || '#0066CC',
         '--brand-secondary': brandColors.secondary || '#FF6600'
