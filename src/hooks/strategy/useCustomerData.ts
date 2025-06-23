@@ -28,26 +28,30 @@ export const useCustomerData = (user: any, loading: boolean) => {
 
       if (analysisData && data.strategy_settings) {
         // Try to get industry info from stored strategy
-        const strategy = data.strategy_settings;
-        if (strategy.industry || strategy.industry_details) {
-          industryInfo = {
-            industry: strategy.industry || 'General Business',
-            details: strategy.industry_details || {
-              primary_sector: strategy.industry || 'General Business',
-              sub_categories: [],
-              business_type: 'B2B',
-              market_focus: 'national'
-            }
-          };
-        }
+        const strategy = data.strategy_settings as any;
+        if (strategy && typeof strategy === 'object') {
+          if (strategy.industry || strategy.industry_details) {
+            industryInfo = {
+              industry: strategy.industry || 'General Business',
+              details: strategy.industry_details || {
+                primary_sector: strategy.industry || 'General Business',
+                sub_categories: [],
+                business_type: 'B2B',
+                market_focus: 'national'
+              }
+            };
+          }
 
-        if (strategy.content_restrictions) {
-          restrictionsInfo = strategy.content_restrictions;
+          if (strategy.content_restrictions) {
+            restrictionsInfo = strategy.content_restrictions;
+          }
         }
       }
 
       return {
         ...data,
+        publishing_mode: data.publishing_mode as 'automatic' | 'manual',
+        automation_status: data.automation_status as 'active' | 'inactive' | 'setup',
         derived_industry: industryInfo,
         derived_restrictions: restrictionsInfo
       };
