@@ -30,7 +30,12 @@ const BannerSettingsManager = () => {
     );
   }
 
-  const visualDesignSettings = customer?.strategy_settings?.visualDesign;
+  // Safely extract visualDesign settings with proper type checking
+  let visualDesignSettings = null;
+  if (customer?.strategy_settings && typeof customer.strategy_settings === 'object' && customer.strategy_settings !== null && !Array.isArray(customer.strategy_settings)) {
+    const strategyObj = customer.strategy_settings as Record<string, any>;
+    visualDesignSettings = strategyObj.visualDesign || null;
+  }
 
   return (
     <div className="space-y-6">
