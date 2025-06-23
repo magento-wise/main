@@ -1,8 +1,34 @@
 
 import { extractAllMatches } from './utils.ts';
+import { extractBrandColorsEnhanced, detectLogoAssociatedColors } from './enhanced-color-extractor.ts';
 
 // Enhanced CSS color extraction with better patterns for brand detection
 export function extractCssColors(html: string): string[] {
+  // Use the enhanced color extraction
+  const enhancedResults = extractBrandColorsEnhanced(html);
+  
+  // Combine all color categories into a single array
+  const allColors = [
+    ...enhancedResults.primaryColors,
+    ...enhancedResults.secondaryColors,
+    ...enhancedResults.accentColors,
+    ...enhancedResults.logoColors
+  ];
+  
+  console.log('🎨 Enhanced color extraction found:', {
+    total: allColors.length,
+    primary: enhancedResults.primaryColors.length,
+    secondary: enhancedResults.secondaryColors.length,
+    accent: enhancedResults.accentColors.length,
+    logo: enhancedResults.logoColors.length,
+    colors: allColors.slice(0, 10)
+  });
+  
+  return allColors;
+}
+
+// Legacy function maintained for compatibility
+export function extractCssColorsLegacy(html: string): string[] {
   const colors = new Set<string>();
   
   // Extract from style tags
@@ -34,66 +60,6 @@ export function extractCssColors(html: string): string[] {
     });
   }
   
-  // ENHANCED: Extract colors from navigation bars, headers, and brand elements
-  const brandElementSelectors = [
-    // Navigation and header sections
-    /<nav[^>]*>[\s\S]*?<\/nav>/gi,
-    /<header[^>]*>[\s\S]*?<\/header>/gi,
-    /<div[^>]*class="[^"]*(?:nav|header|top|brand|main|primary)[^"]*"[^>]*>[\s\S]*?<\/div>/gi,
-    // Top bars and menu bars
-    /<div[^>]*class="[^"]*(?:topbar|menubar|toolbar)[^"]*"[^>]*>[\s\S]*?<\/div>/gi,
-    // Brand containers
-    /<div[^>]*id="[^"]*(?:brand|logo|main)[^"]*"[^>]*>[\s\S]*?<\/div>/gi
-  ];
-  
-  brandElementSelectors.forEach(pattern => {
-    const elements = html.match(pattern);
-    if (elements) {
-      elements.forEach(element => {
-        // Extract background-color properties from these brand elements
-        const bgColorMatches = element.match(/background-color:\s*([^;}"'\n]+)/gi);
-        if (bgColorMatches) {
-          bgColorMatches.forEach(match => {
-            const colorValue = match.replace(/background-color:\s*/i, '').trim();
-            if (colorValue.match(/#[0-9a-fA-F]{3,8}/)) {
-              colors.add(colorValue.toLowerCase());
-            } else if (colorValue.match(/rgba?\([^)]+\)/)) {
-              colors.add(colorValue);
-            }
-          });
-        }
-        
-        // Extract any colors from style attributes in these elements
-        const styleAttrs = element.match(/style=["'][^"']*["']/gi);
-        if (styleAttrs) {
-          styleAttrs.forEach(styleAttr => {
-            const hexColors = styleAttr.match(/#[0-9a-fA-F]{3,8}/g);
-            if (hexColors) hexColors.forEach(color => colors.add(color.toLowerCase()));
-            
-            const rgbColors = styleAttr.match(/rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+(?:\s*,\s*[\d.]+)?\s*\)/g);
-            if (rgbColors) rgbColors.forEach(color => colors.add(color));
-          });
-        }
-      });
-    }
-  });
-  
-  // Extract colors from CSS custom properties (CSS variables) - often used for brand colors
-  const cssVariables = html.match(/--[^:;]*:\s*([^;]+)/g);
-  if (cssVariables) {
-    cssVariables.forEach(variable => {
-      const colorMatch = variable.match(/#[0-9a-fA-F]{3,8}|rgba?\([^)]+\)|hsla?\([^)]+\)/);
-      if (colorMatch) colors.add(colorMatch[0]);
-    });
-  }
-  
-  // Extract from external stylesheets referenced in the HTML
-  const linkTags = html.match(/<link[^>]*rel=["']stylesheet["'][^>]*>/gi);
-  if (linkTags) {
-    // Note: We can't fetch external stylesheets in this context, but we log them
-    console.log('📄 Found external stylesheets:', linkTags.length);
-  }
-  
   // Convert Set to Array and filter out common non-brand colors
   const filteredColors = Array.from(colors).filter(color => {
     const normalizedColor = color.toLowerCase();
@@ -107,22 +73,5 @@ export function extractCssColors(html: string): string[] {
     return !commonColors.some(common => normalizedColor.includes(common));
   });
   
-  // Prioritize colors that are likely brand colors (blues, greens, etc.)
-  const prioritizedColors = filteredColors.sort((a, b) => {
-    const aNormalized = a.toLowerCase();
-    const bNormalized = b.toLowerCase();
-    
-    // Prioritize hex colors over rgb
-    const aIsHex = aNormalized.startsWith('#');
-    const bIsHex = bNormalized.startsWith('#');
-    
-    if (aIsHex && !bIsHex) return -1;
-    if (!aIsHex && bIsHex) return 1;
-    
-    return 0;
-  });
-  
-  console.log('🎨 Enhanced color extraction found:', prioritizedColors.slice(0, 10));
-  
-  return prioritizedColors;
+  return filteredColors;
 }
