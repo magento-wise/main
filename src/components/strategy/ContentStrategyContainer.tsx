@@ -32,6 +32,11 @@ const ContentStrategyContainer: React.FC<ContentStrategyContainerProps> = ({
     resetSettings
   } = useContentStrategy(customer, onUpdate);
 
+  // Calculate if there are unsaved changes
+  const hasUnsavedChanges = !savedTabs.has('goals') || !savedTabs.has('psychology') || 
+                           !savedTabs.has('demographics') || !savedTabs.has('structure') || 
+                           !savedTabs.has('visual') || !savedTabs.has('builder');
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -62,12 +67,10 @@ const ContentStrategyContainer: React.FC<ContentStrategyContainerProps> = ({
 
         {/* Action Buttons */}
         <ContentStrategyActions
-          savedTabs={savedTabs}
-          activeTab={activeTab}
-          onSave={saveStrategy}
-          onReset={resetSettings}
+          hasUnsavedChanges={hasUnsavedChanges}
           isLoading={isLoading}
-          isSyncing={isSyncing}
+          onSaveStrategy={saveStrategy}
+          onResetSettings={resetSettings}
         />
       </div>
     </div>
