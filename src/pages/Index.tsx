@@ -84,7 +84,7 @@ const Index = () => {
       // SECURITY FIX: Only redirect to admin if user is actually an owner
       if (ownerConfig) {
         console.log('User is owner, redirecting to admin page');
-        navigate('/admin', { replace: true });
+        navigate('/dashboard', { replace: true });
         return;
       }
       
@@ -119,7 +119,7 @@ const Index = () => {
     );
   }
 
-  // Only show the homepage content if user is not authenticated
+  // Show the homepage content for non-authenticated users
   if (!user) {
     console.log('Showing homepage for non-authenticated user');
     return (
