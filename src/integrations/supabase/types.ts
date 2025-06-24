@@ -925,6 +925,39 @@ export type Database = {
           },
         ]
       }
+      user_wp_credentials: {
+        Row: {
+          created_at: string
+          id: string
+          status: string
+          updated_at: string
+          user_id: string
+          wp_password: string
+          wp_url: string
+          wp_username: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          wp_password: string
+          wp_url: string
+          wp_username: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          wp_password?: string
+          wp_url?: string
+          wp_username?: string
+        }
+        Relationships: []
+      }
       websites: {
         Row: {
           created_at: string
