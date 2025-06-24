@@ -1,4 +1,3 @@
-
 import { 
   Home, 
   FileText, 
@@ -17,7 +16,8 @@ import {
   Share2,
   MessageSquare,
   Palette,
-  Bot
+  Bot,
+  Globe
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -56,6 +56,12 @@ export const navigationItems = [
     url: '/channels',
     icon: Zap,
     description: 'Manage publishing channels'
+  },
+  {
+    title: 'WP-1',
+    url: '/wp-publisher',
+    icon: Globe,
+    description: 'WordPress Publisher - Connect and publish instantly'
   },
   {
     title: 'Billing',
