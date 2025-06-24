@@ -4,16 +4,11 @@ import { useAuth } from '@/hooks/useAuth';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 import BannerSettingsManager from '@/components/banner/BannerSettingsManager';
-import VisualDesign from '@/components/strategy/VisualDesign';
-import { useContentStrategy } from '@/hooks/strategy/useContentStrategy';
-import { useCustomerData } from '@/hooks/strategy/useCustomerData';
 
 const BannerSettings = () => {
   const { user, loading } = useAuth();
-  const { data: customer, isLoading: customerLoading } = useCustomerData(user, loading);
-  const { settings, handleVisualDesignChange } = useContentStrategy(customer || {} as any, () => {});
 
-  if (loading || customerLoading) {
+  if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
         <div className="text-white text-xl">Loading...</div>
@@ -39,18 +34,13 @@ const BannerSettings = () => {
             <div className="flex items-center gap-4">
               <SidebarTrigger className="text-white hover:bg-white/10" />
               <div>
-                <h1 className="text-2xl font-bold text-white">Banner & Visual Design Settings</h1>
-                <p className="text-sm text-gray-300">Configure your visual design preferences and banner generation settings</p>
+                <h1 className="text-2xl font-bold text-white">AI Banner Settings</h1>
+                <p className="text-sm text-gray-300">Configure your automatic banner generation preferences</p>
               </div>
             </div>
           </header>
 
-          <main className="flex-1 p-6 space-y-6">
-            <VisualDesign
-              settings={settings.visualDesign}
-              onSettingsChange={handleVisualDesignChange}
-            />
-            
+          <main className="flex-1 p-6">
             <BannerSettingsManager />
           </main>
         </div>

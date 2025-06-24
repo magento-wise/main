@@ -1,16 +1,15 @@
-
 import React, { useCallback, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import AppSidebar from '@/components/AppSidebar';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import SmartContentStrategyWizard from '@/components/strategy/wizard/SmartContentStrategyWizard';
-import ContentStrategyContainer from '@/components/strategy/ContentStrategyContainer';
 import { useAuth } from '@/hooks/useAuth';
 import { useCustomerData } from '@/hooks/strategy/useCustomerData';
 import LoadingSpinner from '@/components/strategy/LoadingSpinner';
 import ErrorDisplay from '@/components/strategy/ErrorDisplay';
 import StrategyHeader from '@/components/strategy/StrategyHeader';
+import StrategyContainer from '@/components/strategy/StrategyContainer';
 
 const Strategy = () => {
   const navigate = useNavigate();
@@ -25,10 +24,6 @@ const Strategy = () => {
     refetch: refetchCustomer 
   } = useCustomerData(user, authLoading);
 
-  // Check if user has completed strategy setup
-  const hasCompletedStrategy = customer?.strategy_settings && 
-    Object.keys(customer.strategy_settings).length > 0;
-
   console.log('Strategy page render:', { 
     userExists: !!user, 
     authLoading, 
@@ -36,9 +31,7 @@ const Strategy = () => {
     customerExists: !!customer,
     error: customerError?.message,
     customerEmail: user?.email,
-    hasStrategySettings: hasCompletedStrategy,
-    strategySettingsKeys: customer?.strategy_settings ? Object.keys(customer.strategy_settings) : [],
-    strategySettings: customer?.strategy_settings
+    hasStrategySettings: customer?.strategy_settings ? Object.keys(customer.strategy_settings).length > 0 : false
   });
 
   // Handle customer updates with optimistic updates
@@ -127,30 +120,21 @@ const Strategy = () => {
   }
 
   // Main application render
-  console.log('Rendering main strategy interface - hasCompletedStrategy:', hasCompletedStrategy);
+  console.log('Rendering main strategy interface');
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
       <SidebarProvider>
         <div className="min-h-screen flex w-full">
           <AppSidebar />
-          <SidebarInset className="flex-1 flex flex-col bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+          <SidebarInset className="flex-1 flex flex-col">
             <StrategyHeader customer={customer} />
             
             {/* Main Content */}
-            <main className="flex-1 overflow-auto bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
-              {hasCompletedStrategy ? (
-                <div className="bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
-                  <ContentStrategyContainer 
-                    customer={customer} 
-                    onUpdate={handleCustomerUpdate} 
-                  />
-                </div>
-              ) : (
-                <SmartContentStrategyWizard 
-                  customer={customer} 
-                  onUpdate={handleCustomerUpdate} 
-                />
-              )}
+            <main className="flex-1 overflow-auto">
+              <StrategyContainer 
+                customer={customer} 
+                onUpdate={handleCustomerUpdate} 
+              />
             </main>
           </SidebarInset>
         </div>

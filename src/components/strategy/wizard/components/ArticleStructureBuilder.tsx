@@ -1,9 +1,9 @@
+
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { toast } from '@/hooks/use-toast';
 import { 
   FileText, 
   Plus, 
@@ -15,8 +15,7 @@ import {
   Play,
   Layout,
   List,
-  BookOpen,
-  Loader2
+  BookOpen
 } from 'lucide-react';
 
 interface Section {
@@ -136,7 +135,6 @@ const ArticleStructureBuilder: React.FC = () => {
   const [sections, setSections] = useState<Section[]>(defaultSections);
   const [previewMode, setPreviewMode] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
-  const [isGenerating, setIsGenerating] = useState(false);
 
   const handleTemplateSelect = (template: typeof quickTemplates[0]) => {
     setSelectedTemplate(template.name);
@@ -192,45 +190,6 @@ const ArticleStructureBuilder: React.FC = () => {
       prev.filter(section => section.id !== id)
         .map((section, idx) => ({ ...section, order: idx + 1 }))
     );
-  };
-
-  const handleGenerateContent = async () => {
-    const enabledSections = sections.filter(section => section.enabled);
-    
-    if (enabledSections.length === 0) {
-      toast({
-        title: "No Sections Enabled",
-        description: "Please enable at least one section before generating content.",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    setIsGenerating(true);
-    
-    try {
-      // Simulate content generation process
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      const sectionTitles = enabledSections.map(section => section.title).join(', ');
-      
-      toast({
-        title: "🎉 Content Generated!",
-        description: `Article structure created with: ${sectionTitles}`,
-      });
-      
-      console.log('Generated content with sections:', enabledSections);
-      
-    } catch (error) {
-      console.error('Error generating content:', error);
-      toast({
-        title: "Generation Failed",
-        description: "There was an error generating content. Please try again.",
-        variant: "destructive"
-      });
-    } finally {
-      setIsGenerating(false);
-    }
   };
 
   return (
@@ -417,22 +376,9 @@ const ArticleStructureBuilder: React.FC = () => {
               <CardTitle className="text-white">Actions</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <Button 
-                className="w-full bg-green-600 hover:bg-green-700 text-white"
-                onClick={handleGenerateContent}
-                disabled={isGenerating}
-              >
-                {isGenerating ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Generating...
-                  </>
-                ) : (
-                  <>
-                    <Play className="w-4 h-4 mr-2" />
-                    Generate Content
-                  </>
-                )}
+              <Button className="w-full bg-green-600 hover:bg-green-700 text-white">
+                <Play className="w-4 h-4 mr-2" />
+                Generate Content
               </Button>
               <Button variant="outline" className="w-full text-white border-white/20">
                 Save Template

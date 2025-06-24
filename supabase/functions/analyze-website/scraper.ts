@@ -4,12 +4,12 @@ import { extractBetween, extractMetaContent, extractAllMatches, cleanHtml } from
 import { createBasicAnalysisFromUrl } from './basic-analysis.ts';
 import { extractLogoUrls } from './logo-extractor.ts';
 import { extractCssColors } from './color-extractor.ts';
-import { extractBrandElements, extractBrandAssociatedColors } from './brand-extractor.ts';
+import { extractBrandElements } from './brand-extractor.ts';
 
 // Export the basic analysis function for backwards compatibility
 export { createBasicAnalysisFromUrl };
 
-// Website scraping function with enhanced brand detection
+// Website scraping function with better error handling
 export async function scrapeWebsiteContent(url: string): Promise<ScrapedData> {
   const userAgents = [
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
@@ -77,26 +77,17 @@ function parseHtmlContent(html: string, url: string): ScrapedData {
   const ctaButtons = [...buttons, ...buttonLinks]
     .filter(text => text.length > 0 && text.length < 100);
 
-  // ENHANCED: Extract brand-related elements with improved white logo detection
+  // Extract brand-related elements with enhanced detection
   const logoUrls = extractLogoUrls(html, url);
   const cssColors = extractCssColors(html);
   const brandElements = extractBrandElements(html);
-  
-  // ENHANCED: Extract colors specifically associated with brand elements
-  const brandAssociatedColors = extractBrandAssociatedColors(html, brandElements);
-  
-  // Combine all detected colors
-  const allColors = [...new Set([...cssColors, ...brandAssociatedColors])];
 
   console.log('🎨 Enhanced brand extraction results:', { 
     logoUrls: logoUrls.length, 
-    cssColors: cssColors.length,
-    brandAssociatedColors: brandAssociatedColors.length,
-    totalColors: allColors.length,
+    cssColors: cssColors.length, 
     brandElements: brandElements.length,
     foundLogos: logoUrls.slice(0, 3),
-    foundColors: allColors.slice(0, 10),
-    brandTexts: brandElements.slice(0, 5)
+    foundColors: cssColors.slice(0, 10)
   });
 
   return {
@@ -116,9 +107,9 @@ function parseHtmlContent(html: string, url: string): ScrapedData {
     domain: new URL(url).hostname,
     wordCount: html.replace(/<[^>]*>/g, '').split(/\s+/).length,
     
-    // Enhanced brand-related data with better white logo handling
+    // Enhanced brand-related data
     logoUrls,
-    cssColors: allColors,
+    cssColors,
     brandElements
   };
 }

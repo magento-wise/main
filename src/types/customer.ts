@@ -64,42 +64,10 @@ export interface Customer {
       use_metaphors: boolean;
       include_content_icons: boolean;
     };
-    // Industry and restrictions fields
-    industry?: string;
-    industry_details?: {
-      primary_sector: string;
-      sub_categories: string[];
-      business_type: string;
-      market_focus: string;
-    };
-    content_restrictions?: {
-      compliance_requirements: string[];
-      prohibited_topics: string[];
-      tone_guidelines: string[];
-      legal_considerations: string[];
-      platform_restrictions: string[];
-    };
     // Legacy fields for backward compatibility
     targetMarket?: string;
     secondaryMarkets?: string[];
     marketAdaptations?: Record<string, any>;
-  } | any; // Allow any for backwards compatibility with Json type
-  // Add derived fields for industry and restrictions
-  derived_industry?: {
-    industry: string;
-    details: {
-      primary_sector: string;
-      sub_categories: string[];
-      business_type: string;
-      market_focus: string;
-    };
-  };
-  derived_restrictions?: {
-    compliance_requirements: string[];
-    prohibited_topics: string[];
-    tone_guidelines: string[];
-    legal_considerations: string[];
-    platform_restrictions: string[];
   };
   user_id?: string;
   created_at?: string;

@@ -9,8 +9,8 @@ import ContentGoals from './ContentGoals';
 import MessagePsychology from './MessagePsychology';
 import AudienceDemographics from './AudienceDemographics';
 import ContentStructure from './ContentStructure';
+import VisualDesign from './VisualDesign';
 import ArticleStructureBuilder from './wizard/components/ArticleStructureBuilder';
-import IndustryRestrictionsDisplay from './IndustryRestrictionsDisplay';
 
 interface ContentStrategyTabsProps {
   activeTab: string;
@@ -28,9 +28,10 @@ const ContentStrategyTabs = ({
   settings,
   customer,
   onSettingChange,
-  onMessageStyleToggle
+  onMessageStyleToggle,
+  onVisualDesignChange
 }: ContentStrategyTabsProps) => {
-  const savedTabs = customer.strategy_settings ? new Set(['goals', 'psychology', 'demographics', 'structure', 'builder', 'industry']) : new Set();
+  const savedTabs = customer.strategy_settings ? new Set(['goals', 'psychology', 'demographics', 'structure', 'visual', 'builder']) : new Set();
 
   const TabBadge = ({ tabName }: { tabName: string }) => {
     if (savedTabs.has(tabName)) {
@@ -46,35 +47,35 @@ const ContentStrategyTabs = ({
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <TabsList className="grid grid-cols-6 w-full bg-black/20 border border-white/10">
-        <TabsTrigger value="goals" className="text-white data-[state=active]:bg-purple-600 data-[state=active]:text-white">
+      <TabsList className="grid grid-cols-6 w-full bg-white/10">
+        <TabsTrigger value="goals" className="text-white data-[state=active]:bg-purple-600">
           Goals
           <TabBadge tabName="goals" />
         </TabsTrigger>
-        <TabsTrigger value="psychology" className="text-white data-[state=active]:bg-purple-600 data-[state=active]:text-white">
+        <TabsTrigger value="psychology" className="text-white data-[state=active]:bg-purple-600">
           Psychology
           <TabBadge tabName="psychology" />
         </TabsTrigger>
-        <TabsTrigger value="demographics" className="text-white data-[state=active]:bg-purple-600 data-[state=active]:text-white">
+        <TabsTrigger value="demographics" className="text-white data-[state=active]:bg-purple-600">
           Demographics
           <TabBadge tabName="demographics" />
         </TabsTrigger>
-        <TabsTrigger value="structure" className="text-white data-[state=active]:bg-purple-600 data-[state=active]:text-white">
+        <TabsTrigger value="structure" className="text-white data-[state=active]:bg-purple-600">
           Structure
           <TabBadge tabName="structure" />
         </TabsTrigger>
-        <TabsTrigger value="industry" className="text-white data-[state=active]:bg-purple-600 data-[state=active]:text-white">
-          Industry
-          <TabBadge tabName="industry" />
-        </TabsTrigger>
-        <TabsTrigger value="builder" className="text-white data-[state=active]:bg-purple-600 data-[state=active]:text-white">
+        <TabsTrigger value="builder" className="text-white data-[state=active]:bg-purple-600">
           Article Builder
           <TabBadge tabName="builder" />
+        </TabsTrigger>
+        <TabsTrigger value="visual" className="text-white data-[state=active]:bg-purple-600">
+          Visual
+          <TabBadge tabName="visual" />
         </TabsTrigger>
       </TabsList>
 
       <div className="mt-6">
-        <TabsContent value="goals" className="bg-transparent">
+        <TabsContent value="goals">
           <ContentGoals
             contentGoal={settings.contentGoal}
             customPrompt={settings.customPrompt}
@@ -85,21 +86,21 @@ const ContentStrategyTabs = ({
           />
         </TabsContent>
 
-        <TabsContent value="psychology" className="bg-transparent">
+        <TabsContent value="psychology">
           <MessagePsychology
             messageStyle={settings.messageStyle}
             onMessageStyleToggle={onMessageStyleToggle}
           />
         </TabsContent>
 
-        <TabsContent value="demographics" className="bg-transparent">
+        <TabsContent value="demographics">
           <AudienceDemographics
             audienceProfile={settings.audienceProfile!}
             onAudienceProfileChange={(value) => onSettingChange('audienceProfile', value)}
           />
         </TabsContent>
 
-        <TabsContent value="structure" className="bg-transparent">
+        <TabsContent value="structure">
           <ContentStructure
             contentDepth={settings.contentDepth}
             communicationStyle={settings.communicationStyle}
@@ -116,15 +117,22 @@ const ContentStrategyTabs = ({
           />
         </TabsContent>
 
-        <TabsContent value="industry" className="bg-transparent">
-          <IndustryRestrictionsDisplay
-            industryInfo={(customer as any).derived_industry}
-            restrictionsInfo={(customer as any).derived_restrictions}
-          />
+        <TabsContent value="builder">
+          <ArticleStructureBuilder />
         </TabsContent>
 
-        <TabsContent value="builder" className="bg-transparent">
-          <ArticleStructureBuilder />
+        <TabsContent value="visual">
+          <VisualDesign
+            settings={settings.visualDesign}
+            onSettingsChange={(newSettings) => {
+              console.log('VisualDesign onSettingsChange called with:', newSettings);
+              if (onVisualDesignChange) {
+                onVisualDesignChange(newSettings);
+              } else {
+                onSettingChange('visualDesign', newSettings);
+              }
+            }}
+          />
         </TabsContent>
       </div>
     </Tabs>

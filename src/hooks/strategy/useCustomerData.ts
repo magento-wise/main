@@ -1,68 +1,94 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { Customer } from '@/types/customer';
+import { defaultSettings } from './types';
 
-export const useCustomerData = (user: any, loading: boolean) => {
+export const useCustomerData = (user: any, authLoading: boolean) => {
   return useQuery({
     queryKey: ['customer', user?.id],
-    queryFn: async () => {
+    queryFn: async (): Promise<Customer> => {
       if (!user?.id) {
         throw new Error('User not authenticated');
       }
 
-      const { data, error } = await supabase
+      console.log('Fetching customer for user:', user.id);
+
+      // First, try to get existing customer
+      const { data: existingCustomer, error: fetchError } = await supabase
         .from('customers')
         .select('*')
         .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (fetchError) {
+        console.error('Database fetch error:', fetchError);
+        throw new Error(`Failed to fetch customer data: ${fetchError.message}`);
+      }
+
+      // If customer exists, return it
+      if (existingCustomer) {
+        console.log('Found existing customer:', existingCustomer.id);
+        return {
+          ...existingCustomer,
+          publishing_mode: (existingCustomer.publishing_mode as 'automatic' | 'manual') || 'manual',
+          automation_status: (existingCustomer.automation_status as 'active' | 'inactive' | 'setup') || 'active',
+          audience_challenges: existingCustomer.audience_challenges || [],
+          audience_aspirations: existingCustomer.audience_aspirations || '',
+          website_analysis_data: existingCustomer.website_analysis_data || {},
+          strategy_settings: existingCustomer.strategy_settings ? {
+            ...defaultSettings,
+            ...(existingCustomer.strategy_settings as any)
+          } : defaultSettings
+        } as Customer;
+      }
+
+      // Create new customer if none exists
+      console.log('Creating new customer for user:', user.id);
+      const newCustomerData = {
+        user_id: user.id,
+        email: user.email || '',
+        full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
+        publishing_mode: 'manual' as const,
+        automation_status: 'active' as const,
+        audience_challenges: [],
+        audience_aspirations: '',
+        website_analysis_data: {},
+        strategy_settings: defaultSettings as any
+      };
+
+      const { data: newCustomer, error: createError } = await supabase
+        .from('customers')
+        .insert(newCustomerData)
+        .select()
         .single();
 
-      if (error) {
-        console.error('Error fetching customer:', error);
-        throw error;
+      if (createError) {
+        console.error('Customer creation error:', createError);
+        throw new Error(`Failed to create customer: ${createError.message}`);
       }
 
-      // Extract industry and restrictions from website analysis data
-      const analysisData = data.website_analysis_data;
-      let industryInfo = null;
-      let restrictionsInfo = null;
-
-      if (analysisData && data.strategy_settings) {
-        // Type guard to ensure strategy_settings is an object
-        const strategy = data.strategy_settings;
-        if (strategy && typeof strategy === 'object' && strategy !== null && !Array.isArray(strategy)) {
-          const strategyObj = strategy as Record<string, any>;
-          
-          if (strategyObj.industry || strategyObj.industry_details) {
-            industryInfo = {
-              industry: strategyObj.industry || 'General Business',
-              details: strategyObj.industry_details || {
-                primary_sector: strategyObj.industry || 'General Business',
-                sub_categories: [],
-                business_type: 'B2B',
-                market_focus: 'national'
-              }
-            };
-          }
-
-          if (strategyObj.content_restrictions) {
-            restrictionsInfo = strategyObj.content_restrictions;
-          }
-        }
-      }
-
-      // Ensure proper type casting for enum fields
-      const publishingMode = data.publishing_mode as 'automatic' | 'manual';
-      const automationStatus = data.automation_status as 'active' | 'inactive' | 'setup';
-
+      console.log('Successfully created customer:', newCustomer.id);
       return {
-        ...data,
-        publishing_mode: publishingMode || 'manual',
-        automation_status: automationStatus || 'setup',
-        derived_industry: industryInfo,
-        derived_restrictions: restrictionsInfo
-      };
+        ...newCustomer,
+        publishing_mode: 'manual',
+        automation_status: 'active',
+        audience_challenges: [],
+        audience_aspirations: '',
+        website_analysis_data: {},
+        strategy_settings: defaultSettings
+      } as Customer;
     },
-    enabled: !loading && !!user?.id,
+    enabled: !!user?.id && !authLoading,
+    retry: (failureCount, error) => {
+      // Don't retry auth errors
+      if (error.message.includes('not authenticated')) {
+        return false;
+      }
+      return failureCount < 3;
+    },
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 5000),
     staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes (renamed from cacheTime)
   });
 };
