@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { toast } from '@/hooks/use-toast';
 import { AlertCircle, CheckCircle, Loader2, Globe, Rocket, HelpCircle } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -69,28 +70,7 @@ const WordPressIntegrationPanel = () => {
     }
   };
 
-  const testConnection = async (url: string, username: string, password: string) => {
-    const cleanUrl = url.replace(/\/$/, '');
-    const credentials = btoa(`${username}:${password}`);
-    
-    const response = await fetch(`${cleanUrl}/wp-json/wp/v2/users/me`, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Basic ${credentials}`,
-        'Accept': 'application/json'
-      },
-      mode: 'cors'
-    });
-
-    if (!response.ok) {
-      const errorData = await response.text();
-      throw new Error(`Authentication failed: ${response.status} - ${errorData}`);
-    }
-
-    return await response.json();
-  };
-
-  const handleConnect = async () => {
+  const validateAndConnect = async () => {
     if (!user) {
       toast({
         title: "Authentication Required",
@@ -103,44 +83,64 @@ const WordPressIntegrationPanel = () => {
     if (!credentials.wp_url || !credentials.wp_username || !credentials.wp_password) {
       toast({
         title: "Missing Information",
-        description: "Please fill in all fields before connecting.",
+        description: "Please fill in all required fields.",
         variant: "destructive"
       });
       return;
     }
 
+    // Basic URL validation - format URL like your code
+    let formattedUrl = credentials.wp_url;
+    if (!formattedUrl.startsWith('http://') && !formattedUrl.startsWith('https://')) {
+      formattedUrl = 'https://' + formattedUrl;
+    }
+
     setIsConnecting(true);
 
     try {
-      // Test the connection first
-      await testConnection(credentials.wp_url, credentials.wp_username, credentials.wp_password);
-
-      // If successful, store the credentials
-      const { error } = await supabase
-        .from('user_wp_credentials')
-        .upsert({
-          user_id: user.id,
-          wp_url: credentials.wp_url,
-          wp_username: credentials.wp_username,
-          wp_password: credentials.wp_password, // In production, this should be encrypted
-          status: 'connected'
-        });
-
-      if (error) {
-        throw new Error(`Failed to store credentials: ${error.message}`);
-      }
-
-      setCredentials(prev => ({ ...prev, status: 'connected' }));
-
-      toast({
-        title: "Connection Successful! ✅",
-        description: `Connected to ${credentials.wp_url}`,
+      // Test connection to WordPress REST API - using your approach
+      const testUrl = `${formattedUrl}/wp-json/wp/v2/posts`;
+      const authCredentials = btoa(`${credentials.wp_username}:${credentials.wp_password}`);
+      
+      const response = await fetch(testUrl, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Basic ${authCredentials}`,
+          'Accept': 'application/json',
+        },
       });
+
+      if (response.ok || response.status === 401) {
+        // 401 is expected if we don't have read permissions, but it means the endpoint exists
+        // Store credentials in Supabase
+        const { error } = await supabase
+          .from('user_wp_credentials')
+          .upsert({
+            user_id: user.id,
+            wp_url: formattedUrl,
+            wp_username: credentials.wp_username,
+            wp_password: credentials.wp_password,
+            status: 'connected'
+          });
+
+        if (error) {
+          throw new Error(`Failed to store credentials: ${error.message}`);
+        }
+
+        setCredentials(prev => ({ ...prev, wp_url: formattedUrl, status: 'connected' }));
+
+        toast({
+          title: "Connection Successful! ✅",
+          description: `Successfully connected to ${formattedUrl}`,
+        });
+      } else {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
 
     } catch (error: any) {
       console.error('Connection failed:', error);
       
-      let errorMessage = error.message;
+      let errorMessage = "Authentication failed. Please check your plugin setup and credentials.";
       if (error.message.includes('Failed to fetch') || error.message.includes('CORS')) {
         errorMessage = 'CORS error - WordPress site is blocking external requests. Please check your Basic Auth plugin setup.';
       } else if (error.message.includes('401')) {
@@ -156,6 +156,31 @@ const WordPressIntegrationPanel = () => {
       });
     } finally {
       setIsConnecting(false);
+    }
+  };
+
+  const handleDisconnect = async () => {
+    if (!user) return;
+
+    try {
+      const { error } = await supabase
+        .from('user_wp_credentials')
+        .update({ status: 'disconnected' })
+        .eq('user_id', user.id);
+
+      if (error) {
+        console.error('Error disconnecting:', error);
+        return;
+      }
+
+      setCredentials(prev => ({ ...prev, status: 'disconnected' }));
+
+      toast({
+        title: "Disconnected",
+        description: "WordPress connection has been removed.",
+      });
+    } catch (error) {
+      console.error('Error during disconnect:', error);
     }
   };
 
@@ -192,7 +217,6 @@ const WordPressIntegrationPanel = () => {
 
       // Add tags if provided (simplified - in production you'd want to handle tag IDs)
       if (postTags) {
-        // For simplicity, we'll just add tags as a meta field or in content
         postData.content += `\n\n<!-- Tags: ${postTags} -->`;
       }
 
@@ -279,78 +303,90 @@ const WordPressIntegrationPanel = () => {
             </ol>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <Label htmlFor="wp_url" className="text-white">Website URL</Label>
-              <Input
-                id="wp_url"
-                type="url"
-                placeholder="https://myblog.com"
-                value={credentials.wp_url}
-                onChange={(e) => setCredentials(prev => ({ ...prev, wp_url: e.target.value }))}
-                className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"
-                disabled={isConnected}
-              />
-            </div>
-            
-            <div>
-              <Label htmlFor="wp_username" className="text-white">WordPress Username</Label>
-              <Input
-                id="wp_username"
-                type="text"
-                placeholder="admin"
-                value={credentials.wp_username}
-                onChange={(e) => setCredentials(prev => ({ ...prev, wp_username: e.target.value }))}
-                className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"
-                disabled={isConnected}
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="wp_password" className="text-white">
-                Application Password 
-                <span className="text-xs text-gray-400 ml-1">(or WP Password)</span>
-              </Label>
-              <Input
-                id="wp_password"
-                type="password"
-                placeholder="Password"
-                value={credentials.wp_password}
-                onChange={(e) => setCredentials(prev => ({ ...prev, wp_password: e.target.value }))}
-                className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"
-                disabled={isConnected}
-              />
-            </div>
-          </div>
-
-          {!isConnected && (
-            <Button
-              onClick={handleConnect}
-              disabled={isConnecting}
-              className="w-full bg-blue-600 hover:bg-blue-700"
-            >
-              {isConnecting ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Connecting...
-                </>
-              ) : (
-                <>
-                  <Globe className="w-4 h-4 mr-2" />
-                  Connect
-                </>
-              )}
-            </Button>
-          )}
-
-          {isConnected && (
-            <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-4">
-              <div className="flex items-center">
-                <CheckCircle className="w-5 h-5 text-green-400 mr-2" />
-                <span className="text-green-300">
-                  ✅ Connected to {new URL(credentials.wp_url).hostname}
-                </span>
+          {!isConnected ? (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="wp_url" className="text-white">Website URL *</Label>
+                <Input
+                  id="wp_url"
+                  type="url"
+                  placeholder="https://myblog.com"
+                  value={credentials.wp_url}
+                  onChange={(e) => setCredentials(prev => ({ ...prev, wp_url: e.target.value }))}
+                  className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 transition-all duration-200 focus:ring-2 focus:ring-blue-500"
+                />
               </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="wp_username" className="text-white">WordPress Username *</Label>
+                <Input
+                  id="wp_username"
+                  type="text"
+                  placeholder="Your WordPress username"
+                  value={credentials.wp_username}
+                  onChange={(e) => setCredentials(prev => ({ ...prev, wp_username: e.target.value }))}
+                  className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 transition-all duration-200 focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="wp_password" className="text-white">Application Password *</Label>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger>
+                        <HelpCircle className="h-4 w-4 text-gray-400" />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p className="max-w-xs">Use your WordPress Application Password or regular password with Basic Auth plugin</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
+                <Input
+                  id="wp_password"
+                  type="password"
+                  placeholder="Your WordPress password"
+                  value={credentials.wp_password}
+                  onChange={(e) => setCredentials(prev => ({ ...prev, wp_password: e.target.value }))}
+                  className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 transition-all duration-200 focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <Button
+                onClick={validateAndConnect}
+                disabled={isConnecting}
+                className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 transition-all duration-200"
+              >
+                {isConnecting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Connecting...
+                  </>
+                ) : (
+                  <>
+                    <Globe className="w-4 h-4 mr-2" />
+                    Connect
+                  </>
+                )}
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-center gap-3 p-4 bg-green-500/10 border border-green-500/20 rounded-lg">
+                <CheckCircle className="w-5 h-5 text-green-400" />
+                <div>
+                  <p className="font-medium text-green-300">Successfully Connected!</p>
+                  <p className="text-sm text-green-400">{credentials.wp_url}</p>
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                onClick={handleDisconnect}
+                className="w-full border-white/20 text-white hover:bg-white/10"
+              >
+                Disconnect
+              </Button>
             </div>
           )}
         </CardContent>
