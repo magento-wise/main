@@ -16,6 +16,7 @@ const Integrations = () => {
   const { user } = useAuth();
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [loading, setLoading] = useState(false);
+  const [initialLoad, setInitialLoad] = useState(true);
   const [resetting, setResetting] = useState(false);
   const [wpSettings, setWpSettings] = useState<WordPressSettings>({
     company: '',
@@ -65,6 +66,8 @@ const Integrations = () => {
         }
       } catch (error) {
         console.error('Error in fetchCustomerData:', error);
+      } finally {
+        setInitialLoad(false);
       }
     };
 
@@ -218,6 +221,7 @@ const Integrations = () => {
                   onWpInputChange={handleWpInputChange}
                   onSaveSettings={handleSaveSettings}
                   loading={loading}
+                  initialLoad={initialLoad}
                 />
 
                 {/* Reset WordPress Connection */}

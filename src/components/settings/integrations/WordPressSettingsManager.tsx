@@ -12,6 +12,7 @@ export const useWordPressSettingsManager = () => {
   const { user } = useAuth();
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [loading, setLoading] = useState(false);
+  const [initialLoad, setInitialLoad] = useState(true);
   
   const [wpSettings, setWpSettings] = useState<WordPressSettings>({
     wordpress_url: '',
@@ -35,7 +36,10 @@ export const useWordPressSettingsManager = () => {
           .eq('user_id', user.id)
           .single();
 
-        if (error) throw error;
+        if (error && error.code !== 'PGRST116') {
+          console.error('Error loading customer data:', error);
+          return;
+        }
 
         if (data) {
           // Ensure proper type casting for the database response
@@ -73,21 +77,32 @@ export const useWordPressSettingsManager = () => {
         }
       } catch (error) {
         console.error('Error loading customer data:', error);
+      } finally {
+        setInitialLoad(false);
       }
     };
 
     loadCustomerData();
   }, [user]);
 
-  // Auto-save WordPress settings whenever they change
+  // Auto-save WordPress settings whenever they change (with debounce)
   useEffect(() => {
     const autoSaveSettings = async () => {
-      if (!customer || !user) return;
+      if (!customer || !user || initialLoad) return;
       
-      // Only auto-save if we have actual data to save (not empty initial state)
-      if (!wpSettings.wordpress_url && !wpSettings.wordpress_username && !wpSettings.company) {
-        return;
-      }
+      // Only auto-save if we have meaningful data changes
+      const hasChanges = 
+        wpSettings.wordpress_url !== (customer.wordpress_url || '') ||
+        wpSettings.wordpress_username !== (customer.wordpress_username || '') ||
+        wpSettings.wordpress_password !== (customer.wordpress_password || '') ||
+        wpSettings.wordpress_default_category !== (customer.wordpress_default_category || 'blog') ||
+        wpSettings.publishing_mode !== customer.publishing_mode ||
+        wpSettings.automation_status !== customer.automation_status ||
+        wpSettings.company !== (customer.company || '');
+
+      if (!hasChanges) return;
+
+      console.log('Auto-saving WordPress settings:', wpSettings);
 
       try {
         const { error } = await supabase
@@ -109,7 +124,9 @@ export const useWordPressSettingsManager = () => {
           return;
         }
 
-        // Update local customer state
+        console.log('WordPress settings auto-saved successfully');
+
+        // Update local customer state to match saved data
         setCustomer(prev => prev ? { 
           ...prev, 
           company: wpSettings.company,
@@ -121,22 +138,42 @@ export const useWordPressSettingsManager = () => {
           automation_status: wpSettings.automation_status as 'active' | 'inactive' | 'setup'
         } : null);
 
+        // Show subtle success indicator
+        toast({
+          title: "Settings auto-saved",
+          description: "Your WordPress settings have been saved automatically.",
+          duration: 2000
+        });
+
       } catch (error) {
         console.error('Auto-save failed:', error);
+        toast({
+          title: "Auto-save failed",
+          description: "There was an issue saving your settings. Please try the save button.",
+          variant: "destructive"
+        });
       }
     };
 
     // Debounce auto-save to avoid too many requests
-    const timeoutId = setTimeout(autoSaveSettings, 1000);
+    const timeoutId = setTimeout(autoSaveSettings, 1500);
     return () => clearTimeout(timeoutId);
-  }, [wpSettings, customer, user]);
+  }, [wpSettings, customer, user, initialLoad]);
 
   const handleWpInputChange = (field: string, value: string) => {
+    console.log(`WordPress setting changed: ${field} = ${value}`);
     setWpSettings(prev => ({ ...prev, [field]: value }));
   };
 
   const saveWordPressSettings = async () => {
-    if (!customer) return;
+    if (!customer || !user) {
+      toast({
+        title: "Authentication Error",
+        description: "Please log in to save settings.",
+        variant: "destructive"
+      });
+      return;
+    }
 
     // Validate required fields
     if (!wpSettings.wordpress_url || !wpSettings.wordpress_username || !wpSettings.wordpress_password) {
@@ -151,7 +188,26 @@ export const useWordPressSettingsManager = () => {
     setLoading(true);
     
     try {
-      // Test connection first
+      // First save the settings
+      const { error: saveError } = await supabase
+        .from('customers')
+        .update({
+          company: wpSettings.company,
+          wordpress_url: wpSettings.wordpress_url,
+          wordpress_username: wpSettings.wordpress_username,
+          wordpress_password: wpSettings.wordpress_password,
+          wordpress_default_category: wpSettings.wordpress_default_category,
+          publishing_mode: wpSettings.publishing_mode,
+          automation_status: wpSettings.automation_status,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', customer.id);
+
+      if (saveError) {
+        throw new Error(`Failed to save settings: ${saveError.message}`);
+      }
+
+      // Test connection after saving
       toast({
         title: "Testing connection...",
         description: "Verifying WordPress credentials.",
@@ -164,41 +220,51 @@ export const useWordPressSettingsManager = () => {
       );
 
       if (!connectionResult.success) {
-        // IMPORTANT: Don't reset form data on connection failure
-        // User data is already auto-saved, just show the error
-        throw new Error(connectionResult.error || 'WordPress connection test failed');
+        // Settings are saved but connection failed
+        toast({
+          title: "Settings saved, connection test failed",
+          description: connectionResult.error || 'WordPress connection test failed. Please check your credentials.',
+          variant: "destructive"
+        });
+      } else {
+        // Both save and connection successful
+        toast({
+          title: "Success!",
+          description: "WordPress settings saved and connection verified.",
+        });
       }
 
-      // Connection successful
-      toast({
-        title: "Connection successful!",
-        description: "WordPress settings verified and saved.",
-      });
+      // Update local customer state
+      setCustomer(prev => prev ? { 
+        ...prev, 
+        company: wpSettings.company,
+        wordpress_url: wpSettings.wordpress_url,
+        wordpress_username: wpSettings.wordpress_username,
+        wordpress_password: wpSettings.wordpress_password,
+        wordpress_default_category: wpSettings.wordpress_default_category,
+        publishing_mode: wpSettings.publishing_mode,
+        automation_status: wpSettings.automation_status as 'active' | 'inactive' | 'setup'
+      } : null);
 
     } catch (error: any) {
-      console.error('Error testing connection:', error);
+      console.error('Error saving/testing WordPress settings:', error);
       
-      // PRESERVE USER INPUT - Don't reset wpSettings here
-      // Data is already auto-saved, just show helpful error message
-      
-      let errorMessage = error.message;
-      let suggestion = '';
+      let errorMessage = error.message || 'Failed to save WordPress settings';
+      let suggestion = 'Please try again or check your connection.';
       
       if (error.message.includes('Failed to fetch') || error.message.includes('CORS')) {
         errorMessage = 'Connection failed due to CORS restrictions.';
-        suggestion = 'Your settings have been saved. Please check that your WordPress URL is correct and accessible.';
+        suggestion = 'Settings saved. Please check that your WordPress URL is correct and accessible.';
       } else if (error.message.includes('401')) {
         errorMessage = 'Invalid WordPress credentials.';
-        suggestion = 'Your settings have been saved. Please check your username and password.';
+        suggestion = 'Settings saved. Please check your username and password.';
       } else if (error.message.includes('404')) {
         errorMessage = 'WordPress REST API not found.';
-        suggestion = 'Your settings have been saved. Please verify your WordPress URL is correct.';
-      } else {
-        suggestion = 'Your settings have been saved. You can try the connection test again.';
+        suggestion = 'Settings saved. Please verify your WordPress URL is correct.';
       }
       
       toast({
-        title: "Connection test failed",
+        title: "Error",
         description: `${errorMessage} ${suggestion}`,
         variant: "destructive"
       });
@@ -211,6 +277,7 @@ export const useWordPressSettingsManager = () => {
     customer,
     wpSettings,
     loading,
+    initialLoad,
     handleWpInputChange,
     saveWordPressSettings
   };

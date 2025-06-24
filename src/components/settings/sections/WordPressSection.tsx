@@ -10,6 +10,7 @@ interface WordPressSectionProps {
   onWpInputChange: (field: string, value: string) => void;
   onSaveSettings: () => void;
   loading: boolean;
+  initialLoad?: boolean;
 }
 
 const WordPressSection: React.FC<WordPressSectionProps> = ({
@@ -17,7 +18,8 @@ const WordPressSection: React.FC<WordPressSectionProps> = ({
   wpSettings,
   onWpInputChange,
   onSaveSettings,
-  loading
+  loading,
+  initialLoad = false
 }) => {
   return (
     <div className="md:col-span-2 space-y-6">
@@ -27,6 +29,7 @@ const WordPressSection: React.FC<WordPressSectionProps> = ({
         onWpInputChange={onWpInputChange}
         onSaveSettings={onSaveSettings}
         loading={loading}
+        initialLoad={initialLoad}
       />
     </div>
   );
