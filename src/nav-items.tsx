@@ -1,4 +1,5 @@
 
+
 import { HomeIcon, FileText, Users, Settings as SettingsIcon, Monitor, Archive, Database, GitBranch, Share2, Code, HelpCircle, CreditCard, Target, Zap, Palette, MessageSquare, Bot, Edit } from "lucide-react";
 import Index from "./pages/Index.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
@@ -145,7 +146,7 @@ export const navItems = [
   {
     title: "Setup",
     to: "/setup",
-    icon: Settings,
+    icon: SettingsIcon,
     page: <Setup />,
   },
   {
@@ -157,7 +158,7 @@ export const navItems = [
   {
     title: "Integrations",
     to: "/integrations",
-    icon: Settings,
+    icon: SettingsIcon,
     page: <Integrations />,
   },
   {
