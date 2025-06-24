@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import OnboardingProvider from "./components/onboarding/OnboardingProvider";
+import { AuthProvider } from "./hooks/useAuth";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -35,41 +36,43 @@ const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <OnboardingProvider>
+    <AuthProvider>
       <TooltipProvider>
         <Toaster />
         <Sonner />
         <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/auth" element={<Auth />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/articles" element={<Articles />} />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route path="/strategy" element={<Strategy />} />
-            <Route path="/banner-settings" element={<BannerSettings />} />
-            <Route path="/channels" element={<Channels />} />
-            <Route path="/wp-publisher" element={<WPPublisher />} />
-            <Route path="/billing" element={<Billing />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/integrations" element={<Integrations />} />
-            <Route path="/integrations/ai-tools" element={<AIToolAPIs />} />
-            <Route path="/support" element={<Support />} />
-            <Route path="/setup" element={<Setup />} />
-            <Route path="/system-monitor" element={<SystemMonitor />} />
-            <Route path="/admin" element={<Admin />} />
-            <Route path="/backup" element={<Backup />} />
-            <Route path="/strategy-backup" element={<StrategyBackup />} />
-            <Route path="/pipeline-dashboard" element={<PipelineDashboard />} />
-            <Route path="/social-media" element={<SocialMedia />} />
-            <Route path="/dev-tools" element={<DevTools />} />
-            <Route path="/prompt-center" element={<PromptCenter />} />
-            <Route path="/welcome" element={<Welcome />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          <OnboardingProvider>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/auth" element={<Auth />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/articles" element={<Articles />} />
+              <Route path="/analytics" element={<Analytics />} />
+              <Route path="/strategy" element={<Strategy />} />
+              <Route path="/banner-settings" element={<BannerSettings />} />
+              <Route path="/channels" element={<Channels />} />
+              <Route path="/wp-publisher" element={<WPPublisher />} />
+              <Route path="/billing" element={<Billing />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/integrations" element={<Integrations />} />
+              <Route path="/integrations/ai-tools" element={<AIToolAPIs />} />
+              <Route path="/support" element={<Support />} />
+              <Route path="/setup" element={<Setup />} />
+              <Route path="/system-monitor" element={<SystemMonitor />} />
+              <Route path="/admin" element={<Admin />} />
+              <Route path="/backup" element={<Backup />} />
+              <Route path="/strategy-backup" element={<StrategyBackup />} />
+              <Route path="/pipeline-dashboard" element={<PipelineDashboard />} />
+              <Route path="/social-media" element={<SocialMedia />} />
+              <Route path="/dev-tools" element={<DevTools />} />
+              <Route path="/prompt-center" element={<PromptCenter />} />
+              <Route path="/welcome" element={<Welcome />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </OnboardingProvider>
         </BrowserRouter>
       </TooltipProvider>
-    </OnboardingProvider>
+    </AuthProvider>
   </QueryClientProvider>
 );
 
