@@ -12,7 +12,7 @@ export const useCustomerData = (user: any, authLoading: boolean) => {
         throw new Error('User not authenticated');
       }
 
-      console.log('Fetching customer for user:', user.id);
+      console.log('Fetching customer for user:', user.id, user.email);
 
       // First, try to get existing customer
       const { data: existingCustomer, error: fetchError } = await supabase
@@ -44,7 +44,7 @@ export const useCustomerData = (user: any, authLoading: boolean) => {
       }
 
       // Create new customer if none exists
-      console.log('Creating new customer for user:', user.id);
+      console.log('Creating new customer for user:', user.id, user.email);
       const newCustomerData = {
         user_id: user.id,
         email: user.email || '',
@@ -57,6 +57,8 @@ export const useCustomerData = (user: any, authLoading: boolean) => {
         strategy_settings: defaultSettings as any
       };
 
+      console.log('Attempting to create customer with data:', newCustomerData);
+
       const { data: newCustomer, error: createError } = await supabase
         .from('customers')
         .insert(newCustomerData)
@@ -65,6 +67,35 @@ export const useCustomerData = (user: any, authLoading: boolean) => {
 
       if (createError) {
         console.error('Customer creation error:', createError);
+        // If it's a duplicate key error, try to fetch the customer again
+        if (createError.code === '23505') {
+          console.log('Customer already exists, attempting to fetch again...');
+          const { data: retryCustomer, error: retryError } = await supabase
+            .from('customers')
+            .select('*')
+            .eq('user_id', user.id)
+            .maybeSingle();
+          
+          if (retryError) {
+            throw new Error(`Failed to fetch customer after duplicate error: ${retryError.message}`);
+          }
+          
+          if (retryCustomer) {
+            console.log('Successfully fetched customer on retry:', retryCustomer.id);
+            return {
+              ...retryCustomer,
+              publishing_mode: (retryCustomer.publishing_mode as 'automatic' | 'manual') || 'manual',
+              automation_status: (retryCustomer.automation_status as 'active' | 'inactive' | 'setup') || 'active',
+              audience_challenges: retryCustomer.audience_challenges || [],
+              audience_aspirations: retryCustomer.audience_aspirations || '',
+              website_analysis_data: retryCustomer.website_analysis_data || {},
+              strategy_settings: retryCustomer.strategy_settings ? {
+                ...defaultSettings,
+                ...(retryCustomer.strategy_settings as any)
+              } : defaultSettings
+            } as Customer;
+          }
+        }
         throw new Error(`Failed to create customer: ${createError.message}`);
       }
 
@@ -81,6 +112,7 @@ export const useCustomerData = (user: any, authLoading: boolean) => {
     },
     enabled: !!user?.id && !authLoading,
     retry: (failureCount, error) => {
+      console.log('Query retry attempt:', failureCount, 'Error:', error.message);
       // Don't retry auth errors
       if (error.message.includes('not authenticated')) {
         return false;
