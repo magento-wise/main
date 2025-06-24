@@ -17,7 +17,8 @@ import {
   Share2,
   MessageSquare,
   Palette,
-  Bot
+  Bot,
+  Edit // Adding Edit icon for WP
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -117,6 +118,12 @@ export const developerItems = [
     icon: Share2,
     description: 'Distribute content across social platforms',
     badge: 'BETA'
+  },
+  {
+    title: 'WP',
+    url: '/wp',
+    icon: Edit,
+    description: 'WordPress publishing interface'
   },
   {
     title: 'Developer Tools',
