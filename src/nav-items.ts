@@ -1,28 +1,28 @@
 
-import { HomeIcon, FileText, Users, Settings as SettingsIcon, Monitor, Archive, Database, GitBranch, Share2, Code, HelpCircle, CreditCard, Target, Zap, Palette, MessageSquare, Bot, Edit } from "lucide-react";
-import Index from "./pages/Index.tsx";
-import Dashboard from "./pages/Dashboard.tsx";
-import Articles from "./pages/Articles.tsx";
-import Analytics from "./pages/Analytics.tsx";
-import SettingsPage from "./pages/Settings.tsx";
-import SystemMonitor from "./pages/SystemMonitor.tsx";
-import Backup from "./pages/Backup.tsx";
-import StrategyBackup from "./pages/StrategyBackup.tsx";
-import PipelineDashboard from "./pages/PipelineDashboard.tsx";
-import SocialMedia from "./pages/SocialMedia.tsx";
-import DevTools from "./pages/DevTools.tsx";
-import Support from "./pages/Support.tsx";
-import Billing from "./pages/Billing.tsx";
-import Strategy from "./pages/Strategy.tsx";
-import Channels from "./pages/Channels.tsx";
-import BannerSettings from "./pages/BannerSettings.tsx";
-import PromptCenter from "./pages/PromptCenter.tsx";
-import AIToolAPIs from "./pages/AIToolAPIs.tsx";
-import Auth from "./pages/Auth.tsx";
-import Setup from "./pages/Setup.tsx";
-import Welcome from "./pages/Welcome.tsx";
-import Integrations from "./pages/Integrations.tsx";
-import WP from "./pages/WP.tsx";
+import { HomeIcon, FileText, Users, Settings, Monitor, Archive, Database, GitBranch, Share2, Code, HelpCircle, CreditCard, Target, Zap, Palette, MessageSquare, Bot, Edit } from "lucide-react";
+import Index from "./pages/Index.jsx";
+import Dashboard from "./pages/Dashboard.jsx";
+import Articles from "./pages/Articles.jsx";
+import Analytics from "./pages/Analytics.jsx";
+import Settings from "./pages/Settings.jsx";
+import SystemMonitor from "./pages/SystemMonitor.jsx";
+import Backup from "./pages/Backup.jsx";
+import StrategyBackup from "./pages/StrategyBackup.jsx";
+import PipelineDashboard from "./pages/PipelineDashboard.jsx";
+import SocialMedia from "./pages/SocialMedia.jsx";
+import DevTools from "./pages/DevTools.jsx";
+import Support from "./pages/Support.jsx";
+import Billing from "./pages/Billing.jsx";
+import Strategy from "./pages/Strategy.jsx";
+import Channels from "./pages/Channels.jsx";
+import BannerSettings from "./pages/BannerSettings.jsx";
+import PromptCenter from "./pages/PromptCenter.jsx";
+import AIToolAPIs from "./pages/AIToolAPIs.jsx";
+import Auth from "./pages/Auth.jsx";
+import Setup from "./pages/Setup.jsx";
+import Welcome from "./pages/Welcome.jsx";
+import Integrations from "./pages/Integrations.jsx";
+import WP from "./pages/WP.jsx";
 
 /**
  * Central place for defining the navigation items. Used for navigation components and routing.
@@ -55,8 +55,8 @@ export const navItems = [
   {
     title: "Settings",
     to: "/settings",
-    icon: SettingsIcon,
-    page: <SettingsPage />,
+    icon: Settings,
+    page: <Settings />,
   },
   {
     title: "System Monitor",
@@ -145,7 +145,7 @@ export const navItems = [
   {
     title: "Setup",
     to: "/setup",
-    icon: SettingsIcon,
+    icon: Settings,
     page: <Setup />,
   },
   {
@@ -157,7 +157,7 @@ export const navItems = [
   {
     title: "Integrations",
     to: "/integrations",
-    icon: SettingsIcon,
+    icon: Settings,
     page: <Integrations />,
   },
   {
