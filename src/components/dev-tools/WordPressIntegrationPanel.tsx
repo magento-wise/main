@@ -45,50 +45,27 @@ const WordPressIntegrationPanel = () => {
     if (!user) return;
 
     try {
-      // Use raw query since the table might not be in TypeScript types yet
       const { data, error } = await supabase
-        .rpc('load_user_wp_credentials', { user_id_param: user.id });
+        .from('user_wp_credentials')
+        .select('*')
+        .eq('user_id', user.id)
+        .single();
 
       if (error && error.code !== 'PGRST116') {
         console.error('Error loading credentials:', error);
         return;
       }
 
-      if (data && data.length > 0) {
-        const cred = data[0];
+      if (data) {
         setCredentials({
-          wp_url: cred.wp_url || '',
-          wp_username: cred.wp_username || '',
-          wp_password: cred.wp_password || '',
-          status: cred.status || 'disconnected'
+          wp_url: data.wp_url || '',
+          wp_username: data.wp_username || '',
+          wp_password: data.wp_password || '',
+          status: (data.status as 'connected' | 'disconnected') || 'disconnected'
         });
       }
     } catch (error) {
       console.error('Error loading stored credentials:', error);
-      // Fallback to direct table query
-      try {
-        const { data, error: fallbackError } = await supabase
-          .from('user_wp_credentials' as any)
-          .select('*')
-          .eq('user_id', user.id)
-          .single();
-
-        if (fallbackError && fallbackError.code !== 'PGRST116') {
-          console.error('Fallback error loading credentials:', fallbackError);
-          return;
-        }
-
-        if (data) {
-          setCredentials({
-            wp_url: data.wp_url || '',
-            wp_username: data.wp_username || '',
-            wp_password: data.wp_password || '',
-            status: data.status || 'disconnected'
-          });
-        }
-      } catch (fallbackError) {
-        console.error('Fallback failed:', fallbackError);
-      }
     }
   };
 
@@ -138,30 +115,19 @@ const WordPressIntegrationPanel = () => {
       // Test the connection first
       await testConnection(credentials.wp_url, credentials.wp_username, credentials.wp_password);
 
-      // If successful, store the credentials using raw SQL
-      const { error } = await supabase.rpc('upsert_user_wp_credentials', {
-        user_id_param: user.id,
-        wp_url_param: credentials.wp_url,
-        wp_username_param: credentials.wp_username,
-        wp_password_param: credentials.wp_password,
-        status_param: 'connected'
-      });
+      // If successful, store the credentials
+      const { error } = await supabase
+        .from('user_wp_credentials')
+        .upsert({
+          user_id: user.id,
+          wp_url: credentials.wp_url,
+          wp_username: credentials.wp_username,
+          wp_password: credentials.wp_password, // In production, this should be encrypted
+          status: 'connected'
+        });
 
       if (error) {
-        // Fallback to direct insert/update
-        const { error: fallbackError } = await supabase
-          .from('user_wp_credentials' as any)
-          .upsert({
-            user_id: user.id,
-            wp_url: credentials.wp_url,
-            wp_username: credentials.wp_username,
-            wp_password: credentials.wp_password, // In production, this should be encrypted
-            status: 'connected'
-          });
-
-        if (fallbackError) {
-          throw new Error(`Failed to store credentials: ${fallbackError.message}`);
-        }
+        throw new Error(`Failed to store credentials: ${error.message}`);
       }
 
       setCredentials(prev => ({ ...prev, status: 'connected' }));
