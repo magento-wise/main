@@ -1,10 +1,9 @@
-
 import { HomeIcon, FileText, Users, Settings, Monitor, Archive, Database, GitBranch, Share2, Code, HelpCircle, CreditCard, Target, Zap, Palette, MessageSquare, Bot, Edit } from "lucide-react";
 import Index from "./pages/Index.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Articles from "./pages/Articles.jsx";
 import Analytics from "./pages/Analytics.jsx";
-import Settings from "./pages/Settings.jsx";
+import SettingsPage from "./pages/Settings.jsx";
 import SystemMonitor from "./pages/SystemMonitor.jsx";
 import Backup from "./pages/Backup.jsx";
 import StrategyBackup from "./pages/StrategyBackup.jsx";
@@ -56,7 +55,7 @@ export const navItems = [
     title: "Settings",
     to: "/settings",
     icon: Settings,
-    page: <Settings />,
+    page: <SettingsPage />,
   },
   {
     title: "System Monitor",
