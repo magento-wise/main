@@ -1,28 +1,27 @@
-
 import { HomeIcon, FileText, Users, Settings as SettingsIcon, Monitor, Archive, Database, GitBranch, Share2, Code, HelpCircle, CreditCard, Target, Zap, Palette, MessageSquare, Bot, Edit } from "lucide-react";
-import Index from "./pages/Index.jsx";
-import Dashboard from "./pages/Dashboard.jsx";
-import Articles from "./pages/Articles.jsx";
-import Analytics from "./pages/Analytics.jsx";
-import Settings from "./pages/Settings.jsx";
-import SystemMonitor from "./pages/SystemMonitor.jsx";
-import Backup from "./pages/Backup.jsx";
-import StrategyBackup from "./pages/StrategyBackup.jsx";
-import PipelineDashboard from "./pages/PipelineDashboard.jsx";
-import SocialMedia from "./pages/SocialMedia.jsx";
-import DevTools from "./pages/DevTools.jsx";
-import Support from "./pages/Support.jsx";
-import Billing from "./pages/Billing.jsx";
-import Strategy from "./pages/Strategy.jsx";
-import Channels from "./pages/Channels.jsx";
-import BannerSettings from "./pages/BannerSettings.jsx";
-import PromptCenter from "./pages/PromptCenter.jsx";
-import AIToolAPIs from "./pages/AIToolAPIs.jsx";
-import Auth from "./pages/Auth.jsx";
-import Setup from "./pages/Setup.jsx";
-import Welcome from "./pages/Welcome.jsx";
-import Integrations from "./pages/Integrations.jsx";
-import WP from "./pages/WP.jsx";
+import Index from "./pages/Index";
+import Dashboard from "./pages/Dashboard";
+import Articles from "./pages/Articles";
+import Analytics from "./pages/Analytics";
+import Settings from "./pages/Settings";
+import SystemMonitor from "./pages/SystemMonitor";
+import Backup from "./pages/Backup";
+import StrategyBackup from "./pages/StrategyBackup";
+import PipelineDashboard from "./pages/PipelineDashboard";
+import SocialMedia from "./pages/SocialMedia";
+import DevTools from "./pages/DevTools";
+import Support from "./pages/Support";
+import Billing from "./pages/Billing";
+import Strategy from "./pages/Strategy";
+import Channels from "./pages/Channels";
+import BannerSettings from "./pages/BannerSettings";
+import PromptCenter from "./pages/PromptCenter";
+import AIToolAPIs from "./pages/AIToolAPIs";
+import Auth from "./pages/Auth";
+import Setup from "./pages/Setup";
+import Welcome from "./pages/Welcome";
+import Integrations from "./pages/Integrations";
+import WP from "./pages/WP";
 
 /**
  * Central place for defining the navigation items. Used for navigation components and routing.
