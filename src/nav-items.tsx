@@ -1,4 +1,5 @@
-import { HomeIcon, FileText, Users, Settings, Monitor, Archive, Database, GitBranch, Share2, Code, HelpCircle, CreditCard, Target, Zap, Palette, MessageSquare, Bot, Edit } from "lucide-react";
+
+import { HomeIcon, FileText, Users, Settings as SettingsIcon, Monitor, Archive, Database, GitBranch, Share2, Code, HelpCircle, CreditCard, Target, Zap, Palette, MessageSquare, Bot, Edit } from "lucide-react";
 import Index from "./pages/Index.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Articles from "./pages/Articles.jsx";
@@ -54,7 +55,7 @@ export const navItems = [
   {
     title: "Settings",
     to: "/settings",
-    icon: Settings,
+    icon: SettingsIcon,
     page: <SettingsPage />,
   },
   {
