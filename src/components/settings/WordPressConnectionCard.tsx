@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
-import { Globe, Save, Loader2, CheckCircle } from 'lucide-react';
+import { Globe, Save, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
 import { Customer } from '@/types/customer';
 import { WordPressSettings } from './IntegrationTypes';
 import { CompanyInfoSection } from './wordpress/CompanyInfoSection';
@@ -30,6 +30,7 @@ const WordPressConnectionCard: React.FC<WordPressConnectionCardProps> = ({
   initialLoad = false
 }) => {
   const isConnected = Boolean(customer?.wordpress_url && customer?.wordpress_username);
+  const hasCredentials = Boolean(wpSettings.wordpress_url && wpSettings.wordpress_username && wpSettings.wordpress_password);
 
   if (initialLoad) {
     return (
@@ -58,9 +59,15 @@ const WordPressConnectionCard: React.FC<WordPressConnectionCardProps> = ({
                   Connected
                 </Badge>
               )}
-              {wpSettings.wordpress_url && !isConnected && (
+              {hasCredentials && !isConnected && (
                 <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/20">
-                  Partial Setup
+                  <AlertCircle className="w-3 h-3 mr-1" />
+                  Credentials Set
+                </Badge>
+              )}
+              {!hasCredentials && (
+                <Badge className="bg-gray-500/20 text-gray-400 border-gray-500/20">
+                  Not Configured
                 </Badge>
               )}
             </div>
@@ -71,6 +78,12 @@ const WordPressConnectionCard: React.FC<WordPressConnectionCardProps> = ({
               <div className="mt-2 text-sm">
                 <span className="text-green-400">✓ Connected to:</span>{' '}
                 <span className="font-mono text-blue-300">{customer?.wordpress_url}</span>
+              </div>
+            )}
+            {hasCredentials && !isConnected && (
+              <div className="mt-2 text-sm">
+                <span className="text-yellow-400">⚠ Credentials configured for:</span>{' '}
+                <span className="font-mono text-blue-300">{wpSettings.wordpress_url}</span>
               </div>
             )}
             Connection will be tested automatically when you save.
@@ -123,6 +136,22 @@ const WordPressConnectionCard: React.FC<WordPressConnectionCardProps> = ({
           <div className="text-center text-xs text-gray-400">
             Settings are automatically saved as you type
           </div>
+
+          {/* Current Settings Display */}
+          {(hasCredentials) && (
+            <div className="mt-4 p-3 bg-black/20 rounded-lg border border-white/10">
+              <h4 className="text-sm font-medium text-white mb-2">Current Settings:</h4>
+              <div className="space-y-1 text-xs text-gray-300">
+                <div><span className="text-gray-400">Company:</span> {wpSettings.company || 'Not set'}</div>
+                <div><span className="text-gray-400">WordPress URL:</span> {wpSettings.wordpress_url || 'Not set'}</div>
+                <div><span className="text-gray-400">Username:</span> {wpSettings.wordpress_username || 'Not set'}</div>
+                <div><span className="text-gray-400">Password:</span> {wpSettings.wordpress_password ? '••••••••' : 'Not set'}</div>
+                <div><span className="text-gray-400">Category:</span> {wpSettings.wordpress_default_category}</div>
+                <div><span className="text-gray-400">Publishing Mode:</span> {wpSettings.publishing_mode}</div>
+                <div><span className="text-gray-400">Automation:</span> {wpSettings.automation_status}</div>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 

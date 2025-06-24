@@ -4,139 +4,26 @@ import AppSidebar from '@/components/AppSidebar';
 import { Link, Globe, Zap, Database, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { Customer } from '@/types/customer';
-import { WordPressSettings } from '@/components/settings/IntegrationTypes';
+import { useWordPressSettingsManager } from '@/components/settings/integrations/WordPressSettingsManager';
 import WordPressConnectionCard from '@/components/settings/WordPressConnectionCard';
 
 const Integrations = () => {
   const { user } = useAuth();
-  const [customer, setCustomer] = useState<Customer | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [initialLoad, setInitialLoad] = useState(true);
   const [resetting, setResetting] = useState(false);
-  const [wpSettings, setWpSettings] = useState<WordPressSettings>({
-    company: '',
-    wordpress_url: '',
-    wordpress_username: '',
-    wordpress_password: '',
-    wordpress_default_category: '',
-    publishing_mode: 'manual',
-    automation_status: 'inactive'
-  });
-
-  useEffect(() => {
-    const fetchCustomerData = async () => {
-      if (!user) return;
-
-      try {
-        const { data, error } = await supabase
-          .from('customers')
-          .select('*')
-          .eq('user_id', user.id)
-          .single();
-
-        if (error && error.code !== 'PGRST116') {
-          console.error('Error fetching customer data:', error);
-          return;
-        }
-
-        if (data) {
-          // Properly cast the data to Customer type
-          const customerData: Customer = {
-            ...data,
-            publishing_mode: (data.publishing_mode as 'automatic' | 'manual') || 'manual',
-            automation_status: (data.automation_status as 'active' | 'inactive' | 'setup') || 'inactive',
-            strategy_settings: (data.strategy_settings as any) || {}
-          };
-          
-          setCustomer(customerData);
-          setWpSettings({
-            company: data.company || '',
-            wordpress_url: data.wordpress_url || '',
-            wordpress_username: data.wordpress_username || '',
-            wordpress_password: data.wordpress_password || '',
-            wordpress_default_category: data.wordpress_default_category || '',
-            publishing_mode: (data.publishing_mode as 'automatic' | 'manual') || 'manual',
-            automation_status: (data.automation_status as 'active' | 'inactive') || 'inactive'
-          });
-        }
-      } catch (error) {
-        console.error('Error in fetchCustomerData:', error);
-      } finally {
-        setInitialLoad(false);
-      }
-    };
-
-    fetchCustomerData();
-  }, [user]);
-
-  const handleWpInputChange = (field: string, value: string) => {
-    setWpSettings(prev => ({
-      ...prev,
-      [field]: value
-    }));
-  };
-
-  const handleSaveSettings = async () => {
-    if (!user) return;
-
-    setLoading(true);
-    try {
-      const { error } = await supabase
-        .from('customers')
-        .upsert({
-          user_id: user.id,
-          email: user.email || '',
-          full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
-          company: wpSettings.company,
-          wordpress_url: wpSettings.wordpress_url,
-          wordpress_username: wpSettings.wordpress_username,
-          wordpress_password: wpSettings.wordpress_password,
-          wordpress_default_category: wpSettings.wordpress_default_category,
-          publishing_mode: wpSettings.publishing_mode,
-          automation_status: wpSettings.automation_status,
-          updated_at: new Date().toISOString()
-        });
-
-      if (error) throw error;
-
-      toast({
-        title: "Settings saved successfully",
-        description: "Your WordPress connection settings have been updated.",
-      });
-
-      // Refresh customer data
-      const { data } = await supabase
-        .from('customers')
-        .select('*')
-        .eq('user_id', user.id)
-        .single();
-
-      if (data) {
-        const customerData: Customer = {
-          ...data,
-          publishing_mode: (data.publishing_mode as 'automatic' | 'manual') || 'manual',
-          automation_status: (data.automation_status as 'active' | 'inactive' | 'setup') || 'inactive',
-          strategy_settings: (data.strategy_settings as any) || {}
-        };
-        setCustomer(customerData);
-      }
-
-    } catch (error: any) {
-      console.error('Error saving settings:', error);
-      toast({
-        title: "Error saving settings",
-        description: error.message,
-        variant: "destructive"
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+  
+  // Use the centralized WordPress settings manager
+  const {
+    customer,
+    wpSettings,
+    loading,
+    initialLoad,
+    handleWpInputChange,
+    saveWordPressSettings
+  } = useWordPressSettingsManager();
 
   const resetWordPressConnection = async () => {
     if (!user) return;
@@ -158,30 +45,15 @@ const Integrations = () => {
 
       if (error) throw error;
 
-      setWpSettings({
-        company: wpSettings.company,
-        wordpress_url: '',
-        wordpress_username: '',
-        wordpress_password: '',
-        wordpress_default_category: '',
-        publishing_mode: 'manual',
-        automation_status: 'inactive'
-      });
-
-      setCustomer(prev => prev ? {
-        ...prev,
-        wordpress_url: null,
-        wordpress_username: null,
-        wordpress_password: null,
-        wordpress_default_category: null,
-        publishing_mode: 'manual',
-        automation_status: 'inactive'
-      } : null);
-
       toast({
         title: "WordPress Connection Reset",
-        description: "Your WordPress connection has been cleared. You can now connect to a new website.",
+        description: "Your WordPress connection has been cleared. Please refresh the page to see the changes.",
       });
+
+      // Refresh the page to reload the settings
+      setTimeout(() => {
+        window.location.reload();
+      }, 1500);
 
     } catch (error: any) {
       console.error('Error resetting WordPress connection:', error);
@@ -219,7 +91,7 @@ const Integrations = () => {
                   customer={customer}
                   wpSettings={wpSettings}
                   onWpInputChange={handleWpInputChange}
-                  onSaveSettings={handleSaveSettings}
+                  onSaveSettings={saveWordPressSettings}
                   loading={loading}
                   initialLoad={initialLoad}
                 />

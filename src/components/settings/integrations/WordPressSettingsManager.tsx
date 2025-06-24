@@ -30,6 +30,8 @@ export const useWordPressSettingsManager = () => {
       if (!user) return;
 
       try {
+        console.log('Loading customer data for user:', user.id);
+        
         const { data, error } = await supabase
           .from('customers')
           .select('*')
@@ -42,6 +44,14 @@ export const useWordPressSettingsManager = () => {
         }
 
         if (data) {
+          console.log('Customer data loaded:', {
+            id: data.id,
+            company: data.company,
+            wordpress_url: data.wordpress_url,
+            wordpress_username: data.wordpress_username,
+            hasPassword: !!data.wordpress_password
+          });
+
           // Ensure proper type casting for the database response
           const customerData: Customer = {
             id: data.id,
@@ -65,7 +75,9 @@ export const useWordPressSettingsManager = () => {
           };
           
           setCustomer(customerData);
-          setWpSettings({
+          
+          // Update wpSettings with the loaded data
+          const loadedSettings: WordPressSettings = {
             wordpress_url: data.wordpress_url || '',
             wordpress_username: data.wordpress_username || '',
             wordpress_password: data.wordpress_password || '',
@@ -73,6 +85,21 @@ export const useWordPressSettingsManager = () => {
             publishing_mode: (data.publishing_mode as 'automatic' | 'manual') || 'automatic',
             automation_status: (data.automation_status as 'active' | 'inactive') || 'inactive',
             company: data.company || ''
+          };
+          
+          console.log('Setting wpSettings to loaded data:', loadedSettings);
+          setWpSettings(loadedSettings);
+        } else {
+          console.log('No customer data found, using defaults');
+          // Reset to defaults if no customer data
+          setWpSettings({
+            wordpress_url: '',
+            wordpress_username: '',
+            wordpress_password: '',
+            wordpress_default_category: 'blog',
+            publishing_mode: 'automatic',
+            automation_status: 'inactive',
+            company: ''
           });
         }
       } catch (error) {
@@ -88,7 +115,10 @@ export const useWordPressSettingsManager = () => {
   // Auto-save WordPress settings whenever they change (with debounce)
   useEffect(() => {
     const autoSaveSettings = async () => {
-      if (!customer || !user || initialLoad) return;
+      if (!customer || !user || initialLoad) {
+        console.log('Skipping auto-save:', { hasCustomer: !!customer, hasUser: !!user, initialLoad });
+        return;
+      }
       
       // Only auto-save if we have meaningful data changes
       const hasChanges = 
@@ -100,7 +130,10 @@ export const useWordPressSettingsManager = () => {
         wpSettings.automation_status !== customer.automation_status ||
         wpSettings.company !== (customer.company || '');
 
-      if (!hasChanges) return;
+      if (!hasChanges) {
+        console.log('No changes detected, skipping auto-save');
+        return;
+      }
 
       console.log('Auto-saving WordPress settings:', wpSettings);
 
@@ -188,6 +221,8 @@ export const useWordPressSettingsManager = () => {
     setLoading(true);
     
     try {
+      console.log('Manually saving WordPress settings:', wpSettings);
+      
       // First save the settings
       const { error: saveError } = await supabase
         .from('customers')
@@ -206,6 +241,8 @@ export const useWordPressSettingsManager = () => {
       if (saveError) {
         throw new Error(`Failed to save settings: ${saveError.message}`);
       }
+
+      console.log('Settings saved successfully, testing connection...');
 
       // Test connection after saving
       toast({
