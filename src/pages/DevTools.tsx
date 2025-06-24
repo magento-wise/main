@@ -9,7 +9,8 @@ import { Badge } from '@/components/ui/badge';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 import { toast } from '@/hooks/use-toast';
-import { AlertCircle, CheckCircle, Loader2, Code, Database, Link as LinkIcon } from 'lucide-react';
+import { AlertCircle, CheckCircle, Loader2, Code, Database, Link as LinkIcon, Globe, Edit } from 'lucide-react';
+import WordPressIntegrationPanel from '@/components/dev-tools/WordPressIntegrationPanel';
 
 interface ConnectionResult {
   success: boolean;
@@ -186,6 +187,9 @@ const DevTools = () => {
           </header>
 
           <main className="flex-1 p-6 space-y-6">
+            {/* WordPress Integration Panel */}
+            <WordPressIntegrationPanel />
+
             {/* WordPress Basic Auth Connection */}
             <Card className="bg-white/5 backdrop-blur-md border-white/10">
               <CardHeader>
