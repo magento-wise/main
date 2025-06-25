@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { ArticleTable } from './ArticleTable';
@@ -118,7 +119,13 @@ const ArticleList = ({
 
       if (error) throw error;
 
-      setArticles(data || []);
+      // Type assertion to ensure proper Article type
+      const typedArticles: Article[] = (data || []).map(article => ({
+        ...article,
+        status: article.status as 'pending' | 'approved' | 'published' | 'rejected'
+      }));
+
+      setArticles(typedArticles);
       onTotalCountChange(count || 0);
 
       const filteredCount = data ? data.length : 0;
@@ -203,9 +210,9 @@ const ArticleList = ({
   const handleBulkStatusUpdate = async (newStatus: Article['status']) => {
     if (selectedArticles.length === 0) {
       toast({
-        title: "Warning",
+        title: "No Selection",
         description: "No articles selected for bulk update.",
-        variant: "warning"
+        variant: "destructive"
       });
       return;
     }
@@ -276,7 +283,7 @@ const ArticleList = ({
           onPublishAll={() => handleBulkStatusUpdate('published')}
           onRejectAll={() => handleBulkStatusUpdate('rejected')}
           onClearSelection={() => setSelectedArticles([])}
-          publishingMode={publishingMode}
+          publishingMode={publishingMode as 'automatic' | 'manual'}
         />
       )}
 
@@ -287,7 +294,7 @@ const ArticleList = ({
         onToggleSelectAll={handleToggleSelectAll}
         onViewArticle={handleViewArticle}
         onStatusUpdate={handleStatusUpdate}
-        publishingMode={publishingMode}
+        publishingMode={publishingMode as 'automatic' | 'manual'}
         isAllSelected={isAllSelected}
         customerWordPressUrl={customerWordPressUrl}
       />
