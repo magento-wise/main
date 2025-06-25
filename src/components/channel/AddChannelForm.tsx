@@ -1,11 +1,13 @@
+
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { toast } from '@/hooks/use-toast';
-import { Loader2, Plus, Youtube, CheckCircle, XCircle } from 'lucide-react';
+import { Loader2, Plus, Youtube, CheckCircle, XCircle, HelpCircle } from 'lucide-react';
 import ChannelHelp from './ChannelHelp';
 import ChannelValidation, { validateChannelId } from './ChannelValidation';
 
@@ -245,9 +247,40 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
       <CardContent className="space-y-4">
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="channel-id" className="text-white">
-              YouTube Channel ID
-            </Label>
+            <div className="flex items-center gap-2">
+              <Label htmlFor="channel-id" className="text-white">
+                YouTube Channel ID
+              </Label>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="ghost" size="sm" className="h-auto p-1 text-gray-400 hover:text-white">
+                      <HelpCircle className="w-4 h-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent className="w-80 bg-white border border-gray-200 shadow-lg">
+                    <div className="space-y-3">
+                      <h4 className="font-medium text-gray-900">How to find your YouTube Channel ID</h4>
+                      <div className="space-y-2 text-sm text-gray-600">
+                        <p><strong>Method 1:</strong> From your YouTube channel page:</p>
+                        <ol className="list-decimal list-inside space-y-1 pl-2">
+                          <li>Go to your YouTube channel</li>
+                          <li>Click on your channel name/avatar</li>
+                          <li>Look for "154K subscribers" and "306 videos" info</li>
+                          <li>Click "Share channel" or the share button</li>
+                          <li>Select "Copy channel ID" from the menu</li>
+                        </ol>
+                        <p className="mt-2"><strong>Method 2:</strong> From channel URL:</p>
+                        <p>If your URL is youtube.com/channel/UCxxxxxxx, the Channel ID is the part after "/channel/"</p>
+                        <p className="text-xs text-gray-500 mt-2">
+                          Channel IDs start with "UC" and are exactly 24 characters long
+                        </p>
+                      </div>
+                    </div>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
             <div className="flex gap-2">
               <div className="flex-1 space-y-2">
                 <Input
