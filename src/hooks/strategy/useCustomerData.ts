@@ -14,37 +14,57 @@ export const useCustomerData = (user: any, authLoading: boolean) => {
 
       console.log('Fetching customer for user:', user.id, user.email);
 
-      // First, try to get existing customer - use maybeSingle to handle multiple records
+      // First, try to get existing customer
       const { data: existingCustomer, error: fetchError } = await supabase
         .from('customers')
         .select('*')
-        .eq('user_id', user.id)
-        .maybeSingle();
+        .eq('user_id', user.id);
 
       if (fetchError) {
         console.error('Database fetch error:', fetchError);
         throw new Error(`Failed to fetch customer data: ${fetchError.message}`);
       }
 
-      // If customer exists, return it
-      if (existingCustomer) {
-        console.log('Found existing customer:', existingCustomer.id);
+      console.log('Raw customer query result:', existingCustomer);
+
+      // If we have exactly one customer, return it
+      if (existingCustomer && existingCustomer.length === 1) {
+        const customer = existingCustomer[0];
+        console.log('Found existing customer:', customer.id);
         return {
-          ...existingCustomer,
-          publishing_mode: (existingCustomer.publishing_mode as 'automatic' | 'manual') || 'manual',
-          automation_status: (existingCustomer.automation_status as 'active' | 'inactive' | 'setup') || 'active',
-          audience_challenges: existingCustomer.audience_challenges || [],
-          audience_aspirations: existingCustomer.audience_aspirations || '',
-          website_analysis_data: existingCustomer.website_analysis_data || {},
-          strategy_settings: existingCustomer.strategy_settings ? {
+          ...customer,
+          publishing_mode: (customer.publishing_mode as 'automatic' | 'manual') || 'manual',
+          automation_status: (customer.automation_status as 'active' | 'inactive' | 'setup') || 'active',
+          audience_challenges: customer.audience_challenges || [],
+          audience_aspirations: customer.audience_aspirations || '',
+          website_analysis_data: customer.website_analysis_data || {},
+          strategy_settings: customer.strategy_settings ? {
             ...defaultSettings,
-            ...(existingCustomer.strategy_settings as any)
+            ...(customer.strategy_settings as any)
           } : defaultSettings
         } as Customer;
       }
 
-      // Create new customer if none exists
-      console.log('Creating new customer for user:', user.id, user.email);
+      // If we have multiple customers, this is a data integrity issue - let's handle it
+      if (existingCustomer && existingCustomer.length > 1) {
+        console.warn('Multiple customers found for user, using the first one:', existingCustomer.length);
+        const customer = existingCustomer[0];
+        return {
+          ...customer,
+          publishing_mode: (customer.publishing_mode as 'automatic' | 'manual') || 'manual',
+          automation_status: (customer.automation_status as 'active' | 'inactive' | 'setup') || 'active',
+          audience_challenges: customer.audience_challenges || [],
+          audience_aspirations: customer.audience_aspirations || '',
+          website_analysis_data: customer.website_analysis_data || {},
+          strategy_settings: customer.strategy_settings ? {
+            ...defaultSettings,
+            ...(customer.strategy_settings as any)
+          } : defaultSettings
+        } as Customer;
+      }
+
+      // If no customer exists, create a new one
+      console.log('No customer found, creating new customer for user:', user.id, user.email);
       const newCustomerData = {
         user_id: user.id,
         email: user.email || '',
@@ -63,20 +83,21 @@ export const useCustomerData = (user: any, authLoading: boolean) => {
         .from('customers')
         .insert(newCustomerData)
         .select()
-        .maybeSingle();
+        .single();
 
       if (createError) {
         console.error('Customer creation error:', createError);
         // If it's a duplicate key error, try to fetch the customer again
         if (createError.code === '23505') {
-          console.log('Customer already exists, attempting to fetch again...');
+          console.log('Customer already exists (duplicate), attempting to fetch again...');
           const { data: retryCustomer, error: retryError } = await supabase
             .from('customers')
             .select('*')
             .eq('user_id', user.id)
-            .maybeSingle();
+            .single();
           
           if (retryError) {
+            console.error('Retry fetch error:', retryError);
             throw new Error(`Failed to fetch customer after duplicate error: ${retryError.message}`);
           }
           
@@ -99,7 +120,11 @@ export const useCustomerData = (user: any, authLoading: boolean) => {
         throw new Error(`Failed to create customer: ${createError.message}`);
       }
 
-      console.log('Successfully created customer:', newCustomer?.id);
+      if (!newCustomer) {
+        throw new Error('Failed to create customer - no data returned');
+      }
+
+      console.log('Successfully created customer:', newCustomer.id);
       return {
         ...newCustomer,
         publishing_mode: 'manual',
