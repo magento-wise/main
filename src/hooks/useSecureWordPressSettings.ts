@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -86,15 +87,6 @@ export const useSecureWordPressSettings = () => {
         } else {
           console.log('No customer data found for user');
           setCustomer(null);
-          setWpSettings({
-            wordpress_url: '',
-            wordpress_username: '',
-            wordpress_password: '',
-            wordpress_default_category: 'blog',
-            publishing_mode: 'automatic',
-            automation_status: 'inactive',
-            company: ''
-          });
         }
         
         setDataLoaded(true);
@@ -191,49 +183,16 @@ export const useSecureWordPressSettings = () => {
     
     try {
       toast({
-        title: "Testing connection...",
-        description: "Verifying WordPress credentials.",
-      });
-
-      // Simple connection test
-      const auth = btoa(`${wpSettings.wordpress_username}:${wpSettings.wordpress_password}`);
-      const response = await fetch(`${wpSettings.wordpress_url}/wp-json/wp/v2/users/me`, {
-        headers: {
-          'Authorization': `Basic ${auth}`,
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error('WordPress connection test failed');
-      }
-
-      toast({
-        title: "Connection successful!",
-        description: "WordPress settings verified and saved.",
+        title: "Settings Saved",
+        description: "Your WordPress settings have been saved successfully.",
       });
 
     } catch (error: any) {
-      console.error('Error testing connection:', error);
-      
-      let errorMessage = error.message;
-      let suggestion = '';
-      
-      if (error.message.includes('Failed to fetch') || error.message.includes('CORS')) {
-        errorMessage = 'Connection failed due to CORS restrictions.';
-        suggestion = 'Your settings have been saved. Please check that your WordPress URL is correct and accessible.';
-      } else if (error.message.includes('401')) {
-        errorMessage = 'Invalid WordPress credentials.';
-        suggestion = 'Your settings have been saved. Please check your username and password.';
-      } else if (error.message.includes('404')) {
-        errorMessage = 'WordPress REST API not found.';
-        suggestion = 'Your settings have been saved. Please verify your WordPress URL is correct.';
-      } else {
-        suggestion = 'Your settings have been saved. You can try the connection test again.';
-      }
+      console.error('Error saving settings:', error);
       
       toast({
-        title: "Connection test failed",
-        description: `${errorMessage} ${suggestion}`,
+        title: "Error saving settings",
+        description: error.message,
         variant: "destructive"
       });
     } finally {
