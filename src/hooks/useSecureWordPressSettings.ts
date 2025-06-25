@@ -13,6 +13,7 @@ export const useSecureWordPressSettings = () => {
   const { user } = useAuth();
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [loading, setLoading] = useState(false);
+  const [dataLoaded, setDataLoaded] = useState(false);
   
   const [wpSettings, setWpSettings] = useState<WordPressSettings>({
     wordpress_url: '',
@@ -24,25 +25,42 @@ export const useSecureWordPressSettings = () => {
     company: ''
   });
 
-  // Load customer data with encrypted password decryption
+  // Load customer data with enhanced error handling
   useEffect(() => {
     const loadCustomerData = async () => {
-      if (!user) return;
+      if (!user) {
+        console.log('No user found, skipping customer data load');
+        return;
+      }
 
       try {
+        console.log('Loading customer data for user:', user.id);
+        
         const { data, error } = await supabase
           .from('customers')
           .select('*')
           .eq('user_id', user.id)
-          .single();
+          .maybeSingle(); // Use maybeSingle to avoid errors when no data found
 
-        if (error) throw error;
+        if (error) {
+          console.error('Error loading customer data:', error);
+          throw error;
+        }
+
+        console.log('Customer data loaded:', data ? 'found' : 'not found');
 
         if (data) {
-          // Decrypt sensitive data
-          const decryptedPassword = data.wordpress_password 
-            ? await decryptSensitiveData(data.wordpress_password)
-            : '';
+          // Handle decryption safely
+          let decryptedPassword = '';
+          if (data.wordpress_password) {
+            try {
+              decryptedPassword = await decryptSensitiveData(data.wordpress_password);
+            } catch (decryptError) {
+              console.error('Error decrypting password, using as-is:', decryptError);
+              // If decryption fails, treat as plain text (might be unencrypted)
+              decryptedPassword = data.wordpress_password;
+            }
+          }
 
           const customerData: Customer = {
             id: data.id,
@@ -51,7 +69,7 @@ export const useSecureWordPressSettings = () => {
             company: data.company,
             wordpress_url: data.wordpress_url,
             wordpress_username: data.wordpress_username,
-            wordpress_password: decryptedPassword, // Store decrypted for UI
+            wordpress_password: decryptedPassword,
             wordpress_default_category: data.wordpress_default_category,
             publishing_mode: (data.publishing_mode as 'automatic' | 'manual') || 'automatic',
             automation_status: (data.automation_status as 'active' | 'inactive' | 'setup') || 'inactive',
@@ -75,12 +93,30 @@ export const useSecureWordPressSettings = () => {
             automation_status: (data.automation_status as 'active' | 'inactive') || 'inactive',
             company: data.company || ''
           });
+
+          console.log('Settings loaded successfully');
+        } else {
+          console.log('No customer data found for user');
+          // Reset to default settings if no customer found
+          setCustomer(null);
+          setWpSettings({
+            wordpress_url: '',
+            wordpress_username: '',
+            wordpress_password: '',
+            wordpress_default_category: 'blog',
+            publishing_mode: 'automatic',
+            automation_status: 'inactive',
+            company: ''
+          });
         }
+        
+        setDataLoaded(true);
       } catch (error) {
         console.error('Error loading customer data:', error);
+        setDataLoaded(true);
         toast({
-          title: "Error",
-          description: "Failed to load your settings.",
+          title: "Error Loading Settings",
+          description: "Failed to load your settings. Please try refreshing the page.",
           variant: "destructive"
         });
       }
@@ -89,17 +125,19 @@ export const useSecureWordPressSettings = () => {
     loadCustomerData();
   }, [user]);
 
-  // Auto-save with encryption
+  // Auto-save with encryption - only run after initial data is loaded
   useEffect(() => {
-    const autoSaveSettings = async () => {
-      if (!customer || !user) return;
-      
-      // Only auto-save if we have actual data to save
-      if (!wpSettings.wordpress_url && !wpSettings.wordpress_username && !wpSettings.company) {
-        return;
-      }
+    if (!dataLoaded || !customer || !user) return;
+    
+    // Only auto-save if we have actual changes to save
+    if (!wpSettings.wordpress_url && !wpSettings.wordpress_username && !wpSettings.company) {
+      return;
+    }
 
+    const autoSaveSettings = async () => {
       try {
+        console.log('Auto-saving settings...');
+        
         // Encrypt sensitive data before saving
         const encryptedPassword = wpSettings.wordpress_password 
           ? await encryptSensitiveData(wpSettings.wordpress_password)
@@ -138,34 +176,42 @@ export const useSecureWordPressSettings = () => {
           }
         );
 
-        // Update local customer state with encrypted password
+        // Update local customer state
         setCustomer(prev => prev ? { 
           ...prev, 
           company: wpSettings.company,
           wordpress_url: wpSettings.wordpress_url,
           wordpress_username: wpSettings.wordpress_username,
-          wordpress_password: wpSettings.wordpress_password, // Keep decrypted for UI
+          wordpress_password: wpSettings.wordpress_password,
           wordpress_default_category: wpSettings.wordpress_default_category,
           publishing_mode: wpSettings.publishing_mode,
           automation_status: wpSettings.automation_status as 'active' | 'inactive' | 'setup'
         } : null);
 
+        console.log('Auto-save completed successfully');
       } catch (error) {
         console.error('Auto-save failed:', error);
       }
     };
 
     // Debounce auto-save
-    const timeoutId = setTimeout(autoSaveSettings, 1000);
+    const timeoutId = setTimeout(autoSaveSettings, 2000);
     return () => clearTimeout(timeoutId);
-  }, [wpSettings, customer, user]);
+  }, [wpSettings, customer, user, dataLoaded]);
 
   const handleWpInputChange = (field: string, value: string) => {
     setWpSettings(prev => ({ ...prev, [field]: value }));
   };
 
   const saveWordPressSettings = async () => {
-    if (!customer) return;
+    if (!customer) {
+      toast({
+        title: "No Customer Found",
+        description: "Please ensure your account is properly set up.",
+        variant: "destructive"
+      });
+      return;
+    }
 
     // Validate required fields
     if (!wpSettings.wordpress_url || !wpSettings.wordpress_username || !wpSettings.wordpress_password) {
