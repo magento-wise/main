@@ -119,10 +119,13 @@ const ArticleList = ({
 
       if (error) throw error;
 
-      // Type assertion to ensure proper Article type
+      // Type assertion to ensure proper Article type with safe analytics_data handling
       const typedArticles: Article[] = (data || []).map(article => ({
         ...article,
-        status: article.status as 'pending' | 'approved' | 'published' | 'rejected'
+        status: article.status as 'pending' | 'approved' | 'published' | 'rejected',
+        analytics_data: article.analytics_data && typeof article.analytics_data === 'object' 
+          ? article.analytics_data as { strategy_settings_used?: any; generation_metadata?: any; }
+          : undefined
       }));
 
       setArticles(typedArticles);
@@ -245,6 +248,59 @@ const ArticleList = ({
     }
   };
 
+  const handleBulkDelete = async (ids: string[]) => {
+    try {
+      const { error } = await supabase
+        .from('articles')
+        .delete()
+        .in('id', ids);
+
+      if (error) throw error;
+
+      setArticles(prev => prev.filter(article => !ids.includes(article.id)));
+      toast({
+        title: "Success",
+        description: `${ids.length} articles deleted`,
+      });
+    } catch (error: any) {
+      console.error('Error deleting articles:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete articles",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleBulkExport = async (ids: string[]) => {
+    try {
+      const articlesToExport = articles.filter(article => ids.includes(article.id));
+      const exportData = JSON.stringify(articlesToExport, null, 2);
+      
+      const blob = new Blob([exportData], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `articles-export-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      toast({
+        title: "Success",
+        description: `${ids.length} articles exported`,
+      });
+    } catch (error: any) {
+      console.error('Error exporting articles:', error);
+      toast({
+        title: "Error",
+        description: "Failed to export articles",
+        variant: "destructive"
+      });
+    }
+  };
+
   const handleViewArticle = (article: any) => {
     console.log('=== ARTICLE LIST DEBUG ===');
     console.log('handleViewArticle called with:', article);
@@ -279,10 +335,12 @@ const ArticleList = ({
       {selectedArticles.length > 0 && (
         <BulkActionsBar
           selectedCount={selectedArticles.length}
-          onApproveAll={() => handleBulkStatusUpdate('approved')}
-          onPublishAll={() => handleBulkStatusUpdate('published')}
-          onRejectAll={() => handleBulkStatusUpdate('rejected')}
+          selectedArticles={selectedArticles}
           onClearSelection={() => setSelectedArticles([])}
+          onBulkApprove={(ids) => handleBulkStatusUpdate('approved')}
+          onBulkReject={(ids) => handleBulkStatusUpdate('rejected')}
+          onBulkDelete={handleBulkDelete}
+          onBulkExport={handleBulkExport}
           publishingMode={publishingMode as 'automatic' | 'manual'}
         />
       )}
