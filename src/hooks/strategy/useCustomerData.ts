@@ -14,7 +14,7 @@ export const useCustomerData = (user: any, authLoading: boolean) => {
 
       console.log('Fetching customer for user:', user.id, user.email);
 
-      // First, try to get existing customer
+      // First, try to get existing customer - use maybeSingle to handle multiple records
       const { data: existingCustomer, error: fetchError } = await supabase
         .from('customers')
         .select('*')
@@ -63,7 +63,7 @@ export const useCustomerData = (user: any, authLoading: boolean) => {
         .from('customers')
         .insert(newCustomerData)
         .select()
-        .single();
+        .maybeSingle();
 
       if (createError) {
         console.error('Customer creation error:', createError);
@@ -99,7 +99,7 @@ export const useCustomerData = (user: any, authLoading: boolean) => {
         throw new Error(`Failed to create customer: ${createError.message}`);
       }
 
-      console.log('Successfully created customer:', newCustomer.id);
+      console.log('Successfully created customer:', newCustomer?.id);
       return {
         ...newCustomer,
         publishing_mode: 'manual',
