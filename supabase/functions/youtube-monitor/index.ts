@@ -18,7 +18,7 @@ serve(async (req) => {
   try {
     console.log('🎬 Starting YouTube monitoring cycle...')
 
-    // Parse request body to check if this is a manual run
+    // Parse request body to check if this is a manual run or scheduled
     const body = await req.text()
     let requestData: any = {}
     try {
@@ -28,7 +28,14 @@ serve(async (req) => {
     }
 
     const isManualRun = requestData.manual === true
-    console.log(`📋 Running in ${isManualRun ? 'MANUAL' : 'AUTOMATIC'} mode`)
+    const isScheduledRun = requestData.scheduled === true
+    const targetCustomerId = requestData.customerId
+    const customerEmail = requestData.customerEmail
+
+    console.log(`📋 Running in ${isManualRun ? 'MANUAL' : isScheduledRun ? 'SCHEDULED' : 'AUTOMATIC'} mode`)
+    if (targetCustomerId) {
+      console.log(`🎯 Targeting specific customer: ${customerEmail || targetCustomerId}`)
+    }
 
     // Initialize Supabase client
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
@@ -93,8 +100,8 @@ serve(async (req) => {
       })
     }
 
-    // Get active channels for monitoring
-    const { data: channels, error: channelsError } = await supabase
+    // Build query for active channels
+    let channelsQuery = supabase
       .from('youtube_channels')
       .select(`
         *,
@@ -107,15 +114,25 @@ serve(async (req) => {
       .eq('active_status', true)
       .eq('monitoring_enabled', true)
 
+    // If targeting a specific customer, filter by customer ID
+    if (targetCustomerId) {
+      channelsQuery = channelsQuery.eq('customer_id', targetCustomerId)
+    }
+
+    const { data: channels, error: channelsError } = await channelsQuery
+
     if (channelsError) {
       throw new Error(`Failed to fetch channels: ${channelsError.message}`)
     }
 
     if (!channels || channels.length === 0) {
-      console.log('📺 No active channels found for monitoring')
+      const message = targetCustomerId 
+        ? `No active channels found for customer ${customerEmail || targetCustomerId}`
+        : 'No active channels found for monitoring'
+      console.log(`📺 ${message}`)
       return new Response(JSON.stringify({ 
         success: true, 
-        message: 'No active channels found for monitoring',
+        message: message,
         processed: 0,
         articlesCreated: 0
       }), { 
@@ -124,7 +141,7 @@ serve(async (req) => {
       })
     }
 
-    console.log(`📺 Found ${channels.length} channels to monitor`)
+    console.log(`📺 Found ${channels.length} channels to monitor${targetCustomerId ? ` for customer ${customerEmail}` : ''}`)
 
     let totalProcessed = 0
     let articlesCreated = 0
@@ -133,13 +150,14 @@ serve(async (req) => {
     // Process each channel
     for (const channel of channels) {
       try {
-        console.log(`🔍 Monitoring channel: ${channel.channel_name} (ID: ${channel.channel_id})`)
+        console.log(`🔍 Monitoring channel: ${channel.channel_name} (ID: ${channel.channel_id}) for customer ${channel.customers?.email}`)
         
         // Validate channel ID before making API calls
         if (!channel.channel_id || typeof channel.channel_id !== 'string') {
           console.log(`⚠️ Invalid channel ID for ${channel.channel_name}: ${channel.channel_id}`)
           results.push({
             channel: channel.channel_name,
+            customer: channel.customers?.email,
             error: 'Invalid channel ID format'
           })
           continue
@@ -160,6 +178,7 @@ serve(async (req) => {
           
           results.push({
             channel: channel.channel_name,
+            customer: channel.customers?.email,
             error: 'Invalid channel ID format - channel deactivated'
           })
           continue
@@ -189,6 +208,7 @@ serve(async (req) => {
           
           results.push({
             channel: channel.channel_name,
+            customer: channel.customers?.email,
             error: `API Error: ${apiError.message}`
           })
           continue
@@ -203,7 +223,7 @@ serve(async (req) => {
         
         for (const video of videosToProcess) {
           try {
-            console.log(`🎬 Processing video: ${video.snippet?.title || 'Unknown'} (${video.id})`)
+            console.log(`🎬 Processing video: ${video.snippet?.title || 'Unknown'} (${video.id}) for customer ${channel.customers?.email}`)
             
             // Check if already processed
             const { data: existing } = await supabase
@@ -267,7 +287,9 @@ serve(async (req) => {
                     video_views: parseInt(video.statistics?.viewCount) || 0,
                     video_duration: video.contentDetails?.duration || 0,
                     content_length: content.length,
-                    content_source: 'video_metadata'
+                    content_source: 'video_metadata',
+                    generated_via: isManualRun ? 'manual' : isScheduledRun ? 'scheduled' : 'automatic',
+                    customer_email: channel.customers?.email
                   }
                 }
               })
@@ -280,7 +302,7 @@ serve(async (req) => {
               continue
             }
 
-            console.log(`✅ Created article: ${article.title}`)
+            console.log(`✅ Created article: ${article.title} for customer ${channel.customers?.email}`)
             articlesCreated++
             channelArticlesCreated++
 
@@ -319,6 +341,7 @@ serve(async (req) => {
 
         results.push({
           channel: channel.channel_name,
+          customer: channel.customers?.email,
           videosFound: videos.length,
           articlesCreated: channelArticlesCreated,
           skippedReasons: skippedReasons.length > 0 ? skippedReasons : undefined
@@ -338,22 +361,27 @@ serve(async (req) => {
         
         results.push({
           channel: channel.channel_name,
+          customer: channel.customers?.email,
           error: channelError.message
         })
       }
     }
 
-    // Update global check time
-    await supabase
-      .from('system_config')
-      .update({ last_global_check: new Date().toISOString() })
-      .eq('id', config.id)
+    // Update global check time only if this wasn't a customer-specific run
+    if (!targetCustomerId) {
+      await supabase
+        .from('system_config')
+        .update({ last_global_check: new Date().toISOString() })
+        .eq('id', config.id)
+    }
 
     // Log API key status
     const keyStatus = apiManager.getKeyStatus()
     console.log(`🔑 API Key Status: ${keyStatus.totalKeys} total, current: ${keyStatus.currentKey}, failed: ${keyStatus.failedKeys.length}`)
 
-    console.log(`🎉 Monitoring cycle complete. Created ${articlesCreated} articles`)
+    const runType = isManualRun ? 'manual' : isScheduledRun ? 'scheduled' : 'automatic'
+    const customerInfo = targetCustomerId ? ` for customer ${customerEmail}` : ''
+    console.log(`🎉 ${runType} monitoring cycle complete${customerInfo}. Created ${articlesCreated} articles`)
 
     return new Response(
       JSON.stringify({
@@ -362,7 +390,9 @@ serve(async (req) => {
         articlesCreated: articlesCreated,
         results: results,
         apiKeyStatus: keyStatus,
-        message: `Successfully created ${articlesCreated} articles from ${channels.length} channels${isManualRun ? ' (manual mode - latest videos)' : ''}`
+        runType: runType,
+        targetCustomer: targetCustomerId ? { id: targetCustomerId, email: customerEmail } : null,
+        message: `Successfully created ${articlesCreated} articles from ${channels.length} channels${customerInfo} (${runType} mode)`
       }),
       { 
         status: 200, 

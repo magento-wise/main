@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import ArticleList from './articles/ArticleList';
@@ -6,6 +5,7 @@ import { ArticleFilters } from './articles/ArticleFilters';
 import AutomaticBannerControls from './articles/AutomaticBannerControls';
 import ArticleGenerationTrigger from './articles/ArticleGenerationTrigger';
 import ArticleGenerationStatus from './articles/ArticleGenerationStatus';
+import SchedulingPreferences from './articles/SchedulingPreferences';
 
 interface ArticleManagerProps {
   customerId: string;
@@ -55,6 +55,9 @@ const ArticleManager = ({ customerId, publishingMode }: ArticleManagerProps) => 
           refreshTrigger={refreshTrigger}
         />
       </div>
+
+      {/* Scheduling Preferences */}
+      <SchedulingPreferences customerId={customerId} />
 
       {/* Banner Controls */}
       <AutomaticBannerControls />
