@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
@@ -28,20 +27,47 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
   const [loading, setLoading] = useState(true);
   const [businessUrl, setBusinessUrl] = useState<string>();
 
+  console.log('🎬 ChannelManager rendered with customerId:', customerId);
+
   useEffect(() => {
     loadChannels();
     loadCustomerInfo();
   }, [customerId]);
 
   const loadChannels = async () => {
+    console.log('🔄 Loading channels for customer:', customerId);
+    
     try {
+      // First, let's check if there are ANY channels in the database
+      const { data: allChannels, error: allChannelsError, count: totalChannels } = await supabase
+        .from('youtube_channels')
+        .select('*', { count: 'exact' });
+
+      console.log('📊 Total channels in database:', totalChannels);
+      console.log('📝 Sample channels:', allChannels?.slice(0, 3));
+
+      if (allChannelsError) {
+        console.error('❌ Error fetching all channels:', allChannelsError);
+      }
+
+      // Now fetch channels for this specific customer
       const { data, error } = await supabase
         .from('youtube_channels')
         .select('*')
         .eq('customer_id', customerId)
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
+      if (error) {
+        console.error('❌ Error loading channels for customer:', error);
+        throw error;
+      }
+
+      console.log('✅ Channels loaded for customer:', {
+        customerId,
+        channelsFound: data?.length || 0,
+        channels: data
+      });
+
       setChannels(data || []);
     } catch (error: any) {
       console.error('Error loading channels:', error);
@@ -56,6 +82,8 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
   };
 
   const loadCustomerInfo = async () => {
+    console.log('👤 Loading customer info for:', customerId);
+    
     try {
       const { data, error } = await supabase
         .from('customers')
@@ -63,7 +91,12 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
         .eq('id', customerId)
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('❌ Error loading customer info:', error);
+        throw error;
+      }
+
+      console.log('✅ Customer info loaded:', data);
       setBusinessUrl(data?.wordpress_url);
     } catch (error: any) {
       console.error('Error loading customer info:', error);
@@ -133,6 +166,17 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
 
   return (
     <div className="space-y-6">
+      {/* Debug Info */}
+      <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-4">
+        <h3 className="text-yellow-400 font-medium mb-2">Debug Information</h3>
+        <div className="text-sm text-yellow-300 space-y-1">
+          <p><strong>Customer ID:</strong> {customerId}</p>
+          <p><strong>Channels Found:</strong> {channels.length}</p>
+          <p><strong>Business URL:</strong> {businessUrl || 'Not set'}</p>
+          <p><strong>Loading State:</strong> {loading ? 'Loading' : 'Loaded'}</p>
+        </div>
+      </div>
+      
       <AddChannelForm 
         customerId={customerId} 
         onChannelAdded={handleChannelAdded} 
