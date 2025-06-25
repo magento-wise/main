@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Youtube, Trash2 } from 'lucide-react';
+import { Youtube, Trash2, ExternalLink } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
 interface YouTubeChannel {
@@ -82,6 +82,10 @@ const ChannelCard = ({ channel, onToggle, onRemove }: ChannelCardProps) => {
     }
   };
 
+  const handleVisitChannel = () => {
+    window.open(channel.channel_url, '_blank');
+  };
+
   // Generate YouTube thumbnail URL from channel ID
   const getThumbnailUrl = (channelId: string) => {
     return `https://yt3.ggpht.com/channels/${channelId}/profile.jpg`;
@@ -131,15 +135,27 @@ const ChannelCard = ({ channel, onToggle, onRemove }: ChannelCardProps) => {
           </div>
         </div>
         
-        <Button 
-          onClick={handleRemove}
-          variant="outline"
-          size="sm"
-          className="w-full bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20"
-        >
-          <Trash2 className="w-4 h-4 mr-2" />
-          Remove
-        </Button>
+        <div className="flex space-x-2">
+          <Button
+            onClick={handleVisitChannel}
+            variant="outline"
+            size="sm"
+            className="flex-1 bg-white/5 border-white/20 text-white hover:bg-white/10"
+            title={`Visit ${channel.channel_name} on YouTube`}
+          >
+            <ExternalLink className="w-4 h-4 mr-2" />
+            Visit
+          </Button>
+          <Button 
+            onClick={handleRemove}
+            variant="outline"
+            size="sm"
+            className="flex-1 bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20"
+          >
+            <Trash2 className="w-4 h-4 mr-2" />
+            Remove
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );
