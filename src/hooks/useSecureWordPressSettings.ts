@@ -23,7 +23,7 @@ export const useSecureWordPressSettings = () => {
     company: ''
   });
 
-  // Load customer data with simplified approach
+  // Load customer data
   useEffect(() => {
     const loadCustomerData = async () => {
       if (!user) {
@@ -34,7 +34,6 @@ export const useSecureWordPressSettings = () => {
       try {
         console.log('Loading customer data for user:', user.id);
         
-        // Get the most recent customer record for this user
         const { data, error } = await supabase
           .from('customers')
           .select('*')
@@ -50,7 +49,7 @@ export const useSecureWordPressSettings = () => {
         console.log('Customer data loaded:', data ? `${data.length} records found` : 'no data');
 
         if (data && data.length > 0) {
-          const customerRecord = data[0]; // Take the most recent record
+          const customerRecord = data[0];
           
           const customerData: Customer = {
             id: customerRecord.id,
@@ -59,7 +58,7 @@ export const useSecureWordPressSettings = () => {
             company: customerRecord.company,
             wordpress_url: customerRecord.wordpress_url,
             wordpress_username: customerRecord.wordpress_username,
-            wordpress_password: customerRecord.wordpress_password, // Use as-is without decryption
+            wordpress_password: customerRecord.wordpress_password,
             wordpress_default_category: customerRecord.wordpress_default_category,
             publishing_mode: (customerRecord.publishing_mode as 'automatic' | 'manual') || 'automatic',
             automation_status: (customerRecord.automation_status as 'active' | 'inactive' | 'setup') || 'inactive',
@@ -77,7 +76,7 @@ export const useSecureWordPressSettings = () => {
           setWpSettings({
             wordpress_url: customerRecord.wordpress_url || '',
             wordpress_username: customerRecord.wordpress_username || '',
-            wordpress_password: customerRecord.wordpress_password || '', // Use as-is
+            wordpress_password: customerRecord.wordpress_password || '',
             wordpress_default_category: customerRecord.wordpress_default_category || 'blog',
             publishing_mode: (customerRecord.publishing_mode as 'automatic' | 'manual') || 'automatic',
             automation_status: (customerRecord.automation_status as 'active' | 'inactive') || 'inactive',
@@ -87,7 +86,6 @@ export const useSecureWordPressSettings = () => {
           console.log('Settings loaded successfully');
         } else {
           console.log('No customer data found for user');
-          // Reset to default settings if no customer found
           setCustomer(null);
           setWpSettings({
             wordpress_url: '',
@@ -115,11 +113,10 @@ export const useSecureWordPressSettings = () => {
     loadCustomerData();
   }, [user]);
 
-  // Simple auto-save without encryption
+  // Auto-save settings
   useEffect(() => {
     if (!dataLoaded || !customer || !user) return;
     
-    // Only auto-save if we have actual changes to save
     if (!wpSettings.wordpress_url && !wpSettings.wordpress_username && !wpSettings.company) {
       return;
     }
@@ -134,7 +131,7 @@ export const useSecureWordPressSettings = () => {
             company: wpSettings.company,
             wordpress_url: wpSettings.wordpress_url,
             wordpress_username: wpSettings.wordpress_username,
-            wordpress_password: wpSettings.wordpress_password, // Store as-is
+            wordpress_password: wpSettings.wordpress_password,
             wordpress_default_category: wpSettings.wordpress_default_category,
             publishing_mode: wpSettings.publishing_mode,
             automation_status: wpSettings.automation_status,
@@ -147,12 +144,11 @@ export const useSecureWordPressSettings = () => {
           return;
         }
 
-        // Update local customer state
         setCustomer(prev => prev ? { 
           ...prev, 
           company: wpSettings.company,
           wordpress_url: wpSettings.wordpress_url,
-          wordpress_username: wpSettings.wordpress_username,
+          wordpress_username: wpSettings.username,
           wordpress_password: wpSettings.wordpress_password,
           wordpress_default_category: wpSettings.wordpress_default_category,
           publishing_mode: wpSettings.publishing_mode,
@@ -165,7 +161,6 @@ export const useSecureWordPressSettings = () => {
       }
     };
 
-    // Debounce auto-save
     const timeoutId = setTimeout(autoSaveSettings, 2000);
     return () => clearTimeout(timeoutId);
   }, [wpSettings, customer, user, dataLoaded]);
@@ -184,7 +179,6 @@ export const useSecureWordPressSettings = () => {
       return;
     }
 
-    // Validate required fields
     if (!wpSettings.wordpress_url || !wpSettings.wordpress_username || !wpSettings.wordpress_password) {
       toast({
         title: "Missing Information",
@@ -197,13 +191,12 @@ export const useSecureWordPressSettings = () => {
     setLoading(true);
     
     try {
-      // Simple connection test without encryption complexity
       toast({
         title: "Testing connection...",
         description: "Verifying WordPress credentials.",
       });
 
-      // Basic connection test
+      // Simple connection test
       const auth = btoa(`${wpSettings.wordpress_username}:${wpSettings.wordpress_password}`);
       const response = await fetch(`${wpSettings.wordpress_url}/wp-json/wp/v2/users/me`, {
         headers: {
