@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/hooks/use-toast';
-import { Loader2, Plus, Youtube } from 'lucide-react';
+import { Loader2, Plus, Youtube, CheckCircle, XCircle } from 'lucide-react';
 import ChannelHelp from './ChannelHelp';
 import ChannelValidation, { validateChannelId } from './ChannelValidation';
 
@@ -15,39 +15,52 @@ interface AddChannelFormProps {
   onChannelAdded: () => void;
 }
 
+interface ChannelValidationResult {
+  success: boolean;
+  valid: boolean;
+  channelData?: {
+    channelId: string;
+    title: string;
+    description: string;
+    subscriberCount: number;
+    viewCount: number;
+    videoCount: number;
+    thumbnailUrl: string;
+    publishedAt: string;
+  };
+  error?: string;
+  message: string;
+}
+
 const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAdded }) => {
   const [channelId, setChannelId] = useState('');
   const [loading, setLoading] = useState(false);
+  const [validating, setValidating] = useState(false);
   const [showValidation, setShowValidation] = useState(false);
+  const [validationResult, setValidationResult] = useState<ChannelValidationResult | null>(null);
 
-  const fetchChannelInfo = async (channelId: string) => {
-    try {
-      // Try to fetch channel info from YouTube Data API
-      // For now, we'll generate a more readable name from the channel ID
-      // In a real implementation, you'd use the YouTube Data API here
-      const channelName = `Channel ${channelId.substring(0, 8)}`;
-      
-      return {
-        channelName,
-        subscriberCount: 0 // Would be fetched from API
-      };
-    } catch (error) {
-      console.error('Error fetching channel info:', error);
-      return {
-        channelName: `Channel ${channelId.substring(0, 8)}`,
-        subscriberCount: 0
-      };
+  const validateChannelWithBackend = async (channelId: string): Promise<ChannelValidationResult> => {
+    console.log('🔍 Starting backend validation for channel:', channelId);
+    
+    const { data, error } = await supabase.functions.invoke('validate-youtube-channel', {
+      body: { channelId }
+    });
+
+    if (error) {
+      console.error('Backend validation error:', error);
+      throw new Error(error.message || 'Failed to validate channel');
     }
+
+    return data as ChannelValidationResult;
   };
 
   const handleChannelIdChange = (value: string) => {
     setChannelId(value);
     setShowValidation(value.length > 0);
+    setValidationResult(null);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
+  const handleValidateChannel = async () => {
     if (!channelId.trim()) {
       toast({
         title: "Channel ID Required",
@@ -57,12 +70,62 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
       return;
     }
 
-    // Validate channel ID format
-    const validation = validateChannelId(channelId);
-    if (!validation.isValid) {
+    // Client-side format validation first
+    const formatValidation = validateChannelId(channelId);
+    if (!formatValidation.isValid) {
       toast({
-        title: "Invalid Channel ID",
-        description: validation.error,
+        title: "Invalid Channel ID Format",
+        description: formatValidation.error,
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setValidating(true);
+
+    try {
+      const result = await validateChannelWithBackend(channelId.trim());
+      setValidationResult(result);
+
+      if (result.valid) {
+        toast({
+          title: "Channel Validated",
+          description: `Channel "${result.channelData?.title}" is valid and accessible`,
+        });
+      } else {
+        toast({
+          title: "Channel Validation Failed",
+          description: result.error || "Channel could not be validated",
+          variant: "destructive"
+        });
+      }
+    } catch (error: any) {
+      console.error('Validation error:', error);
+      setValidationResult({
+        success: false,
+        valid: false,
+        error: error.message,
+        message: 'Validation failed'
+      });
+      
+      toast({
+        title: "Validation Error",
+        description: error.message || "Failed to validate channel",
+        variant: "destructive"
+      });
+    } finally {
+      setValidating(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Ensure channel has been validated first
+    if (!validationResult || !validationResult.valid) {
+      toast({
+        title: "Channel Not Validated",
+        description: "Please validate the channel first before adding it",
         variant: "destructive"
       });
       return;
@@ -94,10 +157,8 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
         return;
       }
 
-      // Fetch channel information
-      const channelInfo = await fetchChannelInfo(trimmedChannelId);
-
-      // Create channel URL from ID for storage
+      // Use validated channel data
+      const channelData = validationResult.channelData!;
       const channelUrl = `https://www.youtube.com/channel/${trimmedChannelId}`;
 
       // Add channel to database
@@ -107,8 +168,8 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
           customer_id: customerId,
           channel_url: channelUrl,
           channel_id: trimmedChannelId,
-          channel_name: channelInfo.channelName,
-          subscriber_count: channelInfo.subscriberCount,
+          channel_name: channelData.title,
+          subscriber_count: channelData.subscriberCount,
           active_status: true,
           articles_generated: 0
         });
@@ -117,11 +178,12 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
 
       toast({
         title: "Channel Added Successfully",
-        description: `${channelInfo.channelName} has been added to your content sources`,
+        description: `${channelData.title} has been added to your content sources`,
       });
 
       setChannelId('');
       setShowValidation(false);
+      setValidationResult(null);
       onChannelAdded();
 
     } catch (error: any) {
@@ -147,6 +209,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
   };
 
   const validation = channelId ? validateChannelId(channelId) : { isValid: false };
+  const canSubmit = validationResult?.valid && !loading && !validating;
 
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10">
@@ -156,7 +219,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
           Add YouTube Channel
         </CardTitle>
         <CardDescription className="text-gray-300">
-          Add a YouTube channel by entering its Channel ID. Make sure to use the correct 24-character channel ID format.
+          Add a YouTube channel by entering its Channel ID. The channel will be validated before being added to ensure it's genuine and accessible.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -174,29 +237,79 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
                   value={channelId}
                   onChange={(e) => handleChannelIdChange(e.target.value)}
                   className="bg-white/10 border-white/20 text-white placeholder-gray-400"
-                  disabled={loading}
+                  disabled={loading || validating}
                   maxLength={24}
                 />
                 <ChannelValidation channelId={channelId} showValidation={showValidation} />
-              </div>
-              <Button 
-                type="submit" 
-                disabled={loading || !validation.isValid}
-                className="bg-red-600 hover:bg-red-700 text-white px-6 shrink-0"
-              >
-                {loading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <>
-                    <Youtube className="w-4 h-4 mr-2" />
-                    Add
-                  </>
+                
+                {/* Validation Result Display */}
+                {validationResult && (
+                  <div className={`flex items-start space-x-2 p-3 rounded-lg border ${
+                    validationResult.valid
+                      ? 'bg-green-500/10 border-green-500/20 text-green-400'
+                      : 'bg-red-500/10 border-red-500/20 text-red-400'
+                  }`}>
+                    {validationResult.valid ? (
+                      <CheckCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                    ) : (
+                      <XCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                    )}
+                    <div className="flex-1">
+                      <p className="text-sm font-medium">
+                        {validationResult.valid ? 'Channel Validated' : 'Validation Failed'}
+                      </p>
+                      {validationResult.valid && validationResult.channelData ? (
+                        <div className="text-xs mt-1 space-y-1">
+                          <p><strong>Channel:</strong> {validationResult.channelData.title}</p>
+                          <p><strong>Subscribers:</strong> {validationResult.channelData.subscriberCount.toLocaleString()}</p>
+                          <p><strong>Videos:</strong> {validationResult.channelData.videoCount.toLocaleString()}</p>
+                        </div>
+                      ) : (
+                        <p className="text-xs mt-1">{validationResult.error || validationResult.message}</p>
+                      )}
+                    </div>
+                  </div>
                 )}
-              </Button>
+              </div>
+              
+              <div className="flex flex-col gap-2">
+                <Button
+                  type="button"
+                  onClick={handleValidateChannel}
+                  disabled={validating || !validation.isValid}
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-4"
+                >
+                  {validating ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    'Validate'
+                  )}
+                </Button>
+                
+                <Button 
+                  type="submit" 
+                  disabled={!canSubmit}
+                  className="bg-red-600 hover:bg-red-700 text-white px-4"
+                >
+                  {loading ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <>
+                      <Youtube className="w-4 h-4 mr-2" />
+                      Add
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
             <p className="text-xs text-gray-400">
               Channel IDs are exactly 24 characters long and start with "UC". Example: UCbNIC-svDbtUOH2qsLnPQPg
             </p>
+            {!validationResult?.valid && (
+              <p className="text-xs text-yellow-400">
+                ⚠️ You must validate the channel first before adding it to ensure it's genuine and accessible.
+              </p>
+            )}
           </div>
         </form>
 
