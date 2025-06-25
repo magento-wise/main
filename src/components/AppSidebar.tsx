@@ -22,7 +22,7 @@ import {
   FileText,
   BarChart3,
   Target,
-  Zap,
+  Youtube,
   Monitor,
   CreditCard,
   Settings,
@@ -97,7 +97,7 @@ const AppSidebar = () => {
     {
       title: 'Channel Manager',
       url: '/channels',
-      icon: Zap,
+      icon: Youtube,
       description: 'Manage publishing channels'
     },
     {
