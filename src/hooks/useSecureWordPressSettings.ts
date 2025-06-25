@@ -36,62 +36,66 @@ export const useSecureWordPressSettings = () => {
       try {
         console.log('Loading customer data for user:', user.id);
         
+        // Get the most recent customer record for this user
         const { data, error } = await supabase
           .from('customers')
           .select('*')
           .eq('user_id', user.id)
-          .maybeSingle(); // Use maybeSingle to avoid errors when no data found
+          .order('created_at', { ascending: false })
+          .limit(1);
 
         if (error) {
           console.error('Error loading customer data:', error);
           throw error;
         }
 
-        console.log('Customer data loaded:', data ? 'found' : 'not found');
+        console.log('Customer data loaded:', data ? `${data.length} records found` : 'no data');
 
-        if (data) {
+        if (data && data.length > 0) {
+          const customerRecord = data[0]; // Take the most recent record
+          
           // Handle decryption safely
           let decryptedPassword = '';
-          if (data.wordpress_password) {
+          if (customerRecord.wordpress_password) {
             try {
-              decryptedPassword = await decryptSensitiveData(data.wordpress_password);
+              decryptedPassword = await decryptSensitiveData(customerRecord.wordpress_password);
             } catch (decryptError) {
               console.error('Error decrypting password, using as-is:', decryptError);
               // If decryption fails, treat as plain text (might be unencrypted)
-              decryptedPassword = data.wordpress_password;
+              decryptedPassword = customerRecord.wordpress_password;
             }
           }
 
           const customerData: Customer = {
-            id: data.id,
-            email: data.email,
-            full_name: data.full_name,
-            company: data.company,
-            wordpress_url: data.wordpress_url,
-            wordpress_username: data.wordpress_username,
+            id: customerRecord.id,
+            email: customerRecord.email,
+            full_name: customerRecord.full_name,
+            company: customerRecord.company,
+            wordpress_url: customerRecord.wordpress_url,
+            wordpress_username: customerRecord.wordpress_username,
             wordpress_password: decryptedPassword,
-            wordpress_default_category: data.wordpress_default_category,
-            publishing_mode: (data.publishing_mode as 'automatic' | 'manual') || 'automatic',
-            automation_status: (data.automation_status as 'active' | 'inactive' | 'setup') || 'inactive',
-            brand_settings: data.brand_settings || {},
-            strategy_settings: data.strategy_settings ? (data.strategy_settings as Customer['strategy_settings']) : defaultSettings,
-            airtable_table_id: data.airtable_table_id,
-            activepieces_workflow_id: data.activepieces_workflow_id,
-            user_id: data.user_id,
-            created_at: data.created_at,
-            updated_at: data.updated_at,
-            youtube_api_key: data.youtube_api_key
+            wordpress_default_category: customerRecord.wordpress_default_category,
+            publishing_mode: (customerRecord.publishing_mode as 'automatic' | 'manual') || 'automatic',
+            automation_status: (customerRecord.automation_status as 'active' | 'inactive' | 'setup') || 'inactive',
+            brand_settings: customerRecord.brand_settings || {},
+            strategy_settings: customerRecord.strategy_settings ? (customerRecord.strategy_settings as Customer['strategy_settings']) : defaultSettings,
+            airtable_table_id: customerRecord.airtable_table_id,
+            activepieces_workflow_id: customerRecord.activepieces_workflow_id,
+            user_id: customerRecord.user_id,
+            created_at: customerRecord.created_at,
+            updated_at: customerRecord.updated_at,
+            youtube_api_key: customerRecord.youtube_api_key
           };
           
           setCustomer(customerData);
           setWpSettings({
-            wordpress_url: data.wordpress_url || '',
-            wordpress_username: data.wordpress_username || '',
+            wordpress_url: customerRecord.wordpress_url || '',
+            wordpress_username: customerRecord.wordpress_username || '',
             wordpress_password: decryptedPassword,
-            wordpress_default_category: data.wordpress_default_category || 'blog',
-            publishing_mode: (data.publishing_mode as 'automatic' | 'manual') || 'automatic',
-            automation_status: (data.automation_status as 'active' | 'inactive') || 'inactive',
-            company: data.company || ''
+            wordpress_default_category: customerRecord.wordpress_default_category || 'blog',
+            publishing_mode: (customerRecord.publishing_mode as 'automatic' | 'manual') || 'automatic',
+            automation_status: (customerRecord.automation_status as 'active' | 'inactive') || 'inactive',
+            company: customerRecord.company || ''
           });
 
           console.log('Settings loaded successfully');
