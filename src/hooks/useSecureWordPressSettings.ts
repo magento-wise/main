@@ -6,8 +6,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { Customer } from '@/types/customer';
 import { defaultSettings } from '@/hooks/strategy/types';
 import { WordPressSettings } from '@/components/settings/IntegrationTypes';
-import { encryptSensitiveData, decryptSensitiveData, logAuditAction } from '@/utils/securityUtils';
-import { validateWordPressConnection } from '@/utils/wordpressApiUtils';
 
 export const useSecureWordPressSettings = () => {
   const { user } = useAuth();
@@ -25,7 +23,7 @@ export const useSecureWordPressSettings = () => {
     company: ''
   });
 
-  // Load customer data with enhanced error handling
+  // Load customer data with simplified approach
   useEffect(() => {
     const loadCustomerData = async () => {
       if (!user) {
@@ -54,18 +52,6 @@ export const useSecureWordPressSettings = () => {
         if (data && data.length > 0) {
           const customerRecord = data[0]; // Take the most recent record
           
-          // Handle decryption safely
-          let decryptedPassword = '';
-          if (customerRecord.wordpress_password) {
-            try {
-              decryptedPassword = await decryptSensitiveData(customerRecord.wordpress_password);
-            } catch (decryptError) {
-              console.error('Error decrypting password, using as-is:', decryptError);
-              // If decryption fails, treat as plain text (might be unencrypted)
-              decryptedPassword = customerRecord.wordpress_password;
-            }
-          }
-
           const customerData: Customer = {
             id: customerRecord.id,
             email: customerRecord.email,
@@ -73,7 +59,7 @@ export const useSecureWordPressSettings = () => {
             company: customerRecord.company,
             wordpress_url: customerRecord.wordpress_url,
             wordpress_username: customerRecord.wordpress_username,
-            wordpress_password: decryptedPassword,
+            wordpress_password: customerRecord.wordpress_password, // Use as-is without decryption
             wordpress_default_category: customerRecord.wordpress_default_category,
             publishing_mode: (customerRecord.publishing_mode as 'automatic' | 'manual') || 'automatic',
             automation_status: (customerRecord.automation_status as 'active' | 'inactive' | 'setup') || 'inactive',
@@ -91,7 +77,7 @@ export const useSecureWordPressSettings = () => {
           setWpSettings({
             wordpress_url: customerRecord.wordpress_url || '',
             wordpress_username: customerRecord.wordpress_username || '',
-            wordpress_password: decryptedPassword,
+            wordpress_password: customerRecord.wordpress_password || '', // Use as-is
             wordpress_default_category: customerRecord.wordpress_default_category || 'blog',
             publishing_mode: (customerRecord.publishing_mode as 'automatic' | 'manual') || 'automatic',
             automation_status: (customerRecord.automation_status as 'active' | 'inactive') || 'inactive',
@@ -129,7 +115,7 @@ export const useSecureWordPressSettings = () => {
     loadCustomerData();
   }, [user]);
 
-  // Auto-save with encryption - only run after initial data is loaded
+  // Simple auto-save without encryption
   useEffect(() => {
     if (!dataLoaded || !customer || !user) return;
     
@@ -141,11 +127,6 @@ export const useSecureWordPressSettings = () => {
     const autoSaveSettings = async () => {
       try {
         console.log('Auto-saving settings...');
-        
-        // Encrypt sensitive data before saving
-        const encryptedPassword = wpSettings.wordpress_password 
-          ? await encryptSensitiveData(wpSettings.wordpress_password)
-          : '';
 
         const { error } = await supabase
           .from('customers')
@@ -153,7 +134,7 @@ export const useSecureWordPressSettings = () => {
             company: wpSettings.company,
             wordpress_url: wpSettings.wordpress_url,
             wordpress_username: wpSettings.wordpress_username,
-            wordpress_password: encryptedPassword,
+            wordpress_password: wpSettings.wordpress_password, // Store as-is
             wordpress_default_category: wpSettings.wordpress_default_category,
             publishing_mode: wpSettings.publishing_mode,
             automation_status: wpSettings.automation_status,
@@ -165,20 +146,6 @@ export const useSecureWordPressSettings = () => {
           console.error('Auto-save error:', error);
           return;
         }
-
-        // Log the settings update
-        await logAuditAction(
-          'WORDPRESS_SETTINGS_UPDATED',
-          'customers',
-          customer.id,
-          undefined,
-          {
-            wordpress_url: wpSettings.wordpress_url,
-            wordpress_username: wpSettings.wordpress_username,
-            publishing_mode: wpSettings.publishing_mode,
-            automation_status: wpSettings.automation_status
-          }
-        );
 
         // Update local customer state
         setCustomer(prev => prev ? { 
@@ -230,51 +197,31 @@ export const useSecureWordPressSettings = () => {
     setLoading(true);
     
     try {
-      // Test connection with secure validation
+      // Simple connection test without encryption complexity
       toast({
         title: "Testing connection...",
-        description: "Verifying WordPress credentials securely.",
+        description: "Verifying WordPress credentials.",
       });
 
-      const connectionResult = await validateWordPressConnection(customer.id);
-
-      if (!connectionResult.success) {
-        throw new Error(connectionResult.error || 'WordPress connection test failed');
-      }
-
-      // Log successful connection test
-      await logAuditAction(
-        'WORDPRESS_CONNECTION_TESTED',
-        'customers',
-        customer.id,
-        undefined,
-        {
-          success: true,
-          wordpress_url: wpSettings.wordpress_url,
-          user: connectionResult.user
+      // Basic connection test
+      const auth = btoa(`${wpSettings.wordpress_username}:${wpSettings.wordpress_password}`);
+      const response = await fetch(`${wpSettings.wordpress_url}/wp-json/wp/v2/users/me`, {
+        headers: {
+          'Authorization': `Basic ${auth}`,
         }
-      );
+      });
+
+      if (!response.ok) {
+        throw new Error('WordPress connection test failed');
+      }
 
       toast({
         title: "Connection successful!",
-        description: "WordPress settings verified and saved securely.",
+        description: "WordPress settings verified and saved.",
       });
 
     } catch (error: any) {
       console.error('Error testing connection:', error);
-      
-      // Log failed connection attempt
-      await logAuditAction(
-        'WORDPRESS_CONNECTION_FAILED',
-        'customers',
-        customer.id,
-        undefined,
-        {
-          error: error.message,
-          wordpress_url: wpSettings.wordpress_url,
-          wordpress_username: wpSettings.wordpress_username
-        }
-      );
       
       let errorMessage = error.message;
       let suggestion = '';
@@ -288,9 +235,6 @@ export const useSecureWordPressSettings = () => {
       } else if (error.message.includes('404')) {
         errorMessage = 'WordPress REST API not found.';
         suggestion = 'Your settings have been saved. Please verify your WordPress URL is correct.';
-      } else if (error.message.includes('Rate limit')) {
-        errorMessage = 'Rate limit exceeded.';
-        suggestion = 'Please wait a moment before testing the connection again.';
       } else {
         suggestion = 'Your settings have been saved. You can try the connection test again.';
       }
