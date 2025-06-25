@@ -13,6 +13,15 @@ interface SchedulingPreferencesProps {
   customerId: string;
 }
 
+interface StrategySettings {
+  monitoringInterval?: number;
+  maxArticlesPerRun?: number;
+  preferredTimeRange?: string;
+  enableNotifications?: boolean;
+  lastUpdated?: string;
+  [key: string]: any;
+}
+
 const SchedulingPreferences: React.FC<SchedulingPreferencesProps> = ({ customerId }) => {
   const [preferences, setPreferences] = useState({
     enableAutoGeneration: true,
@@ -39,12 +48,15 @@ const SchedulingPreferences: React.FC<SchedulingPreferencesProps> = ({ customerI
       if (error) throw error;
 
       if (customer?.strategy_settings) {
+        // Type guard to check if strategy_settings is an object
+        const strategySettings = customer.strategy_settings as StrategySettings;
+        
         setPreferences({
           enableAutoGeneration: customer.automation_status === 'active',
-          monitoringInterval: customer.strategy_settings.monitoringInterval || 6,
-          maxArticlesPerRun: customer.strategy_settings.maxArticlesPerRun || 5,
-          preferredTimeRange: customer.strategy_settings.preferredTimeRange || 'any',
-          enableNotifications: customer.strategy_settings.enableNotifications !== false
+          monitoringInterval: strategySettings.monitoringInterval || 6,
+          maxArticlesPerRun: strategySettings.maxArticlesPerRun || 5,
+          preferredTimeRange: strategySettings.preferredTimeRange || 'any',
+          enableNotifications: strategySettings.enableNotifications !== false
         });
       }
     } catch (error) {
