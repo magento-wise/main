@@ -106,8 +106,8 @@ const ContentStrategyTabs = ({
 
         <TabsContent value="visual" className="space-y-6">
           <VisualDesign
-            settings={settings}
-            onVisualDesignChange={onVisualDesignChange}
+            settings={settings.visualDesign}
+            onSettingsChange={onVisualDesignChange}
           />
         </TabsContent>
       </div>
