@@ -1,4 +1,3 @@
-
 import { decryptSensitiveData, logAuditAction, sanitizeInput } from './securityUtils';
 
 export interface WordPressPost {
@@ -93,16 +92,21 @@ export const createWordPressClient = (url: string, username: string, password: s
     const startTime = Date.now();
     
     try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+
       const response = await fetch(fullUrl, {
         ...options,
+        signal: controller.signal,
         headers: {
           'Authorization': `Basic ${auth}`,
           'Content-Type': 'application/json',
           'User-Agent': 'AuthorityRank-App/1.0',
           ...options.headers,
         },
-        timeout: 30000, // 30 second timeout
       });
+
+      clearTimeout(timeoutId);
 
       const latency = Date.now() - startTime;
 

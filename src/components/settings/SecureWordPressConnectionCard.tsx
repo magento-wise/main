@@ -7,11 +7,11 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Globe, Save, Loader2, ExternalLink, Shield } from 'lucide-react';
 import { Customer } from '@/types/customer';
-import { WordPressSettings } from '../IntegrationTypes';
-import { CompanyInfoSection } from '../wordpress/CompanyInfoSection';
-import { WordPressConnectionDetails } from '../wordpress/WordPressConnectionDetails';
-import { PublishingSettings } from '../wordpress/PublishingSettings';
-import { WordPressDiagnosticsCard } from '../wordpress/WordPressDiagnosticsCard';
+import { WordPressSettings } from './IntegrationTypes';
+import { CompanyInfoSection } from './wordpress/CompanyInfoSection';
+import { WordPressConnectionDetails } from './wordpress/WordPressConnectionDetails';
+import { PublishingSettings } from './wordpress/PublishingSettings';
+import { WordPressDiagnosticsCard } from './wordpress/WordPressDiagnosticsCard';
 
 interface SecureWordPressConnectionCardProps {
   customer: Customer | null;
@@ -38,7 +38,7 @@ const SecureWordPressConnectionCard: React.FC<SecureWordPressConnectionCardProps
             <div className="flex items-center">
               <Globe className="w-5 h-5 mr-2" />
               WordPress Connection
-              <Shield className="w-4 h-4 ml-2 text-green-400" title="Secure encrypted storage" />
+              <Shield className="w-4 h-4 ml-2 text-green-400" />
             </div>
             {isConnected && (
               <Badge className="bg-green-500/20 text-green-400 border-green-500/20">
