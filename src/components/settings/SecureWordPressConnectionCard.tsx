@@ -9,7 +9,7 @@ import { WordPressSettings } from './IntegrationTypes';
 import { CompanyInfoSection } from './wordpress/CompanyInfoSection';
 import { WordPressConnectionDetails } from './wordpress/WordPressConnectionDetails';
 import { PublishingSettings } from './wordpress/PublishingSettings';
-import { WordPressDiagnosticsCard } from './wordpress/WordPressDiagnosticsCard';
+import WordPressDiagnosticsCard from './wordpress/WordPressDiagnosticsCard';
 import ConnectionStatusIndicator from './ConnectionStatusIndicator';
 
 interface SecureWordPressConnectionCardProps {
