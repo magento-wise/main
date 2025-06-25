@@ -128,6 +128,11 @@ export const ArticleTable = ({
     }
   };
 
+  const handleViewArticle = (article: Article) => {
+    console.log('Viewing article:', article.title);
+    onViewArticle(article);
+  };
+
   return (
     <>
       <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-lg overflow-hidden">
@@ -260,10 +265,11 @@ export const ArticleTable = ({
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">
                       <Button
-                        onClick={() => onViewArticle(article)}
+                        onClick={() => handleViewArticle(article)}
                         variant="ghost"
                         size="sm"
                         className="h-8 w-8 p-0 text-gray-400 hover:text-white hover:bg-white/10"
+                        title="Preview article"
                       >
                         <Eye className="h-4 w-4" />
                       </Button>
@@ -275,6 +281,7 @@ export const ArticleTable = ({
                             variant="ghost"
                             size="sm"
                             className="h-8 w-8 p-0 text-green-400 hover:text-green-300 hover:bg-green-500/10"
+                            title="Approve and publish"
                           >
                             <Check className="h-4 w-4" />
                           </Button>
@@ -283,21 +290,11 @@ export const ArticleTable = ({
                             variant="ghost"
                             size="sm"
                             className="h-8 w-8 p-0 text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                            title="Reject article"
                           >
                             <X className="h-4 w-4" />
                           </Button>
                         </>
-                      )}
-                      
-                      {article.status === 'published' && article.wordpress_post_id && (
-                        <Button
-                          onClick={() => {/* TODO: Open WordPress post */}}
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0 text-blue-400 hover:text-blue-300 hover:bg-blue-500/10"
-                        >
-                          <ExternalLink className="h-4 w-4" />
-                        </Button>
                       )}
                       
                       <DropdownMenu>
@@ -306,12 +303,13 @@ export const ArticleTable = ({
                             variant="ghost"
                             size="sm"
                             className="h-8 w-8 p-0 text-gray-400 hover:text-white hover:bg-white/10"
+                            title="More actions"
                           >
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="bg-slate-900 border-white/10">
-                          <DropdownMenuItem onClick={() => onViewArticle(article)}>
+                          <DropdownMenuItem onClick={() => handleViewArticle(article)}>
                             View Details
                           </DropdownMenuItem>
                           {article.status === 'pending' && (
