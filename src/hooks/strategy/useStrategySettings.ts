@@ -29,6 +29,7 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
         const loadedSettings: StrategySettings = {
           ...defaultSettings,
           ...strategyData,
+          enableLLMO: strategyData.enableLLMO ?? false,
           audienceProfile: {
             ...defaultSettings.audienceProfile,
             ...strategyData.audienceProfile
@@ -59,6 +60,7 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
         contentGoal: settingsToSave.contentGoal,
         messageStyle: Array.isArray(settingsToSave.messageStyle) ? settingsToSave.messageStyle : ['authoritative'],
         language: settingsToSave.language,
+        enableLLMO: settingsToSave.enableLLMO,
         audienceProfile: settingsToSave.audienceProfile,
         contentDepth: settingsToSave.contentDepth,
         communicationStyle: settingsToSave.communicationStyle,

@@ -1,8 +1,7 @@
 
-import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { Check } from 'lucide-react';
+import { Target, Brain, Users, FileText, Palette } from 'lucide-react';
 import { Customer } from '@/types/customer';
 import { StrategySettings } from '@/hooks/strategy/useContentStrategy';
 import ContentGoals from './ContentGoals';
@@ -10,7 +9,6 @@ import MessagePsychology from './MessagePsychology';
 import AudienceDemographics from './AudienceDemographics';
 import ContentStructure from './ContentStructure';
 import VisualDesign from './VisualDesign';
-import ArticleStructureBuilder from './wizard/components/ArticleStructureBuilder';
 
 interface ContentStrategyTabsProps {
   activeTab: string;
@@ -19,7 +17,7 @@ interface ContentStrategyTabsProps {
   customer: Customer;
   onSettingChange: (key: keyof StrategySettings, value: any) => void;
   onMessageStyleToggle: (style: string) => void;
-  onVisualDesignChange?: (visualDesign: any) => void;
+  onVisualDesignChange: (visualDesign: any) => void;
 }
 
 const ContentStrategyTabs = ({
@@ -31,107 +29,83 @@ const ContentStrategyTabs = ({
   onMessageStyleToggle,
   onVisualDesignChange
 }: ContentStrategyTabsProps) => {
-  const savedTabs = customer.strategy_settings ? new Set(['goals', 'psychology', 'demographics', 'structure', 'visual', 'builder']) : new Set();
-
-  const TabBadge = ({ tabName }: { tabName: string }) => {
-    if (savedTabs.has(tabName)) {
-      return (
-        <Badge variant="secondary" className="ml-2 bg-green-600 text-white">
-          <Check className="w-3 h-3 mr-1" />
-          Saved
-        </Badge>
-      );
-    }
-    return null;
+  const handleLLMOChange = (enabled: boolean) => {
+    onSettingChange('enableLLMO', enabled);
   };
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <TabsList className="grid grid-cols-6 w-full bg-white/10">
-        <TabsTrigger value="goals" className="text-white data-[state=active]:bg-purple-600">
+      <TabsList className="grid w-full grid-cols-5 bg-white/10">
+        <TabsTrigger value="goals" className="flex items-center gap-2">
+          <Target className="w-4 h-4" />
           Goals
-          <TabBadge tabName="goals" />
+          {settings.contentGoal !== 'brandBuilding' && (
+            <Badge variant="secondary" className="ml-1">!</Badge>
+          )}
         </TabsTrigger>
-        <TabsTrigger value="psychology" className="text-white data-[state=active]:bg-purple-600">
+        <TabsTrigger value="psychology" className="flex items-center gap-2">
+          <Brain className="w-4 h-4" />
           Psychology
-          <TabBadge tabName="psychology" />
         </TabsTrigger>
-        <TabsTrigger value="demographics" className="text-white data-[state=active]:bg-purple-600">
-          Demographics
-          <TabBadge tabName="demographics" />
+        <TabsTrigger value="demographics" className="flex items-center gap-2">
+          <Users className="w-4 h-4" />
+          Audience
         </TabsTrigger>
-        <TabsTrigger value="structure" className="text-white data-[state=active]:bg-purple-600">
+        <TabsTrigger value="structure" className="flex items-center gap-2">
+          <FileText className="w-4 h-4" />
           Structure
-          <TabBadge tabName="structure" />
         </TabsTrigger>
-        <TabsTrigger value="builder" className="text-white data-[state=active]:bg-purple-600">
-          Article Builder
-          <TabBadge tabName="builder" />
-        </TabsTrigger>
-        <TabsTrigger value="visual" className="text-white data-[state=active]:bg-purple-600">
+        <TabsTrigger value="visual" className="flex items-center gap-2">
+          <Palette className="w-4 h-4" />
           Visual
-          <TabBadge tabName="visual" />
         </TabsTrigger>
       </TabsList>
 
       <div className="mt-6">
-        <TabsContent value="goals">
+        <TabsContent value="goals" className="space-y-6">
           <ContentGoals
             contentGoal={settings.contentGoal}
             customPrompt={settings.customPrompt}
             enableLLMO={settings.enableLLMO}
-            onContentGoalChange={(value) => onSettingChange('contentGoal', value)}
-            onCustomPromptChange={(value) => onSettingChange('customPrompt', value)}
-            onEnableLLMOChange={(value) => onSettingChange('enableLLMO', value)}
+            onContentGoalChange={(goal) => onSettingChange('contentGoal', goal)}
+            onCustomPromptChange={(prompt) => onSettingChange('customPrompt', prompt)}
+            onEnableLLMOChange={handleLLMOChange}
           />
         </TabsContent>
 
-        <TabsContent value="psychology">
+        <TabsContent value="psychology" className="space-y-6">
           <MessagePsychology
             messageStyle={settings.messageStyle}
+            language={settings.language}
             onMessageStyleToggle={onMessageStyleToggle}
+            onLanguageChange={(lang) => onSettingChange('language', lang)}
           />
         </TabsContent>
 
-        <TabsContent value="demographics">
+        <TabsContent value="demographics" className="space-y-6">
           <AudienceDemographics
-            audienceProfile={settings.audienceProfile!}
-            onAudienceProfileChange={(value) => onSettingChange('audienceProfile', value)}
+            audienceProfile={settings.audienceProfile}
+            onAudienceProfileChange={(profile) => onSettingChange('audienceProfile', profile)}
           />
         </TabsContent>
 
-        <TabsContent value="structure">
+        <TabsContent value="structure" className="space-y-6">
           <ContentStructure
             contentDepth={settings.contentDepth}
             communicationStyle={settings.communicationStyle}
             campaignStrategy={settings.campaignStrategy}
             contentLength={settings.contentLength}
-            language={settings.language}
-            customPrompt={settings.customPrompt}
-            onContentDepthChange={(value) => onSettingChange('contentDepth', value)}
-            onCommunicationStyleChange={(value) => onSettingChange('communicationStyle', value)}
-            onCampaignStrategyChange={(value) => onSettingChange('campaignStrategy', value)}
-            onContentLengthChange={(value) => onSettingChange('contentLength', value)}
-            onLanguageChange={(value) => onSettingChange('language', value)}
-            onCustomPromptChange={(value) => onSettingChange('customPrompt', value)}
+            onContentDepthChange={(depth) => onSettingChange('contentDepth', depth)}
+            onCommunicationStyleChange={(style) => onSettingChange('communicationStyle', style)}
+            onCampaignStrategyChange={(strategy) => onSettingChange('campaignStrategy', strategy)}
+            onContentLengthChange={(length) => onSettingChange('contentLength', length)}
           />
         </TabsContent>
 
-        <TabsContent value="builder">
-          <ArticleStructureBuilder />
-        </TabsContent>
-
-        <TabsContent value="visual">
+        <TabsContent value="visual" className="space-y-6">
           <VisualDesign
-            settings={settings.visualDesign}
-            onSettingsChange={(newSettings) => {
-              console.log('VisualDesign onSettingsChange called with:', newSettings);
-              if (onVisualDesignChange) {
-                onVisualDesignChange(newSettings);
-              } else {
-                onSettingChange('visualDesign', newSettings);
-              }
-            }}
+            visualDesign={settings.visualDesign}
+            onVisualDesignChange={onVisualDesignChange}
           />
         </TabsContent>
       </div>
