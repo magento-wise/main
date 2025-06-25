@@ -11,13 +11,17 @@ interface Article {
   id: string;
   title: string;
   content: string;
+  excerpt: string;
   status: string;
   created_at: string;
-  video_title: string;
+  published_at: string;
   channel_name: string;
-  video_url: string;
-  seo_keywords: string[];
-  meta_description: string;
+  video_id: string;
+  featured_image_url: string;
+  wordpress_post_id: number;
+  customer_id: string;
+  source_channel_id: string;
+  analytics_data: any;
 }
 
 interface ArticleListProps {
@@ -86,8 +90,8 @@ const ArticleList: React.FC<ArticleListProps> = ({
         const searchLower = searchValue.toLowerCase();
         const matchesSearch = 
           article.title.toLowerCase().includes(searchLower) ||
-          article.content.toLowerCase().includes(searchLower) ||
-          article.channel_name.toLowerCase().includes(searchLower);
+          (article.content && article.content.toLowerCase().includes(searchLower)) ||
+          (article.channel_name && article.channel_name.toLowerCase().includes(searchLower));
         
         if (!matchesSearch) return false;
       }
@@ -210,17 +214,19 @@ const ArticleList: React.FC<ArticleListProps> = ({
               <div className="flex-1">
                 <CardTitle className="text-white text-lg mb-2">{article.title}</CardTitle>
                 <div className="flex items-center space-x-4 text-sm text-gray-400">
-                  <div className="flex items-center">
-                    <Youtube className="w-4 h-4 mr-1 text-red-500" />
-                    {article.channel_name}
-                  </div>
+                  {article.channel_name && (
+                    <div className="flex items-center">
+                      <Youtube className="w-4 h-4 mr-1 text-red-500" />
+                      {article.channel_name}
+                    </div>
+                  )}
                   <div className="flex items-center">
                     <Calendar className="w-4 h-4 mr-1" />
                     {formatDate(article.created_at)}
                   </div>
                   <div className="flex items-center">
                     <FileText className="w-4 h-4 mr-1" />
-                    {article.content.length} chars
+                    {article.content ? article.content.length : 0} chars
                   </div>
                 </div>
               </div>
@@ -234,25 +240,9 @@ const ArticleList: React.FC<ArticleListProps> = ({
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {/* Meta Description */}
-              {article.meta_description && (
-                <p className="text-gray-300 text-sm">{article.meta_description}</p>
-              )}
-
-              {/* SEO Keywords */}
-              {article.seo_keywords && article.seo_keywords.length > 0 && (
-                <div className="flex flex-wrap gap-1">
-                  {article.seo_keywords.slice(0, 5).map((keyword, index) => (
-                    <Badge key={index} variant="outline" className="text-xs bg-purple-500/10 text-purple-300 border-purple-500/20">
-                      {keyword}
-                    </Badge>
-                  ))}
-                  {article.seo_keywords.length > 5 && (
-                    <Badge variant="outline" className="text-xs bg-gray-500/10 text-gray-300 border-gray-500/20">
-                      +{article.seo_keywords.length - 5} more
-                    </Badge>
-                  )}
-                </div>
+              {/* Article Excerpt */}
+              {article.excerpt && (
+                <p className="text-gray-300 text-sm">{article.excerpt}</p>
               )}
 
               {/* Action Buttons */}
@@ -262,7 +252,7 @@ const ArticleList: React.FC<ArticleListProps> = ({
                     <Eye className="w-4 h-4 mr-1" />
                     Preview
                   </Button>
-                  {article.video_url && (
+                  {article.video_id && (
                     <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
                       <ExternalLink className="w-4 h-4 mr-1" />
                       Source Video
@@ -271,7 +261,7 @@ const ArticleList: React.FC<ArticleListProps> = ({
                 </div>
                 
                 <div className="text-xs text-gray-400">
-                  Based on: {article.video_title}
+                  {article.video_id ? `Video ID: ${article.video_id}` : 'Manual Article'}
                 </div>
               </div>
             </div>
