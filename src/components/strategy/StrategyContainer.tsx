@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Customer } from '@/types/customer';
 import SmartContentStrategyWizard from './wizard/SmartContentStrategyWizard';
@@ -20,7 +21,11 @@ const StrategyContainer = ({ customer, onUpdate }: StrategyContainerProps) => {
 
   // If user has completed strategy, show the main content strategy interface
   if (hasCompletedStrategy) {
-    return <ContentStrategyContainer customer={customer} onUpdate={onUpdate} />;
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
+        <ContentStrategyContainer customer={customer} onUpdate={onUpdate} />
+      </div>
+    );
   }
 
   // Otherwise, show the wizard for first-time setup
