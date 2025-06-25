@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import ArticleList from './articles/ArticleList';
@@ -22,28 +23,57 @@ const ArticleManager = ({ customerId, publishingMode }: ArticleManagerProps) => 
   const [totalArticles, setTotalArticles] = useState(0);
   const [filteredCount, setFilteredCount] = useState(0);
 
+  console.log('📋 ArticleManager rendered:', {
+    customerId,
+    publishingMode,
+    totalArticles,
+    filteredCount,
+    refreshTrigger
+  });
+
   const handleRefresh = () => {
+    console.log('🔄 Manual refresh triggered');
     setRefreshTrigger(prev => prev + 1);
   };
 
   // Load channels for filter dropdown
   useEffect(() => {
     const loadChannels = async () => {
-      const { data } = await supabase
+      console.log('📺 Loading channels for customer:', customerId);
+      
+      const { data, error } = await supabase
         .from('youtube_channels')
         .select('channel_name')
         .eq('customer_id', customerId);
       
-      if (data) {
-        setChannels(data.map(ch => ch.channel_name));
+      if (error) {
+        console.error('❌ Error loading channels:', error);
+      } else {
+        const channelNames = data.map(ch => ch.channel_name);
+        console.log('✅ Channels loaded:', channelNames);
+        setChannels(channelNames);
       }
     };
     
-    loadChannels();
+    if (customerId) {
+      loadChannels();
+    }
   }, [customerId]);
 
   return (
     <div className="space-y-6">
+      {/* Debug Info */}
+      <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
+        <h3 className="text-blue-400 font-medium mb-2">Debug Information</h3>
+        <div className="text-sm text-blue-300 space-y-1">
+          <p><strong>Customer ID:</strong> {customerId}</p>
+          <p><strong>Publishing Mode:</strong> {publishingMode}</p>
+          <p><strong>Total Articles:</strong> {totalArticles}</p>
+          <p><strong>Filtered Articles:</strong> {filteredCount}</p>
+          <p><strong>Active Filters:</strong> Search: "{searchValue}", Status: {statusFilter}, Channel: {channelFilter}, Date: {dateRangeFilter}</p>
+        </div>
+      </div>
+
       {/* Article Generation Controls */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <ArticleGenerationTrigger 
