@@ -2,36 +2,16 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { useCustomerData } from '@/hooks/strategy/useCustomerData';
 import ArticleManager from '@/components/ArticleManager';
 import SupportButton from '@/components/SupportButton';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
-import { Customer } from '@/types/customer';
 
 const Articles = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
-
-  const { data: customer, isLoading } = useQuery({
-    queryKey: ['customer', user?.id],
-    queryFn: async () => {
-      if (!user) return null;
-      const { data, error } = await supabase
-        .from('customers')
-        .select('*')
-        .eq('user_id', user.id)
-        .maybeSingle();
-      
-      if (error) {
-        console.error('Error fetching customer:', error);
-        return null;
-      }
-      return data as unknown as Customer;
-    },
-    enabled: !!user
-  });
+  const { data: customer, isLoading } = useCustomerData(user, loading);
 
   useEffect(() => {
     if (!loading && !user) {
