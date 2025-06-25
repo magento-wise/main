@@ -40,29 +40,69 @@ serve(async (req) => {
       .order('error_count', { ascending: true })
       .limit(1);
 
-    if (apiKeyError || !apiKeys || apiKeys.length === 0) {
+    if (apiKeyError) {
+      console.error('❌ Database error getting API keys:', apiKeyError);
+      throw new Error(`Database error: ${apiKeyError.message}`);
+    }
+
+    if (!apiKeys || apiKeys.length === 0) {
+      console.error('❌ No active YouTube API keys found');
       throw new Error('No active YouTube API keys available for validation');
     }
 
     const apiKey = apiKeys[0].api_key;
+    console.log('📋 Using API key (first 10 chars):', apiKey.substring(0, 10) + '...');
 
     // Test channel with YouTube API
     const youtubeApiUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${channelId}&key=${apiKey}`;
     
-    console.log('📡 Making YouTube API request...');
+    console.log('📡 Making YouTube API request to:', youtubeApiUrl.replace(apiKey, '[API_KEY_HIDDEN]'));
     const response = await fetch(youtubeApiUrl);
     
+    console.log('📡 YouTube API response status:', response.status);
+    
     if (!response.ok) {
+      const errorText = await response.text();
+      console.error('❌ YouTube API error response:', {
+        status: response.status,
+        statusText: response.statusText,
+        body: errorText
+      });
+
+      // Update API key error count
+      await supabase
+        .from('youtube_api_keys')
+        .update({ 
+          error_count: apiKeys[0].error_count ? apiKeys[0].error_count + 1 : 1,
+          last_error_at: new Date().toISOString()
+        })
+        .eq('api_key', apiKey);
+
       if (response.status === 403) {
-        throw new Error('YouTube API quota exceeded or invalid API key');
+        throw new Error('YouTube API quota exceeded or invalid API key. Please check your API key configuration.');
       } else if (response.status === 404) {
-        throw new Error('Channel not found');
+        throw new Error('Channel not found or does not exist');
+      } else if (response.status === 400) {
+        let errorMessage = 'Invalid request to YouTube API';
+        try {
+          const errorData = JSON.parse(errorText);
+          if (errorData.error && errorData.error.message) {
+            errorMessage = errorData.error.message;
+          }
+        } catch (e) {
+          // If we can't parse the error, use the default message
+        }
+        throw new Error(`YouTube API error: ${errorMessage}`);
       } else {
-        throw new Error(`YouTube API error: ${response.status}`);
+        throw new Error(`YouTube API error: ${response.status} - ${response.statusText}`);
       }
     }
 
     const data = await response.json();
+    console.log('📡 YouTube API response received:', {
+      itemCount: data.items?.length || 0,
+      hasItems: !!(data.items && data.items.length > 0)
+    });
 
     if (!data.items || data.items.length === 0) {
       throw new Error('Channel not found or is not accessible');

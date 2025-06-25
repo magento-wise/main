@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -42,16 +41,37 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
   const validateChannelWithBackend = async (channelId: string): Promise<ChannelValidationResult> => {
     console.log('🔍 Starting backend validation for channel:', channelId);
     
-    const { data, error } = await supabase.functions.invoke('validate-youtube-channel', {
-      body: { channelId }
-    });
+    try {
+      const { data, error } = await supabase.functions.invoke('validate-youtube-channel', {
+        body: { channelId }
+      });
 
-    if (error) {
-      console.error('Backend validation error:', error);
-      throw new Error(error.message || 'Failed to validate channel');
+      if (error) {
+        console.error('Backend validation error:', error);
+        
+        // Provide more specific error messages based on the error type
+        if (error.message?.includes('quota exceeded')) {
+          throw new Error('YouTube API quota exceeded. Please try again later or contact support.');
+        } else if (error.message?.includes('invalid API key')) {
+          throw new Error('YouTube API configuration error. Please contact support.');
+        } else if (error.message?.includes('Edge Function returned a non-2xx status code')) {
+          throw new Error('Channel validation service is temporarily unavailable. Please try again in a few minutes.');
+        } else {
+          throw new Error(error.message || 'Failed to validate channel');
+        }
+      }
+
+      return data as ChannelValidationResult;
+    } catch (error: any) {
+      console.error('Validation request failed:', error);
+      
+      // Handle network errors or other issues
+      if (error.name === 'TypeError' && error.message?.includes('fetch')) {
+        throw new Error('Network error. Please check your connection and try again.');
+      }
+      
+      throw error; // Re-throw the error to be handled by the calling function
     }
-
-    return data as ChannelValidationResult;
   };
 
   const handleChannelIdChange = (value: string) => {
