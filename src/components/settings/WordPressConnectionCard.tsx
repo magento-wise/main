@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,7 +9,7 @@ import { WordPressSettings } from './IntegrationTypes';
 import { CompanyInfoSection } from './wordpress/CompanyInfoSection';
 import { WordPressConnectionDetails } from './wordpress/WordPressConnectionDetails';
 import { PublishingSettings } from './wordpress/PublishingSettings';
-import { WordPressDiagnosticsCard } from './wordpress/WordPressDiagnosticsCard';
+import WordPressDiagnosticsCard from './wordpress/WordPressDiagnosticsCard';
 
 interface WordPressConnectionCardProps {
   customer: Customer | null;
