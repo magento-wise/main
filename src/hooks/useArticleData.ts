@@ -53,38 +53,21 @@ export const useArticleData = ({
     setLoading(true);
     setError(null);
 
-    console.log('🔍 Loading articles for customer:', customerId);
-    console.log('📋 Current filters:', {
-      searchValue,
-      statusFilter,
-      channelFilter,
-      dateRangeFilter
-    });
-
     try {
-      // First, let's check if there are ANY articles for this customer
-      const { data: allArticles, error: countError, count: totalCount } = await supabase
+      // Get total count first
+      const { count: totalCount } = await supabase
         .from('articles')
-        .select('*', { count: 'exact' })
+        .select('*', { count: 'exact', head: true })
         .eq('customer_id', customerId);
 
-      console.log('📊 Total articles found for customer:', totalCount);
-      console.log('📝 Sample articles:', allArticles?.slice(0, 3));
-
-      if (countError) {
-        console.error('❌ Error counting articles:', countError);
-        throw countError;
-      }
-
       if (totalCount === 0) {
-        console.log('⚠️ No articles found for this customer');
         setArticles([]);
         onTotalCountChange(0);
         onFilteredCountChange(0);
         return;
       }
 
-      // Now apply filters
+      // Apply filters
       let query = supabase
         .from('articles')
         .select('*', { count: 'exact' })
@@ -92,17 +75,14 @@ export const useArticleData = ({
         .order('created_at', { ascending: false });
 
       if (searchValue) {
-        console.log('🔍 Applying search filter:', searchValue);
         query = query.ilike('title', `%${searchValue}%`);
       }
 
       if (statusFilter !== 'all') {
-        console.log('🏷️ Applying status filter:', statusFilter);
         query = query.eq('status', statusFilter);
       }
 
       if (channelFilter !== 'all') {
-        console.log('📺 Applying channel filter:', channelFilter);
         query = query.eq('channel_name', channelFilter);
       }
 
@@ -125,7 +105,6 @@ export const useArticleData = ({
         }
 
         if (startDate) {
-          console.log('📅 Applying date filter:', startDate.toISOString());
           query = query.gte('created_at', startDate.toISOString());
         }
       }
@@ -133,16 +112,11 @@ export const useArticleData = ({
       const { data, error, count } = await query;
 
       if (error) {
-        console.error('❌ Error loading filtered articles:', error);
+        console.error('Error loading articles:', error);
         throw error;
       }
 
-      console.log('✅ Filtered articles loaded:', {
-        totalFound: count,
-        articlesReturned: data?.length || 0
-      });
-
-      // Type assertion to ensure proper Article type with safe analytics_data handling
+      // Type assertion to ensure proper Article type
       const typedArticles: Article[] = (data || []).map(article => ({
         ...article,
         status: article.status as 'pending' | 'approved' | 'published' | 'rejected',
@@ -153,18 +127,10 @@ export const useArticleData = ({
 
       setArticles(typedArticles);
       onTotalCountChange(totalCount || 0);
-
-      const filteredCount = data ? data.length : 0;
-      onFilteredCountChange(filteredCount);
-
-      console.log('📈 Article loading complete:', {
-        totalArticles: totalCount,
-        filteredArticles: filteredCount,
-        articlesSet: typedArticles.length
-      });
+      onFilteredCountChange(count || 0);
 
     } catch (error: any) {
-      console.error('❌ Error loading articles:', error);
+      console.error('Error loading articles:', error);
       setError(error.message || 'Failed to load articles');
       toast({
         title: "Error",
@@ -194,11 +160,8 @@ export const useArticleData = ({
 
   useEffect(() => {
     if (customerId) {
-      console.log('🔄 Article data effect triggered:', { customerId, refreshTrigger });
       loadArticles();
       loadCustomerWordPressUrl();
-    } else {
-      console.log('⚠️ No customer ID provided');
     }
   }, [customerId, publishingMode, searchValue, statusFilter, channelFilter, dateRangeFilter, refreshTrigger]);
 
