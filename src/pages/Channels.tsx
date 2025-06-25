@@ -4,7 +4,9 @@ import { useAuth } from '@/hooks/useAuth';
 import { useCustomerData } from '@/hooks/strategy/useCustomerData';
 import AppSidebar from '@/components/AppSidebar';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import ChannelManager from '@/components/ChannelManager';
+import ChannelVerification from '@/components/channel/ChannelVerification';
 
 const Channels = () => {
   const { user, loading } = useAuth();
@@ -55,7 +57,24 @@ const Channels = () => {
                 <p className="text-gray-300">Manage your YouTube channels and publishing settings</p>
               </div>
               
-              <ChannelManager customerId={customer.id} onStatsUpdate={handleUpdate} />
+              <Tabs defaultValue="manage" className="space-y-6">
+                <TabsList className="bg-white/10 border-white/20">
+                  <TabsTrigger value="manage" className="data-[state=active]:bg-white/20 text-white">
+                    Manage Channels
+                  </TabsTrigger>
+                  <TabsTrigger value="verify" className="data-[state=active]:bg-white/20 text-white">
+                    Verify Channel
+                  </TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="manage">
+                  <ChannelManager customerId={customer.id} onStatsUpdate={handleUpdate} />
+                </TabsContent>
+                
+                <TabsContent value="verify">
+                  <ChannelVerification />
+                </TabsContent>
+              </Tabs>
             </div>
           </main>
         </SidebarInset>
