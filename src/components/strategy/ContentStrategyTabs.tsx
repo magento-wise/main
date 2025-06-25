@@ -3,7 +3,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Target, Brain, Users, FileText, Palette } from 'lucide-react';
 import { Customer } from '@/types/customer';
-import { StrategySettings } from '@/hooks/strategy/useContentStrategy';
+import { StrategySettings } from '@/hooks/strategy/types';
 import ContentGoals from './ContentGoals';
 import MessagePsychology from './MessagePsychology';
 import AudienceDemographics from './AudienceDemographics';
@@ -95,16 +95,18 @@ const ContentStrategyTabs = ({
             communicationStyle={settings.communicationStyle}
             campaignStrategy={settings.campaignStrategy}
             contentLength={settings.contentLength}
+            customPrompt={settings.customPrompt}
             onContentDepthChange={(depth) => onSettingChange('contentDepth', depth)}
             onCommunicationStyleChange={(style) => onSettingChange('communicationStyle', style)}
             onCampaignStrategyChange={(strategy) => onSettingChange('campaignStrategy', strategy)}
             onContentLengthChange={(length) => onSettingChange('contentLength', length)}
+            onCustomPromptChange={(prompt) => onSettingChange('customPrompt', prompt)}
           />
         </TabsContent>
 
         <TabsContent value="visual" className="space-y-6">
           <VisualDesign
-            visualDesign={settings.visualDesign}
+            settings={settings}
             onVisualDesignChange={onVisualDesignChange}
           />
         </TabsContent>
