@@ -129,8 +129,20 @@ export const ArticleTable = ({
   };
 
   const handleViewArticle = (article: Article) => {
-    console.log('Viewing article:', article.title);
-    onViewArticle(article);
+    console.log('=== ARTICLE PREVIEW DEBUG ===');
+    console.log('Article data:', article);
+    console.log('onViewArticle function:', onViewArticle);
+    console.log('Is onViewArticle a function?', typeof onViewArticle === 'function');
+    console.log('Article ID:', article.id);
+    console.log('Article title:', article.title);
+    console.log('Article content length:', article.content?.length || 0);
+    console.log('=== END DEBUG ===');
+    
+    if (typeof onViewArticle === 'function') {
+      onViewArticle(article);
+    } else {
+      console.error('onViewArticle is not a function!');
+    }
   };
 
   return (
@@ -265,11 +277,15 @@ export const ArticleTable = ({
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-2">
                       <Button
-                        onClick={() => handleViewArticle(article)}
+                        onClick={() => {
+                          console.log('Preview button clicked for article:', article.title);
+                          handleViewArticle(article);
+                        }}
                         variant="ghost"
                         size="sm"
                         className="h-8 w-8 p-0 text-gray-400 hover:text-white hover:bg-white/10"
                         title="Preview article"
+                        disabled={!onViewArticle}
                       >
                         <Eye className="h-4 w-4" />
                       </Button>

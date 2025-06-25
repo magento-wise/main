@@ -1,27 +1,26 @@
-
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { FileText, Calendar, Youtube, ExternalLink, Eye, CheckCircle, XCircle, Clock } from 'lucide-react';
+import { ArticleTable } from './ArticleTable';
+import { BulkActionsBar } from './BulkActionsBar';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from '@/hooks/use-toast';
 
 interface Article {
   id: string;
   title: string;
-  content: string;
-  excerpt: string;
-  status: string;
+  content?: string;
+  excerpt?: string;
+  video_id?: string;
+  channel_name?: string;
+  status: 'pending' | 'approved' | 'published' | 'rejected';
+  featured_image_url?: string;
+  wordpress_post_id?: number;
   created_at: string;
-  published_at: string;
-  channel_name: string;
-  video_id: string;
-  featured_image_url: string;
-  wordpress_post_id: number;
-  customer_id: string;
-  source_channel_id: string;
-  analytics_data: any;
+  published_at?: string;
+  analytics_data?: {
+    strategy_settings_used?: any;
+    generation_metadata?: any;
+  };
 }
 
 interface ArticleListProps {
@@ -36,7 +35,7 @@ interface ArticleListProps {
   onFilteredCountChange: (count: number) => void;
 }
 
-const ArticleList: React.FC<ArticleListProps> = ({
+const ArticleList = ({
   customerId,
   publishingMode,
   searchValue,
@@ -46,36 +45,90 @@ const ArticleList: React.FC<ArticleListProps> = ({
   refreshTrigger,
   onTotalCountChange,
   onFilteredCountChange
-}) => {
+}: ArticleListProps) => {
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedArticles, setSelectedArticles] = useState<string[]>([]);
+  const [isAllSelected, setIsAllSelected] = useState(false);
+  const [customerWordPressUrl, setCustomerWordPressUrl] = useState<string | null>(null);
+  const [previewArticle, setPreviewArticle] = useState<any>(null);
 
   useEffect(() => {
     loadArticles();
-  }, [customerId, refreshTrigger]);
+    loadCustomerWordPressUrl();
+  }, [customerId, publishingMode, searchValue, statusFilter, channelFilter, dateRangeFilter, refreshTrigger]);
 
   useEffect(() => {
-    const filtered = applyFilters(articles);
-    onFilteredCountChange(filtered.length);
-  }, [articles, searchValue, statusFilter, channelFilter, dateRangeFilter]);
+    if (articles.length > 0) {
+      const allSelected = articles.every(article => selectedArticles.includes(article.id));
+      setIsAllSelected(allSelected);
+    } else {
+      setIsAllSelected(false);
+    }
+  }, [articles, selectedArticles]);
 
   const loadArticles = async () => {
+    setLoading(true);
+    setError(null);
+
+    let query = supabase
+      .from('articles')
+      .select('*', { count: 'exact' })
+      .eq('customer_id', customerId)
+      .order('created_at', { ascending: false });
+
+    if (searchValue) {
+      query = query.ilike('title', `%${searchValue}%`);
+    }
+
+    if (statusFilter !== 'all') {
+      query = query.eq('status', statusFilter);
+    }
+
+    if (channelFilter !== 'all') {
+      query = query.eq('channel_name', channelFilter);
+    }
+
+    if (dateRangeFilter !== 'all') {
+      const today = new Date();
+      let startDate;
+
+      switch (dateRangeFilter) {
+        case '7d':
+          startDate = new Date(today.setDate(today.getDate() - 7));
+          break;
+        case '30d':
+          startDate = new Date(today.setDate(today.getDate() - 30));
+          break;
+        case '90d':
+          startDate = new Date(today.setDate(today.getDate() - 90));
+          break;
+        default:
+          startDate = null;
+      }
+
+      if (startDate) {
+        query = query.gte('created_at', startDate.toISOString());
+      }
+    }
+
     try {
-      const { data, error } = await supabase
-        .from('articles')
-        .select('*')
-        .eq('customer_id', customerId)
-        .order('created_at', { ascending: false });
+      const { data, error, count } = await query;
 
       if (error) throw error;
 
       setArticles(data || []);
-      onTotalCountChange(data?.length || 0);
-    } catch (error) {
+      onTotalCountChange(count || 0);
+
+      const filteredCount = data ? data.length : 0;
+      onFilteredCountChange(filteredCount);
+    } catch (error: any) {
       console.error('Error loading articles:', error);
+      setError(error.message || 'Failed to load articles');
       toast({
-        title: "Error Loading Articles",
-        description: "Failed to load articles. Please try again.",
+        title: "Error",
+        description: "Failed to load articles",
         variant: "destructive"
       });
     } finally {
@@ -83,191 +136,209 @@ const ArticleList: React.FC<ArticleListProps> = ({
     }
   };
 
-  const applyFilters = (articleList: Article[]) => {
-    return articleList.filter(article => {
-      // Search filter
-      if (searchValue) {
-        const searchLower = searchValue.toLowerCase();
-        const matchesSearch = 
-          article.title.toLowerCase().includes(searchLower) ||
-          (article.content && article.content.toLowerCase().includes(searchLower)) ||
-          (article.channel_name && article.channel_name.toLowerCase().includes(searchLower));
-        
-        if (!matchesSearch) return false;
-      }
+  const loadCustomerWordPressUrl = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('customers')
+        .select('wordpress_url')
+        .eq('id', customerId)
+        .single();
 
-      // Status filter
-      if (statusFilter !== 'all' && article.status !== statusFilter) {
-        return false;
-      }
+      if (error) throw error;
 
-      // Channel filter
-      if (channelFilter !== 'all' && article.channel_name !== channelFilter) {
-        return false;
-      }
-
-      // Date range filter
-      if (dateRangeFilter !== 'all') {
-        const articleDate = new Date(article.created_at);
-        const now = new Date();
-        
-        switch (dateRangeFilter) {
-          case 'today':
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            if (articleDate < today) return false;
-            break;
-          case 'week':
-            const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-            if (articleDate < weekAgo) return false;
-            break;
-          case 'month':
-            const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-            if (articleDate < monthAgo) return false;
-            break;
-          case 'quarter':
-            const quarterAgo = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
-            if (articleDate < quarterAgo) return false;
-            break;
-        }
-      }
-
-      return true;
-    });
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'published':
-        return <CheckCircle className="w-4 h-4 text-green-500" />;
-      case 'approved':
-        return <CheckCircle className="w-4 h-4 text-blue-500" />;
-      case 'rejected':
-        return <XCircle className="w-4 h-4 text-red-500" />;
-      default:
-        return <Clock className="w-4 h-4 text-yellow-500" />;
+      setCustomerWordPressUrl(data?.wordpress_url || null);
+    } catch (error: any) {
+      console.error('Error loading customer WordPress URL:', error);
     }
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'published':
-        return 'bg-green-500/20 text-green-400 border-green-500/20';
-      case 'approved':
-        return 'bg-blue-500/20 text-blue-400 border-blue-500/20';
-      case 'rejected':
-        return 'bg-red-500/20 text-red-400 border-red-500/20';
-      default:
-        return 'bg-yellow-500/20 text-yellow-400 border-yellow-500/20';
-    }
-  };
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
+  const handleToggleSelection = (id: string) => {
+    setSelectedArticles(prev => {
+      if (prev.includes(id)) {
+        return prev.filter(articleId => articleId !== id);
+      } else {
+        return [...prev, id];
+      }
     });
   };
 
-  const filteredArticles = applyFilters(articles);
+  const handleToggleSelectAll = () => {
+    if (isAllSelected) {
+      setSelectedArticles([]);
+    } else {
+      const allArticleIds = articles.map(article => article.id);
+      setSelectedArticles(allArticleIds);
+    }
+  };
+
+  const handleStatusUpdate = async (id: string, newStatus: Article['status']) => {
+    try {
+      const { error } = await supabase
+        .from('articles')
+        .update({ status: newStatus })
+        .eq('id', id);
+
+      if (error) throw error;
+
+      setArticles(prev =>
+        prev.map(article =>
+          article.id === id ? { ...article, status: newStatus } : article
+        )
+      );
+      setSelectedArticles(prev => prev.filter(articleId => articleId !== id));
+      toast({
+        title: "Success",
+        description: `Article status updated to ${newStatus}`,
+      });
+    } catch (error: any) {
+      console.error('Error updating article status:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update article status",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleBulkStatusUpdate = async (newStatus: Article['status']) => {
+    if (selectedArticles.length === 0) {
+      toast({
+        title: "Warning",
+        description: "No articles selected for bulk update.",
+        variant: "warning"
+      });
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('articles')
+        .update({ status: newStatus })
+        .in('id', selectedArticles);
+
+      if (error) throw error;
+
+      setArticles(prev =>
+        prev.map(article =>
+          selectedArticles.includes(article.id) ? { ...article, status: newStatus } : article
+        )
+      );
+      setSelectedArticles([]);
+      toast({
+        title: "Success",
+        description: `Bulk update: ${selectedArticles.length} articles updated to ${newStatus}`,
+      });
+    } catch (error: any) {
+      console.error('Error updating article status:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update article status",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleViewArticle = (article: any) => {
+    console.log('=== ARTICLE LIST DEBUG ===');
+    console.log('handleViewArticle called with:', article);
+    console.log('Setting preview article...');
+    setPreviewArticle(article);
+    console.log('Preview article set');
+    console.log('=== END ARTICLE LIST DEBUG ===');
+  };
+
+  const filteredArticles = articles.filter(article => {
+    const searchTerm = searchValue.toLowerCase();
+    return (
+      article.title.toLowerCase().includes(searchTerm) ||
+      (article.content && article.content.toLowerCase().includes(searchTerm))
+    );
+  });
 
   if (loading) {
-    return (
-      <Card className="bg-white/5 backdrop-blur-md border-white/10">
-        <CardContent className="p-6">
-          <div className="text-center text-gray-400">Loading articles...</div>
-        </CardContent>
-      </Card>
-    );
+    return <div className="text-center text-gray-400">Loading articles...</div>;
   }
 
-  if (filteredArticles.length === 0) {
-    return (
-      <Card className="bg-white/5 backdrop-blur-md border-white/10">
-        <CardContent className="p-6">
-          <div className="text-center py-12">
-            <FileText className="w-16 h-16 mx-auto mb-4 text-gray-500" />
-            <h3 className="text-xl font-semibold text-white mb-2">
-              {articles.length === 0 ? 'No Articles Yet' : 'No Articles Match Your Filters'}
-            </h3>
-            <p className="text-gray-400 mb-4">
-              {articles.length === 0 
-                ? 'Generate your first articles from your YouTube channels to get started.'
-                : 'Try adjusting your search and filter criteria.'
-              }
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-    );
+  if (error) {
+    return <div className="text-center text-red-500">Error: {error}</div>;
+  }
+
+  if (articles.length === 0) {
+    return <div className="text-center text-gray-400">No articles found.</div>;
   }
 
   return (
     <div className="space-y-4">
-      {filteredArticles.map((article) => (
-        <Card key={article.id} className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-colors">
-          <CardHeader>
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
-                <CardTitle className="text-white text-lg mb-2">{article.title}</CardTitle>
-                <div className="flex items-center space-x-4 text-sm text-gray-400">
-                  {article.channel_name && (
-                    <div className="flex items-center">
-                      <Youtube className="w-4 h-4 mr-1 text-red-500" />
-                      {article.channel_name}
-                    </div>
-                  )}
-                  <div className="flex items-center">
-                    <Calendar className="w-4 h-4 mr-1" />
-                    {formatDate(article.created_at)}
-                  </div>
-                  <div className="flex items-center">
-                    <FileText className="w-4 h-4 mr-1" />
-                    {article.content ? article.content.length : 0} chars
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center space-x-2">
-                <Badge className={getStatusColor(article.status)}>
-                  {getStatusIcon(article.status)}
-                  <span className="ml-1 capitalize">{article.status}</span>
-                </Badge>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {/* Article Excerpt */}
-              {article.excerpt && (
-                <p className="text-gray-300 text-sm">{article.excerpt}</p>
-              )}
+      {selectedArticles.length > 0 && (
+        <BulkActionsBar
+          selectedCount={selectedArticles.length}
+          onApproveAll={() => handleBulkStatusUpdate('approved')}
+          onPublishAll={() => handleBulkStatusUpdate('published')}
+          onRejectAll={() => handleBulkStatusUpdate('rejected')}
+          onClearSelection={() => setSelectedArticles([])}
+          publishingMode={publishingMode}
+        />
+      )}
 
-              {/* Action Buttons */}
-              <div className="flex justify-between items-center pt-2">
-                <div className="flex space-x-2">
-                  <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
-                    <Eye className="w-4 h-4 mr-1" />
-                    Preview
-                  </Button>
-                  {article.video_id && (
-                    <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
-                      <ExternalLink className="w-4 h-4 mr-1" />
-                      Source Video
-                    </Button>
-                  )}
-                </div>
-                
-                <div className="text-xs text-gray-400">
-                  {article.video_id ? `Video ID: ${article.video_id}` : 'Manual Article'}
+      <ArticleTable
+        articles={filteredArticles}
+        selectedArticles={selectedArticles}
+        onToggleSelection={handleToggleSelection}
+        onToggleSelectAll={handleToggleSelectAll}
+        onViewArticle={handleViewArticle}
+        onStatusUpdate={handleStatusUpdate}
+        publishingMode={publishingMode}
+        isAllSelected={isAllSelected}
+        customerWordPressUrl={customerWordPressUrl}
+      />
+
+      <Dialog open={!!previewArticle} onOpenChange={() => setPreviewArticle(null)}>
+        <DialogContent className="max-w-4xl bg-slate-900 border-white/10 max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-white">Article Preview</DialogTitle>
+          </DialogHeader>
+          
+          {previewArticle && (
+            <div className="space-y-4">
+              <div>
+                <h2 className="text-xl font-bold text-white mb-2">{previewArticle.title}</h2>
+                <div className="text-sm text-gray-400 mb-4">
+                  Channel: {previewArticle.channel_name || 'Unknown'} | 
+                  Status: {previewArticle.status} | 
+                  Created: {new Date(previewArticle.created_at).toLocaleDateString()}
                 </div>
               </div>
+              
+              {previewArticle.featured_image_url && (
+                <div className="mb-4">
+                  <img 
+                    src={previewArticle.featured_image_url} 
+                    alt="Article banner"
+                    className="max-w-full h-auto rounded-lg"
+                  />
+                </div>
+              )}
+              
+              {previewArticle.excerpt && (
+                <div className="mb-4">
+                  <h3 className="text-lg font-semibold text-white mb-2">Excerpt</h3>
+                  <p className="text-gray-300">{previewArticle.excerpt}</p>
+                </div>
+              )}
+              
+              <div>
+                <h3 className="text-lg font-semibold text-white mb-2">Content</h3>
+                <div 
+                  className="text-gray-300 prose prose-invert max-w-none"
+                  dangerouslySetInnerHTML={{ 
+                    __html: previewArticle.content || 'No content available' 
+                  }}
+                />
+              </div>
             </div>
-          </CardContent>
-        </Card>
-      ))}
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
