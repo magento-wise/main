@@ -23,32 +23,55 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
     setIsGenerating(true);
     
     try {
-      console.log('🎬 Starting manual YouTube monitoring for article generation...');
+      console.log('🎬 Starting article generation process...');
       
+      // First check if we have active YouTube channels
+      const { data: channels, error: channelsError } = await supabase
+        .from('youtube_channels')
+        .select('*')
+        .eq('customer_id', customerId)
+        .eq('active_status', true);
+
+      if (channelsError) {
+        throw new Error(`Failed to fetch channels: ${channelsError.message}`);
+      }
+
+      if (!channels || channels.length === 0) {
+        throw new Error('No active YouTube channels found. Please add and activate some channels first.');
+      }
+
+      console.log(`Found ${channels.length} active channels for article generation`);
+
       // Call the YouTube monitoring function in manual mode
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
-        body: { manual: true }
+        body: { 
+          manual: true,
+          customerId: customerId,
+          timestamp: new Date().toISOString()
+        }
       });
+
+      console.log('YouTube monitoring response:', data);
 
       if (error) {
         console.error('❌ Error calling youtube-monitor function:', error);
         throw new Error(error.message || 'Failed to generate articles');
       }
 
-      console.log('✅ YouTube monitoring completed:', data);
       setLastResult(data);
 
-      if (data.success) {
+      if (data?.success) {
+        const articlesCount = data.articlesCreated || 0;
         toast({
           title: "Articles Generated Successfully! 🎉",
-          description: `Created ${data.articlesCreated || 0} new articles from your YouTube channels`,
+          description: `Created ${articlesCount} new articles from your YouTube channels`,
         });
         
         if (onArticlesGenerated) {
           onArticlesGenerated();
         }
       } else {
-        throw new Error(data.error || 'Failed to generate articles');
+        throw new Error(data?.error || data?.message || 'Failed to generate articles');
       }
 
     } catch (error: any) {
