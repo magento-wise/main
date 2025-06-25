@@ -65,7 +65,7 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
       {
         id: 'biz-3',
         name: 'HubSpot',
-        channelId: 'UCWB_cKKXoLONR-2N0eJNhNA',
+        channelId: 'UCQsVmhSq4jL2I4wNLJidRLQ', // Corrected HubSpot channel ID
         description: 'Inbound marketing and sales strategies',
         subscriberCount: 185000,
         videoCount: 1800,
