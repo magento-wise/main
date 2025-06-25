@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -148,7 +147,7 @@ export const useSecureWordPressSettings = () => {
           ...prev, 
           company: wpSettings.company,
           wordpress_url: wpSettings.wordpress_url,
-          wordpress_username: wpSettings.username,
+          wordpress_username: wpSettings.wordpress_username,
           wordpress_password: wpSettings.wordpress_password,
           wordpress_default_category: wpSettings.wordpress_default_category,
           publishing_mode: wpSettings.publishing_mode,
