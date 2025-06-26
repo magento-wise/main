@@ -33,14 +33,38 @@ const WordPressDiagnosticsCard: React.FC<WordPressDiagnosticsCardProps> = ({
     try {
       console.log('🔍 Starting WordPress diagnostics...');
       
+      // Clean and normalize the URL
+      let cleanUrl = wordpress_url.trim();
+      if (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://')) {
+        cleanUrl = 'https://' + cleanUrl;
+      }
+      cleanUrl = cleanUrl.replace(/\/$/, ''); // Remove trailing slash
+
+      // Decode password if it appears to be base64 encoded
+      let actualPassword = wordpress_password;
+      try {
+        // Check if password is base64 encoded
+        if (wordpress_password.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(wordpress_password)) {
+          const decoded = atob(wordpress_password);
+          // Only use decoded if it looks like a real password (contains common characters)
+          if (decoded.length >= 4 && /^[a-zA-Z0-9!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]+$/.test(decoded)) {
+            actualPassword = decoded;
+            console.log('Using decoded password');
+          }
+        }
+      } catch (e) {
+        console.log('Password is not base64 encoded, using as-is');
+        // Use original password if decoding fails
+      }
+
       // Test 1: Basic URL accessibility
-      const urlTest = await testUrlAccessibility(wordpress_url);
+      const urlTest = await testUrlAccessibility(cleanUrl);
       
       // Test 2: WordPress REST API availability
-      const restApiTest = await testRestApi(wordpress_url);
+      const restApiTest = await testRestApi(cleanUrl);
       
-      // Test 3: Authentication test (simplified)
-      const authTest = await testAuthentication(wordpress_url, wordpress_username, wordpress_password);
+      // Test 3: Authentication test
+      const authTest = await testAuthentication(cleanUrl, wordpress_username, actualPassword);
 
       const results = {
         urlAccessible: urlTest.success,
@@ -49,7 +73,8 @@ const WordPressDiagnosticsCard: React.FC<WordPressDiagnosticsCardProps> = ({
         restApiError: restApiTest.error,
         authenticationValid: authTest.success,
         authError: authTest.error,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
+        cleanUrl: cleanUrl
       };
 
       setTestResults(results);
@@ -65,10 +90,8 @@ const WordPressDiagnosticsCard: React.FC<WordPressDiagnosticsCardProps> = ({
 
   const testUrlAccessibility = async (url: string) => {
     try {
-      // Simple URL validation and basic accessibility test
-      const normalizedUrl = url.startsWith('http') ? url : `https://${url}`;
-      new URL(normalizedUrl); // This will throw if URL is invalid
-      
+      // Simple URL validation
+      new URL(url); // This will throw if URL is invalid
       return { success: true, message: 'URL format is valid' };
     } catch (error: any) {
       return { success: false, error: `Invalid URL format: ${error.message}` };
@@ -77,19 +100,18 @@ const WordPressDiagnosticsCard: React.FC<WordPressDiagnosticsCardProps> = ({
 
   const testRestApi = async (url: string) => {
     try {
-      const normalizedUrl = url.startsWith('http') ? url : `https://${url}`;
-      const apiUrl = `${normalizedUrl}/wp-json/wp/v2/`;
+      const apiUrl = `${url}/wp-json/wp/v2/`;
       
-      // Test with a simple fetch with timeout
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+      const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 second timeout
       
       const response = await fetch(apiUrl, {
         method: 'GET',
         signal: controller.signal,
         headers: {
           'Accept': 'application/json',
-        }
+        },
+        mode: 'cors'
       });
       
       clearTimeout(timeoutId);
@@ -109,13 +131,13 @@ const WordPressDiagnosticsCard: React.FC<WordPressDiagnosticsCardProps> = ({
 
   const testAuthentication = async (url: string, username: string, password: string) => {
     try {
-      const normalizedUrl = url.startsWith('http') ? url : `https://${url}`;
-      const apiUrl = `${normalizedUrl}/wp-json/wp/v2/users/me`;
+      const apiUrl = `${url}/wp-json/wp/v2/users/me`;
       
+      // Create Basic Auth header
       const auth = btoa(`${username}:${password}`);
       
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000);
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
       
       const response = await fetch(apiUrl, {
         method: 'GET',
@@ -123,25 +145,43 @@ const WordPressDiagnosticsCard: React.FC<WordPressDiagnosticsCardProps> = ({
         headers: {
           'Authorization': `Basic ${auth}`,
           'Accept': 'application/json',
-        }
+          'Content-Type': 'application/json'
+        },
+        mode: 'cors'
       });
       
       clearTimeout(timeoutId);
       
       if (response.ok) {
-        return { success: true, message: 'Authentication successful' };
+        const userData = await response.json();
+        return { 
+          success: true, 
+          message: `Authentication successful as ${userData.name || username}`,
+          userData 
+        };
       } else if (response.status === 401) {
-        return { success: false, error: 'Invalid username or password' };
+        const errorText = await response.text();
+        return { 
+          success: false, 
+          error: 'Invalid username or password. Please check your credentials.' 
+        };
       } else if (response.status === 403) {
-        return { success: false, error: 'Access forbidden - check user permissions' };
+        return { 
+          success: false, 
+          error: 'Access forbidden - user may not have sufficient permissions' 
+        };
       } else {
-        return { success: false, error: `Authentication failed with status: ${response.status}` };
+        const errorText = await response.text();
+        return { 
+          success: false, 
+          error: `Authentication failed (${response.status}): ${errorText}` 
+        };
       }
     } catch (error: any) {
       if (error.name === 'AbortError') {
         return { success: false, error: 'Authentication test timed out' };
       }
-      return { success: false, error: `Authentication test failed: ${error.message}` };
+      return { success: false, error: `Network error during authentication: ${error.message}` };
     }
   };
 
@@ -195,6 +235,9 @@ const WordPressDiagnosticsCard: React.FC<WordPressDiagnosticsCardProps> = ({
           <div className="space-y-3">
             <div className="text-xs text-gray-400">
               Last tested: {new Date(testResults.timestamp).toLocaleString()}
+              {testResults.cleanUrl && (
+                <div>Testing URL: {testResults.cleanUrl}</div>
+              )}
             </div>
             
             {/* URL Accessibility Test */}
@@ -237,11 +280,25 @@ const WordPressDiagnosticsCard: React.FC<WordPressDiagnosticsCardProps> = ({
                   ✅ All Tests Passed - WordPress Connection Ready
                 </Badge>
               ) : (
-                <Badge className="bg-yellow-500/20 text-yellow-300 border-yellow-500/20 w-full justify-center">
-                  ⚠️ Some Tests Failed - Check Configuration
+                <Badge className="bg-red-500/20 text-red-300 border-red-500/20 w-full justify-center">
+                  ❌ Connection Issues Detected - Please Fix Above Errors
                 </Badge>
               )}
             </div>
+
+            {/* Troubleshooting Tips */}
+            {(!testResults.authenticationValid || !testResults.restApiAvailable) && (
+              <div className="bg-orange-500/10 border border-orange-500/20 rounded-lg p-3 mt-4">
+                <div className="text-orange-400 font-semibold mb-2">💡 Troubleshooting Tips:</div>
+                <ul className="text-sm text-orange-300 space-y-1">
+                  <li>• Install the "Basic Authentication" plugin for WordPress</li>
+                  <li>• Verify your WordPress admin username and password</li>
+                  <li>• Check if security plugins are blocking REST API access</li>
+                  <li>• Ensure your hosting provider allows external API requests</li>
+                  <li>• Try using an Application Password instead of your login password</li>
+                </ul>
+              </div>
+            )}
           </div>
         )}
 
