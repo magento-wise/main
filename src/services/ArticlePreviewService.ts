@@ -95,7 +95,7 @@ Keep the response under 500 tokens total.`;
       .single();
 
     if (error) throw error;
-    return data;
+    return data as ArticlePreview;
   }
 
   static async getPreviewsForCustomer(customerId: string): Promise<ArticlePreview[]> {
@@ -106,7 +106,7 @@ Keep the response under 500 tokens total.`;
       .order('created_at', { ascending: false });
 
     if (error) throw error;
-    return data || [];
+    return (data || []) as ArticlePreview[];
   }
 
   static async updatePreviewStatus(
