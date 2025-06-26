@@ -58,6 +58,19 @@ export const ArticleTable = ({
     return colors[status] || 'bg-gray-500/20 text-gray-400';
   };
 
+  const getVideoUrl = (article: Article) => {
+    // First try to extract from content
+    const contentVideoUrl = extractVideoUrl(article.content || '');
+    if (contentVideoUrl) return contentVideoUrl;
+    
+    // If not found in content, construct from video_id
+    if (article.video_id) {
+      return `https://www.youtube.com/watch?v=${article.video_id}`;
+    }
+    
+    return null;
+  };
+
   return (
     <div className="border border-white/10 rounded-lg overflow-hidden bg-white/5 backdrop-blur-md">
       <Table>
@@ -72,7 +85,7 @@ export const ArticleTable = ({
             </TableHead>
             <TableHead className="text-white">Title</TableHead>
             <TableHead className="text-white">Channel</TableHead>
-            <TableHead className="text-white">Source</TableHead>
+            <TableHead className="text-white">Source Video</TableHead>
             <TableHead className="text-white">Status</TableHead>
             <TableHead className="text-white">Created</TableHead>
             <TableHead className="text-white">Actions</TableHead>
@@ -80,7 +93,7 @@ export const ArticleTable = ({
         </TableHeader>
         <TableBody>
           {articles.map((article) => {
-            const videoUrl = extractVideoUrl(article.content || '');
+            const videoUrl = getVideoUrl(article);
             
             return (
               <TableRow 
@@ -104,15 +117,20 @@ export const ArticleTable = ({
                 </TableCell>
                 <TableCell>
                   {videoUrl ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-red-400 hover:text-red-300 hover:bg-red-500/10 p-1 h-auto"
-                      onClick={() => window.open(videoUrl, '_blank')}
-                      title="Watch source video"
-                    >
-                      <Youtube className="w-4 h-4" />
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-red-400 hover:text-red-300 hover:bg-red-500/10 p-2 h-auto"
+                        onClick={() => window.open(videoUrl, '_blank')}
+                        title="Watch source video"
+                      >
+                        <Youtube className="w-4 h-4" />
+                      </Button>
+                      <span className="text-gray-400 text-xs truncate max-w-[100px]">
+                        {article.channel_name || 'YouTube'}
+                      </span>
+                    </div>
                   ) : (
                     <span className="text-gray-500 text-xs">No source</span>
                   )}
