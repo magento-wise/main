@@ -62,6 +62,7 @@ export const useProcessingQueue = () => {
           
           queueWithCustomers.push({
             ...item,
+            customer_id: item.client_id || '', // Map client_id to customer_id
             customer_name: customerName,
             customer_email: customerEmail
           });
