@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
@@ -137,7 +136,7 @@ const DashboardOverview = () => {
 
       if (!customers) return [];
 
-      const planCounts = {};
+      const planCounts: Record<string, { count: number; revenue: number }> = {};
       const planPricing = { 'starter': 49, 'basic': 59, 'pro': 69, 'scale': 99, 'enterprise': 149 };
       
       customers.forEach(customer => {
