@@ -10,6 +10,7 @@ interface ProcessingQueueItem {
   priority: number;
   scheduled_for: string;
   client_id: string;
+  customer_id: string; // Added missing property
   customer_name?: string;
   customer_email?: string;
 }
