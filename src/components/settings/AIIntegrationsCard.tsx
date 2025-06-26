@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Settings, Loader2, CheckCircle, XCircle } from 'lucide-react';
+import { Settings, Loader2, CheckCircle, XCircle, ExternalLink } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { getApiKeyValidator } from '@/utils/apiValidation';
 
@@ -16,6 +16,15 @@ interface AIIntegration {
   apiKey: string;
   status: 'connected' | 'disconnected' | 'error';
 }
+
+const getApiKeyUrl = (type: string) => {
+  const urls = {
+    openai: 'https://platform.openai.com/api-keys',
+    anthropic: 'https://console.anthropic.com/account/keys',
+    gemini: 'https://aistudio.google.com/app/apikey'
+  };
+  return urls[type] || urls.openai;
+};
 
 const AIIntegrationsCard = () => {
   const [integrations, setIntegrations] = useState<AIIntegration[]>([
@@ -89,6 +98,11 @@ const AIIntegrationsCard = () => {
     } finally {
       setValidatingId(null);
     }
+  };
+
+  const openApiKeyPage = (type: string) => {
+    const url = getApiKeyUrl(type);
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   const getStatusIcon = (status: string) => {
@@ -168,9 +182,20 @@ const AIIntegrationsCard = () => {
                   )}
                 </Button>
               </div>
-              <p className="text-xs text-gray-400">
-                API key will be validated before saving to ensure it's working correctly.
-              </p>
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-gray-400">
+                  API key will be validated before saving to ensure it's working correctly.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="border-blue-500/20 text-blue-400 hover:bg-blue-500/10"
+                  onClick={() => openApiKeyPage(integration.type)}
+                >
+                  <ExternalLink className="w-3 h-3 mr-1" />
+                  Get {integration.name} API Key
+                </Button>
+              </div>
             </div>
           </div>
         ))}
