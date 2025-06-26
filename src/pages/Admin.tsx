@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -11,6 +10,7 @@ import AnalyticsDashboard from '@/components/admin/AnalyticsDashboard';
 import NotificationCenter from '@/components/admin/NotificationCenter';
 import SystemConfiguration from '@/components/admin/SystemConfiguration';
 import TestArticleGeneration from '@/components/admin/TestArticleGeneration';
+import PlatformDefaultsManager from '@/components/prompt-center/PlatformDefaultsManager';
 import { useAuth } from '@/hooks/useAuth';
 import { Shield, Users, BarChart3, Settings, Youtube, Calendar, Bell, Cog, TestTube } from 'lucide-react';
 
@@ -48,7 +48,7 @@ const Admin = () => {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-9 bg-white/10 backdrop-blur-md">
+          <TabsList className="grid w-full grid-cols-10 bg-white/10 backdrop-blur-md">
             <TabsTrigger value="overview" className="data-[state=active]:bg-white/20">
               <BarChart3 className="w-4 h-4 mr-2" />
               Overview
@@ -80,6 +80,10 @@ const Admin = () => {
             <TabsTrigger value="settings" className="data-[state=active]:bg-white/20">
               <Cog className="w-4 h-4 mr-2" />
               Settings
+            </TabsTrigger>
+            <TabsTrigger value="prompts" className="data-[state=active]:bg-white/20">
+              <Settings className="w-4 h-4 mr-2" />
+              Prompts
             </TabsTrigger>
             <TabsTrigger value="test" className="data-[state=active]:bg-white/20">
               <TestTube className="w-4 h-4 mr-2" />
@@ -117,6 +121,10 @@ const Admin = () => {
 
           <TabsContent value="settings">
             <SystemConfiguration />
+          </TabsContent>
+
+          <TabsContent value="prompts">
+            <PlatformDefaultsManager />
           </TabsContent>
 
           <TabsContent value="test">
