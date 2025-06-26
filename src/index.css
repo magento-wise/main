@@ -101,72 +101,88 @@
   }
 }
 
-/* Global Dropdown Menu Accessibility Improvements */
+/* Enhanced Global Dropdown Menu Accessibility Improvements */
 @layer components {
-  /* Override all dropdown menu content globally */
-  [role="menu"],
-  [data-radix-popper-content-wrapper],
-  .dropdown-content,
-  .select-content {
+  /* Radix UI Dropdown Menu Content - High Priority Selectors */
+  [data-radix-popper-content-wrapper] div[role="menu"],
+  [data-radix-dropdown-menu-content],
+  [data-radix-select-content],
+  [data-radix-popover-content] {
     background-color: #ffffff !important;
     border: 1px solid #e5e7eb !important;
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important;
-    z-index: 50 !important;
+    z-index: 9999 !important;
+    border-radius: 8px !important;
+    padding: 8px !important;
+    min-width: 180px !important;
   }
 
   /* Dark mode dropdown content */
-  .dark [role="menu"],
-  .dark [data-radix-popper-content-wrapper],
-  .dark .dropdown-content,
-  .dark .select-content {
+  .dark [data-radix-popper-content-wrapper] div[role="menu"],
+  .dark [data-radix-dropdown-menu-content],
+  .dark [data-radix-select-content],
+  .dark [data-radix-popover-content] {
     background-color: #1f2937 !important;
     border-color: #374151 !important;
+    color: #f9fafb !important;
   }
 
-  /* Dropdown menu items */
+  /* Radix UI Dropdown Menu Items - Enhanced Targeting */
+  [data-radix-dropdown-menu-item],
+  [data-radix-select-item],
   [role="menuitem"],
   [role="option"],
-  .dropdown-item,
-  .select-item {
+  div[data-radix-dropdown-menu-content] > div,
+  div[data-radix-select-content] > div {
     color: #111827 !important;
     padding: 8px 12px !important;
     cursor: pointer !important;
     transition: all 0.15s ease-in-out !important;
+    border-radius: 4px !important;
+    margin: 2px 0 !important;
+    font-size: 14px !important;
+    line-height: 1.5 !important;
+    min-height: 36px !important;
+    display: flex !important;
+    align-items: center !important;
   }
 
   /* Dark mode dropdown items */
+  .dark [data-radix-dropdown-menu-item],
+  .dark [data-radix-select-item],
   .dark [role="menuitem"],
   .dark [role="option"],
-  .dark .dropdown-item,
-  .dark .select-item {
+  .dark div[data-radix-dropdown-menu-content] > div,
+  .dark div[data-radix-select-content] > div {
     color: #f9fafb !important;
   }
 
-  /* Hover states for dropdown items */
+  /* Enhanced Hover States */
+  [data-radix-dropdown-menu-item]:hover,
+  [data-radix-select-item]:hover,
   [role="menuitem"]:hover,
   [role="option"]:hover,
-  .dropdown-item:hover,
-  .select-item:hover,
-  [data-highlighted] {
+  [data-radix-dropdown-menu-item][data-highlighted],
+  [data-radix-select-item][data-highlighted],
+  [data-state="open"] {
     background-color: #e5e7eb !important;
     color: #111827 !important;
   }
 
   /* Dark mode hover states */
+  .dark [data-radix-dropdown-menu-item]:hover,
+  .dark [data-radix-select-item]:hover,
   .dark [role="menuitem"]:hover,
   .dark [role="option"]:hover,
-  .dark .dropdown-item:hover,
-  .dark .select-item:hover,
-  .dark [data-highlighted] {
+  .dark [data-radix-dropdown-menu-item][data-highlighted],
+  .dark [data-radix-select-item][data-highlighted] {
     background-color: #374151 !important;
     color: #f9fafb !important;
   }
 
   /* Selected/active states */
-  [role="menuitem"][data-state="checked"],
-  [role="option"][data-state="checked"],
-  .dropdown-item.selected,
-  .select-item.selected,
+  [data-radix-dropdown-menu-item][data-state="checked"],
+  [data-radix-select-item][data-state="checked"],
   [aria-selected="true"] {
     background-color: #d1d5db !important;
     color: #111827 !important;
@@ -174,52 +190,41 @@
   }
 
   /* Dark mode selected states */
-  .dark [role="menuitem"][data-state="checked"],
-  .dark [role="option"][data-state="checked"],
-  .dark .dropdown-item.selected,
-  .dark .select-item.selected,
+  .dark [data-radix-dropdown-menu-item][data-state="checked"],
+  .dark [data-radix-select-item][data-state="checked"],
   .dark [aria-selected="true"] {
     background-color: #4b5563 !important;
     color: #f9fafb !important;
   }
 
-  /* Fix for Radix Select components specifically */
-  .radix-select-content {
-    background-color: #ffffff !important;
-    border: 1px solid #e5e7eb !important;
-    border-radius: 6px !important;
-    padding: 4px !important;
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1) !important;
-    z-index: 50 !important;
-  }
-
-  .dark .radix-select-content {
-    background-color: #1f2937 !important;
-    border-color: #374151 !important;
-  }
-
-  /* Select trigger styling */
-  .select-trigger {
+  /* Dropdown Triggers */
+  [data-radix-dropdown-menu-trigger],
+  [data-radix-select-trigger] {
     background-color: #ffffff !important;
     border: 1px solid #d1d5db !important;
     color: #111827 !important;
+    border-radius: 6px !important;
+    padding: 8px 12px !important;
+    min-height: 40px !important;
   }
 
-  .dark .select-trigger {
+  .dark [data-radix-dropdown-menu-trigger],
+  .dark [data-radix-select-trigger] {
     background-color: #374151 !important;
     border-color: #4b5563 !important;
     color: #f9fafb !important;
   }
 
-  /* Ensure high contrast for accessibility */
-  .dropdown-menu-item,
-  .select-menu-item {
-    min-height: 36px !important;
-    display: flex !important;
-    align-items: center !important;
-    padding: 6px 12px !important;
-    font-size: 14px !important;
-    line-height: 1.5 !important;
+  /* Force visibility and proper positioning */
+  [data-radix-popper-content-wrapper] {
+    z-index: 9999 !important;
+  }
+
+  /* Ensure proper contrast ratios */
+  [role="menu"] *,
+  [data-radix-dropdown-menu-content] *,
+  [data-radix-select-content] * {
+    color: inherit !important;
   }
 }
 
