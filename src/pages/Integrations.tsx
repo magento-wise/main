@@ -8,21 +8,12 @@ import { useState } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import SecureWordPressConnectionCard from '@/components/settings/SecureWordPressConnectionCard';
-import { useSecureWordPressSettings } from '@/hooks/useSecureWordPressSettings';
+import WordPressIntegrationPanel from '@/components/dev-tools/WordPressIntegrationPanel';
+import WordPressPostTester from '@/components/dev-tools/WordPressPostTester';
 
 const Integrations = () => {
   const { user } = useAuth();
   const [resetting, setResetting] = useState(false);
-  
-  // Use the secure WordPress settings hook
-  const {
-    customer,
-    wpSettings,
-    loading,
-    handleWpInputChange,
-    saveWordPressSettings
-  } = useSecureWordPressSettings();
 
   const resetWordPressConnection = async () => {
     if (!user) return;
@@ -43,6 +34,12 @@ const Integrations = () => {
         .eq('user_id', user.id);
 
       if (error) throw error;
+
+      // Also clear the user_wp_credentials table
+      await supabase
+        .from('user_wp_credentials')
+        .delete()
+        .eq('user_id', user.id);
 
       toast({
         title: "WordPress Connection Reset",
@@ -82,15 +79,13 @@ const Integrations = () => {
 
           <main className="flex-1 p-6">
             <div className="grid grid-cols-1 gap-6">
-              {/* WordPress Connection - Using Secure Component */}
+              {/* WordPress Connection - Using Working DevTools Components */}
               <div className="space-y-6">
-                <SecureWordPressConnectionCard
-                  customer={customer}
-                  wpSettings={wpSettings}
-                  onWpInputChange={handleWpInputChange}
-                  onSaveSettings={saveWordPressSettings}
-                  loading={loading}
-                />
+                {/* WordPress Integration Panel from DevTools */}
+                <WordPressIntegrationPanel />
+
+                {/* WordPress POST Tester from DevTools */}
+                <WordPressPostTester />
 
                 {/* Reset WordPress Connection */}
                 <Card className="bg-white/5 backdrop-blur-md border-white/10">
