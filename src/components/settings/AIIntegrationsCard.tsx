@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Settings, Loader2, CheckCircle, XCircle, ExternalLink } from 'lucide-react';
+import { Settings, Loader2, CheckCircle, XCircle, ExternalLink, AlertTriangle } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { getApiKeyValidator } from '@/utils/apiValidation';
 
@@ -14,7 +14,7 @@ interface AIIntegration {
   name: string;
   type: 'openai' | 'anthropic' | 'gemini';
   apiKey: string;
-  status: 'connected' | 'disconnected' | 'error';
+  status: 'connected' | 'disconnected' | 'error' | 'saved';
 }
 
 const getApiKeyUrl = (type: string) => {
@@ -58,10 +58,16 @@ const AIIntegrationsCard = () => {
     try {
       const validator = getApiKeyValidator(integration.type);
       if (!validator) {
+        // If no validator available, just save the key
+        setIntegrations(prev => prev.map(i => 
+          i.id === integration.id 
+            ? { ...i, status: 'saved' }
+            : i
+        ));
+
         toast({
-          title: "Validation Not Available",
-          description: `Validation for ${integration.name} is not currently supported`,
-          variant: "destructive"
+          title: "API Key Saved",
+          description: `${integration.name} API key has been saved. It will be validated when used.`
         });
         return;
       }
@@ -84,17 +90,38 @@ const AIIntegrationsCard = () => {
       });
     } catch (error) {
       console.error('Validation error:', error);
-      setIntegrations(prev => prev.map(i => 
-        i.id === integration.id 
-          ? { ...i, status: 'error' }
-          : i
-      ));
       
-      toast({
-        title: "Validation Error",
-        description: "Failed to validate the API key",
-        variant: "destructive"
-      });
+      // Check if this is a CORS error or network issue
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const isCorsError = errorMessage.includes('Failed to fetch') || 
+                         errorMessage.includes('CORS') || 
+                         errorMessage.includes('Network');
+
+      if (isCorsError) {
+        // For CORS errors, save the key but mark it as needing verification
+        setIntegrations(prev => prev.map(i => 
+          i.id === integration.id 
+            ? { ...i, status: 'saved' }
+            : i
+        ));
+        
+        toast({
+          title: "API Key Saved",
+          description: `${integration.name} API key saved. Validation blocked by browser security - key will be verified when used.`
+        });
+      } else {
+        setIntegrations(prev => prev.map(i => 
+          i.id === integration.id 
+            ? { ...i, status: 'error' }
+            : i
+        ));
+        
+        toast({
+          title: "Validation Error",
+          description: "Failed to validate the API key",
+          variant: "destructive"
+        });
+      }
     } finally {
       setValidatingId(null);
     }
@@ -109,6 +136,8 @@ const AIIntegrationsCard = () => {
     switch (status) {
       case 'connected':
         return <CheckCircle className="w-4 h-4 text-green-500" />;
+      case 'saved':
+        return <AlertTriangle className="w-4 h-4 text-yellow-500" />;
       case 'error':
         return <XCircle className="w-4 h-4 text-red-500" />;
       default:
@@ -118,7 +147,8 @@ const AIIntegrationsCard = () => {
 
   const getStatusText = (status: string) => {
     switch (status) {
-      case 'connected': return 'Connected';
+      case 'connected': return 'Validated';
+      case 'saved': return 'Saved';
       case 'error': return 'Error';
       default: return 'Not Connected';
     }
@@ -127,6 +157,7 @@ const AIIntegrationsCard = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'connected': return 'bg-green-500';
+      case 'saved': return 'bg-yellow-500';
       case 'error': return 'bg-red-500';
       default: return 'bg-gray-500';
     }
@@ -178,13 +209,16 @@ const AIIntegrationsCard = () => {
                       Validating...
                     </>
                   ) : (
-                    'Validate & Save'
+                    'Save & Validate'
                   )}
                 </Button>
               </div>
               <div className="flex items-center justify-between">
                 <p className="text-xs text-gray-400">
-                  API key will be validated before saving to ensure it's working correctly.
+                  {integration.status === 'saved' 
+                    ? 'API key saved. Will be validated when used in practice.'
+                    : 'API key will be validated before saving to ensure it\'s working correctly.'
+                  }
                 </p>
                 <Button
                   variant="outline"
