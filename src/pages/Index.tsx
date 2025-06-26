@@ -10,6 +10,7 @@ import TestimonialsSection from '@/components/sections/TestimonialsSection';
 import ExamplesSection from '@/components/sections/ExamplesSection';
 import FAQSection from '@/components/sections/FAQSection';
 import Footer from '@/components/sections/Footer';
+import CustomerDataDiagnostic from '@/components/CustomerDataDiagnostic';
 
 const Index = () => {
   const { user, loading } = useAuth();
@@ -115,6 +116,21 @@ const Index = () => {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
         <div className="text-white text-lg">Loading...</div>
+      </div>
+    );
+  }
+
+  // Show diagnostic component for authenticated users who might have data issues
+  if (user && !ownerConfig && !customerData) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
+        <div className="max-w-4xl mx-auto">
+          <div className="mb-6">
+            <h1 className="text-3xl font-bold text-white mb-2">Account Setup Required</h1>
+            <p className="text-gray-300">Let's diagnose your account setup and restore your data if needed.</p>
+          </div>
+          <CustomerDataDiagnostic />
+        </div>
       </div>
     );
   }
