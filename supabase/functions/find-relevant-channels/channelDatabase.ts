@@ -66,7 +66,7 @@ export const VERIFIED_CHANNELS: Record<string, ChannelSuggestion[]> = {
     },
     {
       name: "HubSpot",
-      channelId: "UC7EWLzKNMeaMN7VCzNIYAMQ", // HubSpot correct official channel ID
+      channelId: "UCVeuau7DLrg7zlAjxxDbdww", // HubSpot's correct official channel ID
       description: "Inbound marketing and sales strategies",
       category: "Marketing",
       relevanceScore: 65,
