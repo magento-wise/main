@@ -1,7 +1,6 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
-import { publishArticleToWordPress } from '@/utils/wordpressApiUtils';
 
 interface Article {
   id: string;
@@ -21,6 +20,80 @@ interface Article {
   };
 }
 
+// New WordPress publishing function that works with the DevTools approach
+const publishToWordPressNew = async (articleData: { title: string; content: string; excerpt?: string }) => {
+  try {
+    // Get WordPress credentials from user_wp_credentials table (new approach)
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('User not authenticated');
+
+    const { data: wpCredentials, error: wpError } = await supabase
+      .from('user_wp_credentials')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('status', 'connected')
+      .single();
+
+    if (wpError || !wpCredentials) {
+      throw new Error('WordPress connection not found. Please connect your WordPress site in Integrations.');
+    }
+
+    console.log('Using WordPress credentials:', {
+      url: wpCredentials.wp_url,
+      username: wpCredentials.wp_username,
+      hasPassword: !!wpCredentials.wp_password
+    });
+
+    // Clean URL and prepare authentication
+    const cleanUrl = wpCredentials.wp_url.replace(/\/$/, '');
+    const credentials = btoa(`${wpCredentials.wp_username}:${wpCredentials.wp_password}`);
+
+    // Prepare post data
+    const postData = {
+      title: articleData.title,
+      content: articleData.content,
+      status: 'publish'
+    };
+
+    if (articleData.excerpt) {
+      postData.excerpt = articleData.excerpt;
+    }
+
+    console.log('Publishing post to WordPress:', postData);
+
+    // Make WordPress API request
+    const response = await fetch(`${cleanUrl}/wp-json/wp/v2/posts`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Basic ${credentials}`,
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify(postData)
+    });
+
+    if (!response.ok) {
+      const errorData = await response.text();
+      throw new Error(`WordPress API error: ${response.status} - ${errorData}`);
+    }
+
+    const result = await response.json();
+    console.log('WordPress post created successfully:', result);
+
+    return {
+      success: true,
+      data: result
+    };
+
+  } catch (error: any) {
+    console.error('WordPress publishing failed:', error);
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+};
+
 export const useArticleOperations = (
   setArticles: React.Dispatch<React.SetStateAction<Article[]>>,
   setSelectedArticles: React.Dispatch<React.SetStateAction<string[]>>
@@ -38,43 +111,21 @@ export const useArticleOperations = (
         throw new Error('Article not found');
       }
 
-      // If trying to publish, check for WordPress credentials first
+      // If trying to publish, attempt to publish to WordPress
       if (newStatus === 'published') {
         console.log('Attempting to publish article to WordPress...');
         
-        // Get customer WordPress credentials
-        const { data: customer, error: customerError } = await supabase
-          .from('customers')
-          .select('wordpress_url, wordpress_username, wordpress_password')
-          .eq('id', article.customer_id)
-          .single();
-
-        if (customerError || !customer) {
-          throw new Error('Customer not found');
-        }
-
-        // Check if WordPress credentials are configured
-        if (!customer.wordpress_url || !customer.wordpress_username || !customer.wordpress_password) {
-          toast({
-            title: "WordPress Not Configured",
-            description: "Please configure your WordPress connection in Settings > Integrations before publishing articles.",
-            variant: "destructive"
-          });
-          return;
-        }
-
-        // Attempt to publish to WordPress
-        const publishResult = await publishArticleToWordPress(article.customer_id, {
+        // Use the new WordPress publishing method
+        const publishResult = await publishToWordPressNew({
           title: article.title,
           content: article.content || '',
-          excerpt: article.excerpt,
-          status: 'publish'
+          excerpt: article.excerpt
         });
 
         if (!publishResult.success) {
           toast({
             title: "WordPress Publishing Failed",
-            description: `Failed to publish to WordPress: ${publishResult.error}`,
+            description: publishResult.error || "Failed to publish to WordPress",
             variant: "destructive"
           });
           return;
@@ -93,7 +144,7 @@ export const useArticleOperations = (
         if (updateError) throw updateError;
 
         toast({
-          title: "Success",
+          title: "Success! 🚀",
           description: `Article published to WordPress successfully! Post ID: ${publishResult.data?.id}`,
         });
       } else {
