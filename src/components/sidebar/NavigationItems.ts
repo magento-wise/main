@@ -18,7 +18,8 @@ import {
   MessageSquare,
   Palette,
   Bot,
-  Globe
+  Globe,
+  Youtube
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -55,7 +56,7 @@ export const navigationItems = [
   {
     title: 'Channel Manager',
     url: '/channels',
-    icon: Zap,
+    icon: Youtube,
     description: 'Manage publishing channels'
   },
   {
