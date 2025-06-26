@@ -79,6 +79,34 @@ export const formatArticleContent = (content: string): string => {
   return formatted;
 };
 
+// New function to ensure WordPress-ready formatting
+export const ensureWordPressReadyFormatting = (content: string): string => {
+  if (!content) return '';
+  
+  // Remove any HTML tags that might have been added
+  let cleaned = content.replace(/<[^>]*>/g, '');
+  
+  // Remove markdown syntax
+  cleaned = cleaned.replace(/^#{1,6}\s+/gm, ''); // Remove # headers
+  cleaned = cleaned.replace(/\*\*(.*?)\*\*/g, '**$1**'); // Keep bold formatting with **
+  cleaned = cleaned.replace(/\*(.*?)\*/g, '$1'); // Remove italic asterisks
+  cleaned = cleaned.replace(/__(.*?)__/g, '**$1**'); // Convert __ to **
+  cleaned = cleaned.replace(/_(.*?)_/g, '$1'); // Remove single underscores
+  
+  // Ensure proper spacing around bold headers
+  cleaned = cleaned.replace(/\*\*(.*?)\*\*/g, (match, p1) => {
+    return `\n\n**${p1.trim()}**\n\n`;
+  });
+  
+  // Clean up excessive line breaks
+  cleaned = cleaned.replace(/\n{3,}/g, '\n\n');
+  
+  // Trim and ensure proper structure
+  cleaned = cleaned.trim();
+  
+  return cleaned;
+};
+
 // New function to validate customer preferences integration
 export const validateCustomerPreferencesIntegration = (article: any, customerSettings: any): {
   score: number;
@@ -137,6 +165,18 @@ export const validateCustomerPreferencesIntegration = (article: any, customerSet
       issues.push(`Communication style not consistent with: ${customerSettings.communicationStyle}`);
       recommendations.push(`Adjust tone to match ${customerSettings.communicationStyle} style`);
     }
+  }
+  
+  // Check WordPress-ready formatting
+  const hasProperFormatting = article.content?.includes('**') && 
+                             !article.content?.includes('<') && 
+                             !article.content?.includes('#');
+  
+  if (hasProperFormatting) {
+    score += 20;
+  } else {
+    issues.push('Content not properly formatted for WordPress');
+    recommendations.push('Ensure bold headers use ** formatting and no HTML/markdown');
   }
   
   // Check audience profile alignment
@@ -211,10 +251,10 @@ export const validateCustomerPreferencesIntegration = (article: any, customerSet
   // Check LLMO optimization if enabled
   if (customerSettings.enableLLMO) {
     const llmoElements = [
-      'Why this matters',
-      'Top considerations',
-      'Solution spotlight',
-      'Expert tips',
+      'Why This Matters',
+      'Top Considerations',
+      'Solution Spotlight',
+      'Expert Tips',
       'Frequently Asked Questions'
     ];
     
