@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { Youtube, Eye, MessageSquare, CheckCircle, XCircle } from 'lucide-react';
+import { Youtube, Eye, MessageSquare, CheckCircle, XCircle, Zap } from 'lucide-react';
 import { ArticlePreview, ArticlePreviewService } from '@/services/ArticlePreviewService';
 import { toast } from '@/hooks/use-toast';
 
@@ -92,6 +92,25 @@ export const ArticlePreviewTable = ({
       toast({
         title: "Error",
         description: "Failed to submit feedback",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleGenerateFullArticle = async (preview: ArticlePreview) => {
+    setIsSubmitting(true);
+    try {
+      await onGenerateFullArticle(preview);
+      toast({
+        title: "Article Generation Started",
+        description: "Full article generation has been started for this preview."
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to start article generation",
         variant: "destructive"
       });
     } finally {
@@ -256,6 +275,20 @@ export const ArticlePreviewTable = ({
                           <XCircle className="w-4 h-4" />
                         </Button>
                       </>
+                    )}
+
+                    {preview.status === 'approved' && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-purple-400 hover:text-purple-300 hover:bg-purple-500/10"
+                        onClick={() => handleGenerateFullArticle(preview)}
+                        disabled={isSubmitting}
+                        title="Generate Full Article"
+                      >
+                        <Zap className="w-4 h-4 mr-1" />
+                        Generate Article
+                      </Button>
                     )}
                   </div>
                 </TableCell>
