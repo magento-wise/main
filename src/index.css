@@ -143,6 +143,14 @@
     align-items: center !important;
   }
 
+  /* Additional specific targeting for select item text */
+  [data-radix-select-item] span,
+  [data-radix-select-item] [data-radix-select-item-text],
+  .select-item span,
+  .select-item [data-radix-select-item-text] {
+    color: #ffffff !important;
+  }
+
   /* Enhanced Hover States - Dark Gray Background with White Text */
   [data-radix-dropdown-menu-item]:hover,
   [data-radix-select-item]:hover,
@@ -157,6 +165,14 @@
     color: #ffffff !important;
   }
 
+  /* Hover state text color enforcement */
+  [data-radix-select-item]:hover span,
+  [data-radix-select-item][data-highlighted] span,
+  [data-radix-select-item]:hover [data-radix-select-item-text],
+  [data-radix-select-item][data-highlighted] [data-radix-select-item-text] {
+    color: #ffffff !important;
+  }
+
   /* Selected/active states - Lighter gray background */
   [data-radix-dropdown-menu-item][data-state="checked"],
   [data-radix-select-item][data-state="checked"],
@@ -164,6 +180,14 @@
     background-color: #444444 !important;
     color: #ffffff !important;
     font-weight: 600 !important;
+  }
+
+  /* Selected state text color enforcement */
+  [data-radix-select-item][data-state="checked"] span,
+  [data-radix-select-item][data-state="checked"] [data-radix-select-item-text],
+  [aria-selected="true"] span,
+  [aria-selected="true"] [data-radix-select-item-text] {
+    color: #ffffff !important;
   }
 
   /* Dropdown Triggers - Ensure they work with the black dropdown */
@@ -192,12 +216,20 @@
     z-index: 9999 !important;
   }
 
-  /* Ensure proper contrast ratios for black background */
+  /* Ensure proper contrast ratios for black background - more specific targeting */
   [role="menu"] *,
   [data-radix-dropdown-menu-content] *,
   [data-radix-select-content] *,
   .dropdown-menu-content *,
   .select-content * {
+    color: #ffffff !important;
+  }
+
+  /* Even more specific targeting for select content */
+  [data-radix-select-content] [data-radix-select-item],
+  [data-radix-select-content] [data-radix-select-item] *,
+  [data-radix-select-content] span,
+  [data-radix-select-content] div {
     color: #ffffff !important;
   }
 
