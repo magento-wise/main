@@ -35,23 +35,11 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
   const [isAiPowered, setIsAiPowered] = useState(false);
   const [aiAnalysisInfo, setAiAnalysisInfo] = useState<string>('');
 
-  // Fallback channel database for when AI fails or no URL provided
+  // Fallback channel database for when AI fails or no URL provided - sorted by popularity
   const fallbackChannelDatabase = {
     business: [
       {
         id: 'biz-1',
-        name: 'Neil Patel',
-        channelId: 'UCl-Zrl0QhF66lu1aGXaTbfw',
-        description: 'Digital marketing strategies and SEO tips',
-        subscriberCount: 1200000,
-        videoCount: 2500,
-        category: 'Marketing',
-        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
-        frequency: '2-3 videos/week',
-        relevanceScore: 85
-      },
-      {
-        id: 'biz-2',
         name: 'Gary Vaynerchuk',
         channelId: 'UCctXZhXmG-kf3tlIXgVZUlw',
         description: 'Entrepreneurship and business insights',
@@ -60,19 +48,43 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
         category: 'Business',
         thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
         frequency: 'Daily',
-        relevanceScore: 80
+        relevanceScore: 85
+      },
+      {
+        id: 'biz-2',
+        name: 'Neil Patel',
+        channelId: 'UCl-Zrl0QhF66lu1aGXaTbfw',
+        description: 'Digital marketing strategies and SEO tips',
+        subscriberCount: 1200000,
+        videoCount: 2500,
+        category: 'Marketing',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '2-3 videos/week',
+        relevanceScore: 75
       },
       {
         id: 'biz-3',
+        name: 'Think Media',
+        channelId: 'UCrWWMZ6GVOM5zqYAUI44XXg',
+        description: 'YouTube strategy and online video marketing tips',
+        subscriberCount: 850000,
+        videoCount: 1600,
+        category: 'Media & Marketing',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '2-3 videos/week',
+        relevanceScore: 70
+      },
+      {
+        id: 'biz-4',
         name: 'HubSpot',
-        channelId: 'UCVeuau7DLrg7zlAjxxDbdww', // Updated to correct HubSpot channel ID
+        channelId: 'UCVeuau7DLrg7zlAjxxDbdww',
         description: 'Inbound marketing and sales strategies',
         subscriberCount: 185000,
         videoCount: 1800,
         category: 'Marketing',
         thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
         frequency: '3-4 videos/week',
-        relevanceScore: 75
+        relevanceScore: 80
       }
     ]
   };
@@ -129,7 +141,8 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
   const generateFallbackSuggestions = () => {
     console.log('📋 Using fallback channel suggestions');
     setIsAiPowered(false);
-    return fallbackChannelDatabase.business.slice(0, 4);
+    // Return all 4 channels, already sorted by subscriber count (highest to lowest)
+    return fallbackChannelDatabase.business;
   };
 
   useEffect(() => {

@@ -53,6 +53,22 @@ export const VERIFIED_CHANNELS: Record<string, ChannelSuggestion[]> = {
       category: "Fitness",
       relevanceScore: 75,
       reason: "Comprehensive fitness training that complements running"
+    },
+    {
+      name: "Yoga with Adriene",
+      channelId: "UCFKE7WVJfvaHW5q283SxchA", // Yoga with Adriene verified
+      description: "Free yoga videos for all levels and wellness content",
+      category: "Wellness",
+      relevanceScore: 73,
+      reason: "Popular wellness content that supports fitness goals"
+    },
+    {
+      name: "Calisthenic Movement",
+      channelId: "UCqjwF8rxRsotnojGl4gM0Zw", // Calisthenic Movement verified
+      description: "Bodyweight training and calisthenics tutorials",
+      category: "Fitness",
+      relevanceScore: 70,
+      reason: "Bodyweight training expertise for functional fitness"
     }
   ],
   business: [
@@ -61,16 +77,32 @@ export const VERIFIED_CHANNELS: Record<string, ChannelSuggestion[]> = {
       channelId: "UCctXZhXmG-kf3tlIXgVZUlw", // Gary Vee verified
       description: "Entrepreneurship and business insights",
       category: "Business",
-      relevanceScore: 70,
-      reason: "Business and marketing strategies for brands"
+      relevanceScore: 85,
+      reason: "Leading entrepreneur with business and marketing strategies"
     },
     {
       name: "HubSpot",
       channelId: "UCVeuau7DLrg7zlAjxxDbdww", // HubSpot's correct official channel ID
       description: "Inbound marketing and sales strategies",
       category: "Marketing",
-      relevanceScore: 65,
+      relevanceScore: 80,
       reason: "Content marketing and brand building strategies"
+    },
+    {
+      name: "Neil Patel",
+      channelId: "UCl-Zrl0QhF66lu1aGXaTbfw", // Neil Patel verified
+      description: "Digital marketing strategies and SEO tips",
+      category: "Marketing",
+      relevanceScore: 75,
+      reason: "Digital marketing expertise and SEO strategies"
+    },
+    {
+      name: "Think Media",
+      channelId: "UCrWWMZ6GVOM5zqYAUI44XXg", // Think Media verified
+      description: "YouTube strategy and online video marketing tips",
+      category: "Media & Marketing",
+      relevanceScore: 70,
+      reason: "YouTube growth and video marketing strategies"
     }
   ]
 };
