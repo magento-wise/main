@@ -39,36 +39,52 @@ export const EnhanceArticleButton = ({ articleId, isEnhanced, onEnhanced }: Enha
         throw new Error('Customer not found');
       }
 
+      // Safely extract language from strategy_settings
+      let language = 'English';
+      if (customer.strategy_settings && typeof customer.strategy_settings === 'object') {
+        const settings = customer.strategy_settings as Record<string, any>;
+        language = settings.language || 'English';
+      }
+
       // Call Claude enhancement
       const { data, error } = await supabase.functions.invoke('generate-articles', {
         body: {
-          prompt: `You are enhancing an AI-generated article to premium quality. 
+          prompt: `You are an expert content writer specializing in converting video transcripts into high-quality, SEO-optimized blog posts for digital authority building.
+
+## CRITICAL RULES:
+1. **ACCURACY FIRST**: Only use information explicitly mentioned in the transcript. Never add, invent, or assume content.
+2. **USER PERSPECTIVE**: Write as if the blog owner is sharing their own insights, not referencing another person's content.
+3. **COMPREHENSIVE EXTRACTION**: Capture ALL valuable insights, strategies, tools, and specific details from the transcript.
+4. **SEO OPTIMIZATION**: Structure for search engines with proper headings, keywords, and comprehensive content.
 
 Customer Context:
 - Company: ${customer.company || 'the company'}
 - Strategy Settings: ${JSON.stringify(customer.strategy_settings || {})}
-- Language: ${customer.strategy_settings?.language || 'English'}
+- Language: ${language}
 
 Original Article:
 Title: ${article.title}
 Content: ${article.content}
 
 Enhancement Task:
-1. Improve flow, structure, and readability
-2. Enrich with valuable insights and examples
-3. Optimize language for engagement
+1. Improve flow, structure, and readability using the content writing guidelines above
+2. Enrich with valuable insights and examples while staying true to the original content
+3. Optimize language for engagement and SEO
 4. Maintain original intent and key points
-5. Add relevant information for comprehensiveness
+5. Add relevant information for comprehensiveness following SEO best practices
+6. Structure with proper H2 and H3 headings
+7. Include actionable implementation steps where applicable
+8. Add specific metrics, tools, and examples mentioned in the content
 
-IMPORTANT: Write entirely in ${customer.strategy_settings?.language || 'English'}.
+IMPORTANT: Write entirely in ${language}.
 
 Format response as:
-ENHANCED_TITLE: [Improved title]
-ENHANCED_CONTENT: [Complete enhanced content]`,
+ENHANCED_TITLE: [Improved SEO-optimized title]
+ENHANCED_CONTENT: [Complete enhanced content following the blog post structure guidelines]`,
           maxTokens: 3000,
           temperature: 0.3,
           model: 'claude',
-          language: customer.strategy_settings?.language || 'English',
+          language: language,
           isEnhancement: true
         }
       });
@@ -101,7 +117,7 @@ ENHANCED_CONTENT: [Complete enhanced content]`,
 
       toast({
         title: "Article Enhanced",
-        description: "The article has been enhanced with Claude AI"
+        description: "The article has been enhanced with Claude AI using professional content writing guidelines"
       });
 
       onEnhanced();
@@ -127,7 +143,7 @@ ENHANCED_CONTENT: [Complete enhanced content]`,
         ? 'text-green-400 hover:text-green-300 hover:bg-green-500/10' 
         : 'text-purple-400 hover:text-purple-300 hover:bg-purple-500/10'
       }`}
-      title={isEnhanced ? "Re-enhance with Claude" : "Enhance with Claude"}
+      title={isEnhanced ? "Re-enhance with Claude using professional content guidelines" : "Enhance with Claude using professional content guidelines"}
     >
       <Zap className="w-4 h-4" />
       {isEnhancing && "..."}
