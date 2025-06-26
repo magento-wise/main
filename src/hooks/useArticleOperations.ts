@@ -27,15 +27,24 @@ const publishToWordPressNew = async (articleData: { title: string; content: stri
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('User not authenticated');
 
+    console.log('Fetching WordPress credentials for user:', user.id);
+
     const { data: wpCredentials, error: wpError } = await supabase
       .from('user_wp_credentials')
       .select('*')
       .eq('user_id', user.id)
       .eq('status', 'connected')
-      .single();
+      .maybeSingle();
 
-    if (wpError || !wpCredentials) {
-      throw new Error('WordPress connection not found. Please connect your WordPress site in Integrations.');
+    console.log('WordPress credentials query result:', { wpCredentials, wpError });
+
+    if (wpError) {
+      console.error('Error fetching WordPress credentials:', wpError);
+      throw new Error(`Database error: ${wpError.message}`);
+    }
+
+    if (!wpCredentials) {
+      throw new Error('WordPress connection not found. Please connect your WordPress site in Integrations page first.');
     }
 
     console.log('Using WordPress credentials:', {
