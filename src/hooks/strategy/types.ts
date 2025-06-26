@@ -40,6 +40,21 @@ export interface VisualDesign {
   include_content_icons: boolean;
 }
 
+export interface ArticleSection {
+  id: string;
+  title: string;
+  description: string;
+  required: boolean;
+  enabled: boolean;
+  order: number;
+}
+
+export interface ArticleStructureSettings {
+  sections: ArticleSection[];
+  template: string | null;
+  structureEnabled: boolean;
+}
+
 export interface StrategySettings {
   contentGoal: string;
   messageStyle: string[];
@@ -52,7 +67,43 @@ export interface StrategySettings {
   customPrompt: string;
   visualDesign: VisualDesign;
   enableLLMO: boolean;
+  articleStructure: ArticleStructureSettings;
 }
+
+export const defaultSections: ArticleSection[] = [
+  {
+    id: 'opening-hook',
+    title: 'Opening Hook',
+    description: 'Engaging introduction to capture reader attention',
+    required: true,
+    enabled: true,
+    order: 1
+  },
+  {
+    id: 'main-content',
+    title: 'Main Content',
+    description: 'Core content and value delivery',
+    required: true,
+    enabled: true,
+    order: 2
+  },
+  {
+    id: 'call-to-action',
+    title: 'Call to Action',
+    description: 'Clear next steps for the reader',
+    required: true,
+    enabled: true,
+    order: 3
+  },
+  {
+    id: 'summary',
+    title: 'Summary',
+    description: 'Key takeaways and conclusion',
+    required: false,
+    enabled: true,
+    order: 4
+  }
+];
 
 export const defaultSettings: StrategySettings = {
   contentGoal: 'brandBuilding',
@@ -102,5 +153,10 @@ export const defaultSettings: StrategySettings = {
     use_metaphors: false,
     include_content_icons: true
   },
-  enableLLMO: false
+  enableLLMO: false,
+  articleStructure: {
+    sections: defaultSections,
+    template: null,
+    structureEnabled: true
+  }
 };

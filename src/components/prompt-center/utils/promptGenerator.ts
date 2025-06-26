@@ -18,6 +18,7 @@ export const generateUserPrompt = (user: any): string => {
   const customPrompt = strategySettings.customPrompt || '';
   const enableLLMO = strategySettings.enableLLMO || false;
   const visualDesign = strategySettings.visualDesign || {};
+  const articleStructure = strategySettings.articleStructure || {};
 
   // Website analysis details
   const brandColors = websiteData.brandColors || [];
@@ -46,6 +47,43 @@ ${brandColors.length > 0 ? `- Brand Colors: ${brandColors.join(', ')}` : ''}
 - Campaign Strategy: ${campaignStrategy}
 - REQUIRED LANGUAGE: ${language}
 - Message Style: ${Array.isArray(messageStyle) ? messageStyle.join(', ') : messageStyle}`;
+
+  // Add article structure requirements if enabled
+  if (articleStructure.structureEnabled && articleStructure.sections?.length > 0) {
+    prompt += `
+
+## Article Structure Requirements
+IMPORTANT: Follow this exact structure when creating articles:
+
+### Required Article Sections (in order):`;
+
+    const enabledSections = articleStructure.sections
+      .filter(section => section.enabled)
+      .sort((a, b) => a.order - b.order);
+
+    enabledSections.forEach((section, index) => {
+      prompt += `
+
+${index + 1}. **${section.title}**${section.required ? ' (REQUIRED)' : ' (OPTIONAL)'}
+   - ${section.description}`;
+    });
+
+    if (articleStructure.template) {
+      prompt += `
+
+### Template Style: ${articleStructure.template}
+Follow the conventions and best practices associated with this template type.`;
+    }
+
+    prompt += `
+
+### Structure Guidelines:
+- Each section should flow naturally into the next
+- Maintain consistency with the defined order
+- Required sections MUST be included in every article
+- Optional sections can be included based on content relevance
+- Write all sections in ${language}`;
+  }
 
   // Add LLMO optimization if enabled
   if (enableLLMO) {
@@ -184,10 +222,10 @@ ${user.automation_status === 'active' ? '- Automation: Active - content will be 
 - Make content shareable and engaging for social media
 - Include relevant calls-to-action that align with business objectives
 - Maintain ${language} language throughout (MANDATORY)
-- Follow ${communicationStyle} communication style consistently
+- Follow ${communicationStyle} communication style consistently${articleStructure.structureEnabled ? '\n- Adhere to the defined article structure requirements' : ''}
 
 ## FINAL REMINDER
-EVERYTHING you write must be in ${language}. Do not write in English or any other language unless specifically asked to do so in the custom instructions.
+EVERYTHING you write must be in ${language}. Do not write in English or any other language unless specifically asked to do so in the custom instructions.${articleStructure.structureEnabled ? `\n\nIMPORTANT: Follow the article structure requirements defined above. Each section should be clearly identifiable and flow logically into the next.` : ''}
 
 ---
 

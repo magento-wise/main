@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { Customer } from '@/types/customer';
-import { StrategySettings, defaultSettings } from './types';
+import { StrategySettings, defaultSettings, defaultSections } from './types';
 
 export const useStrategySettings = (customer: Customer, onUpdate: () => void) => {
   const [settings, setSettings] = useState<StrategySettings>(defaultSettings);
@@ -60,7 +60,14 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
           },
           messageStyle: Array.isArray(strategyData.messageStyle) ? strategyData.messageStyle : ['authoritative'],
           language: strategyData.language || defaultSettings.language,
-          customPrompt: strategyData.customPrompt || defaultSettings.customPrompt
+          customPrompt: strategyData.customPrompt || defaultSettings.customPrompt,
+          articleStructure: {
+            sections: Array.isArray(strategyData.articleStructure?.sections) 
+              ? strategyData.articleStructure.sections 
+              : defaultSections,
+            template: strategyData.articleStructure?.template || null,
+            structureEnabled: strategyData.articleStructure?.structureEnabled ?? true
+          }
         };
         
         console.log('Loaded strategy settings:', loadedSettings);
@@ -89,13 +96,14 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
         communicationStyle: settings.communicationStyle,
         campaignStrategy: settings.campaignStrategy,
         contentLength: settings.contentLength,
-        customPrompt: settings.customPrompt || '', // Ensure customPrompt is always saved
+        customPrompt: settings.customPrompt || '',
         visualDesign: {
           ...settings.visualDesign,
           visual_elements: Array.isArray(settings.visualDesign?.visual_elements) 
             ? settings.visualDesign.visual_elements 
             : []
-        }
+        },
+        articleStructure: settings.articleStructure
       };
 
       const { error } = await supabase
@@ -133,13 +141,14 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
         communicationStyle: settingsToSave.communicationStyle,
         campaignStrategy: settingsToSave.campaignStrategy,
         contentLength: settingsToSave.contentLength,
-        customPrompt: settingsToSave.customPrompt || '', // Ensure customPrompt is always saved
+        customPrompt: settingsToSave.customPrompt || '',
         visualDesign: {
           ...settingsToSave.visualDesign,
           visual_elements: Array.isArray(settingsToSave.visualDesign?.visual_elements) 
             ? settingsToSave.visualDesign.visual_elements 
             : []
-        }
+        },
+        articleStructure: settingsToSave.articleStructure
       };
 
       const { error } = await supabase
@@ -154,7 +163,7 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
 
       toast({
         title: "Strategy Saved",
-        description: "Your content strategy and custom instructions have been updated successfully."
+        description: "Your content strategy and article structure have been updated successfully."
       });
 
       setSavedTabs(new Set(['goals', 'psychology', 'demographics', 'structure', 'visual']));
