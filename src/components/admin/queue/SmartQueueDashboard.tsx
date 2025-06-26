@@ -141,13 +141,13 @@ const SmartQueueDashboard = () => {
                 <div className="space-y-4">
                   <div className="flex justify-between">
                     <span className="text-gray-300">Queue Backlog</span>
-                    <Badge variant={metrics?.totalPending > 10 ? "destructive" : "default"}>
+                    <Badge variant={metrics?.totalPending && metrics.totalPending > 10 ? "destructive" : "default"}>
                       {metrics?.totalPending || 0} items
                     </Badge>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-300">Processing Capacity</span>
-                    <Badge variant={metrics?.totalProcessing > 5 ? "destructive" : "default"}>
+                    <Badge variant={metrics?.totalProcessing && metrics.totalProcessing > 5 ? "destructive" : "default"}>
                       {metrics?.totalProcessing || 0}/5 slots
                     </Badge>
                   </div>
@@ -232,7 +232,7 @@ const SmartQueueDashboard = () => {
                 <div className="flex items-center justify-between p-4 bg-white/5 rounded">
                   <div>
                     <h4 className="text-white font-medium">Auto-prioritize High LTV Customers</h4>
-                    <p className="text-gray-300 text-sm">Automatically boost priority for customers with LTV > $500</p>
+                    <p className="text-gray-300 text-sm">Automatically boost priority for customers with LTV greater than $500</p>
                   </div>
                   <input type="checkbox" className="w-4 h-4" defaultChecked />
                 </div>
