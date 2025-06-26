@@ -16,6 +16,9 @@ export interface Customer {
   strategy_settings?: StrategySettings;
   airtable_table_id?: string;
   activepieces_workflow_id?: string;
+  audience_challenges?: string[];
+  audience_aspirations?: string;
+  website_analysis_data?: Record<string, any>;
   user_id: string;
   created_at?: string;
   updated_at?: string;

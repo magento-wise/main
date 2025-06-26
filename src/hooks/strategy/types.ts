@@ -3,11 +3,11 @@ export interface AudienceProfile {
   ageGroup: 'gen-z' | 'millennials' | 'gen-x' | 'baby-boomers' | 'mixed';
   genderFocus: 'male' | 'female' | 'neutral';
   incomeLevel: 'budget' | 'middle' | 'premium';
-  education: 'high-school' | 'university' | 'postgrad';
-  professionalLevel: 'entry' | 'mid-management' | 'executive';
+  education: 'high-school' | 'university' | 'postgrad' | 'advanced';
+  professionalLevel: 'entry' | 'mid-management' | 'executive' | 'entrepreneur';
   companySize: 'startup' | 'small' | 'medium' | 'enterprise';
   techSavviness: 'beginner' | 'comfortable' | 'expert';
-  lifestyle: 'busy' | 'balanced' | 'leisure';
+  lifestyle: 'busy' | 'balanced' | 'leisure' | 'fast-paced' | 'thoughtful';
 }
 
 export interface VisualDesign {
