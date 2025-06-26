@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,6 +10,7 @@ import AppSidebar from '@/components/AppSidebar';
 import { toast } from '@/hooks/use-toast';
 import { AlertCircle, CheckCircle, Loader2, Code, Database, Link as LinkIcon, Globe, Edit } from 'lucide-react';
 import WordPressIntegrationPanel from '@/components/dev-tools/WordPressIntegrationPanel';
+import WordPressPostTester from '@/components/dev-tools/WordPressPostTester';
 
 interface ConnectionResult {
   success: boolean;
@@ -168,6 +168,9 @@ const DevTools = () => {
           <main className="flex-1 p-6 space-y-6">
             {/* WordPress Integration Panel */}
             <WordPressIntegrationPanel />
+
+            {/* NEW: WordPress POST Tester */}
+            <WordPressPostTester />
 
             {/* WordPress Simple Connection Test */}
             <Card className="bg-white/5 backdrop-blur-md border-white/10">
