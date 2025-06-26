@@ -225,21 +225,23 @@ serve(async (req) => {
           try {
             console.log(`🎬 Processing video: ${video.snippet?.title || 'Unknown'} (${video.id}) for customer ${channel.customers?.email}`)
             
-            // Check if already processed
-            const { data: existing } = await supabase
+            // Check for duplicate articles by video ID
+            console.log(`🔍 Checking for existing articles with video ID: ${video.id}`)
+            const { data: existingByVideoId } = await supabase
               .from('articles')
-              .select('id')
+              .select('id, created_at, title')
               .eq('video_id', video.id)
               .eq('customer_id', channel.customer_id)
               .single()
 
-            if (existing) {
-              console.log(`⏭️ Video ${video.id} already processed`)
-              skippedReasons.push(`Video "${video.snippet?.title}" already processed`)
+            if (existingByVideoId) {
+              const existingDate = new Date(existingByVideoId.created_at).toLocaleDateString()
+              console.log(`⏭️ Video ${video.id} already processed on ${existingDate}`)
+              skippedReasons.push(`Video "${video.snippet?.title}" already used to generate article "${existingByVideoId.title}" on ${existingDate}`)
               continue
             }
 
-            // Extract content from video metadata
+            // Extract content from video metadata first to check for transcript duplicates
             console.log(`📝 Extracting content for video: ${video.snippet?.title || 'Unknown'}`)
             const content = await transcriptExtractor.extractTranscript(video.id)
 
@@ -249,6 +251,28 @@ serve(async (req) => {
               console.log(`⚠️ Content too short or unavailable for ${video.id} (${content?.length || 0} chars, need ${minContentLength})`)
               skippedReasons.push(`Video "${video.snippet?.title}" has insufficient content (${content?.length || 0} chars, need ${minContentLength})`)
               continue
+            }
+
+            // Check for duplicate articles by exact transcript match
+            if (content && content.length > 100) {
+              console.log(`🔍 Checking for existing articles with same transcript content`)
+              const { data: existingByTranscript } = await supabase
+                .from('articles')
+                .select('id, created_at, title, analytics_data')
+                .eq('customer_id', channel.customer_id)
+
+              if (existingByTranscript && existingByTranscript.length > 0) {
+                // Check if any existing article has the same transcript in analytics_data
+                for (const existingArticle of existingByTranscript) {
+                  const existingTranscript = existingArticle.analytics_data?.generation_metadata?.original_transcript
+                  if (existingTranscript && existingTranscript === content) {
+                    const existingDate = new Date(existingArticle.created_at).toLocaleDateString()
+                    console.log(`⏭️ Duplicate transcript found for article "${existingArticle.title}" created on ${existingDate}`)
+                    skippedReasons.push(`Video "${video.snippet?.title}" has identical transcript to existing article "${existingArticle.title}" created on ${existingDate}`)
+                    continue
+                  }
+                }
+              }
             }
 
             // Generate article content using OpenAI
@@ -270,7 +294,7 @@ serve(async (req) => {
               continue
             }
 
-            // Create article in database
+            // Create article in database with original transcript stored for duplicate detection
             const { data: newArticle, error: articleError } = await supabase
               .from('articles')
               .insert({
@@ -289,7 +313,8 @@ serve(async (req) => {
                     content_length: content.length,
                     content_source: 'video_metadata',
                     generated_via: isManualRun ? 'manual' : isScheduledRun ? 'scheduled' : 'automatic',
-                    customer_email: channel.customers?.email
+                    customer_email: channel.customers?.email,
+                    original_transcript: content // Store for duplicate detection
                   }
                 }
               })
