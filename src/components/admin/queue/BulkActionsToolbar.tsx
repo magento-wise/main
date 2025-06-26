@@ -8,7 +8,7 @@ import { Play, Pause, TrendingUp, X } from 'lucide-react';
 interface BulkActionsToolbarProps {
   selectedCount: number;
   selectedItems: string[];
-  onBulkOperation: (params: { itemIds: string[]; operation: string; value?: string }) => void;
+  onBulkOperation: (params: { itemIds: string[]; operation: 'pause' | 'resume' | 'prioritize' | 'urgency'; value?: string | number }) => void;
   onClearSelection: () => void;
 }
 
