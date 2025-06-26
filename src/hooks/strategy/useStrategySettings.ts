@@ -48,7 +48,8 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
           enableLLMO: strategyData.enableLLMO ?? false,
           audienceProfile: {
             ...defaultSettings.audienceProfile,
-            ...strategyData.audienceProfile
+            ...strategyData.audienceProfile,
+            companySize: strategyData.audienceProfile?.companySize || 'not-available'
           },
           visualDesign: {
             ...defaultSettings.visualDesign,

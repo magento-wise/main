@@ -132,6 +132,7 @@ const AudienceDemographics: React.FC<AudienceDemographicsProps> = ({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="bg-gray-900 border-white/20">
+                <SelectItem value="not-available">Not Available</SelectItem>
                 <SelectItem value="startup">Startup</SelectItem>
                 <SelectItem value="small">Small (2-50)</SelectItem>
                 <SelectItem value="medium">Medium (51-500)</SelectItem>

@@ -5,7 +5,7 @@ export interface AudienceProfile {
   incomeLevel: 'budget' | 'middle' | 'premium';
   education: 'high-school' | 'university' | 'postgrad' | 'advanced';
   professionalLevel: 'entry' | 'mid-management' | 'executive' | 'entrepreneur';
-  companySize: 'startup' | 'small' | 'medium' | 'enterprise';
+  companySize: 'not-available' | 'startup' | 'small' | 'medium' | 'enterprise';
   techSavviness: 'beginner' | 'comfortable' | 'expert';
   lifestyle: 'busy' | 'balanced' | 'leisure' | 'fast-paced' | 'thoughtful';
 }
@@ -64,7 +64,7 @@ export const defaultSettings: StrategySettings = {
     incomeLevel: 'middle',
     education: 'university',
     professionalLevel: 'mid-management',
-    companySize: 'small',
+    companySize: 'not-available',
     techSavviness: 'comfortable',
     lifestyle: 'balanced'
   },
