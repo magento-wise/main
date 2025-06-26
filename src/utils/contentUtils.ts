@@ -1,4 +1,3 @@
-
 // Utility functions for cleaning and formatting article content
 
 export const stripHtmlCodeBlocks = (content: string): string => {
@@ -279,4 +278,39 @@ export const validateCustomerPreferencesIntegration = (article: any, customerSet
     issues,
     recommendations
   };
+};
+
+// New function to extract video URL from article content
+export const extractVideoUrl = (content: string): string | null => {
+  if (!content) return null;
+  
+  // Look for YouTube URL pattern in the source section
+  const urlPattern = /\[Watch the original video[^\]]*\]\((https:\/\/[^\)]+)\)/;
+  const match = content.match(urlPattern);
+  
+  return match ? match[1] : null;
+};
+
+// New function to check if article has source video URL
+export const hasSourceVideoUrl = (content: string): boolean => {
+  return content?.includes('**Source Video**') || false;
+};
+
+// New function to add source video URL if missing
+export const ensureSourceVideoUrl = (content: string, videoUrl: string, channelName: string): string => {
+  if (!content || hasSourceVideoUrl(content)) {
+    return content;
+  }
+  
+  const sourceSection = `
+
+---
+
+**Source Video**
+
+This article was generated from the YouTube video: [Watch the original video on ${channelName}](${videoUrl})
+
+*Original content created by ${channelName}*`;
+
+  return content + sourceSection;
 };

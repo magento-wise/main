@@ -1,4 +1,3 @@
-
 export class ContentProcessor {
   private supabase: any
 
@@ -73,6 +72,9 @@ export class ContentProcessor {
       // Parse the generated content to extract title, content, and excerpt
       const article = this.parseGeneratedContent(generatedContent, title)
       
+      // Add source video URL to the article content
+      article.content = this.appendSourceVideoUrl(article.content, metadata.videoUrl, metadata.channelName)
+      
       console.log(`✅ Article generated successfully: ${article.title}`)
       return article
 
@@ -80,6 +82,20 @@ export class ContentProcessor {
       console.error(`❌ Error generating article:`, error)
       throw error
     }
+  }
+
+  private appendSourceVideoUrl(content: string, videoUrl: string, channelName: string): string {
+    const sourceSection = `
+
+---
+
+**Source Video**
+
+This article was generated from the YouTube video: [Watch the original video on ${channelName}](${videoUrl})
+
+*Original content created by ${channelName}*`
+
+    return content + sourceSection
   }
 
   private buildPrompt(title: string, content: string, strategySettings: any, metadata: any): string {
