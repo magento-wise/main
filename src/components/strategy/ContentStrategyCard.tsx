@@ -40,10 +40,7 @@ const ContentStrategyCard = ({
       <CardHeader>
         <CardTitle className="text-white">Content Strategy & Voice</CardTitle>
         <CardDescription className="text-gray-300">
-          Configure how AI generates content that matches your brand and audience. 
-          <span className="block mt-1 text-blue-400">
-            💡 Visual banner settings have been moved to the dedicated "Banner Settings" section
-          </span>
+          Configure how AI generates content that matches your brand and audience.
         </CardDescription>
       </CardHeader>
       <CardContent>
