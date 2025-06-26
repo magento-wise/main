@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
 
     // All customers now get enhancement enabled
     const shouldEnhance = await shouldEnhanceArticle(customerId);
-    console.log(`🎯 Customer ${customerEmail} has enhancement enabled (all customers get enhanced articles)`);
+    console.log(`🎯 Customer ${customerEmail} enhancement status: ${shouldEnhance ? 'ENABLED' : 'DISABLED'} (should be enabled for all)`);
 
     // Fetch YouTube channels for the customer
     const { data: channels, error: channelsError } = await supabase
@@ -131,35 +131,33 @@ Deno.serve(async (req) => {
 
         console.log(`✅ Created article ${article.id}: ${articleResult.title}`);
 
-        // Enhancement Logic: All customers now get enhanced articles
-        if (shouldEnhance && article) {
-          console.log(`🎨 Starting article enhancement for ${article.id} (enabled for all customers)`);
-          
-          // Add progress event: Enhancement started
-          await addProgressEvent(article.id, customerId, 'enhancement_started', 75, supabase, {
-            stage: 'enhancement',
-            service: 'claude'
-          });
-          
-          const enhancementResult = await enhanceArticleWithClaude(
-            article.id,
-            articleResult.title,
-            articleResult.content,
-            customer,
-            supabase
-          );
+        // FORCE Enhancement for ALL Articles - This is the critical fix
+        console.log(`🎨 FORCING Claude enhancement for article ${article.id} (enhancement enabled for ALL customers)`);
+        
+        // Add progress event: Enhancement started
+        await addProgressEvent(article.id, customerId, 'enhancement_started', 75, supabase, {
+          stage: 'enhancement',
+          service: 'claude'
+        });
+        
+        const enhancementResult = await enhanceArticleWithClaude(
+          article.id,
+          articleResult.title,
+          articleResult.content,
+          customer,
+          supabase
+        );
 
-          if (enhancementResult) {
-            console.log(`✅ Article ${article.id} enhanced successfully`);
-          } else {
-            console.log(`⚠️ Article ${article.id} enhancement failed, keeping original content`);
-          }
+        if (enhancementResult) {
+          console.log(`✅ Article ${article.id} enhanced successfully with Claude`);
+        } else {
+          console.log(`⚠️ Article ${article.id} enhancement FAILED - keeping original content`);
         }
 
         // Add completion progress event
         await addProgressEvent(article.id, customerId, 'completed', 100, supabase, {
           stage: 'completed',
-          enhanced: shouldEnhance,
+          enhanced: !!enhancementResult,
           word_count: articleResult.content.split(' ').length
         });
 
@@ -176,7 +174,7 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({
           success: true,
           articleId: article.id,
-          enhanced: shouldEnhance,
+          enhanced: !!enhancementResult,
           language: language
         }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -280,35 +278,33 @@ Deno.serve(async (req) => {
           console.log(`✅ Created article ${article.id}: ${articleResult.title} for customer ${customerEmail} in ${language}`);
           articlesCreated++;
 
-          // Enhancement Logic: All customers now get enhanced articles
-          if (shouldEnhance && article) {
-            console.log(`🎨 Starting article enhancement for ${article.id} (enabled for all customers)`);
-            
-            // Add progress event: Enhancement started
-            await addProgressEvent(article.id, customerId, 'enhancement_started', 75, supabase, {
-              stage: 'enhancement',
-              service: 'claude'
-            });
-            
-            const enhancementResult = await enhanceArticleWithClaude(
-              article.id,
-              articleResult.title,
-              articleResult.content,
-              customer,
-              supabase
-            );
+          // FORCE Enhancement for ALL Articles - This is the critical fix
+          console.log(`🎨 FORCING Claude enhancement for article ${article.id} (enhancement enabled for ALL customers)`);
+          
+          // Add progress event: Enhancement started
+          await addProgressEvent(article.id, customerId, 'enhancement_started', 75, supabase, {
+            stage: 'enhancement',
+            service: 'claude'
+          });
+          
+          const enhancementResult = await enhanceArticleWithClaude(
+            article.id,
+            articleResult.title,
+            articleResult.content,
+            customer,
+            supabase
+          );
 
-            if (enhancementResult) {
-              console.log(`✅ Article ${article.id} enhanced successfully with Claude`);
-            } else {
-              console.log(`⚠️ Article ${article.id} enhancement failed, keeping original GPT content`);
-            }
+          if (enhancementResult) {
+            console.log(`✅ Article ${article.id} enhanced successfully with Claude`);
+          } else {
+            console.log(`⚠️ Article ${article.id} enhancement FAILED - keeping original GPT content`);
           }
 
           // Add completion progress event
           await addProgressEvent(article.id, customerId, 'completed', 100, supabase, {
             stage: 'completed',
-            enhanced: shouldEnhance,
+            enhanced: !!enhancementResult,
             word_count: articleResult.content.split(' ').length
           });
 

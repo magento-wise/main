@@ -19,6 +19,8 @@ interface Article {
   wordpress_post_id?: number;
   created_at: string;
   published_at?: string;
+  enhanced_by?: string;
+  enhanced_at?: string;
   analytics_data?: {
     strategy_settings_used?: any;
     generation_metadata?: any;
@@ -50,6 +52,7 @@ const ArticleList = ({
 }: ArticleListProps) => {
   const [isAllSelected, setIsAllSelected] = useState(false);
   const [previewArticle, setPreviewArticle] = useState<Article | null>(null);
+  const [localRefreshTrigger, setLocalRefreshTrigger] = useState(0);
 
   const {
     articles,
@@ -64,7 +67,7 @@ const ArticleList = ({
     statusFilter,
     channelFilter,
     dateRangeFilter,
-    refreshTrigger,
+    refreshTrigger: refreshTrigger + localRefreshTrigger,
     onTotalCountChange,
     onFilteredCountChange
   });
@@ -116,6 +119,10 @@ const ArticleList = ({
     console.log('=== END ARTICLE LIST DEBUG ===');
   };
 
+  const handleRefresh = () => {
+    setLocalRefreshTrigger(prev => prev + 1);
+  };
+
   const filteredArticles = articles.filter(article => {
     const searchTerm = searchValue.toLowerCase();
     return (
@@ -161,6 +168,7 @@ const ArticleList = ({
         publishingMode={publishingMode as 'automatic' | 'manual'}
         isAllSelected={isAllSelected}
         customerWordPressUrl={customerWordPressUrl}
+        onRefresh={handleRefresh}
       />
 
       <ArticlePreviewModal

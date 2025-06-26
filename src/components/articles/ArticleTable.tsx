@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Eye, ExternalLink, Youtube, Edit, Trash2 } from 'lucide-react';
+import { EnhanceArticleButton } from './EnhanceArticleButton';
 import { extractVideoUrl } from '@/utils/contentUtils';
 
 interface Article {
@@ -19,6 +20,8 @@ interface Article {
   wordpress_post_id?: number;
   created_at: string;
   published_at?: string;
+  enhanced_by?: string;
+  enhanced_at?: string;
   analytics_data?: {
     strategy_settings_used?: any;
     generation_metadata?: any;
@@ -35,6 +38,7 @@ interface ArticleTableProps {
   publishingMode: 'automatic' | 'manual';
   isAllSelected: boolean;
   customerWordPressUrl?: string;
+  onRefresh?: () => void;
 }
 
 export const ArticleTable = ({
@@ -46,7 +50,8 @@ export const ArticleTable = ({
   onStatusUpdate,
   publishingMode,
   isAllSelected,
-  customerWordPressUrl
+  customerWordPressUrl,
+  onRefresh
 }: ArticleTableProps) => {
   const getStatusBadge = (status: string) => {
     const colors = {
@@ -71,6 +76,12 @@ export const ArticleTable = ({
     return null;
   };
 
+  const handleEnhanced = () => {
+    if (onRefresh) {
+      onRefresh();
+    }
+  };
+
   return (
     <div className="border border-white/10 rounded-lg overflow-hidden bg-white/5 backdrop-blur-md">
       <Table>
@@ -87,6 +98,7 @@ export const ArticleTable = ({
             <TableHead className="text-white">Channel</TableHead>
             <TableHead className="text-white">Source Video</TableHead>
             <TableHead className="text-white">Status</TableHead>
+            <TableHead className="text-white">Enhanced</TableHead>
             <TableHead className="text-white">Created</TableHead>
             <TableHead className="text-white">Actions</TableHead>
           </TableRow>
@@ -94,6 +106,7 @@ export const ArticleTable = ({
         <TableBody>
           {articles.map((article) => {
             const videoUrl = getVideoUrl(article);
+            const isEnhanced = !!article.enhanced_by;
             
             return (
               <TableRow 
@@ -140,6 +153,19 @@ export const ArticleTable = ({
                     {article.status}
                   </Badge>
                 </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    {isEnhanced ? (
+                      <Badge className="bg-green-500/20 text-green-400 text-xs">
+                        Claude
+                      </Badge>
+                    ) : (
+                      <Badge className="bg-gray-500/20 text-gray-400 text-xs">
+                        Basic
+                      </Badge>
+                    )}
+                  </div>
+                </TableCell>
                 <TableCell className="text-gray-300 text-sm">
                   {new Date(article.created_at).toLocaleDateString()}
                 </TableCell>
@@ -153,6 +179,12 @@ export const ArticleTable = ({
                     >
                       <Eye className="w-4 h-4" />
                     </Button>
+
+                    <EnhanceArticleButton
+                      articleId={article.id}
+                      isEnhanced={isEnhanced}
+                      onEnhanced={handleEnhanced}
+                    />
                     
                     {publishingMode === 'manual' && article.status === 'pending' && (
                       <div className="flex gap-1">
