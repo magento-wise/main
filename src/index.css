@@ -101,40 +101,36 @@
   }
 }
 
-/* Enhanced Global Dropdown Menu Accessibility Improvements */
+/* Enhanced Global Dropdown Menu Accessibility Improvements - Black Background with White Text */
 @layer components {
-  /* Radix UI Dropdown Menu Content - High Priority Selectors */
+  /* Radix UI Dropdown Menu Content - Black Background with White Text */
   [data-radix-popper-content-wrapper] div[role="menu"],
   [data-radix-dropdown-menu-content],
   [data-radix-select-content],
-  [data-radix-popover-content] {
-    background-color: #ffffff !important;
-    border: 1px solid #e5e7eb !important;
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important;
+  [data-radix-popover-content],
+  .dropdown-menu-content,
+  .select-content {
+    background-color: #000000 !important;
+    border: 1px solid #333333 !important;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.15) !important;
     z-index: 9999 !important;
     border-radius: 8px !important;
     padding: 8px !important;
     min-width: 180px !important;
+    color: #ffffff !important;
   }
 
-  /* Dark mode dropdown content */
-  .dark [data-radix-popper-content-wrapper] div[role="menu"],
-  .dark [data-radix-dropdown-menu-content],
-  .dark [data-radix-select-content],
-  .dark [data-radix-popover-content] {
-    background-color: #1f2937 !important;
-    border-color: #374151 !important;
-    color: #f9fafb !important;
-  }
-
-  /* Radix UI Dropdown Menu Items - Enhanced Targeting */
+  /* Radix UI Dropdown Menu Items - White Text on Black Background */
   [data-radix-dropdown-menu-item],
   [data-radix-select-item],
   [role="menuitem"],
   [role="option"],
   div[data-radix-dropdown-menu-content] > div,
-  div[data-radix-select-content] > div {
-    color: #111827 !important;
+  div[data-radix-select-content] > div,
+  .dropdown-menu-item,
+  .select-item {
+    color: #ffffff !important;
+    background-color: transparent !important;
     padding: 8px 12px !important;
     cursor: pointer !important;
     transition: all 0.15s ease-in-out !important;
@@ -147,59 +143,33 @@
     align-items: center !important;
   }
 
-  /* Dark mode dropdown items */
-  .dark [data-radix-dropdown-menu-item],
-  .dark [data-radix-select-item],
-  .dark [role="menuitem"],
-  .dark [role="option"],
-  .dark div[data-radix-dropdown-menu-content] > div,
-  .dark div[data-radix-select-content] > div {
-    color: #f9fafb !important;
-  }
-
-  /* Enhanced Hover States */
+  /* Enhanced Hover States - Dark Gray Background with White Text */
   [data-radix-dropdown-menu-item]:hover,
   [data-radix-select-item]:hover,
   [role="menuitem"]:hover,
   [role="option"]:hover,
   [data-radix-dropdown-menu-item][data-highlighted],
   [data-radix-select-item][data-highlighted],
-  [data-state="open"] {
-    background-color: #e5e7eb !important;
-    color: #111827 !important;
+  [data-state="open"],
+  .dropdown-menu-item:hover,
+  .select-item:hover {
+    background-color: #333333 !important;
+    color: #ffffff !important;
   }
 
-  /* Dark mode hover states */
-  .dark [data-radix-dropdown-menu-item]:hover,
-  .dark [data-radix-select-item]:hover,
-  .dark [role="menuitem"]:hover,
-  .dark [role="option"]:hover,
-  .dark [data-radix-dropdown-menu-item][data-highlighted],
-  .dark [data-radix-select-item][data-highlighted] {
-    background-color: #374151 !important;
-    color: #f9fafb !important;
-  }
-
-  /* Selected/active states */
+  /* Selected/active states - Lighter gray background */
   [data-radix-dropdown-menu-item][data-state="checked"],
   [data-radix-select-item][data-state="checked"],
   [aria-selected="true"] {
-    background-color: #d1d5db !important;
-    color: #111827 !important;
+    background-color: #444444 !important;
+    color: #ffffff !important;
     font-weight: 600 !important;
   }
 
-  /* Dark mode selected states */
-  .dark [data-radix-dropdown-menu-item][data-state="checked"],
-  .dark [data-radix-select-item][data-state="checked"],
-  .dark [aria-selected="true"] {
-    background-color: #4b5563 !important;
-    color: #f9fafb !important;
-  }
-
-  /* Dropdown Triggers */
+  /* Dropdown Triggers - Ensure they work with the black dropdown */
   [data-radix-dropdown-menu-trigger],
-  [data-radix-select-trigger] {
+  [data-radix-select-trigger],
+  .select-trigger {
     background-color: #ffffff !important;
     border: 1px solid #d1d5db !important;
     color: #111827 !important;
@@ -208,8 +178,10 @@
     min-height: 40px !important;
   }
 
+  /* Dark mode triggers */
   .dark [data-radix-dropdown-menu-trigger],
-  .dark [data-radix-select-trigger] {
+  .dark [data-radix-select-trigger],
+  .dark .select-trigger {
     background-color: #374151 !important;
     border-color: #4b5563 !important;
     color: #f9fafb !important;
@@ -220,11 +192,22 @@
     z-index: 9999 !important;
   }
 
-  /* Ensure proper contrast ratios */
+  /* Ensure proper contrast ratios for black background */
   [role="menu"] *,
   [data-radix-dropdown-menu-content] *,
-  [data-radix-select-content] * {
-    color: inherit !important;
+  [data-radix-select-content] *,
+  .dropdown-menu-content *,
+  .select-content * {
+    color: #ffffff !important;
+  }
+
+  /* Special handling for icons in dropdowns */
+  [data-radix-dropdown-menu-content] svg,
+  [data-radix-select-content] svg,
+  .dropdown-menu-content svg,
+  .select-content svg {
+    color: #ffffff !important;
+    fill: #ffffff !important;
   }
 }
 
