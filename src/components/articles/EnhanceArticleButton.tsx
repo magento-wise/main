@@ -54,11 +54,18 @@ export const EnhanceArticleButton = ({ articleId, isEnhanced, onEnhanced }: Enha
         .select('global_settings')
         .single();
 
-      if (error || !data?.global_settings?.claude_enhancement_prompt) {
+      if (error || !data?.global_settings) {
         return DEFAULT_CLAUDE_PROMPT;
       }
 
-      return data.global_settings.claude_enhancement_prompt;
+      const globalSettings = data.global_settings as Record<string, any>;
+      const claudePrompt = globalSettings?.claude_enhancement_prompt;
+      
+      if (claudePrompt && typeof claudePrompt === 'string') {
+        return claudePrompt;
+      }
+
+      return DEFAULT_CLAUDE_PROMPT;
     } catch (error) {
       console.error('Error fetching Claude prompt:', error);
       return DEFAULT_CLAUDE_PROMPT;

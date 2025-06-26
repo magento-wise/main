@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -64,9 +63,13 @@ const ClaudeEnhancementPrompt = () => {
         return;
       }
 
-      const claudePrompt = data?.global_settings?.claude_enhancement_prompt;
-      if (claudePrompt) {
-        setPrompt(claudePrompt);
+      if (data?.global_settings) {
+        const globalSettings = data.global_settings as Record<string, any>;
+        const claudePrompt = globalSettings?.claude_enhancement_prompt;
+        
+        if (claudePrompt && typeof claudePrompt === 'string') {
+          setPrompt(claudePrompt);
+        }
       }
     } catch (error) {
       console.error('Error loading prompt:', error);
@@ -89,9 +92,10 @@ const ClaudeEnhancementPrompt = () => {
         .select('id, global_settings')
         .single();
 
-      let updateData = {
+      const currentSettings = existingConfig?.global_settings as Record<string, any> || {};
+      const updateData = {
         global_settings: {
-          ...(existingConfig?.global_settings || {}),
+          ...currentSettings,
           claude_enhancement_prompt: prompt
         }
       };
