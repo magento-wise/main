@@ -1,19 +1,10 @@
+
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Users } from 'lucide-react';
-
-export interface AudienceProfile {
-  ageGroup: 'gen-z' | 'millennials' | 'gen-x' | 'baby-boomers';
-  genderFocus: 'male' | 'female' | 'neutral';
-  incomeLevel: 'budget' | 'middle' | 'premium';
-  education: 'high-school' | 'university' | 'advanced';
-  professionalLevel: 'entry' | 'mid-management' | 'executive' | 'entrepreneur';
-  companySize: 'solopreneur' | 'small' | 'medium' | 'enterprise';
-  techSavviness: 'beginner' | 'comfortable' | 'expert';
-  lifestyle: 'fast-paced' | 'thoughtful' | 'balanced';
-}
+import { AudienceProfile } from '@/hooks/strategy/types';
 
 interface AudienceDemographicsProps {
   audienceProfile: AudienceProfile;
@@ -58,6 +49,7 @@ const AudienceDemographics: React.FC<AudienceDemographicsProps> = ({
                 <SelectItem value="millennials">Millennials (28-43)</SelectItem>
                 <SelectItem value="gen-x">Gen X (44-59)</SelectItem>
                 <SelectItem value="baby-boomers">Baby Boomers (60+)</SelectItem>
+                <SelectItem value="mixed">Mixed Age Groups</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -108,7 +100,7 @@ const AudienceDemographics: React.FC<AudienceDemographicsProps> = ({
               <SelectContent className="bg-gray-900 border-white/20">
                 <SelectItem value="high-school">High School</SelectItem>
                 <SelectItem value="university">University/College</SelectItem>
-                <SelectItem value="advanced">Advanced/Graduate</SelectItem>
+                <SelectItem value="postgrad">Advanced/Graduate</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -126,7 +118,6 @@ const AudienceDemographics: React.FC<AudienceDemographicsProps> = ({
                 <SelectItem value="entry">Entry Level</SelectItem>
                 <SelectItem value="mid-management">Mid-Management</SelectItem>
                 <SelectItem value="executive">Executive</SelectItem>
-                <SelectItem value="entrepreneur">Entrepreneur</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -141,7 +132,7 @@ const AudienceDemographics: React.FC<AudienceDemographicsProps> = ({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="bg-gray-900 border-white/20">
-                <SelectItem value="solopreneur">Solopreneur</SelectItem>
+                <SelectItem value="startup">Startup</SelectItem>
                 <SelectItem value="small">Small (2-50)</SelectItem>
                 <SelectItem value="medium">Medium (51-500)</SelectItem>
                 <SelectItem value="enterprise">Enterprise (500+)</SelectItem>
@@ -176,9 +167,9 @@ const AudienceDemographics: React.FC<AudienceDemographicsProps> = ({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="bg-gray-900 border-white/20">
-                <SelectItem value="fast-paced">Fast-paced</SelectItem>
-                <SelectItem value="thoughtful">Thoughtful</SelectItem>
+                <SelectItem value="busy">Fast-paced</SelectItem>
                 <SelectItem value="balanced">Balanced</SelectItem>
+                <SelectItem value="leisure">Leisure-oriented</SelectItem>
               </SelectContent>
             </Select>
           </div>
