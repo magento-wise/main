@@ -33,15 +33,17 @@ const ContentStrategyCard = ({
   onResetSettings
 }: ContentStrategyCardProps) => {
   const hasUnsavedChanges = !savedTabs.has('goals') || !savedTabs.has('psychology') || 
-                           !savedTabs.has('demographics') || !savedTabs.has('structure') || 
-                           !savedTabs.has('visual');
+                           !savedTabs.has('demographics') || !savedTabs.has('structure');
 
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10">
       <CardHeader>
         <CardTitle className="text-white">Content Strategy & Voice</CardTitle>
         <CardDescription className="text-gray-300">
-          Configure how AI generates content that matches your brand and audience
+          Configure how AI generates content that matches your brand and audience. 
+          <span className="block mt-1 text-blue-400">
+            💡 Visual banner settings have been moved to the dedicated "Banner Settings" section
+          </span>
         </CardDescription>
       </CardHeader>
       <CardContent>

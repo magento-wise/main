@@ -1,14 +1,13 @@
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { Target, Brain, Users, FileText, Palette } from 'lucide-react';
+import { Target, Brain, Users, FileText } from 'lucide-react';
 import { Customer } from '@/types/customer';
 import { StrategySettings } from '@/hooks/strategy/types';
 import ContentGoals from './ContentGoals';
 import MessagePsychology from './MessagePsychology';
 import AudienceDemographics from './AudienceDemographics';
 import ContentStructure from './ContentStructure';
-import VisualDesign from './VisualDesign';
 
 interface ContentStrategyTabsProps {
   activeTab: string;
@@ -35,7 +34,7 @@ const ContentStrategyTabs = ({
 
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <TabsList className="grid w-full grid-cols-5 bg-white/10">
+      <TabsList className="grid w-full grid-cols-4 bg-white/10">
         <TabsTrigger value="goals" className="flex items-center gap-2">
           <Target className="w-4 h-4" />
           Goals
@@ -54,10 +53,6 @@ const ContentStrategyTabs = ({
         <TabsTrigger value="structure" className="flex items-center gap-2">
           <FileText className="w-4 h-4" />
           Structure
-        </TabsTrigger>
-        <TabsTrigger value="visual" className="flex items-center gap-2">
-          <Palette className="w-4 h-4" />
-          Visual
         </TabsTrigger>
       </TabsList>
 
@@ -101,13 +96,6 @@ const ContentStrategyTabs = ({
             onCampaignStrategyChange={(strategy) => onSettingChange('campaignStrategy', strategy)}
             onContentLengthChange={(length) => onSettingChange('contentLength', length)}
             onCustomPromptChange={(prompt) => onSettingChange('customPrompt', prompt)}
-          />
-        </TabsContent>
-
-        <TabsContent value="visual" className="space-y-6">
-          <VisualDesign
-            settings={settings.visualDesign}
-            onSettingsChange={onVisualDesignChange}
           />
         </TabsContent>
       </div>
