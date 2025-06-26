@@ -1,150 +1,130 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
+
+import React, { useState } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import SecurityGuard from '@/components/security/SecurityGuard';
 import UserManagement from '@/components/admin/UserManagement';
-import SettingsManagement from '@/components/admin/SettingsManagement';
-import SupportTicketsManager from '@/components/admin/SupportTicketsManager';
+import DashboardOverview from '@/components/admin/DashboardOverview';
 import YouTubeSystem from '@/components/admin/YouTubeSystem';
-import { YouTubeApiKeyManager } from '@/components/admin/youtube/YouTubeApiKeyManager';
-import ClientManagement from '@/components/admin/ClientManagement';
-import DeveloperManagement from '@/components/admin/DeveloperManagement';
-import CronPanel from '@/components/admin/CronPanel';
+import ContentQueueManager from '@/components/admin/ContentQueueManager';
+import SystemAnalytics from '@/components/admin/SystemAnalytics';
+import AnalyticsDashboard from '@/components/admin/AnalyticsDashboard';
+import NotificationCenter from '@/components/admin/NotificationCenter';
 import SystemConfiguration from '@/components/admin/SystemConfiguration';
-import SmartQueueDashboard from '@/components/admin/queue/SmartQueueDashboard';
-import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
-import AppSidebar from '@/components/AppSidebar';
+import TestArticleGeneration from '@/components/admin/TestArticleGeneration';
+import { useAuth } from '@/hooks/useAuth';
+import { Shield, Users, BarChart3, Settings, Youtube, Calendar, Bell, Cog, TestTube } from 'lucide-react';
 
 const Admin = () => {
-  const { user, loading } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('overview');
 
-  useEffect(() => {
-    if (!loading && !user) {
-      navigate('/auth');
-    }
-  }, [user, loading, navigate]);
+  // Simple admin check - in production, you'd want proper role-based auth
+  const isAdmin = user?.email === 'bdfd4d15-4326-49ff-b4d8-9364847fb71d@gmail.com';
 
-  if (loading) {
+  if (!isAdmin) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
-        <div className="text-white text-xl">Loading...</div>
+        <Card className="bg-white/5 backdrop-blur-md border-white/10">
+          <CardHeader>
+            <CardTitle className="text-white flex items-center">
+              <Shield className="w-5 h-5 mr-2 text-red-400" />
+              Access Denied
+            </CardTitle>
+            <CardDescription className="text-gray-300">
+              You don't have permission to access the admin panel.
+            </CardDescription>
+          </CardHeader>
+        </Card>
       </div>
     );
   }
 
   return (
-    <SecurityGuard requireOwner={true}>
-      <SidebarProvider>
-        <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-          <AppSidebar />
-          
-          <div className="flex-1 flex flex-col">
-            <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
-              <div className="flex items-center gap-4">
-                <SidebarTrigger className="text-white hover:bg-white/10" />
-                <div>
-                  <h1 className="text-2xl font-bold text-white">Admin Dashboard</h1>
-                  <p className="text-sm text-gray-300">Manage your platform, clients, and system configuration</p>
-                </div>
-              </div>
-              <div>
-                <button
-                  onClick={() => navigate('/system-monitor')}
-                  className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm font-medium transition-colors"
-                >
-                  System Monitor
-                </button>
-              </div>
-            </header>
-
-            <main className="flex-1 p-6">
-              <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-10 bg-white/10">
-                  <TabsTrigger value="overview" className="text-white data-[state=active]:bg-purple-600">
-                    Overview
-                  </TabsTrigger>
-                  <TabsTrigger value="smart-queue" className="text-white data-[state=active]:bg-purple-600">
-                    Smart Queue
-                  </TabsTrigger>
-                  <TabsTrigger value="clients" className="text-white data-[state=active]:bg-purple-600">
-                    Clients
-                  </TabsTrigger>
-                  <TabsTrigger value="users" className="text-white data-[state=active]:bg-purple-600">
-                    Users
-                  </TabsTrigger>
-                  <TabsTrigger value="youtube" className="text-white data-[state=active]:bg-purple-600">
-                    YouTube
-                  </TabsTrigger>
-                  <TabsTrigger value="cron" className="text-white data-[state=active]:bg-purple-600">
-                    Cron Jobs
-                  </TabsTrigger>
-                  <TabsTrigger value="api-keys" className="text-white data-[state=active]:bg-purple-600">
-                    API Keys
-                  </TabsTrigger>
-                  <TabsTrigger value="support" className="text-white data-[state=active]:bg-purple-600">
-                    Support
-                  </TabsTrigger>
-                  <TabsTrigger value="developers" className="text-white data-[state=active]:bg-purple-600">
-                    Developers
-                  </TabsTrigger>
-                  <TabsTrigger value="settings" className="text-white data-[state=active]:bg-purple-600">
-                    Settings
-                  </TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="overview" className="mt-6">
-                  <div className="space-y-8">
-                    <UserManagement />
-                  </div>
-                </TabsContent>
-
-                <TabsContent value="smart-queue" className="mt-6">
-                  <SmartQueueDashboard />
-                </TabsContent>
-
-                <TabsContent value="clients" className="mt-6">
-                  <ClientManagement />
-                </TabsContent>
-
-                <TabsContent value="users" className="mt-6">
-                  <UserManagement />
-                </TabsContent>
-
-                <TabsContent value="youtube" className="mt-6">
-                  <YouTubeSystem />
-                </TabsContent>
-
-                <TabsContent value="cron" className="mt-6">
-                  <CronPanel />
-                </TabsContent>
-
-                <TabsContent value="api-keys" className="mt-6">
-                  <div className="space-y-6">
-                    <YouTubeApiKeyManager />
-                    <SystemConfiguration />
-                  </div>
-                </TabsContent>
-
-                <TabsContent value="support" className="mt-6">
-                  <SupportTicketsManager />
-                </TabsContent>
-
-                <TabsContent value="developers" className="mt-6">
-                  <DeveloperManagement />
-                </TabsContent>
-
-                <TabsContent value="settings" className="mt-6">
-                  <SettingsManagement />
-                </TabsContent>
-              </Tabs>
-            </main>
-          </div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
+      <div className="max-w-7xl mx-auto">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-white mb-2">Admin Dashboard</h1>
+          <p className="text-gray-300">Manage users, content, and system configuration</p>
         </div>
-      </SidebarProvider>
-    </SecurityGuard>
+
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid w-full grid-cols-9 bg-white/10 backdrop-blur-md">
+            <TabsTrigger value="overview" className="data-[state=active]:bg-white/20">
+              <BarChart3 className="w-4 h-4 mr-2" />
+              Overview
+            </TabsTrigger>
+            <TabsTrigger value="users" className="data-[state=active]:bg-white/20">
+              <Users className="w-4 h-4 mr-2" />
+              Users
+            </TabsTrigger>
+            <TabsTrigger value="youtube" className="data-[state=active]:bg-white/20">
+              <Youtube className="w-4 h-4 mr-2" />
+              YouTube
+            </TabsTrigger>
+            <TabsTrigger value="queue" className="data-[state=active]:bg-white/20">
+              <Calendar className="w-4 h-4 mr-2" />
+              Queue
+            </TabsTrigger>
+            <TabsTrigger value="analytics" className="data-[state=active]:bg-white/20">
+              <BarChart3 className="w-4 h-4 mr-2" />
+              Analytics
+            </TabsTrigger>
+            <TabsTrigger value="reports" className="data-[state=active]:bg-white/20">
+              <BarChart3 className="w-4 h-4 mr-2" />
+              Reports
+            </TabsTrigger>
+            <TabsTrigger value="notifications" className="data-[state=active]:bg-white/20">
+              <Bell className="w-4 h-4 mr-2" />
+              Alerts
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="data-[state=active]:bg-white/20">
+              <Cog className="w-4 h-4 mr-2" />
+              Settings
+            </TabsTrigger>
+            <TabsTrigger value="test" className="data-[state=active]:bg-white/20">
+              <TestTube className="w-4 h-4 mr-2" />
+              Test
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="overview">
+            <DashboardOverview />
+          </TabsContent>
+
+          <TabsContent value="users">
+            <UserManagement />
+          </TabsContent>
+
+          <TabsContent value="youtube">
+            <YouTubeSystem />
+          </TabsContent>
+
+          <TabsContent value="queue">
+            <ContentQueueManager />
+          </TabsContent>
+
+          <TabsContent value="analytics">
+            <SystemAnalytics />
+          </TabsContent>
+
+          <TabsContent value="reports">
+            <AnalyticsDashboard />
+          </TabsContent>
+
+          <TabsContent value="notifications">
+            <NotificationCenter />
+          </TabsContent>
+
+          <TabsContent value="settings">
+            <SystemConfiguration />
+          </TabsContent>
+
+          <TabsContent value="test">
+            <TestArticleGeneration />
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
   );
 };
 
