@@ -4,7 +4,7 @@ import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Customer } from '@/types/customer';
-import { defaultSettings } from '@/hooks/strategy/types';
+import { defaultSettings, StrategySettings } from '@/hooks/strategy/types';
 import { WordPressSettings } from '../IntegrationTypes';
 import { testBasicAuthPlugin } from '../diagnostics/tests/BasicAuthTester';
 
