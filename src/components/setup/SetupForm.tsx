@@ -2,11 +2,10 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { CheckCircle, ArrowRight, Youtube, User, Settings, Lock } from 'lucide-react';
+import { CheckCircle, ArrowRight, User, Settings, Lock } from 'lucide-react';
 import { useSetupForm } from '@/hooks/useSetupForm';
 import PersonalInfoStep from './PersonalInfoStep';
 import WordPressSetupStep from './WordPressSetupStep';
-import YouTubeIntegrationStep from './YouTubeIntegrationStep';
 
 const steps = [
   { 
@@ -22,13 +21,6 @@ const steps = [
     description: "Connect your WordPress site for publishing",
     icon: Settings,
     details: "⚠️ ONE-TIME SETUP: Link your WordPress blog where articles will be published. This connection cannot be changed later."
-  },
-  { 
-    number: 3, 
-    title: "YouTube Integration", 
-    description: "Add YouTube API key to fetch channel data",
-    icon: Youtube,
-    details: "Connect to YouTube API to get real channel names, subscriber counts, and video information for better content generation."
   }
 ];
 
@@ -55,13 +47,6 @@ const SetupForm = () => {
       case 2:
         return (
           <WordPressSetupStep
-            setupData={setupData}
-            onInputChange={handleInputChange}
-          />
-        );
-      case 3:
-        return (
-          <YouTubeIntegrationStep
             setupData={setupData}
             onInputChange={handleInputChange}
           />
@@ -108,7 +93,7 @@ const SetupForm = () => {
       </div>
 
       {/* Step Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
         {steps.map((step) => (
           <Card key={step.number} className={`bg-white/5 backdrop-blur-md border-white/10 ${
             currentStep === step.number ? 'ring-2 ring-blue-500' : ''
@@ -156,7 +141,7 @@ const SetupForm = () => {
               Previous
             </Button>
             
-            {currentStep < 3 ? (
+            {currentStep < 2 ? (
               <Button
                 onClick={handleNext}
                 className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white font-semibold"
