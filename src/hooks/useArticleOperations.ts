@@ -48,8 +48,8 @@ const publishToWordPressNew = async (articleData: { title: string; content: stri
     const cleanUrl = wpCredentials.wp_url.replace(/\/$/, '');
     const credentials = btoa(`${wpCredentials.wp_username}:${wpCredentials.wp_password}`);
 
-    // Prepare post data
-    const postData = {
+    // Prepare post data with proper typing
+    const postData: { title: string; content: string; status: string; excerpt?: string } = {
       title: articleData.title,
       content: articleData.content,
       status: 'publish'
