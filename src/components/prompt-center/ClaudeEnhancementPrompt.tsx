@@ -160,7 +160,7 @@ const ClaudeEnhancementPrompt = () => {
         </CardContent>
       </Card>
     );
-  }
+  };
 
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10">
@@ -184,10 +184,10 @@ const ClaudeEnhancementPrompt = () => {
       <CardContent className="space-y-4">
         <div className="flex items-center justify-between">
           <div className="text-sm text-gray-300">
-            Available template variables: <code className="bg-slate-800 px-1 rounded">{{`{customer.company}`}}</code>, 
-            <code className="bg-slate-800 px-1 rounded ml-1">{{`{language}`}}</code>, 
-            <code className="bg-slate-800 px-1 rounded ml-1">{{`{article.title}`}}</code>, 
-            <code className="bg-slate-800 px-1 rounded ml-1">{{`{article.content}`}}</code>
+            Available template variables: <code className="bg-slate-800 px-1 rounded">{"{{customer.company}}"}</code>, 
+            <code className="bg-slate-800 px-1 rounded ml-1">{"{{language}}"}</code>, 
+            <code className="bg-slate-800 px-1 rounded ml-1">{"{{article.title}}"}</code>, 
+            <code className="bg-slate-800 px-1 rounded ml-1">{"{{article.content}}"}</code>
           </div>
           <div className="flex gap-2">
             <Button
