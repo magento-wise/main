@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -18,10 +19,10 @@ const Admin = () => {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('overview');
 
-  // Simple admin check - in production, you'd want proper role-based auth
-  const isAdmin = user?.email === 'bdfd4d15-4326-49ff-b4d8-9364847fb71d@gmail.com';
+  // Check if current user is the owner - consistent with SidebarNavigation
+  const isOwner = user?.email === 'yacov@ygl.co.il';
 
-  if (!isAdmin) {
+  if (!isOwner) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
         <Card className="bg-white/5 backdrop-blur-md border-white/10">
