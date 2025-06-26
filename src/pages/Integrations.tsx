@@ -1,4 +1,3 @@
-
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
@@ -9,11 +8,21 @@ import { useState } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import WordPressPublisher from '@/components/wp-publisher/WordPressPublisher';
+import SecureWordPressConnectionCard from '@/components/settings/SecureWordPressConnectionCard';
+import { useSecureWordPressSettings } from '@/hooks/useSecureWordPressSettings';
 
 const Integrations = () => {
   const { user } = useAuth();
   const [resetting, setResetting] = useState(false);
+  
+  // Use the secure WordPress settings hook
+  const {
+    customer,
+    wpSettings,
+    loading,
+    handleWpInputChange,
+    saveWordPressSettings
+  } = useSecureWordPressSettings();
 
   const resetWordPressConnection = async () => {
     if (!user) return;
@@ -39,9 +48,6 @@ const Integrations = () => {
         title: "WordPress Connection Reset",
         description: "Your WordPress connection has been cleared. You can now connect to a new website.",
       });
-
-      // Clear localStorage as well
-      localStorage.removeItem('wp_publisher_credentials');
 
       // Refresh the page to reload data
       window.location.reload();
@@ -76,24 +82,15 @@ const Integrations = () => {
 
           <main className="flex-1 p-6">
             <div className="grid grid-cols-1 gap-6">
-              {/* WordPress Connection - Using Working Component */}
+              {/* WordPress Connection - Using Secure Component */}
               <div className="space-y-6">
-                <Card className="bg-white/5 backdrop-blur-md border-white/10">
-                  <CardHeader>
-                    <CardTitle className="text-white flex items-center">
-                      <Globe className="w-5 h-5 mr-2" />
-                      WordPress Integration
-                    </CardTitle>
-                    <CardDescription className="text-gray-300">
-                      Connect your WordPress site to publish articles automatically
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="bg-white rounded-lg p-1">
-                      <WordPressPublisher />
-                    </div>
-                  </CardContent>
-                </Card>
+                <SecureWordPressConnectionCard
+                  customer={customer}
+                  wpSettings={wpSettings}
+                  onWpInputChange={handleWpInputChange}
+                  onSaveSettings={saveWordPressSettings}
+                  loading={loading}
+                />
 
                 {/* Reset WordPress Connection */}
                 <Card className="bg-white/5 backdrop-blur-md border-white/10">
