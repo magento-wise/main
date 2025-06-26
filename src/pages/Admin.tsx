@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -12,6 +11,7 @@ import YouTubeAPIKeyManager from '@/components/admin/YouTubeAPIKeyManager';
 import ClientManagement from '@/components/admin/ClientManagement';
 import DeveloperManagement from '@/components/admin/DeveloperManagement';
 import CronPanel from '@/components/admin/CronPanel';
+import SystemConfiguration from '@/components/admin/SystemConfiguration';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 
@@ -114,7 +114,10 @@ const Admin = () => {
                 </TabsContent>
 
                 <TabsContent value="api-keys" className="mt-6">
-                  <YouTubeAPIKeyManager />
+                  <div className="space-y-6">
+                    <YouTubeAPIKeyManager />
+                    <SystemConfiguration />
+                  </div>
                 </TabsContent>
 
                 <TabsContent value="support" className="mt-6">

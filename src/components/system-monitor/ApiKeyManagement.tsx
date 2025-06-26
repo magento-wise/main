@@ -153,10 +153,10 @@ export const ApiKeyManagement = () => {
       <CardHeader>
         <CardTitle className="text-white flex items-center">
           <Key className="w-5 h-5 mr-2" />
-          YouTube API Key Setup
+          YouTube API Key Management
         </CardTitle>
         <CardDescription className="text-gray-300">
-          Add your YouTube Data API v3 key to enable video monitoring
+          Manage YouTube Data API v3 keys for video monitoring and content generation
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
