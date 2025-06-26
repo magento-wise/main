@@ -1,3 +1,4 @@
+
 import { 
   Home, 
   FileText, 
@@ -129,6 +130,12 @@ export const developerItems = [
     url: '/dev-tools',
     icon: Code,
     description: 'Advanced development utilities'
+  },
+  {
+    title: 'Admin',
+    url: '/admin',
+    icon: Settings,
+    description: 'Admin dashboard'
   },
 ];
 
