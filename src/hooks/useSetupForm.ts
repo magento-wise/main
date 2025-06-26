@@ -128,8 +128,8 @@ export const useSetupForm = () => {
         description: "Your account has been successfully configured.",
       });
 
-      // Navigate to dashboard
-      navigate('/dashboard');
+      // Navigate to articles page instead of dashboard to avoid 404
+      navigate('/articles');
 
     } catch (error: any) {
       console.error('Setup error:', error);

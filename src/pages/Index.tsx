@@ -95,7 +95,7 @@ const Index = () => {
         return;
       }
       
-      // If user is a customer, redirect to articles
+      // If user is a customer, redirect to articles page (not dashboard to avoid potential conflicts)
       if (customerData) {
         console.log('User is customer, redirecting to articles');
         navigate('/articles', { replace: true });
