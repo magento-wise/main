@@ -191,7 +191,7 @@ const ContentAdvancedSettings: React.FC<ContentAdvancedSettingsProps> = ({
                       variant="outline"
                       size="sm"
                       onClick={() => handleChallengeToggle(challenge)}
-                      className="border-blue-400/30 text-blue-300 hover:bg-blue-500/20 bg-transparent"
+                      className="border-blue-400/30 bg-transparent text-blue-300 hover:bg-blue-500/20 hover:text-blue-200"
                     >
                       <Plus className="w-3 h-3 mr-1" />
                       {challenge}
@@ -213,7 +213,7 @@ const ContentAdvancedSettings: React.FC<ContentAdvancedSettingsProps> = ({
                     onClick={() => handleChallengeToggle(challenge)}
                     className={selectedChallenges.includes(challenge) 
                       ? "bg-purple-600 text-white hover:bg-purple-700" 
-                      : "border-white/20 text-gray-300 hover:bg-white/10 hover:text-white bg-transparent"
+                      : "border-white/20 bg-transparent text-gray-300 hover:bg-white/10 hover:text-white"
                     }
                   >
                     {challenge}
@@ -291,7 +291,7 @@ const ContentAdvancedSettings: React.FC<ContentAdvancedSettingsProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={() => handleAspirationsChange(getSuggestedAspirations())}
-                className="border-blue-400/30 text-blue-300 hover:bg-blue-500/20 bg-transparent"
+                className="border-blue-400/30 bg-transparent text-blue-300 hover:bg-blue-500/20 hover:text-blue-200"
               >
                 <Plus className="w-3 h-3 mr-1" />
                 Use suggested aspiration
