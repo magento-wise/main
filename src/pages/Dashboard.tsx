@@ -1,4 +1,3 @@
-
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -6,6 +5,7 @@ import { useCustomerData } from '@/hooks/strategy/useCustomerData';
 import ContentStrategy from '@/components/ContentStrategy';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
+import ProcessingDashboard from '@/components/progress/ProcessingDashboard';
 
 const Dashboard = () => {
   const { user, loading } = useAuth();
@@ -31,21 +31,21 @@ const Dashboard = () => {
   }
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-        <AppSidebar />
-        
-        <div className="flex-1 flex flex-col">
-          {/* Header with sidebar trigger */}
-          <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
-            <div className="flex items-center gap-4">
-              <SidebarTrigger className="text-white hover:bg-white/10" />
-              <div>
-                <h1 className="text-2xl font-bold text-white">Content Dashboard</h1>
-                <p className="text-sm text-gray-300">Manage your content strategy</p>
-              </div>
-            </div>
-          </header>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+      <div className="container mx-auto px-4 py-8">
+        <div className="max-w-6xl mx-auto space-y-8">
+          {/* Header */}
+          <div className="text-center space-y-4">
+            <h1 className="text-4xl font-bold text-white">
+              Welcome to AuthorityRank
+            </h1>
+            <p className="text-gray-300 text-lg">
+              Transform YouTube content into powerful articles that drive traffic and build authority
+            </p>
+          </div>
+
+          {/* Processing Dashboard */}
+          <ProcessingDashboard />
 
           {/* Main content area */}
           <main className="flex-1 p-6 overflow-auto">
@@ -64,7 +64,7 @@ const Dashboard = () => {
           </main>
         </div>
       </div>
-    </SidebarProvider>
+    </div>
   );
 };
 

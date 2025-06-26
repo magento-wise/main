@@ -551,6 +551,47 @@ export type Database = {
           },
         ]
       }
+      processing_events: {
+        Row: {
+          article_id: string | null
+          created_at: string | null
+          customer_id: string
+          estimated_completion: string | null
+          event_data: Json | null
+          event_type: string
+          id: string
+          progress_percentage: number | null
+        }
+        Insert: {
+          article_id?: string | null
+          created_at?: string | null
+          customer_id: string
+          estimated_completion?: string | null
+          event_data?: Json | null
+          event_type: string
+          id?: string
+          progress_percentage?: number | null
+        }
+        Update: {
+          article_id?: string | null
+          created_at?: string | null
+          customer_id?: string
+          estimated_completion?: string | null
+          event_data?: Json | null
+          event_type?: string
+          id?: string
+          progress_percentage?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "processing_events_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -1151,6 +1192,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cleanup_old_processing_events: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       generate_ticket_number: {
         Args: Record<PropertyKey, never>
         Returns: string

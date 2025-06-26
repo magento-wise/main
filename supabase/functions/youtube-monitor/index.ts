@@ -390,6 +390,59 @@ function parseArticleResponse(response: string): { title: string; content: strin
   };
 }
 
+// Add progress tracking helper function
+async function addProgressEvent(
+  articleId: string,
+  customerId: string,
+  eventType: string,
+  progressPercentage: number,
+  eventData?: any
+) {
+  try {
+    const estimatedCompletion = new Date();
+    
+    // Calculate estimated completion based on event type
+    switch (eventType) {
+      case 'transcript_extracted':
+        estimatedCompletion.setMinutes(estimatedCompletion.getMinutes() + 15);
+        break;
+      case 'ai_processing':
+        estimatedCompletion.setMinutes(estimatedCompletion.getMinutes() + 10);
+        break;
+      case 'enhancement_started':
+        estimatedCompletion.setMinutes(estimatedCompletion.getMinutes() + 5);
+        break;
+      case 'publishing':
+        estimatedCompletion.setMinutes(estimatedCompletion.getMinutes() + 2);
+        break;
+      case 'completed':
+        estimatedCompletion.setTime(Date.now());
+        break;
+      default:
+        estimatedCompletion.setMinutes(estimatedCompletion.getMinutes() + 20);
+    }
+
+    const { error } = await supabase
+      .from('processing_events')
+      .insert({
+        article_id: articleId,
+        customer_id: customerId,
+        event_type: eventType,
+        progress_percentage: progressPercentage,
+        estimated_completion: estimatedCompletion.toISOString(),
+        event_data: eventData || {}
+      });
+
+    if (error) {
+      console.error('Error adding progress event:', error);
+    } else {
+      console.log(`Progress event added: ${eventType} (${progressPercentage}%) for article ${articleId}`);
+    }
+  } catch (error) {
+    console.error('Failed to add progress event:', error);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -475,6 +528,13 @@ Deno.serve(async (req) => {
 
       try {
         console.log(`📝 Generating article from preview ${generateFromPreview}`);
+        
+        // Add progress event: AI processing started
+        await addProgressEvent(generateFromPreview, customerId, 'ai_processing', 50, {
+          stage: 'article_generation',
+          preview_id: generateFromPreview
+        });
+
         const articleResult = await generateFullArticle(videoData, customer, preview);
 
         const { data: article, error: articleError } = await supabase
@@ -492,6 +552,11 @@ Deno.serve(async (req) => {
           .single();
 
         if (articleError) {
+          // Add error progress event
+          await addProgressEvent(generateFromPreview, customerId, 'error', 0, {
+            error: articleError.message,
+            stage: 'article_creation'
+          });
           throw new Error(`Error inserting article: ${articleError.message}`);
         }
 
@@ -500,6 +565,12 @@ Deno.serve(async (req) => {
         // Enhancement Logic: If customer is eligible, enhance the article
         if (shouldEnhance && article) {
           console.log(`🎨 Starting article enhancement for ${article.id}`);
+          
+          // Add progress event: Enhancement started
+          await addProgressEvent(article.id, customerId, 'enhancement_started', 75, {
+            stage: 'enhancement',
+            service: 'claude'
+          });
           
           const enhancementResult = await enhanceArticleWithClaude(
             article.id,
@@ -512,9 +583,15 @@ Deno.serve(async (req) => {
             console.log(`✅ Article ${article.id} enhanced successfully`);
           } else {
             console.log(`⚠️ Article ${article.id} enhancement failed, keeping original content`);
-            // Original content is already saved, no action needed
           }
         }
+
+        // Add completion progress event
+        await addProgressEvent(article.id, customerId, 'completed', 100, {
+          stage: 'completed',
+          enhanced: shouldEnhance,
+          word_count: articleResult.content.split(' ').length
+        });
 
         // Update the preview with the article ID
         const { error: updateError } = await supabase
@@ -536,6 +613,13 @@ Deno.serve(async (req) => {
         });
       } catch (error) {
         console.error('❌ Error generating article from preview:', error);
+        
+        // Add error progress event
+        await addProgressEvent(generateFromPreview, customerId, 'error', 0, {
+          error: error.message,
+          stage: 'generation_failed'
+        });
+        
         throw error;
       }
     }
@@ -580,6 +664,21 @@ Deno.serve(async (req) => {
       for (const video of videos) {
         try {
           console.log(`📝 Generating article for video: ${video.title}`);
+          
+          // Create a temporary article ID for progress tracking
+          const tempArticleId = crypto.randomUUID();
+          
+          // Add progress event: Transcript extracted
+          await addProgressEvent(tempArticleId, customerId, 'transcript_extracted', 20, {
+            video_id: video.video_id,
+            video_title: video.title
+          });
+
+          // Add progress event: AI processing
+          await addProgressEvent(tempArticleId, customerId, 'ai_processing', 50, {
+            stage: 'article_generation'
+          });
+
           const articleResult = await generateFullArticle(video, customer, previewData);
           
           const { data: article, error: insertError } = await supabase
@@ -598,6 +697,13 @@ Deno.serve(async (req) => {
 
           if (insertError) {
             console.error('❌ Error inserting article:', insertError);
+            
+            // Add error progress event
+            await addProgressEvent(tempArticleId, customerId, 'error', 0, {
+              error: insertError.message,
+              stage: 'article_creation'
+            });
+            
             continue;
           } 
 
@@ -607,6 +713,12 @@ Deno.serve(async (req) => {
           // Enhancement Logic: If customer is eligible, enhance the article
           if (shouldEnhance && article) {
             console.log(`🎨 Starting article enhancement for ${article.id}`);
+            
+            // Add progress event: Enhancement started
+            await addProgressEvent(article.id, customerId, 'enhancement_started', 75, {
+              stage: 'enhancement',
+              service: 'claude'
+            });
             
             const enhancementResult = await enhanceArticleWithClaude(
               article.id,
@@ -619,9 +731,16 @@ Deno.serve(async (req) => {
               console.log(`✅ Article ${article.id} enhanced successfully with Claude`);
             } else {
               console.log(`⚠️ Article ${article.id} enhancement failed, keeping original GPT content`);
-              // Original content is already saved, no action needed
             }
           }
+
+          // Add completion progress event
+          await addProgressEvent(article.id, customerId, 'completed', 100, {
+            stage: 'completed',
+            enhanced: shouldEnhance,
+            word_count: articleResult.content.split(' ').length
+          });
+
         } catch (error) {
           console.error(`❌ Error generating article for video ${video.video_id}:`, error);
         }
