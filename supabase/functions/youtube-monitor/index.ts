@@ -112,7 +112,7 @@ async function shouldEnhanceArticle(customerId: string): Promise<boolean> {
   try {
     const { data: customer, error } = await supabase
       .from('customers')
-      .select('plan, auto_enhance')
+      .select('auto_enhance')
       .eq('id', customerId)
       .single();
 
@@ -121,7 +121,7 @@ async function shouldEnhanceArticle(customerId: string): Promise<boolean> {
       return false;
     }
 
-    return customer.plan === 'premium' && customer.auto_enhance === true;
+    return customer.auto_enhance === true;
   } catch (error) {
     console.error('Error checking enhancement eligibility:', error);
     return false;
@@ -396,10 +396,10 @@ Deno.serve(async (req) => {
     const language = customer.strategy_settings?.language || 'English';
     console.log(`📝 Content language set to: ${language}`);
 
-    // Check if customer is eligible for enhancement
+    // Check if customer has auto-enhancement enabled (available for all clients)
     const shouldEnhance = await shouldEnhanceArticle(customerId);
     if (shouldEnhance) {
-      console.log(`🎯 Customer ${customerEmail} is eligible for article enhancement`);
+      console.log(`🎯 Customer ${customerEmail} has auto-enhancement enabled`);
     }
 
     // Fetch YouTube channels for the customer

@@ -15,7 +15,7 @@ export class ArticleEnhancementService {
     try {
       const { data: customer, error } = await supabase
         .from('customers')
-        .select('plan, auto_enhance')
+        .select('auto_enhance')
         .eq('id', customerId)
         .single();
 
@@ -24,7 +24,7 @@ export class ArticleEnhancementService {
         return false;
       }
 
-      return customer.plan === 'premium' && customer.auto_enhance === true;
+      return customer.auto_enhance === true;
     } catch (error) {
       console.error('Error checking enhancement eligibility:', error);
       return false;
