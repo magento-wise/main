@@ -3,21 +3,16 @@ import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Brain, Globe } from 'lucide-react';
+import { Brain } from 'lucide-react';
 
 interface MessagePsychologyProps {
   messageStyle: string[];
-  language: string;
   onMessageStyleToggle: (style: string) => void;
-  onLanguageChange: (language: string) => void;
 }
 
 const MessagePsychology: React.FC<MessagePsychologyProps> = ({ 
   messageStyle, 
-  language,
-  onMessageStyleToggle,
-  onLanguageChange
+  onMessageStyleToggle
 }) => {
   const messageStyles = [
     { id: 'emotional', label: 'Emotional - "Transform your business dreams into reality"' },
@@ -34,48 +29,6 @@ const MessagePsychology: React.FC<MessagePsychologyProps> = ({
 
   return (
     <div className="space-y-6">
-      <Card className="bg-white/5 backdrop-blur-md border-white/10">
-        <CardHeader>
-          <CardTitle className="text-white flex items-center">
-            <Globe className="w-5 h-5 mr-2" />
-            Content Language
-          </CardTitle>
-          <CardDescription className="text-gray-300">
-            Choose the language for your content generation
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
-            <Label className="text-white">Content Language</Label>
-            <Select
-              value={language}
-              onValueChange={onLanguageChange}
-            >
-              <SelectTrigger className="bg-white/10 border-white/20 text-white max-w-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="bg-gray-900 border-white/20">
-                <SelectItem value="english">English</SelectItem>
-                <SelectItem value="hebrew">עברית (Hebrew)</SelectItem>
-                <SelectItem value="spanish">Español (Spanish)</SelectItem>
-                <SelectItem value="french">Français (French)</SelectItem>
-                <SelectItem value="german">Deutsch (German)</SelectItem>
-                <SelectItem value="italian">Italiano (Italian)</SelectItem>
-                <SelectItem value="portuguese">Português (Portuguese)</SelectItem>
-                <SelectItem value="russian">Русский (Russian)</SelectItem>
-                <SelectItem value="arabic">العربية (Arabic)</SelectItem>
-                <SelectItem value="chinese">中文 (Chinese)</SelectItem>
-                <SelectItem value="japanese">日本語 (Japanese)</SelectItem>
-                <SelectItem value="korean">한국어 (Korean)</SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-sm text-gray-400">
-              All generated articles will be written in the selected language
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
         <CardHeader>
           <CardTitle className="text-white flex items-center">
