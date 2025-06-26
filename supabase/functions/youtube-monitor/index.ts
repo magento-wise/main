@@ -109,23 +109,8 @@ async function fetchVideoTranscripts(channelId: string): Promise<VideoData[]> {
 }
 
 async function shouldEnhanceArticle(customerId: string): Promise<boolean> {
-  try {
-    const { data: customer, error } = await supabase
-      .from('customers')
-      .select('auto_enhance')
-      .eq('id', customerId)
-      .single();
-
-    if (error || !customer) {
-      console.log('Customer not found or error:', error);
-      return false;
-    }
-
-    return customer.auto_enhance === true;
-  } catch (error) {
-    console.error('Error checking enhancement eligibility:', error);
-    return false;
-  }
+  // Enhancement is now enabled for ALL customers
+  return true;
 }
 
 async function enhanceArticleWithClaude(
@@ -468,13 +453,9 @@ Deno.serve(async (req) => {
     const language = customer.strategy_settings?.language || 'English';
     console.log(`📝 Content language set to: ${language}`);
 
-    // Check if customer has auto-enhancement enabled
+    // All customers now get enhancement enabled
     const shouldEnhance = await shouldEnhanceArticle(customerId);
-    if (shouldEnhance) {
-      console.log(`🎯 Customer ${customerEmail} has auto-enhancement enabled (plan: ${customer.plan})`);
-    } else {
-      console.log(`ℹ️ Customer ${customerEmail} not eligible for enhancement (plan: ${customer.plan}, auto_enhance: ${customer.auto_enhance})`);
-    }
+    console.log(`🎯 Customer ${customerEmail} has enhancement enabled (all customers get enhanced articles)`);
 
     // Fetch YouTube channels for the customer
     const { data: channels, error: channelsError } = await supabase
@@ -562,9 +543,9 @@ Deno.serve(async (req) => {
 
         console.log(`✅ Created article ${article.id}: ${articleResult.title}`);
 
-        // Enhancement Logic: If customer is eligible, enhance the article
+        // Enhancement Logic: All customers now get enhanced articles
         if (shouldEnhance && article) {
-          console.log(`🎨 Starting article enhancement for ${article.id}`);
+          console.log(`🎨 Starting article enhancement for ${article.id} (enabled for all customers)`);
           
           // Add progress event: Enhancement started
           await addProgressEvent(article.id, customerId, 'enhancement_started', 75, {
@@ -710,9 +691,9 @@ Deno.serve(async (req) => {
           console.log(`✅ Created article ${article.id}: ${articleResult.title} for customer ${customerEmail} in ${language}`);
           articlesCreated++;
 
-          // Enhancement Logic: If customer is eligible, enhance the article
+          // Enhancement Logic: All customers now get enhanced articles
           if (shouldEnhance && article) {
-            console.log(`🎨 Starting article enhancement for ${article.id}`);
+            console.log(`🎨 Starting article enhancement for ${article.id} (enabled for all customers)`);
             
             // Add progress event: Enhancement started
             await addProgressEvent(article.id, customerId, 'enhancement_started', 75, {
