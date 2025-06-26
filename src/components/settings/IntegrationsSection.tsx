@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Trash2, Settings, Loader2 } from 'lucide-react';
+import { Plus, Trash2, Settings, Loader2, ExternalLink } from 'lucide-react';
 import ConnectIntegrationModal from './ConnectIntegrationModal';
 import { toast } from '@/hooks/use-toast';
 import { getApiKeyValidator } from '@/utils/apiValidation';
@@ -15,6 +15,18 @@ interface Integration {
   status: 'connected' | 'disconnected' | 'error';
   apiKey: string;
 }
+
+const getApiKeyUrl = (type: string) => {
+  const urls = {
+    openai: 'https://platform.openai.com/api-keys',
+    anthropic: 'https://console.anthropic.com/account/keys',
+    gemini: 'https://aistudio.google.com/app/apikey',
+    deepseek: 'https://platform.deepseek.com/api_keys',
+    xai: 'https://console.x.ai/team/api-keys',
+    youtube: 'https://console.cloud.google.com/apis/credentials'
+  };
+  return urls[type] || urls.openai;
+};
 
 const IntegrationsSection = () => {
   const [integrations, setIntegrations] = useState<Integration[]>([
@@ -98,6 +110,11 @@ const IntegrationsSection = () => {
     });
   };
 
+  const openApiKeyPage = (type: string) => {
+    const url = getApiKeyUrl(type);
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'connected': return 'bg-green-500';
@@ -153,7 +170,18 @@ const IntegrationsSection = () => {
                     : 'No API key configured'
                   }
                 </p>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  {!integration.apiKey && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="border-blue-500/20 text-blue-400 hover:bg-blue-500/10"
+                      onClick={() => openApiKeyPage(integration.type)}
+                    >
+                      <ExternalLink className="w-3 h-3 mr-1" />
+                      Get API Key
+                    </Button>
+                  )}
                   {integration.apiKey && (
                     <Button
                       variant="outline"

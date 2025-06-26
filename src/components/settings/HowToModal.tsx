@@ -1,7 +1,8 @@
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Copy } from 'lucide-react';
+import { toast } from '@/hooks/use-toast';
 
 interface IntegrationType {
   id: string;
@@ -16,121 +17,137 @@ interface HowToModalProps {
   onClose: () => void;
 }
 
-const getInstructions = (integrationType: string) => {
-  switch (integrationType) {
-    case 'openai':
-      return {
-        steps: [
-          'Go to OpenAI Platform (platform.openai.com)',
-          'Sign in to your account or create one',
-          'Navigate to API Keys section',
-          'Click "Create new secret key"',
-          'Copy the API key (it starts with "sk-")',
-          'Paste it in the API Key field above'
-        ],
-        link: 'https://platform.openai.com/api-keys',
-        linkText: 'OpenAI API Keys'
-      };
-    case 'anthropic':
-      return {
-        steps: [
-          'Go to Anthropic Console (console.anthropic.com)',
-          'Sign in to your account or create one',
-          'Navigate to API Keys section',
-          'Click "Create Key"',
-          'Copy the API key',
-          'Paste it in the API Key field above'
-        ],
-        link: 'https://console.anthropic.com/',
-        linkText: 'Anthropic Console'
-      };
-    case 'gemini':
-      return {
-        steps: [
-          'Go to Google AI Studio (aistudio.google.com)',
-          'Sign in with your Google account',
-          'Click "Get API key"',
-          'Create a new API key or use existing one',
-          'Copy the API key',
-          'Paste it in the API Key field above'
-        ],
-        link: 'https://aistudio.google.com/app/apikey',
-        linkText: 'Google AI Studio'
-      };
-    case 'deepseek':
-      return {
-        steps: [
-          'Go to DeepSeek Platform (platform.deepseek.com)',
-          'Sign in to your account or create one',
-          'Navigate to API Keys section',
-          'Click "Create API Key"',
-          'Copy the API key',
-          'Paste it in the API Key field above'
-        ],
-        link: 'https://platform.deepseek.com/',
-        linkText: 'DeepSeek Platform'
-      };
-    case 'xai':
-      return {
-        steps: [
-          'Go to xAI Console (console.x.ai)',
-          'Sign in to your account or create one',
-          'Navigate to API Keys section',
-          'Click "Create new API key"',
-          'Copy the API key',
-          'Paste it in the API Key field above'
-        ],
-        link: 'https://console.x.ai/',
-        linkText: 'xAI Console'
-      };
-    default:
-      return {
-        steps: ['Please refer to the provider documentation for API key instructions'],
-        link: '',
-        linkText: ''
-      };
-  }
+const getInstructionsForIntegration = (integrationId: string) => {
+  const instructions = {
+    openai: {
+      steps: [
+        'Go to the OpenAI Platform website',
+        'Sign in to your account or create a new one',
+        'Navigate to the API Keys section',
+        'Click "Create new secret key"',
+        'Copy the generated API key',
+        'Paste it in the API Key field above'
+      ],
+      url: 'https://platform.openai.com/api-keys',
+      note: 'Keep your API key secure and never share it publicly. OpenAI charges based on usage.'
+    },
+    anthropic: {
+      steps: [
+        'Visit the Anthropic Console',
+        'Sign in to your account',
+        'Go to the API Keys section',
+        'Click "Create Key"',
+        'Copy the generated API key',
+        'Paste it in the API Key field above'
+      ],
+      url: 'https://console.anthropic.com/account/keys',
+      note: 'Your API key should start with "sk-ant-". Anthropic charges based on usage.'
+    },
+    gemini: {
+      steps: [
+        'Go to Google AI Studio',
+        'Sign in with your Google account',
+        'Navigate to the API key section',
+        'Click "Create API key"',
+        'Copy the generated API key',
+        'Paste it in the API Key field above'
+      ],
+      url: 'https://aistudio.google.com/app/apikey',
+      note: 'Google Gemini offers free tier usage. Check their pricing for higher usage limits.'
+    },
+    deepseek: {
+      steps: [
+        'Visit the DeepSeek Platform',
+        'Create an account or sign in',
+        'Go to API Keys section',
+        'Generate a new API key',
+        'Copy the key',
+        'Paste it in the API Key field above'
+      ],
+      url: 'https://platform.deepseek.com/api_keys',
+      note: 'DeepSeek offers competitive pricing for AI inference. Check their documentation for details.'
+    },
+    xai: {
+      steps: [
+        'Go to the xAI Console',
+        'Sign in to your account',
+        'Navigate to API Keys',
+        'Create a new API key',
+        'Copy the generated key',
+        'Paste it in the API Key field above'
+      ],
+      url: 'https://console.x.ai/team/api-keys',
+      note: 'xAI Grok provides real-time AI capabilities. Ensure you have sufficient credits.'
+    }
+  };
+
+  return instructions[integrationId] || instructions.openai;
 };
 
 const HowToModal = ({ integration, isOpen, onClose }: HowToModalProps) => {
-  const instructions = getInstructions(integration.id);
+  const instructions = getInstructionsForIntegration(integration.id);
+
+  const openApiKeyPage = () => {
+    window.open(instructions.url, '_blank', 'noopener,noreferrer');
+  };
+
+  const copyUrlToClipboard = () => {
+    navigator.clipboard.writeText(instructions.url);
+    toast({
+      title: "URL Copied",
+      description: "The API key URL has been copied to your clipboard"
+    });
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="bg-slate-900 border-white/10 text-white max-w-md">
+      <DialogContent className="bg-slate-900 border-white/10 text-white max-w-lg">
         <DialogHeader>
-          <DialogTitle>How to get {integration.name} API Key</DialogTitle>
+          <DialogTitle className="flex items-center">
+            <integration.icon className="w-5 h-5 mr-2" />
+            How to get {integration.name} API Key
+          </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
-          <ol className="space-y-2 text-sm text-gray-300">
-            {instructions.steps.map((step, index) => (
-              <li key={index} className="flex">
-                <span className="bg-purple-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs mr-3 flex-shrink-0 mt-0.5">
-                  {index + 1}
-                </span>
-                <span>{step}</span>
-              </li>
-            ))}
-          </ol>
+          <div className="space-y-3">
+            <h4 className="font-medium text-gray-200">Step-by-step instructions:</h4>
+            <ol className="space-y-2">
+              {instructions.steps.map((step, index) => (
+                <li key={index} className="flex items-start text-sm text-gray-300">
+                  <span className="bg-purple-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs mr-3 mt-0.5 flex-shrink-0">
+                    {index + 1}
+                  </span>
+                  {step}
+                </li>
+              ))}
+            </ol>
+          </div>
 
-          {instructions.link && (
+          <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-3">
+            <p className="text-sm text-blue-200">{instructions.note}</p>
+          </div>
+
+          <div className="flex gap-2">
             <Button
-              variant="outline"
-              className="w-full border-white/10 text-white hover:bg-white/5"
-              onClick={() => window.open(instructions.link, '_blank')}
+              onClick={openApiKeyPage}
+              className="flex-1 bg-purple-600 hover:bg-purple-700 text-white"
             >
               <ExternalLink className="w-4 h-4 mr-2" />
-              Open {instructions.linkText}
+              Open {integration.name} Console
             </Button>
-          )}
+            <Button
+              onClick={copyUrlToClipboard}
+              variant="outline"
+              className="border-white/20 text-white hover:bg-white/10"
+            >
+              <Copy className="w-4 h-4" />
+            </Button>
+          </div>
 
-          <Button
-            onClick={onClose}
-            className="w-full bg-purple-600 hover:bg-purple-700 text-white"
-          >
-            Got it
-          </Button>
+          <div className="text-xs text-gray-400 p-2 bg-white/5 rounded">
+            <strong>URL:</strong> {instructions.url}
+          </div>
         </div>
       </DialogContent>
     </Dialog>
