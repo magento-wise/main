@@ -95,16 +95,16 @@ const Index = () => {
         return;
       }
       
-      // If user is a customer, redirect to articles page (not dashboard to avoid potential conflicts)
+      // If user is a customer, redirect to articles page
       if (customerData) {
         console.log('User is customer, redirecting to articles');
         navigate('/articles', { replace: true });
         return;
       }
       
-      // If user exists but no customer record and not an owner, redirect to setup
-      console.log('User has no role, redirecting to setup');
-      navigate('/setup', { replace: true });
+      // If user exists but no customer record and not an owner, redirect to welcome
+      console.log('User has no role, redirecting to welcome');
+      navigate('/welcome', { replace: true });
     } else {
       console.log('No user, showing homepage');
     }
@@ -127,7 +127,7 @@ const Index = () => {
         <div className="max-w-4xl mx-auto">
           <div className="mb-6">
             <h1 className="text-3xl font-bold text-white mb-2">Account Setup Required</h1>
-            <p className="text-gray-300">Let's diagnose your account setup and restore your data if needed.</p>
+            <p className="text-gray-300">Let's set up your account properly.</p>
           </div>
           <CustomerDataDiagnostic />
         </div>
