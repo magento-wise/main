@@ -1,9 +1,8 @@
-
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { AudienceProfile } from './AudienceDemographics';
+import { AudienceProfile } from '@/hooks/strategy/types';
 
 interface QuickProfilesProps {
   onProfileSelect: (profile: AudienceProfile) => void;

@@ -1,8 +1,7 @@
-
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { AudienceProfile } from './AudienceDemographics';
+import { AudienceProfile } from '@/hooks/strategy/types';
 
 interface AudiencePreviewProps {
   audienceProfile: AudienceProfile;
