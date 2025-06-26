@@ -4,6 +4,7 @@ import { Customer } from '@/types/customer';
 import { useContentStrategy, StrategySettings } from '@/hooks/strategy/useContentStrategy';
 import { useWebsiteAnalysis } from './useWebsiteAnalysis';
 import { toast } from '@/hooks/use-toast';
+import { defaultSections } from '@/hooks/strategy/types';
 
 const defaultStrategy = {
   contentGoals: [],
@@ -91,7 +92,12 @@ export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () =
           use_metaphors: false,
           include_content_icons: true
         },
-        enableLLMO: false
+        enableLLMO: false,
+        articleStructure: {
+          sections: defaultSections,
+          template: null,
+          structureEnabled: true
+        }
       };
 
       // Update the settings in the hook
