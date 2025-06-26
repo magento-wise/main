@@ -1,11 +1,13 @@
+
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useCustomerData } from '@/hooks/strategy/useCustomerData';
 import ContentStrategy from '@/components/ContentStrategy';
+import ProcessingDashboard from '@/components/progress/ProcessingDashboard';
+import QueueStatusWidget from '@/components/customer/QueueStatusWidget';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
-import ProcessingDashboard from '@/components/progress/ProcessingDashboard';
 
 const Dashboard = () => {
   const { user, loading } = useAuth();
@@ -43,6 +45,11 @@ const Dashboard = () => {
               Transform YouTube content into powerful articles that drive traffic and build authority
             </p>
           </div>
+
+          {/* Queue Status Widget */}
+          {customer && (
+            <QueueStatusWidget customerId={customer.id} />
+          )}
 
           {/* Processing Dashboard */}
           <ProcessingDashboard />

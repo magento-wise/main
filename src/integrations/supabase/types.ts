@@ -290,23 +290,29 @@ export type Database = {
       }
       content_queue: {
         Row: {
+          business_priority_score: number | null
           channel: string | null
           channel_id: string | null
           client_id: string | null
           content_length_target: string | null
           created_at: string | null
+          customer_lifetime_value: number | null
+          customer_plan: string | null
           error_details: Json | null
+          estimated_processing_time: number | null
           id: string
           last_error: string | null
           priority: number | null
           processed_at: string | null
           processing_started_at: string | null
+          queue_position: number | null
           retry_count: number | null
           scheduled_for: string | null
           status: string | null
           topic: string | null
           transcript: string
           transcript_quality_score: number | null
+          urgency_level: string | null
           video_duration: number | null
           video_id: string | null
           video_title: string | null
@@ -314,23 +320,29 @@ export type Database = {
           video_views: number | null
         }
         Insert: {
+          business_priority_score?: number | null
           channel?: string | null
           channel_id?: string | null
           client_id?: string | null
           content_length_target?: string | null
           created_at?: string | null
+          customer_lifetime_value?: number | null
+          customer_plan?: string | null
           error_details?: Json | null
+          estimated_processing_time?: number | null
           id?: string
           last_error?: string | null
           priority?: number | null
           processed_at?: string | null
           processing_started_at?: string | null
+          queue_position?: number | null
           retry_count?: number | null
           scheduled_for?: string | null
           status?: string | null
           topic?: string | null
           transcript: string
           transcript_quality_score?: number | null
+          urgency_level?: string | null
           video_duration?: number | null
           video_id?: string | null
           video_title?: string | null
@@ -338,23 +350,29 @@ export type Database = {
           video_views?: number | null
         }
         Update: {
+          business_priority_score?: number | null
           channel?: string | null
           channel_id?: string | null
           client_id?: string | null
           content_length_target?: string | null
           created_at?: string | null
+          customer_lifetime_value?: number | null
+          customer_plan?: string | null
           error_details?: Json | null
+          estimated_processing_time?: number | null
           id?: string
           last_error?: string | null
           priority?: number | null
           processed_at?: string | null
           processing_started_at?: string | null
+          queue_position?: number | null
           retry_count?: number | null
           scheduled_for?: string | null
           status?: string | null
           topic?: string | null
           transcript?: string
           transcript_quality_score?: number | null
+          urgency_level?: string | null
           video_duration?: number | null
           video_id?: string | null
           video_title?: string | null
@@ -668,6 +686,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      queue_metrics: {
+        Row: {
+          avg_wait_time_minutes: number | null
+          created_at: string | null
+          customer_satisfaction_score: number | null
+          id: string
+          metric_date: string
+          processing_speed_per_hour: number | null
+          queue_health_score: number | null
+          total_pending: number | null
+          total_processed: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          avg_wait_time_minutes?: number | null
+          created_at?: string | null
+          customer_satisfaction_score?: number | null
+          id?: string
+          metric_date?: string
+          processing_speed_per_hour?: number | null
+          queue_health_score?: number | null
+          total_pending?: number | null
+          total_processed?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          avg_wait_time_minutes?: number | null
+          created_at?: string | null
+          customer_satisfaction_score?: number | null
+          id?: string
+          metric_date?: string
+          processing_speed_per_hour?: number | null
+          queue_health_score?: number | null
+          total_pending?: number | null
+          total_processed?: number | null
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       reviews: {
         Row: {
@@ -1192,6 +1249,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      calculate_business_priority_score: {
+        Args: {
+          p_customer_plan: string
+          p_customer_ltv: number
+          p_urgency_level: string
+          p_created_at: string
+          p_customer_id?: string
+        }
+        Returns: number
+      }
       cleanup_old_processing_events: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -1212,6 +1279,10 @@ export type Database = {
       }
       process_payment: {
         Args: { user_id: string; amount: number }
+        Returns: undefined
+      }
+      update_queue_positions: {
+        Args: Record<PropertyKey, never>
         Returns: undefined
       }
     }

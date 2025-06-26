@@ -8,9 +8,15 @@ interface ProcessingQueueItem {
   video_title: string;
   status: string;
   priority: number;
+  business_priority_score: number;
+  queue_position: number;
+  customer_plan: string;
+  customer_lifetime_value: number;
+  urgency_level: string;
+  estimated_processing_time: number;
   scheduled_for: string;
   client_id: string;
-  customer_id: string; // Added missing property
+  customer_id: string;
   customer_name?: string;
   customer_email?: string;
 }
@@ -24,10 +30,10 @@ export const useProcessingQueue = () => {
     try {
       console.log('🔄 Fetching fresh processing queue data...');
       
-      // First, get the content queue items with a fresh query
       const { data: queueData, error: queueError } = await supabase
         .from('content_queue')
         .select('*')
+        .order('business_priority_score', { ascending: false })
         .order('created_at', { ascending: false })
         .limit(50);
 
@@ -38,7 +44,6 @@ export const useProcessingQueue = () => {
 
       console.log(`📋 Found ${queueData?.length || 0} queue items`);
 
-      // Then get customer data separately and combine
       const queueWithCustomers: ProcessingQueueItem[] = [];
       
       if (queueData && queueData.length > 0) {
@@ -47,7 +52,6 @@ export const useProcessingQueue = () => {
           let customerEmail = 'Unknown';
           
           if (item.client_id) {
-            // Try customers table first
             const { data: customerData } = await supabase
               .from('customers')
               .select('full_name, email')
@@ -62,9 +66,16 @@ export const useProcessingQueue = () => {
           
           queueWithCustomers.push({
             ...item,
-            customer_id: item.client_id || '', // Map client_id to customer_id
+            customer_id: item.client_id || '',
             customer_name: customerName,
-            customer_email: customerEmail
+            customer_email: customerEmail,
+            // Ensure new fields have defaults
+            business_priority_score: item.business_priority_score || 50,
+            queue_position: item.queue_position || 0,
+            customer_plan: item.customer_plan || 'starter',
+            customer_lifetime_value: item.customer_lifetime_value || 0,
+            urgency_level: item.urgency_level || 'normal',
+            estimated_processing_time: item.estimated_processing_time || 10
           });
         }
       }
@@ -85,12 +96,8 @@ export const useProcessingQueue = () => {
   };
 
   useEffect(() => {
-    // Initial load
     fetchProcessingQueue();
-    
-    // Set up interval to refresh every 30 seconds
     const interval = setInterval(fetchProcessingQueue, 30000);
-    
     return () => clearInterval(interval);
   }, []);
 

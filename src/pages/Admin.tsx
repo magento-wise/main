@@ -12,6 +12,7 @@ import ClientManagement from '@/components/admin/ClientManagement';
 import DeveloperManagement from '@/components/admin/DeveloperManagement';
 import CronPanel from '@/components/admin/CronPanel';
 import SystemConfiguration from '@/components/admin/SystemConfiguration';
+import SmartQueueDashboard from '@/components/admin/queue/SmartQueueDashboard';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 
@@ -61,9 +62,12 @@ const Admin = () => {
 
             <main className="flex-1 p-6">
               <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-9 bg-white/10">
+                <TabsList className="grid w-full grid-cols-10 bg-white/10">
                   <TabsTrigger value="overview" className="text-white data-[state=active]:bg-purple-600">
                     Overview
+                  </TabsTrigger>
+                  <TabsTrigger value="smart-queue" className="text-white data-[state=active]:bg-purple-600">
+                    Smart Queue
                   </TabsTrigger>
                   <TabsTrigger value="clients" className="text-white data-[state=active]:bg-purple-600">
                     Clients
@@ -95,6 +99,10 @@ const Admin = () => {
                   <div className="space-y-8">
                     <UserManagement />
                   </div>
+                </TabsContent>
+
+                <TabsContent value="smart-queue" className="mt-6">
+                  <SmartQueueDashboard />
                 </TabsContent>
 
                 <TabsContent value="clients" className="mt-6">
