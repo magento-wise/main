@@ -29,12 +29,15 @@ const publishToWordPressNew = async (articleData: { title: string; content: stri
 
     console.log('Fetching WordPress credentials for user:', user.id);
 
+    // Get the most recent active WordPress connection
     const { data: wpCredentials, error: wpError } = await supabase
       .from('user_wp_credentials')
       .select('*')
       .eq('user_id', user.id)
       .eq('status', 'connected')
-      .maybeSingle();
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .single();
 
     console.log('WordPress credentials query result:', { wpCredentials, wpError });
 
