@@ -6,7 +6,6 @@ import ContentGoals from './ContentGoals';
 import MessagePsychology from './MessagePsychology';
 import AudienceDemographics from './AudienceDemographics';
 import ContentStructure from './ContentStructure';
-import VisualDesignSettings from './VisualDesignSettings';
 import ArticleStructureTab from './ArticleStructureTab';
 import { Badge } from '@/components/ui/badge';
 
@@ -31,7 +30,7 @@ const ContentStrategyTabs = ({
 }: ContentStrategyTabsProps) => {
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-      <TabsList className="grid w-full grid-cols-6 bg-white/10">
+      <TabsList className="grid w-full grid-cols-5 bg-white/10">
         <TabsTrigger value="goals" className="text-white data-[state=active]:bg-purple-600">
           Goals
         </TabsTrigger>
@@ -51,9 +50,6 @@ const ContentStrategyTabs = ({
               Active
             </Badge>
           )}
-        </TabsTrigger>
-        <TabsTrigger value="visual" className="text-white data-[state=active]:bg-purple-600">
-          Visual
         </TabsTrigger>
       </TabsList>
 
@@ -101,13 +97,6 @@ const ContentStrategyTabs = ({
         <ArticleStructureTab
           articleStructure={settings.articleStructure}
           onArticleStructureChange={(structure) => onSettingChange('articleStructure', structure)}
-        />
-      </TabsContent>
-
-      <TabsContent value="visual">
-        <VisualDesignSettings
-          visualDesign={settings.visualDesign}
-          onVisualDesignChange={onVisualDesignChange}
         />
       </TabsContent>
     </Tabs>
