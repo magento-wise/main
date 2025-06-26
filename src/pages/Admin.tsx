@@ -7,7 +7,7 @@ import UserManagement from '@/components/admin/UserManagement';
 import SettingsManagement from '@/components/admin/SettingsManagement';
 import SupportTicketsManager from '@/components/admin/SupportTicketsManager';
 import YouTubeSystem from '@/components/admin/YouTubeSystem';
-import YouTubeAPIKeyManager from '@/components/admin/YouTubeAPIKeyManager';
+import { YouTubeApiKeyManager } from '@/components/admin/youtube/YouTubeApiKeyManager';
 import ClientManagement from '@/components/admin/ClientManagement';
 import DeveloperManagement from '@/components/admin/DeveloperManagement';
 import CronPanel from '@/components/admin/CronPanel';
@@ -115,7 +115,7 @@ const Admin = () => {
 
                 <TabsContent value="api-keys" className="mt-6">
                   <div className="space-y-6">
-                    <YouTubeAPIKeyManager />
+                    <YouTubeApiKeyManager />
                     <SystemConfiguration />
                   </div>
                 </TabsContent>
