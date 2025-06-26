@@ -24,8 +24,8 @@ export const validateOpenAIApiKey = async (apiKey: string): Promise<boolean> => 
 
 export const validateAnthropicApiKey = async (apiKey: string): Promise<boolean> => {
   try {
-    // Basic format validation
-    if (!apiKey.startsWith('sk-ant-') || apiKey.length < 40) {
+    // Updated format validation for Anthropic keys
+    if (!apiKey.startsWith('sk-ant-') || apiKey.length < 50) {
       return false;
     }
 
