@@ -5,18 +5,20 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { BookOpen, MessageCircle, FileText, Edit3 } from 'lucide-react';
+import { BookOpen, MessageCircle, FileText, Edit3, Globe } from 'lucide-react';
 
 interface ContentStructureProps {
   contentDepth: string;
   communicationStyle: string;
   campaignStrategy: string;
   contentLength: string;
+  language: string;
   customPrompt: string;
   onContentDepthChange: (depth: string) => void;
   onCommunicationStyleChange: (style: string) => void;
   onCampaignStrategyChange: (strategy: string) => void;
   onContentLengthChange: (length: string) => void;
+  onLanguageChange: (lang: string) => void;
   onCustomPromptChange: (prompt: string) => void;
 }
 
@@ -25,11 +27,13 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
   communicationStyle,
   campaignStrategy,
   contentLength,
+  language,
   customPrompt,
   onContentDepthChange,
   onCommunicationStyleChange,
   onCampaignStrategyChange,
   onContentLengthChange,
+  onLanguageChange,
   onCustomPromptChange
 }) => {
   return (
@@ -139,28 +143,59 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
         <CardHeader>
           <CardTitle className="text-white flex items-center">
             <FileText className="w-5 h-5 mr-2" />
-            Content Length
+            Content Length & Language
           </CardTitle>
           <CardDescription className="text-gray-300">
-            Choose your preferred article length
+            Choose your preferred article length and language
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-2">
-            <Label className="text-white">Outline Length</Label>
-            <Select
-              value={contentLength}
-              onValueChange={onContentLengthChange}
-            >
-              <SelectTrigger className="bg-white/10 border-white/20 text-white max-w-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="bg-gray-900 border-white/20">
-                <SelectItem value="short">Short (up to 600 words)</SelectItem>
-                <SelectItem value="middle">Middle (600-900 words)</SelectItem>
-                <SelectItem value="long">Long (900-1000 words)</SelectItem>
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-2">
+              <Label className="text-white">Outline Length</Label>
+              <Select
+                value={contentLength}
+                onValueChange={onContentLengthChange}
+              >
+                <SelectTrigger className="bg-white/10 border-white/20 text-white max-w-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-gray-900 border-white/20">
+                  <SelectItem value="short">Short (up to 600 words)</SelectItem>
+                  <SelectItem value="middle">Middle (600-900 words)</SelectItem>
+                  <SelectItem value="long">Long (900-1000 words)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-white flex items-center">
+                <Globe className="w-4 h-4 mr-1" />
+                Content Language
+              </Label>
+              <Select
+                value={language}
+                onValueChange={onLanguageChange}
+              >
+                <SelectTrigger className="bg-white/10 border-white/20 text-white max-w-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-gray-900 border-white/20">
+                  <SelectItem value="english">English</SelectItem>
+                  <SelectItem value="hebrew">Hebrew</SelectItem>
+                  <SelectItem value="spanish">Spanish</SelectItem>
+                  <SelectItem value="french">French</SelectItem>
+                  <SelectItem value="german">German</SelectItem>
+                  <SelectItem value="italian">Italian</SelectItem>
+                  <SelectItem value="portuguese">Portuguese</SelectItem>
+                  <SelectItem value="russian">Russian</SelectItem>
+                  <SelectItem value="chinese">Chinese</SelectItem>
+                  <SelectItem value="japanese">Japanese</SelectItem>
+                  <SelectItem value="korean">Korean</SelectItem>
+                  <SelectItem value="arabic">Arabic</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardContent>
       </Card>
