@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -40,7 +39,14 @@ const ArticlePreviewManager = ({ customerId }: ArticlePreviewManagerProps) => {
       }
 
       console.log('Loaded previews:', data);
-      setPreviews(data || []);
+      
+      // Type cast the status field to ensure it matches our interface
+      const typedPreviews: ArticlePreview[] = (data || []).map(preview => ({
+        ...preview,
+        status: preview.status as 'pending' | 'approved' | 'rejected'
+      }));
+      
+      setPreviews(typedPreviews);
       
     } catch (error) {
       console.error('Error loading previews:', error);
