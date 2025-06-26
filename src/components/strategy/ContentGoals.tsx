@@ -122,7 +122,7 @@ const ContentGoals: React.FC<ContentGoalsProps> = ({
         <CardHeader>
           <CardTitle className="text-white">Custom Instructions</CardTitle>
           <CardDescription className="text-gray-300">
-            Add specific instructions or focus areas for your content
+            Add specific instructions or focus areas for your content generation
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -134,6 +134,9 @@ const ContentGoals: React.FC<ContentGoalsProps> = ({
               placeholder="Add any specific instructions, keywords, or focus areas for your content generation..."
               className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 min-h-[100px]"
             />
+            <p className="text-xs text-gray-400">
+              These instructions will be applied to all generated content alongside your other strategy settings.
+            </p>
           </div>
         </CardContent>
       </Card>

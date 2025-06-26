@@ -1,4 +1,15 @@
 
+export interface AudienceProfile {
+  ageGroup: 'gen-z' | 'millennials' | 'gen-x' | 'boomers' | 'mixed';
+  genderFocus: 'male' | 'female' | 'neutral';
+  incomeLevel: 'budget' | 'middle' | 'premium';
+  education: 'high-school' | 'university' | 'postgrad';
+  professionalLevel: 'entry' | 'mid-management' | 'executive';
+  companySize: 'startup' | 'small' | 'medium' | 'enterprise';
+  techSavviness: 'beginner' | 'comfortable' | 'expert';
+  lifestyle: 'busy' | 'balanced' | 'leisure';
+}
+
 export interface VisualDesign {
   brand_color_1: string;
   brand_color_2: string;
@@ -33,30 +44,20 @@ export interface StrategySettings {
   contentGoal: string;
   messageStyle: string[];
   language: string;
-  enableLLMO: boolean;
-  audienceProfile: {
-    ageGroup: 'gen-z' | 'millennials' | 'gen-x' | 'baby-boomers';
-    genderFocus: 'male' | 'female' | 'neutral';
-    incomeLevel: 'budget' | 'middle' | 'premium';
-    education: 'high-school' | 'university' | 'advanced';
-    professionalLevel: 'entry' | 'mid-management' | 'executive' | 'entrepreneur';
-    companySize: 'solopreneur' | 'small' | 'medium' | 'enterprise';
-    techSavviness: 'beginner' | 'comfortable' | 'expert';
-    lifestyle: 'fast-paced' | 'thoughtful' | 'balanced';
-  };
+  audienceProfile: AudienceProfile;
   contentDepth: string;
   communicationStyle: string;
   campaignStrategy: string;
   contentLength: string;
   customPrompt: string;
   visualDesign: VisualDesign;
+  enableLLMO: boolean;
 }
 
 export const defaultSettings: StrategySettings = {
   contentGoal: 'brandBuilding',
   messageStyle: ['authoritative'],
   language: 'english',
-  enableLLMO: false,
   audienceProfile: {
     ageGroup: 'millennials',
     genderFocus: 'neutral',
@@ -67,38 +68,39 @@ export const defaultSettings: StrategySettings = {
     techSavviness: 'comfortable',
     lifestyle: 'balanced'
   },
-  contentDepth: 'detailed',
-  communicationStyle: 'professional',
-  campaignStrategy: 'awareness',
-  contentLength: 'medium',
+  contentDepth: 'overview',
+  communicationStyle: 'semiformal',
+  campaignStrategy: 'standalone',
+  contentLength: 'middle',
   customPrompt: '',
   visualDesign: {
-    brand_color_1: '#3B82F6',
-    brand_color_2: '#8B5CF6',
-    brand_color_3: '#06B6D4',
-    brand_color_4: '#F59E0B',
-    brand_color_usage: 'primary_secondary',
-    design_style: 'modern',
-    visual_mood: 'professional',
-    color_intensity: 7,
+    brand_color_1: '#6366f1',
+    brand_color_2: '#8b5cf6',
+    brand_color_3: '#06b6d4',
+    brand_color_4: '#10b981',
+    brand_color_usage: 'Primary for headers, secondary for accents',
+    design_style: 'Modern Minimalist',
+    visual_mood: 'Professional',
+    color_intensity: 6,
     use_gradients: false,
     visual_elements: [],
-    background_style: 'solid',
-    business_industry: 'technology',
+    background_style: 'Clean',
+    business_industry: 'Technology',
     custom_industry: '',
     avoid_elements: '',
     avoid_colors: '',
-    adapt_to_post_mood: true,
+    adapt_to_post_mood: false,
     include_trends: false,
-    image_format: 'jpeg',
-    image_quality: 'high',
-    visual_complexity: 5,
+    image_format: 'Square (1024x1024)',
+    image_quality: 'HD',
+    visual_complexity: 6,
     use_photography: false,
-    use_layers: true,
+    use_layers: false,
     enforce_colors: true,
     enforce_consistency: true,
     creative_freedom: 5,
     use_metaphors: false,
     include_content_icons: true
-  }
+  },
+  enableLLMO: false
 };

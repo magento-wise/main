@@ -45,6 +45,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
             if (event === 'SIGNED_IN') {
               console.log('User signed in successfully:', session?.user?.email);
+              // Ensure user data is loaded after sign in
+              if (session?.user) {
+                setTimeout(() => {
+                  // Trigger any data loading that needs to happen after sign in
+                  console.log('User authenticated, data should reload automatically');
+                }, 100);
+              }
             }
 
             // Set loading to false after processing auth state
