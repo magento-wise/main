@@ -35,7 +35,7 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
   const [isAiPowered, setIsAiPowered] = useState(false);
   const [aiAnalysisInfo, setAiAnalysisInfo] = useState<string>('');
 
-  // Fallback channel database for when AI fails or no URL provided - sorted by popularity
+  // Enhanced fallback channel database - categorized by industry
   const fallbackChannelDatabase = {
     business: [
       {
@@ -86,7 +86,182 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
         frequency: '3-4 videos/week',
         relevanceScore: 80
       }
+    ],
+    realestate: [
+      {
+        id: 're-1',
+        name: 'BiggerPockets',
+        channelId: 'UCAmhG6ZkX2kgNY7g8wG4LjA',
+        description: 'Real estate investing education and community',
+        subscriberCount: 800000,
+        videoCount: 2200,
+        category: 'Real Estate',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '3-4 videos/week',
+        relevanceScore: 95
+      },
+      {
+        id: 're-2',
+        name: 'Ryan Serhant',
+        channelId: 'UCqd7efccBV1f_qcwZDbN8BA',
+        description: 'Real estate sales strategies and market insights',
+        subscriberCount: 450000,
+        videoCount: 800,
+        category: 'Real Estate Sales',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '2-3 videos/week',
+        relevanceScore: 90
+      },
+      {
+        id: 're-3',
+        name: 'Graham Stephan',
+        channelId: 'UCV6KDgJskWaEckne5aPA0aQ',
+        description: 'Real estate investing and personal finance',
+        subscriberCount: 1200000,
+        videoCount: 1500,
+        category: 'Real Estate Finance',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '2-3 videos/week',
+        relevanceScore: 85
+      },
+      {
+        id: 're-4',
+        name: 'Meet Kevin',
+        channelId: 'UCUvvj5lwue7PspotMDjk5UA',
+        description: 'Real estate market analysis and investment advice',
+        subscriberCount: 1800000,
+        videoCount: 3000,
+        category: 'Real Estate Analysis',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: 'Daily',
+        relevanceScore: 80
+      }
+    ],
+    technology: [
+      {
+        id: 'tech-1',
+        name: 'MKBHD',
+        channelId: 'UCBJycsmduvYEL83R_U4JriQ',
+        description: 'Technology reviews and analysis',
+        subscriberCount: 17000000,
+        videoCount: 1800,
+        category: 'Tech Reviews',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '2-3 videos/week',
+        relevanceScore: 95
+      },
+      {
+        id: 'tech-2',
+        name: 'Linus Tech Tips',
+        channelId: 'UCXuqSBlHAE6Xw-yeJA0Tunw',
+        description: 'Computer hardware and technology education',
+        subscriberCount: 15000000,
+        videoCount: 6000,
+        category: 'Tech Education',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: 'Daily',
+        relevanceScore: 90
+      },
+      {
+        id: 'tech-3',
+        name: 'Unbox Therapy',
+        channelId: 'UCsTcErHg8oDvUnTzoqsYeNw',
+        description: 'Consumer technology unboxing and reviews',
+        subscriberCount: 18000000,
+        videoCount: 4000,
+        category: 'Tech Reviews',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '3-4 videos/week',
+        relevanceScore: 85
+      },
+      {
+        id: 'tech-4',
+        name: 'Austin Evans',
+        channelId: 'UCXGgrKt94gR6lmN4aN3mYTg',
+        description: 'Technology reviews and buying guides',
+        subscriberCount: 5200000,
+        videoCount: 2500,
+        category: 'Tech Reviews',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '2-3 videos/week',
+        relevanceScore: 80
+      }
+    ],
+    fitness: [
+      {
+        id: 'fit-1',
+        name: 'Athlean-X',
+        channelId: 'UCe0TLA0EsQbE-MjuHXevj2A',
+        description: 'Science-based fitness training and workout programs',
+        subscriberCount: 12000000,
+        videoCount: 1200,
+        category: 'Fitness',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '2-3 videos/week',
+        relevanceScore: 95
+      },
+      {
+        id: 'fit-2',
+        name: 'FitnessBlender',
+        channelId: 'UCiP6wvz-6Bpk8WhKvAZ1e9A',
+        description: 'Free full-length workout videos and fitness training',
+        subscriberCount: 6500000,
+        videoCount: 600,
+        category: 'Fitness',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '3-4 videos/week',
+        relevanceScore: 90
+      },
+      {
+        id: 'fit-3',
+        name: 'Yoga with Adriene',
+        channelId: 'UCFKE7WVJfvaHW5q283SxchA',
+        description: 'Free yoga videos for all levels and wellness content',
+        subscriberCount: 11000000,
+        videoCount: 700,
+        category: 'Wellness',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '2-3 videos/week',
+        relevanceScore: 85
+      },
+      {
+        id: 'fit-4',
+        name: 'Calisthenic Movement',
+        channelId: 'UCqjwF8rxRsotnojGl4gM0Zw',
+        description: 'Bodyweight training and calisthenics tutorials',
+        subscriberCount: 1800000,
+        videoCount: 400,
+        category: 'Fitness',
+        thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
+        frequency: '1-2 videos/week',
+        relevanceScore: 80
+      }
     ]
+  };
+
+  const categorizeWebsiteByUrl = (url: string): keyof typeof fallbackChannelDatabase => {
+    const urlLower = url.toLowerCase();
+    
+    // Real estate keywords
+    if (urlLower.includes('real') || urlLower.includes('estate') || urlLower.includes('property') || 
+        urlLower.includes('homes') || urlLower.includes('realty') || urlLower.includes('mortgage')) {
+      return 'realestate';
+    }
+    
+    // Technology keywords
+    if (urlLower.includes('tech') || urlLower.includes('software') || urlLower.includes('app') || 
+        urlLower.includes('digital') || urlLower.includes('ai') || urlLower.includes('saas')) {
+      return 'technology';
+    }
+    
+    // Fitness keywords
+    if (urlLower.includes('fit') || urlLower.includes('gym') || urlLower.includes('health') || 
+        urlLower.includes('wellness') || urlLower.includes('nutrition')) {
+      return 'fitness';
+    }
+    
+    // Default to business
+    return 'business';
   };
 
   const fetchAiChannelSuggestions = async (url: string) => {
@@ -118,7 +293,7 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
         thumbnailUrl: 'https://yt3.ggpht.com/a/default-user=s88-c-k-c0x00ffffff-no-rj',
         relevanceScore: channel.relevanceScore,
         reason: channel.reason,
-        subscriberCount: undefined, // We don't get this from AI
+        subscriberCount: undefined,
         videoCount: undefined,
         frequency: 'Variable'
       }));
@@ -131,17 +306,24 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
       console.error('❌ AI channel suggestion failed:', error);
       toast({
         title: "AI Analysis Unavailable",
-        description: "Using curated channel suggestions instead. AI analysis will be available once configured.",
+        description: "Using curated channel suggestions based on your website category.",
         variant: "default"
       });
       return null;
     }
   };
 
-  const generateFallbackSuggestions = () => {
-    console.log('📋 Using fallback channel suggestions');
+  const generateFallbackSuggestions = (url?: string) => {
+    console.log('📋 Using intelligent fallback channel suggestions');
     setIsAiPowered(false);
-    // Return all 4 channels, already sorted by subscriber count (highest to lowest)
+    
+    if (url && url.trim()) {
+      const category = categorizeWebsiteByUrl(url);
+      console.log(`🎯 Detected category: ${category} for URL: ${url}`);
+      return fallbackChannelDatabase[category];
+    }
+    
+    // Default to business if no URL provided
     return fallbackChannelDatabase.business;
   };
 
@@ -156,9 +338,9 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
         if (businessUrl && businessUrl.trim() && businessUrl !== '') {
           // Try AI-powered suggestions first
           const aiChannels = await fetchAiChannelSuggestions(businessUrl);
-          channels = aiChannels || generateFallbackSuggestions();
+          channels = aiChannels || generateFallbackSuggestions(businessUrl);
         } else {
-          // No URL provided, use fallback
+          // No URL provided, use business fallback
           channels = generateFallbackSuggestions();
         }
 
@@ -175,7 +357,7 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
         
       } catch (error) {
         console.error('❌ Error loading channel suggestions:', error);
-        setSuggestedChannels(generateFallbackSuggestions());
+        setSuggestedChannels(generateFallbackSuggestions(businessUrl));
       } finally {
         setLoading(false);
       }
@@ -269,7 +451,7 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
               AI-Powered YouTube Channel Suggestions
             </>
           ) : (
-            'Suggested YouTube Channels'
+            'Industry-Specific YouTube Channels'
           )}
         </CardTitle>
         <CardDescription className="text-gray-300">
@@ -286,7 +468,14 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
               )}
             </>
           ) : (
-            'Curated channel recommendations for business and marketing'
+            <>
+              Curated channel recommendations based on your {businessUrl ? 'website category' : 'business type'}
+              {businessUrl && (
+                <div className="text-xs text-gray-400 mt-1">
+                  Categorized from: {businessUrl}
+                </div>
+              )}
+            </>
           )}
         </CardDescription>
       </CardHeader>
@@ -430,7 +619,10 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
                 {businessUrl && ` (${businessUrl})`}
               </>
             ) : (
-              'Curated business and marketing channels'
+              <>
+                📋 Industry-specific channels 
+                {businessUrl && ` for ${businessUrl}`}
+              </>
             )}
           </p>
           <Button 

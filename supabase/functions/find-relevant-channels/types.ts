@@ -14,4 +14,4 @@ export interface WebsiteInfo {
   description: string;
 }
 
-export type CategoryType = 'running' | 'fitness' | 'business';
+export type CategoryType = 'running' | 'fitness' | 'business' | 'realestate' | 'technology' | 'food';

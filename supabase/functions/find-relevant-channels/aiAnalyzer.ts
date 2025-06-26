@@ -25,13 +25,14 @@ Analyze this website and determine the most relevant industry category:
 ${websiteData}
 
 Based on the website content, respond with ONLY ONE of these categories:
-- "running" (for running shoes, athletic gear, sports brands, fitness equipment)
-- "fitness" (for gyms, health brands, workout equipment, general fitness)  
-- "business" (for general business, marketing, services, technology)
+- "realestate" (for real estate, property, homes, realty, mortgage, listings)
+- "technology" (for tech, software, apps, AI, SaaS, development, startups)
+- "food" (for restaurants, cafes, catering, food services, recipes, chefs)
+- "fitness" (for gyms, health, wellness, nutrition, personal training)
+- "running" (for running shoes, athletic gear, sports brands, marathon training)
+- "business" (for general business, marketing, consulting, services)
 
-Look for keywords like: running, shoes, athletic, sports, fitness, gym, health, workout, training, business, marketing, technology, services.
-
-Respond with just the category name, nothing else.
+Look for keywords that clearly indicate the industry. Respond with just the category name, nothing else.
     `;
 
     const chatResponse = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -63,7 +64,7 @@ Respond with just the category name, nothing else.
       
       console.log('🎯 AI determined category:', category);
       
-      if (['running', 'fitness', 'business'].includes(category)) {
+      if (['realestate', 'technology', 'food', 'fitness', 'running', 'business'].includes(category)) {
         return category;
       }
     }

@@ -43,7 +43,7 @@ export const VERIFIED_CHANNELS: Record<string, ChannelSuggestion[]> = {
       channelId: "UCe0TLA0EsQbE-MjuHXevj2A", // Athlean-X verified
       description: "Science-based fitness training and workout programs",
       category: "Fitness",
-      relevanceScore: 80,
+      relevanceScore: 95,
       reason: "Science-based approach to fitness and athletic performance"
     },
     {
@@ -51,15 +51,15 @@ export const VERIFIED_CHANNELS: Record<string, ChannelSuggestion[]> = {
       channelId: "UCiP6wvz-6Bpk8WhKvAZ1e9A", // FitnessBlender verified
       description: "Free full-length workout videos and fitness training",
       category: "Fitness",
-      relevanceScore: 75,
-      reason: "Comprehensive fitness training that complements running"
+      relevanceScore: 90,
+      reason: "Comprehensive fitness training programs"
     },
     {
       name: "Yoga with Adriene",
       channelId: "UCFKE7WVJfvaHW5q283SxchA", // Yoga with Adriene verified
       description: "Free yoga videos for all levels and wellness content",
       category: "Wellness",
-      relevanceScore: 73,
+      relevanceScore: 85,
       reason: "Popular wellness content that supports fitness goals"
     },
     {
@@ -67,7 +67,7 @@ export const VERIFIED_CHANNELS: Record<string, ChannelSuggestion[]> = {
       channelId: "UCqjwF8rxRsotnojGl4gM0Zw", // Calisthenic Movement verified
       description: "Bodyweight training and calisthenics tutorials",
       category: "Fitness",
-      relevanceScore: 70,
+      relevanceScore: 80,
       reason: "Bodyweight training expertise for functional fitness"
     }
   ],
@@ -103,6 +103,108 @@ export const VERIFIED_CHANNELS: Record<string, ChannelSuggestion[]> = {
       category: "Media & Marketing",
       relevanceScore: 70,
       reason: "YouTube growth and video marketing strategies"
+    }
+  ],
+  realestate: [
+    {
+      name: "BiggerPockets",
+      channelId: "UCAmhG6ZkX2kgNY7g8wG4LjA", // BiggerPockets verified
+      description: "Real estate investing education and community",
+      category: "Real Estate",
+      relevanceScore: 95,
+      reason: "Leading real estate investing education platform"
+    },
+    {
+      name: "Ryan Serhant",
+      channelId: "UCqd7efccBV1f_qcwZDbN8BA", // Ryan Serhant verified
+      description: "Real estate sales strategies and market insights",
+      category: "Real Estate Sales",
+      relevanceScore: 90,
+      reason: "Top real estate broker sharing sales and marketing tactics"
+    },
+    {
+      name: "Graham Stephan",
+      channelId: "UCV6KDgJskWaEckne5aPA0aQ", // Graham Stephan verified
+      description: "Real estate investing and personal finance",
+      category: "Real Estate Finance",
+      relevanceScore: 85,
+      reason: "Popular real estate agent sharing investment strategies"
+    },
+    {
+      name: "Meet Kevin",
+      channelId: "UCUvvj5lwue7PspotMDjk5UA", // Meet Kevin verified
+      description: "Real estate market analysis and investment advice",
+      category: "Real Estate Analysis",
+      relevanceScore: 80,
+      reason: "Market analysis and real estate investment education"
+    }
+  ],
+  technology: [
+    {
+      name: "MKBHD",
+      channelId: "UCBJycsmduvYEL83R_U4JriQ", // MKBHD verified
+      description: "Technology reviews and analysis",
+      category: "Tech Reviews",
+      relevanceScore: 95,
+      reason: "Leading tech reviewer with in-depth product analysis"
+    },
+    {
+      name: "Linus Tech Tips",
+      channelId: "UCXuqSBlHAE6Xw-yeJA0Tunw", // Linus Tech Tips verified
+      description: "Computer hardware and technology education",
+      category: "Tech Education",
+      relevanceScore: 90,
+      reason: "Popular tech education channel covering latest hardware"
+    },
+    {
+      name: "Unbox Therapy",
+      channelId: "UCsTcErHg8oDvUnTzoqsYeNw", // Unbox Therapy verified
+      description: "Consumer technology unboxing and reviews",
+      category: "Tech Reviews",
+      relevanceScore: 85,
+      reason: "Consumer-focused tech reviews and unboxing content"
+    },
+    {
+      name: "Austin Evans",
+      channelId: "UCXGgrKt94gR6lmN4aN3mYTg", // Austin Evans verified
+      description: "Technology reviews and buying guides",
+      category: "Tech Reviews",
+      relevanceScore: 80,
+      reason: "Tech reviews focused on consumer buying decisions"
+    }
+  ],
+  food: [
+    {
+      name: "Bon Appétit",
+      channelId: "UCbpMy0Fg74eXXkvxJrtEn3w", // Bon Appétit verified
+      description: "Professional cooking techniques and recipes",
+      category: "Cooking",
+      relevanceScore: 95,
+      reason: "Professional culinary content and cooking education"
+    },
+    {
+      name: "Joshua Weissman",
+      channelId: "UChBEbMKI1eCcejTtmI32UEw", // Joshua Weissman verified
+      description: "Cooking tutorials and culinary education",
+      category: "Cooking Education",
+      relevanceScore: 90,
+      reason: "Educational cooking content with professional techniques"
+    },
+    {
+      name: "Binging with Babish",
+      channelId: "UCJHA_jMfCvEnv-3kRjTCQXw", // Binging with Babish verified
+      description: "Recreating fictional foods and cooking tutorials",
+      category: "Cooking Entertainment",
+      relevanceScore: 85,
+      reason: "Popular cooking content mixing entertainment with education"
+    },
+    {
+      name: "America's Test Kitchen",
+      channelId: "UCxAS_aK7sS2x_bqnlJHDSHw", // America's Test Kitchen verified
+      description: "Recipe testing and cooking science",
+      category: "Cooking Science",
+      relevanceScore: 80,
+      reason: "Scientific approach to cooking and recipe development"
     }
   ]
 };
