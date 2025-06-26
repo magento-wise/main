@@ -87,6 +87,63 @@ export type Database = {
           },
         ]
       }
+      article_previews: {
+        Row: {
+          approved_at: string | null
+          article_id: string | null
+          channel_name: string | null
+          client_feedback: string | null
+          created_at: string
+          customer_id: string
+          id: string
+          status: string
+          strategic_fit: string | null
+          strategic_value: string
+          suggested_title: string
+          summary: string
+          updated_at: string
+          video_id: string
+          video_title: string | null
+          video_url: string | null
+        }
+        Insert: {
+          approved_at?: string | null
+          article_id?: string | null
+          channel_name?: string | null
+          client_feedback?: string | null
+          created_at?: string
+          customer_id: string
+          id?: string
+          status?: string
+          strategic_fit?: string | null
+          strategic_value: string
+          suggested_title: string
+          summary: string
+          updated_at?: string
+          video_id: string
+          video_title?: string | null
+          video_url?: string | null
+        }
+        Update: {
+          approved_at?: string | null
+          article_id?: string | null
+          channel_name?: string | null
+          client_feedback?: string | null
+          created_at?: string
+          customer_id?: string
+          id?: string
+          status?: string
+          strategic_fit?: string | null
+          strategic_value?: string
+          suggested_title?: string
+          summary?: string
+          updated_at?: string
+          video_id?: string
+          video_title?: string | null
+          video_url?: string | null
+        }
+        Relationships: []
+      }
       articles: {
         Row: {
           analytics_data: Json | null

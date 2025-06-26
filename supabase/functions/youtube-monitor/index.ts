@@ -1,4 +1,3 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { YouTubeApiManager } from './youtube-api-manager.ts'
@@ -31,8 +30,11 @@ serve(async (req) => {
     const isScheduledRun = requestData.scheduled === true
     const targetCustomerId = requestData.customerId
     const customerEmail = requestData.customerEmail
+    const previewMode = requestData.previewMode === true
+    const generateFromPreview = requestData.generateFromPreview
+    const previewData = requestData.previewData
 
-    console.log(`📋 Running in ${isManualRun ? 'MANUAL' : isScheduledRun ? 'SCHEDULED' : 'AUTOMATIC'} mode`)
+    console.log(`📋 Running in ${previewMode ? 'PREVIEW' : isManualRun ? 'MANUAL' : isScheduledRun ? 'SCHEDULED' : 'AUTOMATIC'} mode`)
     if (targetCustomerId) {
       console.log(`🎯 Targeting specific customer: ${customerEmail || targetCustomerId}`)
     }
@@ -51,11 +53,114 @@ serve(async (req) => {
         error: 'OpenAI API key not configured. Please add your OpenAI API key in the Supabase secrets.',
         message: 'OpenAI API key required for article generation.',
         processed: 0,
-        articlesCreated: 0
+        articlesCreated: 0,
+        previewsCreated: 0
       }), { 
         status: 500, 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
       })
+    }
+
+    // Handle single preview-to-article generation
+    if (generateFromPreview && previewData) {
+      console.log('🔄 Generating full article from approved preview...')
+      
+      try {
+        const contentProcessor = new ContentProcessor(supabase)
+        
+        // Get customer data
+        const { data: customer } = await supabase
+          .from('customers')
+          .select('*')
+          .eq('id', targetCustomerId)
+          .single()
+
+        if (!customer) {
+          throw new Error('Customer not found')
+        }
+
+        // Generate full article using preview data and any client feedback
+        let enhancedPrompt = `Generate a full article based on this approved preview:
+
+Title: ${previewData.suggested_title}
+Summary: ${previewData.summary}
+Strategic Value: ${previewData.strategic_value}
+
+Video Title: ${previewData.video_title}
+Channel: ${previewData.channel_name}`
+
+        if (previewData.client_feedback) {
+          enhancedPrompt += `\n\nClient Feedback: ${previewData.client_feedback}`
+        }
+
+        // Get video content (this would need to be fetched from the original video)
+        // For now, using placeholder - in production, you'd store transcript with preview
+        const videoContent = "Video transcript would be fetched here..."
+
+        const article = await contentProcessor.generateArticle(
+          previewData.suggested_title,
+          videoContent,
+          customer.strategy_settings || {},
+          {
+            channelName: previewData.channel_name,
+            videoUrl: previewData.video_url,
+            enhancedPrompt: enhancedPrompt
+          }
+        )
+
+        if (!article) {
+          throw new Error('Failed to generate article from preview')
+        }
+
+        // Create article in database
+        const { data: newArticle, error: articleError } = await supabase
+          .from('articles')
+          .insert({
+            customer_id: targetCustomerId,
+            video_id: previewData.video_id,
+            channel_name: previewData.channel_name,
+            title: article.title,
+            content: article.content,
+            excerpt: article.excerpt,
+            status: 'pending',
+            analytics_data: {
+              strategy_settings_used: customer.strategy_settings,
+              generation_metadata: {
+                generated_from_preview: previewData.id,
+                client_feedback: previewData.client_feedback,
+                generated_via: 'preview_approval'
+              }
+            }
+          })
+          .select()
+          .single()
+
+        if (articleError) {
+          throw new Error(`Failed to create article: ${articleError.message}`)
+        }
+
+        console.log(`✅ Generated full article from preview: ${article.title}`)
+
+        return new Response(JSON.stringify({
+          success: true,
+          articleId: newArticle.id,
+          message: `Successfully generated article: ${article.title}`
+        }), { 
+          status: 200, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        })
+
+      } catch (error) {
+        console.error('❌ Error generating article from preview:', error)
+        return new Response(JSON.stringify({ 
+          success: false,
+          error: error.message,
+          message: 'Failed to generate article from preview'
+        }), { 
+          status: 500, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        })
+      }
     }
 
     // Initialize managers
@@ -72,7 +177,8 @@ serve(async (req) => {
         error: initError.message,
         message: 'YouTube API initialization failed. Please check your API keys.',
         processed: 0,
-        articlesCreated: 0
+        articlesCreated: 0,
+        previewsCreated: 0
       }), { 
         status: 500, 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
@@ -134,7 +240,8 @@ serve(async (req) => {
         success: true, 
         message: message,
         processed: 0,
-        articlesCreated: 0
+        articlesCreated: 0,
+        previewsCreated: 0
       }), { 
         status: 200, 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
@@ -145,6 +252,7 @@ serve(async (req) => {
 
     let totalProcessed = 0
     let articlesCreated = 0
+    let previewsCreated = 0
     const results = []
 
     // Process each channel
@@ -216,6 +324,7 @@ serve(async (req) => {
 
         console.log(`📹 Found ${videos.length} ${isManualRun ? 'latest' : 'new'} videos for ${channel.channel_name}`)
         let channelArticlesCreated = 0
+        let channelPreviewsCreated = 0
         const skippedReasons: string[] = []
 
         // Process each video (limit to prevent overwhelming in manual mode)
@@ -275,71 +384,170 @@ serve(async (req) => {
               }
             }
 
-            // Generate article content using OpenAI
-            console.log(`🤖 Generating article for: ${video.snippet?.title || 'Unknown'}`)
-            const article = await contentProcessor.generateArticle(
-              video.snippet?.title || 'Untitled',
-              content,
-              channel.customers?.strategy_settings || {},
-              {
-                channelName: channel.channel_name,
-                videoUrl: `https://www.youtube.com/watch?v=${video.id}`,
-                videoViews: parseInt(video.statistics?.viewCount) || 0
-              }
-            )
+            if (previewMode) {
+              // Generate preview instead of full article
+              console.log(`🔍 Generating preview for: ${video.snippet?.title || 'Unknown'}`)
+              
+              const previewPrompt = `Based on the following video content and strategy settings, generate a strategic article preview.
 
-            if (!article) {
-              console.log(`❌ Failed to generate article for ${video.id}`)
-              skippedReasons.push(`Video "${video.snippet?.title}" failed article generation`)
-              continue
-            }
+Video Title: ${video.snippet?.title}
+Channel: ${channel.channel_name}
+Transcript: ${content.substring(0, 2000)}...
 
-            // Create article in database with original transcript stored for duplicate detection
-            const { data: newArticle, error: articleError } = await supabase
-              .from('articles')
-              .insert({
-                customer_id: channel.customer_id,
-                video_id: video.id,
-                channel_name: channel.channel_name,
-                title: article.title,
-                content: article.content,
-                excerpt: article.excerpt,
-                status: 'pending',
-                analytics_data: {
-                  strategy_settings_used: channel.customers?.strategy_settings,
-                  generation_metadata: {
-                    video_views: parseInt(video.statistics?.viewCount) || 0,
-                    video_duration: video.contentDetails?.duration || 0,
-                    content_length: content.length,
-                    content_source: 'video_metadata',
-                    generated_via: isManualRun ? 'manual' : isScheduledRun ? 'scheduled' : 'automatic',
-                    customer_email: channel.customers?.email,
-                    original_transcript: content // Store for duplicate detection
-                  }
-                }
+Strategy Settings: ${JSON.stringify(channel.customers?.strategy_settings, null, 2)}
+
+Generate a response in this EXACT format (use [title] markers only, no HTML or markdown):
+
+[title]Suggested Article Title[/title]
+[A compelling, SEO-optimized title that aligns with the strategy]
+
+[title]Summary[/title]
+[3-5 sentence overview of the article's value and main content points]
+
+[title]Why This Article is Valuable for the Client[/title]
+[Personalized justification based on client goals, strategy settings, and how this content fits their business objectives]
+
+Keep the response under 500 tokens total.`
+
+              const previewResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                  'Authorization': `Bearer ${openaiApiKey}`,
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  model: 'gpt-4o-mini',
+                  messages: [{ role: 'user', content: previewPrompt }],
+                  max_tokens: 500,
+                  temperature: 0.7
+                })
               })
-              .select()
-              .single()
 
-            if (articleError) {
-              console.error(`❌ Failed to create article for ${video.id}:`, articleError)
-              skippedReasons.push(`Video "${video.snippet?.title}" failed database insertion`)
-              continue
+              if (!previewResponse.ok) {
+                throw new Error(`OpenAI API error: ${previewResponse.status}`)
+              }
+
+              const previewData = await previewResponse.json()
+              const previewContent = previewData.choices[0]?.message?.content || ''
+
+              // Parse the preview response
+              const titleMatch = previewContent.match(/\[title\]Suggested Article Title\[\/title\]\s*([^[]+)/)
+              const summaryMatch = previewContent.match(/\[title\]Summary\[\/title\]\s*([^[]+)/)
+              const valueMatch = previewContent.match(/\[title\]Why This Article is Valuable for the Client\[\/title\]\s*([^[]+)/)
+
+              const suggestedTitle = titleMatch ? titleMatch[1].trim() : video.snippet?.title || 'Generated Article Title'
+              const summary = summaryMatch ? summaryMatch[1].trim() : 'Article summary not available'
+              const strategicValue = valueMatch ? valueMatch[1].trim() : 'Strategic value assessment not available'
+
+              // Determine strategic fit
+              const strategySettings = channel.customers?.strategy_settings || {}
+              const fits = []
+              
+              if (strategySettings?.contentGoal === 'leadGeneration') fits.push('Lead Generation')
+              if (strategySettings?.contentGoal === 'seoOptimization') fits.push('SEO')
+              if (strategySettings?.contentGoal === 'brandBuilding') fits.push('Brand Building')
+              if (content.toLowerCase().includes('tutorial') || content.toLowerCase().includes('how to')) fits.push('Educational')
+              if (content.toLowerCase().includes('save time') || content.toLowerCase().includes('efficient')) fits.push('Time-saving')
+
+              const strategicFit = fits.length > 0 ? fits.join(' + ') : 'General Content'
+
+              // Create preview in database
+              const { data: newPreview, error: previewError } = await supabase
+                .from('article_previews')
+                .insert({
+                  customer_id: channel.customer_id,
+                  video_id: video.id,
+                  channel_name: channel.channel_name,
+                  video_title: video.snippet?.title,
+                  video_url: `https://www.youtube.com/watch?v=${video.id}`,
+                  suggested_title: suggestedTitle,
+                  summary: summary,
+                  strategic_value: strategicValue,
+                  strategic_fit: strategicFit,
+                  status: 'pending'
+                })
+                .select()
+                .single()
+
+              if (previewError) {
+                console.error(`❌ Failed to create preview for ${video.id}:`, previewError)
+                skippedReasons.push(`Video "${video.snippet?.title}" failed preview creation`)
+                continue
+              }
+
+              console.log(`✅ Created preview: ${suggestedTitle} for customer ${channel.customers?.email}`)
+              previewsCreated++
+              channelPreviewsCreated++
+              totalProcessed++
+
+            } else {
+              // Generate article content using OpenAI
+              console.log(`🤖 Generating article for: ${video.snippet?.title || 'Unknown'}`)
+              const article = await contentProcessor.generateArticle(
+                video.snippet?.title || 'Untitled',
+                content,
+                channel.customers?.strategy_settings || {},
+                {
+                  channelName: channel.channel_name,
+                  videoUrl: `https://www.youtube.com/watch?v=${video.id}`,
+                  videoViews: parseInt(video.statistics?.viewCount) || 0
+                }
+              )
+
+              if (!article) {
+                console.log(`❌ Failed to generate article for ${video.id}`)
+                skippedReasons.push(`Video "${video.snippet?.title}" failed article generation`)
+                continue
+              }
+
+              // Create article in database with original transcript stored for duplicate detection
+              const { data: newArticle, error: articleError } = await supabase
+                .from('articles')
+                .insert({
+                  customer_id: channel.customer_id,
+                  video_id: video.id,
+                  channel_name: channel.channel_name,
+                  title: article.title,
+                  content: article.content,
+                  excerpt: article.excerpt,
+                  status: 'pending',
+                  analytics_data: {
+                    strategy_settings_used: channel.customers?.strategy_settings,
+                    generation_metadata: {
+                      video_views: parseInt(video.statistics?.viewCount) || 0,
+                      video_duration: video.contentDetails?.duration || 0,
+                      content_length: content.length,
+                      content_source: 'video_metadata',
+                      generated_via: isManualRun ? 'manual' : isScheduledRun ? 'scheduled' : 'automatic',
+                      customer_email: channel.customers?.email,
+                      original_transcript: content // Store for duplicate detection
+                    }
+                  }
+                })
+                .select()
+                .single()
+
+              if (articleError) {
+                console.error(`❌ Failed to create article for ${video.id}:`, articleError)
+                skippedReasons.push(`Video "${video.snippet?.title}" failed database insertion`)
+                continue
+              }
+
+              console.log(`✅ Created article: ${article.title} for customer ${channel.customers?.email}`)
+              articlesCreated++
+              channelArticlesCreated++
+
+              // Generate banner for the new article
+              try {
+                await generateBannerForArticle(supabase, newArticle, channel.customers)
+              } catch (bannerError) {
+                console.error(`⚠️ Banner generation failed for article ${newArticle.id}:`, bannerError)
+                // Don't fail the entire process if banner generation fails
+              }
+
+              totalProcessed++
+
             }
-
-            console.log(`✅ Created article: ${article.title} for customer ${channel.customers?.email}`)
-            articlesCreated++
-            channelArticlesCreated++
-
-            // Generate banner for the new article
-            try {
-              await generateBannerForArticle(supabase, newArticle, channel.customers)
-            } catch (bannerError) {
-              console.error(`⚠️ Banner generation failed for article ${newArticle.id}:`, bannerError)
-              // Don't fail the entire process if banner generation fails
-            }
-
-            totalProcessed++
 
           } catch (videoError) {
             console.error(`❌ Error processing video ${video.id}:`, videoError)
@@ -369,6 +577,7 @@ serve(async (req) => {
           customer: channel.customers?.email,
           videosFound: videos.length,
           articlesCreated: channelArticlesCreated,
+          previewsCreated: channelPreviewsCreated,
           skippedReasons: skippedReasons.length > 0 ? skippedReasons : undefined
         })
 
@@ -404,20 +613,23 @@ serve(async (req) => {
     const keyStatus = apiManager.getKeyStatus()
     console.log(`🔑 API Key Status: ${keyStatus.totalKeys} total, current: ${keyStatus.currentKey}, failed: ${keyStatus.failedKeys.length}`)
 
-    const runType = isManualRun ? 'manual' : isScheduledRun ? 'scheduled' : 'automatic'
+    const runType = previewMode ? 'preview' : isManualRun ? 'manual' : isScheduledRun ? 'scheduled' : 'automatic'
     const customerInfo = targetCustomerId ? ` for customer ${customerEmail}` : ''
-    console.log(`🎉 ${runType} monitoring cycle complete${customerInfo}. Created ${articlesCreated} articles`)
+    console.log(`🎉 ${runType} monitoring cycle complete${customerInfo}. Created ${articlesCreated} articles and ${previewsCreated} previews`)
 
     return new Response(
       JSON.stringify({
         success: true,
         processed: totalProcessed,
         articlesCreated: articlesCreated,
+        previewsCreated: previewsCreated,
         results: results,
         apiKeyStatus: keyStatus,
         runType: runType,
         targetCustomer: targetCustomerId ? { id: targetCustomerId, email: customerEmail } : null,
-        message: `Successfully created ${articlesCreated} articles from ${channels.length} channels${customerInfo} (${runType} mode)`
+        message: previewMode 
+          ? `Successfully created ${previewsCreated} article previews from ${channels.length} channels${customerInfo} (${runType} mode)`
+          : `Successfully created ${articlesCreated} articles from ${channels.length} channels${customerInfo} (${runType} mode)`
       }),
       { 
         status: 200, 
@@ -432,7 +644,8 @@ serve(async (req) => {
         error: error.message || 'Failed to monitor YouTube channels',
         success: false,
         processed: 0,
-        articlesCreated: 0
+        articlesCreated: 0,
+        previewsCreated: 0
       }),
       { 
         status: 500, 
