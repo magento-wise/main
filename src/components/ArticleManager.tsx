@@ -8,6 +8,7 @@ import ArticleGenerationTrigger from './articles/ArticleGenerationTrigger';
 import ArticleGenerationStatus from './articles/ArticleGenerationStatus';
 import SchedulingPreferences from './articles/SchedulingPreferences';
 import ArticlePreviewManager from './articles/ArticlePreviewManager';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface ArticleManagerProps {
   customerId: string;
@@ -23,7 +24,6 @@ const ArticleManager = ({ customerId, publishingMode }: ArticleManagerProps) => 
   const [channels, setChannels] = useState<string[]>([]);
   const [totalArticles, setTotalArticles] = useState(0);
   const [filteredCount, setFilteredCount] = useState(0);
-  const [activeTab, setActiveTab] = useState('previews');
 
   const handleRefresh = () => {
     setRefreshTrigger(prev => prev + 1);
@@ -52,83 +52,77 @@ const ArticleManager = ({ customerId, publishingMode }: ArticleManagerProps) => 
 
   return (
     <div className="space-y-6">
-      {/* Tab Navigation */}
-      <div className="flex items-center justify-center">
-        <div className="bg-white/10 p-1 rounded-lg">
-          <button
-            onClick={() => setActiveTab('previews')}
-            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              activeTab === 'previews'
-                ? 'bg-blue-600 text-white'
-                : 'text-gray-300 hover:text-white hover:bg-white/10'
-            }`}
-          >
-            Article Previews
-          </button>
-          <button
-            onClick={() => setActiveTab('articles')}
-            className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-              activeTab === 'articles'
-                ? 'bg-blue-600 text-white'
-                : 'text-gray-300 hover:text-white hover:bg-white/10'
-            }`}
-          >
-            Generated Articles
-          </button>
-        </div>
-      </div>
+      <Tabs defaultValue="generate-preview" className="w-full">
+        <TabsList className="grid w-full grid-cols-3 bg-white/10">
+          <TabsTrigger value="generate-preview" className="text-white data-[state=active]:bg-blue-600 data-[state=active]:text-white">
+            Generate Articles Preview
+          </TabsTrigger>
+          <TabsTrigger value="review-suggestion" className="text-white data-[state=active]:bg-blue-600 data-[state=active]:text-white">
+            Review Suggestion
+          </TabsTrigger>
+          <TabsTrigger value="generate-full" className="text-white data-[state=active]:bg-blue-600 data-[state=active]:text-white">
+            Generate Full Article
+          </TabsTrigger>
+        </TabsList>
 
-      {activeTab === 'previews' ? (
-        <ArticlePreviewManager customerId={customerId} />
-      ) : (
-        <div className="space-y-6">
-          {/* Article Generation Controls */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <ArticleGenerationTrigger 
-              customerId={customerId} 
-              onArticlesGenerated={handleRefresh}
+        <TabsContent value="generate-preview" className="mt-6">
+          <ArticlePreviewManager customerId={customerId} />
+        </TabsContent>
+
+        <TabsContent value="review-suggestion" className="mt-6">
+          <div className="space-y-6">
+            {/* Scheduling Preferences */}
+            <SchedulingPreferences customerId={customerId} />
+
+            {/* Banner Controls */}
+            <AutomaticBannerControls />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="generate-full" className="mt-6">
+          <div className="space-y-6">
+            {/* Article Generation Controls */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <ArticleGenerationTrigger 
+                customerId={customerId} 
+                onArticlesGenerated={handleRefresh}
+              />
+              <ArticleGenerationStatus 
+                customerId={customerId} 
+                refreshTrigger={refreshTrigger}
+              />
+            </div>
+
+            {/* Article Filters */}
+            <ArticleFilters 
+              onSearchChange={setSearchValue}
+              onStatusFilter={setStatusFilter}
+              onChannelFilter={setChannelFilter}
+              onDateRangeFilter={setDateRangeFilter}
+              searchValue={searchValue}
+              statusFilter={statusFilter}
+              channelFilter={channelFilter}
+              dateRangeFilter={dateRangeFilter}
+              channels={channels}
+              totalArticles={totalArticles}
+              filteredCount={filteredCount}
             />
-            <ArticleGenerationStatus 
+
+            {/* Article List */}
+            <ArticleList 
               customerId={customerId} 
+              publishingMode={publishingMode}
+              searchValue={searchValue}
+              statusFilter={statusFilter}
+              channelFilter={channelFilter}
+              dateRangeFilter={dateRangeFilter}
               refreshTrigger={refreshTrigger}
+              onTotalCountChange={setTotalArticles}
+              onFilteredCountChange={setFilteredCount}
             />
           </div>
-
-          {/* Scheduling Preferences */}
-          <SchedulingPreferences customerId={customerId} />
-
-          {/* Banner Controls */}
-          <AutomaticBannerControls />
-
-          {/* Article Filters */}
-          <ArticleFilters 
-            onSearchChange={setSearchValue}
-            onStatusFilter={setStatusFilter}
-            onChannelFilter={setChannelFilter}
-            onDateRangeFilter={setDateRangeFilter}
-            searchValue={searchValue}
-            statusFilter={statusFilter}
-            channelFilter={channelFilter}
-            dateRangeFilter={dateRangeFilter}
-            channels={channels}
-            totalArticles={totalArticles}
-            filteredCount={filteredCount}
-          />
-
-          {/* Article List */}
-          <ArticleList 
-            customerId={customerId} 
-            publishingMode={publishingMode}
-            searchValue={searchValue}
-            statusFilter={statusFilter}
-            channelFilter={channelFilter}
-            dateRangeFilter={dateRangeFilter}
-            refreshTrigger={refreshTrigger}
-            onTotalCountChange={setTotalArticles}
-            onFilteredCountChange={setFilteredCount}
-          />
-        </div>
-      )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };
