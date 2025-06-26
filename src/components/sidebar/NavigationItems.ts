@@ -126,6 +126,12 @@ export const developerItems = [
     badge: 'BETA'
   },
   {
+    title: 'AI Tool APIs',
+    url: '/integrations/ai-tools',
+    icon: Bot,
+    description: 'Manage AI service API keys for content generation'
+  },
+  {
     title: 'Developer Tools',
     url: '/dev-tools',
     icon: Code,
@@ -149,10 +155,5 @@ export const promptsCenterItems = [
 ];
 
 export const apiIntegrationsItems = [
-  {
-    title: 'AI Tool APIs',
-    url: '/integrations/ai-tools',
-    icon: Bot,
-    description: 'Manage AI service API keys for content generation'
-  },
+  // Removed AI Tool APIs from here as it's now under developer items
 ];
