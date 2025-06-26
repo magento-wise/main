@@ -1,6 +1,6 @@
 
 export interface AudienceProfile {
-  ageGroup: 'gen-z' | 'millennials' | 'gen-x' | 'boomers' | 'mixed';
+  ageGroup: 'gen-z' | 'millennials' | 'gen-x' | 'baby-boomers' | 'mixed';
   genderFocus: 'male' | 'female' | 'neutral';
   incomeLevel: 'budget' | 'middle' | 'premium';
   education: 'high-school' | 'university' | 'postgrad';
