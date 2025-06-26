@@ -1,4 +1,10 @@
+
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+import { VideoData, CustomerData } from './types.ts';
+import { generateArticlePreview, generateFullArticle } from './article-generator.ts';
+import { shouldEnhanceArticle, enhanceArticleWithClaude } from './claude-enhancer.ts';
+import { addProgressEvent } from './progress-tracker.ts';
+import { fetchVideoTranscripts } from './data-fetchers.ts';
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL') ?? '',
@@ -9,424 +15,6 @@ const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
-
-interface VideoData {
-  video_id: string;
-  title: string;
-  channel_name: string;
-  transcript: string;
-  video_url?: string;
-}
-
-interface CustomerData {
-  id: string;
-  email: string;
-  strategy_settings?: any;
-  brand_settings?: any;
-  website_analysis_data?: any;
-  wordpress_url?: string;
-  company?: string;
-}
-
-async function getApiKey(customerId: string): Promise<string | null> {
-  const { data, error } = await supabase
-    .from('api_keys')
-    .select('api_key')
-    .eq('customer_id', customerId)
-    .single();
-
-  if (error) {
-    console.error('Error fetching API key:', error);
-    return null;
-  }
-
-  return data ? data.api_key : null;
-}
-
-async function storeUsage(customerId: string, tokensUsed: number): Promise<void> {
-  const { data, error } = await supabase
-    .from('api_usage')
-    .insert([
-      { customer_id: customerId, tokens_used: tokensUsed }
-    ]);
-
-  if (error) {
-    console.error('Error storing API usage:', error);
-  }
-}
-
-async function checkUsageLimit(customerId: string): Promise<boolean> {
-  const { data: usage, error: usageError } = await supabase
-    .from('api_usage')
-    .select('tokens_used')
-    .eq('customer_id', customerId);
-
-  if (usageError) {
-    console.error('Error fetching API usage:', usageError);
-    return false;
-  }
-
-  const totalTokensUsed = usage?.reduce((sum, item) => sum + (item.tokens_used || 0), 0) || 0;
-  const limit = 100000; // Example limit
-
-  return totalTokensUsed < limit;
-}
-
-async function analyzeWebsite(url: string): Promise<any> {
-  try {
-    const response = await fetch(`https://api.similarweb.com/v1/website/${url}/estimated-traffic?api_key=YOUR_API_KEY&format=json`);
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error('Website analysis error:', error);
-    return null;
-  }
-}
-
-async function fetchVideoTranscripts(channelId: string): Promise<VideoData[]> {
-  // Mock implementation - replace with actual YouTube API calls
-  console.log(`Fetching video transcripts for channel: ${channelId}`);
-  
-  // Simulate fetching multiple videos
-  const mockVideos = [
-    {
-      video_id: 'mockVideo1',
-      title: 'Mock Video Title 1',
-      channel_name: 'Mock Channel',
-      transcript: 'This is a mock transcript for video 1. It contains some interesting information.',
-      video_url: 'https://youtube.com/watch?v=mockVideo1'
-    },
-    {
-      video_id: 'mockVideo2',
-      title: 'Mock Video Title 2',
-      channel_name: 'Mock Channel',
-      transcript: 'This is a mock transcript for video 2. It has even more exciting content.',
-      video_url: 'https://youtube.com/watch?v=mockVideo2'
-    }
-  ];
-
-  return mockVideos;
-}
-
-async function shouldEnhanceArticle(customerId: string): Promise<boolean> {
-  // Enhancement is now enabled for ALL customers
-  return true;
-}
-
-async function enhanceArticleWithClaude(
-  articleId: string,
-  originalTitle: string,
-  originalContent: string,
-  customer: CustomerData
-): Promise<{ title: string; content: string } | null> {
-  try {
-    console.log(`🎨 Starting Claude enhancement for article ${articleId}`);
-    
-    const strategySettings = customer.strategy_settings || {};
-    const language = strategySettings.language || 'English';
-    
-    const enhancementPrompt = `You are enhancing an AI-generated article to premium quality. 
-
-Customer Context:
-- Company: ${customer.company || 'the company'}
-- Strategy Settings: ${JSON.stringify(strategySettings)}
-- Language: ${language}
-
-Original Article:
-Title: ${originalTitle}
-Content: ${originalContent}
-
-Enhancement Task:
-1. Improve flow, structure, and readability
-2. Enrich with valuable insights and examples
-3. Optimize language for engagement
-4. Maintain original intent and key points
-5. Add relevant information for comprehensiveness
-
-IMPORTANT: Write entirely in ${language}.
-
-Format response as:
-ENHANCED_TITLE: [Improved title in ${language}]
-ENHANCED_CONTENT: [Complete enhanced content in ${language}]`;
-
-    console.log(`📡 Sending enhancement request to Claude for article ${articleId}`);
-
-    const { data, error } = await supabase.functions.invoke('generate-articles', {
-      body: {
-        prompt: enhancementPrompt,
-        maxTokens: 3000,
-        temperature: 0.3,
-        model: 'claude',
-        language: language,
-        isEnhancement: true
-      }
-    });
-
-    if (error) {
-      console.error('❌ Claude API error:', error);
-      return null;
-    }
-
-    if (!data || !data.content) {
-      console.error('❌ No content returned from Claude');
-      return null;
-    }
-
-    const response = data.content || '';
-    console.log(`📝 Claude response received for article ${articleId} (${response.length} chars)`);
-
-    const titleMatch = response.match(/ENHANCED_TITLE:\s*(.+?)(?=ENHANCED_CONTENT:|$)/s);
-    const contentMatch = response.match(/ENHANCED_CONTENT:\s*(.+)$/s);
-
-    const enhancedTitle = titleMatch ? titleMatch[1].trim() : originalTitle;
-    const enhancedContent = contentMatch ? contentMatch[1].trim() : originalContent;
-
-    // Validate enhanced content quality
-    if (!enhancedTitle || !enhancedContent || enhancedContent.length < 100) {
-      console.warn('⚠️ Enhanced content appears invalid, will use original');
-      return null;
-    }
-
-    // Update the article with enhanced content
-    console.log(`💾 Updating article ${articleId} with enhanced content`);
-    const { error: updateError } = await supabase
-      .from('articles')
-      .update({
-        title: enhancedTitle,
-        content: enhancedContent,
-        enhanced_by: 'Claude',
-        enhanced_at: new Date().toISOString()
-      })
-      .eq('id', articleId);
-
-    if (updateError) {
-      console.error('❌ Error updating enhanced article:', updateError);
-      return null;
-    }
-
-    console.log(`✅ Article ${articleId} enhanced successfully with Claude`);
-    return { title: enhancedTitle, content: enhancedContent };
-
-  } catch (error) {
-    console.error('❌ Claude enhancement error:', error);
-    return null;
-  }
-}
-
-async function generateArticlePreview(
-  videoData: VideoData,
-  customer: CustomerData
-): Promise<{ suggested_title: string; summary: string; strategic_value: string; strategic_fit: string }> {
-  const strategySettings = customer.strategy_settings || {};
-  const language = strategySettings.language || 'English';
-  
-  const prompt = `Based on the following video content and strategy settings, generate a strategic article preview in ${language}.
-
-Video Title: ${videoData.title}
-Channel: ${videoData.channel_name}
-Transcript: ${videoData.transcript.substring(0, 2000)}...
-
-Strategy Settings: ${JSON.stringify(strategySettings, null, 2)}
-
-Generate a response in this EXACT format (use [title] markers only, no HTML or markdown) in ${language}:
-
-[title]Suggested Article Title[/title]
-[A compelling, SEO-optimized title that aligns with the strategy in ${language}]
-
-[title]Summary[/title]
-[3-5 sentence overview of the article's value and main content points in ${language}]
-
-[title]Why This Article is Valuable for the Client[/title]
-[Personalized justification based on client goals, strategy settings, and how this content fits their business objectives in ${language}]
-
-Keep the response under 500 tokens total and write everything in ${language}.`;
-
-  try {
-    const { data, error } = await supabase.functions.invoke('generate-articles', {
-      body: {
-        prompt,
-        maxTokens: 500,
-        temperature: 0.7,
-        isPreview: true,
-        language: language
-      }
-    });
-
-    if (error) throw error;
-    
-    const response = data.content || '';
-    return parsePreviewResponse(response, strategySettings);
-  } catch (error) {
-    console.error('Preview generation error:', error);
-    throw error;
-  }
-}
-
-function parsePreviewResponse(response: string, strategySettings: any): {
-  suggested_title: string;
-  summary: string;
-  strategic_value: string;
-  strategic_fit: string;
-} {
-  const titleMatch = response.match(/\[title\]Suggested Article Title\[\/title\]\s*([^[]+)/);
-  const summaryMatch = response.match(/\[title\]Summary\[\/title\]\s*([^[]+)/);
-  const valueMatch = response.match(/\[title\]Why This Article is Valuable for the Client\[\/title\]\s*([^[]+)/);
-
-  const strategicFit = determineStrategicFit(strategySettings, response);
-
-  return {
-    suggested_title: titleMatch ? titleMatch[1].trim() : 'Generated Article Title',
-    summary: summaryMatch ? summaryMatch[1].trim() : 'Article summary not available',
-    strategic_value: valueMatch ? valueMatch[1].trim() : 'Strategic value assessment not available',
-    strategic_fit: strategicFit
-  };
-}
-
-function determineStrategicFit(strategySettings: any, content: string): string {
-  const fits = [];
-  
-  if (strategySettings?.contentGoal === 'leadGeneration') {
-    fits.push('Lead Generation');
-  }
-  if (strategySettings?.contentGoal === 'seoOptimization') {
-    fits.push('SEO');
-  }
-  if (strategySettings?.contentGoal === 'brandBuilding') {
-    fits.push('Brand Building');
-  }
-  if (content.toLowerCase().includes('tutorial') || content.toLowerCase().includes('how to')) {
-    fits.push('Educational');
-  }
-  if (content.toLowerCase().includes('save time') || content.toLowerCase().includes('efficient')) {
-    fits.push('Time-saving');
-  }
-
-  return fits.length > 0 ? fits.join(' + ') : 'General Content';
-}
-
-async function generateFullArticle(
-  videoData: VideoData,
-  customer: CustomerData,
-  previewData?: any
-): Promise<{ title: string; content: string; excerpt: string }> {
-  const strategySettings = customer.strategy_settings || {};
-  const language = strategySettings.language || 'English';
-  
-  let basePrompt = `Create a comprehensive blog article in ${language} based on this YouTube video content:
-
-Video Title: ${videoData.title}
-Channel: ${videoData.channel_name}
-Video Content: ${videoData.transcript}
-
-Customer Context:
-- Company: ${customer.company || 'the company'}
-- Website: ${customer.wordpress_url || 'N/A'}
-- Strategy Settings: ${JSON.stringify(strategySettings)}
-
-IMPORTANT: Write the entire article in ${language}.`;
-
-  // Add preview feedback if available
-  if (previewData?.client_feedback) {
-    basePrompt += `\n\nClient Feedback for this article: ${previewData.client_feedback}`;
-  }
-
-  basePrompt += `\n\nGenerate a well-structured article that:
-1. Is written entirely in ${language}
-2. Follows the customer's content strategy and goals
-3. Is optimized for their target audience
-4. Includes relevant keywords naturally
-5. Has a compelling introduction and conclusion
-6. Provides actionable value to readers
-
-Format the response as:
-TITLE: [Article title in ${language}]
-EXCERPT: [Brief excerpt in ${language}]
-CONTENT: [Full article content in ${language}]`;
-
-  try {
-    const { data, error } = await supabase.functions.invoke('generate-articles', {
-      body: {
-        prompt: basePrompt,
-        maxTokens: 2000,
-        temperature: 0.7,
-        language: language
-      }
-    });
-
-    if (error) throw error;
-
-    const response = data.content || '';
-    return parseArticleResponse(response);
-  } catch (error) {
-    console.error('Article generation error:', error);
-    throw error;
-  }
-}
-
-function parseArticleResponse(response: string): { title: string; content: string; excerpt: string } {
-  const titleMatch = response.match(/TITLE:\s*(.+?)(?=EXCERPT:|$)/s);
-  const excerptMatch = response.match(/EXCERPT:\s*(.+?)(?=CONTENT:|$)/s);
-  const contentMatch = response.match(/CONTENT:\s*(.+)$/s);
-
-  return {
-    title: titleMatch ? titleMatch[1].trim() : 'Generated Article',
-    content: contentMatch ? contentMatch[1].trim() : response,
-    excerpt: excerptMatch ? excerptMatch[1].trim() : response.substring(0, 200) + '...'
-  };
-}
-
-// Add progress tracking helper function
-async function addProgressEvent(
-  articleId: string,
-  customerId: string,
-  eventType: string,
-  progressPercentage: number,
-  eventData?: any
-) {
-  try {
-    const estimatedCompletion = new Date();
-    
-    // Calculate estimated completion based on event type
-    switch (eventType) {
-      case 'transcript_extracted':
-        estimatedCompletion.setMinutes(estimatedCompletion.getMinutes() + 15);
-        break;
-      case 'ai_processing':
-        estimatedCompletion.setMinutes(estimatedCompletion.getMinutes() + 10);
-        break;
-      case 'enhancement_started':
-        estimatedCompletion.setMinutes(estimatedCompletion.getMinutes() + 5);
-        break;
-      case 'publishing':
-        estimatedCompletion.setMinutes(estimatedCompletion.getMinutes() + 2);
-        break;
-      case 'completed':
-        estimatedCompletion.setTime(Date.now());
-        break;
-      default:
-        estimatedCompletion.setMinutes(estimatedCompletion.getMinutes() + 20);
-    }
-
-    const { error } = await supabase
-      .from('processing_events')
-      .insert({
-        article_id: articleId,
-        customer_id: customerId,
-        event_type: eventType,
-        progress_percentage: progressPercentage,
-        estimated_completion: estimatedCompletion.toISOString(),
-        event_data: eventData || {}
-      });
-
-    if (error) {
-      console.error('Error adding progress event:', error);
-    } else {
-      console.log(`Progress event added: ${eventType} (${progressPercentage}%) for article ${articleId}`);
-    }
-  } catch (error) {
-    console.error('Failed to add progress event:', error);
-  }
-}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -511,12 +99,12 @@ Deno.serve(async (req) => {
         console.log(`📝 Generating article from preview ${generateFromPreview}`);
         
         // Add progress event: AI processing started
-        await addProgressEvent(generateFromPreview, customerId, 'ai_processing', 50, {
+        await addProgressEvent(generateFromPreview, customerId, 'ai_processing', 50, supabase, {
           stage: 'article_generation',
           preview_id: generateFromPreview
         });
 
-        const articleResult = await generateFullArticle(videoData, customer, preview);
+        const articleResult = await generateFullArticle(videoData, customer, supabase, preview);
 
         const { data: article, error: articleError } = await supabase
           .from('articles')
@@ -534,7 +122,7 @@ Deno.serve(async (req) => {
 
         if (articleError) {
           // Add error progress event
-          await addProgressEvent(generateFromPreview, customerId, 'error', 0, {
+          await addProgressEvent(generateFromPreview, customerId, 'error', 0, supabase, {
             error: articleError.message,
             stage: 'article_creation'
           });
@@ -548,7 +136,7 @@ Deno.serve(async (req) => {
           console.log(`🎨 Starting article enhancement for ${article.id} (enabled for all customers)`);
           
           // Add progress event: Enhancement started
-          await addProgressEvent(article.id, customerId, 'enhancement_started', 75, {
+          await addProgressEvent(article.id, customerId, 'enhancement_started', 75, supabase, {
             stage: 'enhancement',
             service: 'claude'
           });
@@ -557,7 +145,8 @@ Deno.serve(async (req) => {
             article.id,
             articleResult.title,
             articleResult.content,
-            customer
+            customer,
+            supabase
           );
 
           if (enhancementResult) {
@@ -568,7 +157,7 @@ Deno.serve(async (req) => {
         }
 
         // Add completion progress event
-        await addProgressEvent(article.id, customerId, 'completed', 100, {
+        await addProgressEvent(article.id, customerId, 'completed', 100, supabase, {
           stage: 'completed',
           enhanced: shouldEnhance,
           word_count: articleResult.content.split(' ').length
@@ -596,7 +185,7 @@ Deno.serve(async (req) => {
         console.error('❌ Error generating article from preview:', error);
         
         // Add error progress event
-        await addProgressEvent(generateFromPreview, customerId, 'error', 0, {
+        await addProgressEvent(generateFromPreview, customerId, 'error', 0, supabase, {
           error: error.message,
           stage: 'generation_failed'
         });
@@ -613,7 +202,7 @@ Deno.serve(async (req) => {
       // Generate previews only
       for (const video of videos) {
         try {
-          const previewResult = await generateArticlePreview(video, customer);
+          const previewResult = await generateArticlePreview(video, customer, supabase);
           
           const { error: insertError } = await supabase
             .from('article_previews')
@@ -650,17 +239,17 @@ Deno.serve(async (req) => {
           const tempArticleId = crypto.randomUUID();
           
           // Add progress event: Transcript extracted
-          await addProgressEvent(tempArticleId, customerId, 'transcript_extracted', 20, {
+          await addProgressEvent(tempArticleId, customerId, 'transcript_extracted', 20, supabase, {
             video_id: video.video_id,
             video_title: video.title
           });
 
           // Add progress event: AI processing
-          await addProgressEvent(tempArticleId, customerId, 'ai_processing', 50, {
+          await addProgressEvent(tempArticleId, customerId, 'ai_processing', 50, supabase, {
             stage: 'article_generation'
           });
 
-          const articleResult = await generateFullArticle(video, customer, previewData);
+          const articleResult = await generateFullArticle(video, customer, supabase, previewData);
           
           const { data: article, error: insertError } = await supabase
             .from('articles')
@@ -680,7 +269,7 @@ Deno.serve(async (req) => {
             console.error('❌ Error inserting article:', insertError);
             
             // Add error progress event
-            await addProgressEvent(tempArticleId, customerId, 'error', 0, {
+            await addProgressEvent(tempArticleId, customerId, 'error', 0, supabase, {
               error: insertError.message,
               stage: 'article_creation'
             });
@@ -696,7 +285,7 @@ Deno.serve(async (req) => {
             console.log(`🎨 Starting article enhancement for ${article.id} (enabled for all customers)`);
             
             // Add progress event: Enhancement started
-            await addProgressEvent(article.id, customerId, 'enhancement_started', 75, {
+            await addProgressEvent(article.id, customerId, 'enhancement_started', 75, supabase, {
               stage: 'enhancement',
               service: 'claude'
             });
@@ -705,7 +294,8 @@ Deno.serve(async (req) => {
               article.id,
               articleResult.title,
               articleResult.content,
-              customer
+              customer,
+              supabase
             );
 
             if (enhancementResult) {
@@ -716,7 +306,7 @@ Deno.serve(async (req) => {
           }
 
           // Add completion progress event
-          await addProgressEvent(article.id, customerId, 'completed', 100, {
+          await addProgressEvent(article.id, customerId, 'completed', 100, supabase, {
             stage: 'completed',
             enhanced: shouldEnhance,
             word_count: articleResult.content.split(' ').length
