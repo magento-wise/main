@@ -108,6 +108,107 @@ async function fetchVideoTranscripts(channelId: string): Promise<VideoData[]> {
   return mockVideos;
 }
 
+async function shouldEnhanceArticle(customerId: string): Promise<boolean> {
+  try {
+    const { data: customer, error } = await supabase
+      .from('customers')
+      .select('plan, auto_enhance')
+      .eq('id', customerId)
+      .single();
+
+    if (error || !customer) {
+      console.log('Customer not found or error:', error);
+      return false;
+    }
+
+    return customer.plan === 'premium' && customer.auto_enhance === true;
+  } catch (error) {
+    console.error('Error checking enhancement eligibility:', error);
+    return false;
+  }
+}
+
+async function enhanceArticleWithClaude(
+  articleId: string,
+  originalTitle: string,
+  originalContent: string,
+  customer: CustomerData
+): Promise<{ title: string; content: string } | null> {
+  try {
+    const strategySettings = customer.strategy_settings || {};
+    const language = strategySettings.language || 'English';
+    
+    const enhancementPrompt = `You are enhancing an AI-generated article to premium quality. 
+
+Customer Context:
+- Company: ${customer.company || 'the company'}
+- Strategy Settings: ${JSON.stringify(strategySettings)}
+- Language: ${language}
+
+Original Article:
+Title: ${originalTitle}
+Content: ${originalContent}
+
+Enhancement Task:
+1. Improve flow, structure, and readability
+2. Enrich with valuable insights and examples
+3. Optimize language for engagement
+4. Maintain original intent and key points
+5. Add relevant information for comprehensiveness
+
+IMPORTANT: Write entirely in ${language}.
+
+Format response as:
+ENHANCED_TITLE: [Improved title in ${language}]
+ENHANCED_CONTENT: [Complete enhanced content in ${language}]`;
+
+    const { data, error } = await supabase.functions.invoke('generate-articles', {
+      body: {
+        prompt: enhancementPrompt,
+        maxTokens: 3000,
+        temperature: 0.3,
+        model: 'claude',
+        language: language
+      }
+    });
+
+    if (error) {
+      console.error('Enhancement error:', error);
+      return null;
+    }
+
+    const response = data.content || '';
+    const titleMatch = response.match(/ENHANCED_TITLE:\s*(.+?)(?=ENHANCED_CONTENT:|$)/s);
+    const contentMatch = response.match(/ENHANCED_CONTENT:\s*(.+)$/s);
+
+    const enhancedTitle = titleMatch ? titleMatch[1].trim() : originalTitle;
+    const enhancedContent = contentMatch ? contentMatch[1].trim() : originalContent;
+
+    // Update the article with enhanced content
+    const { error: updateError } = await supabase
+      .from('articles')
+      .update({
+        title: enhancedTitle,
+        content: enhancedContent,
+        enhanced_by: 'Claude',
+        enhanced_at: new Date().toISOString()
+      })
+      .eq('id', articleId);
+
+    if (updateError) {
+      console.error('Error updating enhanced article:', updateError);
+      return null;
+    }
+
+    console.log(`✅ Enhanced article ${articleId} with Claude`);
+    return { title: enhancedTitle, content: enhancedContent };
+
+  } catch (error) {
+    console.error('Article enhancement error:', error);
+    return null;
+  }
+}
+
 async function generateArticlePreview(
   videoData: VideoData,
   customer: CustomerData
@@ -295,6 +396,12 @@ Deno.serve(async (req) => {
     const language = customer.strategy_settings?.language || 'English';
     console.log(`📝 Content language set to: ${language}`);
 
+    // Check if customer is eligible for enhancement
+    const shouldEnhance = await shouldEnhanceArticle(customerId);
+    if (shouldEnhance) {
+      console.log(`🎯 Customer ${customerEmail} is eligible for article enhancement`);
+    }
+
     // Fetch YouTube channels for the customer
     const { data: channels, error: channelsError } = await supabase
       .from('youtube_channels')
@@ -366,6 +473,23 @@ Deno.serve(async (req) => {
           throw new Error(`Error inserting article: ${articleError.message}`);
         }
 
+        // Enhancement Logic: If customer is premium with auto_enhance, enhance the article
+        if (shouldEnhance) {
+          console.log(`🎨 Starting article enhancement for ${article.id}`);
+          const enhancementResult = await enhanceArticleWithClaude(
+            article.id,
+            articleResult.title,
+            articleResult.content,
+            customer
+          );
+
+          if (enhancementResult) {
+            console.log(`✅ Article ${article.id} enhanced successfully`);
+          } else {
+            console.log(`⚠️ Article ${article.id} enhancement failed, keeping original`);
+          }
+        }
+
         // Update the preview with the article ID
         const { error: updateError } = await supabase
           .from('article_previews')
@@ -381,6 +505,7 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({
           success: true,
           articleId: article.id,
+          enhanced: shouldEnhance,
           language: language
         }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -432,7 +557,7 @@ Deno.serve(async (req) => {
         try {
           const articleResult = await generateFullArticle(video, customer, previewData);
           
-          const { error: insertError } = await supabase
+          const { data: article, error: insertError } = await supabase
             .from('articles')
             .insert({
               customer_id: customerId,
@@ -442,13 +567,32 @@ Deno.serve(async (req) => {
               video_id: video.video_id,
               channel_name: video.channel_name,
               status: 'pending'
-            });
+            })
+            .select()
+            .single();
 
           if (insertError) {
             console.error('Error inserting article:', insertError);
           } else {
             console.log(`✅ Created article: ${articleResult.title} for customer ${customerEmail} in ${language}`);
             articlesCreated++;
+
+            // Enhancement Logic: If customer is premium with auto_enhance, enhance the article
+            if (shouldEnhance && article) {
+              console.log(`🎨 Starting article enhancement for ${article.id}`);
+              const enhancementResult = await enhanceArticleWithClaude(
+                article.id,
+                articleResult.title,
+                articleResult.content,
+                customer
+              );
+
+              if (enhancementResult) {
+                console.log(`✅ Article ${article.id} enhanced successfully`);
+              } else {
+                console.log(`⚠️ Article ${article.id} enhancement failed, keeping original`);
+              }
+            }
           }
         } catch (error) {
           console.error(`Error generating article for video ${video.video_id}:`, error);
@@ -462,6 +606,7 @@ Deno.serve(async (req) => {
       success: true,
       articlesCreated,
       previewsCreated,
+      enhanced: shouldEnhance,
       language: language
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

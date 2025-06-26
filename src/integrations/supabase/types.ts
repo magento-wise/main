@@ -151,6 +151,8 @@ export type Database = {
           content: string | null
           created_at: string | null
           customer_id: string
+          enhanced_at: string | null
+          enhanced_by: string | null
           excerpt: string | null
           featured_image_url: string | null
           id: string
@@ -167,6 +169,8 @@ export type Database = {
           content?: string | null
           created_at?: string | null
           customer_id: string
+          enhanced_at?: string | null
+          enhanced_by?: string | null
           excerpt?: string | null
           featured_image_url?: string | null
           id?: string
@@ -183,6 +187,8 @@ export type Database = {
           content?: string | null
           created_at?: string | null
           customer_id?: string
+          enhanced_at?: string | null
+          enhanced_by?: string | null
           excerpt?: string | null
           featured_image_url?: string | null
           id?: string
@@ -363,6 +369,7 @@ export type Database = {
           airtable_table_id: string | null
           audience_aspirations: string | null
           audience_challenges: string[] | null
+          auto_enhance: boolean
           automation_status: string | null
           brand_settings: Json | null
           company: string | null
@@ -370,6 +377,7 @@ export type Database = {
           email: string
           full_name: string
           id: string
+          plan: Database["public"]["Enums"]["customer_plan"]
           publishing_mode: string | null
           strategy_settings: Json | null
           updated_at: string | null
@@ -386,6 +394,7 @@ export type Database = {
           airtable_table_id?: string | null
           audience_aspirations?: string | null
           audience_challenges?: string[] | null
+          auto_enhance?: boolean
           automation_status?: string | null
           brand_settings?: Json | null
           company?: string | null
@@ -393,6 +402,7 @@ export type Database = {
           email: string
           full_name: string
           id?: string
+          plan?: Database["public"]["Enums"]["customer_plan"]
           publishing_mode?: string | null
           strategy_settings?: Json | null
           updated_at?: string | null
@@ -409,6 +419,7 @@ export type Database = {
           airtable_table_id?: string | null
           audience_aspirations?: string | null
           audience_challenges?: string[] | null
+          auto_enhance?: boolean
           automation_status?: string | null
           brand_settings?: Json | null
           company?: string | null
@@ -416,6 +427,7 @@ export type Database = {
           email?: string
           full_name?: string
           id?: string
+          plan?: Database["public"]["Enums"]["customer_plan"]
           publishing_mode?: string | null
           strategy_settings?: Json | null
           updated_at?: string | null
@@ -1159,6 +1171,7 @@ export type Database = {
       }
     }
     Enums: {
+      customer_plan: "free" | "premium"
       platform_type: "google_business_profile" | "facebook" | "yelp"
       review_rating: "ONE" | "TWO" | "THREE" | "FOUR" | "FIVE"
     }
@@ -1276,6 +1289,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      customer_plan: ["free", "premium"],
       platform_type: ["google_business_profile", "facebook", "yelp"],
       review_rating: ["ONE", "TWO", "THREE", "FOUR", "FIVE"],
     },

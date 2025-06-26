@@ -23,4 +23,6 @@ export interface Customer {
   created_at?: string;
   updated_at?: string;
   youtube_api_key?: string;
+  plan?: 'free' | 'premium';
+  auto_enhance?: boolean;
 }
