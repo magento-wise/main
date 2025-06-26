@@ -16,6 +16,7 @@ import { Palette, Settings, Save, Eye, Shapes, Building, Globe, RefreshCw } from
 import { useBannerSettings, UserBannerSettings } from '@/hooks/useBannerSettings';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 interface ExtendedBannerSettings extends UserBannerSettings {
   // Visual Design Settings
@@ -51,6 +52,7 @@ const EnhancedBannerSettingsManager: React.FC = () => {
   const [localSettings, setLocalSettings] = useState<Partial<ExtendedBannerSettings>>(bannerSettings || {});
   const [newKeyword, setNewKeyword] = useState('');
   const [newAvoidElement, setNewAvoidElement] = useState('');
+  const [customerData, setCustomerData] = useState<any>(null);
 
   const availableElements = [
     'geometric shapes',
@@ -73,16 +75,40 @@ const EnhancedBannerSettingsManager: React.FC = () => {
     if (bannerSettings) {
       setLocalSettings(bannerSettings);
     }
-    // Auto-detect brand settings from user data if available
-    if (user && (!localSettings.primary_brand_color || !localSettings.business_industry)) {
-      autoDetectBrandSettings();
-    }
-  }, [bannerSettings, user]);
+  }, [bannerSettings]);
 
-  const autoDetectBrandSettings = async () => {
+  useEffect(() => {
+    const fetchCustomerData = async () => {
+      if (!user) return;
+      
+      try {
+        const { data, error } = await supabase
+          .from('customers')
+          .select('*')
+          .eq('user_id', user.id)
+          .single();
+        
+        if (error) throw error;
+        setCustomerData(data);
+        
+        // Auto-detect brand settings from customer data if available
+        if (data && (!localSettings.primary_brand_color || !localSettings.business_industry)) {
+          autoDetectBrandSettings(data);
+        }
+      } catch (error) {
+        console.error('Error fetching customer data:', error);
+      }
+    };
+
+    fetchCustomerData();
+  }, [user, localSettings.primary_brand_color, localSettings.business_industry]);
+
+  const autoDetectBrandSettings = async (customer = customerData) => {
+    if (!customer) return;
+
     // Auto-detect from website analysis data if available
-    if (user?.website_analysis_data) {
-      const websiteData = user.website_analysis_data;
+    if (customer.website_analysis_data) {
+      const websiteData = customer.website_analysis_data;
       
       const autoDetected: Partial<ExtendedBannerSettings> = {
         ...localSettings,
@@ -163,7 +189,7 @@ const EnhancedBannerSettingsManager: React.FC = () => {
             <Button
               variant="outline"
               size="sm"
-              onClick={autoDetectBrandSettings}
+              onClick={() => autoDetectBrandSettings()}
               className="bg-white/10 border-white/20 text-white hover:bg-white/20"
             >
               <RefreshCw className="w-4 h-4 mr-2" />
@@ -399,7 +425,7 @@ const EnhancedBannerSettingsManager: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <Label className="text-white">Color Intensity: {localSettings.color_intensity_level || localSettings.color_intensity || 6}</Label>
+              <Label className="text-white">Color Intensity: {localSettings.color_intensity_level || Number(localSettings.color_intensity) || 6}</Label>
               <Slider
                 value={[localSettings.color_intensity_level || Number(localSettings.color_intensity) || 6]}
                 onValueChange={(value) => {
@@ -414,7 +440,7 @@ const EnhancedBannerSettingsManager: React.FC = () => {
             </div>
 
             <div>
-              <Label className="text-white">Complexity Level: {localSettings.visual_complexity || localSettings.complexity_level || 6}</Label>
+              <Label className="text-white">Complexity Level: {localSettings.visual_complexity || Number(localSettings.complexity_level?.replace(/[^0-9]/g, '')) || 6}</Label>
               <Slider
                 value={[localSettings.visual_complexity || Number(localSettings.complexity_level?.replace(/[^0-9]/g, '')) || 6]}
                 onValueChange={(value) => {
