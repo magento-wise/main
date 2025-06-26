@@ -1,11 +1,9 @@
 
 import { useState } from 'react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { Youtube, Eye, MessageSquare, CheckCircle, XCircle, Zap } from 'lucide-react';
+import { Eye, CheckCircle, X, MessageSquare, ExternalLink } from 'lucide-react';
 import { ArticlePreview, ArticlePreviewService } from '@/services/ArticlePreviewService';
 import { toast } from '@/hooks/use-toast';
 
@@ -20,289 +18,213 @@ export const ArticlePreviewTable = ({
   onPreviewUpdate, 
   onGenerateFullArticle 
 }: ArticlePreviewTableProps) => {
-  const [selectedPreview, setSelectedPreview] = useState<ArticlePreview | null>(null);
-  const [feedback, setFeedback] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [feedbackText, setFeedbackText] = useState<{ [key: string]: string }>({});
+  const [processingIds, setProcessingIds] = useState<Set<string>>(new Set());
 
-  const getStatusBadge = (status: string) => {
-    const colors = {
-      'pending': 'bg-yellow-500/20 text-yellow-400',
-      'approved': 'bg-green-500/20 text-green-400',
-      'rejected': 'bg-red-500/20 text-red-400'
-    };
-    return colors[status] || 'bg-gray-500/20 text-gray-400';
-  };
-
-  const handleApprove = async (preview: ArticlePreview) => {
-    setIsSubmitting(true);
+  const handleStatusUpdate = async (preview: ArticlePreview, status: 'approved' | 'rejected', feedback?: string) => {
+    if (!preview.id) return;
+    
+    setProcessingIds(prev => new Set([...prev, preview.id!]));
+    
     try {
-      await ArticlePreviewService.updatePreviewStatus(preview.id!, 'approved');
+      await ArticlePreviewService.updatePreviewStatus(preview.id, status, feedback);
+      
       toast({
-        title: "Preview Approved",
-        description: "The article preview has been approved for full generation."
+        title: status === 'approved' ? "Preview Approved" : "Preview Rejected",
+        description: `Article preview has been ${status}`,
+        variant: status === 'approved' ? "default" : "destructive"
       });
+      
       onPreviewUpdate();
-      onGenerateFullArticle(preview);
+      
+      // Clear feedback text
+      setFeedbackText(prev => ({ ...prev, [preview.id!]: '' }));
+      
     } catch (error) {
+      console.error(`Error updating preview status:`, error);
       toast({
         title: "Error",
-        description: "Failed to approve preview",
+        description: `Failed to ${status} preview`,
         variant: "destructive"
       });
     } finally {
-      setIsSubmitting(false);
+      setProcessingIds(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(preview.id!);
+        return newSet;
+      });
     }
   };
 
-  const handleReject = async (preview: ArticlePreview) => {
-    setIsSubmitting(true);
-    try {
-      await ArticlePreviewService.updatePreviewStatus(preview.id!, 'rejected', feedback);
-      toast({
-        title: "Preview Rejected",
-        description: "The article preview has been rejected."
-      });
-      onPreviewUpdate();
-      setSelectedPreview(null);
-      setFeedback('');
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to reject preview",
-        variant: "destructive"
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+  const handleFeedbackChange = (previewId: string, value: string) => {
+    setFeedbackText(prev => ({ ...prev, [previewId]: value }));
   };
 
-  const handleFeedbackSubmit = async (preview: ArticlePreview, newFeedback: string) => {
-    setIsSubmitting(true);
-    try {
-      await ArticlePreviewService.updatePreviewStatus(preview.id!, 'approved', newFeedback);
-      toast({
-        title: "Feedback Submitted",
-        description: "Your feedback has been saved and the preview approved."
-      });
-      onPreviewUpdate();
-      onGenerateFullArticle(preview);
-      setSelectedPreview(null);
-      setFeedback('');
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to submit feedback",
-        variant: "destructive"
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleGenerateFullArticle = async (preview: ArticlePreview) => {
-    setIsSubmitting(true);
-    try {
-      await onGenerateFullArticle(preview);
-      toast({
-        title: "Article Generation Started",
-        description: "Full article generation has been started for this preview."
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to start article generation",
-        variant: "destructive"
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  if (previews.length === 0) {
+    return (
+      <div className="text-center py-8 text-gray-400">
+        <MessageSquare className="w-12 h-12 mx-auto mb-4 opacity-50" />
+        <p>No article previews found</p>
+        <p className="text-sm mt-2">Generate some previews to get started</p>
+      </div>
+    );
+  }
 
   return (
-    <>
-      <div className="border border-white/10 rounded-lg overflow-hidden bg-white/5 backdrop-blur-md">
-        <Table>
-          <TableHeader>
-            <TableRow className="border-white/10 hover:bg-white/5">
-              <TableHead className="text-white">Video</TableHead>
-              <TableHead className="text-white">Suggested Title</TableHead>
-              <TableHead className="text-white">Summary</TableHead>
-              <TableHead className="text-white">Strategic Fit</TableHead>
-              <TableHead className="text-white">Status</TableHead>
-              <TableHead className="text-white">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {previews.map((preview) => (
-              <TableRow key={preview.id} className="border-white/10 hover:bg-white/5">
-                <TableCell>
-                  <div className="flex items-center gap-3">
-                    {preview.video_url && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-red-400 hover:text-red-300 hover:bg-red-500/10 p-2 h-auto"
-                        onClick={() => window.open(preview.video_url, '_blank')}
-                        title="Watch source video"
-                      >
-                        <Youtube className="w-4 h-4" />
-                      </Button>
-                    )}
-                    <div>
-                      <p className="text-white text-sm font-medium truncate max-w-[200px]">
-                        {preview.video_title}
-                      </p>
-                      <p className="text-gray-400 text-xs">
-                        {preview.channel_name}
-                      </p>
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell className="text-white max-w-[250px]">
-                  <p className="truncate" title={preview.suggested_title}>
-                    {preview.suggested_title}
-                  </p>
-                </TableCell>
-                <TableCell className="text-gray-300 max-w-[300px]">
-                  <p className="text-sm line-clamp-2" title={preview.summary}>
-                    {preview.summary}
-                  </p>
-                </TableCell>
-                <TableCell>
-                  <Badge variant="outline" className="text-blue-400 border-blue-400">
-                    {preview.strategic_fit || 'General'}
+    <div className="space-y-4">
+      {previews.map((preview) => (
+        <div key={preview.id} className="bg-white/5 backdrop-blur-md border border-white/10 rounded-lg p-6">
+          <div className="grid grid-cols-1 lg:grid-cols-6 gap-4 items-start">
+            {/* Video Info */}
+            <div className="lg:col-span-1">
+              <div className="flex items-center space-x-2 mb-2">
+                <Eye className="w-4 h-4 text-blue-400" />
+                <span className="text-sm text-gray-400">Video</span>
+              </div>
+              <div className="space-y-1">
+                <h4 className="text-white text-sm font-medium truncate" title={preview.video_title || 'Unknown Video'}>
+                  {preview.video_title || 'Unknown Video'}
+                </h4>
+                <p className="text-gray-400 text-xs">{preview.channel_name || 'Unknown Channel'}</p>
+                {preview.video_url && (
+                  <a 
+                    href={preview.video_url} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center text-blue-400 hover:text-blue-300 text-xs"
+                  >
+                    <ExternalLink className="w-3 h-3 mr-1" />
+                    View Video
+                  </a>
+                )}
+              </div>
+            </div>
+
+            {/* Suggested Title */}
+            <div className="lg:col-span-1">
+              <div className="flex items-center space-x-2 mb-2">
+                <span className="text-sm text-gray-400">Suggested Title</span>
+              </div>
+              <p className="text-white text-sm font-medium">
+                {preview.suggested_title}
+              </p>
+            </div>
+
+            {/* Summary */}
+            <div className="lg:col-span-1">
+              <div className="flex items-center space-x-2 mb-2">
+                <span className="text-sm text-gray-400">Summary</span>
+              </div>
+              <p className="text-gray-300 text-sm line-clamp-3">
+                {preview.summary}
+              </p>
+            </div>
+
+            {/* Strategic Fit */}
+            <div className="lg:col-span-1">
+              <div className="flex items-center space-x-2 mb-2">
+                <span className="text-sm text-gray-400">Strategic Fit</span>
+              </div>
+              <Badge variant="outline" className="text-blue-400 border-blue-400">
+                {preview.strategic_fit || 'General Content'}
+              </Badge>
+              <p className="text-gray-400 text-xs mt-2 line-clamp-2">
+                {preview.strategic_value}
+              </p>
+            </div>
+
+            {/* Status */}
+            <div className="lg:col-span-1">
+              <div className="flex items-center space-x-2 mb-2">
+                <span className="text-sm text-gray-400">Status</span>
+              </div>
+              <Badge 
+                variant={preview.status === 'approved' ? 'default' : preview.status === 'rejected' ? 'destructive' : 'secondary'}
+                className={
+                  preview.status === 'approved' ? 'bg-green-600 text-white' :
+                  preview.status === 'rejected' ? 'bg-red-600 text-white' :
+                  'bg-yellow-600 text-white'
+                }
+              >
+                {preview.status}
+              </Badge>
+            </div>
+
+            {/* Actions */}
+            <div className="lg:col-span-1">
+              <div className="flex items-center space-x-2 mb-2">
+                <span className="text-sm text-gray-400">Actions</span>
+              </div>
+              <div className="flex flex-col space-y-2">
+                {preview.status === 'pending' && (
+                  <>
+                    <Button
+                      size="sm"
+                      onClick={() => handleStatusUpdate(preview, 'approved', feedbackText[preview.id!])}
+                      disabled={processingIds.has(preview.id!)}
+                      className="bg-green-600 hover:bg-green-700 text-white"
+                    >
+                      <CheckCircle className="w-3 h-3 mr-1" />
+                      Approve
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={() => handleStatusUpdate(preview, 'rejected', feedbackText[preview.id!])}
+                      disabled={processingIds.has(preview.id!)}
+                    >
+                      <X className="w-3 h-3 mr-1" />
+                      Reject
+                    </Button>
+                  </>
+                )}
+                
+                {preview.status === 'approved' && !preview.article_id && (
+                  <Button
+                    size="sm"
+                    onClick={() => onGenerateFullArticle(preview)}
+                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                  >
+                    Generate Article
+                  </Button>
+                )}
+                
+                {preview.article_id && (
+                  <Badge variant="outline" className="text-green-400 border-green-400">
+                    Article Generated
                   </Badge>
-                </TableCell>
-                <TableCell>
-                  <Badge className={getStatusBadge(preview.status)}>
-                    {preview.status}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-2">
-                    <Dialog>
-                      <DialogTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-blue-400 hover:text-blue-300 hover:bg-blue-500/10"
-                          onClick={() => setSelectedPreview(preview)}
-                        >
-                          <Eye className="w-4 h-4" />
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent className="max-w-2xl bg-slate-900 border-white/10">
-                        <DialogHeader>
-                          <DialogTitle className="text-white">Article Preview Details</DialogTitle>
-                        </DialogHeader>
-                        <div className="space-y-4 text-white">
-                          <div>
-                            <h4 className="font-semibold text-blue-400">Suggested Title:</h4>
-                            <p>{preview.suggested_title}</p>
-                          </div>
-                          <div>
-                            <h4 className="font-semibold text-blue-400">Summary:</h4>
-                            <p className="text-gray-300">{preview.summary}</p>
-                          </div>
-                          <div>
-                            <h4 className="font-semibold text-blue-400">Strategic Value:</h4>
-                            <p className="text-gray-300">{preview.strategic_value}</p>
-                          </div>
-                          {preview.client_feedback && (
-                            <div>
-                              <h4 className="font-semibold text-blue-400">Client Feedback:</h4>
-                              <p className="text-gray-300">{preview.client_feedback}</p>
-                            </div>
-                          )}
-                        </div>
-                      </DialogContent>
-                    </Dialog>
+                )}
+              </div>
+            </div>
+          </div>
 
-                    {preview.status === 'pending' && (
-                      <>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-green-400 hover:text-green-300 hover:bg-green-500/10"
-                          onClick={() => handleApprove(preview)}
-                          disabled={isSubmitting}
-                        >
-                          <CheckCircle className="w-4 h-4" />
-                        </Button>
+          {/* Feedback Section */}
+          {preview.status === 'pending' && (
+            <div className="mt-4 pt-4 border-t border-white/10">
+              <label className="block text-sm text-gray-400 mb-2">
+                Optional Feedback/Instructions:
+              </label>
+              <Textarea
+                value={feedbackText[preview.id!] || ''}
+                onChange={(e) => handleFeedbackChange(preview.id!, e.target.value)}
+                placeholder="Add any specific instructions or feedback for this article..."
+                className="bg-white/5 border-white/10 text-white placeholder-gray-400"
+                rows={2}
+              />
+            </div>
+          )}
 
-                        <Dialog>
-                          <DialogTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="text-orange-400 hover:text-orange-300 hover:bg-orange-500/10"
-                            >
-                              <MessageSquare className="w-4 h-4" />
-                            </Button>
-                          </DialogTrigger>
-                          <DialogContent className="bg-slate-900 border-white/10">
-                            <DialogHeader>
-                              <DialogTitle className="text-white">Provide Feedback & Approve</DialogTitle>
-                            </DialogHeader>
-                            <div className="space-y-4">
-                              <Textarea
-                                placeholder="Optional: Provide direction or feedback for the article generation..."
-                                value={feedback}
-                                onChange={(e) => setFeedback(e.target.value)}
-                                className="bg-white/5 border-white/20 text-white placeholder:text-gray-400"
-                              />
-                              <div className="flex gap-2 justify-end">
-                                <Button
-                                  variant="outline"
-                                  onClick={() => handleFeedbackSubmit(preview, feedback)}
-                                  disabled={isSubmitting}
-                                  className="bg-green-600 hover:bg-green-700 text-white border-green-600"
-                                >
-                                  Submit & Approve
-                                </Button>
-                              </div>
-                            </div>
-                          </DialogContent>
-                        </Dialog>
-
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
-                          onClick={() => handleReject(preview)}
-                          disabled={isSubmitting}
-                        >
-                          <XCircle className="w-4 h-4" />
-                        </Button>
-                      </>
-                    )}
-
-                    {preview.status === 'approved' && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-purple-400 hover:text-purple-300 hover:bg-purple-500/10"
-                        onClick={() => handleGenerateFullArticle(preview)}
-                        disabled={isSubmitting}
-                        title="Generate Full Article"
-                      >
-                        <Zap className="w-4 h-4 mr-1" />
-                        Generate Article
-                      </Button>
-                    )}
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-
-      {previews.length === 0 && (
-        <div className="text-center py-8 text-gray-400">
-          No article previews found. Generate previews from your YouTube videos first.
+          {/* Show existing feedback if any */}
+          {preview.client_feedback && (
+            <div className="mt-4 pt-4 border-t border-white/10">
+              <label className="block text-sm text-gray-400 mb-2">Previous Feedback:</label>
+              <p className="text-gray-300 text-sm bg-white/5 p-3 rounded border border-white/10">
+                {preview.client_feedback}
+              </p>
+            </div>
+          )}
         </div>
-      )}
-    </>
+      ))}
+    </div>
   );
 };
