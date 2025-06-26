@@ -1,163 +1,139 @@
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/hooks/useAuth';
+import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 
 export interface SetupData {
-  phone: string;
+  fullName: string;
+  email: string;
   company: string;
-  industry: string;
-  websiteUrl: string;
-  wpSiteUrl: string;
-  wpUsername: string;
-  wpPassword: string;
-  blogCategory: string;
-  publishingMode: string;
-  automationStatus: string;
+  wordpressUrl: string;
+  wordpressUsername: string;
+  wordpressPassword: string;
   youtubeApiKey: string;
 }
 
 export const useSetupForm = () => {
-  const [currentStep, setCurrentStep] = useState(1);
-  const [setupData, setSetupData] = useState<SetupData>({
-    phone: '',
-    company: '',
-    industry: '',
-    websiteUrl: '',
-    wpSiteUrl: '',
-    wpUsername: '',
-    wpPassword: '',
-    blogCategory: '',
-    publishingMode: 'automatic',
-    automationStatus: 'active',
-    youtubeApiKey: ''
-  });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const { toast } = useToast();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [currentStep, setCurrentStep] = useState(1);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [setupData, setSetupData] = useState<SetupData>({
+    fullName: '',
+    email: '',
+    company: '',
+    wordpressUrl: '',
+    wordpressUsername: '',
+    wordpressPassword: '',
+    youtubeApiKey: ''
+  });
 
   const handleInputChange = (field: string, value: string) => {
-    setSetupData(prev => ({
-      ...prev,
-      [field]: value
-    }));
-  };
-
-  const validateStep = (step: number) => {
-    switch (step) {
-      case 1:
-        return setupData.phone && setupData.industry;
-      case 2:
-        return setupData.wpSiteUrl && setupData.wpUsername && setupData.wpPassword;
-      case 3:
-        return setupData.youtubeApiKey;
-      default:
-        return true;
-    }
+    setSetupData(prev => ({ ...prev, [field]: value }));
   };
 
   const handleNext = () => {
-    if (validateStep(currentStep)) {
-      setCurrentStep(prev => prev + 1);
-    } else {
-      toast({
-        title: "Missing Information",
-        description: "Please fill in all required fields before continuing.",
-        variant: "destructive"
-      });
+    // Validate current step
+    if (currentStep === 1) {
+      if (!setupData.fullName || !setupData.email || !setupData.company) {
+        toast({
+          title: "Missing Information",
+          description: "Please fill in all required fields.",
+          variant: "destructive"
+        });
+        return;
+      }
+    } else if (currentStep === 2) {
+      if (!setupData.wordpressUrl || !setupData.wordpressUsername || !setupData.wordpressPassword) {
+        toast({
+          title: "Missing Information",
+          description: "Please fill in all WordPress connection details.",
+          variant: "destructive"
+        });
+        return;
+      }
     }
+
+    setCurrentStep(currentStep + 1);
   };
 
   const handleComplete = async () => {
+    if (!user) {
+      toast({
+        title: "Authentication Error",
+        description: "Please log in to complete setup.",
+        variant: "destructive"
+      });
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
-      if (!user) {
-        throw new Error('User not authenticated');
-      }
-
-      console.log('Attempting to complete setup for user:', user.id);
-
-      // First, check if customer record exists
-      const { data: existingCustomer, error: checkError } = await supabase
+      // Create or update customer record
+      const { data: existingCustomer, error: fetchError } = await supabase
         .from('customers')
-        .select('*')
+        .select('id')
         .eq('user_id', user.id)
-        .maybeSingle();
+        .single();
 
-      if (checkError) {
-        console.error('Error checking existing customer:', checkError);
-        throw checkError;
-      }
-
-      console.log('Existing customer found:', existingCustomer);
-
-      let customerData;
+      let customerId;
 
       if (existingCustomer) {
         // Update existing customer
-        const { data, error } = await supabase
+        const { error: updateError } = await supabase
           .from('customers')
           .update({
+            full_name: setupData.fullName,
+            email: setupData.email,
             company: setupData.company,
-            wordpress_url: setupData.wpSiteUrl,
-            wordpress_username: setupData.wpUsername,
-            wordpress_password: setupData.wpPassword, // TODO: Encrypt before storing
-            wordpress_default_category: setupData.blogCategory || 'blog',
-            publishing_mode: setupData.publishingMode as 'automatic' | 'manual',
-            automation_status: setupData.automationStatus as 'active' | 'inactive',
+            wordpress_url: setupData.wordpressUrl,
+            wordpress_username: setupData.wordpressUsername,
+            wordpress_password: setupData.wordpressPassword,
             youtube_api_key: setupData.youtubeApiKey,
             updated_at: new Date().toISOString()
           })
-          .eq('user_id', user.id)
-          .select()
-          .single();
+          .eq('id', existingCustomer.id);
 
-        if (error) throw error;
-        customerData = data;
+        if (updateError) throw updateError;
+        customerId = existingCustomer.id;
       } else {
-        // Create new customer record
-        console.log('Creating new customer record');
-        const { data, error } = await supabase
+        // Create new customer
+        const { data: newCustomer, error: createError } = await supabase
           .from('customers')
           .insert({
             user_id: user.id,
-            email: user.email || '',
-            full_name: user.user_metadata?.full_name || user.email || '',
+            full_name: setupData.fullName,
+            email: setupData.email,
             company: setupData.company,
-            wordpress_url: setupData.wpSiteUrl,
-            wordpress_username: setupData.wpUsername,
-            wordpress_password: setupData.wpPassword, // TODO: Encrypt before storing
-            wordpress_default_category: setupData.blogCategory || 'blog',
-            publishing_mode: setupData.publishingMode as 'automatic' | 'manual',
-            automation_status: setupData.automationStatus as 'active' | 'inactive',
+            wordpress_url: setupData.wordpressUrl,
+            wordpress_username: setupData.wordpressUsername,
+            wordpress_password: setupData.wordpressPassword,
             youtube_api_key: setupData.youtubeApiKey
           })
-          .select()
+          .select('id')
           .single();
 
-        if (error) throw error;
-        customerData = data;
+        if (createError) throw createError;
+        customerId = newCustomer.id;
       }
 
-      console.log('Customer data updated/created:', customerData);
-
       toast({
-        title: "Setup Complete! 🎉",
-        description: "Your account is now configured. Welcome to Authority Rank!",
+        title: "Setup Complete!",
+        description: "Your account has been successfully configured.",
       });
 
-      // Redirect to customer dashboard
-      navigate('/customer-dashboard');
+      // Navigate to dashboard
+      navigate('/dashboard');
 
     } catch (error: any) {
       console.error('Setup error:', error);
       toast({
         title: "Setup Failed",
-        description: error.message || "Something went wrong. Please try again.",
+        description: error.message || "An error occurred during setup.",
         variant: "destructive"
       });
     } finally {
@@ -171,7 +147,6 @@ export const useSetupForm = () => {
     setupData,
     isSubmitting,
     handleInputChange,
-    validateStep,
     handleNext,
     handleComplete
   };
