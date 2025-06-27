@@ -39,7 +39,7 @@ const Index = () => {
       
       if (error) {
         console.error('Owner config error:', error);
-        throw error;
+        return null; // Return null instead of throwing
       }
       console.log('Owner config result:', data);
       return data;
@@ -65,7 +65,7 @@ const Index = () => {
       
       if (error) {
         console.error('Customer data error:', error);
-        throw error;
+        return null; // Return null instead of throwing
       }
       console.log('Customer data result:', data);
       return data;
@@ -168,25 +168,15 @@ const Index = () => {
   }
 
   // Show the homepage content if user is not authenticated
-  if (!user) {
-    console.log('Showing homepage for non-authenticated user');
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-        <HeroSection />
-        <FeaturesSection />
-        <TestimonialsSection />
-        <ExamplesSection />
-        <FAQSection />
-        <Footer />
-      </div>
-    );
-  }
-
-  // This should rarely be reached now
-  console.log('Fallback: showing redirect loading state');
+  console.log('Showing homepage for non-authenticated user');
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
-      <div className="text-white text-lg">Redirecting...</div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+      <HeroSection />
+      <FeaturesSection />
+      <TestimonialsSection />
+      <ExamplesSection />
+      <FAQSection />
+      <Footer />
     </div>
   );
 };
