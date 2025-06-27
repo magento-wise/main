@@ -36,40 +36,40 @@ const ArticleWorkflowManager = ({ customerId, publishingMode }: ArticleWorkflowM
   const workflowSteps = [
     {
       id: 'source',
-      title: 'מקור התוכן',
-      description: 'זיהוי וניתוח תוכן מיוטיוב',
+      title: 'Content Source',
+      description: 'Identify and analyze YouTube content',
       icon: Youtube,
       status: 'active',
       color: 'bg-red-500'
     },
     {
       id: 'preview',
-      title: 'תצוגה מקדימה',
-      description: 'בדיקה ואישור לפני יצירה',
+      title: 'Preview',
+      description: 'Review and approve before creation',
       icon: Eye,
       status: 'pending',
       color: 'bg-blue-500'
     },
     {
       id: 'generation',
-      title: 'יצירת מאמר',
-      description: 'יצירה אוטומטית של מאמר מלא',
+      title: 'Article Creation',
+      description: 'Automatic full article generation',
       icon: FileText,
       status: 'upcoming',
       color: 'bg-green-500'
     },
     {
       id: 'enhancement',
-      title: 'שיפור AI',
-      description: 'שיפור איכות עם Claude',
+      title: 'AI Enhancement',
+      description: 'Quality improvement with Claude',
       icon: Zap,
       status: 'upcoming',
       color: 'bg-purple-500'
     },
     {
       id: 'publish',
-      title: 'פרסום',
-      description: 'פרסום ל-WordPress',
+      title: 'Publishing',
+      description: 'Publish to WordPress',
       icon: CheckCircle,
       status: 'upcoming',
       color: 'bg-orange-500'
@@ -83,10 +83,10 @@ const ArticleWorkflowManager = ({ customerId, publishingMode }: ArticleWorkflowM
         <CardHeader>
           <CardTitle className="text-white flex items-center gap-2">
             <Settings className="w-5 h-5 text-blue-400" />
-            תהליך עבודה לניהול מאמרים
+            Article Management Workflow
           </CardTitle>
           <CardDescription className="text-gray-300">
-            מעקב אחרי תהליך יצירת ופרסום המאמרים שלך
+            Track your article creation and publishing process
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -111,8 +111,8 @@ const ArticleWorkflowManager = ({ customerId, publishingMode }: ArticleWorkflowM
                         : 'bg-gray-600 text-white'
                     }
                   >
-                    {step.status === 'active' ? 'פעיל' : 
-                     step.status === 'pending' ? 'ממתין' : 'בהמתנה'}
+                    {step.status === 'active' ? 'Active' : 
+                     step.status === 'pending' ? 'Pending' : 'Upcoming'}
                   </Badge>
                 </div>
                 {/* Connector line */}
@@ -130,19 +130,19 @@ const ArticleWorkflowManager = ({ customerId, publishingMode }: ArticleWorkflowM
         <TabsList className="grid w-full grid-cols-4 bg-white/10">
           <TabsTrigger value="workflow" className="text-white data-[state=active]:bg-blue-600">
             <Clock className="w-4 h-4 mr-2" />
-            תהליך עבודה
+            Workflow
           </TabsTrigger>
           <TabsTrigger value="preview" className="text-white data-[state=active]:bg-purple-600">
             <Eye className="w-4 h-4 mr-2" />
-            תצוגה מקדימה
+            Preview
           </TabsTrigger>
           <TabsTrigger value="articles" className="text-white data-[state=active]:bg-green-600">
             <FileText className="w-4 h-4 mr-2" />
-            מאמרים
+            Articles
           </TabsTrigger>
           <TabsTrigger value="analytics" className="text-white data-[state=active]:bg-orange-600">
             <BarChart3 className="w-4 h-4 mr-2" />
-            נתונים
+            Analytics
           </TabsTrigger>
         </TabsList>
 
@@ -151,20 +151,20 @@ const ArticleWorkflowManager = ({ customerId, publishingMode }: ArticleWorkflowM
             <ArticleGenerationStatus customerId={customerId} />
             <Card className="bg-white/5 backdrop-blur-md border-white/10">
               <CardHeader>
-                <CardTitle className="text-white">סטטיסטיקות מהירות</CardTitle>
+                <CardTitle className="text-white">Quick Statistics</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
-                    <span className="text-gray-300">מאמרים השבוע</span>
+                    <span className="text-gray-300">Articles This Week</span>
                     <Badge className="bg-blue-600 text-white">12</Badge>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-gray-300">ממתינים לאישור</span>
+                    <span className="text-gray-300">Pending Approval</span>
                     <Badge className="bg-yellow-600 text-white">3</Badge>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-gray-300">פורסמו היום</span>
+                    <span className="text-gray-300">Published Today</span>
                     <Badge className="bg-green-600 text-white">5</Badge>
                   </div>
                 </div>
@@ -210,16 +210,16 @@ const ArticleWorkflowManager = ({ customerId, publishingMode }: ArticleWorkflowM
         <TabsContent value="analytics" className="mt-6">
           <Card className="bg-white/5 backdrop-blur-md border-white/10">
             <CardHeader>
-              <CardTitle className="text-white">נתוני ביצועים</CardTitle>
+              <CardTitle className="text-white">Performance Analytics</CardTitle>
               <CardDescription className="text-gray-300">
-                מעקב אחרי הביצועים שלך
+                Track your performance metrics
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="text-center py-12">
                 <BarChart3 className="w-16 h-16 mx-auto mb-4 text-gray-400" />
-                <p className="text-gray-400 text-lg">נתוני אנליטיקה יבואו בקרוב</p>
-                <p className="text-gray-500 text-sm mt-2">נתונים מפורטים על ביצועי המאמרים שלך</p>
+                <p className="text-gray-400 text-lg">Analytics data coming soon</p>
+                <p className="text-gray-500 text-sm mt-2">Detailed insights about your article performance</p>
               </div>
             </CardContent>
           </Card>
