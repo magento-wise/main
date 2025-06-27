@@ -137,6 +137,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
               updateLastLogin(session.user.id).finally(() => {
                 console.log('updateLastLogin completed');
                 setLoading(false);
+                
+                // Redirect to dashboard after successful login
+                if (window.location.pathname === '/' || window.location.pathname === '/auth') {
+                  console.log('Redirecting to dashboard...');
+                  window.location.href = '/dashboard';
+                }
               });
               return;
             }
