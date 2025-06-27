@@ -32,13 +32,13 @@
 /* Background */
 .liquid-glass-bg {
   background: linear-gradient(135deg, 
-    #667eea 0%, 
-    #764ba2 25%, 
-    #6B73FF 50%, 
-    #9A9CE2 75%, 
-    #667eea 100%);
+    #1e1b4b 0%, 
+    #312e81 25%, 
+    #1e293b 50%, 
+    #0f172a 75%, 
+    #020617 100%);
   background-size: 400% 400%;
-  animation: liquidFlowBg 15s ease infinite;
+  animation: liquidFlowBg 20s ease infinite;
   position: relative;
   overflow: hidden;
 }
@@ -47,10 +47,88 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 30% 40%, rgba(255,255,255,0.1) 0%, transparent 50%),
-              radial-gradient(circle at 80% 80%, rgba(255,255,255,0.08) 0%, transparent 50%),
-              radial-gradient(circle at 60% 20%, rgba(255,255,255,0.05) 0%, transparent 50%);
+  background: radial-gradient(circle at 20% 30%, rgba(99, 102, 241, 0.1) 0%, transparent 50%),
+              radial-gradient(circle at 80% 70%, rgba(139, 92, 246, 0.08) 0%, transparent 50%),
+              radial-gradient(circle at 60% 20%, rgba(59, 130, 246, 0.05) 0%, transparent 50%);
   pointer-events: none;
+}
+
+/* Background Orbs */
+.background-orbs {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  opacity: 0.3;
+  animation: float 6s ease-in-out infinite;
+}
+
+.orb-1 {
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.4) 0%, transparent 70%);
+  top: 20%;
+  left: 10%;
+  animation-delay: 0s;
+}
+
+.orb-2 {
+  width: 200px;
+  height: 200px;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.3) 0%, transparent 70%);
+  top: 60%;
+  right: 20%;
+  animation-delay: 2s;
+}
+
+.orb-3 {
+  width: 150px;
+  height: 150px;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.2) 0%, transparent 70%);
+  bottom: 30%;
+  left: 60%;
+  animation-delay: 4s;
+}
+
+/* Floating Particles */
+.floating-particles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.particle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  animation: particleFloat 8s linear infinite;
+}
+
+.particle-1 {
+  top: 20%;
+  left: 25%;
+  animation-delay: 0s;
+}
+
+.particle-2 {
+  top: 70%;
+  left: 75%;
+  animation-delay: 3s;
+}
+
+.particle-3 {
+  top: 40%;
+  left: 50%;
+  animation-delay: 6s;
 }
 
 /* Container */
@@ -62,8 +140,8 @@
 /* Base Glass Card */
 .liquid-glass-card {
   backdrop-filter: var(--glass-blur);
-  background: var(--glass-tint-light);
-  border: var(--glass-border);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 24px;
   box-shadow: var(--glass-shadow);
   overflow: hidden;
@@ -93,7 +171,7 @@
 .liquid-glass-hover:hover {
   transform: translateY(-2px) scale(1.002);
   box-shadow: var(--glass-shadow-strong);
-  border: var(--glass-border-strong);
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .liquid-glass-hover:hover .liquid-glass-reflection {
@@ -104,8 +182,8 @@
 /* Navigation Bar */
 .liquid-glass-navbar {
   backdrop-filter: var(--glass-blur-strong);
-  background: rgba(255, 255, 255, 0.1);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -115,8 +193,8 @@
 /* Buttons */
 .liquid-glass-button {
   backdrop-filter: var(--glass-blur);
-  background: var(--glass-tint-medium);
-  border: var(--glass-border);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   padding: 0.75rem 1.5rem;
   position: relative;
@@ -138,13 +216,14 @@
 .liquid-glass-button-content {
   position: relative;
   z-index: 2;
-  color: white;
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .liquid-glass-button:hover {
   transform: translateY(-1px);
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .liquid-glass-button:hover .liquid-glass-button-reflection {
@@ -159,13 +238,13 @@
 
 /* Button Variants */
 .liquid-glass-button-primary {
-  background: rgba(59, 130, 246, 0.3);
-  border: 1px solid rgba(59, 130, 246, 0.4);
+  background: rgba(99, 102, 241, 0.15);
+  border: 1px solid rgba(99, 102, 241, 0.2);
 }
 
 .liquid-glass-button-secondary {
-  background: var(--glass-tint-light);
-  border: var(--glass-border);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .liquid-glass-button-ghost {
@@ -174,14 +253,14 @@
 }
 
 .liquid-glass-button-ghost:hover {
-  background: var(--glass-tint-light);
-  border: var(--glass-border);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 /* Text Elements */
 .liquid-glass-text {
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
-  color: white;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  color: rgba(255, 255, 255, 0.95);
 }
 
 /* Animations */
@@ -191,15 +270,32 @@
   100% { background-position: 0% 50%; }
 }
 
-@keyframes liquidFloat {
+@keyframes float {
   0%, 100% { 
-    transform: translateY(0px) rotate(0deg); 
+    transform: translateY(0px) translateX(0px) rotate(0deg); 
   }
   33% { 
-    transform: translateY(-10px) rotate(1deg); 
+    transform: translateY(-20px) translateX(10px) rotate(120deg); 
   }
   66% { 
-    transform: translateY(5px) rotate(-1deg); 
+    transform: translateY(10px) translateX(-10px) rotate(240deg); 
+  }
+}
+
+@keyframes particleFloat {
+  0% { 
+    transform: translateY(0px) translateX(0px);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% { 
+    transform: translateY(-100vh) translateX(50px);
+    opacity: 0;
   }
 }
 
@@ -215,7 +311,7 @@
 /* Scroll Effects */
 .liquid-glass-navbar.scrolled {
   backdrop-filter: var(--glass-blur-strong);
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.05);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
 }
 
@@ -232,15 +328,30 @@
   .liquid-glass-button {
     padding: 0.5rem 1rem;
   }
+  
+  .orb-1 {
+    width: 200px;
+    height: 200px;
+  }
+  
+  .orb-2 {
+    width: 150px;
+    height: 150px;
+  }
+  
+  .orb-3 {
+    width: 100px;
+    height: 100px;
+  }
 }
 
 /* Dark mode adjustments */
 @media (prefers-color-scheme: dark) {
   :root {
-    --glass-tint-light: rgba(0, 0, 0, 0.2);
-    --glass-tint-medium: rgba(0, 0, 0, 0.3);
-    --glass-border: 1px solid rgba(255, 255, 255, 0.1);
-    --glass-reflection: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 50%, transparent 100%);
+    --glass-tint-light: rgba(255, 255, 255, 0.03);
+    --glass-tint-medium: rgba(255, 255, 255, 0.06);
+    --glass-border: 1px solid rgba(255, 255, 255, 0.05);
+    --glass-reflection: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 50%, transparent 100%);
   }
 }
 
@@ -252,11 +363,33 @@
   left: -100%;
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
   transition: left 0.5s;
   pointer-events: none;
 }
 
 .liquid-glass-card:hover::after {
   left: 100%;
+}
+
+/* Enhanced Hover Effects for Status Cards */
+.liquid-glass-card:hover {
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+}
+
+/* Usage Progress Bar Custom Styling */
+.usage-container .progress-bar {
+  width: 100%;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+
+.usage-container .progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, rgba(99, 102, 241, 0.8) 0%, rgba(139, 92, 246, 0.8) 100%);
+  border-radius: 4px;
+  transition: width 0.5s ease;
 }
