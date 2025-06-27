@@ -10,6 +10,7 @@ import LiquidGlassCard from '@/components/liquid-glass/LiquidGlassCard';
 import QueueStatusWidget from '@/components/customer/QueueStatusWidget';
 import ProcessingDashboard from '@/components/progress/ProcessingDashboard';
 import ContentStrategy from '@/components/ContentStrategy';
+import { ArrowRight } from 'lucide-react';
 
 const DashboardGlass = () => {
   const { user, loading } = useAuth();
@@ -24,7 +25,7 @@ const DashboardGlass = () => {
 
   if (loading || isLoading) {
     return (
-      <div className="min-h-screen liquid-glass-bg flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
         <LiquidGlassCard className="p-8">
           <div className="text-white text-xl animate-pulse">Loading...</div>
         </LiquidGlassCard>
@@ -38,14 +39,17 @@ const DashboardGlass = () => {
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full liquid-glass-bg">
+      <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
         <AppSidebar />
         
         <div className="flex-1 flex flex-col">
           {/* Liquid Glass Header */}
-          <header className="h-16 liquid-glass-navbar border-b border-white/10 flex items-center justify-between px-6">
+          <header className="h-16 backdrop-blur-md bg-white/5 border-b border-white/10 flex items-center justify-between px-6">
             <div className="flex items-center gap-4">
-              <SidebarTrigger className="text-white hover:bg-white/10 liquid-glass-button" />
+              <div className="flex items-center gap-1">
+                <SidebarTrigger className="text-white/80 hover:text-white hover:bg-white/5 transition-all duration-300" />
+                <ArrowRight className="w-4 h-4 text-white/70" />
+              </div>
               <div>
                 <h1 className="text-2xl font-bold text-white">AuthorityRank</h1>
                 <p className="text-sm text-gray-300">מערכת ניהול תוכן מתקדמת</p>
@@ -58,7 +62,7 @@ const DashboardGlass = () => {
             <LiquidGlassContainer className="max-w-6xl mx-auto space-y-8">
               {/* Welcome Section */}
               <LiquidGlassCard className="text-center space-y-4 p-8">
-                <h1 className="text-4xl font-bold text-white liquid-glass-text">
+                <h1 className="text-4xl font-bold text-white">
                   ברוכים הבאים ל-AuthorityRank
                 </h1>
                 <p className="text-gray-300 text-lg">
