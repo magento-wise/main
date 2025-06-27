@@ -17,6 +17,25 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const updateLastLogin = async (userId: string) => {
+    try {
+      await supabase
+        .from('profiles')
+        .update({ last_login: new Date().toISOString() })
+        .eq('id', userId);
+        
+      // Also insert a session record
+      await supabase
+        .from('user_sessions')
+        .insert({
+          user_id: userId,
+          login_at: new Date().toISOString()
+        });
+    } catch (error) {
+      console.error('Error updating last login:', error);
+    }
+  };
+
   useEffect(() => {
     let mounted = true;
 
@@ -43,9 +62,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
               console.log('Token refreshed successfully');
             }
 
-            if (event === 'SIGNED_IN') {
-              console.log('User signed in successfully:', session?.user?.email);
-              // Don't redirect here, let the Index component handle it
+            if (event === 'SIGNED_IN' && session?.user) {
+              console.log('User signed in successfully:', session.user.email);
+              // Update last login timestamp
+              await updateLastLogin(session.user.id);
             }
 
             // Set loading to false after processing auth state

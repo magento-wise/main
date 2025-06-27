@@ -486,6 +486,53 @@ export type Database = {
         }
         Relationships: []
       }
+      notifications: {
+        Row: {
+          created_at: string
+          customer_id: string | null
+          data: Json | null
+          expires_at: string | null
+          id: string
+          message: string | null
+          read_at: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          customer_id?: string | null
+          data?: Json | null
+          expires_at?: string | null
+          id?: string
+          message?: string | null
+          read_at?: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string | null
+          data?: Json | null
+          expires_at?: string | null
+          id?: string
+          message?: string | null
+          read_at?: string | null
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       owner_config: {
         Row: {
           activepieces_api_key: string | null
@@ -616,6 +663,7 @@ export type Database = {
           created_at: string
           full_name: string | null
           id: string
+          last_login: string | null
           updated_at: string
           username: string | null
         }
@@ -624,6 +672,7 @@ export type Database = {
           created_at?: string
           full_name?: string | null
           id: string
+          last_login?: string | null
           updated_at?: string
           username?: string | null
         }
@@ -632,6 +681,7 @@ export type Database = {
           created_at?: string
           full_name?: string | null
           id?: string
+          last_login?: string | null
           updated_at?: string
           username?: string | null
         }
@@ -1091,6 +1141,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_sessions: {
+        Row: {
+          created_at: string
+          id: string
+          ip_address: unknown | null
+          login_at: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          ip_address?: unknown | null
+          login_at?: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          ip_address?: unknown | null
+          login_at?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       user_wp_credentials: {
         Row: {
