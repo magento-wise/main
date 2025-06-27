@@ -21,22 +21,36 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       console.log('Starting updateLastLogin for user:', userId);
       
-      // First ensure the profile exists
+      // Check if profiles table exists first by attempting a simple query
+      const { data: profileCheck, error: checkError } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('id', userId)
+        .limit(1);
+
+      console.log('Profile check result:', { profileCheck, checkError });
+
+      // If there's a table not found error, skip profile operations
+      if (checkError && checkError.code === '42P01') {
+        console.log('Profiles table does not exist, skipping profile operations');
+        return;
+      }
+
+      if (checkError && checkError.code !== 'PGRST116') {
+        console.error('Error checking profile:', checkError);
+        return;
+      }
+
+      // Try to get existing profile
       const { data: existingProfile, error: profileError } = await supabase
         .from('profiles')
         .select('id')
         .eq('id', userId)
         .maybeSingle();
 
-      console.log('Profile check result:', { existingProfile, profileError });
+      console.log('Existing profile check:', { existingProfile, profileError });
 
-      if (profileError && profileError.code !== 'PGRST116') {
-        console.error('Error checking profile:', profileError);
-        return;
-      }
-
-      // If profile doesn't exist, create it
-      if (!existingProfile) {
+      if (!existingProfile && !profileError) {
         console.log('Creating new profile for user:', userId);
         const { error: insertError } = await supabase
           .from('profiles')
@@ -52,9 +66,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           return;
         }
         console.log('Profile created successfully');
-      } else {
+      } else if (existingProfile) {
         console.log('Updating existing profile for user:', userId);
-        // Update existing profile
         const { error: updateError } = await supabase
           .from('profiles')
           .update({ last_login: new Date().toISOString() })
@@ -67,15 +80,19 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         console.log('Profile updated successfully');
       }
         
-      // Also insert a session record
-      console.log('Inserting session record');
-      await supabase
-        .from('user_sessions')
-        .insert({
-          user_id: userId,
-          login_at: new Date().toISOString()
-        });
-      console.log('Session record inserted successfully');
+      // Try to insert session record, but don't fail if table doesn't exist
+      console.log('Attempting to insert session record');
+      try {
+        await supabase
+          .from('user_sessions')
+          .insert({
+            user_id: userId,
+            login_at: new Date().toISOString()
+          });
+        console.log('Session record inserted successfully');
+      } catch (sessionError) {
+        console.log('Session insert failed (table may not exist):', sessionError);
+      }
     } catch (error) {
       console.error('Error in updateLastLogin:', error);
     }
