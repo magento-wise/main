@@ -5,7 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useCustomerData } from '@/hooks/strategy/useCustomerData';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
-import { ArticleWorkflowManager } from '@/components/articles/ArticleWorkflowManager';
+import ArticleWorkflowManager from '@/components/articles/ArticleWorkflowManager';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
 

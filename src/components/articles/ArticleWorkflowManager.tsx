@@ -14,7 +14,7 @@ import {
   BarChart3
 } from 'lucide-react';
 import ArticlePreviewManager from './ArticlePreviewManager';
-import { ArticleGenerationStatus } from './ArticleGenerationStatus';
+import ArticleGenerationStatus from './ArticleGenerationStatus';
 import { ArticleFilters } from './ArticleFilters';
 import ArticleList from './ArticleList';
 
@@ -183,14 +183,14 @@ const ArticleWorkflowManager = ({ customerId, publishingMode }: ArticleWorkflowM
               searchValue={searchValue}
               onSearchChange={setSearchValue}
               statusFilter={statusFilter}
-              onStatusFilterChange={setStatusFilter}
+              onStatusFilter={setStatusFilter}
               channelFilter={channelFilter}
-              onChannelFilterChange={setChannelFilter}
+              onChannelFilter={setChannelFilter}
               dateRangeFilter={dateRangeFilter}
-              onDateRangeFilterChange={setDateRangeFilter}
-              totalCount={totalCount}
+              onDateRangeFilter={setDateRangeFilter}
+              channels={[]}
+              totalArticles={totalCount}
               filteredCount={filteredCount}
-              onRefresh={() => setRefreshTrigger(prev => prev + 1)}
             />
             
             <ArticleList
