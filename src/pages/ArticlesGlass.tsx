@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -88,7 +89,7 @@ const ArticlesGlass = () => {
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full liquid-glass-bg relative overflow-hidden">
+      <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 relative overflow-hidden">
         {/* Background Effects */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="background-orbs">
@@ -107,7 +108,7 @@ const ArticlesGlass = () => {
         
         <div className="flex-1 flex flex-col relative z-10">
           {/* Header Section */}
-          <header className="h-20 liquid-glass-navbar border-b border-white/5 flex items-center justify-between px-6">
+          <header className="h-20 backdrop-blur-md bg-white/5 border-b border-white/10 flex items-center justify-between px-6">
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-1">
                 <SidebarTrigger className="text-white/80 hover:text-white hover:bg-white/5 transition-all duration-300" />
@@ -118,7 +119,7 @@ const ArticlesGlass = () => {
                   <Edit3 className="w-6 h-6 text-white/90" />
                 </div>
                 <div>
-                  <h1 className="text-2xl font-bold text-white liquid-glass-text">Article Management</h1>
+                  <h1 className="text-2xl font-bold text-white">Article Management</h1>
                   <p className="text-sm text-white/70">Transform your YouTube content into authority-building articles</p>
                 </div>
               </div>
