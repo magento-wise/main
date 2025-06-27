@@ -16,13 +16,20 @@ const Index = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
 
-  console.log('Index: user=', user?.email, 'loading=', loading);
+  console.log('=== Index Page Render ===', { 
+    hasUser: !!user, 
+    loading, 
+    userEmail: user?.email 
+  });
 
-  // Check if user is an owner
-  const { data: ownerConfig, isLoading: ownerLoading } = useQuery({
+  // Check if user is an owner - only if we have a user and auth is not loading
+  const { data: ownerConfig, isLoading: ownerLoading, error: ownerError } = useQuery({
     queryKey: ['ownerConfig', user?.id],
     queryFn: async () => {
-      if (!user) return null;
+      if (!user) {
+        console.log('No user, skipping owner check');
+        return null;
+      }
       console.log('Checking owner config for user:', user.id);
       const { data, error } = await supabase
         .from('owner_config')
@@ -37,14 +44,18 @@ const Index = () => {
       console.log('Owner config result:', data);
       return data;
     },
-    enabled: !!user && !loading
+    enabled: !!user && !loading,
+    retry: false
   });
 
-  // Check if user is a customer - only run this if user is NOT an owner
-  const { data: customerData, isLoading: customerLoading } = useQuery({
+  // Check if user is a customer - only if user exists, not loading, and not an owner
+  const { data: customerData, isLoading: customerLoading, error: customerError } = useQuery({
     queryKey: ['customer', user?.id],
     queryFn: async () => {
-      if (!user) return null;
+      if (!user) {
+        console.log('No user, skipping customer check');
+        return null;
+      }
       console.log('Checking customer data for user:', user.id);
       const { data, error } = await supabase
         .from('customers')
@@ -59,79 +70,90 @@ const Index = () => {
       console.log('Customer data result:', data);
       return data;
     },
-    enabled: !!user && !loading && !ownerLoading && !ownerConfig
+    enabled: !!user && !loading && !ownerLoading && !ownerConfig,
+    retry: false
   });
 
   useEffect(() => {
-    console.log('Index useEffect: user=', user?.email, 'loading=', loading, 'ownerLoading=', ownerLoading, 'customerLoading=', customerLoading);
+    console.log('=== Index useEffect ===', { 
+      hasUser: !!user, 
+      loading, 
+      ownerLoading, 
+      customerLoading,
+      hasOwnerConfig: !!ownerConfig,
+      hasCustomerData: !!customerData,
+      ownerError,
+      customerError
+    });
     
     // Don't redirect while still loading authentication state
     if (loading) {
-      console.log('Still loading auth, waiting...');
+      console.log('Auth still loading, waiting...');
       return;
     }
 
-    if (user) {
-      console.log('User authenticated, checking role...');
-      console.log('Owner config:', ownerConfig);
-      console.log('Customer data:', customerData);
-      
-      // Wait for owner check to complete
-      if (ownerLoading) {
-        console.log('Owner check still loading, waiting...');
-        return;
-      }
-      
-      // SECURITY FIX: Only redirect to admin if user is actually an owner
-      if (ownerConfig) {
-        console.log('User is owner, redirecting to admin page');
-        navigate('/admin', { replace: true });
-        return;
-      }
-      
-      // Wait for customer check to complete if not an owner
-      if (customerLoading) {
-        console.log('Customer check still loading, waiting...');
-        return;
-      }
-      
-      // If user is a customer, redirect to dashboard (changed from /articles to /dashboard)
-      if (customerData) {
-        console.log('User is customer, redirecting to dashboard');
-        navigate('/dashboard', { replace: true });
-        return;
-      }
-      
-      // If user exists but no customer record and not an owner, redirect to welcome
-      console.log('User has no role, redirecting to welcome');
-      navigate('/welcome', { replace: true });
-    } else {
+    // If no user, stay on homepage
+    if (!user) {
       console.log('No user, showing homepage');
+      return;
     }
-  }, [user, loading, ownerLoading, customerLoading, ownerConfig, customerData, navigate]);
+
+    console.log('User authenticated, checking role...');
+    
+    // Wait for owner check to complete if it's running
+    if (ownerLoading) {
+      console.log('Owner check still loading, waiting...');
+      return;
+    }
+    
+    // If user is an owner, redirect to admin
+    if (ownerConfig) {
+      console.log('User is owner, redirecting to admin page');
+      navigate('/admin', { replace: true });
+      return;
+    }
+    
+    // Wait for customer check to complete if it's running
+    if (customerLoading) {
+      console.log('Customer check still loading, waiting...');
+      return;
+    }
+    
+    // If user is a customer, redirect to dashboard
+    if (customerData) {
+      console.log('User is customer, redirecting to dashboard');
+      navigate('/dashboard', { replace: true });
+      return;
+    }
+    
+    // If user exists but no customer record and not an owner, redirect to welcome
+    console.log('User has no defined role, redirecting to welcome');
+    navigate('/welcome', { replace: true });
+  }, [user, loading, ownerLoading, customerLoading, ownerConfig, customerData, navigate, ownerError, customerError]);
 
   // Show loading state while checking authentication
   if (loading) {
-    console.log('Showing loading state - auth loading');
+    console.log('Showing auth loading state');
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
-        <div className="text-white text-lg">Loading...</div>
+        <div className="text-white text-lg">Loading authentication...</div>
       </div>
     );
   }
 
   // Show loading state while checking user roles (only if we have a user)
-  if (user && (ownerLoading || (customerLoading && !ownerConfig))) {
-    console.log('Showing loading state - role checking');
+  if (user && (ownerLoading || customerLoading)) {
+    console.log('Showing role checking loading state');
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
-        <div className="text-white text-lg">Loading...</div>
+        <div className="text-white text-lg">Loading user data...</div>
       </div>
     );
   }
 
   // Show diagnostic component for authenticated users who might have data issues
   if (user && !ownerConfig && !customerData && !ownerLoading && !customerLoading) {
+    console.log('Showing diagnostic page for user without role');
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
         <div className="max-w-4xl mx-auto">
@@ -145,7 +167,7 @@ const Index = () => {
     );
   }
 
-  // Only show the homepage content if user is not authenticated
+  // Show the homepage content if user is not authenticated
   if (!user) {
     console.log('Showing homepage for non-authenticated user');
     return (

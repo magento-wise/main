@@ -19,12 +19,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const updateLastLogin = async (userId: string) => {
     try {
+      console.log('Starting updateLastLogin for user:', userId);
+      
       // First ensure the profile exists
       const { data: existingProfile, error: profileError } = await supabase
         .from('profiles')
         .select('id')
         .eq('id', userId)
         .maybeSingle();
+
+      console.log('Profile check result:', { existingProfile, profileError });
 
       if (profileError && profileError.code !== 'PGRST116') {
         console.error('Error checking profile:', profileError);
@@ -33,6 +37,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       // If profile doesn't exist, create it
       if (!existingProfile) {
+        console.log('Creating new profile for user:', userId);
         const { error: insertError } = await supabase
           .from('profiles')
           .insert({
@@ -44,8 +49,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         
         if (insertError) {
           console.error('Error creating profile:', insertError);
+          return;
         }
+        console.log('Profile created successfully');
       } else {
+        console.log('Updating existing profile for user:', userId);
         // Update existing profile
         const { error: updateError } = await supabase
           .from('profiles')
@@ -54,18 +62,22 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           
         if (updateError) {
           console.error('Error updating last login:', updateError);
+          return;
         }
+        console.log('Profile updated successfully');
       }
         
       // Also insert a session record
+      console.log('Inserting session record');
       await supabase
         .from('user_sessions')
         .insert({
           user_id: userId,
           login_at: new Date().toISOString()
         });
+      console.log('Session record inserted successfully');
     } catch (error) {
-      console.error('Error updating last login:', error);
+      console.error('Error in updateLastLogin:', error);
     }
   };
 
@@ -74,14 +86,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     const initializeAuth = async () => {
       try {
-        console.log('Initializing auth...');
+        console.log('=== Starting auth initialization ===');
         
         // Set up auth state listener first
         const { data: { subscription } } = supabase.auth.onAuthStateChange(
           async (event, session) => {
-            console.log('Auth state change:', event, session?.user?.id);
+            console.log('=== Auth state change event ===', { event, userId: session?.user?.id });
             
-            if (!mounted) return;
+            if (!mounted) {
+              console.log('Component unmounted, ignoring auth event');
+              return;
+            }
 
             setSession(session);
             setUser(session?.user ?? null);
@@ -89,24 +104,34 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             // Handle different auth events
             if (event === 'SIGNED_OUT') {
               console.log('User signed out');
+              setLoading(false);
+              return;
             }
             
             if (event === 'TOKEN_REFRESHED') {
               console.log('Token refreshed successfully');
+              setLoading(false);
+              return;
             }
 
             if (event === 'SIGNED_IN' && session?.user) {
               console.log('User signed in successfully:', session.user.email);
-              // Update last login timestamp
-              await updateLastLogin(session.user.id);
+              // Update last login timestamp - but don't block on it
+              updateLastLogin(session.user.id).finally(() => {
+                console.log('updateLastLogin completed');
+                setLoading(false);
+              });
+              return;
             }
 
-            // Set loading to false after processing auth state
+            // For any other event, set loading to false
+            console.log('Setting loading to false for event:', event);
             setLoading(false);
           }
         );
 
         // Then check for existing session
+        console.log('Checking for existing session...');
         const { data: { session: existingSession }, error } = await supabase.auth.getSession();
         
         if (error) {
@@ -117,12 +142,18 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           return;
         }
 
-        console.log('Existing session:', existingSession?.user?.id || 'none');
+        console.log('Existing session check:', existingSession?.user?.id || 'none');
 
         if (mounted) {
           setSession(existingSession);
           setUser(existingSession?.user ?? null);
-          setLoading(false);
+          
+          // If no session, we're done loading
+          if (!existingSession) {
+            console.log('No existing session, setting loading to false');
+            setLoading(false);
+          }
+          // If there is a session, the auth state change handler will handle setting loading to false
         }
 
         return () => {
@@ -139,6 +170,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     initializeAuth();
 
     return () => {
+      console.log('Auth cleanup - setting mounted to false');
       mounted = false;
     };
   }, []);
@@ -170,6 +202,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setLoading(false);
     }
   };
+
+  console.log('=== Auth Provider State ===', { 
+    hasUser: !!user, 
+    hasSession: !!session, 
+    loading,
+    userEmail: user?.email 
+  });
 
   return (
     <AuthContext.Provider value={{ user, session, loading, signOut }}>
