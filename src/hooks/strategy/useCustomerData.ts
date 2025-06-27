@@ -39,13 +39,29 @@ export const useCustomerData = (user: User | null, loading: boolean) => {
         
         // Transform the database response to match the Customer interface
         const customer: Customer = {
-          ...customerData,
+          id: customerData.id,
+          email: customerData.email,
+          full_name: customerData.full_name,
+          company: customerData.company,
+          wordpress_url: customerData.wordpress_url,
+          wordpress_username: customerData.wordpress_username,
+          wordpress_password: customerData.wordpress_password,
+          wordpress_default_category: customerData.wordpress_default_category,
           publishing_mode: customerData.publishing_mode as 'automatic' | 'manual',
           automation_status: customerData.automation_status as 'active' | 'inactive' | 'setup',
-          plan: customerData.plan as 'free' | 'premium',
-          brand_settings: customerData.brand_settings as Record<string, any> || {},
+          brand_settings: (customerData.brand_settings as Record<string, any>) || {},
           strategy_settings: customerData.strategy_settings as any || undefined,
-          website_analysis_data: customerData.website_analysis_data as Record<string, any> || {}
+          airtable_table_id: customerData.airtable_table_id,
+          activepieces_workflow_id: customerData.activepieces_workflow_id,
+          audience_challenges: customerData.audience_challenges,
+          audience_aspirations: customerData.audience_aspirations,
+          website_analysis_data: (customerData.website_analysis_data as Record<string, any>) || {},
+          user_id: customerData.user_id,
+          created_at: customerData.created_at,
+          updated_at: customerData.updated_at,
+          youtube_api_key: customerData.youtube_api_key,
+          plan: customerData.plan as 'free' | 'premium',
+          auto_enhance: customerData.auto_enhance
         };
         
         return customer;
