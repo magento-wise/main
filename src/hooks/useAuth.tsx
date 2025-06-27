@@ -19,10 +19,43 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const updateLastLogin = async (userId: string) => {
     try {
-      await supabase
+      // First ensure the profile exists
+      const { data: existingProfile, error: profileError } = await supabase
         .from('profiles')
-        .update({ last_login: new Date().toISOString() })
-        .eq('id', userId);
+        .select('id')
+        .eq('id', userId)
+        .maybeSingle();
+
+      if (profileError && profileError.code !== 'PGRST116') {
+        console.error('Error checking profile:', profileError);
+        return;
+      }
+
+      // If profile doesn't exist, create it
+      if (!existingProfile) {
+        const { error: insertError } = await supabase
+          .from('profiles')
+          .insert({
+            id: userId,
+            full_name: null,
+            username: null,
+            last_login: new Date().toISOString()
+          });
+        
+        if (insertError) {
+          console.error('Error creating profile:', insertError);
+        }
+      } else {
+        // Update existing profile
+        const { error: updateError } = await supabase
+          .from('profiles')
+          .update({ last_login: new Date().toISOString() })
+          .eq('id', userId);
+          
+        if (updateError) {
+          console.error('Error updating last login:', updateError);
+        }
+      }
         
       // Also insert a session record
       await supabase
