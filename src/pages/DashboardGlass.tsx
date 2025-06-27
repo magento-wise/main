@@ -52,7 +52,7 @@ const DashboardGlass = () => {
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-white">AuthorityRank</h1>
-                <p className="text-sm text-gray-300">מערכת ניהול תוכן מתקדמת</p>
+                <p className="text-sm text-gray-300">Advanced Content Management System</p>
               </div>
             </div>
           </header>
@@ -63,10 +63,10 @@ const DashboardGlass = () => {
               {/* Welcome Section */}
               <LiquidGlassCard className="text-center space-y-4 p-8">
                 <h1 className="text-4xl font-bold text-white">
-                  ברוכים הבאים ל-AuthorityRank
+                  Welcome to AuthorityRank
                 </h1>
                 <p className="text-gray-300 text-lg">
-                  הפכו תוכן יוטיוב למאמרים עוצמתיים שמגדילים תנועה ובונים סמכות
+                  Transform YouTube content into powerful articles that drive traffic and build authority
                 </p>
               </LiquidGlassCard>
 
@@ -88,8 +88,8 @@ const DashboardGlass = () => {
                   <ContentStrategy customer={customer} onUpdate={() => {}} />
                 ) : (
                   <div className="text-center py-12">
-                    <p className="text-white text-lg">מגדיר את החשבון שלך...</p>
-                    <p className="text-gray-300 mt-2">אנא השלם את הגדרת הפרופיל שלך תחילה.</p>
+                    <p className="text-white text-lg">Setting up your account...</p>
+                    <p className="text-gray-300 mt-2">Please complete your profile setup first.</p>
                   </div>
                 )}
               </LiquidGlassCard>
