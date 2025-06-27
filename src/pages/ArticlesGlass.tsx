@@ -117,7 +117,7 @@ const ArticlesGlass = () => {
                 </div>
                 <div>
                   <h1 className="text-2xl font-bold text-white liquid-glass-text">Article Management</h1>
-                  <p className="text-sm text-white/60">Transform your YouTube content into authority-building articles</p>
+                  <p className="text-sm text-white/70">Transform your YouTube content into authority-building articles</p>
                 </div>
               </div>
             </div>
@@ -140,17 +140,17 @@ const ArticlesGlass = () => {
                   <div className="flex justify-between items-start">
                     <div>
                       <h3 className="text-xl font-semibold text-white mb-1">Monthly Article Usage</h3>
-                      <p className="text-white/60 text-sm">Growth Plan - {monthlyQuota} articles per month</p>
+                      <p className="text-white/70 text-sm">Growth Plan - {monthlyQuota} articles per month</p>
                     </div>
-                    <span className="text-xs text-white/50 bg-white/5 px-3 py-1 rounded-full">
+                    <span className="text-xs text-white/60 bg-white/10 px-3 py-1 rounded-full border border-white/10">
                       Resets on July 15, 2025
                     </span>
                   </div>
                   
                   <div className="space-y-3">
                     <div className="flex justify-between items-center">
-                      <span className="text-white/80">Used: {monthlyUsage} of {monthlyQuota} articles</span>
-                      <span className="text-white/80">{monthlyQuota - monthlyUsage} remaining</span>
+                      <span className="text-white/90">Used: {monthlyUsage} of {monthlyQuota} articles</span>
+                      <span className="text-white/90">{monthlyQuota - monthlyUsage} remaining</span>
                     </div>
                     
                     <div className="relative">
@@ -161,7 +161,7 @@ const ArticlesGlass = () => {
                       />
                     </div>
                     
-                    <div className="text-sm text-white/60 bg-white/5 p-3 rounded-lg border border-white/10">
+                    <div className="text-sm text-white/80 bg-white/5 p-3 rounded-lg border border-white/10">
                       💡 Tip: {monthlyQuota - monthlyUsage} articles remaining this cycle. Plan your content strategy accordingly.
                     </div>
                   </div>
@@ -179,11 +179,11 @@ const ArticlesGlass = () => {
                     <div className="p-3 rounded-xl bg-orange-500/10 border border-orange-500/20 group-hover:bg-orange-500/20 transition-all duration-300">
                       <Eye className="w-6 h-6 text-orange-400 group-hover:scale-110 transition-transform duration-300" />
                     </div>
-                    <span className="text-3xl font-bold text-orange-400">{pendingCount}</span>
+                    <span className="text-3xl font-bold text-orange-400 drop-shadow-lg">{pendingCount}</span>
                   </div>
-                  <h3 className="text-lg font-semibold text-white mb-2">בהמתנה לאישור</h3>
-                  <p className="text-white/60 text-sm mb-4">לפני הרחבה למאמר מלא</p>
-                  <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 text-xs text-orange-300 mb-3">
+                  <h3 className="text-lg font-semibold text-white mb-2 drop-shadow-md">בהמתנה לאישור</h3>
+                  <p className="text-white/80 text-sm mb-4">לפני הרחבה למאמר מלא</p>
+                  <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 text-xs text-orange-300 mb-3 drop-shadow-sm">
                     Click to review and approve articles
                   </div>
                   <LiquidGlassButton 
@@ -203,11 +203,11 @@ const ArticlesGlass = () => {
                     <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 group-hover:bg-emerald-500/20 transition-all duration-300">
                       <Send className="w-6 h-6 text-emerald-400 group-hover:scale-110 transition-transform duration-300" />
                     </div>
-                    <span className="text-3xl font-bold text-emerald-400">{readyCount}</span>
+                    <span className="text-3xl font-bold text-emerald-400 drop-shadow-lg">{readyCount}</span>
                   </div>
-                  <h3 className="text-lg font-semibold text-white mb-2">מוכנים לשיגור</h3>
-                  <p className="text-white/60 text-sm mb-4">מאמרים שהורחבו ומוכנים לפרסום</p>
-                  <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 text-xs text-emerald-300 mb-3">
+                  <h3 className="text-lg font-semibold text-white mb-2 drop-shadow-md">מוכנים לשיגור</h3>
+                  <p className="text-white/80 text-sm mb-4">מאמרים שהורחבו ומוכנים לפרסום</p>
+                  <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 text-xs text-emerald-300 mb-3 drop-shadow-sm">
                     Click to go to WordPress publishing
                   </div>
                   <LiquidGlassButton 
@@ -225,11 +225,11 @@ const ArticlesGlass = () => {
                     <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 group-hover:bg-red-500/20 transition-all duration-300">
                       <Trash2 className="w-6 h-6 text-red-400 group-hover:scale-110 transition-transform duration-300" />
                     </div>
-                    <span className="text-3xl font-bold text-red-400">{rejectedCount}</span>
+                    <span className="text-3xl font-bold text-red-400 drop-shadow-lg">{rejectedCount}</span>
                   </div>
-                  <h3 className="text-lg font-semibold text-white mb-2">פסולים</h3>
-                  <p className="text-white/60 text-sm mb-4">מאמרים שנדחו</p>
-                  <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 text-xs text-red-300 mb-3">
+                  <h3 className="text-lg font-semibold text-white mb-2 drop-shadow-md">פסולים</h3>
+                  <p className="text-white/80 text-sm mb-4">מאמרים שנדחו</p>
+                  <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 text-xs text-red-300 mb-3 drop-shadow-sm">
                     Click to clear all rejected articles
                   </div>
                   <LiquidGlassButton 
@@ -252,8 +252,8 @@ const ArticlesGlass = () => {
                         <Youtube className="w-6 h-6 text-red-400" />
                       </div>
                       <div>
-                        <h2 className="text-xl font-semibold text-white">Generate New Articles</h2>
-                        <p className="text-white/60 text-sm">Scan your YouTube channels for new content</p>
+                        <h2 className="text-xl font-semibold text-white drop-shadow-md">Generate New Articles</h2>
+                        <p className="text-white/70 text-sm">Scan your YouTube channels for new content</p>
                       </div>
                     </div>
                     <LiquidGlassButton onClick={handleScanAllChannels}>
@@ -269,20 +269,20 @@ const ArticlesGlass = () => {
                             <Youtube className="w-4 h-4 text-red-400" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="font-medium text-white text-sm truncate">{channel.name}</div>
-                            <div className="flex items-center gap-1 text-white/60 text-xs">
+                            <div className="font-medium text-white text-sm truncate drop-shadow-sm">{channel.name}</div>
+                            <div className="flex items-center gap-1 text-white/70 text-xs">
                               <Users className="w-3 h-3" />
                               {channel.subscribers}
                             </div>
                           </div>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span className="text-xs bg-blue-500/20 text-blue-300 px-2 py-1 rounded-full">
+                          <span className="text-xs bg-blue-500/20 text-blue-300 px-2 py-1 rounded-full border border-blue-500/20">
                             {channel.newVideos} new videos
                           </span>
                           <button 
                             onClick={() => handleGenerateChannel(channel.id)}
-                            className="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1 rounded-full transition-all duration-300"
+                            className="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1 rounded-full transition-all duration-300 border border-white/10 hover:border-white/20"
                           >
                             Generate
                           </button>
@@ -296,20 +296,20 @@ const ArticlesGlass = () => {
               {/* Quick Statistics Grid */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <LiquidGlassCard className="p-4 text-center">
-                  <div className="text-2xl font-bold text-white mb-1">23</div>
-                  <div className="text-sm text-white/60">Total Articles</div>
+                  <div className="text-2xl font-bold text-white mb-1 drop-shadow-md">23</div>
+                  <div className="text-sm text-white/70">Total Articles</div>
                 </LiquidGlassCard>
                 <LiquidGlassCard className="p-4 text-center">
-                  <div className="text-2xl font-bold text-emerald-400 mb-1">15</div>
-                  <div className="text-sm text-white/60">Published</div>
+                  <div className="text-2xl font-bold text-emerald-400 mb-1 drop-shadow-md">15</div>
+                  <div className="text-sm text-white/70">Published</div>
                 </LiquidGlassCard>
                 <LiquidGlassCard className="p-4 text-center">
-                  <div className="text-2xl font-bold text-blue-400 mb-1">11</div>
-                  <div className="text-sm text-white/60">New Videos</div>
+                  <div className="text-2xl font-bold text-blue-400 mb-1 drop-shadow-md">11</div>
+                  <div className="text-sm text-white/70">New Videos</div>
                 </LiquidGlassCard>
                 <LiquidGlassCard className="p-4 text-center">
-                  <div className="text-2xl font-bold text-purple-400 mb-1">4</div>
-                  <div className="text-sm text-white/60">Active Channels</div>
+                  <div className="text-2xl font-bold text-purple-400 mb-1 drop-shadow-md">4</div>
+                  <div className="text-sm text-white/70">Active Channels</div>
                 </LiquidGlassCard>
               </div>
 
