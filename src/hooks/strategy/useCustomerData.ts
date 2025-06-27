@@ -42,7 +42,10 @@ export const useCustomerData = (user: User | null, loading: boolean) => {
           ...customerData,
           publishing_mode: customerData.publishing_mode as 'automatic' | 'manual',
           automation_status: customerData.automation_status as 'active' | 'inactive' | 'setup',
-          plan: customerData.plan as 'free' | 'premium'
+          plan: customerData.plan as 'free' | 'premium',
+          brand_settings: customerData.brand_settings as Record<string, any> || {},
+          strategy_settings: customerData.strategy_settings as any || undefined,
+          website_analysis_data: customerData.website_analysis_data as Record<string, any> || {}
         };
         
         return customer;
