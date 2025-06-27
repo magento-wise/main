@@ -1,0 +1,262 @@
+
+/* Liquid Glass Design System - Apple Inspired */
+
+:root {
+  /* Glass Properties */
+  --glass-blur: blur(20px);
+  --glass-blur-strong: blur(30px);
+  --glass-opacity-light: 0.15;
+  --glass-opacity-medium: 0.25;
+  --glass-opacity-strong: 0.4;
+  
+  /* Border & Shadows */
+  --glass-border: 1px solid rgba(255, 255, 255, 0.2);
+  --glass-border-strong: 1px solid rgba(255, 255, 255, 0.3);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  --glass-shadow-strong: 0 16px 48px rgba(0, 0, 0, 0.2);
+  
+  /* Reflections */
+  --glass-reflection: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.1) 50%, transparent 100%);
+  --glass-reflection-hover: linear-gradient(135deg, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0.15) 50%, transparent 100%);
+  
+  /* Transitions */
+  --fluid-transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --fluid-transition-slow: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  
+  /* Colors */
+  --glass-tint-light: rgba(255, 255, 255, var(--glass-opacity-light));
+  --glass-tint-medium: rgba(255, 255, 255, var(--glass-opacity-medium));
+  --glass-tint-dark: rgba(0, 0, 0, var(--glass-opacity-light));
+}
+
+/* Background */
+.liquid-glass-bg {
+  background: linear-gradient(135deg, 
+    #667eea 0%, 
+    #764ba2 25%, 
+    #6B73FF 50%, 
+    #9A9CE2 75%, 
+    #667eea 100%);
+  background-size: 400% 400%;
+  animation: liquidFlowBg 15s ease infinite;
+  position: relative;
+  overflow: hidden;
+}
+
+.liquid-glass-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 30% 40%, rgba(255,255,255,0.1) 0%, transparent 50%),
+              radial-gradient(circle at 80% 80%, rgba(255,255,255,0.08) 0%, transparent 50%),
+              radial-gradient(circle at 60% 20%, rgba(255,255,255,0.05) 0%, transparent 50%);
+  pointer-events: none;
+}
+
+/* Container */
+.liquid-glass-container {
+  position: relative;
+  z-index: 1;
+}
+
+/* Base Glass Card */
+.liquid-glass-card {
+  backdrop-filter: var(--glass-blur);
+  background: var(--glass-tint-light);
+  border: var(--glass-border);
+  border-radius: 24px;
+  box-shadow: var(--glass-shadow);
+  overflow: hidden;
+  position: relative;
+  transition: var(--fluid-transition);
+  isolation: isolate;
+}
+
+/* Glass Card Reflection */
+.liquid-glass-reflection {
+  position: absolute;
+  inset: 0;
+  background: var(--glass-reflection);
+  pointer-events: none;
+  opacity: 0.6;
+  transition: var(--fluid-transition);
+}
+
+/* Glass Card Content */
+.liquid-glass-content {
+  position: relative;
+  z-index: 2;
+  padding: 1.5rem;
+}
+
+/* Hover Effects */
+.liquid-glass-hover:hover {
+  transform: translateY(-2px) scale(1.002);
+  box-shadow: var(--glass-shadow-strong);
+  border: var(--glass-border-strong);
+}
+
+.liquid-glass-hover:hover .liquid-glass-reflection {
+  background: var(--glass-reflection-hover);
+  opacity: 0.8;
+}
+
+/* Navigation Bar */
+.liquid-glass-navbar {
+  backdrop-filter: var(--glass-blur-strong);
+  background: rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  transition: var(--fluid-transition);
+}
+
+/* Buttons */
+.liquid-glass-button {
+  backdrop-filter: var(--glass-blur);
+  background: var(--glass-tint-medium);
+  border: var(--glass-border);
+  border-radius: 12px;
+  padding: 0.75rem 1.5rem;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  transition: var(--fluid-transition);
+  font-weight: 500;
+  isolation: isolate;
+}
+
+.liquid-glass-button-reflection {
+  position: absolute;
+  inset: 0;
+  background: var(--glass-reflection);
+  opacity: 0.4;
+  transition: var(--fluid-transition);
+}
+
+.liquid-glass-button-content {
+  position: relative;
+  z-index: 2;
+  color: white;
+}
+
+.liquid-glass-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.liquid-glass-button:hover .liquid-glass-button-reflection {
+  opacity: 0.6;
+  background: var(--glass-reflection-hover);
+}
+
+.liquid-glass-button:active {
+  transform: translateY(0);
+  transition: all 0.1s ease;
+}
+
+/* Button Variants */
+.liquid-glass-button-primary {
+  background: rgba(59, 130, 246, 0.3);
+  border: 1px solid rgba(59, 130, 246, 0.4);
+}
+
+.liquid-glass-button-secondary {
+  background: var(--glass-tint-light);
+  border: var(--glass-border);
+}
+
+.liquid-glass-button-ghost {
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+.liquid-glass-button-ghost:hover {
+  background: var(--glass-tint-light);
+  border: var(--glass-border);
+}
+
+/* Text Elements */
+.liquid-glass-text {
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  color: white;
+}
+
+/* Animations */
+@keyframes liquidFlowBg {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes liquidFloat {
+  0%, 100% { 
+    transform: translateY(0px) rotate(0deg); 
+  }
+  33% { 
+    transform: translateY(-10px) rotate(1deg); 
+  }
+  66% { 
+    transform: translateY(5px) rotate(-1deg); 
+  }
+}
+
+@keyframes glassShimmer {
+  0% { 
+    background-position: -200% 0; 
+  }
+  100% { 
+    background-position: 200% 0; 
+  }
+}
+
+/* Scroll Effects */
+.liquid-glass-navbar.scrolled {
+  backdrop-filter: var(--glass-blur-strong);
+  background: rgba(255, 255, 255, 0.15);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .liquid-glass-card {
+    border-radius: 16px;
+  }
+  
+  .liquid-glass-content {
+    padding: 1rem;
+  }
+  
+  .liquid-glass-button {
+    padding: 0.5rem 1rem;
+  }
+}
+
+/* Dark mode adjustments */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --glass-tint-light: rgba(0, 0, 0, 0.2);
+    --glass-tint-medium: rgba(0, 0, 0, 0.3);
+    --glass-border: 1px solid rgba(255, 255, 255, 0.1);
+    --glass-reflection: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 50%, transparent 100%);
+  }
+}
+
+/* Special Effects */
+.liquid-glass-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+  transition: left 0.5s;
+  pointer-events: none;
+}
+
+.liquid-glass-card:hover::after {
+  left: 100%;
+}

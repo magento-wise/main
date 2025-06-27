@@ -19,7 +19,8 @@ import {
   Bot,
   Globe,
   Youtube,
-  Workflow
+  Workflow,
+  Sparkles
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -28,6 +29,13 @@ export const navigationItems = [
     url: '/dashboard',
     icon: Home,
     description: 'Main dashboard overview'
+  },
+  {
+    title: 'Dashboard Glass',
+    url: '/dashboard-glass',
+    icon: Sparkles,
+    description: 'Liquid Glass design dashboard',
+    badge: 'NEW'
   },
   {
     title: 'Articles',
