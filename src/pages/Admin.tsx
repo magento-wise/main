@@ -15,7 +15,7 @@ import SystemConfiguration from '@/components/admin/SystemConfiguration';
 import TestArticleGeneration from '@/components/admin/TestArticleGeneration';
 import PlatformDefaultsManager from '@/components/prompt-center/PlatformDefaultsManager';
 import { useAuth } from '@/hooks/useAuth';
-import { Shield, Users, BarChart3, Settings, Youtube, Calendar, Bell, Cog, TestTube } from 'lucide-react';
+import { Shield, Users, BarChart3, Settings, Youtube, Calendar, Bell, Cog, TestTube, ArrowRight } from 'lucide-react';
 
 const Admin = () => {
   const { user } = useAuth();
@@ -48,7 +48,10 @@ const Admin = () => {
         <AppSidebar />
         <main className="flex-1 flex flex-col overflow-hidden">
           <div className="flex items-center gap-2 p-4 border-b border-white/10">
-            <SidebarTrigger className="text-white hover:bg-white/10" />
+            <div className="flex items-center gap-1">
+              <SidebarTrigger className="text-white hover:bg-white/10" />
+              <ArrowRight className="w-4 h-4 text-white/70" />
+            </div>
             <h1 className="text-2xl font-bold text-white">Admin Dashboard</h1>
           </div>
           
