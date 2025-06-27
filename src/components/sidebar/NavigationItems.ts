@@ -44,6 +44,13 @@ export const navigationItems = [
     description: 'Manage and review articles'
   },
   {
+    title: 'Articles Glass',
+    url: '/articles-glass',
+    icon: Palette,
+    description: 'Article management with Liquid Glass design',
+    badge: 'NEW'
+  },
+  {
     title: 'Article Workflow',
     url: '/articles/new',
     icon: Workflow,
