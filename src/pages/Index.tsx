@@ -37,7 +37,7 @@ const Index = () => {
       console.log('Owner config result:', data);
       return data;
     },
-    enabled: !!user
+    enabled: !!user && !loading
   });
 
   // Check if user is a customer - only run this if user is NOT an owner
@@ -59,7 +59,7 @@ const Index = () => {
       console.log('Customer data result:', data);
       return data;
     },
-    enabled: !!user && !ownerLoading && !ownerConfig
+    enabled: !!user && !loading && !ownerLoading && !ownerConfig
   });
 
   useEffect(() => {
@@ -95,10 +95,10 @@ const Index = () => {
         return;
       }
       
-      // If user is a customer, redirect to articles page
+      // If user is a customer, redirect to dashboard (changed from /articles to /dashboard)
       if (customerData) {
-        console.log('User is customer, redirecting to articles');
-        navigate('/articles', { replace: true });
+        console.log('User is customer, redirecting to dashboard');
+        navigate('/dashboard', { replace: true });
         return;
       }
       
@@ -110,9 +110,19 @@ const Index = () => {
     }
   }, [user, loading, ownerLoading, customerLoading, ownerConfig, customerData, navigate]);
 
-  // Show loading state while checking authentication or user roles
-  if (loading || (user && (ownerLoading || customerLoading))) {
-    console.log('Showing loading state');
+  // Show loading state while checking authentication
+  if (loading) {
+    console.log('Showing loading state - auth loading');
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+        <div className="text-white text-lg">Loading...</div>
+      </div>
+    );
+  }
+
+  // Show loading state while checking user roles (only if we have a user)
+  if (user && (ownerLoading || (customerLoading && !ownerConfig))) {
+    console.log('Showing loading state - role checking');
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
         <div className="text-white text-lg">Loading...</div>
@@ -121,7 +131,7 @@ const Index = () => {
   }
 
   // Show diagnostic component for authenticated users who might have data issues
-  if (user && !ownerConfig && !customerData) {
+  if (user && !ownerConfig && !customerData && !ownerLoading && !customerLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
         <div className="max-w-4xl mx-auto">
@@ -150,8 +160,8 @@ const Index = () => {
     );
   }
 
-  // Return loading while redirecting (this shouldn't be visible for long)
-  console.log('Showing redirect loading state');
+  // This should rarely be reached now
+  console.log('Fallback: showing redirect loading state');
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
       <div className="text-white text-lg">Redirecting...</div>
