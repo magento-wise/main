@@ -29,16 +29,6 @@ import {
 
 const ContentPipelineDashboard = () => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
-
-  // Track mouse position for reactive background
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      setMousePos({ x: e.clientX, y: e.clientY });
-    };
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, []);
 
   const pipelineStages = [
     { name: 'Preview Ready', count: 4, icon: Eye, color: 'slate' },
@@ -97,15 +87,8 @@ const ContentPipelineDashboard = () => {
       blue: 'bg-blue-500/20 border-blue-400/30 text-blue-200',
       green: 'bg-green-500/20 border-green-400/30 text-green-200'
     };
-    
-    const activeGlow = {
-      slate: '',
-      emerald: '',
-      blue: 'shadow-blue-500/50 shadow-lg animate-pulse',
-      green: ''
-    };
 
-    return `${baseClasses[color]} ${isActive ? activeGlow[color] : ''}`;
+    return baseClasses[color];
   };
 
   const getPriorityBadgeColor = (priority: string) => {
@@ -129,25 +112,15 @@ const ContentPipelineDashboard = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 relative overflow-hidden">
-      {/* Mouse-reactive background */}
-      <div 
-        className="absolute inset-0 opacity-30 pointer-events-none"
-        style={{
-          background: `radial-gradient(600px circle at ${mousePos.x}px ${mousePos.y}px, rgba(59, 130, 246, 0.1), transparent 40%)`
-        }}
-      />
-
       {/* Floating particles */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {[...Array(20)].map((_, i) => (
           <div
             key={i}
-            className="absolute w-1 h-1 bg-blue-400/40 rounded-full animate-pulse"
+            className="absolute w-1 h-1 bg-blue-400/40 rounded-full"
             style={{
               left: `${Math.random() * 100}%`,
               top: `${Math.random() * 100}%`,
-              animationDelay: `${Math.random() * 3}s`,
-              animationDuration: `${2 + Math.random() * 2}s`
             }}
           />
         ))}
@@ -197,10 +170,9 @@ const ContentPipelineDashboard = () => {
                       relative p-6 rounded-2xl border backdrop-blur-sm transition-all duration-300
                       hover:scale-105 hover:shadow-2xl cursor-pointer
                       ${getStageColorClasses(stage.color, isActive)}
-                      ${isActive ? 'animate-pulse' : ''}
                     `}>
                       <div className="flex items-center justify-between mb-4">
-                        <Icon className={`w-8 h-8 ${isActive ? 'animate-spin' : ''}`} />
+                        <Icon className="w-8 h-8" />
                         <Badge className={`${getStageColorClasses(stage.color)} px-3 py-1 font-bold text-lg`}>
                           {stage.count}
                         </Badge>
@@ -216,28 +188,25 @@ const ContentPipelineDashboard = () => {
                           </div>
                           <div className="w-full bg-slate-700/50 rounded-full h-2 overflow-hidden">
                             <div 
-                              className="h-full bg-gradient-to-r from-blue-500 to-blue-400 rounded-full relative overflow-hidden animate-shimmer"
+                              className="h-full bg-gradient-to-r from-blue-500 to-blue-400 rounded-full"
                               style={{ width: '65%' }}
-                            >
-                              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer" />
-                            </div>
+                            />
                           </div>
                         </div>
                       )}
                     </div>
 
-                    {/* Animated Arrow Connector */}
+                    {/* Arrow Connector */}
                     {index < pipelineStages.length - 1 && (
                       <div className="hidden lg:flex items-center justify-center relative">
                         <div className="w-full h-0.5 bg-gradient-to-r from-slate-600 to-slate-500 relative overflow-hidden">
-                          {/* Flowing dots */}
                           <div className="absolute inset-0">
-                            <div className="w-2 h-2 bg-blue-400 rounded-full absolute top-1/2 transform -translate-y-1/2 animate-pipeline-flow" 
-                                 style={{ animationDelay: '0s' }} />
-                            <div className="w-2 h-2 bg-emerald-400 rounded-full absolute top-1/2 transform -translate-y-1/2 animate-pipeline-flow" 
-                                 style={{ animationDelay: '1s' }} />
-                            <div className="w-2 h-2 bg-purple-400 rounded-full absolute top-1/2 transform -translate-y-1/2 animate-pipeline-flow" 
-                                 style={{ animationDelay: '2s' }} />
+                            <div className="w-2 h-2 bg-blue-400 rounded-full absolute top-1/2 transform -translate-y-1/2" 
+                                 style={{ left: '10%' }} />
+                            <div className="w-2 h-2 bg-emerald-400 rounded-full absolute top-1/2 transform -translate-y-1/2" 
+                                 style={{ left: '50%' }} />
+                            <div className="w-2 h-2 bg-purple-400 rounded-full absolute top-1/2 transform -translate-y-1/2" 
+                                 style={{ left: '90%' }} />
                           </div>
                         </div>
                         <ArrowRight className="w-6 h-6 text-slate-400 bg-slate-900 rounded-full p-1 absolute" />
@@ -296,7 +265,7 @@ const ContentPipelineDashboard = () => {
                 {articles.map((article) => (
                   <TableRow 
                     key={article.id} 
-                    className="border-slate-700/50 hover:bg-slate-700/20 hover:scale-[1.01] transition-all duration-200 cursor-pointer"
+                    className="border-slate-700/50 hover:bg-slate-700/20 cursor-pointer"
                   >
                     <TableCell className="text-white font-medium">{article.title}</TableCell>
                     <TableCell>
@@ -310,24 +279,20 @@ const ContentPipelineDashboard = () => {
                           <div 
                             className={`h-full rounded-full transition-all duration-500 ${
                               article.status === 'Generating' 
-                                ? 'bg-gradient-to-r from-blue-500 to-blue-400 animate-shimmer' 
+                                ? 'bg-gradient-to-r from-blue-500 to-blue-400' 
                                 : article.progress === 100 
                                   ? 'bg-gradient-to-r from-green-500 to-green-400'
                                   : 'bg-gradient-to-r from-slate-500 to-slate-400'
                             }`}
                             style={{ width: `${article.progress}%` }}
-                          >
-                            {article.status === 'Generating' && (
-                              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer" />
-                            )}
-                          </div>
+                          />
                         </div>
                         <span className="text-slate-300 text-sm font-medium">{article.progress}%</span>
                       </div>
                     </TableCell>
                     <TableCell className="text-slate-300">{article.timeInStage}</TableCell>
                     <TableCell>
-                      <Badge className={`${getPriorityBadgeColor(article.priority)} border hover:scale-110 transition-transform`}>
+                      <Badge className={`${getPriorityBadgeColor(article.priority)} border`}>
                         {article.priority}
                       </Badge>
                     </TableCell>
