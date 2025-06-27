@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { useState } from "react";
+import { AuthProvider } from "@/hooks/useAuth";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -44,44 +45,46 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/auth" element={<Auth />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/dashboard-glass" element={<DashboardGlass />} />
-            <Route path="/articles" element={<Articles />} />
-            <Route path="/articles-glass" element={<ArticlesGlass />} />
-            <Route path="/articles/new" element={<ArticleNew />} />
-            <Route path="/channels" element={<Channels />} />
-            <Route path="/strategy" element={<Strategy />} />
-            <Route path="/strategy-backup" element={<StrategyBackup />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/setup" element={<Setup />} />
-            <Route path="/admin" element={<Admin />} />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route path="/support" element={<Support />} />
-            <Route path="/publishing-plan" element={<PublishingPlan />} />
-            <Route path="/social-media" element={<SocialMedia />} />
-            <Route path="/integrations" element={<Integrations />} />
-            <Route path="/dev-tools" element={<DevTools />} />
-            <Route path="/ai-tool-apis" element={<AIToolAPIs />} />
-            <Route path="/prompt-center" element={<PromptCenter />} />
-            <Route path="/system-monitor" element={<SystemMonitor />} />
-            <Route path="/user-panel-demo" element={<UserPanelDemo />} />
-            <Route path="/wp-publisher" element={<WPPublisher />} />
-            <Route path="/welcome" element={<Welcome />} />
-            <Route path="/billing" element={<Billing />} />
-            <Route path="/new-subscription" element={<NewSubscription />} />
-            <Route path="/banner-settings" element={<BannerSettings />} />
-            <Route path="/backup" element={<Backup />} />
-            <Route path="/pipeline-dashboard" element={<PipelineDashboard />} />
-            <Route path="/content-pipeline" element={<ContentPipeline />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
+        <AuthProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/auth" element={<Auth />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/dashboard-glass" element={<DashboardGlass />} />
+              <Route path="/articles" element={<Articles />} />
+              <Route path="/articles-glass" element={<ArticlesGlass />} />
+              <Route path="/articles/new" element={<ArticleNew />} />
+              <Route path="/channels" element={<Channels />} />
+              <Route path="/strategy" element={<Strategy />} />
+              <Route path="/strategy-backup" element={<StrategyBackup />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/setup" element={<Setup />} />
+              <Route path="/admin" element={<Admin />} />
+              <Route path="/analytics" element={<Analytics />} />
+              <Route path="/support" element={<Support />} />
+              <Route path="/publishing-plan" element={<PublishingPlan />} />
+              <Route path="/social-media" element={<SocialMedia />} />
+              <Route path="/integrations" element={<Integrations />} />
+              <Route path="/dev-tools" element={<DevTools />} />
+              <Route path="/ai-tool-apis" element={<AIToolAPIs />} />
+              <Route path="/prompt-center" element={<PromptCenter />} />
+              <Route path="/system-monitor" element={<SystemMonitor />} />
+              <Route path="/user-panel-demo" element={<UserPanelDemo />} />
+              <Route path="/wp-publisher" element={<WPPublisher />} />
+              <Route path="/welcome" element={<Welcome />} />
+              <Route path="/billing" element={<Billing />} />
+              <Route path="/new-subscription" element={<NewSubscription />} />
+              <Route path="/banner-settings" element={<BannerSettings />} />
+              <Route path="/backup" element={<Backup />} />
+              <Route path="/pipeline-dashboard" element={<PipelineDashboard />} />
+              <Route path="/content-pipeline" element={<ContentPipeline />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );
