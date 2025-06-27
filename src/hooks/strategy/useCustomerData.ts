@@ -34,8 +34,17 @@ export const useCustomerData = (user: User | null, loading: boolean) => {
           return null;
         }
 
-        const customer = customers[0];
-        console.log('Customer data loaded successfully:', customer.id);
+        const customerData = customers[0];
+        console.log('Customer data loaded successfully:', customerData.id);
+        
+        // Transform the database response to match the Customer interface
+        const customer: Customer = {
+          ...customerData,
+          publishing_mode: customerData.publishing_mode as 'automatic' | 'manual',
+          automation_status: customerData.automation_status as 'active' | 'inactive' | 'setup',
+          plan: customerData.plan as 'free' | 'premium'
+        };
+        
         return customer;
       } catch (error) {
         console.error('Failed to fetch customer data:', error);
