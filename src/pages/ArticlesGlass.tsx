@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -9,7 +8,7 @@ import AppSidebar from '@/components/AppSidebar';
 import LiquidGlassContainer from '@/components/liquid-glass/LiquidGlassContainer';
 import LiquidGlassCard from '@/components/liquid-glass/LiquidGlassCard';
 import LiquidGlassButton from '@/components/liquid-glass/LiquidGlassButton';
-import { Edit3, TrendingUp, Eye, Send, Trash2, Youtube, Users, ExternalLink } from 'lucide-react';
+import { Edit3, TrendingUp, Eye, Send, Trash2, Youtube, Users, ExternalLink, ArrowRight } from 'lucide-react';
 
 const ArticlesGlass = () => {
   const { user, loading } = useAuth();
@@ -110,7 +109,10 @@ const ArticlesGlass = () => {
           {/* Header Section */}
           <header className="h-20 liquid-glass-navbar border-b border-white/5 flex items-center justify-between px-6">
             <div className="flex items-center gap-4">
-              <SidebarTrigger className="text-white/80 hover:text-white hover:bg-white/5 transition-all duration-300" />
+              <div className="flex items-center gap-1">
+                <SidebarTrigger className="text-white/80 hover:text-white hover:bg-white/5 transition-all duration-300" />
+                <ArrowRight className="w-4 h-4 text-white/70" />
+              </div>
               <div className="flex items-center gap-4">
                 <div className="p-2 rounded-xl bg-white/5 border border-white/10">
                   <Edit3 className="w-6 h-6 text-white/90" />
