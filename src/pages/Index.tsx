@@ -2,6 +2,7 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { useAuthRedirect } from '@/hooks/useAuthRedirect';
 import HeroSection from '@/components/sections/HeroSection';
 import FeaturesSection from '@/components/sections/FeaturesSection';
 import TestimonialsSection from '@/components/sections/TestimonialsSection';
@@ -12,6 +13,9 @@ import Footer from '@/components/sections/Footer';
 const Index = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
+
+  // Handle OAuth redirects (Google login callbacks)
+  useAuthRedirect();
 
   useEffect(() => {
     // If user is logged in, redirect to dashboard
