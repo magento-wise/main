@@ -49,11 +49,11 @@ const ArticleNew = () => {
                 className="text-white hover:bg-white/10"
               >
                 <ArrowLeft className="w-4 h-4 mr-2" />
-                חזרה למאמרים
+                Back to Articles
               </Button>
               <div>
-                <h1 className="text-2xl font-bold text-white">ניהול מאמרים חדש</h1>
-                <p className="text-sm text-gray-300">תהליך מודרני להכנת ושידור מאמרים</p>
+                <h1 className="text-2xl font-bold text-white">New Article Management</h1>
+                <p className="text-sm text-gray-300">Modern workflow for creating and publishing articles</p>
               </div>
             </div>
           </header>
@@ -64,8 +64,8 @@ const ArticleNew = () => {
               <ArticleWorkflowManager customerId={customer.id} publishingMode={customer.publishing_mode} />
             ) : (
               <div className="text-center py-12">
-                <p className="text-white text-lg">מגדיר את החשבון שלך...</p>
-                <p className="text-gray-300 mt-2">אנא השלם את הגדרת הפרופיל שלך תחילה.</p>
+                <p className="text-white text-lg">Setting up your account...</p>
+                <p className="text-gray-300 mt-2">Please complete your profile setup first.</p>
               </div>
             )}
           </main>
