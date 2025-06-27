@@ -1,4 +1,3 @@
-
 import { 
   Home, 
   FileText, 
@@ -19,7 +18,8 @@ import {
   Palette,
   Bot,
   Globe,
-  Youtube
+  Youtube,
+  Workflow
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -34,6 +34,12 @@ export const navigationItems = [
     url: '/articles',
     icon: FileText,
     description: 'Manage and review articles'
+  },
+  {
+    title: 'Article Workflow',
+    url: '/articles/new',
+    icon: Workflow,
+    description: 'Modern article management workflow'
   },
   {
     title: 'Analytics',
