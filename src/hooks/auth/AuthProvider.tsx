@@ -55,12 +55,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
                 provider: session.user.app_metadata?.provider
               });
               
-              // Defer profile creation check to prevent auth deadlock
+              // Defer profile verification to prevent auth deadlock
               setTimeout(async () => {
                 try {
-                  console.log('🔐 Checking/creating user profile for:', session.user.id);
+                  console.log('🔐 Verifying user profile for:', session.user.id);
                   
-                  // Verify profile exists, create if needed
                   const { data: profile, error } = await supabase
                     .from('profiles')
                     .select('*')
@@ -68,11 +67,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
                     .maybeSingle();
                   
                   if (error) {
-                    console.error('🔐 Profile check error:', error);
+                    console.error('🔐 Profile verification error:', error);
                   } else if (!profile) {
                     console.log('🔐 No profile found, will be created by trigger');
                   } else {
-                    console.log('🔐 Profile exists:', {
+                    console.log('🔐 Profile verified:', {
                       id: profile.id,
                       username: profile.username,
                       fullName: profile.full_name
@@ -84,12 +83,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
               }, 100);
               
               setLoading(false);
-              
-              // Redirect to dashboard after successful login
-              if (window.location.pathname === '/' || window.location.pathname === '/auth') {
-                console.log('🔐 Redirecting to dashboard...');
-                window.location.href = '/dashboard';
-              }
               return;
             }
 
