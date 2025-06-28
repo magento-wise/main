@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
+import { cleanupAuthState, performGlobalSignOut } from '@/utils/authCleanup';
 
 interface GoogleSignInButtonProps {
   disabled?: boolean;
@@ -16,6 +17,10 @@ const GoogleSignInButton = ({ disabled }: GoogleSignInButtonProps) => {
     setGoogleLoading(true);
     try {
       console.log('Starting Google OAuth...');
+      
+      // Clean up any existing auth state to prevent conflicts
+      cleanupAuthState();
+      await performGlobalSignOut();
       
       const redirectUrl = `${window.location.origin}/`;
       console.log('Google OAuth redirect URL:', redirectUrl);
@@ -40,9 +45,17 @@ const GoogleSignInButton = ({ disabled }: GoogleSignInButtonProps) => {
       
     } catch (error: any) {
       console.error('Google sign in error:', error);
+      let errorMessage = error.message || "Please check your Google OAuth configuration";
+      
+      if (error.message?.includes('Database error')) {
+        errorMessage = "Authentication database error. Please try again or contact support.";
+      } else if (error.message?.includes('Invalid redirect URL')) {
+        errorMessage = "OAuth configuration error. Please check your redirect URLs in Supabase settings.";
+      }
+      
       toast({
         title: "Error signing in with Google",
-        description: error.message || "Please check your Google OAuth configuration",
+        description: errorMessage,
         variant: "destructive"
       });
     } finally {

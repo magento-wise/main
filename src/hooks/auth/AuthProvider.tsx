@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { AuthContext } from './AuthContext';
+import { cleanupAuthState, performGlobalSignOut } from '@/utils/authCleanup';
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -44,6 +45,29 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
             if (event === 'SIGNED_IN' && session?.user) {
               console.log('User signed in successfully:', session.user.email);
+              
+              // Defer profile creation check to prevent auth deadlock
+              setTimeout(async () => {
+                try {
+                  // Verify profile exists, create if needed
+                  const { data: profile, error } = await supabase
+                    .from('profiles')
+                    .select('*')
+                    .eq('id', session.user.id)
+                    .maybeSingle();
+                  
+                  if (error) {
+                    console.warn('Profile check error:', error);
+                  } else if (!profile) {
+                    console.log('Profile not found, will be created by trigger');
+                  } else {
+                    console.log('Profile exists:', profile);
+                  }
+                } catch (profileError) {
+                  console.warn('Profile verification failed:', profileError);
+                }
+              }, 100);
+              
               setLoading(false);
               
               // Redirect to dashboard after successful login
@@ -108,13 +132,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const signOut = async () => {
     try {
       setLoading(true);
-      console.log('Signing out...');
+      console.log('Starting sign out process...');
       
-      const { error } = await supabase.auth.signOut();
+      // Clean up auth state first
+      cleanupAuthState();
       
-      if (error) {
-        console.error('Sign out error:', error);
-      }
+      // Attempt global sign out
+      await performGlobalSignOut();
       
       // Clean local state
       setUser(null);

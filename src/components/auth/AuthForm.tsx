@@ -7,6 +7,7 @@ import { Separator } from '@/components/ui/separator';
 import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
+import { cleanupAuthState, performGlobalSignOut } from '@/utils/authCleanup';
 import GoogleSignInButton from './GoogleSignInButton';
 import AppleSignInButton from './AppleSignInButton';
 
@@ -46,7 +47,11 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
     try {
       console.log('Attempting sign up with email:', formData.email.trim());
 
-      const redirectUrl = `${window.location.origin}/articles`;
+      // Clean up any existing auth state
+      cleanupAuthState();
+      await performGlobalSignOut();
+
+      const redirectUrl = `${window.location.origin}/dashboard`;
       console.log('Sign up redirect URL:', redirectUrl);
 
       const { data, error } = await supabase.auth.signUp({
@@ -80,7 +85,7 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
         });
         
         setTimeout(() => {
-          window.location.href = '/articles';
+          window.location.href = '/dashboard';
         }, 1500);
       }
     } catch (error: any) {
@@ -93,6 +98,8 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
         errorMessage = 'Password must be at least 6 characters long.';
       } else if (error.message?.includes('Invalid email')) {
         errorMessage = 'Please enter a valid email address.';
+      } else if (error.message?.includes('Database error')) {
+        errorMessage = 'Database error during signup. Please try again or contact support.';
       }
       
       toast({
@@ -122,6 +129,10 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
     try {
       console.log('Attempting sign in with email:', formData.email.trim());
 
+      // Clean up any existing auth state
+      cleanupAuthState();
+      await performGlobalSignOut();
+
       const { data, error } = await supabase.auth.signInWithPassword({
         email: formData.email.trim(),
         password: formData.password,
@@ -140,7 +151,7 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
         });
         
         setTimeout(() => {
-          window.location.href = '/articles';
+          window.location.href = '/dashboard';
         }, 1000);
       }
     } catch (error: any) {
@@ -153,6 +164,8 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
         errorMessage = 'Please check your email and click the confirmation link before signing in.';
       } else if (error.message?.includes('Too many requests')) {
         errorMessage = 'Too many login attempts. Please wait a moment and try again.';
+      } else if (error.message?.includes('Database error')) {
+        errorMessage = 'Database error during login. Please try again or contact support.';
       }
       
       toast({

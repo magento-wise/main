@@ -7,28 +7,26 @@ export const cleanupAuthState = () => {
   
   // Remove all Supabase auth keys from localStorage
   Object.keys(localStorage).forEach((key) => {
-    if (key.startsWith('supabase.auth.') || key.includes('sb-') || key.startsWith('supabase.') || key.includes('kwouztrxlpqynyzsxutq')) {
-      console.log('Removing localStorage key:', key);
+    if (key.startsWith('supabase.auth.') || key.includes('sb-')) {
       localStorage.removeItem(key);
     }
   });
   
   // Remove from sessionStorage if in use
-  Object.keys(sessionStorage || {}).forEach((key) => {
-    if (key.startsWith('supabase.auth.') || key.includes('sb-') || key.startsWith('supabase.') || key.includes('kwouztrxlpqynyzsxutq')) {
-      console.log('Removing sessionStorage key:', key);
-      sessionStorage.removeItem(key);
-    }
-  });
-
-  console.log('Auth state cleanup complete');
+  if (typeof sessionStorage !== 'undefined') {
+    Object.keys(sessionStorage).forEach((key) => {
+      if (key.startsWith('supabase.auth.') || key.includes('sb-')) {
+        sessionStorage.removeItem(key);
+      }
+    });
+  }
 };
 
-export const handleAuthError = async (error: any) => {
-  console.error('Auth error:', error);
-  
-  // If it's a session error, clean up
-  if (error?.message?.includes('session') || error?.message?.includes('token') || error?.message?.includes('Invalid login credentials')) {
-    cleanupAuthState();
+export const performGlobalSignOut = async () => {
+  try {
+    const { supabase } = await import('@/integrations/supabase/client');
+    await supabase.auth.signOut({ scope: 'global' });
+  } catch (error) {
+    console.log('Global sign out failed, continuing with cleanup:', error);
   }
 };

@@ -9,7 +9,6 @@ export const useAuthRedirect = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const mode = searchParams.get('mode');
     const code = searchParams.get('code');
     
     const initializeAuth = async () => {
@@ -19,14 +18,23 @@ export const useAuthRedirect = () => {
           console.log('OAuth callback detected with code, checking session...');
           // Wait a moment for Supabase to process the auth code
           setTimeout(async () => {
-            const { data: { session } } = await supabase.auth.getSession();
-            if (session) {
-              console.log('OAuth login successful, redirecting to dashboard...');
-              // Clear the URL parameters
-              window.history.replaceState(null, '', window.location.pathname);
-              // Redirect to dashboard
-              navigate('/dashboard', { replace: true });
-              return;
+            try {
+              const { data: { session }, error } = await supabase.auth.getSession();
+              if (error) {
+                console.error('Session error after OAuth:', error);
+                return;
+              }
+              
+              if (session) {
+                console.log('OAuth login successful, redirecting to dashboard...');
+                // Clear the URL parameters
+                window.history.replaceState(null, '', window.location.pathname);
+                // Redirect to dashboard
+                navigate('/dashboard', { replace: true });
+                return;
+              }
+            } catch (sessionError) {
+              console.error('Error checking session after OAuth:', sessionError);
             }
           }, 1000);
           return;
@@ -38,25 +46,44 @@ export const useAuthRedirect = () => {
         
         if (accessToken) {
           console.log('OAuth tokens detected, setting session...');
-          // Let Supabase handle the OAuth callback
-          const { data, error } = await supabase.auth.getSession();
-          if (data.session) {
-            console.log('OAuth login successful, redirecting to dashboard...');
-            // Clear the hash from URL
-            window.history.replaceState(null, '', window.location.pathname);
-            // Redirect to dashboard
-            navigate('/dashboard', { replace: true });
-            return;
+          try {
+            // Let Supabase handle the OAuth callback
+            const { data, error } = await supabase.auth.getSession();
+            if (error) {
+              console.error('OAuth session error:', error);
+              return;
+            }
+            
+            if (data.session) {
+              console.log('OAuth login successful, redirecting to dashboard...');
+              // Clear the hash from URL
+              window.history.replaceState(null, '', window.location.pathname);
+              // Redirect to dashboard
+              navigate('/dashboard', { replace: true });
+              return;
+            }
+          } catch (oauthError) {
+            console.error('OAuth handling error:', oauthError);
           }
         }
 
-        const { data: { session } } = await supabase.auth.getSession();
-        if (session) {
-          console.log('User already logged in, redirecting to dashboard...');
-          navigate('/dashboard', { replace: true });
+        // Check for existing session
+        try {
+          const { data: { session }, error } = await supabase.auth.getSession();
+          if (error) {
+            console.error('Error checking existing session:', error);
+            return;
+          }
+          
+          if (session) {
+            console.log('User already logged in, redirecting to dashboard...');
+            navigate('/dashboard', { replace: true });
+          }
+        } catch (sessionError) {
+          console.error('Session check error:', sessionError);
         }
       } catch (error) {
-        console.error('Error checking session:', error);
+        console.error('Error in auth redirect handler:', error);
         cleanupAuthState();
       }
     };
