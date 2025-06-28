@@ -3,12 +3,12 @@ import { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import AuthDebugger from '@/components/auth/AuthDebugger';
-import { HeroSection } from "@/components/sections/HeroSection";
-import { FeaturesSection } from "@/components/sections/FeaturesSection";
-import { TestimonialsSection } from "@/components/sections/TestimonialsSection";
-import { ExamplesSection } from "@/components/sections/ExamplesSection";
-import { FAQSection } from "@/components/sections/FAQSection";
-import { Footer } from "@/components/sections/Footer";
+import HeroSection from '@/components/sections/HeroSection';
+import FeaturesSection from '@/components/sections/FeaturesSection';
+import TestimonialsSection from '@/components/sections/TestimonialsSection';
+import ExamplesSection from '@/components/sections/ExamplesSection';
+import FAQSection from '@/components/sections/FAQSection';
+import Footer from '@/components/sections/Footer';
 
 const Index = () => {
   const [showDebugger, setShowDebugger] = useState(false);
