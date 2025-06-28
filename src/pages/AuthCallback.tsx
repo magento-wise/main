@@ -94,21 +94,26 @@ const AuthCallback = () => {
     handleAuthCallback();
   }, [navigate, searchParams]);
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md bg-slate-800/50 border-slate-700">
-        <CardHeader className="text-center">
-          <CardTitle className="text-white">Processing Login...</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col items-center space-y-4">
-          <Loader2 className="w-8 h-8 animate-spin text-blue-400" />
-          <p className="text-gray-300 text-center">
-            Please wait while we complete your authentication...
-          </p>
-        </CardContent>
-      </Card>
-    </div>
-  );
+  try {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center p-4">
+        <Card className="w-full max-w-md bg-slate-800/50 border-slate-700">
+          <CardHeader className="text-center">
+            <CardTitle className="text-white">Processing Login...</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col items-center space-y-4">
+            <Loader2 className="w-8 h-8 animate-spin text-blue-400" />
+            <p className="text-gray-300 text-center">
+              Please wait while we complete your authentication...
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  } catch (error) {
+    console.error('🔄 AuthCallback render error:', error);
+    throw error;
+  }
 };
 
 export default AuthCallback;

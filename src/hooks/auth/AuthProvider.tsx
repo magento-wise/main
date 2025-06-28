@@ -20,75 +20,82 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         // Set up auth state listener first
         const { data: { subscription } } = supabase.auth.onAuthStateChange(
           async (event, session) => {
-            console.log('🔐 Auth state change event:', { 
-              event, 
-              userId: session?.user?.id,
-              hasSession: !!session,
-              provider: session?.user?.app_metadata?.provider
-            });
-            
-            if (!mounted) {
-              console.log('🔐 Component unmounted, ignoring auth event');
-              return;
-            }
-
-            setSession(session);
-            setUser(session?.user ?? null);
-            
-            // Handle different auth events
-            if (event === 'SIGNED_OUT') {
-              console.log('🔐 User signed out');
-              setLoading(false);
-              return;
-            }
-            
-            if (event === 'TOKEN_REFRESHED') {
-              console.log('🔐 Token refreshed successfully');
-              setLoading(false);
-              return;
-            }
-
-            if (event === 'SIGNED_IN' && session?.user) {
-              console.log('🔐 User signed in successfully:', {
-                userId: session.user.id,
-                email: session.user.email,
-                provider: session.user.app_metadata?.provider
+            try {
+              console.log('🔐 Auth state change event:', { 
+                event, 
+                userId: session?.user?.id,
+                hasSession: !!session,
+                provider: session?.user?.app_metadata?.provider
               });
               
-              // Defer profile verification to prevent auth deadlock
-              setTimeout(async () => {
-                try {
-                  console.log('🔐 Verifying user profile for:', session.user.id);
-                  
-                  const { data: profile, error } = await supabase
-                    .from('profiles')
-                    .select('*')
-                    .eq('id', session.user.id)
-                    .maybeSingle();
-                  
-                  if (error) {
-                    console.error('🔐 Profile verification error:', error);
-                  } else if (!profile) {
-                    console.log('🔐 No profile found, will be created by trigger');
-                  } else {
-                    console.log('🔐 Profile verified:', {
-                      id: profile.id,
-                      username: profile.username,
-                      fullName: profile.full_name
-                    });
-                  }
-                } catch (profileError) {
-                  console.error('🔐 Profile verification failed:', profileError);
-                }
-              }, 100);
-              
-              setLoading(false);
-              return;
-            }
+              if (!mounted) {
+                console.log('🔐 Component unmounted, ignoring auth event');
+                return;
+              }
 
-            // For any other event, set loading to false
-            console.log('🔐 Setting loading to false for event:', event);
-            setLoading(false);
+              setSession(session);
+              setUser(session?.user ?? null);
+              
+              // Handle different auth events
+              if (event === 'SIGNED_OUT') {
+                console.log('🔐 User signed out');
+                setLoading(false);
+                return;
+              }
+              
+              if (event === 'TOKEN_REFRESHED') {
+                console.log('🔐 Token refreshed successfully');
+                setLoading(false);
+                return;
+              }
+
+              if (event === 'SIGNED_IN' && session?.user) {
+                console.log('🔐 User signed in successfully:', {
+                  userId: session.user.id,
+                  email: session.user.email,
+                  provider: session.user.app_metadata?.provider
+                });
+                
+                // Defer profile verification to prevent auth deadlock
+                setTimeout(async () => {
+                  try {
+                    console.log('🔐 Verifying user profile for:', session.user.id);
+                    
+                    const { data: profile, error } = await supabase
+                      .from('profiles')
+                      .select('*')
+                      .eq('id', session.user.id)
+                      .maybeSingle();
+                    
+                    if (error) {
+                      console.error('🔐 Profile verification error:', error);
+                    } else if (!profile) {
+                      console.log('🔐 No profile found, will be created by trigger');
+                    } else {
+                      console.log('🔐 Profile verified:', {
+                        id: profile.id,
+                        username: profile.username,
+                        fullName: profile.full_name
+                      });
+                    }
+                  } catch (profileError) {
+                    console.error('🔐 Profile verification failed:', profileError);
+                  }
+                }, 100);
+                
+                setLoading(false);
+                return;
+              }
+
+              // For any other event, set loading to false
+              console.log('🔐 Setting loading to false for event:', event);
+              setLoading(false);
+            } catch (stateChangeError) {
+              console.error('🔐 Error in auth state change handler:', stateChangeError);
+              if (mounted) {
+                setLoading(false);
+              }
+            }
           }
         );
 
@@ -175,9 +182,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     userEmail: user?.email 
   });
 
-  return (
-    <AuthContext.Provider value={{ user, session, loading, signOut }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  // Wrap children in try-catch to prevent crashes
+  try {
+    return (
+      <AuthContext.Provider value={{ user, session, loading, signOut }}>
+        {children}
+      </AuthContext.Provider>
+    );
+  } catch (error) {
+    console.error('🔐 AuthProvider render error:', error);
+    throw error;
+  }
 };
