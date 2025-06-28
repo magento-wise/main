@@ -1,6 +1,7 @@
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuthRedirect } from '@/hooks/useAuthRedirect';
+import { useSearchParams } from 'react-router-dom';
 import AuthContainer from '@/components/auth/AuthContainer';
 import AuthCard from '@/components/auth/AuthCard';
 import EnhancedAuthForm from '@/components/auth/EnhancedAuthForm';
@@ -9,13 +10,19 @@ import AuthDebugger from '@/components/auth/AuthDebugger';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { AlertCircle } from 'lucide-react';
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [showDebugger, setShowDebugger] = useState(false);
+  const [searchParams] = useSearchParams();
 
   useAuthRedirect();
+
+  // Check for OAuth errors in URL
+  const authError = searchParams.get('error');
 
   const getTitle = () => {
     if (isForgotPassword) return 'Reset Password';
@@ -52,6 +59,16 @@ const Auth = () => {
           {/* Authentication Form */}
           <div className="flex items-center justify-center">
             <AuthContainer>
+              {/* Display OAuth Error */}
+              {authError && (
+                <Alert variant="destructive" className="mb-6">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>
+                    Authentication failed: {decodeURIComponent(authError)}
+                  </AlertDescription>
+                </Alert>
+              )}
+
               <AuthCard title={getTitle()} description={getDescription()}>
                 {isForgotPassword ? (
                   <ForgotPasswordForm onBackToSignIn={handleBackToSignIn} />

@@ -23,7 +23,8 @@ const GoogleSignInButton = ({ disabled }: GoogleSignInButtonProps) => {
       cleanupAuthState();
       await performGlobalSignOut();
       
-      const redirectUrl = `${window.location.origin}/`;
+      // Use dedicated callback route for OAuth
+      const redirectUrl = `${window.location.origin}/auth/callback`;
       console.log('🔗 Step 2: Initiating Google OAuth', { 
         redirectUrl,
         currentUrl: window.location.href,
