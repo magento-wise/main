@@ -1,13 +1,16 @@
-
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { useState } from "react";
 import { AuthProvider } from "@/hooks/useAuth";
+import { SidebarProvider } from "@/components/ui/sidebar";
+import SecurityGuard from "@/components/security/SecurityGuard";
+
+// Import pages
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
+import AuthDebug from "./pages/AuthDebug";
 import Dashboard from "./pages/Dashboard";
 import DashboardGlass from "./pages/DashboardGlass";
 import Articles from "./pages/Articles";
@@ -39,19 +42,20 @@ import Backup from "./pages/Backup";
 import PipelineDashboard from "./pages/PipelineDashboard";
 import ContentPipeline from "./pages/ContentPipeline";
 
-function App() {
-  const [queryClient] = useState(() => new QueryClient());
+const queryClient = new QueryClient();
 
-  return (
-    <QueryClientProvider client={queryClient}>
+const App = () => (
+  <QueryClientProvider client={queryClient}>
+    <AuthProvider>
       <TooltipProvider>
-        <AuthProvider>
-          <Toaster />
-          <Sonner />
-          <BrowserRouter>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <SidebarProvider>
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/auth" element={<Auth />} />
+              <Route path="/auth-debug" element={<AuthDebug />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/dashboard-glass" element={<DashboardGlass />} />
               <Route path="/articles" element={<Articles />} />
@@ -83,11 +87,11 @@ function App() {
               <Route path="/content-pipeline" element={<ContentPipeline />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
-          </BrowserRouter>
-        </AuthProvider>
+          </SidebarProvider>
+        </BrowserRouter>
       </TooltipProvider>
-    </QueryClientProvider>
-  );
-}
+    </AuthProvider>
+  </QueryClientProvider>
+);
 
 export default App;

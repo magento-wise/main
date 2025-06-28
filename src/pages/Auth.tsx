@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { useAuthRedirect } from '@/hooks/useAuthRedirect';
 import AuthContainer from '@/components/auth/AuthContainer';
 import AuthCard from '@/components/auth/AuthCard';
-import AuthForm from '@/components/auth/AuthForm';
+import EnhancedAuthForm from '@/components/auth/EnhancedAuthForm';
 import ForgotPasswordForm from '@/components/auth/ForgotPasswordForm';
+import { Button } from '@/components/ui/button';
+import { Link } from 'react-router-dom';
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -46,12 +48,20 @@ const Auth = () => {
         {isForgotPassword ? (
           <ForgotPasswordForm onBackToSignIn={handleBackToSignIn} />
         ) : (
-          <AuthForm
+          <EnhancedAuthForm
             isLogin={isLogin}
             onToggleMode={handleToggleMode}
             onForgotPassword={handleForgotPassword}
           />
         )}
+        
+        <div className="mt-6 text-center">
+          <Link to="/auth-debug">
+            <Button variant="ghost" size="sm" className="text-gray-400 hover:text-white">
+              🔍 Debug Authentication
+            </Button>
+          </Link>
+        </div>
       </AuthCard>
     </AuthContainer>
   );
