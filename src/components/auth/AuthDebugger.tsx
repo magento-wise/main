@@ -31,8 +31,7 @@ const AuthDebugger = () => {
         refreshToken: session?.refresh_token ? 'Present' : 'Missing',
       },
       supabaseConfig: {
-        url: supabase.supabaseUrl,
-        anonKey: supabase.supabaseKey.substring(0, 20) + '...',
+        projectRef: 'kwouztrxlpqynyzsxutq',
         clientSettings: {
           persistSession: 'Enabled',
           autoRefreshToken: 'Enabled',
