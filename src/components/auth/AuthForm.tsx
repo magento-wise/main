@@ -1,10 +1,9 @@
-
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { Loader2 } from 'lucide-react';
+import { Loader2, LogIn } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import GoogleSignInButton from './GoogleSignInButton';
@@ -254,7 +253,11 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
           className="w-full bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white font-semibold py-3"
           disabled={loading}
         >
-          {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+          {loading ? (
+            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+          ) : (
+            isLogin && <LogIn className="w-4 h-4 mr-2" />
+          )}
           {isLogin ? 'Sign In' : 'Create Account'}
         </Button>
       </form>
