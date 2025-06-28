@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
-import { cleanupAuthState, performGlobalSignOut } from '@/utils/authCleanup';
 
 interface GoogleSignInButtonProps {
   disabled?: boolean;
@@ -17,15 +16,9 @@ const GoogleSignInButton = ({ disabled }: GoogleSignInButtonProps) => {
     setGoogleLoading(true);
     try {
       console.log('🚀 STARTING GOOGLE OAUTH PROCESS');
-      console.log('🧹 Step 1: Cleaning up existing auth state');
       
-      // Clean up any existing auth state to prevent conflicts
-      cleanupAuthState();
-      await performGlobalSignOut();
-      
-      // Use dedicated callback route for OAuth
-      const redirectUrl = `${window.location.origin}/auth/callback`;
-      console.log('🔗 Step 2: Initiating Google OAuth', { 
+      const redirectUrl = `${window.location.origin}`;
+      console.log('🔗 Initiating Google OAuth', { 
         redirectUrl,
         currentUrl: window.location.href,
         timestamp: new Date().toISOString()
@@ -43,7 +36,7 @@ const GoogleSignInButton = ({ disabled }: GoogleSignInButtonProps) => {
       });
 
       if (error) {
-        console.error('❌ Step 2: Google OAuth initiation failed');
+        console.error('❌ Google OAuth initiation failed');
         console.error('Google OAuth error details:', {
           message: error.message,
           name: error.name,
@@ -54,19 +47,11 @@ const GoogleSignInButton = ({ disabled }: GoogleSignInButtonProps) => {
         throw error;
       }
       
-      console.log('✅ Step 2: Google OAuth initiated successfully', data);
+      console.log('✅ Google OAuth initiated successfully', data);
       
     } catch (error: any) {
       console.error('💥 GOOGLE SIGN IN FAILED');
-      console.group('🔥 GOOGLE OAUTH ERROR DETAILS');
       console.error('Error object:', error);
-      console.error('Error message:', error?.message);
-      console.error('Error name:', error?.name);
-      console.error('Error status:', error?.status);
-      console.error('Error code:', error?.code);
-      console.error('Error stack:', error?.stack);
-      console.error('Full error JSON:', JSON.stringify(error, Object.getOwnPropertyNames(error), 2));
-      console.groupEnd();
       
       let errorMessage = error.message || "Please check your Google OAuth configuration";
       

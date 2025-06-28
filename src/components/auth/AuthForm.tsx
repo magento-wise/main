@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,7 +6,6 @@ import { Separator } from '@/components/ui/separator';
 import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
-import { cleanupAuthState, performGlobalSignOut } from '@/utils/authCleanup';
 import GoogleSignInButton from './GoogleSignInButton';
 import AppleSignInButton from './AppleSignInButton';
 
@@ -46,10 +44,6 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
 
     try {
       console.log('Attempting sign up with email:', formData.email.trim());
-
-      // Clean up any existing auth state
-      cleanupAuthState();
-      await performGlobalSignOut();
 
       const redirectUrl = `${window.location.origin}/dashboard`;
       console.log('Sign up redirect URL:', redirectUrl);
@@ -128,10 +122,6 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
 
     try {
       console.log('Attempting sign in with email:', formData.email.trim());
-
-      // Clean up any existing auth state
-      cleanupAuthState();
-      await performGlobalSignOut();
 
       const { data, error } = await supabase.auth.signInWithPassword({
         email: formData.email.trim(),
