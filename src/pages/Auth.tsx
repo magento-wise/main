@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import AuthContainer from '@/components/auth/AuthContainer';
 import AuthCard from '@/components/auth/AuthCard';
-import EnhancedAuthForm from '@/components/auth/EnhancedAuthForm';
+import AuthForm from '@/components/auth/AuthForm';
 import ForgotPasswordForm from '@/components/auth/ForgotPasswordForm';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
@@ -67,7 +67,7 @@ const Auth = () => {
                 {isForgotPassword ? (
                   <ForgotPasswordForm onBackToSignIn={handleBackToSignIn} />
                 ) : (
-                  <EnhancedAuthForm
+                  <AuthForm
                     isLogin={isLogin}
                     onToggleMode={handleToggleMode}
                     onForgotPassword={handleForgotPassword}
