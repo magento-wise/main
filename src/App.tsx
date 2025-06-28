@@ -57,10 +57,10 @@ function App() {
   try {
     return (
       <ErrorBoundary>
-        <QueryClientProvider client={queryClient}>
-          <AuthProvider>
-            <SecurityGuard>
-              <Router>
+        <Router>
+          <QueryClientProvider client={queryClient}>
+            <AuthProvider>
+              <SecurityGuard>
                 <div className="min-h-screen bg-background">
                   <Routes>
                     <Route path="/" element={<Index />} />
@@ -99,11 +99,11 @@ function App() {
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                 </div>
-              </Router>
-            </SecurityGuard>
-          </AuthProvider>
-          <Toaster />
-        </QueryClientProvider>
+              </SecurityGuard>
+            </AuthProvider>
+            <Toaster />
+          </QueryClientProvider>
+        </Router>
       </ErrorBoundary>
     );
   } catch (error) {
