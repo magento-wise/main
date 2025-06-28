@@ -17,87 +17,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const updateLastLogin = async (userId: string) => {
-    try {
-      console.log('Starting updateLastLogin for user:', userId);
-      
-      // Check if profiles table exists first by attempting a simple query
-      const { data: profileCheck, error: checkError } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('id', userId)
-        .limit(1);
-
-      console.log('Profile check result:', { profileCheck, checkError });
-
-      // If there's a table not found error, skip profile operations
-      if (checkError && checkError.code === '42P01') {
-        console.log('Profiles table does not exist, skipping profile operations');
-        return;
-      }
-
-      if (checkError && checkError.code !== 'PGRST116') {
-        console.error('Error checking profile:', checkError);
-        return;
-      }
-
-      // Try to get existing profile
-      const { data: existingProfile, error: profileError } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('id', userId)
-        .maybeSingle();
-
-      console.log('Existing profile check:', { existingProfile, profileError });
-
-      if (!existingProfile && !profileError) {
-        console.log('Creating new profile for user:', userId);
-        const { error: insertError } = await supabase
-          .from('profiles')
-          .insert({
-            id: userId,
-            full_name: null,
-            username: null,
-            last_login: new Date().toISOString()
-          });
-        
-        if (insertError) {
-          console.error('Error creating profile:', insertError);
-          return;
-        }
-        console.log('Profile created successfully');
-      } else if (existingProfile) {
-        console.log('Updating existing profile for user:', userId);
-        const { error: updateError } = await supabase
-          .from('profiles')
-          .update({ last_login: new Date().toISOString() })
-          .eq('id', userId);
-          
-        if (updateError) {
-          console.error('Error updating last login:', updateError);
-          return;
-        }
-        console.log('Profile updated successfully');
-      }
-        
-      // Try to insert session record, but don't fail if table doesn't exist
-      console.log('Attempting to insert session record');
-      try {
-        await supabase
-          .from('user_sessions')
-          .insert({
-            user_id: userId,
-            login_at: new Date().toISOString()
-          });
-        console.log('Session record inserted successfully');
-      } catch (sessionError) {
-        console.log('Session insert failed (table may not exist):', sessionError);
-      }
-    } catch (error) {
-      console.error('Error in updateLastLogin:', error);
-    }
-  };
-
   useEffect(() => {
     let mounted = true;
 
@@ -133,17 +52,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
             if (event === 'SIGNED_IN' && session?.user) {
               console.log('User signed in successfully:', session.user.email);
-              // Update last login timestamp - but don't block on it
-              updateLastLogin(session.user.id).finally(() => {
-                console.log('updateLastLogin completed');
-                setLoading(false);
-                
-                // Redirect to dashboard after successful login
-                if (window.location.pathname === '/' || window.location.pathname === '/auth') {
-                  console.log('Redirecting to dashboard...');
-                  window.location.href = '/dashboard';
-                }
-              });
+              setLoading(false);
+              
+              // Redirect to dashboard after successful login
+              if (window.location.pathname === '/' || window.location.pathname === '/auth') {
+                console.log('Redirecting to dashboard...');
+                window.location.href = '/dashboard';
+              }
               return;
             }
 
