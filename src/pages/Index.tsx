@@ -1,45 +1,56 @@
 
-import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
-import { useAuthRedirect } from '@/hooks/useAuthRedirect';
-import HeroSection from '@/components/sections/HeroSection';
-import FeaturesSection from '@/components/sections/FeaturesSection';
-import TestimonialsSection from '@/components/sections/TestimonialsSection';
-import ExamplesSection from '@/components/sections/ExamplesSection';
-import FAQSection from '@/components/sections/FAQSection';
-import Footer from '@/components/sections/Footer';
+import { useState } from 'react';
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AuthDebugger from '@/components/auth/AuthDebugger';
+import { HeroSection } from "@/components/sections/HeroSection";
+import { FeaturesSection } from "@/components/sections/FeaturesSection";
+import { TestimonialsSection } from "@/components/sections/TestimonialsSection";
+import { ExamplesSection } from "@/components/sections/ExamplesSection";
+import { FAQSection } from "@/components/sections/FAQSection";
+import { Footer } from "@/components/sections/Footer";
 
 const Index = () => {
-  const { user, loading } = useAuth();
-  const navigate = useNavigate();
-
-  // Handle OAuth redirects (Google login callbacks)
-  useAuthRedirect();
-
-  useEffect(() => {
-    // If user is logged in, redirect to dashboard
-    if (!loading && user) {
-      navigate('/dashboard', { replace: true });
-    }
-  }, [user, loading, navigate]);
-
-  // Show loading while checking auth
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
-        <div className="text-white text-xl">Loading...</div>
-      </div>
-    );
-  }
-
-  // If user is authenticated, don't render the landing page (will redirect)
-  if (user) {
-    return null;
-  }
+  const [showDebugger, setShowDebugger] = useState(false);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+    <div className="min-h-screen">
+      {/* Debug Toggle Button - Fixed position */}
+      <div className="fixed top-4 right-4 z-50">
+        <Button
+          onClick={() => setShowDebugger(!showDebugger)}
+          variant="outline"
+          size="sm"
+          className="bg-white/90 backdrop-blur-sm"
+        >
+          🔍 {showDebugger ? 'Hide' : 'Show'} Debugger
+        </Button>
+      </div>
+
+      {/* Debugger Panel */}
+      {showDebugger && (
+        <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm p-4 overflow-y-auto">
+          <div className="max-w-6xl mx-auto">
+            <Card className="bg-white shadow-2xl">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle>🔍 Authentication Debugger</CardTitle>
+                <Button
+                  onClick={() => setShowDebugger(false)}
+                  variant="outline"
+                  size="sm"
+                >
+                  ✕ Close
+                </Button>
+              </CardHeader>
+              <CardContent>
+                <AuthDebugger />
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
+
+      {/* Main Content */}
       <HeroSection />
       <FeaturesSection />
       <TestimonialsSection />
