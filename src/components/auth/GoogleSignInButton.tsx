@@ -16,14 +16,19 @@ const GoogleSignInButton = ({ disabled }: GoogleSignInButtonProps) => {
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
     try {
-      console.log('Starting Google OAuth...');
+      console.log('🚀 STARTING GOOGLE OAUTH PROCESS');
+      console.log('🧹 Step 1: Cleaning up existing auth state');
       
       // Clean up any existing auth state to prevent conflicts
       cleanupAuthState();
       await performGlobalSignOut();
       
       const redirectUrl = `${window.location.origin}/`;
-      console.log('Google OAuth redirect URL:', redirectUrl);
+      console.log('🔗 Step 2: Initiating Google OAuth', { 
+        redirectUrl,
+        currentUrl: window.location.href,
+        timestamp: new Date().toISOString()
+      });
 
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -37,14 +42,31 @@ const GoogleSignInButton = ({ disabled }: GoogleSignInButtonProps) => {
       });
 
       if (error) {
-        console.error('Google OAuth error:', error);
+        console.error('❌ Step 2: Google OAuth initiation failed');
+        console.error('Google OAuth error details:', {
+          message: error.message,
+          name: error.name,
+          status: error.status,
+          code: error.code,
+          stack: error.stack
+        });
         throw error;
       }
       
-      console.log('Google OAuth initiated successfully:', data);
+      console.log('✅ Step 2: Google OAuth initiated successfully', data);
       
     } catch (error: any) {
-      console.error('Google sign in error:', error);
+      console.error('💥 GOOGLE SIGN IN FAILED');
+      console.group('🔥 GOOGLE OAUTH ERROR DETAILS');
+      console.error('Error object:', error);
+      console.error('Error message:', error?.message);
+      console.error('Error name:', error?.name);
+      console.error('Error status:', error?.status);
+      console.error('Error code:', error?.code);
+      console.error('Error stack:', error?.stack);
+      console.error('Full error JSON:', JSON.stringify(error, Object.getOwnPropertyNames(error), 2));
+      console.groupEnd();
+      
       let errorMessage = error.message || "Please check your Google OAuth configuration";
       
       if (error.message?.includes('Database error')) {

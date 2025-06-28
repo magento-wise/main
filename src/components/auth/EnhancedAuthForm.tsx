@@ -33,12 +33,34 @@ const EnhancedAuthForm = ({ isLogin, onToggleMode, onForgotPassword }: EnhancedA
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
+  const logFullError = (error: any, context: string) => {
+    console.group(`🔥 ${context} ERROR DETAILS`);
+    console.error('Error object:', error);
+    console.error('Error message:', error?.message);
+    console.error('Error name:', error?.name);
+    console.error('Error stack:', error?.stack);
+    console.error('Error status:', error?.status);
+    console.error('Error code:', error?.code);
+    console.error('Full error JSON:', JSON.stringify(error, Object.getOwnPropertyNames(error), 2));
+    console.groupEnd();
+    
+    logError(context, { 
+      message: error?.message,
+      name: error?.name,
+      status: error?.status,
+      code: error?.code,
+      stack: error?.stack
+    }, error);
+  };
+
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    console.log('🚀 STARTING SIGN UP PROCESS');
     logInfo('Sign Up Process Started', { email: formData.email.trim() });
     
     if (!formData.email || !formData.password) {
+      console.warn('❌ Sign up validation failed: Missing email or password');
       logWarn('Sign Up Validation Failed', { reason: 'Missing email or password' });
       toast({
         title: "Missing information",
@@ -51,11 +73,20 @@ const EnhancedAuthForm = ({ isLogin, onToggleMode, onForgotPassword }: EnhancedA
     setLoading(true);
 
     try {
+      console.log('🧹 Step 1: Cleaning up existing auth state');
       logInfo('Step 1: Cleaning up existing auth state', {});
       cleanupAuthState();
       await performGlobalSignOut();
 
       const redirectUrl = `${window.location.origin}/dashboard`;
+      console.log('📧 Step 2: Initiating Supabase sign up', { 
+        email: formData.email.trim(),
+        redirectUrl,
+        metadata: {
+          full_name: formData.fullName.trim() || formData.email.split('@')[0],
+          username: formData.username.trim() || formData.email.split('@')[0]
+        }
+      });
       logInfo('Step 2: Initiating Supabase sign up', { 
         email: formData.email.trim(),
         redirectUrl,
@@ -78,10 +109,18 @@ const EnhancedAuthForm = ({ isLogin, onToggleMode, onForgotPassword }: EnhancedA
       });
 
       if (error) {
+        console.error('❌ Step 2: Supabase sign up failed');
+        logFullError(error, 'Supabase Sign Up Failed');
         logError('Step 2: Supabase sign up failed', { email: formData.email.trim() }, error);
         throw error;
       }
 
+      console.log('✅ Step 2: Supabase sign up successful', { 
+        userId: data.user?.id,
+        emailConfirmed: data.user?.email_confirmed_at,
+        needsConfirmation: !data.user?.email_confirmed_at,
+        userData: data.user
+      });
       logInfo('Step 2: Supabase sign up successful', { 
         userId: data.user?.id,
         emailConfirmed: data.user?.email_confirmed_at,
@@ -89,12 +128,14 @@ const EnhancedAuthForm = ({ isLogin, onToggleMode, onForgotPassword }: EnhancedA
       });
 
       if (data.user && !data.user.email_confirmed_at) {
+        console.log('📧 Step 3: Email confirmation required');
         logInfo('Step 3: Email confirmation required', { userId: data.user.id });
         toast({
           title: "Check your email",
           description: "We've sent you a confirmation link. Click it to complete your registration.",
         });
       } else if (data.user) {
+        console.log('🎉 Step 3: Sign up completed, redirecting');
         logInfo('Step 3: Sign up completed, redirecting', { userId: data.user.id });
         toast({
           title: "Account created successfully!",
@@ -106,6 +147,8 @@ const EnhancedAuthForm = ({ isLogin, onToggleMode, onForgotPassword }: EnhancedA
         }, 1500);
       }
     } catch (error: any) {
+      console.error('💥 SIGN UP PROCESS FAILED');
+      logFullError(error, 'Sign Up Process Failed');
       logError('Sign up process failed', { email: formData.email.trim() }, error);
       
       let errorMessage = error.message;
@@ -133,9 +176,11 @@ const EnhancedAuthForm = ({ isLogin, onToggleMode, onForgotPassword }: EnhancedA
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    console.log('🚀 STARTING SIGN IN PROCESS');
     logInfo('Sign In Process Started', { email: formData.email.trim() });
     
     if (!formData.email || !formData.password) {
+      console.warn('❌ Sign in validation failed: Missing email or password');
       logWarn('Sign In Validation Failed', { reason: 'Missing email or password' });
       toast({
         title: "Missing information",
@@ -148,10 +193,15 @@ const EnhancedAuthForm = ({ isLogin, onToggleMode, onForgotPassword }: EnhancedA
     setLoading(true);
 
     try {
+      console.log('🧹 Step 1: Cleaning up existing auth state');
       logInfo('Step 1: Cleaning up existing auth state', {});
       cleanupAuthState();
       await performGlobalSignOut();
 
+      console.log('🔐 Step 2: Initiating Supabase sign in', { 
+        email: formData.email.trim(),
+        timestamp: new Date().toISOString()
+      });
       logInfo('Step 2: Initiating Supabase sign in', { email: formData.email.trim() });
 
       const { data, error } = await supabase.auth.signInWithPassword({
@@ -160,20 +210,30 @@ const EnhancedAuthForm = ({ isLogin, onToggleMode, onForgotPassword }: EnhancedA
       });
 
       if (error) {
+        console.error('❌ Step 2: Supabase sign in failed');
+        logFullError(error, 'Supabase Sign In Failed');
         logError('Step 2: Supabase sign in failed', { email: formData.email.trim() }, error);
         throw error;
       }
 
+      console.log('✅ Step 2: Supabase sign in successful', { 
+        userId: data.user?.id,
+        hasSession: !!data.session,
+        userEmail: data.user?.email,
+        sessionData: data.session
+      });
       logInfo('Step 2: Supabase sign in successful', { 
         userId: data.user?.id,
         hasSession: !!data.session
       });
 
       if (data.user) {
+        console.log('👤 Step 3: Checking user profile');
         logInfo('Step 3: Checking user profile', { userId: data.user.id });
         
         // Check if profile exists
         try {
+          console.log('🔍 Step 3a: Querying profiles table');
           const { data: profile, error: profileError } = await supabase
             .from('profiles')
             .select('*')
@@ -181,16 +241,23 @@ const EnhancedAuthForm = ({ isLogin, onToggleMode, onForgotPassword }: EnhancedA
             .maybeSingle();
 
           if (profileError) {
+            console.error('❌ Step 3a: Profile lookup failed');
+            logFullError(profileError, 'Profile Lookup Failed');
             logError('Step 3: Profile lookup failed', { userId: data.user.id }, profileError);
           } else if (profile) {
+            console.log('✅ Step 3a: Profile found', profile);
             logInfo('Step 3: Profile found', { profile });
           } else {
+            console.warn('⚠️ Step 3a: No profile found, will be created by trigger');
             logWarn('Step 3: No profile found, will be created by trigger', { userId: data.user.id });
           }
         } catch (profileError) {
+          console.error('💥 Step 3a: Profile check exception');
+          logFullError(profileError, 'Profile Check Exception');
           logError('Step 3: Profile check exception', { userId: data.user.id }, profileError);
         }
 
+        console.log('🎉 Step 4: Sign in completed, redirecting');
         logInfo('Step 4: Sign in completed, redirecting', { userId: data.user.id });
         toast({
           title: "Welcome back!",
@@ -202,6 +269,8 @@ const EnhancedAuthForm = ({ isLogin, onToggleMode, onForgotPassword }: EnhancedA
         }, 1000);
       }
     } catch (error: any) {
+      console.error('💥 SIGN IN PROCESS FAILED');
+      logFullError(error, 'Sign In Process Failed');
       logError('Sign in process failed', { email: formData.email.trim() }, error);
       
       let errorMessage = error.message;
