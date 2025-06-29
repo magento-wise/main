@@ -12,29 +12,11 @@ interface PendingReviewsWidgetProps {
 }
 
 const PendingReviewsWidget: React.FC<PendingReviewsWidgetProps> = ({ customerId }) => {
-  const navigate = useNavigate();
-  
-  // Add null check for customerId
-  if (!customerId) {
-    return (
-      <Card className="bg-white/5 backdrop-blur-md border-white/10">
-        <CardContent className="p-6">
-          <div className="flex items-center justify-center">
-            <div className="text-gray-400">No customer data available</div>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
   const { pendingCount, newSinceLastVisit, loading } = usePendingPreviews(customerId);
+  const navigate = useNavigate();
 
   const handleViewPreviews = () => {
-    try {
-      navigate('/articles/new?tab=preview');
-    } catch (error) {
-      console.error('Navigation error:', error);
-    }
+    navigate('/articles/new?tab=preview');
   };
 
   if (loading) {
@@ -49,10 +31,6 @@ const PendingReviewsWidget: React.FC<PendingReviewsWidgetProps> = ({ customerId 
     );
   }
 
-  // Add safe defaults for potentially undefined values
-  const safePendingCount = pendingCount || 0;
-  const safeNewSinceLastVisit = newSinceLastVisit || 0;
-
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all duration-300">
       <CardHeader className="pb-3">
@@ -61,9 +39,9 @@ const PendingReviewsWidget: React.FC<PendingReviewsWidgetProps> = ({ customerId 
             <Eye className="w-5 h-5 text-blue-400" />
             <CardTitle className="text-white text-lg">Article Previews</CardTitle>
           </div>
-          {safeNewSinceLastVisit > 0 && (
+          {newSinceLastVisit > 0 && (
             <Badge variant="destructive" className="bg-red-500 text-white">
-              {safeNewSinceLastVisit} New
+              {newSinceLastVisit} New
             </Badge>
           )}
         </div>
@@ -78,10 +56,10 @@ const PendingReviewsWidget: React.FC<PendingReviewsWidgetProps> = ({ customerId 
               <Clock className="w-4 h-4 text-yellow-400" />
               <span className="text-gray-300">Pending Review</span>
             </div>
-            <span className="text-3xl font-bold text-white">{safePendingCount}</span>
+            <span className="text-3xl font-bold text-white">{pendingCount}</span>
           </div>
           
-          {safePendingCount > 0 && (
+          {pendingCount > 0 && (
             <div className="pt-2">
               <Button 
                 onClick={handleViewPreviews}
@@ -94,7 +72,7 @@ const PendingReviewsWidget: React.FC<PendingReviewsWidgetProps> = ({ customerId 
             </div>
           )}
 
-          {safePendingCount === 0 && (
+          {pendingCount === 0 && (
             <div className="text-center py-4">
               <AlertCircle className="w-8 h-8 mx-auto mb-2 text-gray-400" />
               <p className="text-gray-400 text-sm">No previews pending review</p>

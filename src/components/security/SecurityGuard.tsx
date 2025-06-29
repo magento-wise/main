@@ -1,31 +1,110 @@
 
-import { ReactNode } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { logAuditAction } from '@/utils/securityUtils';
 
 interface SecurityGuardProps {
-  children: ReactNode;
+  children: React.ReactNode;
   requireOwner?: boolean;
+  requireCustomer?: boolean;
   redirectTo?: string;
 }
 
-const SecurityGuard = ({ children, requireOwner = false, redirectTo = "/auth" }: SecurityGuardProps) => {
+const SecurityGuard = ({ 
+  children, 
+  requireOwner = false, 
+  requireCustomer = false,
+  redirectTo = '/'
+}: SecurityGuardProps) => {
   const { user, loading } = useAuth();
 
-  if (loading) {
+  // Check owner status
+  const { data: ownerConfig, isLoading: ownerLoading } = useQuery({
+    queryKey: ['ownerConfig', user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      const { data, error } = await supabase
+        .from('owner_config')
+        .select('*')
+        .eq('owner_user_id', user.id)
+        .maybeSingle();
+      
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user && requireOwner
+  });
+
+  // Check customer status
+  const { data: customerData, isLoading: customerLoading } = useQuery({
+    queryKey: ['customer', user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      const { data, error } = await supabase
+        .from('customers')
+        .select('*')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user && requireCustomer
+  });
+
+  // Log access attempts for audit purposes
+  useEffect(() => {
+    if (user && (requireOwner || requireCustomer)) {
+      logAuditAction(
+        `ACCESS_ATTEMPT_${requireOwner ? 'OWNER' : 'CUSTOMER'}_ROUTE`,
+        undefined,
+        user.id,
+        undefined,
+        { 
+          timestamp: new Date().toISOString(),
+          userAgent: navigator.userAgent,
+          url: window.location.href
+        }
+      );
+    }
+  }, [user, requireOwner, requireCustomer]);
+
+  // Show loading while checking authentication
+  if (loading || (requireOwner && ownerLoading) || (requireCustomer && customerLoading)) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-white">Loading...</div>
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+        <div className="text-white">Verifying access...</div>
       </div>
     );
   }
 
+  // Redirect if not authenticated
   if (!user) {
+    return <Navigate to="/auth" replace />;
+  }
+
+  // Check owner access
+  if (requireOwner && !ownerConfig) {
+    // Log unauthorized access attempt
+    logAuditAction(
+      'UNAUTHORIZED_OWNER_ACCESS_ATTEMPT',
+      undefined,
+      user.id,
+      undefined,
+      { 
+        timestamp: new Date().toISOString(),
+        attemptedUrl: window.location.href
+      }
+    );
     return <Navigate to={redirectTo} replace />;
   }
 
-  if (requireOwner && user.email !== 'yacov@ygl.co.il') {
-    return <Navigate to="/dashboard" replace />;
+  // Check customer access
+  if (requireCustomer && !customerData) {
+    return <Navigate to={redirectTo} replace />;
   }
 
   return <>{children}</>;

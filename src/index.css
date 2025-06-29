@@ -3,7 +3,6 @@
 @tailwind utilities;
 
 @import './styles/liquid-glass.css';
-@import './styles/pipeline-animations.css';
 
 @layer base {
   :root {

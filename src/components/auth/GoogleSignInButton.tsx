@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
-import { cleanupAuthState } from './utils/authStateCleanup';
 
 interface GoogleSignInButtonProps {
   disabled?: boolean;
@@ -15,27 +14,11 @@ const GoogleSignInButton = ({ disabled }: GoogleSignInButtonProps) => {
 
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
-    console.log('🚀 Starting Google OAuth process...');
-    
     try {
-      // Clean up any existing auth state
-      cleanupAuthState();
+      console.log('Starting Google OAuth...');
       
-      // Attempt global sign out first
-      try {
-        await supabase.auth.signOut({ scope: 'global' });
-        console.log('✅ Pre-OAuth cleanup completed');
-      } catch (err) {
-        console.warn('⚠️ Pre-OAuth cleanup warning:', err);
-      }
-      
-      // Redirect to dashboard after OAuth success
-      const redirectUrl = `${window.location.origin}/dashboard`;
-      console.log('🔗 Initiating Google OAuth', { 
-        redirectUrl,
-        currentUrl: window.location.href,
-        timestamp: new Date().toISOString()
-      });
+      const redirectUrl = `${window.location.origin}/`;
+      console.log('Google OAuth redirect URL:', redirectUrl);
 
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -49,36 +32,17 @@ const GoogleSignInButton = ({ disabled }: GoogleSignInButtonProps) => {
       });
 
       if (error) {
-        console.error('❌ Google OAuth initiation failed:', {
-          message: error.message,
-          name: error.name,
-          status: error.status,
-          code: error.code
-        });
+        console.error('Google OAuth error:', error);
         throw error;
       }
       
-      console.log('✅ Google OAuth initiated successfully:', data);
+      console.log('Google OAuth initiated successfully:', data);
       
     } catch (error: any) {
-      console.error('💥 Google sign in failed:', {
-        error: error,
-        message: error.message,
-        status: error.status,
-        code: error.code
-      });
-      
-      let errorMessage = error.message || "Please check your Google OAuth configuration";
-      
-      if (error.message?.includes('Database error')) {
-        errorMessage = "Authentication database error. Please try again or contact support.";
-      } else if (error.message?.includes('Invalid redirect URL')) {
-        errorMessage = "OAuth configuration error. Please check your redirect URLs in Supabase settings.";
-      }
-      
+      console.error('Google sign in error:', error);
       toast({
         title: "Error signing in with Google",
-        description: errorMessage,
+        description: error.message || "Please check your Google OAuth configuration",
         variant: "destructive"
       });
     } finally {
