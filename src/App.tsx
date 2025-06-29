@@ -7,6 +7,7 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 
 // Import pages
 import Index from '@/pages/Index';
+import Auth from '@/pages/Auth';
 import SimpleAuth from '@/pages/SimpleAuth';
 import NotFound from '@/pages/NotFound';
 
@@ -31,7 +32,8 @@ function App() {
               <div className="min-h-screen bg-background">
                 <Routes>
                   <Route path="/" element={<Index />} />
-                  <Route path="/auth" element={<SimpleAuth />} />
+                  <Route path="/auth" element={<Auth />} />
+                  <Route path="/simple-auth" element={<SimpleAuth />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
               </div>
