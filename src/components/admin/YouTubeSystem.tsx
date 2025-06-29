@@ -129,7 +129,7 @@ const YouTubeSystem = () => {
 
   const fetchProcessingQueue = async () => {
     try {
-      // First, get the content queue items
+      // Get the content queue items
       const { data: queueData, error: queueError } = await supabase
         .from('content_queue')
         .select('*')
@@ -147,7 +147,7 @@ const YouTubeSystem = () => {
           let customerEmail = 'Unknown';
           
           if (item.client_id) {
-            // Try customers table first
+            // Get customer data
             const { data: customerData } = await supabase
               .from('customers')
               .select('full_name, email')
@@ -157,18 +157,6 @@ const YouTubeSystem = () => {
             if (customerData) {
               customerName = customerData.full_name || 'Unknown';
               customerEmail = customerData.email || 'Unknown';
-            } else {
-              // Try clients table as fallback
-              const { data: clientData } = await supabase
-                .from('clients')
-                .select('name, email')
-                .eq('id', item.client_id)
-                .single();
-              
-              if (clientData) {
-                customerName = clientData.name || 'Unknown';
-                customerEmail = clientData.email || 'Unknown';
-              }
             }
           }
           

@@ -16,13 +16,7 @@ const ContentQueueManager = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('content_queue')
-        .select(`
-          *,
-          clients (
-            name,
-            plan_tier
-          )
-        `)
+        .select('*')
         .order('created_at', { ascending: false });
       
       if (error) throw error;
@@ -166,9 +160,9 @@ const ContentQueueManager = () => {
                   <tr key={item.id} className="border-b border-white/5 hover:bg-white/5">
                     <td className="py-3 px-4">
                       <div>
-                        <div className="text-white font-medium">{item.clients?.name}</div>
+                        <div className="text-white font-medium">Customer {item.client_id?.slice(0, 8)}...</div>
                         <Badge className="text-xs mt-1">
-                          {item.clients?.plan_tier}
+                          {item.customer_plan || 'starter'}
                         </Badge>
                       </div>
                     </td>

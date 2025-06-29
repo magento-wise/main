@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
@@ -12,9 +11,9 @@ const DashboardOverview = () => {
   const { data: dashboardData, isLoading } = useQuery({
     queryKey: ['dashboardOverview'],
     queryFn: async () => {
-      // Fetch clients data
-      const { data: clients } = await supabase
-        .from('clients')
+      // Fetch customers data
+      const { data: customers } = await supabase
+        .from('customers')
         .select('*');
 
       // Fetch articles data for current month
@@ -31,23 +30,24 @@ const DashboardOverview = () => {
         .select('*')
         .eq('month', new Date().toISOString().slice(0, 7) + '-01');
 
-      // Calculate metrics
-      const planPricing = { 'Starter': 49, 'Basic': 59, 'Pro': 69, 'Scale': 99 };
-      const mrr = clients?.reduce((sum, client) => sum + (planPricing[client.plan_tier] || 0), 0) || 0;
-      const activeClients = clients?.filter(c => c.status === 'active').length || 0;
+      // Calculate metrics - updated for new schema
+      const planPricing = { 'free': 0, 'premium': 99 };
+      const mrr = customers?.reduce((sum, customer) => sum + (planPricing[customer.plan] || 0), 0) || 0;
+      const activeCustomers = customers?.filter(c => c.automation_status === 'active').length || 0;
       const articlesThisMonth = articles?.length || 0;
-      const totalCapacity = clients?.reduce((sum, client) => sum + (client.monthly_article_limit || 0), 0) || 1;
+      const totalCapacity = customers?.length * 50 || 1; // Assuming 50 articles per customer
       const capacityUsed = Math.round((articlesThisMonth / totalCapacity) * 100);
 
       return {
         mrr,
         mrrGrowth: 12, // Calculate from historical data
-        activeClients,
-        newClients: 3, // Calculate from recent signups
+        activeCustomers,
+        newCustomers: 3, // Calculate from recent signups
         articlesGenerated: articlesThisMonth,
         capacityUsed,
         systemUptime: 99.8,
-        clients: clients || [],
+        totalCustomers: customers?.length || 0,
+        customers: customers || [],
         articles: articles || []
       };
     }
@@ -60,14 +60,12 @@ const DashboardOverview = () => {
     { month: 'Mar', revenue: 2580, clients: 45 },
     { month: 'Apr', revenue: 2420, clients: 44 },
     { month: 'May', revenue: 2680, clients: 46 },
-    { month: 'Jun', revenue: dashboardData?.mrr || 2847, clients: dashboardData?.activeClients || 47 },
+    { month: 'Jun', revenue: dashboardData?.mrr || 2847, clients: dashboardData?.activeCustomers || 47 },
   ];
 
   const planDistribution = [
-    { name: 'Starter', value: 46, clients: 22, revenue: 1078, color: '#8B5CF6' },
-    { name: 'Basic', value: 20, clients: 10, revenue: 590, color: '#3B82F6' },
-    { name: 'Pro', value: 28, clients: 13, revenue: 897, color: '#10B981' },
-    { name: 'Scale', value: 8, clients: 4, revenue: 396, color: '#F59E0B' },
+    { name: 'Free', value: 70, customers: 35, revenue: 0, color: '#8B5CF6' },
+    { name: 'Premium', value: 30, customers: 15, revenue: 1485, color: '#3B82F6' },
   ];
 
   const errorData = [
@@ -84,7 +82,7 @@ const DashboardOverview = () => {
     { 
       type: 'signup', 
       client: 'Tech Startup LLC', 
-      action: 'New client signup - Pro plan',
+      action: 'New client signup - Premium plan',
       time: '2h ago', 
       status: 'success',
       icon: '👤'
@@ -92,7 +90,7 @@ const DashboardOverview = () => {
     { 
       type: 'upgrade', 
       client: 'Marketing Agency XYZ', 
-      action: 'Upgraded from Basic to Pro',
+      action: 'Upgraded from Free to Premium',
       time: '4h ago', 
       status: 'success',
       icon: '⬆️'
@@ -170,14 +168,14 @@ const DashboardOverview = () => {
 
         <Card className="bg-white/5 backdrop-blur-md border-white/10">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-white">👥 Active Clients</CardTitle>
+            <CardTitle className="text-sm font-medium text-white">👥 Active Customers</CardTitle>
             <Users className="h-4 w-4 text-blue-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-white">{dashboardData?.activeClients}</div>
-            <p className="text-xs text-blue-400">+{dashboardData?.newClients} this month</p>
+            <div className="text-2xl font-bold text-white">{dashboardData?.activeCustomers}</div>
+            <p className="text-xs text-blue-400">+{dashboardData?.newCustomers} this month</p>
             <div className="text-xs text-gray-400 mt-1">
-              Churn: 2 clients (-4.3%)
+              Total: {dashboardData?.totalCustomers} customers
             </div>
           </CardContent>
         </Card>
@@ -189,7 +187,7 @@ const DashboardOverview = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-white">{dashboardData?.articlesGenerated}</div>
-            <p className="text-xs text-purple-400">{dashboardData?.capacityUsed}% of total capacity</p>
+            <p className="text-xs text-purple-400">{dashboardData?.capacityUsed}% of capacity</p>
             <div className="text-xs text-gray-400 mt-1">
               Success rate: 94.8%
             </div>
@@ -216,7 +214,7 @@ const DashboardOverview = () => {
         {/* Revenue & Client Growth */}
         <Card className="bg-white/5 backdrop-blur-md border-white/10">
           <CardHeader>
-            <CardTitle className="text-white">📈 Revenue & Client Growth</CardTitle>
+            <CardTitle className="text-white">📈 Revenue & Customer Growth</CardTitle>
             <CardDescription className="text-gray-300">Monthly performance over 6 months</CardDescription>
           </CardHeader>
           <CardContent>
@@ -234,7 +232,7 @@ const DashboardOverview = () => {
                   }}
                 />
                 <Line yAxisId="revenue" type="monotone" dataKey="revenue" stroke="#10B981" strokeWidth={2} name="Revenue ($)" />
-                <Line yAxisId="clients" type="monotone" dataKey="clients" stroke="#3B82F6" strokeWidth={2} name="Clients" />
+                <Line yAxisId="clients" type="monotone" dataKey="clients" stroke="#3B82F6" strokeWidth={2} name="Customers" />
               </LineChart>
             </ResponsiveContainer>
           </CardContent>
@@ -244,7 +242,7 @@ const DashboardOverview = () => {
         <Card className="bg-white/5 backdrop-blur-md border-white/10">
           <CardHeader>
             <CardTitle className="text-white">📊 Plan Distribution & Revenue</CardTitle>
-            <CardDescription className="text-gray-300">Client distribution by subscription tier</CardDescription>
+            <CardDescription className="text-gray-300">Customer distribution by subscription tier</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 gap-4 mb-4">
@@ -255,7 +253,7 @@ const DashboardOverview = () => {
                     <span className="text-gray-400 text-xs">{plan.value}%</span>
                   </div>
                   <div className="text-lg font-bold text-white">${plan.revenue}</div>
-                  <div className="text-xs text-gray-400">{plan.clients} clients</div>
+                  <div className="text-xs text-gray-400">{plan.customers} customers</div>
                 </div>
               ))}
             </div>
@@ -293,7 +291,7 @@ const DashboardOverview = () => {
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
         <CardHeader>
           <CardTitle className="text-white">🔄 Real-time Activity Feed</CardTitle>
-          <CardDescription className="text-gray-300">Latest system events and client actions</CardDescription>
+          <CardDescription className="text-gray-300">Latest system events and customer actions</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
