@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +15,25 @@ interface AuthFormProps {
   onToggleMode: () => void;
   onForgotPassword: () => void;
 }
+
+// Cleanup auth state before new operations
+const cleanupAuthState = () => {
+  console.log('🧹 Cleaning up auth state before new operation...');
+  
+  Object.keys(localStorage).forEach((key) => {
+    if (key.startsWith('supabase.auth.') || key.includes('sb-')) {
+      localStorage.removeItem(key);
+    }
+  });
+  
+  if (typeof sessionStorage !== 'undefined') {
+    Object.keys(sessionStorage).forEach((key) => {
+      if (key.startsWith('supabase.auth.') || key.includes('sb-')) {
+        sessionStorage.removeItem(key);
+      }
+    });
+  }
+};
 
 const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) => {
   const [loading, setLoading] = useState(false);
@@ -41,18 +61,26 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
     }
 
     setLoading(true);
+    console.log('📝 Starting sign up process...');
 
     try {
-      console.log('Attempting sign up with email:', formData.email.trim());
+      // Clean up any existing auth state
+      cleanupAuthState();
+      
+      // Attempt global sign out first
+      try {
+        await supabase.auth.signOut({ scope: 'global' });
+        console.log('✅ Pre-signup cleanup completed');
+      } catch (err) {
+        console.warn('⚠️ Pre-signup cleanup warning:', err);
+      }
 
-      const redirectUrl = `${window.location.origin}/dashboard`;
-      console.log('Sign up redirect URL:', redirectUrl);
+      console.log('📧 Attempting sign up with email:', formData.email.trim());
 
       const { data, error } = await supabase.auth.signUp({
         email: formData.email.trim(),
         password: formData.password,
         options: {
-          emailRedirectTo: redirectUrl,
           data: {
             full_name: formData.fullName.trim() || formData.email.split('@')[0],
             username: formData.username.trim() || formData.email.split('@')[0]
@@ -61,11 +89,19 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
       });
 
       if (error) {
-        console.error('Sign up error:', error);
+        console.error('❌ Sign up error details:', {
+          message: error.message,
+          status: error.status,
+          code: error.code
+        });
         throw error;
       }
 
-      console.log('Sign up response:', data);
+      console.log('✅ Sign up response:', {
+        user: data.user ? 'Present' : 'None',
+        session: data.session ? 'Present' : 'None',
+        emailConfirmed: data.user?.email_confirmed_at ? 'Yes' : 'No'
+      });
 
       if (data.user && !data.user.email_confirmed_at) {
         toast({
@@ -79,11 +115,17 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
         });
         
         setTimeout(() => {
-          window.location.href = '/dashboard';
+          window.location.href = '/';
         }, 1500);
       }
     } catch (error: any) {
-      console.error('Sign up error:', error);
+      console.error('💥 Sign up failed:', {
+        error: error,
+        message: error.message,
+        status: error.status,
+        code: error.code
+      });
+      
       let errorMessage = error.message;
       
       if (error.message?.includes('User already registered')) {
@@ -119,9 +161,21 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
     }
 
     setLoading(true);
+    console.log('🔐 Starting sign in process...');
 
     try {
-      console.log('Attempting sign in with email:', formData.email.trim());
+      // Clean up any existing auth state
+      cleanupAuthState();
+      
+      // Attempt global sign out first
+      try {
+        await supabase.auth.signOut({ scope: 'global' });
+        console.log('✅ Pre-signin cleanup completed');
+      } catch (err) {
+        console.warn('⚠️ Pre-signin cleanup warning:', err);
+      }
+
+      console.log('📧 Attempting sign in with email:', formData.email.trim());
 
       const { data, error } = await supabase.auth.signInWithPassword({
         email: formData.email.trim(),
@@ -129,23 +183,38 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
       });
 
       if (error) {
-        console.error('Sign in error:', error);
+        console.error('❌ Sign in error details:', {
+          message: error.message,
+          status: error.status,
+          code: error.code
+        });
         throw error;
       }
 
       if (data.user) {
-        console.log('Sign in successful:', data.user.id);
+        console.log('✅ Sign in successful:', {
+          userId: data.user.id,
+          email: data.user.email,
+          emailConfirmed: data.user.email_confirmed_at ? 'Yes' : 'No'
+        });
+        
         toast({
           title: "Welcome back!",
           description: "Redirecting you...",
         });
         
         setTimeout(() => {
-          window.location.href = '/dashboard';
+          window.location.href = '/';
         }, 1000);
       }
     } catch (error: any) {
-      console.error('Sign in error:', error);
+      console.error('💥 Sign in failed:', {
+        error: error,
+        message: error.message,
+        status: error.status,
+        code: error.code
+      });
+      
       let errorMessage = error.message;
       
       if (error.message?.includes('Invalid login credentials')) {

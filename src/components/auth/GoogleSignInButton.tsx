@@ -9,13 +9,43 @@ interface GoogleSignInButtonProps {
   disabled?: boolean;
 }
 
+// Cleanup auth state before OAuth
+const cleanupAuthState = () => {
+  console.log('🧹 Cleaning up auth state before OAuth...');
+  
+  Object.keys(localStorage).forEach((key) => {
+    if (key.startsWith('supabase.auth.') || key.includes('sb-')) {
+      localStorage.removeItem(key);
+    }
+  });
+  
+  if (typeof sessionStorage !== 'undefined') {
+    Object.keys(sessionStorage).forEach((key) => {
+      if (key.startsWith('supabase.auth.') || key.includes('sb-')) {
+        sessionStorage.removeItem(key);
+      }
+    });
+  }
+};
+
 const GoogleSignInButton = ({ disabled }: GoogleSignInButtonProps) => {
   const [googleLoading, setGoogleLoading] = useState(false);
 
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
+    console.log('🚀 Starting Google OAuth process...');
+    
     try {
-      console.log('🚀 STARTING GOOGLE OAUTH PROCESS');
+      // Clean up any existing auth state
+      cleanupAuthState();
+      
+      // Attempt global sign out first
+      try {
+        await supabase.auth.signOut({ scope: 'global' });
+        console.log('✅ Pre-OAuth cleanup completed');
+      } catch (err) {
+        console.warn('⚠️ Pre-OAuth cleanup warning:', err);
+      }
       
       const redirectUrl = `${window.location.origin}`;
       console.log('🔗 Initiating Google OAuth', { 
@@ -36,22 +66,24 @@ const GoogleSignInButton = ({ disabled }: GoogleSignInButtonProps) => {
       });
 
       if (error) {
-        console.error('❌ Google OAuth initiation failed');
-        console.error('Google OAuth error details:', {
+        console.error('❌ Google OAuth initiation failed:', {
           message: error.message,
           name: error.name,
           status: error.status,
-          code: error.code,
-          stack: error.stack
+          code: error.code
         });
         throw error;
       }
       
-      console.log('✅ Google OAuth initiated successfully', data);
+      console.log('✅ Google OAuth initiated successfully:', data);
       
     } catch (error: any) {
-      console.error('💥 GOOGLE SIGN IN FAILED');
-      console.error('Error object:', error);
+      console.error('💥 Google sign in failed:', {
+        error: error,
+        message: error.message,
+        status: error.status,
+        code: error.code
+      });
       
       let errorMessage = error.message || "Please check your Google OAuth configuration";
       
