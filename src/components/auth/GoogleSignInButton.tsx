@@ -29,7 +29,8 @@ const GoogleSignInButton = ({ disabled }: GoogleSignInButtonProps) => {
         console.warn('⚠️ Pre-OAuth cleanup warning:', err);
       }
       
-      const redirectUrl = `${window.location.origin}`;
+      // Redirect to dashboard after OAuth success
+      const redirectUrl = `${window.location.origin}/dashboard`;
       console.log('🔗 Initiating Google OAuth', { 
         redirectUrl,
         currentUrl: window.location.href,

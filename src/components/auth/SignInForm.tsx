@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -18,6 +19,7 @@ const SignInForm = ({ onForgotPassword }: SignInFormProps) => {
     email: '',
     password: ''
   });
+  const navigate = useNavigate();
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -75,11 +77,12 @@ const SignInForm = ({ onForgotPassword }: SignInFormProps) => {
         
         toast({
           title: "Welcome back!",
-          description: "Redirecting you...",
+          description: "Redirecting you to dashboard...",
         });
         
+        // Redirect to dashboard instead of homepage
         setTimeout(() => {
-          window.location.href = '/';
+          navigate('/dashboard', { replace: true });
         }, 1000);
       }
     } catch (error: any) {

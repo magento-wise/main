@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,6 +17,7 @@ const SignUpForm = () => {
     fullName: '',
     username: ''
   });
+  const navigate = useNavigate();
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -84,11 +86,12 @@ const SignUpForm = () => {
       } else if (data.user) {
         toast({
           title: "Account created successfully!",
-          description: "Welcome! Redirecting you...",
+          description: "Welcome! Redirecting you to dashboard...",
         });
         
+        // Redirect to dashboard instead of homepage
         setTimeout(() => {
-          window.location.href = '/';
+          navigate('/dashboard', { replace: true });
         }, 1500);
       }
     } catch (error: any) {
