@@ -14,50 +14,82 @@ export const useCustomerDataSafe = (user: User | null, loading: boolean) => {
       }
 
       console.log('useCustomerDataSafe: Fetching customer data for user:', user.id);
+      console.log('useCustomerDataSafe: User email:', user.email);
+      console.log('useCustomerDataSafe: User metadata:', user.user_metadata);
       
       try {
         // First, try to get existing customer data
+        console.log('useCustomerDataSafe: Executing query - SELECT * FROM customers WHERE user_id =', user.id);
+        
         let { data, error } = await supabase
           .from('customers')
           .select('*')
           .eq('user_id', user.id)
           .maybeSingle();
 
+        console.log('useCustomerDataSafe: Query response - data:', data ? 'Customer found' : 'No customer found');
+        console.log('useCustomerDataSafe: Query response - error:', error);
+
         if (error) {
-          console.error('useCustomerDataSafe: Database error:', error);
+          console.error('useCustomerDataSafe: Database error details:');
+          console.error('- Error code:', error.code);
+          console.error('- Error message:', error.message);
+          console.error('- Error details:', error.details);
+          console.error('- Error hint:', error.hint);
+          console.error('- Full error object:', error);
           throw error;
         }
 
         // If no customer record exists, create one
         if (!data) {
           console.log('useCustomerDataSafe: No customer record found, creating one...');
+          console.log('useCustomerDataSafe: Creating customer with user_id:', user.id, 'email:', user.email);
+          
+          const newCustomerData = {
+            user_id: user.id,
+            email: user.email || '',
+            full_name: user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'User',
+            plan: 'free' as const,
+            publishing_mode: 'manual' as const,
+            automation_status: 'inactive' as const,
+            auto_enhance: false
+          };
+          
+          console.log('useCustomerDataSafe: Inserting new customer data:', newCustomerData);
           
           const { data: newCustomer, error: insertError } = await supabase
             .from('customers')
-            .insert({
-              user_id: user.id,
-              email: user.email || '',
-              full_name: user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'User',
-              plan: 'free',
-              publishing_mode: 'manual',
-              automation_status: 'inactive',
-              auto_enhance: false
-            })
+            .insert(newCustomerData)
             .select()
             .single();
 
           if (insertError) {
-            console.error('useCustomerDataSafe: Error creating customer record:', insertError);
+            console.error('useCustomerDataSafe: Insert error details:');
+            console.error('- Error code:', insertError.code);
+            console.error('- Error message:', insertError.message);
+            console.error('- Error details:', insertError.details);
+            console.error('- Error hint:', insertError.hint);
+            console.error('- Full error object:', insertError);
             throw insertError;
           }
 
+          console.log('useCustomerDataSafe: Successfully created new customer:', newCustomer ? 'Created' : 'Failed');
           data = newCustomer;
         }
 
         if (!data) {
-          console.log('useCustomerDataSafe: No customer data available');
+          console.log('useCustomerDataSafe: No customer data available after create attempt');
           return null;
         }
+
+        console.log('useCustomerDataSafe: Raw customer data from database:');
+        console.log('- ID:', data.id);
+        console.log('- User ID:', data.user_id);
+        console.log('- Email:', data.email);
+        console.log('- Full name:', data.full_name);
+        console.log('- Plan:', data.plan);
+        console.log('- Publishing mode:', data.publishing_mode);
+        console.log('- Automation status:', data.automation_status);
 
         // Transform the raw database data to match the Customer interface
         const customer: Customer = {
@@ -86,10 +118,18 @@ export const useCustomerDataSafe = (user: User | null, loading: boolean) => {
           updated_at: data.updated_at
         };
 
-        console.log('useCustomerDataSafe: Customer data processed successfully:', !!customer);
+        console.log('useCustomerDataSafe: Customer data processed successfully. Customer ID:', customer.id);
         return customer;
-      } catch (error) {
-        console.error('useCustomerDataSafe: Query failed:', error);
+      } catch (error: any) {
+        console.error('useCustomerDataSafe: Query failed with error:');
+        console.error('- Error type:', typeof error);
+        console.error('- Error constructor:', error?.constructor?.name);
+        console.error('- Error message:', error?.message);
+        console.error('- Error code:', error?.code);
+        console.error('- Error details:', error?.details);
+        console.error('- Error hint:', error?.hint);
+        console.error('- Full error object:', error);
+        console.error('- Error stack:', error?.stack);
         throw error;
       }
     },
