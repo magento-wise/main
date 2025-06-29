@@ -11,21 +11,21 @@ const AnalyticsDashboard = () => {
   const { data: analytics, isLoading } = useQuery({
     queryKey: ['analytics'],
     queryFn: async () => {
-      const [clientsRes, postsRes, usageRes] = await Promise.all([
-        supabase.from('clients').select('plan_tier, created_at, status'),
-        supabase.from('published_posts').select('published_at, word_count'),
+      const [customersRes, articlesRes, usageRes] = await Promise.all([
+        supabase.from('customers').select('plan, created_at, automation_status'),
+        supabase.from('articles').select('published_at, content'),
         supabase.from('client_monthly_usage').select('*')
       ]);
 
       // Calculate monthly revenue
-      const planPricing = { 'Starter': 49, 'Basic': 59, 'Pro': 69, 'Scale': 99 };
-      const activeClients = clientsRes.data?.filter(c => c.status === 'active') || [];
-      const monthlyRevenue = activeClients.reduce((sum, client) => 
-        sum + (planPricing[client.plan_tier] || 0), 0);
+      const planPricing = { 'free': 0, 'premium': 99 };
+      const activeCustomers = customersRes.data?.filter(c => c.automation_status === 'active') || [];
+      const monthlyRevenue = activeCustomers.reduce((sum, customer) => 
+        sum + (planPricing[customer.plan] || 0), 0);
 
-      // Posts by month
-      const postsByMonth = postsRes.data?.reduce((acc, post) => {
-        const month = post.published_at?.slice(0, 7);
+      // Articles by month
+      const articlesByMonth = articlesRes.data?.reduce((acc, article) => {
+        const month = article.published_at?.slice(0, 7);
         if (month) {
           acc[month] = (acc[month] || 0) + 1;
         }
@@ -33,18 +33,24 @@ const AnalyticsDashboard = () => {
       }, {} as Record<string, number>) || {};
 
       // Plan distribution
-      const planDistribution = activeClients.reduce((acc, client) => {
-        acc[client.plan_tier] = (acc[client.plan_tier] || 0) + 1;
+      const planDistribution = activeCustomers.reduce((acc, customer) => {
+        acc[customer.plan] = (acc[customer.plan] || 0) + 1;
         return acc;
       }, {} as Record<string, number>);
 
+      // Calculate average word count
+      const totalWords = articlesRes.data?.reduce((sum, article) => {
+        const wordCount = article.content ? article.content.split(' ').length : 0;
+        return sum + wordCount;
+      }, 0) || 0;
+
       return {
-        totalClients: clientsRes.data?.length || 0,
-        activeClients: activeClients.length,
+        totalCustomers: customersRes.data?.length || 0,
+        activeCustomers: activeCustomers.length,
         monthlyRevenue,
-        totalPosts: postsRes.data?.length || 0,
-        avgWordCount: Math.round((postsRes.data?.reduce((sum, post) => sum + (post.word_count || 0), 0) || 0) / (postsRes.data?.length || 1)),
-        postsByMonth: Object.entries(postsByMonth).map(([month, count]) => ({ month, posts: count })),
+        totalArticles: articlesRes.data?.length || 0,
+        avgWordCount: Math.round(totalWords / (articlesRes.data?.length || 1)),
+        articlesByMonth: Object.entries(articlesByMonth).map(([month, count]) => ({ month, articles: count })),
         planDistribution: Object.entries(planDistribution).map(([plan, count]) => ({ plan, count, value: count }))
       };
     }
@@ -83,12 +89,12 @@ const AnalyticsDashboard = () => {
 
         <Card className="bg-white/5 backdrop-blur-md border-white/10">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-gray-300">Active Clients</CardTitle>
+            <CardTitle className="text-sm font-medium text-gray-300">Active Customers</CardTitle>
             <Users className="h-4 w-4 text-blue-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-white">{analytics?.activeClients || 0}</div>
-            <p className="text-xs text-gray-400">of {analytics?.totalClients || 0} total</p>
+            <div className="text-2xl font-bold text-white">{analytics?.activeCustomers || 0}</div>
+            <p className="text-xs text-gray-400">of {analytics?.totalCustomers || 0} total</p>
           </CardContent>
         </Card>
 
@@ -98,7 +104,7 @@ const AnalyticsDashboard = () => {
             <FileText className="h-4 w-4 text-purple-400" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-white">{analytics?.totalPosts || 0}</div>
+            <div className="text-2xl font-bold text-white">{analytics?.totalArticles || 0}</div>
             <p className="text-xs text-gray-400">Published to date</p>
           </CardContent>
         </Card>
@@ -127,7 +133,7 @@ const AnalyticsDashboard = () => {
           </CardHeader>
           <CardContent className="h-80">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={analytics?.postsByMonth || []}>
+              <BarChart data={analytics?.articlesByMonth || []}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
                 <XAxis dataKey="month" stroke="#9CA3AF" />
                 <YAxis stroke="#9CA3AF" />
@@ -139,7 +145,7 @@ const AnalyticsDashboard = () => {
                     color: '#F9FAFB'
                   }} 
                 />
-                <Bar dataKey="posts" fill="#3B82F6" />
+                <Bar dataKey="articles" fill="#3B82F6" />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -148,9 +154,9 @@ const AnalyticsDashboard = () => {
         {/* Plan Distribution */}
         <Card className="bg-white/5 backdrop-blur-md border-white/10">
           <CardHeader>
-            <CardTitle className="text-white">Client Plan Distribution</CardTitle>
+            <CardTitle className="text-white">Customer Plan Distribution</CardTitle>
             <CardDescription className="text-gray-300">
-              Breakdown of clients by subscription tier
+              Breakdown of customers by subscription tier
             </CardDescription>
           </CardHeader>
           <CardContent className="h-80">
@@ -220,7 +226,7 @@ const AnalyticsDashboard = () => {
             <div className="flex justify-between items-center">
               <span className="text-gray-300">ARPU</span>
               <span className="text-green-400 font-semibold">
-                ${Math.round((analytics?.monthlyRevenue || 0) / (analytics?.activeClients || 1))}
+                ${Math.round((analytics?.monthlyRevenue || 0) / (analytics?.activeCustomers || 1))}
               </span>
             </div>
             <div className="flex justify-between items-center">
@@ -251,7 +257,7 @@ const AnalyticsDashboard = () => {
               <span className="text-green-400 font-semibold">2.1%</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-gray-300">Client Satisfaction</span>
+              <span className="text-gray-300">Customer Satisfaction</span>
               <span className="text-green-400 font-semibold">4.8/5</span>
             </div>
           </CardContent>

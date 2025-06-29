@@ -41,14 +41,14 @@ const ActivepiecesIntegration = () => {
     }
   });
 
-  // Get client flows status
-  const { data: clientFlows } = useQuery({
-    queryKey: ['clientFlows'],
+  // Get customer flows status (using customers table instead of clients)
+  const { data: customerFlows } = useQuery({
+    queryKey: ['customerFlows'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('clients')
-        .select('id, name, automation_flow_id, flow_status')
-        .eq('status', 'active');
+        .from('customers')
+        .select('id, full_name, activepieces_workflow_id, automation_status')
+        .eq('plan', 'premium'); // Filter for active customers
       
       if (error) throw error;
       return data;
@@ -137,7 +137,7 @@ const ActivepiecesIntegration = () => {
             Configuration
           </TabsTrigger>
           <TabsTrigger value="flows" className="text-white">
-            Client Flows
+            Customer Flows
           </TabsTrigger>
           <TabsTrigger value="strategies" className="text-white">
             Content Strategies
@@ -246,44 +246,44 @@ const ActivepiecesIntegration = () => {
             <CardHeader>
               <CardTitle className="text-white flex items-center">
                 <Users className="w-5 h-5 mr-2" />
-                Client Automation Flows
+                Customer Automation Flows
               </CardTitle>
               <CardDescription className="text-gray-300">
-                Monitor and manage automation flows for all clients
+                Monitor and manage automation flows for all customers
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {clientFlows?.map((client) => (
-                  <div key={client.id} className="flex items-center justify-between p-4 bg-white/5 rounded-lg border border-white/10">
+                {customerFlows?.map((customer) => (
+                  <div key={customer.id} className="flex items-center justify-between p-4 bg-white/5 rounded-lg border border-white/10">
                     <div>
-                      <h4 className="text-white font-medium">{client.name}</h4>
+                      <h4 className="text-white font-medium">{customer.full_name}</h4>
                       <p className="text-gray-400 text-sm">
-                        Flow ID: {client.automation_flow_id || 'Not configured'}
+                        Flow ID: {customer.activepieces_workflow_id || 'Not configured'}
                       </p>
                     </div>
                     <div className="flex items-center space-x-3">
                       <Badge 
-                        variant={client.flow_status === 'active' ? 'default' : 'secondary'}
-                        className={client.flow_status === 'active' ? 'bg-green-500/20 text-green-400' : 'bg-gray-500/20 text-gray-400'}
+                        variant={customer.automation_status === 'active' ? 'default' : 'secondary'}
+                        className={customer.automation_status === 'active' ? 'bg-green-500/20 text-green-400' : 'bg-gray-500/20 text-gray-400'}
                       >
-                        {client.flow_status || 'inactive'}
+                        {customer.automation_status || 'inactive'}
                       </Badge>
                       <Button
                         size="sm"
                         variant="outline"
                         className="bg-white/10 border-white/20 text-white hover:bg-white/20"
                       >
-                        {client.flow_status === 'active' ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                        {customer.automation_status === 'active' ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
                       </Button>
                     </div>
                   </div>
                 ))}
 
-                {!clientFlows?.length && (
+                {!customerFlows?.length && (
                   <div className="text-center py-8">
                     <AlertCircle className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                    <p className="text-gray-400">No active clients found</p>
+                    <p className="text-gray-400">No active customers found</p>
                   </div>
                 )}
               </div>
