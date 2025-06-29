@@ -1,12 +1,13 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { User } from '@supabase/supabase-js';
+import { Customer } from '@/types/customer';
 import { supabase } from '@/integrations/supabase/client';
 
 export const useCustomerDataSafe = (user: User | null, loading: boolean) => {
   return useQuery({
     queryKey: ['customer', user?.id],
-    queryFn: async () => {
+    queryFn: async (): Promise<Customer | null> => {
       if (!user?.id) {
         console.log('useCustomerDataSafe: No user ID available');
         return null;
@@ -26,8 +27,21 @@ export const useCustomerDataSafe = (user: User | null, loading: boolean) => {
           throw error;
         }
 
-        console.log('useCustomerDataSafe: Customer data fetched:', !!data);
-        return data;
+        if (!data) {
+          console.log('useCustomerDataSafe: No customer data found');
+          return null;
+        }
+
+        // Transform the raw database data to match the Customer interface
+        const customer: Customer = {
+          ...data,
+          publishing_mode: (data.publishing_mode as 'automatic' | 'manual') || 'manual',
+          automation_status: (data.automation_status as 'active' | 'inactive' | 'setup') || 'inactive',
+          plan: data.plan || 'free'
+        };
+
+        console.log('useCustomerDataSafe: Customer data fetched:', !!customer);
+        return customer;
       } catch (error) {
         console.error('useCustomerDataSafe: Query failed:', error);
         throw error;
