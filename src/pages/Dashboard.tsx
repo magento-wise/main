@@ -5,8 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useCustomerData } from '@/hooks/strategy/useCustomerData';
 import ContentStrategy from '@/components/ContentStrategy';
 import ProcessingDashboard from '@/components/progress/ProcessingDashboard';
-import QueueStatusWidget from '@/components/customer/QueueStatusWidget'; 
-import PendingReviewsWidget from '@/components/dashboard/PendingReviewsWidget';
+import QueueStatusWidget from '@/components/customer/QueueStatusWidget';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 
@@ -47,21 +46,13 @@ const Dashboard = () => {
             </p>
           </div>
 
-          {/* Dashboard Widgets Grid */}
+          {/* Queue Status Widget */}
           {customer && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {/* Queue Status Widget */}
-              <QueueStatusWidget customerId={customer.id} />
-              
-              {/* Pending Reviews Widget */}
-              <PendingReviewsWidget customerId={customer.id} />
-              
-              {/* Processing Dashboard */}
-              <div className="lg:col-span-1">
-                <ProcessingDashboard />
-              </div>
-            </div>
+            <QueueStatusWidget customerId={customer.id} />
           )}
+
+          {/* Processing Dashboard */}
+          <ProcessingDashboard />
 
           {/* Main content area */}
           <main className="flex-1 p-6 overflow-auto">

@@ -1,3 +1,4 @@
+
 import { 
   Home, 
   FileText, 
@@ -18,9 +19,7 @@ import {
   Palette,
   Bot,
   Globe,
-  Youtube,
-  Workflow,
-  Sparkles
+  Youtube
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -31,30 +30,10 @@ export const navigationItems = [
     description: 'Main dashboard overview'
   },
   {
-    title: 'Dashboard Glass',
-    url: '/dashboard-glass',
-    icon: Sparkles,
-    description: 'Liquid Glass design dashboard',
-    badge: 'NEW'
-  },
-  {
     title: 'Articles',
     url: '/articles',
     icon: FileText,
     description: 'Manage and review articles'
-  },
-  {
-    title: 'Articles Glass',
-    url: '/articles-glass',
-    icon: Palette,
-    description: 'Article management with Liquid Glass design',
-    badge: 'NEW'
-  },
-  {
-    title: 'Article Workflow',
-    url: '/articles/new',
-    icon: Workflow,
-    description: 'Modern article management workflow'
   },
   {
     title: 'Analytics',
