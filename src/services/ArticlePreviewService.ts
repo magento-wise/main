@@ -1,0 +1,112 @@
+
+import { supabase } from '@/integrations/supabase/client';
+
+export interface ArticlePreview {
+  id?: string;
+  customer_id: string;
+  video_id: string;
+  channel_name?: string;
+  video_title?: string;
+  video_url?: string;
+  suggested_title: string;
+  summary: string;
+  strategic_value: string;
+  strategic_fit?: string;
+  status: 'pending' | 'approved' | 'rejected';
+  client_feedback?: string;
+  created_at?: string;
+  updated_at?: string;
+  approved_at?: string;
+  article_id?: string;
+}
+
+export class ArticlePreviewService {
+  static async getPreviewsForCustomer(customerId: string): Promise<ArticlePreview[]> {
+    console.log('Fetching previews for customer:', customerId);
+    
+    const { data, error } = await supabase
+      .from('article_previews')
+      .select('*')
+      .eq('customer_id', customerId)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Error fetching previews:', error);
+      throw error;
+    }
+
+    console.log('Fetched previews:', data);
+    return (data || []) as ArticlePreview[];
+  }
+
+  static async updatePreviewStatus(
+    previewId: string, 
+    status: 'approved' | 'rejected',
+    feedback?: string
+  ): Promise<void> {
+    console.log('Updating preview status:', { previewId, status, feedback });
+    
+    const updateData: any = { 
+      status,
+      updated_at: new Date().toISOString(),
+      ...(feedback && { client_feedback: feedback }),
+      ...(status === 'approved' && { approved_at: new Date().toISOString() })
+    };
+
+    const { error } = await supabase
+      .from('article_previews')
+      .update(updateData)
+      .eq('id', previewId);
+
+    if (error) {
+      console.error('Error updating preview status:', error);
+      throw error;
+    }
+
+    console.log('Preview status updated successfully');
+  }
+
+  static async createPreview(previewData: Omit<ArticlePreview, 'id' | 'created_at' | 'updated_at'>): Promise<ArticlePreview> {
+    console.log('Creating preview:', previewData);
+    
+    const { data, error } = await supabase
+      .from('article_previews')
+      .insert({
+        ...previewData,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error creating preview:', error);
+      throw error;
+    }
+
+    console.log('Preview created successfully:', data);
+    return data as ArticlePreview;
+  }
+
+  static determineStrategicFit(strategySettings: any, content: string): string {
+    const fits = [];
+    
+    if (strategySettings?.contentGoal === 'leadGeneration') {
+      fits.push('Lead Generation');
+    }
+    if (strategySettings?.contentGoal === 'seoFocus') {
+      fits.push('SEO');
+    }
+    if (strategySettings?.contentGoal === 'brandBuilding') {
+      fits.push('Brand Building');
+    }
+    if (content.toLowerCase().includes('tutorial') || content.toLowerCase().includes('how to')) {
+      fits.push('Educational');
+    }
+    if (content.toLowerCase().includes('save time') || content.toLowerCase().includes('efficient')) {
+      fits.push('Time-saving');
+    }
+
+    return fits.length > 0 ? fits.join(' + ') : 'General Content';
+  }
+}

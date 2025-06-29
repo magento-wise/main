@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,7 +8,9 @@ import { Badge } from '@/components/ui/badge';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 import { toast } from '@/hooks/use-toast';
-import { AlertCircle, CheckCircle, Loader2, Code, Database, Link as LinkIcon } from 'lucide-react';
+import { AlertCircle, CheckCircle, Loader2, Code, Database, Link as LinkIcon, Globe, Edit } from 'lucide-react';
+import WordPressIntegrationPanel from '@/components/dev-tools/WordPressIntegrationPanel';
+import WordPressPostTester from '@/components/dev-tools/WordPressPostTester';
 
 interface ConnectionResult {
   success: boolean;
@@ -46,62 +47,37 @@ const DevTools = () => {
       
       // נקה URL ונוודא שהוא תקין
       const cleanUrl = wpUrl.replace(/\/$/, '');
-      const apiUrl = `${cleanUrl}/wp-json/wp/v2`;
+      
+      console.log(`Testing connection to: ${cleanUrl}`);
       
       // יצור credentials עבור Basic Auth
       const credentials = btoa(`${wpUsername}:${wpPassword}`);
       
-      console.log(`Testing connection to: ${apiUrl}`);
-      
-      // בדיקת חיבור בסיסית
-      const response = await fetch(apiUrl, {
+      // בדיקת חיבור פשוטה ללא CORS - רק בדיקת אימות משתמש
+      const userResponse = await fetch(`${cleanUrl}/wp-json/wp/v2/users/me`, {
         method: 'GET',
         headers: {
           'Authorization': `Basic ${credentials}`,
-          'Accept': 'application/json',
-          'Content-Type': 'application/json'
-        },
-        mode: 'cors'
+          'Accept': 'application/json'
+        }
       });
 
-      console.log('Response status:', response.status);
-      console.log('Response headers:', Object.fromEntries(response.headers.entries()));
+      console.log('Response status:', userResponse.status);
 
-      const responseText = await response.text();
-      let responseData;
-      
-      try {
-        responseData = JSON.parse(responseText);
-      } catch {
-        responseData = responseText;
-      }
-
-      if (response.ok) {
-        // בדיקת אימות משתמש
-        const userResponse = await fetch(`${apiUrl}/users/me`, {
-          method: 'GET',
-          headers: {
-            'Authorization': `Basic ${credentials}`,
-            'Accept': 'application/json'
-          },
-          mode: 'cors'
-        });
-
+      if (userResponse.ok) {
         const userData = await userResponse.json();
 
         setConnectionStatus({
           success: true,
-          status: response.status,
+          status: userResponse.status,
           message: 'חיבור מוצלח! תוסף Basic Auth פועל כראוי',
           data: {
-            apiInfo: responseData,
             userInfo: userData
           }
         });
 
         setTestResult(JSON.stringify({
           status: 'SUCCESS',
-          apiResponse: responseData,
           userResponse: userData
         }, null, 2));
 
@@ -110,8 +86,13 @@ const DevTools = () => {
           description: "WordPress Basic Auth פועל כראוי"
         });
 
+      } else if (userResponse.status === 401) {
+        throw new Error('שגיאת אימות - שם משתמש או סיסמה שגויים');
+      } else if (userResponse.status === 403) {
+        throw new Error('אין הרשאות מספקות - בדק הרשאות המשתמש');
       } else {
-        throw new Error(`HTTP ${response.status}: ${responseData?.message || response.statusText}`);
+        const errorData = await userResponse.text();
+        throw new Error(`HTTP ${userResponse.status}: ${errorData}`);
       }
 
     } catch (error: any) {
@@ -121,11 +102,11 @@ const DevTools = () => {
       let suggestions = [];
 
       if (error.message.includes('Failed to fetch') || error.message.includes('CORS')) {
-        errorMessage = 'שגיאת CORS - האתר חוסם בקשות מדומיינים חיצוניים';
+        errorMessage = 'שגיאת CORS - זה נורמלי בדפדפן. הקישור עשוי לעבוד בפועל';
         suggestions = [
-          'וודא שתוסף Basic Auth מותקן ופעיל',
-          'בדק הגדרות CORS באתר WordPress',
-          'פנה למפתח האתר לפתרון בעיית CORS'
+          'בדק שתוסף Basic Auth מותקן ופעיל',
+          'נסה לבדוק את הכתובת ישירות בדפדפן: ' + wpUrl + '/wp-json/wp/v2/',
+          'השגיאה CORS לא אומרת שהחיבור לא עובד'
         ];
       } else if (error.message.includes('401')) {
         errorMessage = 'שגיאת אימות - שם משתמש או סיסמה שגויים';
@@ -138,8 +119,7 @@ const DevTools = () => {
         errorMessage = 'WordPress REST API לא נמצא';
         suggestions = [
           'בדק את כתובת האתר',
-          'וודא ש-REST API מופעל ב-WordPress',
-          'בדק שהאתר פועל כראוי'
+          'וודא ש-REST API מופעל ב-WordPress'
         ];
       }
 
@@ -186,15 +166,21 @@ const DevTools = () => {
           </header>
 
           <main className="flex-1 p-6 space-y-6">
-            {/* WordPress Basic Auth Connection */}
+            {/* WordPress Integration Panel */}
+            <WordPressIntegrationPanel />
+
+            {/* NEW: WordPress POST Tester */}
+            <WordPressPostTester />
+
+            {/* WordPress Simple Connection Test */}
             <Card className="bg-white/5 backdrop-blur-md border-white/10">
               <CardHeader>
                 <CardTitle className="text-white flex items-center">
                   <Database className="w-5 h-5 mr-2" />
-                  חיבור WordPress - Basic Auth
+                  חיבור WordPress - בדיקה פשוטה
                 </CardTitle>
                 <CardDescription className="text-gray-300">
-                  בדיקת חיבור באמצעות תוסף Basic Auth של WordPress
+                  בדיקת חיבור פשוטה ללא בדיקות אבטחה מורכבות
                 </CardDescription>
               </CardHeader>
               

@@ -3,7 +3,9 @@ import React from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Sparkles, Download, RefreshCw } from 'lucide-react';
+import { Sparkles, Download, RefreshCw, Loader2 } from 'lucide-react';
+import { validateOpenAIApiKey } from '@/utils/apiValidation';
+import { toast } from '@/hooks/use-toast';
 
 interface DalleBannerControlsProps {
   apiKey: string;
@@ -34,20 +36,53 @@ const DalleBannerControls: React.FC<DalleBannerControlsProps> = ({
   hasGeneratedImage,
   disabled = false
 }) => {
+  const [isValidatingKey, setIsValidatingKey] = React.useState(false);
+
+  const handleApiKeyBlur = async () => {
+    if (!apiKey || !apiKey.trim()) return;
+
+    setIsValidatingKey(true);
+    try {
+      const isValid = await validateOpenAIApiKey(apiKey.trim());
+      if (!isValid) {
+        toast({
+          title: "Invalid API Key",
+          description: "The provided OpenAI API key is not valid or doesn't have proper access.",
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+      console.error('Error validating API key:', error);
+    } finally {
+      setIsValidatingKey(false);
+    }
+  };
+
+  const isProcessing = isGenerating || isValidatingKey;
+
   return (
     <div className="space-y-4">
       {/* API Key Input */}
       <div>
         <Label className="text-white">OpenAI API Key</Label>
-        <Input
-          type="password"
-          value={apiKey}
-          onChange={(e) => onApiKeyChange(e.target.value)}
-          placeholder="sk-..."
-          className="bg-white/10 border-white/20 text-white"
-        />
+        <div className="relative">
+          <Input
+            type="password"
+            value={apiKey}
+            onChange={(e) => onApiKeyChange(e.target.value)}
+            onBlur={handleApiKeyBlur}
+            placeholder="sk-..."
+            className="bg-white/10 border-white/20 text-white"
+            disabled={isProcessing}
+          />
+          {isValidatingKey && (
+            <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+              <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+            </div>
+          )}
+        </div>
         <p className="text-xs text-gray-400 mt-1">
-          Required for DALL-E banner generation. Your key is not stored.
+          Your API key will be validated automatically. It is not stored permanently.
         </p>
       </div>
 
@@ -61,6 +96,7 @@ const DalleBannerControls: React.FC<DalleBannerControlsProps> = ({
             className="bg-white/10 border-white/20 text-white"
             readOnly={sampleTitle !== '' && disabled}
             placeholder={disabled ? "Select an article above" : "Enter article title"}
+            disabled={isProcessing}
           />
         </div>
         <div>
@@ -71,6 +107,7 @@ const DalleBannerControls: React.FC<DalleBannerControlsProps> = ({
             className="bg-white/10 border-white/20 text-white"
             readOnly={sampleCategory !== '' && disabled}
             placeholder={disabled ? "Category from selected article" : "Enter category"}
+            disabled={isProcessing}
           />
         </div>
       </div>
@@ -79,7 +116,7 @@ const DalleBannerControls: React.FC<DalleBannerControlsProps> = ({
       <div className="flex gap-2">
         <Button
           onClick={onGenerate}
-          disabled={isGenerating || !apiKey.trim() || (!sampleTitle && disabled)}
+          disabled={isProcessing || !apiKey.trim() || (!sampleTitle && disabled)}
           className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 disabled:opacity-50"
         >
           <Sparkles className="w-4 h-4 mr-2" />
@@ -91,6 +128,7 @@ const DalleBannerControls: React.FC<DalleBannerControlsProps> = ({
               onClick={onDownload}
               variant="outline"
               className="border-white/20 text-white hover:bg-white/10"
+              disabled={isProcessing}
             >
               <Download className="w-4 h-4" />
             </Button>
@@ -98,6 +136,7 @@ const DalleBannerControls: React.FC<DalleBannerControlsProps> = ({
               onClick={onReset}
               variant="outline"
               className="border-white/20 text-white hover:bg-white/10"
+              disabled={isProcessing}
             >
               <RefreshCw className="w-4 h-4" />
             </Button>

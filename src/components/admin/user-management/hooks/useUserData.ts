@@ -3,28 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { logAuditAction, validateOwnerAccess } from '@/utils/securityUtils';
 
-// Define the profile type based on our profiles table
-interface ProfileUser {
-  id: string;
-  email?: string;
-  full_name?: string;
-  username?: string;
-  avatar_url?: string;
-  created_at: string;
-  updated_at: string;
-}
-
-// Define the customer type based on our customers table
-interface CustomerUser {
-  id: string;
-  user_id: string;
-  email: string;
-  full_name: string;
-  company?: string;
-  created_at: string;
-  updated_at: string;
-}
-
 export const useUserData = () => {
   return useQuery({
     queryKey: ['admin-users'],
@@ -35,19 +13,19 @@ export const useUserData = () => {
         throw new Error('Unauthorized access to user data');
       }
 
-      console.log('Fetching user data...');
+      console.log('Fetching user data for admin...');
 
-      // Get profiles data (users who have signed up)
-      const { data: profiles, error: profilesError } = await supabase
+      // Get ALL users from auth.users table via profiles
+      const { data: allProfiles, error: profilesError } = await supabase
         .from('profiles')
         .select('*')
         .order('created_at', { ascending: false });
       
       if (profilesError) {
-        console.error('Error fetching profiles:', profilesError);
-      } else {
-        console.log('Profiles data:', profiles);
+        console.error('Error fetching profiles for admin:', profilesError);
       }
+
+      console.log('ALL Profiles data for admin:', allProfiles?.length || 0, allProfiles);
 
       // Get customers data
       const { data: customers, error: customersError } = await supabase
@@ -56,10 +34,68 @@ export const useUserData = () => {
         .order('created_at', { ascending: false });
       
       if (customersError) {
-        console.error('Error fetching customers:', customersError);
-      } else {
-        console.log('Customers data:', customers);
+        console.error('Error fetching customers for admin:', customersError);
+        throw customersError;
       }
+
+      console.log('ALL Customers data for admin:', customers?.length || 0, customers);
+
+      // Create a comprehensive users array
+      const allUsers = [];
+      const processedUserIds = new Set();
+
+      // First, add all customers (these are prioritized)
+      if (customers && customers.length > 0) {
+        for (const customer of customers) {
+          const profile = allProfiles?.find(p => p.id === customer.user_id);
+          
+          allUsers.push({
+            id: customer.user_id,
+            email: customer.email,
+            full_name: customer.full_name || profile?.full_name || 'Unknown',
+            username: profile?.username || null,
+            created_at: customer.created_at,
+            type: 'customer',
+            avatar_url: profile?.avatar_url || null,
+            company: customer.company,
+            last_sign_in: null,
+            email_confirmed: true,
+            customer_id: customer.id,
+            automation_status: customer.automation_status,
+            strategy_settings: customer.strategy_settings,
+            wordpress_url: customer.wordpress_url
+          });
+          
+          processedUserIds.add(customer.user_id);
+        }
+      }
+
+      // Then add any profiles that don't have customer records
+      if (allProfiles && allProfiles.length > 0) {
+        for (const profile of allProfiles) {
+          if (!processedUserIds.has(profile.id)) {
+            // Try to get email from auth metadata or other sources
+            allUsers.push({
+              id: profile.id,
+              email: 'No email available', // Profiles table doesn't have email
+              full_name: profile.full_name || profile.username || 'Unknown User',
+              username: profile.username,
+              created_at: profile.created_at,
+              type: 'profile_only',
+              avatar_url: profile.avatar_url,
+              company: null,
+              last_sign_in: null,
+              email_confirmed: true,
+              customer_id: null,
+              automation_status: null,
+              strategy_settings: null,
+              wordpress_url: null
+            });
+          }
+        }
+      }
+
+      console.log('Final ALL users result for admin:', allUsers.length, allUsers);
 
       // Log data access for audit purposes
       await logAuditAction(
@@ -67,74 +103,19 @@ export const useUserData = () => {
         'profiles,customers',
         undefined,
         undefined,
-        { accessType: 'bulk_read', timestamp: new Date().toISOString() }
+        { 
+          accessType: 'bulk_read', 
+          timestamp: new Date().toISOString(),
+          totalUsersFound: allUsers.length,
+          customersCount: customers?.length || 0,
+          profilesCount: allProfiles?.length || 0
+        }
       );
       
-      // Combine all user data sources
-      const combinedUsers = [];
-      
-      // Create a map to track users we've seen
-      const seenUsers = new Set();
-      
-      // Start with profiles as they contain basic user info
-      const profileUsers = profiles as ProfileUser[] || [];
-      console.log('Processing profiles:', profileUsers.length);
-      
-      profileUsers.forEach(profile => {
-        seenUsers.add(profile.id);
-        
-        // Find corresponding customer
-        const customer = customers?.find(c => c.user_id === profile.id);
-        
-        // Determine user type based on what data we have
-        let userType = 'profile';
-        let email = 'N/A';
-        let fullName = profile.full_name || 'Unknown User';
-        
-        if (customer) {
-          userType = 'customer';
-          email = customer.email;
-          fullName = customer.full_name || profile.full_name || 'Unknown User';
-        }
-        
-        combinedUsers.push({
-          id: profile.id,
-          email: email,
-          full_name: fullName,
-          username: profile.username,
-          created_at: profile.created_at,
-          type: userType,
-          avatar_url: profile.avatar_url,
-          company: customer?.company,
-          last_sign_in: null, // Not available without admin access
-          email_confirmed: true // Assume true if they have a profile
-        });
-      });
-      
-      // Add any customers that might not have profiles (edge case)
-      if (customers) {
-        customers.forEach(customer => {
-          if (!seenUsers.has(customer.user_id)) {
-            combinedUsers.push({
-              id: customer.user_id,
-              email: customer.email,
-              full_name: customer.full_name,
-              company: customer.company,
-              created_at: customer.created_at,
-              type: 'customer_only',
-              username: null,
-              avatar_url: null,
-              last_sign_in: null,
-              email_confirmed: true
-            });
-          }
-        });
-      }
-      
-      console.log('Combined users result:', combinedUsers);
-      
       // Sort by creation date (newest first)
-      return combinedUsers.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-    }
+      return allUsers.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    },
+    staleTime: 10 * 1000, // 10 seconds - very short to see updates quickly
+    retry: 2,
   });
 };

@@ -3,7 +3,7 @@ import React from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
-import BannerSettingsManager from '@/components/banner/BannerSettingsManager';
+import EnhancedBannerSettingsManager from '@/components/banner/EnhancedBannerSettingsManager';
 
 const BannerSettings = () => {
   const { user, loading } = useAuth();
@@ -35,13 +35,13 @@ const BannerSettings = () => {
               <SidebarTrigger className="text-white hover:bg-white/10" />
               <div>
                 <h1 className="text-2xl font-bold text-white">AI Banner Settings</h1>
-                <p className="text-sm text-gray-300">Configure your automatic banner generation preferences</p>
+                <p className="text-sm text-gray-300">Configure all your banner generation preferences in one place</p>
               </div>
             </div>
           </header>
 
-          <main className="flex-1 p-6">
-            <BannerSettingsManager />
+          <main className="flex-1 p-6 overflow-auto">
+            <EnhancedBannerSettingsManager />
           </main>
         </div>
       </div>

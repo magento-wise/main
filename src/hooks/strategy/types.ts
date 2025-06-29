@@ -1,5 +1,14 @@
 
-import { AudienceProfile } from '@/components/strategy/AudienceDemographics';
+export interface AudienceProfile {
+  ageGroup: 'gen-z' | 'millennials' | 'gen-x' | 'baby-boomers' | 'mixed';
+  genderFocus: 'male' | 'female' | 'neutral';
+  incomeLevel: 'budget' | 'middle' | 'premium';
+  education: 'high-school' | 'university' | 'postgrad' | 'advanced';
+  professionalLevel: 'entry' | 'mid-management' | 'executive' | 'entrepreneur';
+  companySize: 'not-available' | 'startup' | 'small' | 'medium' | 'enterprise';
+  techSavviness: 'beginner' | 'comfortable' | 'expert';
+  lifestyle: 'busy' | 'balanced' | 'leisure' | 'fast-paced' | 'thoughtful';
+}
 
 export interface VisualDesign {
   brand_color_1: string;
@@ -31,50 +40,101 @@ export interface VisualDesign {
   include_content_icons: boolean;
 }
 
+export interface ArticleSection {
+  id: string;
+  title: string;
+  description: string;
+  required: boolean;
+  enabled: boolean;
+  order: number;
+}
+
+export interface ArticleStructureSettings {
+  sections: ArticleSection[];
+  template: string | null;
+  structureEnabled: boolean;
+}
+
 export interface StrategySettings {
   contentGoal: string;
   messageStyle: string[];
+  language: string;
   audienceProfile: AudienceProfile;
   contentDepth: string;
   communicationStyle: string;
   campaignStrategy: string;
   contentLength: string;
-  language: string;
   customPrompt: string;
   visualDesign: VisualDesign;
   enableLLMO: boolean;
+  articleStructure: ArticleStructureSettings;
 }
 
-export const defaultStrategySettings: StrategySettings = {
+export const defaultSections: ArticleSection[] = [
+  {
+    id: 'opening-hook',
+    title: 'Opening Hook',
+    description: 'Engaging introduction to capture reader attention',
+    required: true,
+    enabled: true,
+    order: 1
+  },
+  {
+    id: 'main-content',
+    title: 'Main Content',
+    description: 'Core content and value delivery',
+    required: true,
+    enabled: true,
+    order: 2
+  },
+  {
+    id: 'call-to-action',
+    title: 'Call to Action',
+    description: 'Clear next steps for the reader',
+    required: true,
+    enabled: true,
+    order: 3
+  },
+  {
+    id: 'summary',
+    title: 'Summary',
+    description: 'Key takeaways and conclusion',
+    required: false,
+    enabled: true,
+    order: 4
+  }
+];
+
+export const defaultSettings: StrategySettings = {
   contentGoal: 'brandBuilding',
-  messageStyle: ['professional'],
+  messageStyle: ['authoritative'],
+  language: 'english',
   audienceProfile: {
     ageGroup: 'millennials',
     genderFocus: 'neutral',
     incomeLevel: 'middle',
     education: 'university',
     professionalLevel: 'mid-management',
-    companySize: 'medium',
+    companySize: 'not-available',
     techSavviness: 'comfortable',
     lifestyle: 'balanced'
   },
-  contentDepth: 'comprehensive',
-  communicationStyle: 'professional',
+  contentDepth: 'overview',
+  communicationStyle: 'semiformal',
   campaignStrategy: 'standalone',
-  contentLength: 'medium',
-  language: 'english',
+  contentLength: 'middle',
   customPrompt: '',
   visualDesign: {
     brand_color_1: '#6366f1',
     brand_color_2: '#8b5cf6',
     brand_color_3: '#06b6d4',
-    brand_color_4: '',
+    brand_color_4: '#10b981',
     brand_color_usage: 'Primary for headers, secondary for accents',
-    design_style: 'Professional',
+    design_style: 'Modern Minimalist',
     visual_mood: 'Professional',
     color_intensity: 6,
     use_gradients: false,
-    visual_elements: ['professional', 'innovative'],
+    visual_elements: [],
     background_style: 'Clean',
     business_industry: 'Technology',
     custom_industry: '',
@@ -93,8 +153,10 @@ export const defaultStrategySettings: StrategySettings = {
     use_metaphors: false,
     include_content_icons: true
   },
-  enableLLMO: false
+  enableLLMO: false,
+  articleStructure: {
+    sections: defaultSections,
+    template: null,
+    structureEnabled: true
+  }
 };
-
-// Export as defaultSettings for backward compatibility
-export const defaultSettings = defaultStrategySettings;

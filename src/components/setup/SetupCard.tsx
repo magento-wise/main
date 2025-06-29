@@ -6,7 +6,6 @@ import { ArrowRight, Lock } from 'lucide-react';
 import { steps } from './StepDefinitions';
 import PersonalInfoStep from './PersonalInfoStep';
 import WordPressSetupStep from './WordPressSetupStep';
-import YouTubeIntegrationStep from './YouTubeIntegrationStep';
 import { SetupData } from '@/hooks/useSetupForm';
 
 interface SetupCardProps {
@@ -44,13 +43,6 @@ const SetupCard = ({
             onInputChange={onInputChange}
           />
         );
-      case 3:
-        return (
-          <YouTubeIntegrationStep
-            setupData={setupData}
-            onInputChange={onInputChange}
-          />
-        );
       default:
         return null;
     }
@@ -82,7 +74,7 @@ const SetupCard = ({
             Previous
           </Button>
           
-          {currentStep < 3 ? (
+          {currentStep < 2 ? (
             <Button
               onClick={onNext}
               className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white font-semibold"

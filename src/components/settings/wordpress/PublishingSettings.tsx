@@ -2,7 +2,6 @@
 import React from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 
 interface PublishingSettingsProps {
@@ -14,7 +13,6 @@ interface PublishingSettingsProps {
 
 export const PublishingSettings: React.FC<PublishingSettingsProps> = ({
   wordpress_default_category,
-  publishing_mode,
   automation_status,
   onInputChange
 }) => {
@@ -35,42 +33,23 @@ export const PublishingSettings: React.FC<PublishingSettingsProps> = ({
         </p>
       </div>
 
-      <div className="space-y-3">
+      <div className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
         <div>
-          <Label htmlFor="publishing_mode" className="text-white">Publishing Mode</Label>
-          <Select 
-            value={publishing_mode} 
-            onValueChange={(value) => onInputChange('publishing_mode', value)}
-          >
-            <SelectTrigger className="bg-white/5 border-white/10 text-white">
-              <SelectValue placeholder="Select publishing mode" />
-            </SelectTrigger>
-            <SelectContent className="bg-slate-800 border-white/10">
-              <SelectItem value="automatic" className="text-white focus:bg-white/10">
-                Automatic - Publish articles immediately
-              </SelectItem>
-              <SelectItem value="manual" className="text-white focus:bg-white/10">
-                Manual - Review before publishing
-              </SelectItem>
-            </SelectContent>
-          </Select>
+          <Label htmlFor="automation_status" className="text-white">Enable Automation</Label>
+          <p className="text-xs text-gray-400">
+            Automatically process and publish content from YouTube channels
+          </p>
         </div>
-
-        <div className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
-          <div>
-            <Label htmlFor="automation_status" className="text-white">Enable Automation</Label>
-            <p className="text-xs text-gray-400">
-              Automatically process and publish content from YouTube channels
-            </p>
-          </div>
-          <Switch
-            id="automation_status"
-            checked={automation_status === 'active'}
-            onCheckedChange={(checked) => 
-              onInputChange('automation_status', checked ? 'active' : 'inactive')
-            }
-          />
-        </div>
+        <Switch
+          id="automation_status"
+          checked={automation_status === 'active'}
+          onCheckedChange={(checked) => {
+            // When automation is enabled, set publishing mode to automatic
+            // When disabled, set to manual
+            onInputChange('automation_status', checked ? 'active' : 'inactive');
+            onInputChange('publishing_mode', checked ? 'automatic' : 'manual');
+          }}
+        />
       </div>
     </div>
   );

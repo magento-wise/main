@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
@@ -6,7 +5,6 @@ import { Loader2 } from 'lucide-react';
 import AddChannelForm from './channel/AddChannelForm';
 import ChannelList from './channel/ChannelList';
 import SuggestedChannels from './channel/SuggestedChannels';
-import WebsiteRelatedChannels from './channel/WebsiteRelatedChannels';
 
 interface YouTubeChannel {
   id: string;
@@ -28,7 +26,6 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
   const [channels, setChannels] = useState<YouTubeChannel[]>([]);
   const [loading, setLoading] = useState(true);
   const [businessUrl, setBusinessUrl] = useState<string>();
-  const [websiteAnalysisData, setWebsiteAnalysisData] = useState<any>(null);
 
   useEffect(() => {
     loadChannels();
@@ -43,7 +40,11 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
         .eq('customer_id', customerId)
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Error loading channels:', error);
+        throw error;
+      }
+
       setChannels(data || []);
     } catch (error: any) {
       console.error('Error loading channels:', error);
@@ -61,13 +62,16 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
     try {
       const { data, error } = await supabase
         .from('customers')
-        .select('wordpress_url, website_analysis_data')
+        .select('wordpress_url')
         .eq('id', customerId)
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Error loading customer info:', error);
+        throw error;
+      }
+
       setBusinessUrl(data?.wordpress_url);
-      setWebsiteAnalysisData(data?.website_analysis_data);
     } catch (error: any) {
       console.error('Error loading customer info:', error);
     }
@@ -139,13 +143,6 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
       <AddChannelForm 
         customerId={customerId} 
         onChannelAdded={handleChannelAdded} 
-      />
-      
-      {/* Website-related channels - shown first if website analysis exists */}
-      <WebsiteRelatedChannels 
-        customerId={customerId}
-        websiteAnalysisData={websiteAnalysisData}
-        onChannelAdd={handleSuggestedChannelAdd}
       />
       
       <SuggestedChannels 

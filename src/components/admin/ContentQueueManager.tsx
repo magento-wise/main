@@ -10,17 +10,40 @@ import { Clock, FileText, AlertCircle, Play, Pause, RefreshCw } from 'lucide-rea
 const ContentQueueManager = () => {
   const [selectedStatus, setSelectedStatus] = useState('all');
 
-  // Fetch content queue
+  // Fetch content queue with customer data
   const { data: contentQueue, isLoading } = useQuery({
     queryKey: ['contentQueue'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data: queueData, error } = await supabase
         .from('content_queue')
         .select('*')
         .order('created_at', { ascending: false });
       
       if (error) throw error;
-      return data;
+
+      // Get customer data separately to avoid join issues
+      if (!queueData || queueData.length === 0) return [];
+
+      const customerIds = [...new Set(queueData.map(item => item.client_id).filter(Boolean))];
+      
+      if (customerIds.length === 0) return queueData.map(item => ({ ...item, customer_name: 'Unknown', plan_tier: 'Basic' }));
+
+      const { data: customersData } = await supabase
+        .from('customers')
+        .select('id, full_name, strategy_settings')
+        .in('id', customerIds);
+
+      // Merge queue data with customer data
+      return queueData.map(item => {
+        const customer = customersData?.find(c => c.id === item.client_id);
+        const strategySettings = customer?.strategy_settings as any || {};
+        
+        return {
+          ...item,
+          customer_name: customer?.full_name || 'Unknown',
+          plan_tier: strategySettings.plan_tier || 'Basic'
+        };
+      });
     },
     refetchInterval: 30000 // Refresh every 30 seconds
   });
@@ -160,9 +183,9 @@ const ContentQueueManager = () => {
                   <tr key={item.id} className="border-b border-white/5 hover:bg-white/5">
                     <td className="py-3 px-4">
                       <div>
-                        <div className="text-white font-medium">Customer {item.client_id?.slice(0, 8)}...</div>
+                        <div className="text-white font-medium">{item.customer_name}</div>
                         <Badge className="text-xs mt-1">
-                          {item.customer_plan || 'starter'}
+                          {item.plan_tier}
                         </Badge>
                       </div>
                     </td>

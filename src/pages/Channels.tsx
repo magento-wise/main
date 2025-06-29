@@ -1,44 +1,25 @@
 
 import React, { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/hooks/useAuth';
+import { useCustomerData } from '@/hooks/strategy/useCustomerData';
 import AppSidebar from '@/components/AppSidebar';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import ChannelManager from '@/components/ChannelManager';
-import { supabase } from '@/integrations/supabase/client';
-import { Customer } from '@/types/customer';
+import ChannelVerification from '@/components/channel/ChannelVerification';
 
 const Channels = () => {
+  const { user, loading } = useAuth();
+  const { data: customer, isLoading } = useCustomerData(user, loading);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
-
-  const { data: customer, isLoading } = useQuery({
-    queryKey: ['customer', refreshTrigger],
-    queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('No user found');
-
-      const { data, error } = await supabase
-        .from('customers')
-        .select('*')
-        .eq('user_id', user.id)
-        .single();
-
-      if (error) throw error;
-      
-      // Transform the database result to match the Customer interface
-      return {
-        ...data,
-        strategy_settings: data.strategy_settings as Customer['strategy_settings']
-      } as Customer;
-    },
-  });
 
   const handleUpdate = () => {
     setRefreshTrigger(prev => prev + 1);
   };
 
-  if (isLoading) {
+  if (loading || isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
         <div className="text-white">Loading...</div>
       </div>
     );
@@ -46,8 +27,11 @@ const Channels = () => {
 
   if (!customer) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
-        <div className="text-white">Customer not found</div>
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+        <div className="text-center">
+          <p className="text-white text-lg">Setting up your account...</p>
+          <p className="text-gray-300 mt-2">Please complete your profile setup first.</p>
+        </div>
       </div>
     );
   }
@@ -56,7 +40,7 @@ const Channels = () => {
     <SidebarProvider>
       <div className="min-h-screen flex w-full">
         <AppSidebar />
-        <SidebarInset className="bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+        <SidebarInset className="bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
           {/* Header with Sidebar Trigger */}
           <header className="flex h-16 shrink-0 items-center gap-2 border-b border-white/10 px-4">
             <SidebarTrigger className="text-white hover:bg-white/10" />
@@ -73,7 +57,24 @@ const Channels = () => {
                 <p className="text-gray-300">Manage your YouTube channels and publishing settings</p>
               </div>
               
-              <ChannelManager customerId={customer.id} onStatsUpdate={handleUpdate} />
+              <Tabs defaultValue="manage" className="space-y-6">
+                <TabsList className="bg-white/10 border-white/20">
+                  <TabsTrigger value="manage" className="data-[state=active]:bg-white/20 text-white">
+                    Manage Channels
+                  </TabsTrigger>
+                  <TabsTrigger value="verify" className="data-[state=active]:bg-white/20 text-white">
+                    Verify Channel
+                  </TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="manage">
+                  <ChannelManager customerId={customer.id} onStatsUpdate={handleUpdate} />
+                </TabsContent>
+                
+                <TabsContent value="verify">
+                  <ChannelVerification />
+                </TabsContent>
+              </Tabs>
             </div>
           </main>
         </SidebarInset>

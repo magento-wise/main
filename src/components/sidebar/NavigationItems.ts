@@ -1,4 +1,3 @@
-
 import { 
   Home, 
   FileText, 
@@ -16,7 +15,12 @@ import {
   GitBranch,
   Share2,
   MessageSquare,
-  Palette
+  Palette,
+  Bot,
+  Globe,
+  Youtube,
+  Workflow,
+  Sparkles
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -27,10 +31,30 @@ export const navigationItems = [
     description: 'Main dashboard overview'
   },
   {
+    title: 'Dashboard Glass',
+    url: '/dashboard-glass',
+    icon: Sparkles,
+    description: 'Liquid Glass design dashboard',
+    badge: 'NEW'
+  },
+  {
     title: 'Articles',
     url: '/articles',
     icon: FileText,
     description: 'Manage and review articles'
+  },
+  {
+    title: 'Articles Glass',
+    url: '/articles-glass',
+    icon: Palette,
+    description: 'Article management with Liquid Glass design',
+    badge: 'NEW'
+  },
+  {
+    title: 'Article Workflow',
+    url: '/articles/new',
+    icon: Workflow,
+    description: 'Modern article management workflow'
   },
   {
     title: 'Analytics',
@@ -53,14 +77,14 @@ export const navigationItems = [
   {
     title: 'Channel Manager',
     url: '/channels',
-    icon: Zap,
+    icon: Youtube,
     description: 'Manage publishing channels'
   },
   {
-    title: 'System Monitor',
-    url: '/system-monitor',
-    icon: Monitor,
-    description: 'Monitor YouTube processing and article generation'
+    title: 'WP-1',
+    url: '/wp-publisher',
+    icon: Globe,
+    description: 'WordPress Publisher - Connect and publish instantly'
   },
   {
     title: 'Billing',
@@ -90,6 +114,12 @@ export const navigationItems = [
 
 export const ownerOnlyItems = [
   {
+    title: 'System Monitor',
+    url: '/system-monitor',
+    icon: Monitor,
+    description: 'Monitor YouTube processing and article generation'
+  },
+  {
     title: 'System Backup',
     url: '/backup',
     icon: Archive,
@@ -118,10 +148,22 @@ export const developerItems = [
     badge: 'BETA'
   },
   {
+    title: 'AI Tool APIs',
+    url: '/integrations/ai-tools',
+    icon: Bot,
+    description: 'Manage AI service API keys for content generation'
+  },
+  {
     title: 'Developer Tools',
     url: '/dev-tools',
     icon: Code,
     description: 'Advanced development utilities'
+  },
+  {
+    title: 'Admin',
+    url: '/admin',
+    icon: Settings,
+    description: 'Admin dashboard'
   },
 ];
 
@@ -132,4 +174,8 @@ export const promptsCenterItems = [
     icon: MessageSquare,
     description: 'User-specific article writing prompts'
   },
+];
+
+export const apiIntegrationsItems = [
+  // Removed AI Tool APIs from here as it's now under developer items
 ];

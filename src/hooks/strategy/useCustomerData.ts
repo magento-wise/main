@@ -2,93 +2,57 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Customer } from '@/types/customer';
-import { defaultSettings } from './types';
+import { User } from '@supabase/supabase-js';
 
-export const useCustomerData = (user: any, authLoading: boolean) => {
+export const useCustomerData = (user: User | null, loading: boolean) => {
   return useQuery({
     queryKey: ['customer', user?.id],
-    queryFn: async (): Promise<Customer> => {
+    queryFn: async (): Promise<Customer | null> => {
       if (!user?.id) {
-        throw new Error('User not authenticated');
+        console.log('No user ID available');
+        return null;
       }
 
-      console.log('Fetching customer for user:', user.id);
+      console.log('Fetching customer data for user:', user.id);
+      
+      try {
+        // Use select with limit to handle multiple customers gracefully
+        const { data: customers, error } = await supabase
+          .from('customers')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false }) // Get the most recent customer record
+          .limit(1);
 
-      // First, try to get existing customer
-      const { data: existingCustomer, error: fetchError } = await supabase
-        .from('customers')
-        .select('*')
-        .eq('user_id', user.id)
-        .maybeSingle();
+        if (error) {
+          console.error('Error fetching customer data:', error);
+          throw error;
+        }
 
-      if (fetchError) {
-        console.error('Database fetch error:', fetchError);
-        throw new Error(`Failed to fetch customer data: ${fetchError.message}`);
+        if (!customers || customers.length === 0) {
+          console.log('No customer found for user:', user.id);
+          return null;
+        }
+
+        const customerData = customers[0];
+        console.log('Customer data loaded successfully:', customerData.id);
+        
+        // Transform the database response to match the Customer interface
+        const customer: Customer = {
+          ...customerData,
+          publishing_mode: customerData.publishing_mode as 'automatic' | 'manual',
+          automation_status: customerData.automation_status as 'active' | 'inactive' | 'setup',
+          plan: customerData.plan as 'free' | 'premium'
+        };
+        
+        return customer;
+      } catch (error) {
+        console.error('Failed to fetch customer data:', error);
+        throw error;
       }
-
-      // If customer exists, return it
-      if (existingCustomer) {
-        console.log('Found existing customer:', existingCustomer.id);
-        return {
-          ...existingCustomer,
-          publishing_mode: (existingCustomer.publishing_mode as 'automatic' | 'manual') || 'manual',
-          automation_status: (existingCustomer.automation_status as 'active' | 'inactive' | 'setup') || 'active',
-          audience_challenges: existingCustomer.audience_challenges || [],
-          audience_aspirations: existingCustomer.audience_aspirations || '',
-          website_analysis_data: existingCustomer.website_analysis_data || {},
-          strategy_settings: existingCustomer.strategy_settings ? {
-            ...defaultSettings,
-            ...(existingCustomer.strategy_settings as any)
-          } : defaultSettings
-        } as Customer;
-      }
-
-      // Create new customer if none exists
-      console.log('Creating new customer for user:', user.id);
-      const newCustomerData = {
-        user_id: user.id,
-        email: user.email || '',
-        full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
-        publishing_mode: 'manual' as const,
-        automation_status: 'active' as const,
-        audience_challenges: [],
-        audience_aspirations: '',
-        website_analysis_data: {},
-        strategy_settings: defaultSettings as any
-      };
-
-      const { data: newCustomer, error: createError } = await supabase
-        .from('customers')
-        .insert(newCustomerData)
-        .select()
-        .single();
-
-      if (createError) {
-        console.error('Customer creation error:', createError);
-        throw new Error(`Failed to create customer: ${createError.message}`);
-      }
-
-      console.log('Successfully created customer:', newCustomer.id);
-      return {
-        ...newCustomer,
-        publishing_mode: 'manual',
-        automation_status: 'active',
-        audience_challenges: [],
-        audience_aspirations: '',
-        website_analysis_data: {},
-        strategy_settings: defaultSettings
-      } as Customer;
     },
-    enabled: !!user?.id && !authLoading,
-    retry: (failureCount, error) => {
-      // Don't retry auth errors
-      if (error.message.includes('not authenticated')) {
-        return false;
-      }
-      return failureCount < 3;
-    },
-    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 5000),
+    enabled: !!user?.id && !loading,
+    retry: 1,
     staleTime: 5 * 60 * 1000, // 5 minutes
-    gcTime: 10 * 60 * 1000, // 10 minutes (renamed from cacheTime)
   });
 };

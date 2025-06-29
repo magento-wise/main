@@ -1,7 +1,7 @@
 
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { StrategySettings } from '@/hooks/strategy/types';
+import { StrategySettings, defaultSections } from '@/hooks/strategy/types';
 
 export interface GeneratedStrategy {
   contentGoals: string[];
@@ -67,7 +67,12 @@ export const useStrategyPersistence = () => {
         use_metaphors: false,
         include_content_icons: true
       },
-      enableLLMO: false
+      enableLLMO: false,
+      articleStructure: {
+        sections: defaultSections,
+        template: null,
+        structureEnabled: true
+      }
     };
 
     const { error } = await supabase

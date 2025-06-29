@@ -4,7 +4,7 @@ import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Customer } from '@/types/customer';
-import { defaultSettings } from '@/hooks/strategy/types';
+import { defaultSettings, StrategySettings } from '@/hooks/strategy/types';
 import { WordPressSettings } from '../IntegrationTypes';
 import { testBasicAuthPlugin } from '../diagnostics/tests/BasicAuthTester';
 
@@ -50,10 +50,13 @@ export const useWordPressSettingsManager = () => {
             wordpress_default_category: data.wordpress_default_category,
             publishing_mode: (data.publishing_mode as 'automatic' | 'manual') || 'automatic',
             automation_status: (data.automation_status as 'active' | 'inactive' | 'setup') || 'inactive',
-            brand_settings: data.brand_settings || {},
-            strategy_settings: data.strategy_settings ? (data.strategy_settings as Customer['strategy_settings']) : defaultSettings,
+            brand_settings: (data.brand_settings as Record<string, any>) || {},
+            strategy_settings: data.strategy_settings ? (data.strategy_settings as unknown as StrategySettings) : defaultSettings,
             airtable_table_id: data.airtable_table_id,
             activepieces_workflow_id: data.activepieces_workflow_id,
+            audience_challenges: data.audience_challenges || [],
+            audience_aspirations: data.audience_aspirations || '',
+            website_analysis_data: (data.website_analysis_data as Record<string, any>) || {},
             user_id: data.user_id,
             created_at: data.created_at,
             updated_at: data.updated_at,

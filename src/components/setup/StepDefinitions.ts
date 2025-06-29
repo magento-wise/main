@@ -1,5 +1,5 @@
 
-import { User, Settings, Youtube } from 'lucide-react';
+import { User, Settings } from 'lucide-react';
 
 export const steps = [
   { 
@@ -15,12 +15,5 @@ export const steps = [
     description: "Connect your WordPress site for publishing",
     icon: Settings,
     details: "⚠️ ONE-TIME SETUP: Link your WordPress blog where articles will be published. This connection cannot be changed later."
-  },
-  { 
-    number: 3, 
-    title: "YouTube Integration", 
-    description: "Add YouTube API key to fetch channel data",
-    icon: Youtube,
-    details: "Connect to YouTube API to get real channel names, subscriber counts, and video information for better content generation."
   }
 ];

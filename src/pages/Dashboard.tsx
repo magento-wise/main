@@ -2,34 +2,18 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import SecurityGuard from '@/components/security/SecurityGuard';
-import ChannelManager from '@/components/ChannelManager';
+import { useCustomerData } from '@/hooks/strategy/useCustomerData';
 import ContentStrategy from '@/components/ContentStrategy';
+import ProcessingDashboard from '@/components/progress/ProcessingDashboard';
+import QueueStatusWidget from '@/components/customer/QueueStatusWidget'; 
+import PendingReviewsWidget from '@/components/dashboard/PendingReviewsWidget';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
-import { Customer } from '@/types/customer';
 
 const Dashboard = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
-
-  const { data: customer, isLoading } = useQuery({
-    queryKey: ['customer', user?.id],
-    queryFn: async () => {
-      if (!user) return null;
-      const { data, error } = await supabase
-        .from('customers')
-        .select('*')
-        .eq('user_id', user.id)
-        .single();
-      
-      if (error) throw error;
-      return data as unknown as Customer;
-    },
-    enabled: !!user
-  });
+  const { data: customer, isLoading } = useCustomerData(user, loading);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -45,44 +29,58 @@ const Dashboard = () => {
     );
   }
 
-  if (!customer) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
-        <div className="text-white text-xl">Customer not found</div>
-      </div>
-    );
+  if (!user) {
+    return null;
   }
 
   return (
-    <SecurityGuard requireCustomer={true}>
-      <SidebarProvider>
-        <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-          <AppSidebar />
-          
-          <div className="flex-1 flex flex-col">
-            {/* Header with sidebar trigger */}
-            <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
-              <div className="flex items-center gap-4">
-                <SidebarTrigger className="text-white hover:bg-white/10" />
-                <div>
-                  <h1 className="text-2xl font-bold text-white">Content Dashboard</h1>
-                  <p className="text-sm text-gray-300">Manage your content strategy</p>
-                </div>
-              </div>
-            </header>
-
-            {/* Main content area */}
-            <main className="flex-1 p-6 overflow-auto">
-              <div className="space-y-8">
-                <div id="strategy">
-                  <ContentStrategy customer={customer} onUpdate={() => {}} />
-                </div>
-              </div>
-            </main>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+      <div className="container mx-auto px-4 py-8">
+        <div className="max-w-6xl mx-auto space-y-8">
+          {/* Header */}
+          <div className="text-center space-y-4">
+            <h1 className="text-4xl font-bold text-white">
+              Welcome to AuthorityRank
+            </h1>
+            <p className="text-gray-300 text-lg">
+              Transform YouTube content into powerful articles that drive traffic and build authority
+            </p>
           </div>
+
+          {/* Dashboard Widgets Grid */}
+          {customer && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {/* Queue Status Widget */}
+              <QueueStatusWidget customerId={customer.id} />
+              
+              {/* Pending Reviews Widget */}
+              <PendingReviewsWidget customerId={customer.id} />
+              
+              {/* Processing Dashboard */}
+              <div className="lg:col-span-1">
+                <ProcessingDashboard />
+              </div>
+            </div>
+          )}
+
+          {/* Main content area */}
+          <main className="flex-1 p-6 overflow-auto">
+            <div className="space-y-8">
+              <div id="strategy">
+                {customer ? (
+                  <ContentStrategy customer={customer} onUpdate={() => {}} />
+                ) : (
+                  <div className="text-center py-12">
+                    <p className="text-white text-lg">Setting up your account...</p>
+                    <p className="text-gray-300 mt-2">Please complete your profile setup first.</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </main>
         </div>
-      </SidebarProvider>
-    </SecurityGuard>
+      </div>
+    </div>
   );
 };
 

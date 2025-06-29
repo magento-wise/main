@@ -1,0 +1,338 @@
+import { useState, useEffect } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Eye, Zap, Clock, CheckCircle, AlertCircle, RefreshCw } from 'lucide-react';
+import { ArticlePreviewTable } from './ArticlePreviewTable';
+import { ArticlePreview, ArticlePreviewService } from '@/services/ArticlePreviewService';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from '@/hooks/use-toast';
+
+interface ArticlePreviewManagerProps {
+  customerId: string;
+}
+
+const ArticlePreviewManager = ({ customerId }: ArticlePreviewManagerProps) => {
+  const [previews, setPreviews] = useState<ArticlePreview[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [generatingPreviews, setGeneratingPreviews] = useState(false);
+  const [activeTab, setActiveTab] = useState('pending');
+
+  useEffect(() => {
+    loadPreviews();
+  }, [customerId]);
+
+  const loadPreviews = async () => {
+    try {
+      console.log('Loading previews for customer:', customerId);
+      
+      const { data, error } = await supabase
+        .from('article_previews')
+        .select('*')
+        .eq('customer_id', customerId)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error loading previews:', error);
+        throw error;
+      }
+
+      console.log('Loaded previews:', data);
+      
+      // Type cast the status field to ensure it matches our interface
+      const typedPreviews: ArticlePreview[] = (data || []).map(preview => ({
+        ...preview,
+        status: preview.status as 'pending' | 'approved' | 'rejected'
+      }));
+      
+      setPreviews(typedPreviews);
+      
+    } catch (error) {
+      console.error('Error loading previews:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load article previews",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const generatePreviewsFromVideos = async () => {
+    setGeneratingPreviews(true);
+    try {
+      console.log('Generating previews for customer:', customerId);
+      
+      // Get customer data and strategy settings
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('*')
+        .eq('id', customerId)
+        .single();
+
+      if (customerError || !customer) {
+        throw new Error(`Customer not found: ${customerError?.message}`);
+      }
+
+      console.log('Customer data:', customer);
+
+      // Get recent YouTube channels for this customer
+      const { data: channels, error: channelsError } = await supabase
+        .from('youtube_channels')
+        .select('*')
+        .eq('customer_id', customerId)
+        .eq('active_status', true);
+
+      if (channelsError) {
+        throw new Error(`Error fetching channels: ${channelsError.message}`);
+      }
+
+      console.log('YouTube channels:', channels);
+
+      if (!channels || channels.length === 0) {
+        toast({
+          title: "No Channels",
+          description: "No active YouTube channels found. Please add some channels first.",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      // Call the YouTube monitor function in preview mode
+      const { data, error } = await supabase.functions.invoke('youtube-monitor', {
+        body: {
+          customerId: customerId,
+          customerEmail: customer.email,
+          previewMode: true, // This should generate previews only
+          manual: true
+        }
+      });
+
+      if (error) {
+        console.error('Edge function error:', error);
+        throw error;
+      }
+
+      console.log('Edge function response:', data);
+
+      toast({
+        title: "Previews Generated",
+        description: `Generated ${data?.previewsCreated || 0} article previews for review`,
+      });
+
+      // Reload previews to show the new ones
+      await loadPreviews();
+      
+    } catch (error) {
+      console.error('Error generating previews:', error);
+      toast({
+        title: "Error",
+        description: "Failed to generate article previews. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setGeneratingPreviews(false);
+    }
+  };
+
+  const handleGenerateFullArticle = async (preview: ArticlePreview) => {
+    try {
+      console.log('Generating full article for preview:', preview.id);
+      
+      // Trigger full article generation for approved preview
+      const { data, error } = await supabase.functions.invoke('youtube-monitor', {
+        body: {
+          customerId: customerId,
+          generateFromPreview: preview.id,
+          previewData: preview
+        }
+      });
+
+      if (error) {
+        console.error('Article generation error:', error);
+        throw error;
+      }
+
+      console.log('Article generation response:', data);
+
+      toast({
+        title: "Article Generation Started",
+        description: "Full article generation has been started for the approved preview.",
+      });
+
+      // Update the preview with article_id if returned
+      if (data?.articleId) {
+        await supabase
+          .from('article_previews')
+          .update({ article_id: data.articleId })
+          .eq('id', preview.id);
+      }
+
+      // Reload previews to show updated status
+      await loadPreviews();
+      
+    } catch (error) {
+      console.error('Error generating full article:', error);
+      toast({
+        title: "Error",
+        description: "Failed to generate full article",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const pendingPreviews = previews.filter(p => p.status === 'pending');
+  const approvedPreviews = previews.filter(p => p.status === 'approved');
+  const rejectedPreviews = previews.filter(p => p.status === 'rejected');
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <RefreshCw className="w-6 h-6 animate-spin text-blue-400 mr-2" />
+        <span className="text-gray-400">Loading previews...</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-white flex items-center gap-2">
+                <Eye className="w-5 h-5 text-blue-400" />
+                Article Preview & Approval Layer
+              </CardTitle>
+              <CardDescription className="text-gray-300">
+                Review strategic summaries before generating full articles to save tokens and improve quality
+              </CardDescription>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={loadPreviews}
+                disabled={loading}
+                className="border-white/20 text-white hover:bg-white/10"
+              >
+                <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+                Refresh
+              </Button>
+              <Button
+                onClick={generatePreviewsFromVideos}
+                disabled={generatingPreviews}
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                {generatingPreviews ? (
+                  <>
+                    <Clock className="w-4 h-4 mr-2 animate-spin" />
+                    Generating...
+                  </>
+                ) : (
+                  <>
+                    <Zap className="w-4 h-4 mr-2" />
+                    Generate Previews
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-3 gap-4 mb-6">
+            <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-yellow-400 text-sm font-medium">Pending Review</p>
+                  <p className="text-white text-2xl font-bold">{pendingPreviews.length}</p>
+                </div>
+                <Clock className="w-8 h-8 text-yellow-400" />
+              </div>
+            </div>
+            <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-green-400 text-sm font-medium">Approved</p>
+                  <p className="text-white text-2xl font-bold">{approvedPreviews.length}</p>
+                </div>
+                <CheckCircle className="w-8 h-8 text-green-400" />
+              </div>
+            </div>
+            <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-red-400 text-sm font-medium">Rejected</p>
+                  <p className="text-white text-2xl font-bold">{rejectedPreviews.length}</p>
+                </div>
+                <Badge variant="outline" className="text-red-400 border-red-400">
+                  Saved Tokens
+                </Badge>
+              </div>
+            </div>
+          </div>
+
+          {previews.length === 0 ? (
+            <div className="text-center py-12">
+              <AlertCircle className="w-12 h-12 mx-auto mb-4 text-gray-400" />
+              <h3 className="text-white text-lg font-medium mb-2">No Article Previews Yet</h3>
+              <p className="text-gray-400 mb-4">
+                Generate some article previews from your YouTube content to get started.
+              </p>
+              <Button
+                onClick={generatePreviewsFromVideos}
+                disabled={generatingPreviews}
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                <Zap className="w-4 h-4 mr-2" />
+                Generate Your First Previews
+              </Button>
+            </div>
+          ) : (
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsList className="grid w-full grid-cols-3 bg-white/10">
+                <TabsTrigger value="pending" className="text-white data-[state=active]:bg-yellow-600">
+                  Pending ({pendingPreviews.length})
+                </TabsTrigger>
+                <TabsTrigger value="approved" className="text-white data-[state=active]:bg-green-600">
+                  Approved ({approvedPreviews.length})
+                </TabsTrigger>
+                <TabsTrigger value="rejected" className="text-white data-[state=active]:bg-red-600">
+                  Rejected ({rejectedPreviews.length})
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="pending" className="mt-4">
+                <ArticlePreviewTable
+                  previews={pendingPreviews}
+                  onPreviewUpdate={loadPreviews}
+                  onGenerateFullArticle={handleGenerateFullArticle}
+                />
+              </TabsContent>
+
+              <TabsContent value="approved" className="mt-4">
+                <ArticlePreviewTable
+                  previews={approvedPreviews}
+                  onPreviewUpdate={loadPreviews}
+                  onGenerateFullArticle={handleGenerateFullArticle}
+                />
+              </TabsContent>
+
+              <TabsContent value="rejected" className="mt-4">
+                <ArticlePreviewTable
+                  previews={rejectedPreviews}
+                  onPreviewUpdate={loadPreviews}
+                  onGenerateFullArticle={handleGenerateFullArticle}
+                />
+              </TabsContent>
+            </Tabs>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+export default ArticlePreviewManager;

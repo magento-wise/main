@@ -9,20 +9,16 @@ import { Target, Brain } from 'lucide-react';
 
 interface ContentGoalsProps {
   contentGoal: string;
-  customPrompt: string;
   enableLLMO: boolean;
   onContentGoalChange: (goal: string) => void;
-  onCustomPromptChange: (prompt: string) => void;
-  onEnableLLMOChange: (enabled: boolean) => void;
+  onLLMOToggle: (enabled: boolean) => void;
 }
 
 const ContentGoals: React.FC<ContentGoalsProps> = ({ 
   contentGoal, 
-  customPrompt,
   enableLLMO,
   onContentGoalChange,
-  onCustomPromptChange,
-  onEnableLLMOChange
+  onLLMOToggle
 }) => {
   return (
     <div className="space-y-6">
@@ -91,7 +87,7 @@ const ContentGoals: React.FC<ContentGoalsProps> = ({
             <Checkbox
               id="enableLLMO"
               checked={enableLLMO}
-              onCheckedChange={onEnableLLMOChange}
+              onCheckedChange={onLLMOToggle}
             />
             <div className="space-y-1">
               <Label htmlFor="enableLLMO" className="text-white text-sm font-medium cursor-pointer">
@@ -115,26 +111,6 @@ const ContentGoals: React.FC<ContentGoalsProps> = ({
               </ul>
             </div>
           )}
-        </CardContent>
-      </Card>
-
-      <Card className="bg-white/5 backdrop-blur-md border-white/10">
-        <CardHeader>
-          <CardTitle className="text-white">Custom Instructions</CardTitle>
-          <CardDescription className="text-gray-300">
-            Add specific instructions or focus areas for your content
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            <Label className="text-white">Additional Content Instructions</Label>
-            <Textarea
-              value={customPrompt}
-              onChange={(e) => onCustomPromptChange(e.target.value)}
-              placeholder="Add any specific instructions, keywords, or focus areas for your content generation..."
-              className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 min-h-[100px]"
-            />
-          </div>
         </CardContent>
       </Card>
     </div>

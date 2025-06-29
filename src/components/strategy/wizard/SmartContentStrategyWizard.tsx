@@ -33,6 +33,17 @@ const SmartContentStrategyWizard: React.FC<SmartContentStrategyWizardProps> = ({
     setCurrentStage
   } = useSmartContentStrategyWizard(customer, onUpdate);
 
+  // Handler for adding channels from suggested channels
+  const handleChannelAdd = async (channelId: string, channelName: string) => {
+    try {
+      console.log(`Adding channel: ${channelName} (${channelId})`);
+      // This would integrate with the channel management system
+      // For now, we'll just log it
+    } catch (error) {
+      console.error('Error adding channel:', error);
+    }
+  };
+
   const renderCurrentStage = () => {
     switch (currentStage) {
       case 1:
@@ -42,7 +53,10 @@ const SmartContentStrategyWizard: React.FC<SmartContentStrategyWizardProps> = ({
             setWebsiteUrl={setWebsiteUrl}
             onAnalyze={handleAnalyzeWebsite}
             isAnalyzing={isAnalyzing}
+            analysisComplete={analysisComplete}
             error={error}
+            customer={customer}
+            onChannelAdd={handleChannelAdd}
           />
         );
       case 2:

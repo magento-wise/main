@@ -13,12 +13,12 @@ interface ContentStructureProps {
   campaignStrategy: string;
   contentLength: string;
   language: string;
-  customPrompt?: string;
+  customPrompt: string;
   onContentDepthChange: (depth: string) => void;
   onCommunicationStyleChange: (style: string) => void;
   onCampaignStrategyChange: (strategy: string) => void;
   onContentLengthChange: (length: string) => void;
-  onLanguageChange: (language: string) => void;
+  onLanguageChange: (lang: string) => void;
   onCustomPromptChange: (prompt: string) => void;
 }
 
@@ -28,7 +28,7 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
   campaignStrategy,
   contentLength,
   language,
-  customPrompt = '',
+  customPrompt,
   onContentDepthChange,
   onCommunicationStyleChange,
   onCampaignStrategyChange,
@@ -38,48 +38,6 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
 }) => {
   return (
     <div className="space-y-6">
-      <Card className="bg-white/5 backdrop-blur-md border-white/10">
-        <CardHeader>
-          <CardTitle className="text-white flex items-center">
-            <Globe className="w-5 h-5 mr-2" />
-            Content Language
-          </CardTitle>
-          <CardDescription className="text-gray-300">
-            Choose the language for your content generation
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
-            <Label className="text-white">Content Language</Label>
-            <Select
-              value={language}
-              onValueChange={onLanguageChange}
-            >
-              <SelectTrigger className="bg-white/10 border-white/20 text-white max-w-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="bg-gray-900 border-white/20">
-                <SelectItem value="english">English</SelectItem>
-                <SelectItem value="hebrew">עברית (Hebrew)</SelectItem>
-                <SelectItem value="spanish">Español (Spanish)</SelectItem>
-                <SelectItem value="french">Français (French)</SelectItem>
-                <SelectItem value="german">Deutsch (German)</SelectItem>
-                <SelectItem value="italian">Italiano (Italian)</SelectItem>
-                <SelectItem value="portuguese">Português (Portuguese)</SelectItem>
-                <SelectItem value="russian">Русский (Russian)</SelectItem>
-                <SelectItem value="arabic">العربية (Arabic)</SelectItem>
-                <SelectItem value="chinese">中文 (Chinese)</SelectItem>
-                <SelectItem value="japanese">日本語 (Japanese)</SelectItem>
-                <SelectItem value="korean">한국어 (Korean)</SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-sm text-gray-400">
-              All generated articles will be written in the selected language
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
         <CardHeader>
           <CardTitle className="text-white flex items-center">
@@ -185,28 +143,59 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
         <CardHeader>
           <CardTitle className="text-white flex items-center">
             <FileText className="w-5 h-5 mr-2" />
-            Content Length
+            Content Length & Language
           </CardTitle>
           <CardDescription className="text-gray-300">
-            Choose your preferred article length
+            Choose your preferred article length and language
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-2">
-            <Label className="text-white">Outline Length</Label>
-            <Select
-              value={contentLength}
-              onValueChange={onContentLengthChange}
-            >
-              <SelectTrigger className="bg-white/10 border-white/20 text-white max-w-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="bg-gray-900 border-white/20">
-                <SelectItem value="short">Short (up to 600 words)</SelectItem>
-                <SelectItem value="middle">Middle (600-900 words)</SelectItem>
-                <SelectItem value="long">Long (900-1000 words)</SelectItem>
-              </SelectContent>
-            </Select>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-2">
+              <Label className="text-white">Outline Length</Label>
+              <Select
+                value={contentLength}
+                onValueChange={onContentLengthChange}
+              >
+                <SelectTrigger className="bg-white/10 border-white/20 text-white max-w-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-gray-900 border-white/20">
+                  <SelectItem value="short">Short (up to 600 words)</SelectItem>
+                  <SelectItem value="middle">Middle (600-900 words)</SelectItem>
+                  <SelectItem value="long">Long (900-1000 words)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-white flex items-center">
+                <Globe className="w-4 h-4 mr-1" />
+                Content Language
+              </Label>
+              <Select
+                value={language}
+                onValueChange={onLanguageChange}
+              >
+                <SelectTrigger className="bg-white/10 border-white/20 text-white max-w-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-gray-900 border-white/20">
+                  <SelectItem value="english">English</SelectItem>
+                  <SelectItem value="hebrew">Hebrew</SelectItem>
+                  <SelectItem value="spanish">Spanish</SelectItem>
+                  <SelectItem value="french">French</SelectItem>
+                  <SelectItem value="german">German</SelectItem>
+                  <SelectItem value="italian">Italian</SelectItem>
+                  <SelectItem value="portuguese">Portuguese</SelectItem>
+                  <SelectItem value="russian">Russian</SelectItem>
+                  <SelectItem value="chinese">Chinese</SelectItem>
+                  <SelectItem value="japanese">Japanese</SelectItem>
+                  <SelectItem value="korean">Korean</SelectItem>
+                  <SelectItem value="arabic">Arabic</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardContent>
       </Card>

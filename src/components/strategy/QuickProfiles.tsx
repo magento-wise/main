@@ -1,9 +1,8 @@
-
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { AudienceProfile } from './AudienceDemographics';
+import { AudienceProfile } from '@/hooks/strategy/types';
 
 interface QuickProfilesProps {
   onProfileSelect: (profile: AudienceProfile) => void;
@@ -15,7 +14,7 @@ const QuickProfiles: React.FC<QuickProfilesProps> = ({ onProfileSelect }) => {
       ageGroup: 'gen-x',
       genderFocus: 'neutral',
       incomeLevel: 'premium',
-      education: 'advanced',
+      education: 'postgrad',
       professionalLevel: 'executive',
       companySize: 'enterprise',
       techSavviness: 'comfortable',
@@ -55,7 +54,7 @@ const QuickProfiles: React.FC<QuickProfilesProps> = ({ onProfileSelect }) => {
       ageGroup: 'millennials',
       genderFocus: 'neutral',
       incomeLevel: 'premium',
-      education: 'advanced',
+      education: 'postgrad',
       professionalLevel: 'executive',
       companySize: 'medium',
       techSavviness: 'comfortable',
@@ -65,7 +64,7 @@ const QuickProfiles: React.FC<QuickProfilesProps> = ({ onProfileSelect }) => {
       ageGroup: 'gen-x',
       genderFocus: 'neutral',
       incomeLevel: 'premium',
-      education: 'advanced',
+      education: 'postgrad',
       professionalLevel: 'executive',
       companySize: 'enterprise',
       techSavviness: 'expert',

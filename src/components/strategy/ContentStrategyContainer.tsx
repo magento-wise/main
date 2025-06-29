@@ -7,6 +7,7 @@ import ContentStrategyCard from './ContentStrategyCard';
 import ContentAdvancedSettings from './ContentAdvancedSettings';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
+import AutoSaveIndicator from './AutoSaveIndicator';
 
 interface ContentStrategyContainerProps {
   customer: Customer;
@@ -15,6 +16,8 @@ interface ContentStrategyContainerProps {
 
 const ContentStrategyContainer = ({ customer, onUpdate }: ContentStrategyContainerProps) => {
   const [activeTab, setActiveTab] = useState('goals');
+  const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [lastSaved, setLastSaved] = useState<Date | null>(null);
   
   const {
     settings,
@@ -27,10 +30,57 @@ const ContentStrategyContainer = ({ customer, onUpdate }: ContentStrategyContain
     resetSettings
   } = useContentStrategy(customer, onUpdate);
 
-  // Add auto-save functionality
+  // Enhanced auto-save with popup messages
+  const handleAutoSave = async () => {
+    setAutoSaveStatus('saving');
+    
+    // Show saving toast
+    toast({
+      title: "Auto-saving...",
+      description: "Your content strategy changes are being saved.",
+      duration: 2000,
+    });
+
+    try {
+      await saveStrategy();
+      setAutoSaveStatus('saved');
+      setLastSaved(new Date());
+      
+      // Show success toast
+      toast({
+        title: "Auto-saved ✓",
+        description: "Your content strategy has been saved automatically.",
+        duration: 3000,
+      });
+      
+      // Reset status after showing success
+      setTimeout(() => {
+        setAutoSaveStatus('idle');
+      }, 3000);
+      
+    } catch (error) {
+      setAutoSaveStatus('error');
+      console.error('Auto-save failed:', error);
+      
+      // Show error toast
+      toast({
+        title: "Auto-save failed",
+        description: "There was an issue saving your changes. Please try saving manually.",
+        variant: "destructive",
+        duration: 5000,
+      });
+      
+      // Reset error status
+      setTimeout(() => {
+        setAutoSaveStatus('idle');
+      }, 5000);
+    }
+  };
+
+  // Add auto-save functionality with enhanced feedback
   useAutoSave({
     settings,
-    onSave: saveStrategy,
+    onSave: handleAutoSave,
     delay: 3000, // Auto-save after 3 seconds of inactivity
     enabled: true
   });
@@ -65,11 +115,54 @@ const ContentStrategyContainer = ({ customer, onUpdate }: ContentStrategyContain
   };
 
   const handleSaveStrategy = async (): Promise<void> => {
-    await saveStrategy();
+    setAutoSaveStatus('saving');
+    
+    toast({
+      title: "Saving strategy...",
+      description: "Your content strategy is being saved.",
+      duration: 2000,
+    });
+
+    try {
+      await saveStrategy();
+      setAutoSaveStatus('saved');
+      setLastSaved(new Date());
+      
+      toast({
+        title: "Strategy Saved Successfully ✓",
+        description: "All your content strategy settings have been saved.",
+        duration: 3000,
+      });
+      
+      setTimeout(() => {
+        setAutoSaveStatus('idle');
+      }, 3000);
+      
+    } catch (error) {
+      setAutoSaveStatus('error');
+      console.error('Manual save failed:', error);
+      
+      toast({
+        title: "Save Failed",
+        description: "There was an issue saving your strategy. Please try again.",
+        variant: "destructive",
+        duration: 5000,
+      });
+      
+      setTimeout(() => {
+        setAutoSaveStatus('idle');
+      }, 5000);
+    }
   };
 
   return (
     <div className="space-y-6">
+      {/* Auto-save status indicator */}
+      <AutoSaveIndicator 
+        status={autoSaveStatus}
+        lastSaved={lastSaved}
+      />
+
       <ContentStrategyCard
         customer={customer}
         activeTab={activeTab}
@@ -82,6 +175,7 @@ const ContentStrategyContainer = ({ customer, onUpdate }: ContentStrategyContain
         onVisualDesignChange={handleVisualDesignChange}
         onSaveStrategy={handleSaveStrategy}
         onResetSettings={resetSettings}
+        autoSaveStatus={autoSaveStatus}
       />
 
       <ContentAdvancedSettings 

@@ -1,24 +1,12 @@
 
-import { useState } from 'react';
-import { Eye, Check, X, ExternalLink, MoreHorizontal } from 'lucide-react';
+import React from 'react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { cleanArticleTitle, extractExcerpt, validateCustomerPreferencesIntegration } from '@/utils/contentUtils';
+import { Eye, ExternalLink, Youtube, Edit, Trash2 } from 'lucide-react';
+import { EnhanceArticleButton } from './EnhanceArticleButton';
+import { extractVideoUrl } from '@/utils/contentUtils';
 
 interface Article {
   id: string;
@@ -32,6 +20,8 @@ interface Article {
   wordpress_post_id?: number;
   created_at: string;
   published_at?: string;
+  enhanced_by?: string;
+  enhanced_at?: string;
   analytics_data?: {
     strategy_settings_used?: any;
     generation_metadata?: any;
@@ -47,6 +37,8 @@ interface ArticleTableProps {
   onStatusUpdate: (id: string, status: Article['status']) => void;
   publishingMode: 'automatic' | 'manual';
   isAllSelected: boolean;
+  customerWordPressUrl?: string;
+  onRefresh?: () => void;
 }
 
 export const ArticleTable = ({
@@ -57,91 +49,69 @@ export const ArticleTable = ({
   onViewArticle,
   onStatusUpdate,
   publishingMode,
-  isAllSelected
+  isAllSelected,
+  customerWordPressUrl,
+  onRefresh
 }: ArticleTableProps) => {
-  const getStatusColor = (status: Article['status']) => {
-    switch (status) {
-      case 'pending':
-        return 'bg-yellow-500/20 text-yellow-400';
-      case 'approved':
-        return 'bg-blue-500/20 text-blue-400';
-      case 'published':
-        return 'bg-green-500/20 text-green-400';
-      case 'rejected':
-        return 'bg-red-500/20 text-red-400';
-      default:
-        return 'bg-gray-500/20 text-gray-400';
-    }
+  const getStatusBadge = (status: string) => {
+    const colors = {
+      'pending': 'bg-yellow-500/20 text-yellow-400',
+      'approved': 'bg-green-500/20 text-green-400',
+      'published': 'bg-blue-500/20 text-blue-400',
+      'rejected': 'bg-red-500/20 text-red-400'
+    };
+    return colors[status] || 'bg-gray-500/20 text-gray-400';
   };
 
-  const getPreferencesScore = (article: Article) => {
-    if (!article.analytics_data?.strategy_settings_used) {
-      return null;
+  const getVideoUrl = (article: Article) => {
+    // First try to extract from content
+    const contentVideoUrl = extractVideoUrl(article.content || '');
+    if (contentVideoUrl) return contentVideoUrl;
+    
+    // If not found in content, construct from video_id
+    if (article.video_id) {
+      return `https://www.youtube.com/watch?v=${article.video_id}`;
     }
     
-    const validation = validateCustomerPreferencesIntegration(
-      article, 
-      article.analytics_data.strategy_settings_used
-    );
-    
-    return validation.score;
+    return null;
   };
 
-  const getPreferencesScoreColor = (score: number | null) => {
-    if (score === null) return 'bg-gray-500/20 text-gray-400';
-    if (score >= 80) return 'bg-green-500/20 text-green-400';
-    if (score >= 60) return 'bg-yellow-500/20 text-yellow-400';
-    return 'bg-red-500/20 text-red-400';
-  };
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
-    });
-  };
-
-  const truncateText = (text: string, maxLength: number = 100) => {
-    if (text.length <= maxLength) return text;
-    return text.substring(0, maxLength) + '...';
+  const handleEnhanced = () => {
+    if (onRefresh) {
+      onRefresh();
+    }
   };
 
   return (
-    <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-lg overflow-hidden">
+    <div className="border border-white/10 rounded-lg overflow-hidden bg-white/5 backdrop-blur-md">
       <Table>
         <TableHeader>
-          <TableRow className="border-b border-white/10 hover:bg-white/5">
-            <TableHead className="w-12 text-gray-300">
+          <TableRow className="border-white/10 hover:bg-white/5">
+            <TableHead className="w-12">
               <Checkbox
                 checked={isAllSelected}
                 onCheckedChange={onToggleSelectAll}
                 className="border-white/20"
               />
             </TableHead>
-            <TableHead className="text-gray-300">Title</TableHead>
-            <TableHead className="text-gray-300">Channel</TableHead>
-            <TableHead className="text-gray-300">Status</TableHead>
-            <TableHead className="text-gray-300">Preferences</TableHead>
-            <TableHead className="text-gray-300">Created</TableHead>
-            <TableHead className="text-gray-300">Published</TableHead>
-            <TableHead className="text-gray-300 text-right">Actions</TableHead>
+            <TableHead className="text-white">Title</TableHead>
+            <TableHead className="text-white">Channel</TableHead>
+            <TableHead className="text-white">Source Video</TableHead>
+            <TableHead className="text-white">Status</TableHead>
+            <TableHead className="text-white">Enhanced</TableHead>
+            <TableHead className="text-white">Created</TableHead>
+            <TableHead className="text-white">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {articles.map((article) => {
-            // Clean the article data for display
-            const cleanTitle = cleanArticleTitle(article.title);
-            const cleanExcerpt = article.excerpt ? 
-              extractExcerpt(article.excerpt, 80) : 
-              extractExcerpt(article.content || '', 80);
+            const videoUrl = getVideoUrl(article);
+            const isEnhanced = !!article.enhanced_by;
             
-            const preferencesScore = getPreferencesScore(article);
-
             return (
               <TableRow 
                 key={article.id} 
-                className="border-b border-white/10 hover:bg-white/5"
+                className="border-white/10 hover:bg-white/5"
               >
                 <TableCell>
                   <Checkbox
@@ -150,125 +120,104 @@ export const ArticleTable = ({
                     className="border-white/20"
                   />
                 </TableCell>
-                
-                <TableCell className="max-w-xs">
-                  <div>
-                    <div className="font-medium text-white text-sm">
-                      {truncateText(cleanTitle, 60)}
-                    </div>
-                    {cleanExcerpt && (
-                      <div className="text-xs text-gray-400 mt-1">
-                        {cleanExcerpt}
-                      </div>
-                    )}
+                <TableCell className="text-white font-medium">
+                  <div className="max-w-[300px] truncate">
+                    {article.title}
                   </div>
                 </TableCell>
-                
-                <TableCell>
-                  <span className="text-sm text-gray-300">
-                    {article.channel_name || 'Unknown'}
-                  </span>
+                <TableCell className="text-gray-300">
+                  {article.channel_name || 'Unknown'}
                 </TableCell>
-                
                 <TableCell>
-                  <Badge className={getStatusColor(article.status)}>
+                  {videoUrl ? (
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-red-400 hover:text-red-300 hover:bg-red-500/10 p-2 h-auto"
+                        onClick={() => window.open(videoUrl, '_blank')}
+                        title="Watch source video"
+                      >
+                        <Youtube className="w-4 h-4" />
+                      </Button>
+                      <span className="text-gray-400 text-xs truncate max-w-[100px]">
+                        {article.channel_name || 'YouTube'}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="text-gray-500 text-xs">No source</span>
+                  )}
+                </TableCell>
+                <TableCell>
+                  <Badge className={getStatusBadge(article.status)}>
                     {article.status}
                   </Badge>
                 </TableCell>
-                
                 <TableCell>
-                  {preferencesScore !== null ? (
-                    <Badge className={getPreferencesScoreColor(preferencesScore)}>
-                      {preferencesScore}%
-                    </Badge>
-                  ) : (
-                    <Badge className="bg-gray-500/20 text-gray-400">
-                      N/A
-                    </Badge>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {isEnhanced ? (
+                      <Badge className="bg-green-500/20 text-green-400 text-xs">
+                        Claude
+                      </Badge>
+                    ) : (
+                      <Badge className="bg-gray-500/20 text-gray-400 text-xs">
+                        Basic
+                      </Badge>
+                    )}
+                  </div>
                 </TableCell>
-                
+                <TableCell className="text-gray-300 text-sm">
+                  {new Date(article.created_at).toLocaleDateString()}
+                </TableCell>
                 <TableCell>
-                  <span className="text-sm text-gray-300">
-                    {formatDate(article.created_at)}
-                  </span>
-                </TableCell>
-                
-                <TableCell>
-                  <span className="text-sm text-gray-300">
-                    {article.published_at ? formatDate(article.published_at) : '-'}
-                  </span>
-                </TableCell>
-                
-                <TableCell className="text-right">
-                  <div className="flex items-center justify-end gap-2">
+                  <div className="flex items-center gap-2">
                     <Button
-                      onClick={() => onViewArticle(article)}
                       variant="ghost"
                       size="sm"
-                      className="h-8 w-8 p-0 text-gray-400 hover:text-white hover:bg-white/10"
+                      onClick={() => onViewArticle(article)}
+                      className="text-blue-400 hover:text-blue-300 hover:bg-blue-500/10"
                     >
-                      <Eye className="h-4 w-4" />
+                      <Eye className="w-4 h-4" />
                     </Button>
+
+                    <EnhanceArticleButton
+                      articleId={article.id}
+                      isEnhanced={isEnhanced}
+                      onEnhanced={handleEnhanced}
+                    />
                     
                     {publishingMode === 'manual' && article.status === 'pending' && (
-                      <>
+                      <div className="flex gap-1">
                         <Button
-                          onClick={() => onStatusUpdate(article.id, 'published')}
                           variant="ghost"
                           size="sm"
-                          className="h-8 w-8 p-0 text-green-400 hover:text-green-300 hover:bg-green-500/10"
+                          onClick={() => onStatusUpdate(article.id, 'approved')}
+                          className="text-green-400 hover:text-green-300 hover:bg-green-500/10 text-xs px-2"
                         >
-                          <Check className="h-4 w-4" />
+                          Approve
                         </Button>
                         <Button
+                          variant="ghost"
+                          size="sm"
                           onClick={() => onStatusUpdate(article.id, 'rejected')}
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0 text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                          className="text-red-400 hover:text-red-300 hover:bg-red-500/10 text-xs px-2"
                         >
-                          <X className="h-4 w-4" />
+                          Reject
                         </Button>
-                      </>
+                      </div>
                     )}
-                    
-                    {article.status === 'published' && article.wordpress_post_id && (
+
+                    {article.wordpress_post_id && customerWordPressUrl && (
                       <Button
-                        onClick={() => {/* TODO: Open WordPress post */}}
                         variant="ghost"
                         size="sm"
-                        className="h-8 w-8 p-0 text-blue-400 hover:text-blue-300 hover:bg-blue-500/10"
+                        onClick={() => window.open(`${customerWordPressUrl}/?p=${article.wordpress_post_id}`, '_blank')}
+                        className="text-purple-400 hover:text-purple-300 hover:bg-purple-500/10"
+                        title="View on WordPress"
                       >
-                        <ExternalLink className="h-4 w-4" />
+                        <ExternalLink className="w-4 h-4" />
                       </Button>
                     )}
-                    
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0 text-gray-400 hover:text-white hover:bg-white/10"
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="bg-slate-900 border-white/10">
-                        <DropdownMenuItem onClick={() => onViewArticle(article)}>
-                          View Details
-                        </DropdownMenuItem>
-                        {article.status === 'pending' && (
-                          <>
-                            <DropdownMenuItem onClick={() => onStatusUpdate(article.id, 'published')}>
-                              Approve & Publish
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => onStatusUpdate(article.id, 'rejected')}>
-                              Reject
-                            </DropdownMenuItem>
-                          </>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
                   </div>
                 </TableCell>
               </TableRow>

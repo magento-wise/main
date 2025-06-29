@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { Customer } from '@/types/customer';
-import { StrategySettings, defaultSettings } from './types';
+import { StrategySettings, defaultSettings, defaultSections } from './types';
 
 export const useStrategySettings = (customer: Customer, onUpdate: () => void) => {
   const [settings, setSettings] = useState<StrategySettings>(defaultSettings);
@@ -14,24 +14,42 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
     loadStrategySettings();
   }, [customer.id]);
 
+  // Auto-save when settings change
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      if (settings !== defaultSettings) {
+        autoSaveSettings();
+      }
+    }, 2000); // Auto-save after 2 seconds of inactivity
+
+    return () => clearTimeout(timeoutId);
+  }, [settings, customer.id]);
+
   const loadStrategySettings = async () => {
     try {
+      console.log('Loading strategy settings for customer:', customer.id);
+      
       const { data, error } = await supabase
         .from('customers')
         .select('strategy_settings')
         .eq('id', customer.id)
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Error loading strategy settings:', error);
+        return;
+      }
 
       if (data?.strategy_settings) {
         const strategyData = data.strategy_settings as Record<string, any>;
         const loadedSettings: StrategySettings = {
           ...defaultSettings,
           ...strategyData,
+          enableLLMO: strategyData.enableLLMO ?? false,
           audienceProfile: {
             ...defaultSettings.audienceProfile,
-            ...strategyData.audienceProfile
+            ...strategyData.audienceProfile,
+            companySize: strategyData.audienceProfile?.companySize || 'not-available'
           },
           visualDesign: {
             ...defaultSettings.visualDesign,
@@ -41,36 +59,96 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
               : []
           },
           messageStyle: Array.isArray(strategyData.messageStyle) ? strategyData.messageStyle : ['authoritative'],
-          language: strategyData.language || defaultSettings.language
+          language: strategyData.language || defaultSettings.language,
+          customPrompt: strategyData.customPrompt || defaultSettings.customPrompt,
+          articleStructure: {
+            sections: Array.isArray(strategyData.articleStructure?.sections) 
+              ? strategyData.articleStructure.sections 
+              : defaultSections,
+            template: strategyData.articleStructure?.template || null,
+            structureEnabled: strategyData.articleStructure?.structureEnabled ?? true
+          }
         };
         
+        console.log('Loaded strategy settings:', loadedSettings);
         setSettings(loadedSettings);
         setSavedTabs(new Set(['goals', 'psychology', 'demographics', 'structure', 'visual']));
+      } else {
+        console.log('No strategy settings found, using defaults');
+        setSettings(defaultSettings);
       }
     } catch (error) {
       console.error('Error loading strategy settings:', error);
     }
   };
 
+  const autoSaveSettings = async () => {
+    try {
+      console.log('Auto-saving strategy settings...');
+      
+      const settingsForDb = {
+        contentGoal: settings.contentGoal,
+        messageStyle: Array.isArray(settings.messageStyle) ? settings.messageStyle : ['authoritative'],
+        language: settings.language,
+        enableLLMO: settings.enableLLMO,
+        audienceProfile: settings.audienceProfile,
+        contentDepth: settings.contentDepth,
+        communicationStyle: settings.communicationStyle,
+        campaignStrategy: settings.campaignStrategy,
+        contentLength: settings.contentLength,
+        customPrompt: settings.customPrompt || '',
+        visualDesign: {
+          ...settings.visualDesign,
+          visual_elements: Array.isArray(settings.visualDesign?.visual_elements) 
+            ? settings.visualDesign.visual_elements 
+            : []
+        },
+        articleStructure: settings.articleStructure
+      };
+
+      const { error } = await supabase
+        .from('customers')
+        .update({
+          strategy_settings: settingsForDb as any,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', customer.id);
+
+      if (error) {
+        console.error('Auto-save error:', error);
+        return;
+      }
+
+      console.log('Strategy settings auto-saved successfully');
+      setSavedTabs(new Set(['goals', 'psychology', 'demographics', 'structure', 'visual']));
+    } catch (error) {
+      console.error('Auto-save failed:', error);
+    }
+  };
+
   const saveStrategy = async (settingsToSave: StrategySettings) => {
     setIsLoading(true);
     try {
+      console.log('Manually saving strategy settings:', settingsToSave);
+      
       const settingsForDb = {
         contentGoal: settingsToSave.contentGoal,
         messageStyle: Array.isArray(settingsToSave.messageStyle) ? settingsToSave.messageStyle : ['authoritative'],
         language: settingsToSave.language,
+        enableLLMO: settingsToSave.enableLLMO,
         audienceProfile: settingsToSave.audienceProfile,
         contentDepth: settingsToSave.contentDepth,
         communicationStyle: settingsToSave.communicationStyle,
         campaignStrategy: settingsToSave.campaignStrategy,
         contentLength: settingsToSave.contentLength,
-        customPrompt: settingsToSave.customPrompt,
+        customPrompt: settingsToSave.customPrompt || '',
         visualDesign: {
           ...settingsToSave.visualDesign,
           visual_elements: Array.isArray(settingsToSave.visualDesign?.visual_elements) 
             ? settingsToSave.visualDesign.visual_elements 
             : []
-        }
+        },
+        articleStructure: settingsToSave.articleStructure
       };
 
       const { error } = await supabase
@@ -85,7 +163,7 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
 
       toast({
         title: "Strategy Saved",
-        description: "Your content strategy has been updated successfully."
+        description: "Your content strategy and article structure have been updated successfully."
       });
 
       setSavedTabs(new Set(['goals', 'psychology', 'demographics', 'structure', 'visual']));

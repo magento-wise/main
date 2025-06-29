@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Bot, Brain, Sparkles, Zap, Stars } from 'lucide-react';
+import { Bot, Brain, Sparkles, Zap, Stars, ExternalLink } from 'lucide-react';
 import AddIntegrationForm from './AddIntegrationForm';
 
 interface ConnectIntegrationModalProps {
@@ -16,6 +16,7 @@ interface IntegrationType {
   name: string;
   icon: React.ComponentType<{ className?: string }>;
   description: string;
+  apiKeyUrl: string;
 }
 
 const integrationTypes: IntegrationType[] = [
@@ -23,31 +24,36 @@ const integrationTypes: IntegrationType[] = [
     id: 'openai',
     name: 'OpenAI',
     icon: Bot,
-    description: 'Connect OpenAI API for GPT models and advanced AI capabilities'
+    description: 'Connect OpenAI API for GPT models and advanced AI capabilities',
+    apiKeyUrl: 'https://platform.openai.com/api-keys'
   },
   {
     id: 'anthropic',
     name: 'Anthropic',
     icon: Brain,
-    description: 'Integrate Claude AI for intelligent conversation and analysis'
+    description: 'Integrate Claude AI for intelligent conversation and analysis',
+    apiKeyUrl: 'https://console.anthropic.com/account/keys'
   },
   {
     id: 'gemini',
     name: 'Google Gemini',
     icon: Sparkles,
-    description: 'Use Google Gemini for multimodal AI experiences'
+    description: 'Use Google Gemini for multimodal AI experiences',
+    apiKeyUrl: 'https://aistudio.google.com/app/apikey'
   },
   {
     id: 'deepseek',
     name: 'DeepSeek',
     icon: Zap,
-    description: 'Connect DeepSeek AI for advanced reasoning and code generation'
+    description: 'Connect DeepSeek AI for advanced reasoning and code generation',
+    apiKeyUrl: 'https://platform.deepseek.com/api_keys'
   },
   {
     id: 'xai',
     name: 'xAI (Grok)',
     icon: Stars,
-    description: 'Integrate xAI Grok for real-time AI assistance'
+    description: 'Integrate xAI Grok for real-time AI assistance',
+    apiKeyUrl: 'https://console.x.ai/team/api-keys'
   }
 ];
 
@@ -67,6 +73,10 @@ const ConnectIntegrationModal = ({ isOpen, onClose, onIntegrationAdded }: Connec
     onClose();
   };
 
+  const openApiKeyPage = (url: string) => {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="bg-slate-900 border-white/10 text-white max-w-md">
@@ -83,18 +93,28 @@ const ConnectIntegrationModal = ({ isOpen, onClose, onIntegrationAdded }: Connec
             </p>
             <div className="space-y-2">
               {integrationTypes.map((integration) => (
-                <Button
-                  key={integration.id}
-                  variant="outline"
-                  className="w-full justify-start text-left h-auto p-4 border-white/10 hover:bg-white/5"
-                  onClick={() => handleIntegrationSelect(integration)}
-                >
-                  <integration.icon className="w-5 h-5 mr-3 flex-shrink-0" />
-                  <div className="flex-1">
-                    <div className="font-medium text-white">{integration.name}</div>
-                    <div className="text-sm text-gray-400">{integration.description}</div>
-                  </div>
-                </Button>
+                <div key={integration.id} className="space-y-2">
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left h-auto p-4 border-white/10 hover:bg-white/5"
+                    onClick={() => handleIntegrationSelect(integration)}
+                  >
+                    <integration.icon className="w-5 h-5 mr-3 flex-shrink-0" />
+                    <div className="flex-1">
+                      <div className="font-medium text-white">{integration.name}</div>
+                      <div className="text-sm text-gray-400">{integration.description}</div>
+                    </div>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full text-blue-400 hover:text-blue-300 hover:bg-blue-500/10"
+                    onClick={() => openApiKeyPage(integration.apiKeyUrl)}
+                  >
+                    <ExternalLink className="w-3 h-3 mr-2" />
+                    Get {integration.name} API Key
+                  </Button>
+                </div>
               ))}
             </div>
           </div>
