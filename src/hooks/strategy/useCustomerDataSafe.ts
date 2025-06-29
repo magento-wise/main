@@ -37,7 +37,10 @@ export const useCustomerDataSafe = (user: User | null, loading: boolean) => {
           ...data,
           publishing_mode: (data.publishing_mode as 'automatic' | 'manual') || 'manual',
           automation_status: (data.automation_status as 'active' | 'inactive' | 'setup') || 'inactive',
-          plan: data.plan || 'free'
+          plan: data.plan || 'free',
+          brand_settings: data.brand_settings ? (typeof data.brand_settings === 'string' ? JSON.parse(data.brand_settings) : data.brand_settings) : null,
+          strategy_settings: data.strategy_settings ? (typeof data.strategy_settings === 'string' ? JSON.parse(data.strategy_settings) : data.strategy_settings) : null,
+          website_analysis_data: data.website_analysis_data ? (typeof data.website_analysis_data === 'string' ? JSON.parse(data.website_analysis_data) : data.website_analysis_data) : null
         };
 
         console.log('useCustomerDataSafe: Customer data fetched:', !!customer);
