@@ -21,11 +21,11 @@ export const testBasicAuthPlugin = async (
         method: 'JSON Basic Authentication',
         success: true,
         details: {
-          userInfo: result.user,
+          userInfo: result.userInfo,
           latency,
-          message: `Connected successfully as ${result.user?.name || username}`,
-          wpVersion: result.version,
-          permissions: result.capabilities
+          message: `Connected successfully as ${result.userInfo?.name || username}`,
+          wpVersion: result.wpVersion,
+          permissions: result.permissions
         }
       };
     } else {
@@ -33,8 +33,8 @@ export const testBasicAuthPlugin = async (
         method: 'JSON Basic Authentication',
         success: false,
         error: result.error || 'Unknown connection error',
-        errorType: 'CONNECTION_ERROR',
-        solution: 'Check WordPress site accessibility and configuration.',
+        errorType: result.errorType as 'CORS_ERROR' | 'AUTH_ERROR' | 'CONNECTION_ERROR' | 'API_ERROR',
+        solution: result.solution,
         details: { latency }
       };
     }

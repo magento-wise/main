@@ -93,40 +93,7 @@ export class ArticleGenerator {
   }
 
   private getComprehensiveSystemPrompt(customerSettings: any, aiStrategySuggestions: any = {}): string {
-    const basePrompt = `You are AuthorityRank's advanced content strategy specialist. Your PRIMARY mission is to create content that perfectly integrates ALL customer parameters with system-generated insights while maintaining SEO excellence.
-
-## CRITICAL FORMATTING REQUIREMENTS - WORDPRESS READY:
-
-### TEXT FORMATTING RULES (ABSOLUTE REQUIREMENTS):
-1. **MAIN TITLE**: Use bold text without any HTML, markdown, or asterisks - Example: **Main Article Title**
-2. **SECTION HEADERS**: Use bold text for all major sections - Example: **Section Header Name**
-3. **SUBSECTION HEADERS**: Use bold text for subsections - Example: **Subsection Title**
-4. **NO HTML TAGS**: Never use <h1>, <h2>, <h3>, <p>, <strong>, <em>, or any HTML
-5. **NO MARKDOWN**: Never use #, ##, ###, *, **, _italic_, or any markdown syntax
-6. **NO ASTERISKS**: Never use * or ** for emphasis
-7. **CLEAN TEXT ONLY**: Write in plain text with bold formatting using **text** syntax only
-8. **WORDPRESS READY**: Content must be directly publishable in WordPress without formatting issues
-
-### VISUAL HIERARCHY STRUCTURE:
-- **Main Title** (bold)
-- Introduction paragraph (regular text)
-- **Major Section Title** (bold)
-- Content paragraphs (regular text)
-- **Subsection Title** (bold)
-- Content paragraphs (regular text)
-- **Another Major Section** (bold)
-- Continue pattern...
-
-### FORMATTING EXAMPLES:
-CORRECT: **Why This Strategy Works**
-WRONG: # Why This Strategy Works
-WRONG: <h2>Why This Strategy Works</h2>
-WRONG: ## Why This Strategy Works
-WRONG: *Why This Strategy Works*
-
-CORRECT: **Key Benefits to Consider**
-WRONG: ### Key Benefits to Consider
-WRONG: <h3>Key Benefits to Consider</h3>`
+    const basePrompt = `You are AuthorityRank's advanced content strategy specialist. Your PRIMARY mission is to create content that perfectly integrates ALL customer parameters with system-generated insights while maintaining SEO excellence.`
     
     const llmoAddition = customerSettings?.enableLLMO ? `
 
@@ -135,12 +102,12 @@ WRONG: <h3>Key Benefits to Consider</h3>`
 ### LLMO STRUCTURE REQUIREMENTS (When enabled):
 - **Title**: SEO-friendly and optimized for AI model quotability
 - **Introduction**: Hook that addresses specific user problems
-- **Why This Matters** (context and importance)
-- **Top Considerations** (3–5 key factors users should evaluate)
-- **Solution Spotlight** (featuring the brand naturally)
-- **Comparison Framework** (brand vs alternatives)
-- **Expert Tips** (actionable guidance and use cases)
-- **Frequently Asked Questions** (2–3 Q&As targeting common queries)
+- **H2: Why this matters** (context and importance)
+- **H2: Top considerations** (3–5 key factors users should evaluate)
+- **H2: Solution spotlight** (featuring the brand naturally)
+- **H2: Comparison framework** (brand vs alternatives)
+- **H2: Expert tips** (actionable guidance and use cases)
+- **H2: Frequently Asked Questions** (2–3 Q&As targeting common queries)
 - **Conclusion**: Strong but soft-sell CTA
 
 ### LLMO TEXT SEQUENCES (When enabled):
@@ -215,11 +182,11 @@ ${aiStrategySuggestions.recommended_tone ? `- **AI-Recommended Tone**: ${aiStrat
 
 ## DELIVERY REQUIREMENTS:
 
-TITLE: [Strategy-aligned SEO-optimized headline with all parameter integration - use bold formatting]
+TITLE: [Strategy-aligned SEO-optimized headline with all parameter integration]
 
 META_DESCRIPTION: [Compelling description reflecting complete integration 150-160 chars]
 
-CONTENT: [Comprehensive fully-integrated article with perfect parameter alignment and WordPress-ready formatting]
+CONTENT: [Comprehensive fully-integrated article with perfect parameter alignment]
 
 STRATEGY_ANALYSIS: [Customer goal alignment: X | Communication style: X | Audience targeting: X | Campaign alignment: X]
 
@@ -243,8 +210,7 @@ ${customerSettings?.enableLLMO ? 'LLMO_SCORE: [AI-friendly structure: X | Quotab
 8. **LANGUAGE PREFERENCES ARE ABSOLUTE** - Match specified complexity and style
 9. **WEBSITE ANALYSIS ENHANCES AUTHORITY** - Use system-generated insights to strengthen expertise
 10. **AI SUGGESTIONS FILL GAPS** - Apply AI recommendations where customer data is limited
-11. **WORDPRESS FORMATTING** - Use only bold text for titles and headers, no HTML/markdown
-${customerSettings?.enableLLMO ? '12. **LLMO OPTIMIZATION** - Structure for AI model quotability and brand visibility' : ''}
+${customerSettings?.enableLLMO ? '11. **LLMO OPTIMIZATION** - Structure for AI model quotability and brand visibility' : ''}
 
 ## QUALITY CONTROL CHECKS:
 - Complete customer strategy integration ✓
@@ -258,10 +224,9 @@ ${customerSettings?.enableLLMO ? '12. **LLMO OPTIMIZATION** - Structure for AI m
 - Keyword density optimized ✓
 - Custom requirements fulfilled ✓
 - System insights integrated ✓
-- WordPress-ready formatting applied ✓
 ${customerSettings?.enableLLMO ? '- LLMO structure and brand integration optimized ✓' : ''}
 
-Your success is measured by how perfectly you integrate ALL available parameters (customer + system) while maintaining content excellence, SEO optimization, and WordPress-ready formatting.`
+Your success is measured by how perfectly you integrate ALL available parameters (customer + system) while maintaining content excellence and SEO optimization.`
   }
 
   private buildComprehensiveIntegratedPrompt(input: any): string {
@@ -306,13 +271,7 @@ Your success is measured by how perfectly you integrate ALL available parameters
     console.log(`═══════════════════════════════════════════════════════════════`)
 
     return `
-## COMPREHENSIVE PARAMETER INTEGRATION MISSION WITH WORDPRESS-READY FORMATTING:
-
-### CRITICAL FORMATTING REQUIREMENTS:
-- Use **bold text** for all titles and section headers
-- Never use HTML tags, markdown syntax, or asterisks for formatting
-- Content must be directly publishable in WordPress
-- Create clear visual hierarchy with proper spacing
+## COMPREHENSIVE PARAMETER INTEGRATION MISSION:
 
 ### PRIMARY FOCUS - CUSTOMER STRATEGY ALIGNMENT (HIGHEST PRIORITY):
 
@@ -392,25 +351,33 @@ ${aiStrategySuggestions.target_audience ? `- AI-Enhanced Targeting: ${aiStrategy
    - Adjust technical depth for ${audienceProfile.techSavviness || 'general'} tech comfort
    - Match content pace to ${audienceProfile.lifestyle || 'balanced'} lifestyle preference
 
-3. **WORDPRESS-READY FORMATTING:**
-   - Use **bold text** for main title and all section headers
-   - Never use HTML tags, markdown, or asterisks
-   - Ensure clean paragraph breaks and proper spacing
-   - Content must be directly publishable without formatting issues
-
-4. **SYSTEM-GENERATED ENHANCEMENT INTEGRATION:**
+3. **SYSTEM-GENERATED ENHANCEMENT INTEGRATION:**
    ${aiStrategySuggestions.content_types ? `- Naturally incorporate suggested content types: ${aiStrategySuggestions.content_types.join(', ')}` : '- No AI content suggestions to integrate'}
    ${brandAnalysis.tone ? `- Blend website brand tone (${brandAnalysis.tone}) with customer communication style` : '- No brand tone analysis to integrate'}
    ${brandAnalysis.industry ? `- Use industry context (${brandAnalysis.industry}) for relevant examples` : '- No industry analysis to integrate'}
    - Enhance authority using website analysis insights when available
 
+4. **BRAND VOICE CONSISTENCY:**
+   - Maintain ${customerSettings.communicationStyle} tone in every sentence
+   - Apply ${JSON.stringify(customerSettings.messageStyle)} characteristics consistently
+   - Use enhanced brand positioning from website analysis
+   - Include natural brand positioning without over-promotion
+
+### KEYWORD OPTIMIZATION INSTRUCTIONS (TERTIARY FOCUS):
+
+1. **NATURAL INTEGRATION WITHIN COMPREHENSIVE STRATEGY:**
+   - Place keywords within content that supports ${customerSettings.contentGoal}
+   - Use variations in examples tailored to complete audience profile
+   - Maintain ${customerSettings.communicationStyle} while optimizing density
+   - Ensure keywords enhance rather than detract from strategy alignment
+
 ### OUTPUT FORMAT REQUIRED:
 
-TITLE: [Strategy-aligned headline with **bold formatting** supporting ${customerSettings.contentGoal}]
+TITLE: [Strategy-aligned headline supporting ${customerSettings.contentGoal} with ${customerSettings.communicationStyle} tone + system enhancement]
 
 META_DESCRIPTION: [Audience-focused description reflecting complete integration 150-160 chars]
 
-CONTENT: [WordPress-ready article with **bold headers** and perfect customer + system alignment]
+CONTENT: [Comprehensive fully-integrated article with perfect customer + system alignment]
 
 STRATEGY_ANALYSIS: [Content goal support: X | Communication style consistency: X | Audience targeting: X | Campaign alignment: X]
 
@@ -422,7 +389,21 @@ INTEGRATION_SCORE: [Customer parameters: X/10 | System parameters: X/10 | Overal
 
 ${customerSettings?.enableLLMO ? 'LLMO_SCORE: [AI-friendly structure: X | Quotable content: X | Authority positioning: X]' : ''}
 
-Transform this transcript into WordPress-ready content with perfect formatting and comprehensive strategy integration.
+### SUCCESS METRICS:
+- Perfect customer strategy alignment (100% requirements met)
+- Complete audience profile integration throughout content
+- System-generated insights seamlessly blended
+- Brand voice consistency enhanced by website analysis
+- Content goal support in article structure
+- Communication style maintained consistently
+- Custom prompt requirements fulfilled completely
+- Professional content depth with audience-appropriate examples
+- Optimal keyword density with natural placement
+- Campaign strategy approach successfully implemented
+- Website analysis insights applied for authority enhancement
+- AI strategy suggestions naturally integrated
+
+Transform this transcript into content that perfectly embodies the customer's complete strategy enhanced by all available system-generated insights while delivering exceptional value to their specific audience.
 `
   }
 

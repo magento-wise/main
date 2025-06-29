@@ -191,7 +191,7 @@ const ContentAdvancedSettings: React.FC<ContentAdvancedSettingsProps> = ({
                       variant="outline"
                       size="sm"
                       onClick={() => handleChallengeToggle(challenge)}
-                      className="border-blue-400/30 bg-transparent text-blue-300 hover:bg-blue-500/20 hover:text-blue-200"
+                      className="border-blue-400/30 text-blue-300 hover:bg-blue-500/20"
                     >
                       <Plus className="w-3 h-3 mr-1" />
                       {challenge}
@@ -212,8 +212,8 @@ const ContentAdvancedSettings: React.FC<ContentAdvancedSettingsProps> = ({
                     size="sm"
                     onClick={() => handleChallengeToggle(challenge)}
                     className={selectedChallenges.includes(challenge) 
-                      ? "bg-purple-600 text-white hover:bg-purple-700" 
-                      : "border-white/20 bg-transparent text-gray-300 hover:bg-white/10 hover:text-white"
+                      ? "bg-purple-600 text-white" 
+                      : "border-white/20 text-white hover:bg-white/10"
                     }
                   >
                     {challenge}
@@ -236,7 +236,7 @@ const ContentAdvancedSettings: React.FC<ContentAdvancedSettingsProps> = ({
                 onClick={handleAddCustomChallenge}
                 disabled={!customChallenge.trim()}
                 size="sm"
-                className="bg-purple-600 hover:bg-purple-700 text-white"
+                className="bg-purple-600 hover:bg-purple-700"
               >
                 Add
               </Button>
@@ -258,7 +258,7 @@ const ContentAdvancedSettings: React.FC<ContentAdvancedSettingsProps> = ({
                         variant="ghost"
                         size="sm"
                         onClick={() => handleRemoveChallenge(challenge)}
-                        className="ml-1 h-auto p-0.5 hover:bg-red-500/20 text-purple-300 hover:text-red-300"
+                        className="ml-1 h-auto p-0.5 hover:bg-red-500/20"
                       >
                         <X className="w-3 h-3" />
                       </Button>
@@ -291,7 +291,7 @@ const ContentAdvancedSettings: React.FC<ContentAdvancedSettingsProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={() => handleAspirationsChange(getSuggestedAspirations())}
-                className="border-blue-400/30 bg-transparent text-blue-300 hover:bg-blue-500/20 hover:text-blue-200"
+                className="border-blue-400/30 text-blue-300 hover:bg-blue-500/20"
               >
                 <Plus className="w-3 h-3 mr-1" />
                 Use suggested aspiration

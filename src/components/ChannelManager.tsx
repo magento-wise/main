@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
@@ -40,11 +41,7 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
         .eq('customer_id', customerId)
         .order('created_at', { ascending: false });
 
-      if (error) {
-        console.error('Error loading channels:', error);
-        throw error;
-      }
-
+      if (error) throw error;
       setChannels(data || []);
     } catch (error: any) {
       console.error('Error loading channels:', error);
@@ -66,11 +63,7 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
         .eq('id', customerId)
         .single();
 
-      if (error) {
-        console.error('Error loading customer info:', error);
-        throw error;
-      }
-
+      if (error) throw error;
       setBusinessUrl(data?.wordpress_url);
     } catch (error: any) {
       console.error('Error loading customer info:', error);

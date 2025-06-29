@@ -1,15 +1,16 @@
+
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
-import { Globe, Save, Loader2, ExternalLink } from 'lucide-react';
+import { Globe, Save, Loader2 } from 'lucide-react';
 import { Customer } from '@/types/customer';
 import { WordPressSettings } from './IntegrationTypes';
 import { CompanyInfoSection } from './wordpress/CompanyInfoSection';
 import { WordPressConnectionDetails } from './wordpress/WordPressConnectionDetails';
 import { PublishingSettings } from './wordpress/PublishingSettings';
-import WordPressDiagnosticsCard from './wordpress/WordPressDiagnosticsCard';
+import { WordPressDiagnosticsCard } from './wordpress/WordPressDiagnosticsCard';
 
 interface WordPressConnectionCardProps {
   customer: Customer | null;
@@ -45,20 +46,7 @@ const WordPressConnectionCard: React.FC<WordPressConnectionCardProps> = ({
           </CardTitle>
           <CardDescription className="text-gray-300">
             Connect your WordPress website for automatic article publishing. 
-            {isConnected && (
-              <div className="mt-2 flex items-center gap-2">
-                <span className="text-green-400">✅ Connected to:</span>
-                <a 
-                  href={customer?.wordpress_url} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="text-blue-400 hover:text-blue-300 underline flex items-center gap-1"
-                >
-                  {customer?.wordpress_url}
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
-            )}
+            Connection will be tested automatically when you save.
           </CardDescription>
         </CardHeader>
         
@@ -99,7 +87,7 @@ const WordPressConnectionCard: React.FC<WordPressConnectionCardProps> = ({
             ) : (
               <>
                 <Save className="w-4 h-4 mr-2" />
-                {isConnected ? 'Update Connection & Save Settings' : 'Test Connection & Save Settings'}
+                Test Connection & Save Settings
               </>
             )}
           </Button>

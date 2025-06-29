@@ -11,15 +11,11 @@ interface UserTableProps {
 }
 
 const UserTable: React.FC<UserTableProps> = ({ users, onViewUser }) => {
-  console.log('UserTable render - users count:', users?.length || 0);
-
   const getBadgeColor = (type: string) => {
     switch (type) {
       case 'customer':
         return 'bg-green-500/20 text-green-400';
       case 'profile':
-        return 'bg-blue-500/20 text-blue-400';
-      case 'profile_only':
         return 'bg-blue-500/20 text-blue-400';
       case 'customer_only':
         return 'bg-yellow-500/20 text-yellow-400';
@@ -33,8 +29,6 @@ const UserTable: React.FC<UserTableProps> = ({ users, onViewUser }) => {
       case 'customer':
         return 'Customer';
       case 'profile':
-        return 'Profile Only';
-      case 'profile_only':
         return 'Profile Only';
       case 'customer_only':
         return 'Customer Data Only';
@@ -66,7 +60,7 @@ const UserTable: React.FC<UserTableProps> = ({ users, onViewUser }) => {
               </tr>
             </thead>
             <tbody>
-              {users && users.length > 0 ? users.map((user) => (
+              {users?.map((user) => (
                 <tr key={user.id} className="border-b border-white/5 hover:bg-white/5">
                   <td className="py-3 px-4">
                     <div className="flex items-center space-x-3">
@@ -139,7 +133,8 @@ const UserTable: React.FC<UserTableProps> = ({ users, onViewUser }) => {
                     </Button>
                   </td>
                 </tr>
-              )) : (
+              ))}
+              {(!users || users.length === 0) && (
                 <tr>
                   <td colSpan={7} className="py-8 text-center text-gray-400">
                     No users found in the system

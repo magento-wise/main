@@ -18,7 +18,6 @@ export const generateUserPrompt = (user: any): string => {
   const customPrompt = strategySettings.customPrompt || '';
   const enableLLMO = strategySettings.enableLLMO || false;
   const visualDesign = strategySettings.visualDesign || {};
-  const articleStructure = strategySettings.articleStructure || {};
 
   // Website analysis details
   const brandColors = websiteData.brandColors || [];
@@ -29,13 +28,10 @@ export const generateUserPrompt = (user: any): string => {
   // Build the comprehensive prompt
   let prompt = `# Article Writing Instructions for ${companyName}
 
-CRITICAL: ALL CONTENT MUST BE WRITTEN IN ${language.toUpperCase()}. This is non-negotiable.
-
 ## Website & Brand Context
 - Website: ${websiteUrl}
 - Company: ${companyName}
 - Brand Personality: ${brandPersonality}
-- Content Language: ${language}
 ${brandColors.length > 0 ? `- Brand Colors: ${brandColors.join(', ')}` : ''}
 
 ## Content Strategy Settings
@@ -45,45 +41,8 @@ ${brandColors.length > 0 ? `- Brand Colors: ${brandColors.join(', ')}` : ''}
 - Content Length: ${contentLength}
 - Communication Style: ${communicationStyle}
 - Campaign Strategy: ${campaignStrategy}
-- REQUIRED LANGUAGE: ${language}
+- Language: ${language}
 - Message Style: ${Array.isArray(messageStyle) ? messageStyle.join(', ') : messageStyle}`;
-
-  // Add article structure requirements if enabled
-  if (articleStructure.structureEnabled && articleStructure.sections?.length > 0) {
-    prompt += `
-
-## Article Structure Requirements
-IMPORTANT: Follow this exact structure when creating articles:
-
-### Required Article Sections (in order):`;
-
-    const enabledSections = articleStructure.sections
-      .filter(section => section.enabled)
-      .sort((a, b) => a.order - b.order);
-
-    enabledSections.forEach((section, index) => {
-      prompt += `
-
-${index + 1}. **${section.title}**${section.required ? ' (REQUIRED)' : ' (OPTIONAL)'}
-   - ${section.description}`;
-    });
-
-    if (articleStructure.template) {
-      prompt += `
-
-### Template Style: ${articleStructure.template}
-Follow the conventions and best practices associated with this template type.`;
-    }
-
-    prompt += `
-
-### Structure Guidelines:
-- Each section should flow naturally into the next
-- Maintain consistency with the defined order
-- Required sections MUST be included in every article
-- Optional sections can be included based on content relevance
-- Write all sections in ${language}`;
-  }
 
   // Add LLMO optimization if enabled
   if (enableLLMO) {
@@ -91,7 +50,6 @@ Follow the conventions and best practices associated with this template type.`;
 
 ## LLMO (Large Language Model Optimization) - ENABLED
 CRITICAL: This content must be optimized for AI quotability and inclusion in responses from ChatGPT, Bing Copilot, and Perplexity.
-IMPORTANT: All content must still be written in ${language}.
 
 ### LLMO Requirements:
 - Include natural brand mentions (2-3 times per article)
@@ -101,8 +59,7 @@ IMPORTANT: All content must still be written in ${language}.
 - Add comparison frameworks and solution spotlights
 - Create sections like "Why this matters", "Top considerations", "Solution spotlight"
 - Format content to be easily extractable by AI systems
-- Use authoritative language that positions ${companyName} as an industry expert
-- ALL TEXT MUST BE IN ${language}`;
+- Use authoritative language that positions ${companyName} as an industry expert`;
   }
 
   // Audience Demographics (if configured)
@@ -132,11 +89,6 @@ ${keyTopics.map((topic: string) => `- ${topic}`).join('\n')}`;
 
 ## Writing Guidelines
 
-### MANDATORY LANGUAGE REQUIREMENT
-- ALL content MUST be written in ${language}
-- Titles, headings, body text, conclusions - everything in ${language}
-- Do NOT mix languages under any circumstances
-
 ### Tone & Voice
 - Write in a ${communicationStyle} tone that reflects the ${brandPersonality} brand personality
 - Target content for: ${typeof targetAudience === 'object' ? audienceProfile.professionalLevel || 'professionals' : targetAudience}
@@ -146,8 +98,7 @@ ${Array.isArray(messageStyle) ? `- Incorporate these messaging styles: ${message
 
 ### Content Structure & Strategy
 - Campaign Approach: ${campaignStrategy}
-- Primary Content Goal: ${contentGoal}
-- Language: ${language} (MANDATORY)`;
+- Primary Content Goal: ${contentGoal}`;
 
   // Add specific goal-based instructions
   const goalInstructions = {
@@ -165,36 +116,35 @@ ${Array.isArray(messageStyle) ? `- Incorporate these messaging styles: ${message
   prompt += `
 
 ### Content Format Guidelines
-1. **Compelling Headlines**: Create attention-grabbing titles in ${language}
-2. **Engaging Introduction**: Hook readers immediately with relevant, audience-specific content in ${language}
-3. **Well-organized Body**: Structure content logically with clear sections and smooth transitions in ${language}
-4. **Actionable Insights**: Provide practical value that helps readers achieve their goals in ${language}
-5. **Strong Conclusion**: End with clear takeaways and encourage engagement in ${language}
+1. **Compelling Headlines**: Create attention-grabbing titles that align with the content goal
+2. **Engaging Introduction**: Hook readers immediately with relevant, audience-specific content
+3. **Well-organized Body**: Structure content logically with clear sections and smooth transitions
+4. **Actionable Insights**: Provide practical value that helps readers achieve their goals
+5. **Strong Conclusion**: End with clear takeaways and encourage engagement
 
 ### SEO & Optimization
-- Research and incorporate relevant keywords naturally in ${language}
-- Optimize for search intent while maintaining readability in ${language}
-- Include meta descriptions and proper heading structure in ${language}
+- Research and incorporate relevant keywords naturally
+- Optimize for search intent while maintaining readability
+- Include meta descriptions and proper heading structure
 - Ensure content length matches the "${contentLength}" requirement
 
 ### Brand Alignment
 - Maintain consistency with ${companyName}'s established voice and values
 - Reference the company's expertise and unique value proposition when relevant
-- Ensure all content supports the overall business goals
-- Write everything in ${language}`;
+- Ensure all content supports the overall business goals`;
 
   // Add audience challenges and aspirations if available
   if (user.audience_challenges?.length > 0) {
     prompt += `
 
-### Audience Pain Points to Address (in ${language})
+### Audience Pain Points to Address
 ${user.audience_challenges.map((challenge: string) => `- ${challenge}`).join('\n')}`;
   }
 
   if (user.audience_aspirations) {
     prompt += `
 
-### Audience Aspirations (write in ${language})
+### Audience Aspirations
 Focus on helping readers achieve: ${user.audience_aspirations}`;
   }
 
@@ -203,8 +153,7 @@ Focus on helping readers achieve: ${user.audience_aspirations}`;
     prompt += `
 
 ## Custom Content Instructions
-${customPrompt}
-REMINDER: Still write everything in ${language} unless the custom instructions specifically override this.`;
+${customPrompt}`;
   }
 
   prompt += `
@@ -212,7 +161,6 @@ REMINDER: Still write everything in ${language} unless the custom instructions s
 ## Publishing Guidelines
 ${user.wordpress_default_category ? `- Default Category: ${user.wordpress_default_category}` : ''}
 - Publishing Mode: ${user.publishing_mode || 'manual'}
-- Content Language: ${language}
 ${user.automation_status === 'active' ? '- Automation: Active - content will be automatically published' : '- Automation: Manual review required'}
 
 ## Quality Standards
@@ -221,15 +169,12 @@ ${user.automation_status === 'active' ? '- Automation: Active - content will be 
 - Consider current trends and industry developments
 - Make content shareable and engaging for social media
 - Include relevant calls-to-action that align with business objectives
-- Maintain ${language} language throughout (MANDATORY)
-- Follow ${communicationStyle} communication style consistently${articleStructure.structureEnabled ? '\n- Adhere to the defined article structure requirements' : ''}
-
-## FINAL REMINDER
-EVERYTHING you write must be in ${language}. Do not write in English or any other language unless specifically asked to do so in the custom instructions.${articleStructure.structureEnabled ? `\n\nIMPORTANT: Follow the article structure requirements defined above. Each section should be clearly identifiable and flow logically into the next.` : ''}
+- Maintain ${language} language throughout
+- Follow ${communicationStyle} communication style consistently
 
 ---
 
-Use this prompt as your foundation for creating all articles for ${companyName}. Adapt the specific focus based on the source material (YouTube videos, industry news, etc.) while maintaining these core guidelines and strategy settings. Remember: ALL CONTENT IN ${language}.`;
+Use this prompt as your foundation for creating all articles for ${companyName}. Adapt the specific focus based on the source material (YouTube videos, industry news, etc.) while maintaining these core guidelines and strategy settings.`;
 
   return prompt;
 };

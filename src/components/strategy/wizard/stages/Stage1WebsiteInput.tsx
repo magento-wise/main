@@ -1,114 +1,120 @@
 
 import React from 'react';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Loader2, Sparkles, Globe, Zap } from 'lucide-react';
-import SuggestedChannels from '@/components/channel/SuggestedChannels';
+import { Globe, Sparkles, Brain, Target } from 'lucide-react';
 
 interface Stage1WebsiteInputProps {
   websiteUrl: string;
   setWebsiteUrl: (url: string) => void;
-  isAnalyzing: boolean;
-  analysisComplete: boolean;
-  error: string;
   onAnalyze: () => void;
-  customer: any;
-  onChannelAdd: (channelId: string, channelName: string) => void;
+  isAnalyzing: boolean;
+  error: string;
 }
 
-const Stage1WebsiteInput = ({
+const Stage1WebsiteInput: React.FC<Stage1WebsiteInputProps> = ({
   websiteUrl,
   setWebsiteUrl,
-  isAnalyzing,
-  analysisComplete,
-  error,
   onAnalyze,
-  customer,
-  onChannelAdd
-}: Stage1WebsiteInputProps) => {
+  isAnalyzing,
+  error
+}) => {
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onAnalyze();
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Website Analysis Card */}
-      <Card className="bg-white/5 backdrop-blur-md border-white/10">
-        <CardHeader>
-          <CardTitle className="text-white flex items-center">
-            <Globe className="w-5 h-5 mr-2 text-blue-400" />
-            Website Analysis
+    <div className="max-w-2xl mx-auto space-y-8">
+      <div className="text-center space-y-4">
+        <div className="flex justify-center">
+          <div className="bg-gradient-to-r from-blue-500 to-purple-500 p-4 rounded-full">
+            <Brain className="w-8 h-8 text-white" />
+          </div>
+        </div>
+        <h1 className="text-3xl font-bold text-white">AI-Powered Website Analysis</h1>
+        <p className="text-xl text-gray-300">
+          Let AI analyze your website and create a personalized content strategy using your preferred AI provider
+        </p>
+      </div>
+
+      <Card className="bg-white/10 backdrop-blur-md border-white/20">
+        <CardHeader className="text-center">
+          <CardTitle className="text-white flex items-center justify-center">
+            <Globe className="w-5 h-5 mr-2" />
+            Enter Your Website URL
           </CardTitle>
           <CardDescription className="text-gray-300">
-            Enter your website URL to generate a personalized content strategy with AI
+            Our AI will scan your website and generate a custom content strategy using OpenAI, Anthropic, Gemini, DeepSeek, or xAI
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex gap-2">
-            <Input
-              type="url"
-              placeholder="Enter your website URL (e.g., https://yourwebsite.com)"
-              value={websiteUrl}
-              onChange={(e) => setWebsiteUrl(e.target.value)}
-              className="flex-1 bg-white/5 border-white/20 text-white placeholder:text-gray-400"
-              disabled={isAnalyzing}
-            />
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div>
+              <Input
+                type="url"
+                placeholder="https://your-website.com"
+                value={websiteUrl}
+                onChange={(e) => setWebsiteUrl(e.target.value)}
+                className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 text-lg py-6"
+                disabled={isAnalyzing}
+              />
+              {error && (
+                <p className="text-red-400 text-sm mt-2 flex items-center">
+                  <span className="mr-1">⚠️</span>
+                  {error}
+                </p>
+              )}
+            </div>
+
             <Button
-              onClick={onAnalyze}
+              type="submit"
+              className="w-full bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white font-semibold py-6 text-lg"
               disabled={isAnalyzing || !websiteUrl}
-              className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
             >
               {isAnalyzing ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Analyzing...
-                </>
+                <div className="flex items-center">
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-3"></div>
+                  Analyzing with AI...
+                </div>
               ) : (
-                <>
-                  <Sparkles className="w-4 h-4 mr-2" />
-                  Analyze with AI
-                </>
+                <div className="flex items-center">
+                  <Sparkles className="w-5 h-5 mr-2" />
+                  Analyze Website with AI
+                </div>
               )}
             </Button>
-          </div>
-
-          {error && (
-            <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-md">
-              <p className="text-red-400 text-sm">{error}</p>
-            </div>
-          )}
-
-          {analysisComplete && (
-            <div className="p-3 bg-green-500/10 border border-green-500/20 rounded-md">
-              <div className="flex items-center">
-                <Zap className="w-4 h-4 text-green-400 mr-2" />
-                <p className="text-green-400 text-sm font-medium">
-                  AI analysis complete! Your strategy has been generated.
-                </p>
-              </div>
-            </div>
-          )}
-
-          {isAnalyzing && (
-            <div className="p-4 bg-blue-500/10 border border-blue-500/20 rounded-md">
-              <div className="flex items-center justify-center space-x-4">
-                <Loader2 className="w-6 h-6 text-blue-400 animate-spin" />
-                <div className="text-center">
-                  <p className="text-blue-400 font-medium">AI is analyzing your website...</p>
-                  <p className="text-gray-400 text-sm mt-1">
-                    This may take 30-60 seconds to generate your personalized strategy
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
+          </form>
         </CardContent>
       </Card>
 
-      {/* Suggested Channels Card */}
-      <SuggestedChannels 
-        businessUrl={websiteUrl} 
-        onChannelAdd={onChannelAdd}
-        customer={customer}
-      />
+      {/* Features Preview */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="bg-white/5 backdrop-blur-md border-white/10">
+          <CardContent className="p-6 text-center">
+            <Target className="w-8 h-8 text-blue-400 mx-auto mb-3" />
+            <h3 className="text-white font-semibold mb-2">Smart Analysis</h3>
+            <p className="text-gray-300 text-sm">AI scans your content, structure, and brand using your preferred provider</p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-white/5 backdrop-blur-md border-white/10">
+          <CardContent className="p-6 text-center">
+            <Sparkles className="w-8 h-8 text-purple-400 mx-auto mb-3" />
+            <h3 className="text-white font-semibold mb-2">SEO Keywords</h3>
+            <p className="text-gray-300 text-sm">Generates targeted keywords for your industry</p>
+          </CardContent>
+        </Card>
+
+        <Card className="bg-white/5 backdrop-blur-md border-white/10">
+          <CardContent className="p-6 text-center">
+            <Brain className="w-8 h-8 text-green-400 mx-auto mb-3" />
+            <h3 className="text-white font-semibold mb-2">Custom Strategy</h3>
+            <p className="text-gray-300 text-sm">Tailored content plan powered by multiple AI providers</p>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 };

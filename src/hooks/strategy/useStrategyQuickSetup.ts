@@ -1,5 +1,5 @@
 
-import { StrategySettings, defaultSections } from './types';
+import { StrategySettings } from './types';
 
 export const useStrategyQuickSetup = (setSettings: (settings: StrategySettings) => void) => {
   const handleQuickSetup = (template: string) => {
@@ -55,12 +55,7 @@ export const useStrategyQuickSetup = (setSettings: (settings: StrategySettings) 
             use_metaphors: false,
             include_content_icons: true
           },
-          enableLLMO: false,
-          articleStructure: {
-            sections: defaultSections,
-            template: null,
-            structureEnabled: true
-          }
+          enableLLMO: false
         };
         break;
         
@@ -113,12 +108,7 @@ export const useStrategyQuickSetup = (setSettings: (settings: StrategySettings) 
             use_metaphors: true,
             include_content_icons: true
           },
-          enableLLMO: false,
-          articleStructure: {
-            sections: defaultSections,
-            template: null,
-            structureEnabled: true
-          }
+          enableLLMO: false
         };
         break;
         
@@ -172,12 +162,7 @@ export const useStrategyQuickSetup = (setSettings: (settings: StrategySettings) 
             use_metaphors: false,
             include_content_icons: true
           },
-          enableLLMO: false,
-          articleStructure: {
-            sections: defaultSections,
-            template: null,
-            structureEnabled: true
-          }
+          enableLLMO: false
         };
     }
     

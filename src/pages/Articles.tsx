@@ -2,16 +2,34 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { useCustomerData } from '@/hooks/strategy/useCustomerData';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import SecurityGuard from '@/components/security/SecurityGuard';
 import ArticleManager from '@/components/ArticleManager';
 import SupportButton from '@/components/SupportButton';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
+import { Customer } from '@/types/customer';
 
 const Articles = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const { data: customer, isLoading } = useCustomerData(user, loading);
+
+  const { data: customer, isLoading } = useQuery({
+    queryKey: ['customer', user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      const { data, error } = await supabase
+        .from('customers')
+        .select('*')
+        .eq('user_id', user.id)
+        .single();
+      
+      if (error) throw error;
+      return data as unknown as Customer;
+    },
+    enabled: !!user
+  });
 
   useEffect(() => {
     if (!loading && !user) {
@@ -27,41 +45,40 @@ const Articles = () => {
     );
   }
 
-  if (!user) {
-    return null;
+  if (!customer) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+        <div className="text-white text-xl">Customer not found</div>
+      </div>
+    );
   }
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-        <AppSidebar />
-        
-        <div className="flex-1 flex flex-col">
-          {/* Header with sidebar trigger */}
-          <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
-            <div className="flex items-center gap-4">
-              <SidebarTrigger className="text-white hover:bg-white/10" />
-              <div>
-                <h1 className="text-2xl font-bold text-white">Article Management</h1>
-                <p className="text-sm text-gray-300">Manage and review your content articles</p>
+    <SecurityGuard requireCustomer={true}>
+      <SidebarProvider>
+        <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+          <AppSidebar />
+          
+          <div className="flex-1 flex flex-col">
+            {/* Header with sidebar trigger */}
+            <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
+              <div className="flex items-center gap-4">
+                <SidebarTrigger className="text-white hover:bg-white/10" />
+                <div>
+                  <h1 className="text-2xl font-bold text-white">Article Management</h1>
+                  <p className="text-sm text-gray-300">Manage and review your content articles</p>
+                </div>
               </div>
-            </div>
-          </header>
+            </header>
 
-          {/* Main content area */}
-          <main className="flex-1 p-6 overflow-auto">
-            {customer ? (
+            {/* Main content area */}
+            <main className="flex-1 p-6 overflow-auto">
               <ArticleManager customerId={customer.id} publishingMode={customer.publishing_mode} />
-            ) : (
-              <div className="text-center py-12">
-                <p className="text-white text-lg">Setting up your account...</p>
-                <p className="text-gray-300 mt-2">Please complete your profile setup first.</p>
-              </div>
-            )}
-          </main>
+            </main>
+          </div>
         </div>
-      </div>
-    </SidebarProvider>
+      </SidebarProvider>
+    </SecurityGuard>
   );
 };
 

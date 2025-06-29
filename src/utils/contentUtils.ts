@@ -1,3 +1,4 @@
+
 // Utility functions for cleaning and formatting article content
 
 export const stripHtmlCodeBlocks = (content: string): string => {
@@ -78,34 +79,6 @@ export const formatArticleContent = (content: string): string => {
   return formatted;
 };
 
-// New function to ensure WordPress-ready formatting
-export const ensureWordPressReadyFormatting = (content: string): string => {
-  if (!content) return '';
-  
-  // Remove any HTML tags that might have been added
-  let cleaned = content.replace(/<[^>]*>/g, '');
-  
-  // Remove markdown syntax
-  cleaned = cleaned.replace(/^#{1,6}\s+/gm, ''); // Remove # headers
-  cleaned = cleaned.replace(/\*\*(.*?)\*\*/g, '**$1**'); // Keep bold formatting with **
-  cleaned = cleaned.replace(/\*(.*?)\*/g, '$1'); // Remove italic asterisks
-  cleaned = cleaned.replace(/__(.*?)__/g, '**$1**'); // Convert __ to **
-  cleaned = cleaned.replace(/_(.*?)_/g, '$1'); // Remove single underscores
-  
-  // Ensure proper spacing around bold headers
-  cleaned = cleaned.replace(/\*\*(.*?)\*\*/g, (match, p1) => {
-    return `\n\n**${p1.trim()}**\n\n`;
-  });
-  
-  // Clean up excessive line breaks
-  cleaned = cleaned.replace(/\n{3,}/g, '\n\n');
-  
-  // Trim and ensure proper structure
-  cleaned = cleaned.trim();
-  
-  return cleaned;
-};
-
 // New function to validate customer preferences integration
 export const validateCustomerPreferencesIntegration = (article: any, customerSettings: any): {
   score: number;
@@ -164,18 +137,6 @@ export const validateCustomerPreferencesIntegration = (article: any, customerSet
       issues.push(`Communication style not consistent with: ${customerSettings.communicationStyle}`);
       recommendations.push(`Adjust tone to match ${customerSettings.communicationStyle} style`);
     }
-  }
-  
-  // Check WordPress-ready formatting
-  const hasProperFormatting = article.content?.includes('**') && 
-                             !article.content?.includes('<') && 
-                             !article.content?.includes('#');
-  
-  if (hasProperFormatting) {
-    score += 20;
-  } else {
-    issues.push('Content not properly formatted for WordPress');
-    recommendations.push('Ensure bold headers use ** formatting and no HTML/markdown');
   }
   
   // Check audience profile alignment
@@ -250,10 +211,10 @@ export const validateCustomerPreferencesIntegration = (article: any, customerSet
   // Check LLMO optimization if enabled
   if (customerSettings.enableLLMO) {
     const llmoElements = [
-      'Why This Matters',
-      'Top Considerations',
-      'Solution Spotlight',
-      'Expert Tips',
+      'Why this matters',
+      'Top considerations',
+      'Solution spotlight',
+      'Expert tips',
       'Frequently Asked Questions'
     ];
     
@@ -278,39 +239,4 @@ export const validateCustomerPreferencesIntegration = (article: any, customerSet
     issues,
     recommendations
   };
-};
-
-// New function to extract video URL from article content
-export const extractVideoUrl = (content: string): string | null => {
-  if (!content) return null;
-  
-  // Look for YouTube URL pattern in the source section
-  const urlPattern = /\[Watch the original video[^\]]*\]\((https:\/\/[^\)]+)\)/;
-  const match = content.match(urlPattern);
-  
-  return match ? match[1] : null;
-};
-
-// New function to check if article has source video URL
-export const hasSourceVideoUrl = (content: string): boolean => {
-  return content?.includes('**Source Video**') || false;
-};
-
-// New function to add source video URL if missing
-export const ensureSourceVideoUrl = (content: string, videoUrl: string, channelName: string): string => {
-  if (!content || hasSourceVideoUrl(content)) {
-    return content;
-  }
-  
-  const sourceSection = `
-
----
-
-**Source Video**
-
-This article was generated from the YouTube video: [Watch the original video on ${channelName}](${videoUrl})
-
-*Original content created by ${channelName}*`;
-
-  return content + sourceSection;
 };

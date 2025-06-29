@@ -3,185 +3,447 @@ import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
-import { Textarea } from '@/components/ui/textarea';
-import { Palette } from 'lucide-react';
-import { VisualDesign as VisualDesignType } from '@/hooks/strategy/types';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Palette, Eye, Shapes, Building, Settings } from 'lucide-react';
+import { VisualDesign as VisualDesignSettings } from '@/hooks/strategy/types';
 
 interface VisualDesignProps {
-  visualDesign: VisualDesignType;
-  onVisualDesignChange: (visualDesign: VisualDesignType) => void;
+  settings: VisualDesignSettings;
+  onSettingsChange: (settings: VisualDesignSettings) => void;
 }
 
-const VisualDesign: React.FC<VisualDesignProps> = ({
-  visualDesign,
-  onVisualDesignChange
-}) => {
-  const handleChange = (key: keyof VisualDesignType, value: any) => {
-    onVisualDesignChange({
-      ...visualDesign,
+const VisualDesign: React.FC<VisualDesignProps> = ({ settings, onSettingsChange }) => {
+  const handleChange = (key: keyof VisualDesignSettings, value: any) => {
+    onSettingsChange({
+      ...settings,
       [key]: value
     });
   };
 
+  const handleElementToggle = (element: string) => {
+    const currentElements = settings.visual_elements || [];
+    const newElements = currentElements.includes(element)
+      ? currentElements.filter(e => e !== element)
+      : [...currentElements, element];
+    
+    handleChange('visual_elements', newElements);
+  };
+
   return (
     <div className="space-y-6">
+      {/* Brand Colors */}
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
         <CardHeader>
           <CardTitle className="text-white flex items-center">
             <Palette className="w-5 h-5 mr-2" />
-            Visual Design Settings
+            Brand Colors
           </CardTitle>
           <CardDescription className="text-gray-300">
-            Configure the visual style and branding for your content
+            Define your brand color palette for consistent visual identity
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
-          {/* Brand Colors */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="space-y-2">
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
               <Label className="text-white">Primary Color</Label>
-              <Input
-                type="color"
-                value={visualDesign.brand_color_1}
-                onChange={(e) => handleChange('brand_color_1', e.target.value)}
-                className="h-10 w-full"
-              />
+              <div className="flex items-center space-x-2">
+                <Input
+                  type="color"
+                  value={settings.brand_color_1 || '#0066CC'}
+                  onChange={(e) => handleChange('brand_color_1', e.target.value)}
+                  className="w-16 h-10 p-1 bg-white/10 border-white/20"
+                />
+                <Input
+                  type="text"
+                  value={settings.brand_color_1 || '#0066CC'}
+                  onChange={(e) => handleChange('brand_color_1', e.target.value)}
+                  className="bg-white/10 border-white/20 text-white"
+                  placeholder="#0066CC"
+                />
+              </div>
             </div>
-            <div className="space-y-2">
+            
+            <div>
               <Label className="text-white">Secondary Color</Label>
-              <Input
-                type="color"
-                value={visualDesign.brand_color_2}
-                onChange={(e) => handleChange('brand_color_2', e.target.value)}
-                className="h-10 w-full"
-              />
+              <div className="flex items-center space-x-2">
+                <Input
+                  type="color"
+                  value={settings.brand_color_2 || '#FF6600'}
+                  onChange={(e) => handleChange('brand_color_2', e.target.value)}
+                  className="w-16 h-10 p-1 bg-white/10 border-white/20"
+                />
+                <Input
+                  type="text"
+                  value={settings.brand_color_2 || '#FF6600'}
+                  onChange={(e) => handleChange('brand_color_2', e.target.value)}
+                  className="bg-white/10 border-white/20 text-white"
+                  placeholder="#FF6600"
+                />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label className="text-white">Accent Color</Label>
-              <Input
-                type="color"
-                value={visualDesign.brand_color_3}
-                onChange={(e) => handleChange('brand_color_3', e.target.value)}
-                className="h-10 w-full"
-              />
+
+            <div>
+              <Label className="text-white">Accent Color 1 (optional)</Label>
+              <div className="flex items-center space-x-2">
+                <Input
+                  type="color"
+                  value={settings.brand_color_3 || '#00CC66'}
+                  onChange={(e) => handleChange('brand_color_3', e.target.value)}
+                  className="w-16 h-10 p-1 bg-white/10 border-white/20"
+                />
+                <Input
+                  type="text"
+                  value={settings.brand_color_3 || ''}
+                  onChange={(e) => handleChange('brand_color_3', e.target.value)}
+                  className="bg-white/10 border-white/20 text-white"
+                  placeholder="#00CC66"
+                />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label className="text-white">Supporting Color</Label>
-              <Input
-                type="color"
-                value={visualDesign.brand_color_4}
-                onChange={(e) => handleChange('brand_color_4', e.target.value)}
-                className="h-10 w-full"
-              />
+
+            <div>
+              <Label className="text-white">Accent Color 2 (optional)</Label>
+              <div className="flex items-center space-x-2">
+                <Input
+                  type="color"
+                  value={settings.brand_color_4 || '#CC0066'}
+                  onChange={(e) => handleChange('brand_color_4', e.target.value)}
+                  className="w-16 h-10 p-1 bg-white/10 border-white/20"
+                />
+                <Input
+                  type="text"
+                  value={settings.brand_color_4 || ''}
+                  onChange={(e) => handleChange('brand_color_4', e.target.value)}
+                  className="bg-white/10 border-white/20 text-white"
+                  placeholder="#CC0066"
+                />
+              </div>
             </div>
           </div>
 
-          {/* Design Style */}
-          <div className="space-y-2">
+          <div>
+            <Label className="text-white">Usage Notes (optional)</Label>
+            <Textarea
+              value={settings.brand_color_usage || ''}
+              onChange={(e) => handleChange('brand_color_usage', e.target.value)}
+              placeholder="e.g. 'Use blue for backgrounds, orange for accents'"
+              className="bg-white/10 border-white/20 text-white"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Visual Style */}
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center">
+            <Eye className="w-5 h-5 mr-2" />
+            Visual Style
+          </CardTitle>
+          <CardDescription className="text-gray-300">
+            Define the overall look and feel of your visual content
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
             <Label className="text-white">Design Style</Label>
-            <Select
-              value={visualDesign.design_style}
+            <RadioGroup
+              value={settings.design_style || 'Professional'}
               onValueChange={(value) => handleChange('design_style', value)}
+              className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2"
             >
-              <SelectTrigger className="bg-white/10 border-white/20 text-white">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="bg-gray-900 border-white/20">
-                <SelectItem value="Modern Minimalist">Modern Minimalist</SelectItem>
-                <SelectItem value="Corporate Professional">Corporate Professional</SelectItem>
-                <SelectItem value="Creative Artistic">Creative Artistic</SelectItem>
-                <SelectItem value="Tech Futuristic">Tech Futuristic</SelectItem>
-                <SelectItem value="Warm Personal">Warm Personal</SelectItem>
-              </SelectContent>
-            </Select>
+              {['Minimalist', 'Bold', 'Corporate', 'Artistic', 'Sleek', 'Friendly'].map((style) => (
+                <div key={style} className="flex items-center space-x-2">
+                  <RadioGroupItem value={style} id={style} />
+                  <Label htmlFor={style} className="text-white text-sm">{style}</Label>
+                </div>
+              ))}
+            </RadioGroup>
           </div>
 
-          {/* Visual Mood */}
-          <div className="space-y-2">
+          <div>
             <Label className="text-white">Visual Mood</Label>
-            <Select
-              value={visualDesign.visual_mood}
-              onValueChange={(value) => handleChange('visual_mood', value)}
-            >
+            <Select value={settings.visual_mood || 'Professional'} onValueChange={(value) => handleChange('visual_mood', value)}>
               <SelectTrigger className="bg-white/10 border-white/20 text-white">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-gray-900 border-white/20">
-                <SelectItem value="Professional">Professional</SelectItem>
-                <SelectItem value="Friendly">Friendly</SelectItem>
-                <SelectItem value="Energetic">Energetic</SelectItem>
-                <SelectItem value="Calm">Calm</SelectItem>
-                <SelectItem value="Bold">Bold</SelectItem>
+              <SelectContent>
+                {['Energetic', 'Calm', 'Professional', 'Playful', 'Elegant', 'Dynamic'].map((mood) => (
+                  <SelectItem key={mood} value={mood}>{mood}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
 
-          {/* Color Intensity */}
-          <div className="space-y-2">
-            <Label className="text-white">Color Intensity</Label>
+          <div>
+            <Label className="text-white">Color Intensity: {settings.color_intensity || 6}</Label>
             <Slider
-              value={[visualDesign.color_intensity]}
+              value={[settings.color_intensity || 6]}
               onValueChange={(value) => handleChange('color_intensity', value[0])}
               max={10}
               min={1}
               step={1}
-              className="w-full"
+              className="mt-2"
             />
-            <div className="text-sm text-gray-400">
-              Current: {visualDesign.color_intensity}/10
+          </div>
+
+          <div className="flex items-center justify-between">
+            <Label className="text-white">Use gradients and color blending</Label>
+            <Switch
+              checked={settings.use_gradients || false}
+              onCheckedChange={(checked) => handleChange('use_gradients', checked)}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Visual Elements */}
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center">
+            <Shapes className="w-5 h-5 mr-2" />
+            Visual Elements
+          </CardTitle>
+          <CardDescription className="text-gray-300">
+            Choose preferred visual elements and background styles
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label className="text-white">Preferred Elements</Label>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2">
+              {['Geometric shapes', 'Abstract patterns', 'Nature', 'Technology', 'Business', 'People'].map((element) => (
+                <div key={element} className="flex items-center space-x-2">
+                  <Checkbox
+                    checked={(settings.visual_elements || []).includes(element)}
+                    onCheckedChange={() => handleElementToggle(element)}
+                  />
+                  <Label className="text-white text-sm">{element}</Label>
+                </div>
+              ))}
             </div>
           </div>
 
-          {/* Switches */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="flex items-center justify-between">
-              <Label className="text-white">Use Gradients</Label>
-              <Switch
-                checked={visualDesign.use_gradients}
-                onCheckedChange={(checked) => handleChange('use_gradients', checked)}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <Label className="text-white">Enforce Colors</Label>
-              <Switch
-                checked={visualDesign.enforce_colors}
-                onCheckedChange={(checked) => handleChange('enforce_colors', checked)}
-              />
-            </div>
-          </div>
-
-          {/* Industry */}
-          <div className="space-y-2">
-            <Label className="text-white">Business Industry</Label>
-            <Select
-              value={visualDesign.business_industry}
-              onValueChange={(value) => handleChange('business_industry', value)}
+          <div>
+            <Label className="text-white">Background Style</Label>
+            <RadioGroup
+              value={settings.background_style || 'Abstract'}
+              onValueChange={(value) => handleChange('background_style', value)}
+              className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2"
             >
+              {['Solid', 'Gradient', 'Abstract', 'Realistic', 'Illustrated'].map((style) => (
+                <div key={style} className="flex items-center space-x-2">
+                  <RadioGroupItem value={style} id={`bg-${style}`} />
+                  <Label htmlFor={`bg-${style}`} className="text-white text-sm">{style}</Label>
+                </div>
+              ))}
+            </RadioGroup>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Industry & Restrictions */}
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center">
+            <Building className="w-5 h-5 mr-2" />
+            Industry & Restrictions
+          </CardTitle>
+          <CardDescription className="text-gray-300">
+            Specify your industry context and visual restrictions
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label className="text-white">Industry</Label>
+            <Select value={settings.business_industry || 'Technology'} onValueChange={(value) => handleChange('business_industry', value)}>
               <SelectTrigger className="bg-white/10 border-white/20 text-white">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-gray-900 border-white/20">
-                <SelectItem value="Technology">Technology</SelectItem>
-                <SelectItem value="Healthcare">Healthcare</SelectItem>
-                <SelectItem value="Finance">Finance</SelectItem>
-                <SelectItem value="Education">Education</SelectItem>
-                <SelectItem value="Retail">Retail</SelectItem>
-                <SelectItem value="Other">Other</SelectItem>
+              <SelectContent>
+                {['Technology', 'Finance', 'Healthcare', 'Education', 'Retail', 'Services', 'Creative', 'Other'].map((industry) => (
+                  <SelectItem key={industry} value={industry}>{industry}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
 
-          {/* Color Usage Description */}
-          <div className="space-y-2">
-            <Label className="text-white">Brand Color Usage</Label>
+          {settings.business_industry === 'Other' && (
+            <div>
+              <Label className="text-white">If Other – enter industry</Label>
+              <Input
+                value={settings.custom_industry || ''}
+                onChange={(e) => handleChange('custom_industry', e.target.value)}
+                className="bg-white/10 border-white/20 text-white"
+                placeholder="Enter your industry"
+              />
+            </div>
+          )}
+
+          <div>
+            <Label className="text-white">Visual Elements to Avoid</Label>
             <Textarea
-              value={visualDesign.brand_color_usage}
-              onChange={(e) => handleChange('brand_color_usage', e.target.value)}
-              placeholder="Describe how brand colors should be used..."
-              className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"
+              value={settings.avoid_elements || ''}
+              onChange={(e) => handleChange('avoid_elements', e.target.value)}
+              placeholder="e.g. 'No religious symbols, avoid dark themes'"
+              className="bg-white/10 border-white/20 text-white"
+            />
+          </div>
+
+          <div>
+            <Label className="text-white">Colors or Styles to Avoid</Label>
+            <Textarea
+              value={settings.avoid_colors || ''}
+              onChange={(e) => handleChange('avoid_colors', e.target.value)}
+              placeholder="e.g. 'No red colors, avoid neon styles'"
+              className="bg-white/10 border-white/20 text-white"
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <Label className="text-white">Adapt visuals to post tone (if known)</Label>
+            <Switch
+              checked={settings.adapt_to_post_mood || false}
+              onCheckedChange={(checked) => handleChange('adapt_to_post_mood', checked)}
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <Label className="text-white">Include seasonal or trending visuals</Label>
+            <Switch
+              checked={settings.include_trends || false}
+              onCheckedChange={(checked) => handleChange('include_trends', checked)}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Output Preferences */}
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center">
+            <Settings className="w-5 h-5 mr-2" />
+            Output Preferences
+          </CardTitle>
+          <CardDescription className="text-gray-300">
+            Configure image generation settings for Activepieces
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label className="text-white">Output Format</Label>
+              <Select value={settings.image_format || 'Square (1024x1024)'} onValueChange={(value) => handleChange('image_format', value)}>
+                <SelectTrigger className="bg-white/10 border-white/20 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Square (1024x1024)">Square (1024x1024)</SelectItem>
+                  <SelectItem value="Landscape (1792x1024)">Landscape (1792x1024)</SelectItem>
+                  <SelectItem value="Portrait (1024x1792)">Portrait (1024x1792)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label className="text-white">Image Quality</Label>
+              <Select value={settings.image_quality || 'HD'} onValueChange={(value) => handleChange('image_quality', value)}>
+                <SelectTrigger className="bg-white/10 border-white/20 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Standard">Standard</SelectItem>
+                  <SelectItem value="HD">HD</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div>
+            <Label className="text-white">Visual Complexity: {settings.visual_complexity || 6}</Label>
+            <Slider
+              value={[settings.visual_complexity || 6]}
+              onValueChange={(value) => handleChange('visual_complexity', value[0])}
+              max={10}
+              min={1}
+              step={1}
+              className="mt-2"
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <Label className="text-white">Use photography style</Label>
+            <Switch
+              checked={settings.use_photography || false}
+              onCheckedChange={(checked) => handleChange('use_photography', checked)}
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <Label className="text-white">Use multiple visual layers</Label>
+            <Switch
+              checked={settings.use_layers || false}
+              onCheckedChange={(checked) => handleChange('use_layers', checked)}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Rules for Prompt */}
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white">Rules for Prompt (for Activepieces)</CardTitle>
+          <CardDescription className="text-gray-300">
+            Configure how the AI should interpret and apply your visual preferences
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between">
+            <Label className="text-white">Enforce use of brand colors</Label>
+            <Switch
+              checked={settings.enforce_colors || true}
+              onCheckedChange={(checked) => handleChange('enforce_colors', checked)}
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <Label className="text-white">Keep visual style consistent</Label>
+            <Switch
+              checked={settings.enforce_consistency || true}
+              onCheckedChange={(checked) => handleChange('enforce_consistency', checked)}
+            />
+          </div>
+
+          <div>
+            <Label className="text-white">Creative Freedom Level: {settings.creative_freedom || 5}</Label>
+            <Slider
+              value={[settings.creative_freedom || 5]}
+              onValueChange={(value) => handleChange('creative_freedom', value[0])}
+              max={10}
+              min={1}
+              step={1}
+              className="mt-2"
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <Label className="text-white">Use metaphorical or symbolic visuals</Label>
+            <Switch
+              checked={settings.use_metaphors || false}
+              onCheckedChange={(checked) => handleChange('use_metaphors', checked)}
+            />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <Label className="text-white">Include content-related icons or objects</Label>
+            <Switch
+              checked={settings.include_content_icons || true}
+              onCheckedChange={(checked) => handleChange('include_content_icons', checked)}
             />
           </div>
         </CardContent>

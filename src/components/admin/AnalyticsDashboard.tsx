@@ -11,20 +11,17 @@ const AnalyticsDashboard = () => {
   const { data: analytics, isLoading } = useQuery({
     queryKey: ['analytics'],
     queryFn: async () => {
-      const [customersRes, postsRes, usageRes] = await Promise.all([
-        supabase.from('customers').select('strategy_settings, created_at, automation_status'),
+      const [clientsRes, postsRes, usageRes] = await Promise.all([
+        supabase.from('clients').select('plan_tier, created_at, status'),
         supabase.from('published_posts').select('published_at, word_count'),
         supabase.from('client_monthly_usage').select('*')
       ]);
 
       // Calculate monthly revenue
       const planPricing = { 'Starter': 49, 'Basic': 59, 'Pro': 69, 'Scale': 99 };
-      const activeCustomers = customersRes.data?.filter(c => c.automation_status === 'active') || [];
-      const monthlyRevenue = activeCustomers.reduce((sum, customer) => {
-        const strategySettings = customer.strategy_settings as any || {};
-        const planTier = strategySettings.plan_tier || 'Basic';
-        return sum + (planPricing[planTier] || 0);
-      }, 0);
+      const activeClients = clientsRes.data?.filter(c => c.status === 'active') || [];
+      const monthlyRevenue = activeClients.reduce((sum, client) => 
+        sum + (planPricing[client.plan_tier] || 0), 0);
 
       // Posts by month
       const postsByMonth = postsRes.data?.reduce((acc, post) => {
@@ -36,16 +33,14 @@ const AnalyticsDashboard = () => {
       }, {} as Record<string, number>) || {};
 
       // Plan distribution
-      const planDistribution = activeCustomers.reduce((acc, customer) => {
-        const strategySettings = customer.strategy_settings as any || {};
-        const planTier = strategySettings.plan_tier || 'Basic';
-        acc[planTier] = (acc[planTier] || 0) + 1;
+      const planDistribution = activeClients.reduce((acc, client) => {
+        acc[client.plan_tier] = (acc[client.plan_tier] || 0) + 1;
         return acc;
       }, {} as Record<string, number>);
 
       return {
-        totalClients: customersRes.data?.length || 0,
-        activeClients: activeCustomers.length,
+        totalClients: clientsRes.data?.length || 0,
+        activeClients: activeClients.length,
         monthlyRevenue,
         totalPosts: postsRes.data?.length || 0,
         avgWordCount: Math.round((postsRes.data?.reduce((sum, post) => sum + (post.word_count || 0), 0) || 0) / (postsRes.data?.length || 1)),

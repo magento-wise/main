@@ -9,15 +9,13 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
-import { Settings, Key, Activity, AlertTriangle, Loader2 } from 'lucide-react';
-import { validateOpenAIApiKey, validateAnthropicApiKey } from '@/utils/apiValidation';
+import { Settings, Key, Activity, AlertTriangle } from 'lucide-react';
 
 const SystemConfiguration = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isValidatingKeys, setIsValidatingKeys] = useState(false);
 
   // Fetch owner configuration
   const { data: ownerConfig, isLoading } = useQuery({
@@ -93,71 +91,11 @@ const SystemConfiguration = () => {
     }
   });
 
-  const validateApiKeys = async () => {
-    setIsValidatingKeys(true);
-    let hasErrors = false;
-
-    try {
-      // Validate OpenAI API key if provided
-      if (configData.openai_api_key) {
-        console.log('Validating OpenAI API key...');
-        const isValidOpenAI = await validateOpenAIApiKey(configData.openai_api_key);
-        if (!isValidOpenAI) {
-          toast({
-            title: "Invalid OpenAI API Key",
-            description: "The provided OpenAI API key is not valid",
-            variant: "destructive"
-          });
-          hasErrors = true;
-        }
-      }
-
-      // Validate Claude API key if provided
-      if (configData.claude_api_key) {
-        console.log('Validating Claude API key...');
-        const isValidClaude = await validateAnthropicApiKey(configData.claude_api_key);
-        if (!isValidClaude) {
-          toast({
-            title: "Invalid Claude API Key",
-            description: "The provided Claude API key is not valid",
-            variant: "destructive"
-          });
-          hasErrors = true;
-        }
-      }
-
-      if (!hasErrors) {
-        toast({
-          title: "Validation Successful",
-          description: "All provided API keys are valid",
-        });
-      }
-    } catch (error) {
-      toast({
-        title: "Validation Error",
-        description: "Failed to validate API keys",
-        variant: "destructive"
-      });
-    } finally {
-      setIsValidatingKeys(false);
-    }
-
-    return !hasErrors;
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
 
     try {
-      // Validate API keys first if any are provided
-      if (configData.openai_api_key || configData.claude_api_key) {
-        const keysValid = await validateApiKeys();
-        if (!keysValid) {
-          return;
-        }
-      }
-
       await updateConfigMutation.mutateAsync({
         ...configData,
         updated_at: new Date().toISOString()
@@ -196,7 +134,7 @@ const SystemConfiguration = () => {
               API Keys
             </CardTitle>
             <CardDescription className="text-gray-300">
-              Configure external service API keys (will be validated before saving)
+              Configure external service API keys
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -233,9 +171,8 @@ const SystemConfiguration = () => {
                   value={configData.claude_api_key}
                   onChange={(e) => handleInputChange('claude_api_key', e.target.value)}
                   className="bg-white/10 border-white/20 text-white"
-                  placeholder="sk-ant-..."
+                  placeholder="Enter Claude API key"
                 />
-                <p className="text-xs text-gray-400 mt-1">Will be validated before saving</p>
               </div>
               <div>
                 <Label htmlFor="openai_api_key" className="text-white">OpenAI API Key</Label>
@@ -245,30 +182,10 @@ const SystemConfiguration = () => {
                   value={configData.openai_api_key}
                   onChange={(e) => handleInputChange('openai_api_key', e.target.value)}
                   className="bg-white/10 border-white/20 text-white"
-                  placeholder="sk-..."
+                  placeholder="Enter OpenAI API key"
                 />
-                <p className="text-xs text-gray-400 mt-1">Will be validated before saving</p>
               </div>
             </div>
-
-            {(configData.openai_api_key || configData.claude_api_key) && (
-              <Button
-                type="button"
-                onClick={validateApiKeys}
-                disabled={isValidatingKeys}
-                variant="outline"
-                className="border-white/20 text-white hover:bg-white/10"
-              >
-                {isValidatingKeys ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Validating API Keys...
-                  </>
-                ) : (
-                  'Validate API Keys'
-                )}
-              </Button>
-            )}
           </CardContent>
         </Card>
 
@@ -366,17 +283,10 @@ const SystemConfiguration = () => {
         <div className="flex justify-end">
           <Button
             type="submit"
-            disabled={isSubmitting || isValidatingKeys}
+            disabled={isSubmitting}
             className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600"
           >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Saving...
-              </>
-            ) : (
-              "Save Configuration"
-            )}
+            {isSubmitting ? "Saving..." : "Save Configuration"}
           </Button>
         </div>
       </form>

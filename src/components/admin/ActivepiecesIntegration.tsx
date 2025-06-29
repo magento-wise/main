@@ -41,27 +41,17 @@ const ActivepiecesIntegration = () => {
     }
   });
 
-  // Get client flows status from customers table
+  // Get client flows status
   const { data: clientFlows } = useQuery({
     queryKey: ['clientFlows'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('customers')
-        .select('id, full_name, strategy_settings, activepieces_workflow_id, automation_status')
-        .eq('automation_status', 'active');
+        .from('clients')
+        .select('id, name, automation_flow_id, flow_status')
+        .eq('status', 'active');
       
       if (error) throw error;
-      
-      // Transform the data to match the expected structure
-      return data.map(customer => {
-        const strategySettings = customer.strategy_settings as any || {};
-        return {
-          id: customer.id,
-          name: customer.full_name,
-          automation_flow_id: customer.activepieces_workflow_id || strategySettings.automation_flow_id,
-          flow_status: strategySettings.flow_status || 'inactive'
-        };
-      });
+      return data;
     }
   });
 
