@@ -25,12 +25,12 @@ const AddClientForm = ({ onClose, onSuccess }: AddClientFormProps) => {
     plan: 'free' as 'free' | 'premium',
     company: '',
     audience_aspirations: '',
-    audience_challenges: [] as string[]
+    audience_challenges: '' as string
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
 
-  const handleInputChange = (field: string, value: string | string[]) => {
+  const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
@@ -39,13 +39,27 @@ const AddClientForm = ({ onClose, onSuccess }: AddClientFormProps) => {
     setIsSubmitting(true);
 
     try {
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        throw new Error('User not authenticated');
+      }
+
       // Convert audience challenges to array if it's a string
-      const audienceChallengesArray = typeof formData.audience_challenges === 'string'
+      const audienceChallengesArray = formData.audience_challenges
         ? formData.audience_challenges.split(',').map(item => item.trim()).filter(item => item.length > 0)
-        : formData.audience_challenges;
+        : [];
 
       const customerData = {
-        ...formData,
+        user_id: user.id,
+        full_name: formData.full_name,
+        email: formData.email,
+        wordpress_url: formData.wordpress_url,
+        wordpress_username: formData.wordpress_username,
+        wordpress_password: formData.wordpress_password,
+        plan: formData.plan,
+        company: formData.company,
+        audience_aspirations: formData.audience_aspirations,
         audience_challenges: audienceChallengesArray,
         automation_status: 'active',
         auto_enhance: false
@@ -210,7 +224,7 @@ const AddClientForm = ({ onClose, onSuccess }: AddClientFormProps) => {
                 <Label htmlFor="audience_challenges" className="text-white">Audience Challenges</Label>
                 <Textarea
                   id="audience_challenges"
-                  value={Array.isArray(formData.audience_challenges) ? formData.audience_challenges.join(', ') : formData.audience_challenges}
+                  value={formData.audience_challenges}
                   onChange={(e) => handleInputChange('audience_challenges', e.target.value)}
                   className="bg-white/10 border-white/20 text-white"
                   placeholder="What challenges does your audience face? (comma-separated)"
