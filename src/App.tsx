@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -7,6 +6,9 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { Toaster as Sonner } from '@/components/ui/sonner';
 import OnboardingProvider from '@/components/onboarding/OnboardingProvider';
 import { AuthProvider } from '@/hooks/useAuth';
+
+// Force new deployment
+console.log('AuthorityRank App v1.0.1 - Fresh deployment');
 
 import Index from '@/pages/Index';
 import Auth from '@/pages/Auth';
