@@ -2,9 +2,11 @@
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { Loader2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 const SimpleAuthButton = () => {
-  const { user, loading, signInWithGoogle, signOut } = useAuth();
+  const { user, loading, signOut } = useAuth();
+  const navigate = useNavigate();
 
   if (loading) {
     return (
@@ -27,8 +29,8 @@ const SimpleAuthButton = () => {
   }
 
   return (
-    <Button onClick={signInWithGoogle} className="bg-blue-600 hover:bg-blue-700">
-      Sign in with Google
+    <Button onClick={() => navigate('/auth')} className="bg-blue-600 hover:bg-blue-700">
+      Sign In
     </Button>
   );
 };
