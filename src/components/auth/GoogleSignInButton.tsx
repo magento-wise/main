@@ -4,29 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
+import { cleanupAuthState } from './utils/authStateCleanup';
 
 interface GoogleSignInButtonProps {
   disabled?: boolean;
 }
-
-// Cleanup auth state before OAuth
-const cleanupAuthState = () => {
-  console.log('🧹 Cleaning up auth state before OAuth...');
-  
-  Object.keys(localStorage).forEach((key) => {
-    if (key.startsWith('supabase.auth.') || key.includes('sb-')) {
-      localStorage.removeItem(key);
-    }
-  });
-  
-  if (typeof sessionStorage !== 'undefined') {
-    Object.keys(sessionStorage).forEach((key) => {
-      if (key.startsWith('supabase.auth.') || key.includes('sb-')) {
-        sessionStorage.removeItem(key);
-      }
-    });
-  }
-};
 
 const GoogleSignInButton = ({ disabled }: GoogleSignInButtonProps) => {
   const [googleLoading, setGoogleLoading] = useState(false);
