@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -9,8 +9,11 @@ export const usePendingPreviews = (customerId?: string) => {
   const [newSinceLastVisit, setNewSinceLastVisit] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  const loadPendingCounts = async () => {
-    if (!user || !customerId) return;
+  const loadPendingCounts = useCallback(async () => {
+    if (!user || !customerId) {
+      setLoading(false);
+      return;
+    }
 
     try {
       // Get total pending previews
@@ -20,16 +23,22 @@ export const usePendingPreviews = (customerId?: string) => {
         .eq('customer_id', customerId)
         .eq('status', 'pending');
 
-      if (pendingError) throw pendingError;
+      if (pendingError) {
+        console.error('Error fetching pending previews:', pendingError);
+        throw pendingError;
+      }
 
       // Get user's last login to compare
       const { data: profileData, error: profileError } = await supabase
         .from('profiles')
         .select('last_login')
         .eq('id', user.id)
-        .single();
+        .maybeSingle();
 
-      if (profileError) throw profileError;
+      if (profileError) {
+        console.error('Error fetching profile data:', profileError);
+        // Don't throw here, just continue without new count
+      }
 
       // Get previews created since last login
       if (profileData?.last_login) {
@@ -40,25 +49,30 @@ export const usePendingPreviews = (customerId?: string) => {
           .eq('status', 'pending')
           .gte('created_at', profileData.last_login);
 
-        if (newError) throw newError;
-        setNewSinceLastVisit(newData?.length || 0);
+        if (newError) {
+          console.error('Error fetching new previews:', newError);
+        } else {
+          setNewSinceLastVisit(newData?.length || 0);
+        }
       }
 
       setPendingCount(pendingData?.length || 0);
     } catch (error) {
       console.error('Error loading pending preview counts:', error);
+      setPendingCount(0);
+      setNewSinceLastVisit(0);
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, customerId]);
 
   useEffect(() => {
     loadPendingCounts();
 
     // Set up real-time subscription for preview changes
-    if (customerId) {
+    if (customerId && user) {
       const channel = supabase
-        .channel('preview-changes')
+        .channel(`preview-changes-${customerId}`)
         .on(
           'postgres_changes',
           {
@@ -77,7 +91,7 @@ export const usePendingPreviews = (customerId?: string) => {
         supabase.removeChannel(channel);
       };
     }
-  }, [user, customerId]);
+  }, [loadPendingCounts, customerId, user]);
 
   return {
     pendingCount,
