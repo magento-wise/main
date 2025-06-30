@@ -24,6 +24,7 @@ import Admin from "./pages/Admin";
 import Backup from "./pages/Backup";
 import StrategyBackup from "./pages/StrategyBackup";
 import PipelineDashboard from "./pages/PipelineDashboard";
+import ArticlePipeline from "./pages/ArticlePipeline";
 import SocialMedia from "./pages/SocialMedia";
 import DevTools from "./pages/DevTools";
 import PromptCenter from "./pages/PromptCenter";
@@ -63,6 +64,7 @@ const App = () => (
               <Route path="/backup" element={<Backup />} />
               <Route path="/strategy-backup" element={<StrategyBackup />} />
               <Route path="/pipeline-dashboard" element={<PipelineDashboard />} />
+              <Route path="/article-pipeline" element={<ArticlePipeline />} />
               <Route path="/social-media" element={<SocialMedia />} />
               <Route path="/dev-tools" element={<DevTools />} />
               <Route path="/prompt-center" element={<PromptCenter />} />

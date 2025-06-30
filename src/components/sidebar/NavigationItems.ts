@@ -19,7 +19,8 @@ import {
   Palette,
   Bot,
   Globe,
-  Youtube
+  Youtube,
+  Workflow
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -34,6 +35,12 @@ export const navigationItems = [
     url: '/articles',
     icon: FileText,
     description: 'Manage and review articles'
+  },
+  {
+    title: 'Article Pipeline',
+    url: '/article-pipeline',
+    icon: Workflow,
+    description: 'Monitor article processing pipeline'
   },
   {
     title: 'Analytics',
