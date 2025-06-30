@@ -22,7 +22,9 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
   const [lastError, setLastError] = useState<string>('');
 
   const handleGenerateArticles = async () => {
-    console.log('🎬 Starting article generation process...');
+    console.log('🎬 Button clicked - Starting article generation process...');
+    console.log('Customer ID:', customerId);
+    
     setIsGenerating(true);
     setLastError('');
     setLastResult(null);
@@ -36,26 +38,40 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
         .eq('customer_id', customerId)
         .eq('active_status', true);
 
+      console.log('Channels query result:', { channels, channelsError });
+
       if (channelsError) {
         console.error('Error fetching channels:', channelsError);
-        throw new Error(`Failed to fetch channels: ${channelsError.message}`);
-      }
-
-      if (!channels || channels.length === 0) {
-        console.warn('No active YouTube channels found');
         toast({
-          title: "No Active Channels Found",
-          description: "Please add and activate some YouTube channels first.",
+          title: "Database Error",
+          description: `Failed to fetch channels: ${channelsError.message}`,
           variant: "destructive"
         });
+        setLastError(`Database error: ${channelsError.message}`);
         return;
       }
 
-      console.log(`Found ${channels.length} active channels:`, channels.map(c => c.channel_name));
+      if (!channels || channels.length === 0) {
+        console.warn('⚠️ No active YouTube channels found for customer:', customerId);
+        toast({
+          title: "No Active Channels Found",
+          description: "Please add and activate some YouTube channels first. Go to Channel Manager to add channels.",
+          variant: "destructive"
+        });
+        setLastError('No active YouTube channels found');
+        return;
+      }
+
+      console.log(`✅ Found ${channels.length} active channels:`, channels.map(c => ({ name: c.channel_name, id: c.channel_id })));
 
       // Call the YouTube monitoring function
-      console.log('Calling youtube-monitor Edge Function...');
+      console.log('📡 Calling youtube-monitor Edge Function...');
       
+      toast({
+        title: "Processing Started 🚀",
+        description: "Generating articles from your YouTube channels...",
+      });
+
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
         body: { 
           manual: true,
@@ -64,15 +80,16 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
         }
       });
 
-      console.log('YouTube monitoring response:', { data, error });
+      console.log('📋 YouTube monitoring response:', { data, error });
 
       if (error) {
         console.error('❌ Error from Edge Function:', error);
-        setLastError(error.message || 'Failed to call Edge Function');
+        const errorMsg = error.message || 'Failed to call Edge Function';
+        setLastError(errorMsg);
         
         toast({
           title: "Article Generation Failed ❌",
-          description: error.message || 'Failed to generate articles',
+          description: errorMsg,
           variant: "destructive"
         });
         return;
@@ -82,18 +99,18 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
 
       if (data?.success) {
         const articlesCount = data.articlesCreated || 0;
-        console.log(`✅ Successfully created ${articlesCount} articles`);
+        console.log(`🎉 Successfully created ${articlesCount} articles`);
         
         toast({
           title: "Articles Generated Successfully! 🎉",
-          description: `Created ${articlesCount} new articles from your YouTube channels`,
+          description: `Created ${articlesCount} new articles from your YouTube channels. Check the Article Pipeline to see their progress.`,
         });
         
         if (onArticlesGenerated) {
           onArticlesGenerated();
         }
       } else {
-        const errorMsg = data?.error || data?.message || 'Failed to generate articles';
+        const errorMsg = data?.error || data?.message || 'Unknown error occurred during generation';
         console.error('❌ Generation failed:', errorMsg);
         setLastError(errorMsg);
         
@@ -105,7 +122,7 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
       }
 
     } catch (error: any) {
-      console.error('❌ Unexpected error:', error);
+      console.error('❌ Unexpected error during article generation:', error);
       
       const errorMessage = error.message || 'Unknown error occurred';
       setLastError(errorMessage);
@@ -118,15 +135,17 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
       
       toast({
         title: "Article Generation Failed ❌",
-        description: errorMessage,
+        description: `Unexpected error: ${errorMessage}`,
         variant: "destructive"
       });
     } finally {
+      console.log('🏁 Article generation process completed');
       setIsGenerating(false);
     }
   };
 
   const handleRetry = () => {
+    console.log('🔄 Retrying article generation...');
     setLastError('');
     setLastResult(null);
     handleGenerateArticles();
