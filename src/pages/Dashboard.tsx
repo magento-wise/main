@@ -6,6 +6,7 @@ import { useCustomerData } from '@/hooks/strategy/useCustomerData';
 import ContentStrategy from '@/components/ContentStrategy';
 import ProcessingDashboard from '@/components/progress/ProcessingDashboard';
 import QueueStatusWidget from '@/components/customer/QueueStatusWidget';
+import ArticleGenerationTrigger from '@/components/articles/ArticleGenerationTrigger';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 
@@ -45,6 +46,17 @@ const Dashboard = () => {
               Transform YouTube content into powerful articles that drive traffic and build authority
             </p>
           </div>
+
+          {/* Article Generation Trigger */}
+          {customer && (
+            <ArticleGenerationTrigger 
+              customerId={customer.id} 
+              onArticlesGenerated={() => {
+                // Refresh data after articles are generated
+                window.location.reload();
+              }}
+            />
+          )}
 
           {/* Queue Status Widget */}
           {customer && (
