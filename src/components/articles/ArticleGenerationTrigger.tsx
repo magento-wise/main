@@ -22,14 +22,14 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
   const [lastError, setLastError] = useState<string>('');
 
   const handleGenerateArticles = async () => {
+    console.log('🎬 Starting article generation process...');
     setIsGenerating(true);
     setLastError('');
     setLastResult(null);
     
     try {
-      console.log('🎬 Starting article generation process...');
-      
       // First check if we have active YouTube channels
+      console.log('Checking for active YouTube channels...');
       const { data: channels, error: channelsError } = await supabase
         .from('youtube_channels')
         .select('*')
@@ -37,16 +37,23 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
         .eq('active_status', true);
 
       if (channelsError) {
+        console.error('Error fetching channels:', channelsError);
         throw new Error(`Failed to fetch channels: ${channelsError.message}`);
       }
 
       if (!channels || channels.length === 0) {
-        throw new Error('No active YouTube channels found. Please add and activate some channels first.');
+        console.warn('No active YouTube channels found');
+        toast({
+          title: "No Active Channels Found",
+          description: "Please add and activate some YouTube channels first.",
+          variant: "destructive"
+        });
+        return;
       }
 
-      console.log(`Found ${channels.length} active channels for article generation`);
+      console.log(`Found ${channels.length} active channels:`, channels.map(c => c.channel_name));
 
-      // Call the YouTube monitoring function in manual mode with detailed error handling
+      // Call the YouTube monitoring function
       console.log('Calling youtube-monitor Edge Function...');
       
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
@@ -60,15 +67,23 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
       console.log('YouTube monitoring response:', { data, error });
 
       if (error) {
-        console.error('❌ Error calling youtube-monitor function:', error);
+        console.error('❌ Error from Edge Function:', error);
         setLastError(error.message || 'Failed to call Edge Function');
-        throw new Error(error.message || 'Failed to generate articles');
+        
+        toast({
+          title: "Article Generation Failed ❌",
+          description: error.message || 'Failed to generate articles',
+          variant: "destructive"
+        });
+        return;
       }
 
       setLastResult(data);
 
       if (data?.success) {
         const articlesCount = data.articlesCreated || 0;
+        console.log(`✅ Successfully created ${articlesCount} articles`);
+        
         toast({
           title: "Articles Generated Successfully! 🎉",
           description: `Created ${articlesCount} new articles from your YouTube channels`,
@@ -79,12 +94,18 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
         }
       } else {
         const errorMsg = data?.error || data?.message || 'Failed to generate articles';
+        console.error('❌ Generation failed:', errorMsg);
         setLastError(errorMsg);
-        throw new Error(errorMsg);
+        
+        toast({
+          title: "Article Generation Failed ❌",
+          description: errorMsg,
+          variant: "destructive"
+        });
       }
 
     } catch (error: any) {
-      console.error('❌ Article generation failed:', error);
+      console.error('❌ Unexpected error:', error);
       
       const errorMessage = error.message || 'Unknown error occurred';
       setLastError(errorMessage);
