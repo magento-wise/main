@@ -1,4 +1,3 @@
-
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -32,6 +31,7 @@ import AIToolAPIs from "./pages/AIToolAPIs";
 import WPPublisher from "./pages/WPPublisher";
 import Welcome from "./pages/Welcome";
 import NotFound from "./pages/NotFound";
+import Cur from "./pages/Cur";
 
 const queryClient = new QueryClient();
 
@@ -69,6 +69,7 @@ const App = () => (
               <Route path="/dev-tools" element={<DevTools />} />
               <Route path="/prompt-center" element={<PromptCenter />} />
               <Route path="/welcome" element={<Welcome />} />
+              <Route path="/cur" element={<Cur />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </OnboardingProvider>

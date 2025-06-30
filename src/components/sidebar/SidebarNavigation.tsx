@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
@@ -83,6 +82,19 @@ export function SidebarNavigation() {
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={location.pathname === '/cur'}
+                    tooltip="Cur"
+                  >
+                    <Link to="/cur">
+                      <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300 ml-4">
+                        Cur
+                      </span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
                 {developerItems.map((item) => (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton 
