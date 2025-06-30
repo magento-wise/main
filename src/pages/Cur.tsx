@@ -15,6 +15,7 @@ interface YouTubeChannel {
 }
 
 export default function Cur() {
+  console.log('Cur page mounted');
   const [channels, setChannels] = useState<YouTubeChannel[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
