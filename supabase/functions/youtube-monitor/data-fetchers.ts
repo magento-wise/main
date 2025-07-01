@@ -1,16 +1,15 @@
-
 import { VideoData } from './types.ts';
 import { YouTubeApiManager } from './youtube-api-manager.ts';
 
 export async function fetchVideoTranscripts(channelId: string, supabase: any, forceLatest: boolean = false): Promise<VideoData[]> {
-  console.log(`🎬 Fetching real video data for channel: ${channelId}`);
+  console.log(`🎬 Fetching REAL video data for channel: ${channelId}`);
   
   try {
-    // Initialize YouTube API Manager
+    // Initialize YouTube API Manager with database API keys
     const apiManager = new YouTubeApiManager(supabase);
     await apiManager.initialize();
     
-    // Get channel's last checked time
+    // Get channel's last checked time and settings
     const { data: channelData } = await supabase
       .from('youtube_channels')
       .select('last_checked_at, min_views_threshold')
@@ -22,7 +21,7 @@ export async function fetchVideoTranscripts(channelId: string, supabase: any, fo
     
     console.log(`📅 Last checked: ${lastChecked}, Min views: ${minViews}`);
     
-    // Get recent videos from YouTube API
+    // Get recent videos from REAL YouTube API
     const videos = await apiManager.getRecentVideos(channelId, lastChecked, minViews, forceLatest);
     
     if (!videos || videos.length === 0) {
