@@ -23,7 +23,7 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
   const [debugInfo, setDebugInfo] = useState<any[]>([]);
 
   const handleGenerateArticles = async () => {
-    console.log('🎬 Starting real article generation workflow...');
+    console.log('🎬 Starting REAL YouTube article generation workflow...');
     console.log('Customer ID:', customerId);
     
     setIsGenerating(true);
@@ -33,7 +33,7 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
     
     try {
       // Add debug step
-      setDebugInfo(prev => [...prev, { step: 'Starting process', status: 'info', message: 'Initializing article generation...' }]);
+      setDebugInfo(prev => [...prev, { step: 'Starting process', status: 'info', message: 'Initializing REAL YouTube article generation...' }]);
 
       // First check if we have active YouTube channels
       console.log('🔍 Fetching active YouTube channels...');
@@ -75,17 +75,17 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
       // Show which channels we're processing
       toast({
         title: "Processing Started 🚀",
-        description: `Generating articles from ${channels.length} YouTube channels: ${channels.map(c => c.channel_name).join(', ')}`,
+        description: `Generating articles from ${channels.length} REAL YouTube channels: ${channels.map(c => c.channel_name).join(', ')}`,
       });
 
       setDebugInfo(prev => [...prev, { 
         step: 'Calling Edge Function', 
         status: 'info', 
-        message: 'Invoking youtube-monitor Edge Function...'
+        message: 'Invoking youtube-monitor Edge Function with REAL YouTube API calls...'
       }]);
 
-      // Call the YouTube monitoring function with manual trigger
-      console.log('📡 Calling youtube-monitor Edge Function...');
+      // Call the YouTube monitoring function with manual trigger and force latest videos
+      console.log('📡 Calling youtube-monitor Edge Function with REAL YouTube integration...');
       
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
         body: { 
@@ -101,7 +101,7 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
       setDebugInfo(prev => [...prev, { 
         step: 'Edge Function Response', 
         status: error ? 'error' : 'success', 
-        message: error ? error.message : 'Edge function completed',
+        message: error ? error.message : 'Edge function completed with REAL YouTube data',
         data: data
       }]);
 
@@ -123,22 +123,25 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
       if (data?.success) {
         const articlesCount = data.articlesCreated || 0;
         const previewsCount = data.previewsCreated || 0;
-        console.log(`🎉 Successfully processed: ${articlesCount} articles, ${previewsCount} previews`);
+        const videosProcessed = data.videosProcessed || 0;
+        const channelsProcessed = data.channelsProcessed || 0;
+        
+        console.log(`🎉 Successfully processed: ${articlesCount} articles from ${videosProcessed} videos across ${channelsProcessed} channels`);
         
         if (articlesCount > 0) {
           toast({
-            title: "Articles Generated Successfully! 🎉",
-            description: `Created ${articlesCount} new articles from your YouTube channels. Check the Articles page to see them.`,
+            title: "Real Articles Generated Successfully! 🎉",
+            description: `Created ${articlesCount} new articles from ${videosProcessed} real YouTube videos. Check the Articles page to see them.`,
           });
         } else if (previewsCount > 0) {
           toast({
             title: "Previews Generated Successfully! 📝",
-            description: `Created ${previewsCount} article previews. Review them in the Article Pipeline.`,
+            description: `Created ${previewsCount} article previews from real YouTube videos. Review them in the Article Pipeline.`,
           });
         } else {
           toast({
             title: "No New Content Found",
-            description: "No new videos were found that meet the criteria for article generation.",
+            description: `Processed ${videosProcessed} videos from ${channelsProcessed} channels, but no new videos met the criteria for article generation.`,
           });
         }
         
@@ -182,7 +185,7 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
         variant: "destructive"
       });
     } finally {
-      console.log('🏁 Article generation process completed');
+      console.log('🏁 REAL article generation process completed');
       setIsGenerating(false);
     }
   };

@@ -22,9 +22,10 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { customerId, customerEmail, previewMode = false, manual = false, generateFromPreview, previewData } = await req.json();
+    const { customerId, customerEmail, previewMode = false, manual = false, generateFromPreview, previewData, forceLatest = false } = await req.json();
 
     console.log(`🚀 YouTube monitoring ${previewMode ? 'preview mode' : 'full mode'} triggered for customer ${customerEmail}`);
+    console.log(`🔄 Manual trigger: ${manual}, Force latest: ${forceLatest}`);
 
     // Get customer data with strategy settings
     const { data: customer, error: customerError } = await supabase
@@ -68,15 +69,23 @@ Deno.serve(async (req) => {
       });
     }
 
+    console.log(`📺 Found ${channels.length} active channels for processing`);
+
     let videos: VideoData[] = [];
     for (const channel of channels) {
       try {
-        const channelVideos = await fetchVideoTranscripts(channel.channel_id);
+        console.log(`🎬 Processing channel: ${channel.channel_name} (${channel.channel_id})`);
+        const channelVideos = await fetchVideoTranscripts(channel.channel_id, supabase, forceLatest);
         videos = videos.concat(channelVideos);
+        console.log(`📹 Got ${channelVideos.length} videos from ${channel.channel_name}`);
       } catch (error) {
-        console.error(`Error fetching videos for channel ${channel.channel_name}:`, error);
+        console.error(`❌ Error fetching videos for channel ${channel.channel_name}:`, error);
+        // Continue with other channels instead of failing completely
+        continue;
       }
     }
+
+    console.log(`🎬 Total videos found across all channels: ${videos.length}`);
 
     if (generateFromPreview) {
       // Generate article from approved preview
@@ -200,6 +209,7 @@ Deno.serve(async (req) => {
       // Generate previews only
       for (const video of videos) {
         try {
+          console.log(`📝 Generating preview for: ${video.title}`);
           const previewResult = await generateArticlePreview(video, customer, supabase);
           
           const { error: insertError } = await supabase
@@ -224,7 +234,7 @@ Deno.serve(async (req) => {
             previewsCreated++;
           }
         } catch (error) {
-          console.error(`Error generating preview for video ${video.video_id}:`, error);
+          console.error(`❌ Error generating preview for video ${video.video_id}:`, error);
         }
       }
     } else {
@@ -321,7 +331,9 @@ Deno.serve(async (req) => {
       articlesCreated,
       previewsCreated,
       enhanced: shouldEnhance,
-      language: language
+      language: language,
+      videosProcessed: videos.length,
+      channelsProcessed: channels.length
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

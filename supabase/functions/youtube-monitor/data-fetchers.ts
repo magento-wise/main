@@ -1,29 +1,91 @@
 
 import { VideoData } from './types.ts';
+import { YouTubeApiManager } from './youtube-api-manager.ts';
 
-export async function fetchVideoTranscripts(channelId: string): Promise<VideoData[]> {
-  // Mock implementation - replace with actual YouTube API calls
-  console.log(`Fetching video transcripts for channel: ${channelId}`);
+export async function fetchVideoTranscripts(channelId: string, supabase: any, forceLatest: boolean = false): Promise<VideoData[]> {
+  console.log(`🎬 Fetching real video data for channel: ${channelId}`);
   
-  // Simulate fetching multiple videos
-  const mockVideos = [
-    {
-      video_id: 'mockVideo1',
-      title: 'Mock Video Title 1',
-      channel_name: 'Mock Channel',
-      transcript: 'This is a mock transcript for video 1. It contains some interesting information.',
-      video_url: 'https://youtube.com/watch?v=mockVideo1'
-    },
-    {
-      video_id: 'mockVideo2',
-      title: 'Mock Video Title 2',
-      channel_name: 'Mock Channel',
-      transcript: 'This is a mock transcript for video 2. It has even more exciting content.',
-      video_url: 'https://youtube.com/watch?v=mockVideo2'
+  try {
+    // Initialize YouTube API Manager
+    const apiManager = new YouTubeApiManager(supabase);
+    await apiManager.initialize();
+    
+    // Get channel's last checked time
+    const { data: channelData } = await supabase
+      .from('youtube_channels')
+      .select('last_checked_at, min_views_threshold')
+      .eq('channel_id', channelId)
+      .single();
+    
+    const lastChecked = channelData?.last_checked_at || null;
+    const minViews = channelData?.min_views_threshold || 1000;
+    
+    console.log(`📅 Last checked: ${lastChecked}, Min views: ${minViews}`);
+    
+    // Get recent videos from YouTube API
+    const videos = await apiManager.getRecentVideos(channelId, lastChecked, minViews, forceLatest);
+    
+    if (!videos || videos.length === 0) {
+      console.log(`📹 No videos found for channel ${channelId}`);
+      return [];
     }
-  ];
-
-  return mockVideos;
+    
+    console.log(`📹 Found ${videos.length} videos for processing`);
+    
+    // Convert YouTube API data to VideoData format
+    const videoDataList: VideoData[] = [];
+    
+    for (const video of videos) {
+      try {
+        console.log(`🎬 Processing video: ${video.snippet?.title}`);
+        
+        // Extract transcript using TranscriptExtractor
+        const { TranscriptExtractor } = await import('./transcript-extractor.ts');
+        const transcriptExtractor = new TranscriptExtractor(apiManager);
+        
+        const transcript = await transcriptExtractor.extractTranscript(video.id);
+        
+        if (!transcript || transcript.length < 100) {
+          console.log(`⚠️ Skipping video ${video.id} - insufficient content`);
+          continue;
+        }
+        
+        const videoData: VideoData = {
+          video_id: video.id,
+          title: video.snippet?.title || 'Untitled Video',
+          channel_name: video.snippet?.channelTitle || 'Unknown Channel',
+          transcript: transcript,
+          video_url: `https://www.youtube.com/watch?v=${video.id}`,
+          views: parseInt(video.statistics?.viewCount || '0'),
+          published_at: video.snippet?.publishedAt || new Date().toISOString(),
+          duration: video.contentDetails?.duration || 'PT0S'
+        };
+        
+        videoDataList.push(videoData);
+        console.log(`✅ Added video: ${videoData.title} (${videoData.views} views)`);
+        
+      } catch (error) {
+        console.error(`❌ Error processing video ${video.id}:`, error);
+        continue;
+      }
+    }
+    
+    // Update channel's last checked time
+    await supabase
+      .from('youtube_channels')
+      .update({ 
+        last_checked_at: new Date().toISOString(),
+        last_video_processed: videoDataList.length > 0 ? videoDataList[0].video_id : null
+      })
+      .eq('channel_id', channelId);
+    
+    console.log(`🎉 Successfully processed ${videoDataList.length} videos for channel ${channelId}`);
+    return videoDataList;
+    
+  } catch (error) {
+    console.error(`❌ Error fetching videos for channel ${channelId}:`, error);
+    throw error;
+  }
 }
 
 export async function getApiKey(customerId: string, supabase: any): Promise<string | null> {
