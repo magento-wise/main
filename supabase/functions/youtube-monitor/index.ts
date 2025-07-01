@@ -106,12 +106,6 @@ Deno.serve(async (req) => {
 
       try {
         console.log(`📝 Generating article from preview ${generateFromPreview}`);
-        
-        // Add progress event: AI processing started
-        await addProgressEvent(generateFromPreview, customerId, 'ai_processing', 50, supabase, {
-          stage: 'article_generation',
-          preview_id: generateFromPreview
-        });
 
         const articleResult = await generateFullArticle(videoData, customer, supabase, preview);
 
@@ -130,15 +124,16 @@ Deno.serve(async (req) => {
           .single();
 
         if (articleError) {
-          // Add error progress event
-          await addProgressEvent(generateFromPreview, customerId, 'error', 0, supabase, {
-            error: articleError.message,
-            stage: 'article_creation'
-          });
           throw new Error(`Error inserting article: ${articleError.message}`);
         }
 
         console.log(`✅ Created article ${article.id}: ${articleResult.title}`);
+
+        // Add progress event: AI processing started (now that we have a real article ID)
+        await addProgressEvent(article.id, customerId, 'ai_processing', 50, supabase, {
+          stage: 'article_generation',
+          preview_id: generateFromPreview
+        });
 
         // FORCE Enhancement for ALL Articles - This is the critical fix
         console.log(`🎨 FORCING Claude enhancement for article ${article.id} (enhancement enabled for ALL customers)`);
@@ -190,13 +185,6 @@ Deno.serve(async (req) => {
         });
       } catch (error) {
         console.error('❌ Error generating article from preview:', error);
-        
-        // Add error progress event
-        await addProgressEvent(generateFromPreview, customerId, 'error', 0, supabase, {
-          error: error.message,
-          stage: 'generation_failed'
-        });
-        
         throw error;
       }
     }
@@ -204,9 +192,9 @@ Deno.serve(async (req) => {
     let articlesCreated = 0;
     let previewsCreated = 0;
 
-    // Process videos based on mode
-    if (previewMode) {
-      // Generate previews only
+    // Process videos based on mode - FORCE FULL ARTICLE MODE when manual=true
+    if (previewMode && !manual) {
+      // Generate previews only (but not when manually triggered)
       for (const video of videos) {
         try {
           console.log(`📝 Generating preview for: ${video.title}`);
@@ -238,25 +226,13 @@ Deno.serve(async (req) => {
         }
       }
     } else {
-      // Generate full articles
+      // Generate full articles (when manual=true or previewMode=false)
+      console.log(`🎯 Generating FULL ARTICLES for ${videos.length} videos (manual trigger: ${manual})`);
+      
       for (const video of videos) {
         try {
-          console.log(`📝 Generating article for video: ${video.title}`);
+          console.log(`📝 Generating FULL ARTICLE for video: ${video.title}`);
           
-          // Create a temporary article ID for progress tracking
-          const tempArticleId = crypto.randomUUID();
-          
-          // Add progress event: Transcript extracted
-          await addProgressEvent(tempArticleId, customerId, 'transcript_extracted', 20, supabase, {
-            video_id: video.video_id,
-            video_title: video.title
-          });
-
-          // Add progress event: AI processing
-          await addProgressEvent(tempArticleId, customerId, 'ai_processing', 50, supabase, {
-            stage: 'article_generation'
-          });
-
           const articleResult = await generateFullArticle(video, customer, supabase, previewData);
           
           const { data: article, error: insertError } = await supabase
@@ -275,18 +251,22 @@ Deno.serve(async (req) => {
 
           if (insertError) {
             console.error('❌ Error inserting article:', insertError);
-            
-            // Add error progress event
-            await addProgressEvent(tempArticleId, customerId, 'error', 0, supabase, {
-              error: insertError.message,
-              stage: 'article_creation'
-            });
-            
             continue;
           } 
 
           console.log(`✅ Created article ${article.id}: ${articleResult.title} for customer ${customerEmail} in ${language}`);
           articlesCreated++;
+
+          // Add progress event: Transcript extracted (now that we have a real article ID)
+          await addProgressEvent(article.id, customerId, 'transcript_extracted', 20, supabase, {
+            video_id: video.video_id,
+            video_title: video.title
+          });
+
+          // Add progress event: AI processing
+          await addProgressEvent(article.id, customerId, 'ai_processing', 50, supabase, {
+            stage: 'article_generation'
+          });
 
           // FORCE Enhancement for ALL Articles - This is the critical fix
           console.log(`🎨 FORCING Claude enhancement for article ${article.id} (enhancement enabled for ALL customers)`);
@@ -324,7 +304,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    console.log(`🎉 ${previewMode ? 'preview' : 'article'} monitoring cycle complete for customer ${customerEmail}. Created ${articlesCreated} articles and ${previewsCreated} previews`);
+    console.log(`🎉 ${previewMode && !manual ? 'preview' : 'article'} monitoring cycle complete for customer ${customerEmail}. Created ${articlesCreated} articles and ${previewsCreated} previews`);
 
     return new Response(JSON.stringify({
       success: true,
