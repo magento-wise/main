@@ -7,13 +7,14 @@ import ContentStrategy from '@/components/ContentStrategy';
 import ProcessingDashboard from '@/components/progress/ProcessingDashboard';
 import QueueStatusWidget from '@/components/customer/QueueStatusWidget';
 import ArticleGenerationTrigger from '@/components/articles/ArticleGenerationTrigger';
+import QuickChannelSetup from '@/components/admin/QuickChannelSetup';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 
 const Dashboard = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const { data: customer, isLoading } = useCustomerData(user, loading);
+  const { data: customer, isLoading, refetch } = useCustomerData(user, loading);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -33,6 +34,11 @@ const Dashboard = () => {
     return null;
   }
 
+  const handleRefreshData = () => {
+    refetch();
+    window.location.reload();
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
       <div className="container mx-auto px-4 py-8">
@@ -47,14 +53,19 @@ const Dashboard = () => {
             </p>
           </div>
 
+          {/* Quick Channel Setup for testing */}
+          {customer && (
+            <QuickChannelSetup 
+              customerId={customer.id}
+              onChannelAdded={handleRefreshData}
+            />
+          )}
+
           {/* Article Generation Trigger */}
           {customer && (
             <ArticleGenerationTrigger 
               customerId={customer.id} 
-              onArticlesGenerated={() => {
-                // Refresh data after articles are generated
-                window.location.reload();
-              }}
+              onArticlesGenerated={handleRefreshData}
             />
           )}
 

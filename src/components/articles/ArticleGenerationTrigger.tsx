@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Wand2, Youtube, Loader2, CheckCircle, AlertCircle, Play, Clock } from 'lucide-react';
+import { Wand2, Youtube, Loader2, CheckCircle, AlertCircle, Play, Clock, Eye } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import EdgeFunctionErrorHandler from '@/components/settings/EdgeFunctionErrorHandler';
@@ -20,67 +20,90 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
   const [isGenerating, setIsGenerating] = useState(false);
   const [lastResult, setLastResult] = useState<any>(null);
   const [lastError, setLastError] = useState<string>('');
+  const [debugInfo, setDebugInfo] = useState<any[]>([]);
 
   const handleGenerateArticles = async () => {
-    console.log('🎬 Button clicked - Starting article generation process...');
+    console.log('🎬 Starting real article generation workflow...');
     console.log('Customer ID:', customerId);
     
     setIsGenerating(true);
     setLastError('');
     setLastResult(null);
+    setDebugInfo([]);
     
     try {
+      // Add debug step
+      setDebugInfo(prev => [...prev, { step: 'Starting process', status: 'info', message: 'Initializing article generation...' }]);
+
       // First check if we have active YouTube channels
-      console.log('Checking for active YouTube channels...');
+      console.log('🔍 Fetching active YouTube channels...');
       const { data: channels, error: channelsError } = await supabase
         .from('youtube_channels')
         .select('*')
         .eq('customer_id', customerId)
         .eq('active_status', true);
 
-      console.log('Channels query result:', { channels, channelsError });
+      setDebugInfo(prev => [...prev, { 
+        step: 'Channel Check', 
+        status: channelsError ? 'error' : 'success', 
+        message: channelsError ? channelsError.message : `Found ${channels?.length || 0} active channels`,
+        data: channels
+      }]);
 
       if (channelsError) {
-        console.error('Error fetching channels:', channelsError);
-        toast({
-          title: "Database Error",
-          description: `Failed to fetch channels: ${channelsError.message}`,
-          variant: "destructive"
-        });
-        setLastError(`Database error: ${channelsError.message}`);
-        return;
+        console.error('❌ Error fetching channels:', channelsError);
+        throw new Error(`Database error: ${channelsError.message}`);
       }
 
       if (!channels || channels.length === 0) {
-        console.warn('⚠️ No active YouTube channels found for customer:', customerId);
+        console.warn('⚠️ No active YouTube channels found');
         toast({
           title: "No Active Channels Found",
           description: "Please add and activate some YouTube channels first. Go to Channel Manager to add channels.",
           variant: "destructive"
         });
-        setLastError('No active YouTube channels found');
+        setLastError('No active YouTube channels found. Please add channels in Channel Manager.');
         return;
       }
 
-      console.log(`✅ Found ${channels.length} active channels:`, channels.map(c => ({ name: c.channel_name, id: c.channel_id })));
+      console.log(`✅ Found ${channels.length} active channels:`, channels.map(c => ({ 
+        name: c.channel_name, 
+        id: c.channel_id,
+        url: c.channel_url 
+      })));
 
-      // Call the YouTube monitoring function
-      console.log('📡 Calling youtube-monitor Edge Function...');
-      
+      // Show which channels we're processing
       toast({
         title: "Processing Started 🚀",
-        description: "Generating articles from your YouTube channels...",
+        description: `Generating articles from ${channels.length} YouTube channels: ${channels.map(c => c.channel_name).join(', ')}`,
       });
 
+      setDebugInfo(prev => [...prev, { 
+        step: 'Calling Edge Function', 
+        status: 'info', 
+        message: 'Invoking youtube-monitor Edge Function...'
+      }]);
+
+      // Call the YouTube monitoring function with manual trigger
+      console.log('📡 Calling youtube-monitor Edge Function...');
+      
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
         body: { 
           manual: true,
           customerId: customerId,
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
+          forceLatest: true // Force getting latest videos regardless of last checked time
         }
       });
 
       console.log('📋 YouTube monitoring response:', { data, error });
+
+      setDebugInfo(prev => [...prev, { 
+        step: 'Edge Function Response', 
+        status: error ? 'error' : 'success', 
+        message: error ? error.message : 'Edge function completed',
+        data: data
+      }]);
 
       if (error) {
         console.error('❌ Error from Edge Function:', error);
@@ -89,7 +112,7 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
         
         toast({
           title: "Article Generation Failed ❌",
-          description: errorMsg,
+          description: `Edge Function Error: ${errorMsg}`,
           variant: "destructive"
         });
         return;
@@ -99,12 +122,25 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
 
       if (data?.success) {
         const articlesCount = data.articlesCreated || 0;
-        console.log(`🎉 Successfully created ${articlesCount} articles`);
+        const previewsCount = data.previewsCreated || 0;
+        console.log(`🎉 Successfully processed: ${articlesCount} articles, ${previewsCount} previews`);
         
-        toast({
-          title: "Articles Generated Successfully! 🎉",
-          description: `Created ${articlesCount} new articles from your YouTube channels. Check the Article Pipeline to see their progress.`,
-        });
+        if (articlesCount > 0) {
+          toast({
+            title: "Articles Generated Successfully! 🎉",
+            description: `Created ${articlesCount} new articles from your YouTube channels. Check the Articles page to see them.`,
+          });
+        } else if (previewsCount > 0) {
+          toast({
+            title: "Previews Generated Successfully! 📝",
+            description: `Created ${previewsCount} article previews. Review them in the Article Pipeline.`,
+          });
+        } else {
+          toast({
+            title: "No New Content Found",
+            description: "No new videos were found that meet the criteria for article generation.",
+          });
+        }
         
         if (onArticlesGenerated) {
           onArticlesGenerated();
@@ -133,6 +169,13 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
         articlesCreated: 0
       });
       
+      setDebugInfo(prev => [...prev, { 
+        step: 'Unexpected Error', 
+        status: 'error', 
+        message: errorMessage,
+        data: error
+      }]);
+      
       toast({
         title: "Article Generation Failed ❌",
         description: `Unexpected error: ${errorMessage}`,
@@ -148,6 +191,7 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
     console.log('🔄 Retrying article generation...');
     setLastError('');
     setLastResult(null);
+    setDebugInfo([]);
     handleGenerateArticles();
   };
 
@@ -200,6 +244,36 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
             </Button>
           </div>
 
+          {/* Debug Information */}
+          {debugInfo.length > 0 && (
+            <div className="mt-4 p-3 bg-black/20 rounded-lg border border-white/10">
+              <h4 className="text-sm font-medium text-white mb-2 flex items-center">
+                <Eye className="w-4 h-4 mr-1" />
+                Debug Information
+              </h4>
+              <div className="space-y-2">
+                {debugInfo.map((info, index) => (
+                  <div key={index} className="text-xs">
+                    <div className={`flex items-center space-x-2 ${
+                      info.status === 'error' ? 'text-red-400' : 
+                      info.status === 'success' ? 'text-green-400' : 
+                      'text-blue-400'
+                    }`}>
+                      <span className="font-medium">{info.step}:</span>
+                      <span>{info.message}</span>
+                    </div>
+                    {info.data && (
+                      <pre className="mt-1 ml-4 text-gray-500 text-xs overflow-x-auto">
+                        {JSON.stringify(info.data, null, 2).substring(0, 200)}
+                        {JSON.stringify(info.data, null, 2).length > 200 ? '...' : ''}
+                      </pre>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {lastResult && !lastError && (
             <div className={`p-3 rounded-lg border ${
               lastResult.success
@@ -218,7 +292,7 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
                   </p>
                   <p className="text-xs mt-1">
                     {lastResult.success 
-                      ? `Successfully created ${lastResult.articlesCreated || 0} new articles`
+                      ? `Successfully created ${lastResult.articlesCreated || 0} articles and ${lastResult.previewsCreated || 0} previews`
                       : (lastResult.error || lastResult.message || 'Unknown error occurred')
                     }
                   </p>
