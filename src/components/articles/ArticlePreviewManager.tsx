@@ -10,32 +10,32 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 
 interface ArticlePreviewManagerProps {
-  customerId: string;
+  userId: string;
 }
 
-const ArticlePreviewManager = ({ customerId }: ArticlePreviewManagerProps) => {
+const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
   const [previews, setPreviews] = useState<ArticlePreview[]>([]);
   const [loading, setLoading] = useState(true);
   const [generatingPreviews, setGeneratingPreviews] = useState(false);
   const [activeTab, setActiveTab] = useState('pending');
 
   useEffect(() => {
-    console.log('ArticlePreviewManager: Component mounted with customerId:', customerId);
-    if (customerId) {
+    console.log('ArticlePreviewManager: Component mounted with userId:', userId);
+    if (userId) {
       loadPreviews();
     } else {
-      console.error('ArticlePreviewManager: No customerId provided');
+      console.error('ArticlePreviewManager: No userId provided');
     }
-  }, [customerId]);
+  }, [userId]);
 
   const loadPreviews = async () => {
     try {
-      console.log('Loading previews for customer:', customerId);
+      console.log('Loading previews for user:', userId);
       
       const { data, error } = await supabase
         .from('article_previews')
         .select('*')
-        .eq('customer_id', customerId)
+        .eq('user_id', userId)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -69,13 +69,13 @@ const ArticlePreviewManager = ({ customerId }: ArticlePreviewManagerProps) => {
     console.log('🔵 Generate Previews button clicked - starting function');
     setGeneratingPreviews(true);
     try {
-      console.log('Generating previews for customer:', customerId);
+      console.log('Generating previews for user:', userId);
       
-      // Get customer data and strategy settings
+      // Get user's YouTube channels (assuming youtube_channels uses user_id, or get customer first)
       const { data: customer, error: customerError } = await supabase
         .from('customers')
         .select('*')
-        .eq('id', customerId)
+        .eq('user_id', userId)
         .single();
 
       if (customerError || !customer) {
@@ -84,11 +84,11 @@ const ArticlePreviewManager = ({ customerId }: ArticlePreviewManagerProps) => {
 
       console.log('Customer data:', customer);
 
-      // Get recent YouTube channels for this customer
+      // Get recent YouTube channels for this user
       const { data: channels, error: channelsError } = await supabase
         .from('youtube_channels')
         .select('*')
-        .eq('customer_id', customerId)
+        .eq('customer_id', customer.id)
         .eq('active_status', true);
 
       if (channelsError) {
@@ -111,7 +111,8 @@ const ArticlePreviewManager = ({ customerId }: ArticlePreviewManagerProps) => {
       // Call the YouTube monitor function in preview mode
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
         body: {
-          customerId: customerId,
+          userId: userId,
+          customerId: customer.id,
           customerEmail: customer.email,
           previewMode: true, // This should generate previews only
           manual: true
@@ -160,7 +161,7 @@ const ArticlePreviewManager = ({ customerId }: ArticlePreviewManagerProps) => {
       // Trigger full article generation for approved preview
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
         body: {
-          customerId: customerId,
+          userId: userId,
           generateFromPreview: preview.id,
           previewData: preview
         }

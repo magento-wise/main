@@ -94,7 +94,6 @@ export type Database = {
           channel_name: string | null
           client_feedback: string | null
           created_at: string
-          customer_id: string
           id: string
           status: string
           strategic_fit: string | null
@@ -102,6 +101,7 @@ export type Database = {
           suggested_title: string
           summary: string
           updated_at: string
+          user_id: string
           video_id: string
           video_title: string | null
           video_url: string | null
@@ -112,7 +112,6 @@ export type Database = {
           channel_name?: string | null
           client_feedback?: string | null
           created_at?: string
-          customer_id: string
           id?: string
           status?: string
           strategic_fit?: string | null
@@ -120,6 +119,7 @@ export type Database = {
           suggested_title: string
           summary: string
           updated_at?: string
+          user_id: string
           video_id: string
           video_title?: string | null
           video_url?: string | null
@@ -130,7 +130,6 @@ export type Database = {
           channel_name?: string | null
           client_feedback?: string | null
           created_at?: string
-          customer_id?: string
           id?: string
           status?: string
           strategic_fit?: string | null
@@ -138,6 +137,7 @@ export type Database = {
           suggested_title?: string
           summary?: string
           updated_at?: string
+          user_id?: string
           video_id?: string
           video_title?: string | null
           video_url?: string | null

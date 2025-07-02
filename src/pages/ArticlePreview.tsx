@@ -10,41 +10,12 @@ import ArticlePreviewManager from '@/components/articles/ArticlePreviewManager';
 
 const ArticlePreview = () => {
   const { user } = useAuth();
-  const [customerId, setCustomerId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchCustomerData = async () => {
-      if (!user) return;
-
-      try {
-        const { data: customer, error } = await supabase
-          .from('customers')
-          .select('id')
-          .eq('user_id', user.id)
-          .single();
-
-        if (error) {
-          console.error('Error fetching customer:', error);
-          throw error;
-        }
-
-        if (customer) {
-          setCustomerId(customer.id);
-        }
-      } catch (error) {
-        console.error('Error loading customer data:', error);
-        toast({
-          title: "Error",
-          description: "Failed to load customer data",
-          variant: "destructive"
-        });
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchCustomerData();
+    if (user) {
+      setLoading(false);
+    }
   }, [user]);
 
   if (loading) {
@@ -60,7 +31,7 @@ const ArticlePreview = () => {
     );
   }
 
-  if (!customerId) {
+  if (!user) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900">
         <div className="container mx-auto p-6">
@@ -68,20 +39,20 @@ const ArticlePreview = () => {
             <CardHeader>
               <CardTitle className="text-white flex items-center gap-2">
                 <AlertCircle className="w-5 h-5 text-red-400" />
-                Customer Data Required
+                Authentication Required
               </CardTitle>
               <CardDescription className="text-gray-300">
-                Unable to load customer information. Please ensure you're properly authenticated.
+                Please sign in to access the article preview system.
               </CardDescription>
             </CardHeader>
             <CardContent>
               <Button 
                 variant="outline"
-                onClick={() => window.location.reload()}
+                onClick={() => window.location.href = '/auth'}
                 className="border-white/20 text-white hover:bg-white/10"
               >
                 <RefreshCw className="w-4 h-4 mr-2" />
-                Retry
+                Sign In
               </Button>
             </CardContent>
           </Card>
@@ -140,7 +111,7 @@ const ArticlePreview = () => {
         </Card>
 
         {/* Article Preview Manager */}
-        <ArticlePreviewManager customerId={customerId} />
+        <ArticlePreviewManager userId={user.id} />
       </div>
     </div>
   );

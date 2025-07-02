@@ -11,12 +11,12 @@ export interface EnhancementConfig {
 }
 
 export class ArticleEnhancementService {
-  static async shouldEnhanceArticle(customerId: string): Promise<boolean> {
+  static async shouldEnhanceArticle(userId: string): Promise<boolean> {
     try {
       const { data: customer, error } = await supabase
         .from('customers')
         .select('auto_enhance, plan')
-        .eq('id', customerId)
+        .eq('user_id', userId)
         .single();
 
       if (error || !customer) {
@@ -192,7 +192,7 @@ Remember: Write everything in ${config.customer.strategy_settings?.language || '
       // Get the preview data
       const { data: preview, error: previewError } = await supabase
         .from('article_previews')
-        .select('*, customer_id')
+        .select('*')
         .eq('id', previewId)
         .single();
 
@@ -201,10 +201,10 @@ Remember: Write everything in ${config.customer.strategy_settings?.language || '
         return false;
       }
 
-      // Check if customer is eligible for enhancement
-      const shouldEnhance = await this.shouldEnhanceArticle(preview.customer_id);
+      // Check if user is eligible for enhancement
+      const shouldEnhance = await this.shouldEnhanceArticle(preview.user_id);
       if (!shouldEnhance) {
-        console.log(`ℹ️ Customer ${preview.customer_id} not eligible for enhancement`);
+        console.log(`ℹ️ User ${preview.user_id} not eligible for enhancement`);
         return false;
       }
 

@@ -111,7 +111,7 @@ const TestArticleGeneration = () => {
       const { data: previews, error: previewsError } = await supabase
         .from('article_previews')
         .select('*')
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.user_id)
         .order('created_at', { ascending: false })
         .limit(5);
 

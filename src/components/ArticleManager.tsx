@@ -1,6 +1,7 @@
 
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import ArticleList from './articles/ArticleList';
 import { ArticleFilters } from './articles/ArticleFilters';
 import AutomaticBannerControls from './articles/AutomaticBannerControls';
@@ -20,6 +21,7 @@ interface ArticleManagerProps {
 }
 
 const ArticleManager = ({ customerId, publishingMode }: ArticleManagerProps) => {
+  const { user } = useAuth();
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [searchValue, setSearchValue] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -63,7 +65,7 @@ const ArticleManager = ({ customerId, publishingMode }: ArticleManagerProps) => 
       icon: Eye,
       buttonText: "Generate Articles Preview",
       variant: "outline" as const,
-      component: <ArticlePreviewManager customerId={customerId} />
+      component: <ArticlePreviewManager userId={user?.id || ''} />
     },
     {
       number: 2,

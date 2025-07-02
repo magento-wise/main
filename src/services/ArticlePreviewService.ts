@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 
 export interface ArticlePreview {
   id?: string;
-  customer_id: string;
+  user_id: string;
   video_id: string;
   channel_name?: string;
   video_title?: string;
@@ -21,13 +21,13 @@ export interface ArticlePreview {
 }
 
 export class ArticlePreviewService {
-  static async getPreviewsForCustomer(customerId: string): Promise<ArticlePreview[]> {
-    console.log('Fetching previews for customer:', customerId);
+  static async getPreviewsForUser(userId: string): Promise<ArticlePreview[]> {
+    console.log('Fetching previews for user:', userId);
     
     const { data, error } = await supabase
       .from('article_previews')
       .select('*')
-      .eq('customer_id', customerId)
+      .eq('user_id', userId)
       .order('created_at', { ascending: false });
 
     if (error) {
