@@ -240,11 +240,22 @@ serve(async (req) => {
       console.log(`🔑 Using owner's fallback OpenAI API key for testing`);
     }
 
-    // Get user's active YouTube channels
+    // Get user's customer record first
+    const { data: customer, error: customerError } = await supabase
+      .from('customers')
+      .select('id')
+      .eq('user_id', userId)
+      .single();
+
+    if (customerError || !customer) {
+      throw new Error(`Customer not found: ${customerError?.message || 'No customer record'}`);
+    }
+
+    // Get user's active YouTube channels using customer_id
     const { data: channels, error: channelsError } = await supabase
       .from('youtube_channels')
       .select('*')
-      .eq('customer_id', userId) // Using customer_id until table is migrated
+      .eq('customer_id', customer.id)
       .eq('active_status', true);
 
     if (channelsError) {
@@ -262,14 +273,14 @@ serve(async (req) => {
       });
     }
 
-    // Get user's brand strategy (from customers table)
-    const { data: customer } = await supabase
+    // Get user's brand strategy (we already have customer data)
+    const { data: customerStrategy } = await supabase
       .from('customers')
       .select('strategy_settings')
-      .eq('user_id', userId)
+      .eq('id', customer.id)
       .single();
 
-    const userStrategy = customer?.strategy_settings || null;
+    const userStrategy = customerStrategy?.strategy_settings || null;
     console.log(`🎯 User strategy loaded: ${userStrategy ? 'Available' : 'Not available'}`);
 
     let totalPreviewsCreated = 0;
