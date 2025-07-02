@@ -84,15 +84,15 @@ export const ArticlePreviewModal = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[95vh] overflow-y-auto bg-gray-900 border-white/10 p-0">
+      <DialogContent className="max-w-4xl max-h-[95vh] overflow-y-auto bg-card border-border p-0">
         <div className="p-6">
           <DialogHeader>
             <div className="flex items-start justify-between mb-4">
               <div className="flex-1 pr-4">
-                <DialogTitle className="text-white text-xl mb-3 leading-tight">
+                <DialogTitle className="text-card-foreground text-xl mb-3 leading-tight">
                   {preview.suggested_title}
                 </DialogTitle>
-                <div className="flex flex-wrap items-center gap-3 text-sm text-gray-400">
+                <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
                   <div className="flex items-center gap-1">
                     <Eye className="w-4 h-4" />
                     <span className="truncate">{preview.channel_name}</span>
@@ -125,15 +125,15 @@ export const ArticlePreviewModal = ({
           
           <div className="space-y-6">
             {/* Full Video Information */}
-            <div className="bg-white/5 rounded-lg p-4 border border-white/10">
+            <div className="bg-muted/20 rounded-lg p-4 border border-border">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
-                <h3 className="text-white font-medium text-lg">Original Video</h3>
+                <h3 className="text-card-foreground font-medium text-lg">Original Video</h3>
                 {preview.video_url && (
                   <a 
                     href={preview.video_url} 
                     target="_blank" 
                     rel="noopener noreferrer"
-                    className="inline-flex items-center text-blue-400 hover:text-blue-300 transition-colors"
+                    className="inline-flex items-center text-primary hover:text-primary/80 transition-colors"
                   >
                     <ExternalLink className="w-4 h-4 mr-1" />
                     Watch Video
@@ -141,8 +141,8 @@ export const ArticlePreviewModal = ({
                 )}
               </div>
               <div className="space-y-2">
-                <p className="text-gray-300 font-medium">{preview.video_title}</p>
-                <div className="flex flex-wrap items-center gap-4 text-sm text-gray-400">
+                <p className="text-card-foreground font-medium">{preview.video_title}</p>
+                <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
                   <span>Channel: {preview.channel_name}</span>
                   <span>Video ID: {preview.video_id}</span>
                   {preview.created_at && (
