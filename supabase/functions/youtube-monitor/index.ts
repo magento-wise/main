@@ -194,17 +194,26 @@ serve(async (req) => {
       throw new Error('User ID is required');
     }
 
-    // Get API keys
-    const youtubeApiKey = Deno.env.get('YOUTUBE_API_KEY');
-    const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
-    
-    if (!youtubeApiKey) {
-      throw new Error('YouTube API key not configured');
+    // Get active YouTube API key from database
+    const { data: apiKeys, error: apiKeyError } = await supabase
+      .from('youtube_api_keys')
+      .select('*')
+      .eq('is_active', true)
+      .order('daily_quota_used', { ascending: true })
+      .limit(1);
+
+    if (apiKeyError || !apiKeys || apiKeys.length === 0) {
+      throw new Error('No active YouTube API keys found. Please add API keys in the YouTube management section.');
     }
+
+    const youtubeApiKey = apiKeys[0].api_key;
+    const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
     
     if (!openaiApiKey) {
       throw new Error('OpenAI API key not configured');
     }
+
+    console.log(`🔑 Using YouTube API key: ${youtubeApiKey.substring(0, 10)}...`);
 
     // Get user's active YouTube channels
     const { data: channels, error: channelsError } = await supabase
