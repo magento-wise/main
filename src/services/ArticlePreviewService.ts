@@ -18,6 +18,7 @@ export interface ArticlePreview {
   updated_at?: string;
   approved_at?: string;
   article_id?: string;
+  preview_data?: string; // JSON string containing AI-generated preview data
 }
 
 export class ArticlePreviewService {

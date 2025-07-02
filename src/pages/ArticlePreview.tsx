@@ -72,7 +72,7 @@ const ArticlePreview = () => {
                 <Eye className="w-6 h-6 text-blue-400" />
               </div>
               <div>
-                <h1 className="text-3xl font-bold text-white">Article Management Preview</h1>
+                <h1 className="text-3xl font-bold text-white">Article Previews</h1>
                 <p className="text-gray-300 mt-1">
                   Review and approve article previews before full generation
                 </p>

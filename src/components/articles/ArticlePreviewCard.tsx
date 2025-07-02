@@ -1,0 +1,266 @@
+import { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
+import { 
+  Eye, 
+  CheckCircle, 
+  X, 
+  ExternalLink, 
+  Edit, 
+  RefreshCw, 
+  Calendar,
+  Clock,
+  BarChart3
+} from 'lucide-react';
+import { ArticlePreview, ArticlePreviewService } from '@/services/ArticlePreviewService';
+import { toast } from '@/hooks/use-toast';
+
+interface ArticlePreviewCardProps {
+  preview: ArticlePreview;
+  onPreviewUpdate: () => void;
+  onGenerateFullArticle: (preview: ArticlePreview) => void;
+}
+
+export const ArticlePreviewCard = ({ 
+  preview, 
+  onPreviewUpdate, 
+  onGenerateFullArticle 
+}: ArticlePreviewCardProps) => {
+  const [feedbackText, setFeedbackText] = useState('');
+  const [processing, setProcessing] = useState(false);
+
+  const handleStatusUpdate = async (status: 'approved' | 'rejected', feedback?: string) => {
+    if (!preview.id) return;
+    
+    setProcessing(true);
+    
+    try {
+      await ArticlePreviewService.updatePreviewStatus(preview.id, status, feedback);
+      
+      toast({
+        title: status === 'approved' ? "Preview Approved" : "Preview Rejected",
+        description: `Article preview has been ${status}`,
+        variant: status === 'approved' ? "default" : "destructive"
+      });
+      
+      onPreviewUpdate();
+      setFeedbackText('');
+      
+    } catch (error) {
+      console.error(`Error updating preview status:`, error);
+      toast({
+        title: "Error",
+        description: `Failed to ${status} preview`,
+        variant: "destructive"
+      });
+    } finally {
+      setProcessing(false);
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'approved': return 'bg-green-600 text-white';
+      case 'rejected': return 'bg-red-600 text-white';
+      default: return 'bg-yellow-600 text-white';
+    }
+  };
+
+  // Parse preview data if it exists in preview_data field
+  const previewData = preview.preview_data ? JSON.parse(preview.preview_data) : null;
+
+  return (
+    <Card className="bg-white/5 backdrop-blur-md border-white/10 hover:border-white/20 transition-colors">
+      <CardHeader className="pb-4">
+        <div className="flex items-start justify-between">
+          <div className="flex-1">
+            <CardTitle className="text-white text-lg mb-2">
+              {preview.suggested_title}
+            </CardTitle>
+            <div className="flex items-center gap-4 text-sm text-gray-400">
+              <div className="flex items-center gap-1">
+                <Eye className="w-3 h-3" />
+                {preview.channel_name}
+              </div>
+              <div className="flex items-center gap-1">
+                <Calendar className="w-3 h-3" />
+                {preview.created_at && new Date(preview.created_at).toLocaleDateString()}
+              </div>
+              {previewData?.estimated_read_time && (
+                <div className="flex items-center gap-1">
+                  <Clock className="w-3 h-3" />
+                  {previewData.estimated_read_time}
+                </div>
+              )}
+              {previewData?.seo_score && (
+                <div className="flex items-center gap-1">
+                  <BarChart3 className="w-3 h-3" />
+                  SEO: {previewData.seo_score}/100
+                </div>
+              )}
+            </div>
+          </div>
+          <Badge className={getStatusColor(preview.status)}>
+            {preview.status}
+          </Badge>
+        </div>
+      </CardHeader>
+      
+      <CardContent className="space-y-4">
+        {/* Video Metadata */}
+        <div className="bg-white/5 rounded-lg p-3">
+          <div className="flex items-center justify-between mb-2">
+            <h4 className="text-white text-sm font-medium">Original Video</h4>
+            {preview.video_url && (
+              <a 
+                href={preview.video_url} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="inline-flex items-center text-blue-400 hover:text-blue-300 text-xs"
+              >
+                <ExternalLink className="w-3 h-3 mr-1" />
+                Watch
+              </a>
+            )}
+          </div>
+          <p className="text-gray-300 text-sm">{preview.video_title}</p>
+        </div>
+
+        {/* Summary */}
+        <div>
+          <h4 className="text-white text-sm font-medium mb-2">Summary</h4>
+          <p className="text-gray-300 text-sm leading-relaxed">
+            {preview.summary}
+          </p>
+        </div>
+
+        {/* Outline */}
+        {previewData?.outline && Array.isArray(previewData.outline) && (
+          <div>
+            <h4 className="text-white text-sm font-medium mb-2">Article Outline</h4>
+            <ol className="text-gray-300 text-sm space-y-1">
+              {previewData.outline.map((point: string, index: number) => (
+                <li key={index} className="flex">
+                  <span className="text-blue-400 mr-2 font-medium">{index + 1}.</span>
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+
+        {/* Strategic Fit */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h4 className="text-white text-sm font-medium mb-1">Strategic Fit</h4>
+            <Badge variant="outline" className="text-blue-400 border-blue-400">
+              {preview.strategic_fit || 'General Content'}
+            </Badge>
+          </div>
+          {previewData?.word_count && (
+            <div className="text-right">
+              <h4 className="text-white text-sm font-medium mb-1">Est. Word Count</h4>
+              <span className="text-gray-300 text-sm">{previewData.word_count} words</span>
+            </div>
+          )}
+        </div>
+
+        {/* Strategic Value */}
+        {preview.strategic_value && (
+          <div>
+            <h4 className="text-white text-sm font-medium mb-2">Strategic Value</h4>
+            <p className="text-gray-300 text-sm">{preview.strategic_value}</p>
+          </div>
+        )}
+
+        {/* Feedback Section for Pending */}
+        {preview.status === 'pending' && (
+          <div className="border-t border-white/10 pt-4">
+            <label className="block text-sm text-gray-400 mb-2">
+              Optional Feedback/Instructions:
+            </label>
+            <Textarea
+              value={feedbackText}
+              onChange={(e) => setFeedbackText(e.target.value)}
+              placeholder="Add any specific instructions or feedback for this article..."
+              className="bg-white/5 border-white/10 text-white placeholder-gray-400 mb-3"
+              rows={2}
+            />
+          </div>
+        )}
+
+        {/* Previous Feedback */}
+        {preview.client_feedback && (
+          <div className="border-t border-white/10 pt-4">
+            <h4 className="text-white text-sm font-medium mb-2">Previous Feedback</h4>
+            <p className="text-gray-300 text-sm bg-white/5 p-3 rounded border border-white/10">
+              {preview.client_feedback}
+            </p>
+          </div>
+        )}
+
+        {/* Action Buttons */}
+        <div className="border-t border-white/10 pt-4">
+          {preview.status === 'pending' && (
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={processing}
+                className="border-white/20 text-white hover:bg-white/10"
+              >
+                <Edit className="w-3 h-3 mr-1" />
+                Edit
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={processing}
+                className="border-white/20 text-white hover:bg-white/10"
+              >
+                <RefreshCw className="w-3 h-3 mr-1" />
+                Regenerate
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={() => handleStatusUpdate('rejected', feedbackText)}
+                disabled={processing}
+              >
+                <X className="w-3 h-3 mr-1" />
+                Reject
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => handleStatusUpdate('approved', feedbackText)}
+                disabled={processing}
+                className="bg-green-600 hover:bg-green-700 text-white"
+              >
+                <CheckCircle className="w-3 h-3 mr-1" />
+                Approve
+              </Button>
+            </div>
+          )}
+          
+          {preview.status === 'approved' && !preview.article_id && (
+            <Button
+              size="sm"
+              onClick={() => onGenerateFullArticle(preview)}
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+            >
+              Generate Full Article
+            </Button>
+          )}
+          
+          {preview.article_id && (
+            <Badge variant="outline" className="w-full justify-center text-green-400 border-green-400">
+              Article Generated
+            </Badge>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
