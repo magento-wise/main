@@ -1,3 +1,4 @@
+
 export class ContentProcessor {
   private supabase: any
 
@@ -17,6 +18,8 @@ export class ContentProcessor {
   ): Promise<any> {
     try {
       console.log(`🤖 Starting article generation for: ${title}`)
+      console.log(`📊 Content length: ${content.length} characters`)
+      console.log(`🎯 Strategy settings:`, JSON.stringify(strategySettings, null, 2))
 
       // Get OpenAI API key from environment variables (Supabase secrets)
       let openaiApiKey = Deno.env.get('OPENAI_API_KEY')
@@ -27,11 +30,11 @@ export class ContentProcessor {
       }
 
       // Create article prompt based on strategy settings
-      const prompt = this.buildPrompt(title, content, strategySettings, metadata)
+      const prompt = this.buildComprehensivePrompt(title, content, strategySettings, metadata)
       
-      console.log(`📝 Generating article with OpenAI...`)
+      console.log(`📝 Generating article with OpenAI GPT-4.1...`)
       
-      // Call OpenAI API
+      // Call OpenAI API with the latest model
       const response = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
         headers: {
@@ -39,18 +42,18 @@ export class ContentProcessor {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          model: 'gpt-3.5-turbo',
+          model: 'gpt-4.1-2025-04-14',
           messages: [
             {
               role: 'system',
-              content: 'You are an expert content writer who creates engaging, SEO-optimized articles based on video content.'
+              content: this.getSystemPrompt(strategySettings)
             },
             {
               role: 'user',
               content: prompt
             }
           ],
-          max_tokens: 2000,
+          max_tokens: 3000,
           temperature: 0.7
         })
       })
@@ -69,13 +72,12 @@ export class ContentProcessor {
         throw new Error('Failed to generate content')
       }
 
+      console.log(`✅ Content generated successfully: ${generatedContent.length} characters`)
+      
       // Parse the generated content to extract title, content, and excerpt
-      const article = this.parseGeneratedContent(generatedContent, title)
+      const article = this.parseGeneratedContent(generatedContent, title, metadata)
       
-      // Add source video URL to the article content
-      article.content = this.appendSourceVideoUrl(article.content, metadata.videoUrl, metadata.channelName)
-      
-      console.log(`✅ Article generated successfully: ${article.title}`)
+      console.log(`🎉 Article ready: "${article.title}" (${article.content.length} chars)`)
       return article
 
     } catch (error) {
@@ -84,53 +86,76 @@ export class ContentProcessor {
     }
   }
 
-  private appendSourceVideoUrl(content: string, videoUrl: string, channelName: string): string {
-    const sourceSection = `
+  private getSystemPrompt(strategySettings: any): string {
+    const language = strategySettings?.language || 'English'
+    const contentGoal = strategySettings?.contentGoal || 'informative'
+    const communicationStyle = strategySettings?.communicationStyle || 'professional'
+    
+    return `You are an expert content writer specializing in creating engaging, SEO-optimized articles from video content.
 
----
+LANGUAGE: Write everything in ${language}
+CONTENT GOAL: ${contentGoal}
+COMMUNICATION STYLE: ${communicationStyle}
 
-**Source Video**
+Your task is to create comprehensive, valuable articles that:
+1. Are written entirely in ${language}
+2. Follow the specified content goal and communication style
+3. Provide genuine value to readers
+4. Are well-structured and engaging
+5. Include actionable insights
+6. Are optimized for SEO without keyword stuffing
+7. Maintain professional quality throughout
 
-This article was generated from the YouTube video: [Watch the original video on ${channelName}](${videoUrl})
-
-*Original content created by ${channelName}*`
-
-    return content + sourceSection
+Always structure your response with clear sections, compelling headlines, and practical takeaways.`
   }
 
-  private buildPrompt(title: string, content: string, strategySettings: any, metadata: any): string {
-    const language = strategySettings?.language || 'english'
-    const contentGoal = strategySettings?.contentGoal || 'engagement'
+  private buildComprehensivePrompt(title: string, content: string, strategySettings: any, metadata: any): string {
+    const language = strategySettings?.language || 'English'
+    const contentGoal = strategySettings?.contentGoal || 'informative'
     const messageStyle = strategySettings?.messageStyle || ['Professional']
     const contentLength = strategySettings?.contentLength || 'medium'
 
-    return `
-Create an engaging ${language} article based on this YouTube video:
+    return `Create a comprehensive ${language} article based on this YouTube video:
 
-Video Title: ${title}
-Channel: ${metadata.channelName}
-Video Content: ${content}
+**Video Details:**
+- Title: ${title}
+- Channel: ${metadata.channelName}
+- Views: ${metadata.videoViews}
+- URL: ${metadata.videoUrl}
 
-Requirements:
-- Language: ${language}
-- Goal: ${contentGoal}
-- Style: ${messageStyle.join(', ')}
-- Length: ${contentLength}
-- Make it SEO-optimized
-- Include relevant keywords
-- Structure with proper headings
-- Create an engaging introduction
-- Provide actionable insights
+**Full Video Content:**
+${content}
 
-Format your response as:
-TITLE: [Article Title]
-EXCERPT: [Brief summary, 1-2 sentences]
-CONTENT: [Full article content with proper formatting]
-`;
+**Content Strategy:**
+- Primary Language: ${language}
+- Content Goal: ${contentGoal}
+- Communication Style: ${messageStyle.join(', ')}
+- Target Length: ${contentLength}
+
+**Requirements:**
+1. Write EVERYTHING in ${language}
+2. Create an SEO-optimized title
+3. Write a comprehensive article (minimum 800 words)
+4. Include clear headings and subheadings
+5. Provide actionable insights and takeaways
+6. Create an engaging introduction and conclusion
+7. Maintain the specified communication style
+8. Include practical examples where relevant
+9. Structure for easy reading
+10. Add source attribution
+
+**Output Format:**
+TITLE: [Compelling article title in ${language}]
+EXCERPT: [Brief summary in ${language} (150-200 characters)]
+CONTENT: [Complete article with proper structure in ${language}]
+
+Generate the complete article now:`
   }
 
-  private parseGeneratedContent(generatedContent: string, fallbackTitle: string): any {
+  private parseGeneratedContent(generatedContent: string, fallbackTitle: string, metadata: any): any {
     try {
+      console.log(`📝 Parsing generated content (${generatedContent.length} chars)`)
+      
       const lines = generatedContent.split('\n');
       let title = fallbackTitle;
       let excerpt = '';
@@ -141,8 +166,10 @@ CONTENT: [Full article content with proper formatting]
       for (const line of lines) {
         if (line.startsWith('TITLE:')) {
           title = line.replace('TITLE:', '').trim();
+          console.log(`📑 Extracted title: ${title}`)
         } else if (line.startsWith('EXCERPT:')) {
           excerpt = line.replace('EXCERPT:', '').trim();
+          console.log(`📄 Extracted excerpt: ${excerpt.substring(0, 100)}...`)
         } else if (line.startsWith('CONTENT:')) {
           currentSection = 'content';
           content = line.replace('CONTENT:', '').trim();
@@ -152,22 +179,55 @@ CONTENT: [Full article content with proper formatting]
       }
       
       // Fallback parsing if structured format isn't found
-      if (!content) {
+      if (!content || content.length < 200) {
+        console.warn('⚠️ Structured parsing failed, using full content')
         content = generatedContent;
-        excerpt = content.split('.')[0] + '.';
+        
+        // Try to extract title from first line if it looks like a title
+        const firstLine = content.split('\n')[0];
+        if (firstLine.length < 100 && !firstLine.includes('.')) {
+          title = firstLine.replace(/^#*\s*/, '').trim();
+          content = content.substring(firstLine.length).trim();
+        }
       }
       
-      return {
+      // Generate excerpt if missing
+      if (!excerpt) {
+        const sentences = content.split(/[.!?]+/).filter(s => s.trim().length > 10);
+        excerpt = sentences[0] ? sentences[0].trim() + '.' : content.substring(0, 150) + '...';
+      }
+      
+      // Ensure excerpt is appropriate length
+      if (excerpt.length > 200) {
+        excerpt = excerpt.substring(0, 197) + '...';
+      }
+      
+      // Add source attribution if not present
+      if (!content.includes('Source:') && !content.includes('מקור:')) {
+        content += `\n\n---\n\n**Source:** This article is based on content from [${metadata.channelName}](${metadata.videoUrl})`;
+      }
+      
+      const result = {
         title: title || fallbackTitle,
         content: content.trim(),
-        excerpt: excerpt || content.substring(0, 150) + '...'
+        excerpt: excerpt || `Key insights from ${metadata.channelName}`
       };
+      
+      console.log(`✅ Article parsed successfully:`)
+      console.log(`  - Title: ${result.title}`)
+      console.log(`  - Content length: ${result.content.length} characters`)
+      console.log(`  - Excerpt: ${result.excerpt}`)
+      
+      return result;
+      
     } catch (error) {
-      console.error('Error parsing generated content:', error);
+      console.error('❌ Error parsing generated content:', error);
+      
+      // Return fallback structure
       return {
         title: fallbackTitle,
-        content: generatedContent,
-        excerpt: generatedContent.substring(0, 150) + '...'
+        content: generatedContent || 'Failed to generate article content',
+        excerpt: `Content from ${metadata.channelName} - ${fallbackTitle.substring(0, 100)}...`
       };
     }
   }
