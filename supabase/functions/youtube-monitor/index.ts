@@ -17,7 +17,11 @@ const corsHeaders = {
 };
 
 Deno.serve(async (req) => {
+  console.log('🌐 YouTube Monitor function called with method:', req.method);
+  
+  // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
+    console.log('🌐 Handling CORS preflight request');
     return new Response(null, { headers: corsHeaders });
   }
 
