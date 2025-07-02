@@ -2,7 +2,6 @@
 import { useState, useEffect } from 'react';
 import { ArticleTable } from './ArticleTable';
 import { BulkActionsBar } from './BulkActionsBar';
-import { ArticlePreviewModal } from './ArticlePreviewModal';
 import { useArticleData } from '@/hooks/useArticleData';
 import { useBulkArticleOperations } from '@/hooks/useBulkArticleOperations';
 import { useArticleOperations } from '@/hooks/useArticleOperations';
