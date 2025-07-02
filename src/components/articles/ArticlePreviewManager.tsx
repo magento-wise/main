@@ -66,6 +66,7 @@ const ArticlePreviewManager = ({ customerId }: ArticlePreviewManagerProps) => {
   };
 
   const generatePreviewsFromVideos = async () => {
+    console.log('🔵 Generate Previews button clicked - starting function');
     setGeneratingPreviews(true);
     try {
       console.log('Generating previews for customer:', customerId);
@@ -105,6 +106,8 @@ const ArticlePreviewManager = ({ customerId }: ArticlePreviewManagerProps) => {
         return;
       }
 
+      console.log('🔵 About to call youtube-monitor edge function...');
+      
       // Call the YouTube monitor function in preview mode
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
         body: {
@@ -114,6 +117,8 @@ const ArticlePreviewManager = ({ customerId }: ArticlePreviewManagerProps) => {
           manual: true
         }
       });
+
+      console.log('🔵 Edge function response received:', { data, error });
 
       if (error) {
         console.error('Edge function error:', error);
@@ -131,13 +136,19 @@ const ArticlePreviewManager = ({ customerId }: ArticlePreviewManagerProps) => {
       await loadPreviews();
       
     } catch (error) {
-      console.error('Error generating previews:', error);
+      console.error('🔴 Error generating previews:', error);
+      console.error('🔴 Error details:', {
+        name: error?.name,
+        message: error?.message,
+        stack: error?.stack
+      });
       toast({
         title: "Error",
         description: "Failed to generate article previews. Please try again.",
         variant: "destructive"
       });
     } finally {
+      console.log('🔵 Setting generatingPreviews to false');
       setGeneratingPreviews(false);
     }
   };
