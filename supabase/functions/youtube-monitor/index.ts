@@ -22,12 +22,20 @@ Deno.serve(async (req) => {
   }
 
   try {
+    console.log('🚀 YouTube Monitor Edge Function started');
+    
     const { customerId, customerEmail, previewMode = false, manual = false, generateFromPreview, previewData, forceLatest = false } = await req.json();
 
     console.log(`🚀 YouTube monitoring ${previewMode ? 'preview mode' : 'full mode'} triggered for customer ${customerEmail}`);
     console.log(`🔄 Manual trigger: ${manual}, Force latest: ${forceLatest}`);
 
+    // Validate required parameters
+    if (!customerId) {
+      throw new Error('Customer ID is required');
+    }
+
     // Get customer data with strategy settings
+    console.log(`📋 Fetching customer data for ID: ${customerId}`);
     const { data: customer, error: customerError } = await supabase
       .from('customers')
       .select('*')
@@ -35,8 +43,11 @@ Deno.serve(async (req) => {
       .single();
 
     if (customerError || !customer) {
+      console.error('❌ Customer fetch error:', customerError);
       throw new Error(`Customer not found: ${customerError?.message}`);
     }
+
+    console.log(`✅ Customer found: ${customer.email}`);
 
     // Log the language setting for debugging
     const language = customer.strategy_settings?.language || 'English';
@@ -44,9 +55,10 @@ Deno.serve(async (req) => {
 
     // All customers now get enhancement enabled
     const shouldEnhance = await shouldEnhanceArticle(customerId);
-    console.log(`🎯 Customer ${customerEmail} enhancement status: ${shouldEnhance ? 'ENABLED' : 'DISABLED'} (should be enabled for all)`);
+    console.log(`🎯 Customer ${customerEmail} enhancement status: ${shouldEnhance ? 'ENABLED' : 'DISABLED'}`);
 
     // Fetch YouTube channels for the customer
+    console.log(`📺 Fetching YouTube channels for customer: ${customerId}`);
     const { data: channels, error: channelsError } = await supabase
       .from('youtube_channels')
       .select('*')
@@ -54,11 +66,12 @@ Deno.serve(async (req) => {
       .eq('active_status', true);
 
     if (channelsError) {
+      console.error('❌ Channels fetch error:', channelsError);
       throw new Error(`Error fetching YouTube channels: ${channelsError.message}`);
     }
 
     if (!channels || channels.length === 0) {
-      console.warn(`No active YouTube channels found for customer ${customerEmail}. Skipping.`);
+      console.warn(`⚠️ No active YouTube channels found for customer ${customerEmail}`);
       return new Response(JSON.stringify({
         success: true,
         message: 'No active YouTube channels found. Please add some channels first.',
@@ -70,6 +83,26 @@ Deno.serve(async (req) => {
     }
 
     console.log(`📺 Found ${channels.length} active channels for processing`);
+
+    // Check if we have active YouTube API keys
+    console.log('🔑 Checking for active YouTube API keys...');
+    const { data: apiKeys, error: apiKeysError } = await supabase
+      .from('youtube_api_keys')
+      .select('id')
+      .eq('is_active', true)
+      .limit(1);
+
+    if (apiKeysError) {
+      console.error('❌ API keys fetch error:', apiKeysError);
+      throw new Error(`Error checking YouTube API keys: ${apiKeysError.message}`);
+    }
+
+    if (!apiKeys || apiKeys.length === 0) {
+      console.error('❌ No active YouTube API keys found');
+      throw new Error('No active YouTube API keys found. Please add API keys in Admin Dashboard.');
+    }
+
+    console.log('✅ YouTube API keys are available');
 
     let videos: VideoData[] = [];
     for (const channel of channels) {
@@ -89,6 +122,8 @@ Deno.serve(async (req) => {
 
     if (generateFromPreview) {
       // Generate article from approved preview
+      console.log(`📝 Generating article from preview ${generateFromPreview}`);
+      
       const { data: preview, error: previewError } = await supabase
         .from('article_previews')
         .select('*')
@@ -105,8 +140,6 @@ Deno.serve(async (req) => {
       }
 
       try {
-        console.log(`📝 Generating article from preview ${generateFromPreview}`);
-
         const articleResult = await generateFullArticle(videoData, customer, supabase, preview);
 
         const { data: article, error: articleError } = await supabase
@@ -129,42 +162,6 @@ Deno.serve(async (req) => {
 
         console.log(`✅ Created article ${article.id}: ${articleResult.title}`);
 
-        // Add progress event: AI processing started (now that we have a real article ID)
-        await addProgressEvent(article.id, customerId, 'ai_processing', 50, supabase, {
-          stage: 'article_generation',
-          preview_id: generateFromPreview
-        });
-
-        // FORCE Enhancement for ALL Articles - This is the critical fix
-        console.log(`🎨 FORCING Claude enhancement for article ${article.id} (enhancement enabled for ALL customers)`);
-        
-        // Add progress event: Enhancement started
-        await addProgressEvent(article.id, customerId, 'enhancement_started', 75, supabase, {
-          stage: 'enhancement',
-          service: 'claude'
-        });
-        
-        const enhancementResult = await enhanceArticleWithClaude(
-          article.id,
-          articleResult.title,
-          articleResult.content,
-          customer,
-          supabase
-        );
-
-        if (enhancementResult) {
-          console.log(`✅ Article ${article.id} enhanced successfully with Claude`);
-        } else {
-          console.log(`⚠️ Article ${article.id} enhancement FAILED - keeping original content`);
-        }
-
-        // Add completion progress event
-        await addProgressEvent(article.id, customerId, 'completed', 100, supabase, {
-          stage: 'completed',
-          enhanced: !!enhancementResult,
-          word_count: articleResult.content.split(' ').length
-        });
-
         // Update the preview with the article ID
         const { error: updateError } = await supabase
           .from('article_previews')
@@ -178,7 +175,7 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({
           success: true,
           articleId: article.id,
-          enhanced: !!enhancementResult,
+          enhanced: false,
           language: language
         }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -195,6 +192,8 @@ Deno.serve(async (req) => {
     // Process videos based on mode - FORCE FULL ARTICLE MODE when manual=true
     if (previewMode && !manual) {
       // Generate previews only (but not when manually triggered)
+      console.log(`📝 Generating previews for ${videos.length} videos`);
+      
       for (const video of videos) {
         try {
           console.log(`📝 Generating preview for: ${video.title}`);
@@ -216,9 +215,9 @@ Deno.serve(async (req) => {
             });
 
           if (insertError) {
-            console.error('Error inserting preview:', insertError);
+            console.error('❌ Error inserting preview:', insertError);
           } else {
-            console.log(`✅ Created preview: ${previewResult.suggested_title} for customer ${customerEmail}`);
+            console.log(`✅ Created preview: ${previewResult.suggested_title}`);
             previewsCreated++;
           }
         } catch (error) {
@@ -254,49 +253,8 @@ Deno.serve(async (req) => {
             continue;
           } 
 
-          console.log(`✅ Created article ${article.id}: ${articleResult.title} for customer ${customerEmail} in ${language}`);
+          console.log(`✅ Created article ${article.id}: ${articleResult.title} in ${language}`);
           articlesCreated++;
-
-          // Add progress event: Transcript extracted (now that we have a real article ID)
-          await addProgressEvent(article.id, customerId, 'transcript_extracted', 20, supabase, {
-            video_id: video.video_id,
-            video_title: video.title
-          });
-
-          // Add progress event: AI processing
-          await addProgressEvent(article.id, customerId, 'ai_processing', 50, supabase, {
-            stage: 'article_generation'
-          });
-
-          // FORCE Enhancement for ALL Articles - This is the critical fix
-          console.log(`🎨 FORCING Claude enhancement for article ${article.id} (enhancement enabled for ALL customers)`);
-          
-          // Add progress event: Enhancement started
-          await addProgressEvent(article.id, customerId, 'enhancement_started', 75, supabase, {
-            stage: 'enhancement',
-            service: 'claude'
-          });
-          
-          const enhancementResult = await enhanceArticleWithClaude(
-            article.id,
-            articleResult.title,
-            articleResult.content,
-            customer,
-            supabase
-          );
-
-          if (enhancementResult) {
-            console.log(`✅ Article ${article.id} enhanced successfully with Claude`);
-          } else {
-            console.log(`⚠️ Article ${article.id} enhancement FAILED - keeping original GPT content`);
-          }
-
-          // Add completion progress event
-          await addProgressEvent(article.id, customerId, 'completed', 100, supabase, {
-            stage: 'completed',
-            enhanced: !!enhancementResult,
-            word_count: articleResult.content.split(' ').length
-          });
 
         } catch (error) {
           console.error(`❌ Error generating article for video ${video.video_id}:`, error);
@@ -304,7 +262,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    console.log(`🎉 ${previewMode && !manual ? 'preview' : 'article'} monitoring cycle complete for customer ${customerEmail}. Created ${articlesCreated} articles and ${previewsCreated} previews`);
+    console.log(`🎉 Monitoring cycle complete. Created ${articlesCreated} articles and ${previewsCreated} previews`);
 
     return new Response(JSON.stringify({
       success: true,
@@ -320,9 +278,12 @@ Deno.serve(async (req) => {
 
   } catch (error: any) {
     console.error('❌ YouTube monitor error:', error);
+    console.error('❌ Error stack:', error.stack);
+    
     return new Response(JSON.stringify({ 
       error: error.message,
-      success: false 
+      success: false,
+      stack: error.stack
     }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
