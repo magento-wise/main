@@ -454,12 +454,12 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
             'Industry-Specific YouTube Channels'
           )}
         </CardTitle>
-        <CardDescription className="text-gray-300">
+        <div className="text-gray-300">
           {isAiPowered ? (
             <>
               <div className="flex items-center mb-2">
                 <Sparkles className="w-4 h-4 mr-1 text-yellow-400" />
-                Personalized suggestions powered by AI analysis of your website
+                <span>Personalized suggestions powered by AI analysis of your website</span>
               </div>
               {businessUrl && (
                 <div className="text-xs text-gray-400">
@@ -469,7 +469,7 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
             </>
           ) : (
             <>
-              Curated channel recommendations based on your {businessUrl ? 'website category' : 'business type'}
+              <span>Curated channel recommendations based on your {businessUrl ? 'website category' : 'business type'}</span>
               {businessUrl && (
                 <div className="text-xs text-gray-400 mt-1">
                   Categorized from: {businessUrl}
@@ -477,7 +477,7 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
               )}
             </>
           )}
-        </CardDescription>
+        </div>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
