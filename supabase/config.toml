@@ -69,6 +69,9 @@ verify_jwt = false
 [functions.youtube-monitor]
 verify_jwt = false
 
+[functions.youtube-monitor-test]
+verify_jwt = false
+
 [functions.find-relevant-channels]
 verify_jwt = false
 
