@@ -18,16 +18,19 @@ const corsHeaders = {
 };
 
 Deno.serve(async (req) => {
-  console.log('🌐 YouTube Monitor function called with method:', req.method);
-  
-  // Handle CORS preflight requests
+  // Handle CORS preflight requests FIRST
   if (req.method === 'OPTIONS') {
-    console.log('🌐 Handling CORS preflight request');
-    return new Response('ok', { 
+    return new Response(null, { 
       status: 200,
-      headers: corsHeaders 
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+        'Access-Control-Allow-Methods': 'POST, GET, OPTIONS, PUT, DELETE',
+      }
     });
   }
+
+  console.log('🌐 YouTube Monitor function called with method:', req.method);
 
   try {
     console.log('🚀 YouTube Monitor Edge Function started');
