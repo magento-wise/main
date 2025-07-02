@@ -20,7 +20,12 @@ const ArticlePreviewManager = ({ customerId }: ArticlePreviewManagerProps) => {
   const [activeTab, setActiveTab] = useState('pending');
 
   useEffect(() => {
-    loadPreviews();
+    console.log('ArticlePreviewManager: Component mounted with customerId:', customerId);
+    if (customerId) {
+      loadPreviews();
+    } else {
+      console.error('ArticlePreviewManager: No customerId provided');
+    }
   }, [customerId]);
 
   const loadPreviews = async () => {
