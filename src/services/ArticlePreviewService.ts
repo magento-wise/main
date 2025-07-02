@@ -22,13 +22,13 @@ export interface ArticlePreview {
 }
 
 export class ArticlePreviewService {
-  static async getPreviewsForUser(userId: string): Promise<ArticlePreview[]> {
-    console.log('Fetching previews for user:', userId);
+  static async getPreviewsForUser(): Promise<ArticlePreview[]> {
+    console.log('Fetching previews for authenticated user');
     
+    // RLS automatically filters by auth.uid() = user_id, no need to manually filter
     const { data, error } = await supabase
       .from('article_previews')
       .select('*')
-      .eq('user_id', userId)
       .order('created_at', { ascending: false });
 
     if (error) {

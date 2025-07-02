@@ -33,12 +33,12 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
 
   const loadPreviews = async () => {
     try {
-      console.log('Loading previews for user:', userId);
+      console.log('Loading previews for authenticated user');
       
+      // Use RLS-secured query that automatically filters by auth.uid()
       const { data, error } = await supabase
         .from('article_previews')
         .select('*')
-        .eq('user_id', userId)
         .order('created_at', { ascending: false });
 
       if (error) {

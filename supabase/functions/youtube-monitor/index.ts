@@ -301,22 +301,21 @@ serve(async (req) => {
             // Generate article preview using AI
             const preview = await generateArticlePreview(video, transcript, userStrategy, openaiApiKey);
             
-            // Store in content_queue table
+            // Store in article_previews table with proper security
             const { error: insertError } = await supabase
-              .from('content_queue')
+              .from('article_previews')
               .insert({
-                client_id: userId,
+                user_id: userId, // This will be validated by RLS policy
                 video_id: videoId,
                 video_title: video.snippet.title,
                 video_url: `https://www.youtube.com/watch?v=${videoId}`,
-                channel: channel.channel_name,
-                channel_id: channel.channel_id,
-                transcript: transcript,
-                status: 'preview_pending',
-                preview_data: preview,
-                created_at: new Date().toISOString(),
-                priority: 3,
-                urgency_level: 'normal'
+                channel_name: channel.channel_name,
+                suggested_title: preview.title,
+                summary: preview.summary,
+                strategic_value: `Strategic content from ${channel.channel_name}`,
+                strategic_fit: 'AI Generated',
+                status: 'pending',
+                preview_data: JSON.stringify(preview)
               });
 
             if (insertError) {
