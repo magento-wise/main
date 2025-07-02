@@ -71,24 +71,20 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
     try {
       console.log('Generating previews for user:', userId);
       
-      // Get user's YouTube channels (assuming youtube_channels uses user_id, or get customer first)
-      const { data: customer, error: customerError } = await supabase
-        .from('customers')
-        .select('*')
-        .eq('user_id', userId)
-        .single();
-
-      if (customerError || !customer) {
-        throw new Error(`Customer not found: ${customerError?.message}`);
+      // Get authenticated user directly
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      
+      if (userError || !user) {
+        throw new Error(`Authentication error: ${userError?.message || 'No user found'}`);
       }
 
-      console.log('Customer data:', customer);
+      console.log('Authenticated user:', user.email);
 
-      // Get recent YouTube channels for this user
+      // Get user's YouTube channels directly using auth.uid() 
       const { data: channels, error: channelsError } = await supabase
         .from('youtube_channels')
         .select('*')
-        .eq('customer_id', customer.id)
+        .eq('customer_id', userId) // Still using customer_id until we migrate the table
         .eq('active_status', true);
 
       if (channelsError) {
@@ -111,9 +107,8 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
       // Call the YouTube monitor function in preview mode
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
         body: {
-          userId: userId,
-          customerId: customer.id,
-          customerEmail: customer.email,
+          userId: user.id,
+          userEmail: user.email,
           previewMode: true, // This should generate previews only
           manual: true
         }
