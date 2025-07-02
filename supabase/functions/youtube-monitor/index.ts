@@ -207,13 +207,21 @@ serve(async (req) => {
     }
 
     const youtubeApiKey = apiKeys[0].api_key;
-    const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
     
-    if (!openaiApiKey) {
-      throw new Error('OpenAI API key not configured');
+    // Get OpenAI API key from owner_config
+    const { data: ownerConfig, error: configError } = await supabase
+      .from('owner_config')
+      .select('openai_api_key, claude_api_key')
+      .single();
+
+    if (configError || !ownerConfig?.openai_api_key) {
+      throw new Error('OpenAI API key not configured in system settings');
     }
 
+    const openaiApiKey = ownerConfig.openai_api_key;
+
     console.log(`🔑 Using YouTube API key: ${youtubeApiKey.substring(0, 10)}...`);
+    console.log(`🔑 OpenAI API key configured: ${openaiApiKey ? 'Yes' : 'No'}`);
 
     // Get user's active YouTube channels
     const { data: channels, error: channelsError } = await supabase
