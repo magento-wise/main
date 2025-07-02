@@ -208,20 +208,37 @@ serve(async (req) => {
 
     const youtubeApiKey = apiKeys[0].api_key;
     
-    // Get OpenAI API key from owner_config
-    const { data: ownerConfig, error: configError } = await supabase
-      .from('owner_config')
-      .select('openai_api_key, claude_api_key')
+    // Get OpenAI API key - check user keys first, then owner config
+    let openaiApiKey = null;
+    
+    // First try to get user's personal API key
+    const { data: userApiKey } = await supabase
+      .from('user_api_keys')
+      .select('api_key')
+      .eq('user_id', userId)
+      .eq('api_provider', 'openai')
+      .eq('is_active', true)
+      .order('created_at', { ascending: false })
+      .limit(1)
       .single();
 
-    if (configError || !ownerConfig?.openai_api_key) {
-      throw new Error('OpenAI API key not configured in system settings');
+    if (userApiKey) {
+      openaiApiKey = userApiKey.api_key;
+      console.log(`🔑 Using user's personal OpenAI API key`);
+    } else {
+      // Fallback to owner config for testing
+      const { data: ownerConfig, error: configError } = await supabase
+        .from('owner_config')
+        .select('openai_api_key')
+        .single();
+
+      if (configError || !ownerConfig?.openai_api_key) {
+        throw new Error('No OpenAI API key found. Please add your OpenAI API key in AI Tools settings or contact support.');
+      }
+      
+      openaiApiKey = ownerConfig.openai_api_key;
+      console.log(`🔑 Using owner's fallback OpenAI API key for testing`);
     }
-
-    const openaiApiKey = ownerConfig.openai_api_key;
-
-    console.log(`🔑 Using YouTube API key: ${youtubeApiKey.substring(0, 10)}...`);
-    console.log(`🔑 OpenAI API key configured: ${openaiApiKey ? 'Yes' : 'No'}`);
 
     // Get user's active YouTube channels
     const { data: channels, error: channelsError } = await supabase

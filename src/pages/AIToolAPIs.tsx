@@ -4,6 +4,7 @@ import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 import { Bot, Settings, Key } from 'lucide-react';
 import AIIntegrationsSection from '@/components/settings/sections/AIIntegrationsSection';
+import { UserApiKeysManager } from '@/components/settings/UserApiKeysManager';
 
 const AIToolAPIs = () => {
   return (
@@ -61,6 +62,9 @@ const AIToolAPIs = () => {
                   </div>
                 </CardContent>
               </Card>
+
+              {/* User Personal API Keys */}
+              <UserApiKeysManager />
 
               {/* AI Integrations Management */}
               <AIIntegrationsSection />

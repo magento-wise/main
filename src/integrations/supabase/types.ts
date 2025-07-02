@@ -1062,6 +1062,45 @@ export type Database = {
         }
         Relationships: []
       }
+      user_api_keys: {
+        Row: {
+          api_key: string
+          api_name: string | null
+          api_provider: string
+          created_at: string
+          id: string
+          is_active: boolean
+          last_used_at: string | null
+          updated_at: string
+          usage_count: number | null
+          user_id: string
+        }
+        Insert: {
+          api_key: string
+          api_name?: string | null
+          api_provider: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          last_used_at?: string | null
+          updated_at?: string
+          usage_count?: number | null
+          user_id: string
+        }
+        Update: {
+          api_key?: string
+          api_name?: string | null
+          api_provider?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          last_used_at?: string | null
+          updated_at?: string
+          usage_count?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_banner_settings: {
         Row: {
           accent_color: string | null
