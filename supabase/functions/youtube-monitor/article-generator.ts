@@ -207,35 +207,103 @@ Generate the complete article now:`;
     }
 
     if (!data || !data.content) {
-      console.error('❌ No content returned from generate-articles function');
-      throw new Error('No content generated');
+      console.error('❌ CRITICAL: No content returned from generate-articles function');
+      console.error('❌ Edge function response:', data);
+      throw new Error('No content generated - Edge function returned empty data');
     }
 
     console.log(`✅ Article content generated successfully (${data.content.length} characters)`);
+    console.log(`📋 Raw content from edge function (first 300 chars): "${data.content.substring(0, 300)}..."`);
     
+    // Log token usage if available
+    if (data.tokenUsage) {
+      console.log(`📊 Token usage from generation: ${data.tokenUsage.prompt_tokens} + ${data.tokenUsage.completion_tokens} = ${data.tokenUsage.total_tokens} tokens`);
+    }
+    
+    console.log(`🔍 Starting content parsing...`);
     const parsedArticle = parseArticleResponse(data.content, videoData, language);
     
-    // Ensure we have substantive content
+    // Comprehensive content validation
+    console.log(`🔍 VALIDATION: Checking article quality...`);
+    console.log(`  - Title length: ${parsedArticle.title.length}`);
+    console.log(`  - Excerpt length: ${parsedArticle.excerpt.length}`);
+    console.log(`  - Content length: ${parsedArticle.content.length}`);
+    console.log(`  - Content has structure: ${parsedArticle.content.includes('\n\n')}`);
+    
     if (parsedArticle.content.length < 500) {
-      console.warn('⚠️ Generated content is too short, creating fallback article');
+      console.error('❌ VALIDATION FAILED: Generated content too short - creating fallback article');
+      console.error(`❌ Content preview: "${parsedArticle.content.substring(0, 200)}..."`);
       return createFallbackArticle(videoData, customer, language);
     }
     
+    if (parsedArticle.title.length < 10) {
+      console.error('❌ VALIDATION FAILED: Title too short - creating fallback article');
+      return createFallbackArticle(videoData, customer, language);
+    }
+    
+    console.log(`✅ VALIDATION PASSED: Article quality meets requirements`);
     console.log(`🎉 Final article ready: "${parsedArticle.title}" (${parsedArticle.content.length} chars)`);
+    
+    // Final log before returning
+    console.log(`📤 RETURNING: Article data to be saved to database:`);
+    console.log(`  - Title: "${parsedArticle.title}"`);
+    console.log(`  - Excerpt: "${parsedArticle.excerpt}"`);
+    console.log(`  - Content: ${parsedArticle.content.length} characters`);
+    
     return parsedArticle;
     
   } catch (error) {
-    console.error('❌ Article generation failed:', error);
-    // Create fallback article instead of failing
+    console.error('❌ CRITICAL: Article generation failed completely:', error);
+    console.error('❌ Error details:', {
+      message: error.message,
+      stack: error.stack,
+      videoTitle: videoData.title,
+      language: language
+    });
+    console.log('🔄 FALLBACK: Creating fallback article due to generation failure');
     return createFallbackArticle(videoData, customer, language);
   }
 }
 
 function parseArticleResponse(response: string, videoData: VideoData, language: string): { title: string; content: string; excerpt: string } {
   try {
-    const titleMatch = response.match(/TITLE:\s*(.+?)(?=EXCERPT:|$)/s);
+    console.log(`🔍 PARSING: Starting to parse article response (${response.length} chars)`);
+    console.log(`📋 PARSING: Raw response preview: "${response.substring(0, 500)}..."`);
+    
+    // Enhanced regex parsing with detailed logging
+    const titleMatch = response.match(/TITLE:\s*(.+?)(?=EXCERPT:|CONTENT:|$)/s);
     const excerptMatch = response.match(/EXCERPT:\s*(.+?)(?=CONTENT:|$)/s);
     const contentMatch = response.match(/CONTENT:\s*(.+)$/s);
+
+    console.log(`🔍 PARSING: Regex match results:`);
+    console.log(`  - Title match: ${!!titleMatch} - "${titleMatch?.[1]?.substring(0, 100) || 'NO MATCH'}"`);
+    console.log(`  - Excerpt match: ${!!excerptMatch} - "${excerptMatch?.[1]?.substring(0, 100) || 'NO MATCH'}"`);
+    console.log(`  - Content match: ${!!contentMatch} - Length: ${contentMatch?.[1]?.length || 0}`);
+
+    const title = titleMatch ? titleMatch[1].trim() : `${videoData.title} - Key Insights`;
+    const excerpt = excerptMatch ? excerptMatch[1].trim() : generateDefaultExcerpt(videoData, language);
+    const content = contentMatch ? contentMatch[1].trim() : response;
+
+    // Critical validation
+    if (!title || title.length === 0) {
+      console.error('❌ PARSING ERROR: Empty title after parsing');
+      throw new Error('Failed to extract valid title');
+    }
+    
+    if (!content || content.length === 0) {
+      console.error('❌ PARSING ERROR: Empty content after parsing');
+      throw new Error('Failed to extract valid content');
+    }
+
+    console.log(`✅ PARSING: Successfully extracted:`);
+    console.log(`  - Title: "${title}" (${title.length} chars)`);
+    console.log(`  - Excerpt: "${excerpt}" (${excerpt.length} chars)`);
+    console.log(`  - Content: ${content.length} chars`);
+
+    // Show fallback usage
+    if (!titleMatch) console.warn(`⚠️ PARSING: Using fallback title`);
+    if (!excerptMatch) console.warn(`⚠️ PARSING: Using fallback excerpt`);
+    if (!contentMatch) console.warn(`⚠️ PARSING: Using entire response as content`);
 
     const title = titleMatch ? titleMatch[1].trim() : `${videoData.title} - Key Insights`;
     const excerpt = excerptMatch ? excerptMatch[1].trim() : generateDefaultExcerpt(videoData, language);
@@ -272,6 +340,8 @@ function parseArticleResponse(response: string, videoData: VideoData, language: 
 }
 
 function createFallbackArticle(videoData: VideoData, customer: CustomerData, language: string): { title: string; content: string; excerpt: string } {
+  console.log(`🔄 FALLBACK: Creating fallback article for "${videoData.title}"`);
+  
   const title = `${videoData.title} - Key Insights`;
   const excerpt = generateDefaultExcerpt(videoData, language);
   
@@ -294,6 +364,12 @@ The insights shared in this video by ${videoData.channel_name} provide valuable 
 **Source:** This article is based on content from [${videoData.channel_name}](${videoData.video_url})
 
 **Video Statistics:** ${videoData.views || 0} views`;
+
+  console.log(`✅ FALLBACK: Created fallback article (${content.length} chars)`);
+  console.log(`📤 FALLBACK: Returning fallback data:`);
+  console.log(`  - Title: "${title}"`);
+  console.log(`  - Excerpt: "${excerpt}"`);
+  console.log(`  - Content: ${content.length} characters`);
 
   return { title, content, excerpt };
 }

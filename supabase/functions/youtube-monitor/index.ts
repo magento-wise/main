@@ -234,6 +234,14 @@ Deno.serve(async (req) => {
           
           const articleResult = await generateFullArticle(video, customer, supabase, previewData);
           
+          console.log(`💾 DATABASE: Saving article to database...`);
+          console.log(`💾 DATABASE: Article data being saved:`);
+          console.log(`  - Title: "${articleResult.title}" (${articleResult.title.length} chars)`);
+          console.log(`  - Content: ${articleResult.content.length} characters`);
+          console.log(`  - Excerpt: "${articleResult.excerpt}" (${articleResult.excerpt.length} chars)`);
+          console.log(`  - Video ID: ${video.video_id}`);
+          console.log(`  - Channel: ${video.channel_name}`);
+
           const { data: article, error: insertError } = await supabase
             .from('articles')
             .insert({
@@ -249,11 +257,22 @@ Deno.serve(async (req) => {
             .single();
 
           if (insertError) {
-            console.error('❌ Error inserting article:', insertError);
+            console.error('❌ DATABASE ERROR: Failed to insert article:', insertError);
+            console.error('❌ Article data that failed to save:', {
+              title: articleResult.title,
+              contentLength: articleResult.content.length,
+              excerptLength: articleResult.excerpt.length
+            });
             continue;
           } 
 
-          console.log(`✅ Created article ${article.id}: ${articleResult.title} in ${language}`);
+          console.log(`✅ DATABASE SUCCESS: Article saved with ID ${article.id}`);
+          console.log(`✅ Created article: "${articleResult.title}" in ${language}`);
+          console.log(`📊 Final verification - saved article has:`);
+          console.log(`  - Title: ${article.title ? 'YES' : 'NO'} (${article.title?.length || 0} chars)`);
+          console.log(`  - Content: ${article.content ? 'YES' : 'NO'} (${article.content?.length || 0} chars)`);
+          console.log(`  - Excerpt: ${article.excerpt ? 'YES' : 'NO'} (${article.excerpt?.length || 0} chars)`);
+          
           articlesCreated++;
 
         } catch (error) {
