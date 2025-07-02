@@ -171,10 +171,7 @@ const ArticleList = ({
         onRefresh={handleRefresh}
       />
 
-      <ArticlePreviewModal
-        article={previewArticle}
-        onClose={() => setPreviewArticle(null)}
-      />
+      {/* ArticlePreviewModal removed - this was incorrect usage */}
     </div>
   );
 };

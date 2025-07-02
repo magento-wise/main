@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
+import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import AppSidebar from '@/components/AppSidebar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Eye, RefreshCw, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { supabase } from '@/integrations/supabase/client';
-import { toast } from '@/hooks/use-toast';
 import ArticlePreviewManager from '@/components/articles/ArticlePreviewManager';
 
 const ArticlePreview = () => {
@@ -62,58 +62,41 @@ const ArticlePreview = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900">
-      <div className="container mx-auto p-6">
-        {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-blue-600/20 rounded-lg">
-                <Eye className="w-6 h-6 text-blue-400" />
-              </div>
-              <div>
-                <h1 className="text-3xl font-bold text-white">Article Previews</h1>
-                <p className="text-gray-300 mt-1">
-                  Review and approve article previews before full generation
-                </p>
+    <SidebarProvider>
+      <div className="min-h-screen flex w-full bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900">
+        <AppSidebar />
+        <main className="flex-1">
+          <header className="h-12 flex items-center border-b border-white/10 bg-black/20">
+            <SidebarTrigger className="ml-2" />
+          </header>
+          
+          <div className="container mx-auto p-6">
+            {/* Header */}
+            <div className="mb-8">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-blue-600/20 rounded-lg">
+                    <Eye className="w-6 h-6 text-blue-400" />
+                  </div>
+                  <div>
+                    <h1 className="text-3xl font-bold text-white">Article Previews</h1>
+                    <p className="text-gray-300 mt-1">
+                      Review and approve article previews before full generation
+                    </p>
+                  </div>
+                </div>
+                <Badge variant="outline" className="text-blue-400 border-blue-400">
+                  Smart Preview System
+                </Badge>
               </div>
             </div>
-            <Badge variant="outline" className="text-blue-400 border-blue-400">
-              Smart Preview System
-            </Badge>
+
+            {/* Article Preview Manager */}
+            <ArticlePreviewManager userId={user.id} />
           </div>
-        </div>
-
-        {/* Description Card */}
-        <Card className="bg-white/5 backdrop-blur-md border-white/10 mb-6">
-          <CardHeader>
-            <CardTitle className="text-white text-lg">How Article Previews Work</CardTitle>
-          </CardHeader>
-          <CardContent className="text-gray-300">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="text-center p-4">
-                <div className="w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center mx-auto mb-2 text-sm font-bold">1</div>
-                <h3 className="font-semibold text-white mb-1">Generate Previews</h3>
-                <p className="text-sm">Create strategic summaries from YouTube content</p>
-              </div>
-              <div className="text-center p-4">
-                <div className="w-8 h-8 bg-green-600 text-white rounded-full flex items-center justify-center mx-auto mb-2 text-sm font-bold">2</div>
-                <h3 className="font-semibold text-white mb-1">Review & Approve</h3>
-                <p className="text-sm">Evaluate strategic fit and content value</p>
-              </div>
-              <div className="text-center p-4">
-                <div className="w-8 h-8 bg-purple-600 text-white rounded-full flex items-center justify-center mx-auto mb-2 text-sm font-bold">3</div>
-                <h3 className="font-semibold text-white mb-1">Generate Articles</h3>
-                <p className="text-sm">Create full articles only for approved content</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Article Preview Manager */}
-        <ArticlePreviewManager userId={user.id} />
+        </main>
       </div>
-    </div>
+    </SidebarProvider>
   );
 };
 
