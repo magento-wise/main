@@ -2,7 +2,8 @@
 import { 
   Home, 
   FileText, 
-  BarChart3, 
+  Eye,
+  BarChart3,
   Target,
   Zap,
   CreditCard,
@@ -35,6 +36,12 @@ export const navigationItems = [
     url: '/articles',
     icon: FileText,
     description: 'Manage and review articles'
+  },
+  {
+    title: 'Article Preview',
+    url: '/article-preview',
+    icon: Eye,
+    description: 'Review and approve article previews'
   },
   {
     title: 'Article Pipeline',
