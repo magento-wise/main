@@ -21,6 +21,8 @@ export interface ArticleBanner {
   generation_started_at?: string;
   generation_completed_at?: string;
   error_message?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export const useArticleBanners = () => {

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { ArticlePreview } from '@/services/ArticlePreviewService';
 import { ArticlePreviewModal } from './ArticlePreviewModal';
+import { ArticleBannerThumbnail } from './ArticleBannerThumbnail';
 import { getTextDirectionClass, getTextDirection } from '@/utils/textDirection';
 
 interface ArticlePreviewListItemProps {
@@ -40,8 +41,19 @@ export const ArticlePreviewListItem = ({
     <>
       <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-lg p-4 hover:border-white/20 transition-colors">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          {/* Banner Thumbnail */}
+          <div className="lg:col-span-2">
+            <ArticleBannerThumbnail
+              articleId={preview.id}
+              articleTitle={preview.suggested_title}
+              articleContent={preview.summary}
+              articleCategory={preview.strategic_fit || 'general'}
+              onBannerGenerated={onPreviewUpdate}
+            />
+          </div>
+
           {/* Title & Metadata */}
-          <div className="lg:col-span-4">
+          <div className="lg:col-span-3">
             <h3 
               className={`text-white font-medium mb-1 line-clamp-2 ${getTextDirectionClass(preview.suggested_title)}`}
               dir={getTextDirection(preview.suggested_title)}
@@ -61,7 +73,7 @@ export const ArticlePreviewListItem = ({
           </div>
 
           {/* Summary */}
-          <div className="lg:col-span-3">
+          <div className="lg:col-span-2">
             <p 
               className={`text-gray-300 text-sm line-clamp-2 ${getTextDirectionClass(preview.summary)}`}
               dir={getTextDirection(preview.summary)}
