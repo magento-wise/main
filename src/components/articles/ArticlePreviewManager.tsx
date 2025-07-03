@@ -244,7 +244,7 @@ Make the content valuable, engaging, and actionable for readers.`;
             title: title,
             excerpt: excerpt,
             content: articleContent,
-            status: 'generated',
+            status: 'pending',
             channel_name: preview.channel_name,
             video_id: preview.video_id,
             source_channel_id: null // We don't have this info from previews
