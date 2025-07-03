@@ -91,7 +91,7 @@ export const ArticlePreviewModal = ({
             <div className="flex items-start justify-between mb-4">
               <div className="flex-1 pr-4">
                 <DialogTitle 
-                  className={`text-card-foreground text-xl mb-3 leading-tight ${getTextDirectionClass(preview.suggested_title)}`}
+                  className={`text-card-foreground text-lg mb-3 leading-tight ${getTextDirectionClass(preview.suggested_title)}`}
                   dir={getTextDirection(preview.suggested_title)}
                 >
                   {preview.suggested_title}
