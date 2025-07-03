@@ -87,7 +87,7 @@ export const ArticlePreviewListItem = ({
           {/* Title & Metadata */}
           <div className="lg:col-span-3">
             <h3 
-              className={`text-white font-medium mb-1 line-clamp-2 ${getTextDirectionClass(preview.suggested_title)}`}
+              className={`text-white font-medium mb-1 line-clamp-2 text-sm ${getTextDirectionClass(preview.suggested_title)}`}
               dir={getTextDirection(preview.suggested_title)}
             >
               {preview.suggested_title}
