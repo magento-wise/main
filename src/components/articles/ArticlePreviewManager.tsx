@@ -202,14 +202,28 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
   };
 
   const handleBulkDelete = async () => {
-    if (selectedPreviews.length === 0) return;
+    if (selectedPreviews.length === 0) {
+      toast({
+        title: "No Selection",
+        description: "Please select articles to delete using the checkboxes.",
+        variant: "destructive"
+      });
+      return;
+    }
     
     try {
-      console.log('Deleting selected previews:', selectedPreviews);
+      console.log('Deleting ONLY selected previews:', selectedPreviews);
+      console.log('Selected count:', selectedPreviews.length);
       
-      const { error } = await supabase
+      // Add extra validation to ensure we're only deleting selected items
+      if (!selectedPreviews || selectedPreviews.length === 0) {
+        throw new Error('No previews selected for deletion');
+      }
+
+      // Delete only the specifically selected previews by ID
+      const { error, count } = await supabase
         .from('article_previews')
-        .delete()
+        .delete({ count: 'exact' })
         .in('id', selectedPreviews);
 
       if (error) {
@@ -217,9 +231,11 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
         throw error;
       }
 
+      console.log(`Successfully deleted ${count} previews out of ${selectedPreviews.length} selected`);
+
       toast({
-        title: "Previews Deleted",
-        description: `Successfully deleted ${selectedPreviews.length} article preview${selectedPreviews.length > 1 ? 's' : ''}.`,
+        title: "Selected Previews Deleted",
+        description: `Successfully deleted ${count || selectedPreviews.length} selected article preview${selectedPreviews.length > 1 ? 's' : ''}.`,
       });
 
       // Clear selection and reload previews
@@ -238,22 +254,28 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
   };
 
   const handleSelectPreview = (previewId: string) => {
+    console.log('Toggling selection for preview:', previewId);
     setSelectedPreviews(prev => {
-      if (prev.includes(previewId)) {
-        return prev.filter(id => id !== previewId);
-      } else {
-        return [...prev, previewId];
-      }
+      const newSelection = prev.includes(previewId) 
+        ? prev.filter(id => id !== previewId)
+        : [...prev, previewId];
+      console.log('Updated selection:', newSelection);
+      return newSelection;
     });
   };
 
   const handleSelectAll = () => {
     const currentPreviews = getCurrentTabPreviews();
+    console.log('Select all toggled for tab:', activeTab, 'previews count:', currentPreviews.length);
+    
     if (isSelectAllActive) {
+      console.log('Deselecting all');
       setSelectedPreviews([]);
       setIsSelectAllActive(false);
     } else {
-      setSelectedPreviews(currentPreviews.map(p => p.id));
+      const allIds = currentPreviews.map(p => p.id);
+      console.log('Selecting all IDs:', allIds);
+      setSelectedPreviews(allIds);
       setIsSelectAllActive(true);
     }
   };
@@ -616,7 +638,18 @@ Make the content valuable, engaging, and actionable for readers.`;
               <Button
                 variant="outline"
                 size="sm"
-                onClick={handleBulkDelete}
+                onClick={() => {
+                  console.log('Bulk delete clicked with selection:', selectedPreviews);
+                  if (selectedPreviews.length === 0) {
+                    toast({
+                      title: "No Selection",
+                      description: "Please select articles using the checkboxes first.",
+                      variant: "destructive"
+                    });
+                    return;
+                  }
+                  handleBulkDelete();
+                }}
                 className="border-red-400/50 text-red-400 hover:bg-red-600/20 hover:border-red-400"
               >
                 <Trash2 className="w-4 h-4 mr-2" />
