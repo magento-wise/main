@@ -31,7 +31,73 @@ async function fetchChannelVideos(channelId: string, youtubeApiKey: string) {
   const data = await response.json();
   console.log(`📺 Found ${data.items?.length || 0} videos for channel ${channelId}`);
   
+  // Filter out YouTube Shorts by getting video details and checking duration
+  if (data.items && data.items.length > 0) {
+    const filteredVideos = await filterOutShorts(data.items, youtubeApiKey);
+    console.log(`📺 After filtering Shorts: ${filteredVideos.length} videos remaining`);
+    return filteredVideos;
+  }
+  
   return data.items || [];
+}
+
+async function filterOutShorts(videos: any[], youtubeApiKey: string) {
+  console.log(`🔍 Filtering out YouTube Shorts from ${videos.length} videos`);
+  
+  // Get video IDs for batch processing
+  const videoIds = videos.map(video => video.id.videoId).join(',');
+  
+  // Get video details including duration
+  const detailsUrl = `https://www.googleapis.com/youtube/v3/videos?part=contentDetails,snippet&id=${videoIds}&key=${youtubeApiKey}`;
+  
+  try {
+    const response = await fetch(detailsUrl);
+    if (!response.ok) {
+      console.error(`❌ Error fetching video details: ${response.status}`);
+      return videos; // Return original videos if we can't filter
+    }
+    
+    const detailsData = await response.json();
+    
+    const filteredVideos = [];
+    
+    for (const video of videos) {
+      const videoDetails = detailsData.items?.find((item: any) => item.id === video.id.videoId);
+      
+      if (videoDetails) {
+        const duration = videoDetails.contentDetails.duration;
+        const durationInSeconds = parseDuration(duration);
+        
+        // Filter out videos shorter than 60 seconds (likely Shorts)
+        if (durationInSeconds >= 60) {
+          filteredVideos.push(video);
+          console.log(`✅ Including video: "${video.snippet.title}" (${Math.floor(durationInSeconds / 60)}:${(durationInSeconds % 60).toString().padStart(2, '0')})`);
+        } else {
+          console.log(`🚫 Filtering out Short: "${video.snippet.title}" (${durationInSeconds}s)`);
+        }
+      } else {
+        // If we can't get details, include the video to be safe
+        filteredVideos.push(video);
+      }
+    }
+    
+    return filteredVideos;
+  } catch (error) {
+    console.error(`❌ Error filtering Shorts:`, error);
+    return videos; // Return original videos if filtering fails
+  }
+}
+
+function parseDuration(duration: string): number {
+  // Parse ISO 8601 duration format (PT1M30S = 1 minute 30 seconds)
+  const matches = duration.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!matches) return 0;
+  
+  const hours = parseInt(matches[1] || '0', 10);
+  const minutes = parseInt(matches[2] || '0', 10);
+  const seconds = parseInt(matches[3] || '0', 10);
+  
+  return hours * 3600 + minutes * 60 + seconds;
 }
 
 async function getVideoTranscript(videoId: string) {
