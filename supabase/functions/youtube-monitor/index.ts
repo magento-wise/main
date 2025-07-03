@@ -31,18 +31,19 @@ async function fetchChannelVideos(channelId: string, youtubeApiKey: string) {
   const data = await response.json();
   console.log(`📺 Found ${data.items?.length || 0} videos for channel ${channelId}`);
   
-  // Filter out YouTube Shorts by getting video details and checking duration
+  // Apply content validation by getting video details and checking duration
   if (data.items && data.items.length > 0) {
-    const filteredVideos = await filterOutShorts(data.items, youtubeApiKey);
-    console.log(`📺 After filtering Shorts: ${filteredVideos.length} videos remaining`);
-    return filteredVideos;
+    const validatedVideos = await filterValidContent(data.items, youtubeApiKey);
+    console.log(`📺 After content validation: ${validatedVideos.length} videos approved for article generation`);
+    return validatedVideos;
   }
   
   return data.items || [];
 }
 
-async function filterOutShorts(videos: any[], youtubeApiKey: string) {
-  console.log(`🔍 Filtering out YouTube Shorts from ${videos.length} videos`);
+async function filterValidContent(videos: any[], youtubeApiKey: string) {
+  console.log(`🔍 Applying content validation to ${videos.length} videos`);
+  console.log(`📋 Filtering criteria: Minimum 4 minutes duration, regular videos only`);
   
   // Get video IDs for batch processing
   const videoIds = videos.map(video => video.id.videoId).join(',');
@@ -60,6 +61,7 @@ async function filterOutShorts(videos: any[], youtubeApiKey: string) {
     const detailsData = await response.json();
     
     const filteredVideos = [];
+    const rejectedVideos = [];
     
     for (const video of videos) {
       const videoDetails = detailsData.items?.find((item: any) => item.id === video.id.videoId);
@@ -67,23 +69,56 @@ async function filterOutShorts(videos: any[], youtubeApiKey: string) {
       if (videoDetails) {
         const duration = videoDetails.contentDetails.duration;
         const durationInSeconds = parseDuration(duration);
+        const durationMinutes = Math.floor(durationInSeconds / 60);
+        const durationSeconds = durationInSeconds % 60;
+        const durationDisplay = `${durationMinutes}:${durationSeconds.toString().padStart(2, '0')}`;
         
-        // Filter out videos shorter than 60 seconds (likely Shorts)
-        if (durationInSeconds >= 60) {
-          filteredVideos.push(video);
-          console.log(`✅ Including video: "${video.snippet.title}" (${Math.floor(durationInSeconds / 60)}:${(durationInSeconds % 60).toString().padStart(2, '0')})`);
+        // Content validation: 4-minute minimum for quality article generation
+        if (durationInSeconds >= 240) { // 4 minutes minimum
+          if (durationInSeconds <= 1800) { // 30 minutes maximum for optimal results
+            filteredVideos.push(video);
+            console.log(`✅ APPROVED: "${video.snippet.title}" (${durationDisplay}) - Optimal length for article generation`);
+          } else {
+            filteredVideos.push(video);
+            console.log(`✅ APPROVED: "${video.snippet.title}" (${durationDisplay}) - Long format video accepted`);
+          }
+        } else if (durationInSeconds < 60) {
+          rejectedVideos.push({
+            title: video.snippet.title,
+            duration: durationDisplay,
+            reason: 'YouTube Shorts cannot be converted to articles - please select a regular video'
+          });
+          console.log(`🚫 REJECTED: YouTube Short "${video.snippet.title}" (${durationDisplay}) - Shorts not suitable for articles`);
         } else {
-          console.log(`🚫 Filtering out Short: "${video.snippet.title}" (${durationInSeconds}s)`);
+          rejectedVideos.push({
+            title: video.snippet.title,
+            duration: durationDisplay,
+            reason: 'Video must be at least 4 minutes long for quality article generation'
+          });
+          console.log(`🚫 REJECTED: "${video.snippet.title}" (${durationDisplay}) - Below 4-minute minimum requirement`);
         }
       } else {
         // If we can't get details, include the video to be safe
         filteredVideos.push(video);
+        console.log(`⚠️ UNKNOWN: "${video.snippet.title}" - Could not verify duration, including by default`);
       }
+    }
+    
+    // Log filtering summary
+    console.log(`📊 Content filtering results:`);
+    console.log(`  ✅ Approved videos: ${filteredVideos.length}`);
+    console.log(`  🚫 Rejected videos: ${rejectedVideos.length}`);
+    if (rejectedVideos.length > 0) {
+      console.log(`  📝 Rejection reasons:`);
+      rejectedVideos.forEach(rejected => {
+        console.log(`    - "${rejected.title}" (${rejected.duration}): ${rejected.reason}`);
+      });
+      console.log(`  💡 Tip: Optimal video length for best results is 4-30 minutes`);
     }
     
     return filteredVideos;
   } catch (error) {
-    console.error(`❌ Error filtering Shorts:`, error);
+    console.error(`❌ Error applying content validation:`, error);
     return videos; // Return original videos if filtering fails
   }
 }
