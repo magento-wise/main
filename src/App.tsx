@@ -36,6 +36,7 @@ import Welcome from "./pages/Welcome";
 import NotFound from "./pages/NotFound";
 import Cur from "./pages/Cur";
 import PromptHierarchy from "./pages/PromptHierarchy";
+import TokensUsage from "./pages/TokensUsage";
 
 const queryClient = new QueryClient();
 
@@ -78,6 +79,7 @@ const App = () => (
               <Route path="/prompt-hierarchy" element={<PromptHierarchy />} />
               <Route path="/welcome" element={<Welcome />} />
               <Route path="/cur" element={<Cur />} />
+              <Route path="/admin/tokens-usage" element={<TokensUsage />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </OnboardingProvider>
