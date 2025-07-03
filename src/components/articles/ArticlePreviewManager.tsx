@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Eye, Zap, Clock, CheckCircle, AlertCircle, RefreshCw, Grid3X3, List } from 'lucide-react';
+import { Eye, Zap, Clock, CheckCircle, AlertCircle, RefreshCw, Grid3X3, List, Search } from 'lucide-react';
 import { ArticlePreviewTable } from './ArticlePreviewTable';
 import { ArticlePreviewCard } from './ArticlePreviewCard';
 import { ArticlePreviewListItem } from './ArticlePreviewListItem';
@@ -21,6 +22,7 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
   const [generatingPreviews, setGeneratingPreviews] = useState(false);
   const [activeTab, setActiveTab] = useState('pending');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     console.log('ArticlePreviewManager: Component mounted with userId:', userId);
@@ -298,9 +300,23 @@ Make the content valuable, engaging, and actionable for readers.`;
     }
   };
 
-  const pendingPreviews = previews.filter(p => p.status === 'pending');
-  const approvedPreviews = previews.filter(p => p.status === 'approved');
-  const rejectedPreviews = previews.filter(p => p.status === 'rejected');
+  // Filter function for search
+  const filterPreviews = (previewList: ArticlePreview[]) => {
+    if (!searchQuery.trim()) return previewList;
+    
+    const query = searchQuery.toLowerCase();
+    return previewList.filter(preview => 
+      preview.suggested_title.toLowerCase().includes(query) ||
+      preview.summary.toLowerCase().includes(query) ||
+      preview.video_title?.toLowerCase().includes(query) ||
+      preview.channel_name?.toLowerCase().includes(query) ||
+      preview.strategic_value?.toLowerCase().includes(query)
+    );
+  };
+
+  const pendingPreviews = filterPreviews(previews.filter(p => p.status === 'pending'));
+  const approvedPreviews = filterPreviews(previews.filter(p => p.status === 'approved'));
+  const rejectedPreviews = filterPreviews(previews.filter(p => p.status === 'rejected'));
 
   if (loading) {
     return (
@@ -412,6 +428,30 @@ Make the content valuable, engaging, and actionable for readers.`;
           </div>
         </div>
       </div>
+
+      {/* Search Bar */}
+      {previews.length > 0 && (
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+          <Input
+            type="text"
+            placeholder="חפש בתקצירי מאמרים (כותרת, תקציר, וידאו, ערוץ)..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10 bg-white/5 border-white/20 text-white placeholder-gray-400 focus:bg-white/10 focus:border-blue-400"
+          />
+          {searchQuery && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSearchQuery('')}
+              className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white"
+            >
+              ✕
+            </Button>
+          )}
+        </div>
+      )}
 
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
         <CardContent>
