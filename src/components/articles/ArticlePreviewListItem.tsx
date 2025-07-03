@@ -6,9 +6,12 @@ import {
   ExternalLink, 
   Calendar,
   Clock,
-  BarChart3
+  BarChart3,
+  CheckCircle,
+  X
 } from 'lucide-react';
-import { ArticlePreview } from '@/services/ArticlePreviewService';
+import { ArticlePreview, ArticlePreviewService } from '@/services/ArticlePreviewService';
+import { toast } from '@/hooks/use-toast';
 import { ArticlePreviewModal } from './ArticlePreviewModal';
 import { ArticleBannerThumbnail } from './ArticleBannerThumbnail';
 import { getTextDirectionClass, getTextDirection } from '@/utils/textDirection';
@@ -25,6 +28,35 @@ export const ArticlePreviewListItem = ({
   onGenerateFullArticle 
 }: ArticlePreviewListItemProps) => {
   const [showModal, setShowModal] = useState(false);
+  const [processing, setProcessing] = useState(false);
+
+  const handleStatusUpdate = async (status: 'approved' | 'rejected') => {
+    if (!preview.id) return;
+    
+    setProcessing(true);
+    
+    try {
+      await ArticlePreviewService.updatePreviewStatus(preview.id, status);
+      
+      toast({
+        title: status === 'approved' ? "Preview Approved" : "Preview Rejected",
+        description: `Article preview has been ${status}`,
+        variant: status === 'approved' ? "default" : "destructive"
+      });
+      
+      onPreviewUpdate();
+      
+    } catch (error) {
+      console.error(`Error updating preview status:`, error);
+      toast({
+        title: "Error",
+        description: `Failed to ${status} preview`,
+        variant: "destructive"
+      });
+    } finally {
+      setProcessing(false);
+    }
+  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -111,16 +143,16 @@ export const ArticlePreviewListItem = ({
           </div>
 
           {/* Actions */}
-          <div className="lg:col-span-2 flex gap-2">
+          <div className="lg:col-span-2 flex gap-1">
             <Button
               size="sm"
               variant="outline"
               onClick={() => setShowModal(true)}
               className="border-white/20 text-white hover:bg-white/10"
             >
-              <Eye className="w-3 h-3 mr-1" />
-              Preview
+              <Eye className="w-3 h-3" />
             </Button>
+            
             {preview.video_url && (
               <a 
                 href={preview.video_url} 
@@ -136,6 +168,40 @@ export const ArticlePreviewListItem = ({
                   <ExternalLink className="w-3 h-3" />
                 </Button>
               </a>
+            )}
+
+            {/* Approve/Reject buttons for pending status */}
+            {preview.status === 'pending' && (
+              <>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={() => handleStatusUpdate('rejected')}
+                  disabled={processing}
+                  className="px-2"
+                >
+                  <X className="w-3 h-3" />
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => handleStatusUpdate('approved')}
+                  disabled={processing}
+                  className="bg-green-600 hover:bg-green-700 text-white px-2"
+                >
+                  <CheckCircle className="w-3 h-3" />
+                </Button>
+              </>
+            )}
+
+            {/* Generate Full Article button for approved status */}
+            {preview.status === 'approved' && !preview.article_id && (
+              <Button
+                size="sm"
+                onClick={() => onGenerateFullArticle(preview)}
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                Generate
+              </Button>
             )}
           </div>
         </div>
