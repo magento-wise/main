@@ -114,6 +114,21 @@ const BannerPrompt = () => {
     toast.success('Copied to clipboard!');
   };
 
+  // Generate full prompt template with variables
+  const getFullPromptTemplate = () => {
+    return `Create a professional banner image specifically for an article titled "{article_title}" with the following key message: "{article_excerpt}" covering topics related to: {article_content} in the {article_category} category focusing on {article_topic}.
+
+Use a {design_style} design style with a {visual_mood} mood. Create {banner_style} visual elements. Use these brand colors: {brand_colors}. Color intensity should be {color_intensity}.
+
+Keep the composition {complexity_level} in complexity. Include these visual elements: {preferred_elements}. Avoid these elements: {avoid_elements}. Draw inspiration from: {inspiration_keywords} as they relate to the article topic. This is for the {business_industry} industry.
+
+{custom_prompt}
+
+{technical_specs}
+
+Create a horizontal banner that visually represents the specific content and themes of this article about "{article_title}". The image should be immediately recognizable as relating to this particular article's subject matter. No text overlays needed.`;
+  };
+
   if (loading) {
     return (
       <SidebarProvider>
@@ -173,9 +188,9 @@ const BannerPrompt = () => {
                   <Eye className="w-4 h-4 mr-2" />
                   Live Preview
                 </TabsTrigger>
-                <TabsTrigger value="settings" className="text-white">
-                  <Settings className="w-4 h-4 mr-2" />
-                  Test Settings
+                <TabsTrigger value="template" className="text-white">
+                  <Code className="w-4 h-4 mr-2" />
+                  Template Structure
                 </TabsTrigger>
               </TabsList>
 
@@ -277,6 +292,91 @@ const BannerPrompt = () => {
                         </div>
                       </div>
                     )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              {/* Template Structure Tab */}
+              <TabsContent value="template" className="space-y-6">
+                <Card className="bg-white/10 backdrop-blur-md border-white/20">
+                  <CardHeader>
+                    <CardTitle className="text-white flex items-center gap-2">
+                      <Code className="w-5 h-5" />
+                      Full Banner Prompt Template
+                    </CardTitle>
+                    <CardDescription className="text-gray-300">
+                      Complete prompt structure with all variable placeholders used in banner generation
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-white">Complete Prompt Template:</Label>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => copyToClipboard(getFullPromptTemplate())}
+                          className="border-white/20 text-black hover:bg-white/10"
+                        >
+                          <Copy className="w-3 h-3 mr-1" />
+                          Copy Template
+                        </Button>
+                      </div>
+                      <div className="bg-black/30 rounded-lg p-4 border border-white/10">
+                        <pre className="text-sm text-gray-300 whitespace-pre-wrap font-mono leading-relaxed">
+                          {getFullPromptTemplate()}
+                        </pre>
+                      </div>
+                    </div>
+
+                    {/* Variable Explanations */}
+                    <div className="space-y-3 mt-6">
+                      <h4 className="text-white font-medium">Variable Explanations:</h4>
+                      <div className="bg-white/5 rounded-lg p-4 space-y-3">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                          <div className="space-y-2">
+                            <h5 className="text-blue-400 font-medium">Article Variables:</h5>
+                            <div className="space-y-1 text-gray-300">
+                              <div><code className="text-green-400">{'{article_title}'}</code> - The article title</div>
+                              <div><code className="text-green-400">{'{article_content}'}</code> - First 300 chars of content</div>
+                              <div><code className="text-green-400">{'{article_category}'}</code> - Article category</div>
+                              <div><code className="text-green-400">{'{article_topic}'}</code> - Main topic/focus</div>
+                              <div><code className="text-green-400">{'{article_excerpt}'}</code> - Article excerpt (if available)</div>
+                            </div>
+                          </div>
+
+                          <div className="space-y-2">
+                            <h5 className="text-purple-400 font-medium">User Settings Variables:</h5>
+                            <div className="space-y-1 text-gray-300">
+                              <div><code className="text-orange-400">{'{design_style}'}</code> - User's design preference</div>
+                              <div><code className="text-orange-400">{'{visual_mood}'}</code> - User's mood preference</div>
+                              <div><code className="text-orange-400">{'{banner_style}'}</code> - Banner style setting</div>
+                              <div><code className="text-orange-400">{'{brand_colors}'}</code> - Primary/secondary colors</div>
+                              <div><code className="text-orange-400">{'{color_intensity}'}</code> - Color intensity level</div>
+                            </div>
+                          </div>
+
+                          <div className="space-y-2">
+                            <h5 className="text-yellow-400 font-medium">Advanced Settings:</h5>
+                            <div className="space-y-1 text-gray-300">
+                              <div><code className="text-cyan-400">{'{complexity_level}'}</code> - Visual complexity</div>
+                              <div><code className="text-cyan-400">{'{preferred_elements}'}</code> - Elements to include</div>
+                              <div><code className="text-cyan-400">{'{avoid_elements}'}</code> - Elements to avoid</div>
+                              <div><code className="text-cyan-400">{'{business_industry}'}</code> - Industry context</div>
+                              <div><code className="text-cyan-400">{'{inspiration_keywords}'}</code> - Inspiration words</div>
+                            </div>
+                          </div>
+
+                          <div className="space-y-2">
+                            <h5 className="text-pink-400 font-medium">Custom & Final:</h5>
+                            <div className="space-y-1 text-gray-300">
+                              <div><code className="text-red-400">{'{custom_prompt}'}</code> - User's custom additions</div>
+                              <div><code className="text-red-400">{'{technical_specs}'}</code> - Final technical requirements</div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </CardContent>
                 </Card>
               </TabsContent>
