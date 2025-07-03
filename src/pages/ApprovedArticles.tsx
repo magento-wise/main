@@ -317,23 +317,75 @@ Make the content valuable, engaging, actionable, and optimized for search engine
   const publishToWordPress = async (article: GeneratedArticle) => {
     setPublishingArticles(prev => new Set(prev).add(article.id));
     try {
-      // Simulate WordPress publishing
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Get WordPress credentials from user_wp_credentials table
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('User not authenticated');
 
+      // Get the most recent active WordPress connection
+      const { data: wpCredentials, error: wpError } = await supabase
+        .from('user_wp_credentials')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('status', 'connected')
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .single();
+
+      if (wpError || !wpCredentials) {
+        throw new Error('WordPress connection not found. Please connect your WordPress site in Settings → Integrations first.');
+      }
+
+      // Clean URL and prepare authentication
+      const cleanUrl = wpCredentials.wp_url.replace(/\/$/, '');
+      const credentials = btoa(`${wpCredentials.wp_username}:${wpCredentials.wp_password}`);
+
+      // Prepare post data with WordPress settings
+      const postData: any = {
+        title: article.title,
+        content: article.content || '',
+        status: wpSettings.status === 'publish' ? 'publish' : wpSettings.status,
+        excerpt: article.excerpt
+      };
+
+      // Add tags if specified
+      if (wpSettings.tags) {
+        // Note: This would need category/tag mapping, simplified for now
+        postData.tags = wpSettings.tags.split(',').map(tag => tag.trim());
+      }
+
+      // Make WordPress API request
+      const response = await fetch(`${cleanUrl}/wp-json/wp/v2/posts`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Basic ${credentials}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify(postData)
+      });
+
+      if (!response.ok) {
+        const errorData = await response.text();
+        throw new Error(`WordPress API error: ${response.status} - ${errorData}`);
+      }
+
+      const result = await response.json();
+
+      // Update article with WordPress post ID and published status
       const { error } = await supabase
         .from('articles')
         .update({ 
           status: 'published',
           published_at: new Date().toISOString(),
-          wordpress_post_id: Math.floor(Math.random() * 10000) + 1000 // Simulate WP post ID
+          wordpress_post_id: result.id
         })
         .eq('id', article.id);
 
       if (error) throw error;
 
       toast({
-        title: "Article Published",
-        description: `"${article.title}" has been published to WordPress.`,
+        title: "Article Published Successfully! 🚀",
+        description: `"${article.title}" has been published to WordPress. Post ID: ${result.id}`,
       });
 
       setRefreshTrigger(prev => prev + 1);
@@ -342,7 +394,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
       console.error('Error publishing article:', error);
       toast({
         title: "Publishing Failed",
-        description: "Failed to publish article. Please try again.",
+        description: error.message || "Failed to publish article. Please check your WordPress connection.",
         variant: "destructive"
       });
     } finally {
