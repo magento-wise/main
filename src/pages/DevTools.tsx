@@ -8,9 +8,11 @@ import { Badge } from '@/components/ui/badge';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 import { toast } from '@/hooks/use-toast';
-import { AlertCircle, CheckCircle, Loader2, Code, Database, Link as LinkIcon, Globe, Edit } from 'lucide-react';
+import { AlertCircle, CheckCircle, Loader2, Code, Database, Link as LinkIcon, Globe, Edit, Shield } from 'lucide-react';
 import WordPressIntegrationPanel from '@/components/dev-tools/WordPressIntegrationPanel';
 import WordPressPostTester from '@/components/dev-tools/WordPressPostTester';
+import SecurityCheckPage from '@/components/security/SecurityCheckPage';
+import DeveloperOnlyFeature from '@/components/social/DeveloperOnlyFeature';
 
 interface ConnectionResult {
   success: boolean;
@@ -147,30 +149,47 @@ const DevTools = () => {
   };
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-        <AppSidebar />
-        
-        <div className="flex-1 flex flex-col">
-          <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
-            <div className="flex items-center gap-4">
-              <SidebarTrigger className="text-white hover:bg-white/10" />
-              <div>
-                <h1 className="text-2xl font-bold text-white flex items-center">
-                  <Code className="w-6 h-6 mr-2" />
-                  כלי פיתוח
-                </h1>
-                <p className="text-sm text-gray-300">בדיקות חיבור ופיתוח מערכת</p>
+    <DeveloperOnlyFeature>
+      <SidebarProvider>
+        <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+          <AppSidebar />
+          
+          <div className="flex-1 flex flex-col">
+            <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
+              <div className="flex items-center gap-4">
+                <SidebarTrigger className="text-white hover:bg-white/10" />
+                <div>
+                  <h1 className="text-2xl font-bold text-white flex items-center">
+                    <Code className="w-6 h-6 mr-2" />
+                    Developer Tools
+                  </h1>
+                  <p className="text-sm text-gray-300">Security checks, connection testing & system development</p>
+                </div>
               </div>
-            </div>
-          </header>
+            </header>
 
-          <main className="flex-1 p-6 space-y-6">
-            {/* WordPress Integration Panel */}
-            <WordPressIntegrationPanel />
+            <main className="flex-1 p-6 space-y-6">
+              {/* Security Check Panel */}
+              <Card className="bg-white/5 backdrop-blur-md border-white/10">
+                <CardHeader>
+                  <CardTitle className="text-white flex items-center">
+                    <Shield className="w-5 h-5 mr-2" />
+                    Security Monitoring
+                  </CardTitle>
+                  <CardDescription className="text-gray-300">
+                    Customer data isolation verification and emergency controls
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <SecurityCheckPage />
+                </CardContent>
+              </Card>
 
-            {/* NEW: WordPress POST Tester */}
-            <WordPressPostTester />
+              {/* WordPress Integration Panel */}
+              <WordPressIntegrationPanel />
+
+              {/* NEW: WordPress POST Tester */}
+              <WordPressPostTester />
 
             {/* WordPress Simple Connection Test */}
             <Card className="bg-white/5 backdrop-blur-md border-white/10">
@@ -296,10 +315,11 @@ const DevTools = () => {
                 )}
               </CardContent>
             </Card>
-          </main>
+            </main>
+          </div>
         </div>
-      </div>
-    </SidebarProvider>
+      </SidebarProvider>
+    </DeveloperOnlyFeature>
   );
 };
 
