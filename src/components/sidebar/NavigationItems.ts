@@ -21,7 +21,8 @@ import {
   Bot,
   Globe,
   Youtube,
-  Workflow
+  Workflow,
+  CheckCircle
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -42,6 +43,12 @@ export const navigationItems = [
     url: '/article-preview',
     icon: Eye,
     description: 'Review and approve article previews'
+  },
+  {
+    title: 'Approved Articles',
+    url: '/approved-articles',
+    icon: CheckCircle,
+    description: 'Manage approved articles through generation and publishing'
   },
   {
     title: 'Publish Pending',
