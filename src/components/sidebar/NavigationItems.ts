@@ -194,6 +194,12 @@ export const promptsCenterItems = [
     description: 'User-specific article writing prompts'
   },
   {
+    title: 'Banner Prompt',
+    url: '/banner-prompt',
+    icon: Palette,
+    description: 'Customize AI banner generation prompts'
+  },
+  {
     title: 'Prompt Hierarchy',
     url: '/prompt-hierarchy',
     icon: MessageSquare,

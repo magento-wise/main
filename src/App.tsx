@@ -37,6 +37,7 @@ import NotFound from "./pages/NotFound";
 import Cur from "./pages/Cur";
 import PromptHierarchy from "./pages/PromptHierarchy";
 import TokensUsage from "./pages/TokensUsage";
+import BannerPrompt from "./pages/BannerPrompt";
 
 const queryClient = new QueryClient();
 
@@ -80,6 +81,7 @@ const App = () => (
               <Route path="/welcome" element={<Welcome />} />
               <Route path="/cur" element={<Cur />} />
               <Route path="/admin/tokens-usage" element={<TokensUsage />} />
+              <Route path="/banner-prompt" element={<BannerPrompt />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </OnboardingProvider>
