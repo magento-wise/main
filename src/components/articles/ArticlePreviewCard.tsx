@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -29,6 +30,7 @@ export const ArticlePreviewCard = ({
   onPreviewUpdate, 
   onGenerateFullArticle 
 }: ArticlePreviewCardProps) => {
+  const navigate = useNavigate();
   const [feedbackText, setFeedbackText] = useState('');
   const [processing, setProcessing] = useState(false);
 
@@ -86,7 +88,13 @@ export const ArticlePreviewCard = ({
             <div className="flex items-center gap-4 text-sm text-gray-400">
               <div className="flex items-center gap-1">
                 <Eye className="w-3 h-3" />
-                {preview.channel_name}
+                <button
+                  onClick={() => navigate('/channels')}
+                  className="text-blue-400 hover:text-blue-300 hover:underline cursor-pointer transition-colors"
+                  title="Go to Channels Settings"
+                >
+                  {preview.channel_name}
+                </button>
               </div>
               <div className="flex items-center gap-1">
                 <Calendar className="w-3 h-3" />

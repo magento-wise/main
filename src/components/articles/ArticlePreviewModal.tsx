@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
   Dialog, 
   DialogContent, 
@@ -39,6 +40,7 @@ export const ArticlePreviewModal = ({
   onPreviewUpdate, 
   onGenerateFullArticle 
 }: ArticlePreviewModalProps) => {
+  const navigate = useNavigate();
   const [feedbackText, setFeedbackText] = useState('');
   const [processing, setProcessing] = useState(false);
 
@@ -99,7 +101,13 @@ export const ArticlePreviewModal = ({
                 <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
                   <div className="flex items-center gap-1">
                     <Eye className="w-4 h-4" />
-                    <span className="truncate">{preview.channel_name}</span>
+                    <button
+                      onClick={() => navigate('/channels')}
+                      className="text-blue-400 hover:text-blue-300 hover:underline cursor-pointer transition-colors truncate"
+                      title="Go to Channels Settings"
+                    >
+                      {preview.channel_name}
+                    </button>
                   </div>
                   <div className="flex items-center gap-1">
                     <Calendar className="w-4 h-4" />
@@ -152,7 +160,13 @@ export const ArticlePreviewModal = ({
                   {preview.video_title}
                 </p>
                 <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-                  <span>Channel: {preview.channel_name}</span>
+                  <span>Channel: <button
+                    onClick={() => navigate('/channels')}
+                    className="text-blue-400 hover:text-blue-300 hover:underline cursor-pointer transition-colors"
+                    title="Go to Channels Settings"
+                  >
+                    {preview.channel_name}
+                  </button></span>
                   <span>Video ID: {preview.video_id}</span>
                   {preview.created_at && (
                     <span>Added: {new Date(preview.created_at).toLocaleString()}</span>

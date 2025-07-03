@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { 
@@ -27,6 +28,7 @@ export const ArticlePreviewListItem = ({
   onPreviewUpdate, 
   onGenerateFullArticle 
 }: ArticlePreviewListItemProps) => {
+  const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
   const [processing, setProcessing] = useState(false);
 
@@ -95,7 +97,13 @@ export const ArticlePreviewListItem = ({
             <div className="flex items-center gap-3 text-xs text-gray-400">
               <div className="flex items-center gap-1">
                 <Eye className="w-3 h-3" />
-                {preview.channel_name}
+                <button
+                  onClick={() => navigate('/channels')}
+                  className="text-blue-400 hover:text-blue-300 hover:underline cursor-pointer transition-colors"
+                  title="Go to Channels Settings"
+                >
+                  {preview.channel_name}
+                </button>
               </div>
               <div className="flex items-center gap-1">
                 <Calendar className="w-3 h-3" />
