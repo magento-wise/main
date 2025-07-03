@@ -107,7 +107,13 @@ export const ArticlePreviewListItem = ({
               </div>
               <div className="flex items-center gap-1">
                 <Calendar className="w-3 h-3" />
-                {preview.created_at && new Date(preview.created_at).toLocaleDateString()}
+                {preview.created_at && (
+                  <>
+                    {new Date(preview.created_at).toLocaleDateString()}
+                    <span className="text-gray-500">•</span>
+                    {new Date(preview.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </>
+                )}
               </div>
             </div>
           </div>
