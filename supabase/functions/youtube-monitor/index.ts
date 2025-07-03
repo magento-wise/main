@@ -324,8 +324,7 @@ Deno.serve(async (req) => {
                 summary: preview.summary,
                 strategic_value: `Strategic content from ${channel.channel_name}`,
                 strategic_fit: 'AI Generated',
-                status: 'pending',
-                preview_data: JSON.stringify(preview)
+                status: 'pending'
               });
 
             if (insertError) {
