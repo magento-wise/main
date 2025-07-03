@@ -1,42 +1,30 @@
-
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Save } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+import { Save, Palette, Sparkles, Settings, Eye, Brush } from 'lucide-react';
 import { useBannerSettings, UserBannerSettings } from '@/hooks/useBannerSettings';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import AutoDetectedBrandSettings from './AutoDetectedBrandSettings';
-import BannerVisualStyle from './BannerVisualStyle';
-import VisualElementsPreferences from './VisualElementsPreferences';
-import RestrictionsOutputPreferences from './RestrictionsOutputPreferences';
 
 interface ExtendedBannerSettings extends UserBannerSettings {
-  // Visual Design Settings
-  brand_color_1?: string;
-  brand_color_2?: string;
-  brand_color_3?: string;
-  brand_color_4?: string;
+  // Additional fields from database
+  banner_style?: string;
+  complexity_level?: string;
+  color_intensity?: string;
+  preferred_elements?: string[];
+  avoid_elements?: string[];
+  inspiration_keywords?: string[];
   brand_color_usage?: string;
-  visual_mood?: string;
-  color_intensity_level?: number;
-  use_gradients?: boolean;
-  background_style?: string;
   visual_elements?: string[];
-  custom_industry?: string;
-  avoid_colors?: string;
-  adapt_to_post_mood?: boolean;
-  include_trends?: boolean;
-  image_format?: string;
-  image_quality?: string;
-  visual_complexity?: number;
-  use_photography?: boolean;
-  use_layers?: boolean;
-  enforce_colors?: boolean;
-  enforce_consistency?: boolean;
-  creative_freedom?: number;
-  use_metaphors?: boolean;
-  include_content_icons?: boolean;
+  default_ai_service?: string;
+  ai_service_settings?: any;
 }
 
 const EnhancedBannerSettingsManager: React.FC = () => {
@@ -44,6 +32,19 @@ const EnhancedBannerSettingsManager: React.FC = () => {
   const { bannerSettings, loading, saveBannerSettings } = useBannerSettings();
   const [localSettings, setLocalSettings] = useState<Partial<ExtendedBannerSettings>>(bannerSettings || {});
   const [customerData, setCustomerData] = useState<any>(null);
+
+  // Default values for dropdowns
+  const aiServices = ['dalle', 'midjourney', 'stable-diffusion'];
+  const bannerStyles = ['abstract', 'minimalist', 'corporate', 'creative', 'modern', 'vintage', 'bold', 'elegant'];
+  const complexityLevels = ['simple', 'moderate', 'complex'];
+  const colorIntensities = ['low', 'moderate', 'high', 'vibrant'];
+  const designStyles = ['modern', 'classic', 'minimalist', 'creative', 'corporate', 'artistic', 'tech', 'organic'];
+  const visualMoods = ['professional', 'friendly', 'energetic', 'calm', 'bold', 'elegant', 'playful', 'serious'];
+  const brandColorUsages = ['primary-only', 'primary-secondary', 'all-colors', 'accent-only', 'flexible'];
+  const industries = [
+    'technology', 'healthcare', 'finance', 'education', 'retail', 'real-estate', 
+    'consulting', 'marketing', 'manufacturing', 'food-beverage', 'travel', 'other'
+  ];
 
   useEffect(() => {
     if (bannerSettings) {
@@ -64,40 +65,13 @@ const EnhancedBannerSettingsManager: React.FC = () => {
         
         if (error) throw error;
         setCustomerData(data);
-        
-        // Auto-detect brand settings from customer data if available
-        if (data && (!localSettings.primary_brand_color || !localSettings.business_industry)) {
-          autoDetectBrandSettings(data);
-        }
       } catch (error) {
         console.error('Error fetching customer data:', error);
       }
     };
 
     fetchCustomerData();
-  }, [user, localSettings.primary_brand_color, localSettings.business_industry]);
-
-  const autoDetectBrandSettings = async (customer = customerData) => {
-    if (!customer) return;
-
-    // Auto-detect from website analysis data if available
-    if (customer.website_analysis_data) {
-      const websiteData = customer.website_analysis_data;
-      
-      const autoDetected: Partial<ExtendedBannerSettings> = {
-        ...localSettings,
-        business_industry: websiteData.industry || websiteData.business_type || localSettings.business_industry,
-        visual_mood: websiteData.tone || localSettings.visual_mood
-      };
-
-      setLocalSettings(autoDetected);
-      
-      toast({
-        title: "Brand Settings Auto-Detected",
-        description: "We've pre-filled some settings based on your website analysis"
-      });
-    }
-  };
+  }, [user]);
 
   const handleSave = async () => {
     await saveBannerSettings(localSettings);
@@ -107,32 +81,390 @@ const EnhancedBannerSettingsManager: React.FC = () => {
     setLocalSettings(prev => ({ ...prev, [key]: value }));
   };
 
+  const addToArray = (key: keyof ExtendedBannerSettings, value: string) => {
+    if (!value.trim()) return;
+    const currentArray = (localSettings[key] as string[]) || [];
+    if (!currentArray.includes(value.trim())) {
+      updateSetting(key, [...currentArray, value.trim()]);
+    }
+  };
+
+  const removeFromArray = (key: keyof ExtendedBannerSettings, value: string) => {
+    const currentArray = (localSettings[key] as string[]) || [];
+    updateSetting(key, currentArray.filter(item => item !== value));
+  };
+
+  const ArrayInput = ({ 
+    label, 
+    placeholder, 
+    field, 
+    description 
+  }: { 
+    label: string; 
+    placeholder: string; 
+    field: keyof ExtendedBannerSettings;
+    description: string;
+  }) => {
+    const [inputValue, setInputValue] = useState('');
+    const values = (localSettings[field] as string[]) || [];
+
+    return (
+      <div className="space-y-2">
+        <Label className="text-white">{label}</Label>
+        <p className="text-sm text-gray-400">{description}</p>
+        <div className="flex gap-2">
+          <Input
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            placeholder={placeholder}
+            className="bg-white/5 border-white/20 text-white"
+            onKeyPress={(e) => {
+              if (e.key === 'Enter') {
+                addToArray(field, inputValue);
+                setInputValue('');
+              }
+            }}
+          />
+          <Button
+            type="button"
+            onClick={() => {
+              addToArray(field, inputValue);
+              setInputValue('');
+            }}
+            variant="outline"
+            className="border-white/20 text-white hover:bg-white/10"
+          >
+            Add
+          </Button>
+        </div>
+        <div className="flex flex-wrap gap-1">
+          {values.map((value, index) => (
+            <Badge
+              key={index}
+              variant="secondary"
+              className="bg-purple-600/20 text-purple-200 border-purple-500/30"
+            >
+              {value}
+              <button
+                onClick={() => removeFromArray(field, value)}
+                className="ml-1 text-purple-300 hover:text-white"
+              >
+                ×
+              </button>
+            </Badge>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   if (loading && !localSettings) {
-    return <div className="p-4">Loading banner settings...</div>;
+    return <div className="p-4 text-white">Loading banner settings...</div>;
   }
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
-      <AutoDetectedBrandSettings
-        localSettings={localSettings}
-        updateSetting={updateSetting}
-        onAutoDetect={() => autoDetectBrandSettings()}
-      />
+      {/* Brand Colors Section */}
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center gap-2">
+            <Palette className="w-5 h-5" />
+            Brand Colors & Identity
+          </CardTitle>
+          <CardDescription className="text-gray-400">
+            Define your brand's core visual identity and color palette
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <Label className="text-white">Primary Brand Color</Label>
+              <Input
+                type="color"
+                value={localSettings.primary_brand_color || '#6366f1'}
+                onChange={(e) => updateSetting('primary_brand_color', e.target.value)}
+                className="bg-white/5 border-white/20 h-12"
+              />
+            </div>
+            <div>
+              <Label className="text-white">Secondary Brand Color</Label>
+              <Input
+                type="color"
+                value={localSettings.secondary_brand_color || '#8b5cf6'}
+                onChange={(e) => updateSetting('secondary_brand_color', e.target.value)}
+                className="bg-white/5 border-white/20 h-12"
+              />
+            </div>
+            <div>
+              <Label className="text-white">Accent Color</Label>
+              <Input
+                type="color"
+                value={localSettings.accent_color || '#f59e0b'}
+                onChange={(e) => updateSetting('accent_color', e.target.value)}
+                className="bg-white/5 border-white/20 h-12"
+              />
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label className="text-white">Brand Color Usage</Label>
+              <Select
+                value={localSettings.brand_color_usage || 'primary-secondary'}
+                onValueChange={(value) => updateSetting('brand_color_usage', value)}
+              >
+                <SelectTrigger className="bg-white/5 border-white/20 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {brandColorUsages.map(usage => (
+                    <SelectItem key={usage} value={usage}>
+                      {usage.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-white">Color Intensity</Label>
+              <Select
+                value={localSettings.color_intensity || 'moderate'}
+                onValueChange={(value) => updateSetting('color_intensity', value)}
+              >
+                <SelectTrigger className="bg-white/5 border-white/20 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {colorIntensities.map(intensity => (
+                    <SelectItem key={intensity} value={intensity}>
+                      {intensity.charAt(0).toUpperCase() + intensity.slice(1)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
-      <BannerVisualStyle
-        localSettings={localSettings}
-        updateSetting={updateSetting}
-      />
+      {/* Design Style & Mood */}
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center gap-2">
+            <Brush className="w-5 h-5" />
+            Design Style & Visual Mood
+          </CardTitle>
+          <CardDescription className="text-gray-400">
+            Set the overall aesthetic and emotional tone of your banners
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <Label className="text-white">Design Style</Label>
+              <Select
+                value={localSettings.design_style || 'modern'}
+                onValueChange={(value) => updateSetting('design_style', value)}
+              >
+                <SelectTrigger className="bg-white/5 border-white/20 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {designStyles.map(style => (
+                    <SelectItem key={style} value={style}>
+                      {style.charAt(0).toUpperCase() + style.slice(1)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-white">Visual Mood</Label>
+              <Select
+                value={localSettings.visual_mood || 'professional'}
+                onValueChange={(value) => updateSetting('visual_mood', value)}
+              >
+                <SelectTrigger className="bg-white/5 border-white/20 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {visualMoods.map(mood => (
+                    <SelectItem key={mood} value={mood}>
+                      {mood.charAt(0).toUpperCase() + mood.slice(1)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-white">Business Industry</Label>
+              <Select
+                value={localSettings.business_industry || 'technology'}
+                onValueChange={(value) => updateSetting('business_industry', value)}
+              >
+                <SelectTrigger className="bg-white/5 border-white/20 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {industries.map(industry => (
+                    <SelectItem key={industry} value={industry}>
+                      {industry.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
-      <VisualElementsPreferences
-        localSettings={localSettings}
-        updateSetting={updateSetting}
-      />
+      {/* Banner Style & Complexity */}
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center gap-2">
+            <Eye className="w-5 h-5" />
+            Banner Style & Complexity
+          </CardTitle>
+          <CardDescription className="text-gray-400">
+            Configure the overall banner appearance and detail level
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label className="text-white">Banner Style</Label>
+              <Select
+                value={localSettings.banner_style || 'abstract'}
+                onValueChange={(value) => updateSetting('banner_style', value)}
+              >
+                <SelectTrigger className="bg-white/5 border-white/20 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {bannerStyles.map(style => (
+                    <SelectItem key={style} value={style}>
+                      {style.charAt(0).toUpperCase() + style.slice(1)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-white">Complexity Level</Label>
+              <Select
+                value={localSettings.complexity_level || 'moderate'}
+                onValueChange={(value) => updateSetting('complexity_level', value)}
+              >
+                <SelectTrigger className="bg-white/5 border-white/20 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {complexityLevels.map(level => (
+                    <SelectItem key={level} value={level}>
+                      {level.charAt(0).toUpperCase() + level.slice(1)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
-      <RestrictionsOutputPreferences
-        localSettings={localSettings}
-        updateSetting={updateSetting}
-      />
+      {/* Visual Elements */}
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center gap-2">
+            <Sparkles className="w-5 h-5" />
+            Visual Elements & Preferences
+          </CardTitle>
+          <CardDescription className="text-gray-400">
+            Specify what elements to include or avoid in your banners
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <ArrayInput
+            label="Preferred Elements"
+            placeholder="e.g., icons, gradients, patterns"
+            field="preferred_elements"
+            description="Elements you want to frequently include in banners"
+          />
+          
+          <ArrayInput
+            label="Avoid Elements"
+            placeholder="e.g., text overlays, people, dark backgrounds"
+            field="avoid_elements"
+            description="Elements you want to avoid in banner designs"
+          />
+          
+          <ArrayInput
+            label="Visual Elements"
+            placeholder="e.g., geometric shapes, nature, tech elements"
+            field="visual_elements"
+            description="Specific visual elements that align with your brand"
+          />
+          
+          <ArrayInput
+            label="Inspiration Keywords"
+            placeholder="e.g., innovation, growth, trust"
+            field="inspiration_keywords"
+            description="Keywords that inspire the creative direction"
+          />
+        </CardContent>
+      </Card>
+
+      {/* AI Service Settings */}
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center gap-2">
+            <Settings className="w-5 h-5" />
+            AI Service Configuration
+          </CardTitle>
+          <CardDescription className="text-gray-400">
+            Configure your preferred AI service and advanced settings
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label className="text-white">Default AI Service</Label>
+            <Select
+              value={localSettings.default_ai_service || 'dalle'}
+              onValueChange={(value) => updateSetting('default_ai_service', value)}
+            >
+              <SelectTrigger className="bg-white/5 border-white/20 text-white">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {aiServices.map(service => (
+                  <SelectItem key={service} value={service}>
+                    {service.toUpperCase()}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div>
+            <Label className="text-white">AI Service Settings (JSON)</Label>
+            <Textarea
+              value={JSON.stringify(localSettings.ai_service_settings || {}, null, 2)}
+              onChange={(e) => {
+                try {
+                  const parsed = JSON.parse(e.target.value);
+                  updateSetting('ai_service_settings', parsed);
+                } catch (error) {
+                  // Invalid JSON, don't update
+                }
+              }}
+              placeholder='{"quality": "high", "style": "vivid"}'
+              className="bg-white/5 border-white/20 text-white font-mono h-24"
+            />
+            <p className="text-sm text-gray-400 mt-1">
+              Advanced AI service-specific settings in JSON format
+            </p>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Save Button */}
       <div className="flex justify-center pt-6">
