@@ -263,10 +263,10 @@ export default function TokensUsage() {
                   <CardDescription className="text-gray-300">You don't have permission to access this page.</CardDescription>
                 </CardHeader>
                 <CardContent className="text-center">
-                  <Button onClick={() => window.history.back()} className="border-white/20 text-white hover:bg-white/10" variant="outline">
-                    <ArrowLeft className="w-4 h-4 mr-2" />
-                    Go Back
-                  </Button>
+                <Button onClick={() => window.history.back()} className="border-white/20 text-black hover:bg-white/10" variant="outline">
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Go Back
+                </Button>
                 </CardContent>
               </Card>
             </div>
@@ -422,15 +422,15 @@ export default function TokensUsage() {
                 <p className="text-gray-300">Monitor token balances, usage patterns, and AI service consumption with real-time pricing</p>
               </div>
               <div className="flex space-x-3">
-                <Button variant="outline" onClick={() => window.history.back()} className="border-white/20 text-white hover:bg-white/10">
+                <Button variant="outline" onClick={() => window.history.back()} className="border-white/20 text-black hover:bg-white/10">
                   <ArrowLeft className="w-4 h-4 mr-2" />
                   Back to Users
                 </Button>
-                <Button variant="outline" className="border-white/20 text-white hover:bg-white/10">
+                <Button variant="outline" className="border-white/20 text-black hover:bg-white/10">
                   <Download className="w-4 h-4 mr-2" />
                   Export Report
                 </Button>
-                <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                <Button className="bg-blue-600 hover:bg-blue-700 text-black">
                   <Settings className="w-4 h-4 mr-2" />
                   Token Settings
                 </Button>
