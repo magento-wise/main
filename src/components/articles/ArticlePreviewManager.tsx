@@ -3,7 +3,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Eye, Zap, Clock, CheckCircle, AlertCircle, RefreshCw, Grid3X3, List, Search, Trash2 } from 'lucide-react';
 import { ArticlePreviewTable } from './ArticlePreviewTable';
 import { ArticlePreviewCard } from './ArticlePreviewCard';
@@ -428,9 +427,16 @@ Make the content valuable, engaging, and actionable for readers.`;
         </div>
       </div>
 
-      {/* Statistics Cards */}
+      {/* Statistics Cards - Now Clickable Tabs */}
       <div className="grid grid-cols-3 gap-4">
-        <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-4">
+        <div 
+          onClick={() => setActiveTab('pending')}
+          className={`cursor-pointer transition-all duration-200 rounded-lg p-4 border ${
+            activeTab === 'pending' 
+              ? 'bg-yellow-500/20 border-yellow-500/40 shadow-lg transform scale-105' 
+              : 'bg-yellow-500/10 border-yellow-500/20 hover:bg-yellow-500/15 hover:border-yellow-500/30'
+          }`}
+        >
           <div className="flex items-center justify-between">
             <div>
               <p className="text-yellow-400 text-sm font-medium">Pending Review</p>
@@ -439,7 +445,14 @@ Make the content valuable, engaging, and actionable for readers.`;
             <Clock className="w-8 h-8 text-yellow-400" />
           </div>
         </div>
-        <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-4">
+        <div 
+          onClick={() => setActiveTab('approved')}
+          className={`cursor-pointer transition-all duration-200 rounded-lg p-4 border ${
+            activeTab === 'approved' 
+              ? 'bg-green-500/20 border-green-500/40 shadow-lg transform scale-105' 
+              : 'bg-green-500/10 border-green-500/20 hover:bg-green-500/15 hover:border-green-500/30'
+          }`}
+        >
           <div className="flex items-center justify-between">
             <div>
               <p className="text-green-400 text-sm font-medium">Approved</p>
@@ -448,15 +461,38 @@ Make the content valuable, engaging, and actionable for readers.`;
             <CheckCircle className="w-8 h-8 text-green-400" />
           </div>
         </div>
-        <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4">
+        <div 
+          onClick={() => setActiveTab('rejected')}
+          className={`cursor-pointer transition-all duration-200 rounded-lg p-4 border relative ${
+            activeTab === 'rejected' 
+              ? 'bg-red-500/20 border-red-500/40 shadow-lg transform scale-105' 
+              : 'bg-red-500/10 border-red-500/20 hover:bg-red-500/15 hover:border-red-500/30'
+          }`}
+        >
           <div className="flex items-center justify-between">
             <div>
               <p className="text-red-400 text-sm font-medium">Rejected</p>
               <p className="text-white text-2xl font-bold">{rejectedPreviews.length}</p>
             </div>
-            <Badge variant="outline" className="text-red-400 border-red-400">
-              Saved Tokens
-            </Badge>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="text-red-400 border-red-400">
+                Saved Tokens
+              </Badge>
+              {rejectedPreviews.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDeleteAllRejected();
+                  }}
+                  className="h-6 w-6 p-0 text-red-400 hover:text-red-300 hover:bg-red-600/20"
+                  title="Delete all rejected previews"
+                >
+                  <Trash2 className="w-3 h-3" />
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -504,111 +540,107 @@ Make the content valuable, engaging, and actionable for readers.`;
               </Button>
             </div>
           ) : (
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="grid w-full grid-cols-3 bg-white/10">
-                <TabsTrigger value="pending" className="text-white data-[state=active]:bg-yellow-600">
-                  Pending ({pendingPreviews.length})
-                </TabsTrigger>
-                <TabsTrigger value="approved" className="text-white data-[state=active]:bg-green-600">
-                  Approved ({approvedPreviews.length})
-                </TabsTrigger>
-                <TabsTrigger value="rejected" className="text-white data-[state=active]:bg-red-600 relative">
-                  Rejected ({rejectedPreviews.length})
-                  {rejectedPreviews.length > 0 && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteAllRejected();
-                      }}
-                      className="absolute -right-1 -top-1 h-6 w-6 p-0 text-red-400 hover:text-red-300 hover:bg-red-600/20"
-                      title="Delete all rejected previews"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </Button>
+            <div className="mt-6">
+              {/* Content based on active tab */}
+              {activeTab === 'pending' && (
+                <div className="space-y-4">
+                  {pendingPreviews.length === 0 ? (
+                    <div className="text-center py-8 text-gray-400">
+                      <Clock className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                      <p>No pending previews</p>
+                    </div>
+                  ) : viewMode === 'list' ? (
+                    <div className="space-y-3">
+                      {pendingPreviews.map((preview) => (
+                        <ArticlePreviewListItem
+                          key={preview.id}
+                          preview={preview}
+                          onPreviewUpdate={loadPreviews}
+                          onGenerateFullArticle={handleGenerateFullArticle}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {pendingPreviews.map((preview) => (
+                        <ArticlePreviewCard
+                          key={preview.id}
+                          preview={preview}
+                          onPreviewUpdate={loadPreviews}
+                          onGenerateFullArticle={handleGenerateFullArticle}
+                        />
+                      ))}
+                    </div>
                   )}
-                </TabsTrigger>
-              </TabsList>
+                </div>
+              )}
 
-              <TabsContent value="pending" className="mt-4">
-                {viewMode === 'grid' ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {pendingPreviews.map((preview) => (
-                      <ArticlePreviewCard
-                        key={preview.id}
-                        preview={preview}
-                        onPreviewUpdate={loadPreviews}
-                        onGenerateFullArticle={handleGenerateFullArticle}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {pendingPreviews.map((preview) => (
-                      <ArticlePreviewListItem
-                        key={preview.id}
-                        preview={preview}
-                        onPreviewUpdate={loadPreviews}
-                        onGenerateFullArticle={handleGenerateFullArticle}
-                      />
-                    ))}
-                  </div>
-                )}
-              </TabsContent>
+              {activeTab === 'approved' && (
+                <div className="space-y-4">
+                  {approvedPreviews.length === 0 ? (
+                    <div className="text-center py-8 text-gray-400">
+                      <CheckCircle className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                      <p>No approved previews</p>
+                    </div>
+                  ) : viewMode === 'list' ? (
+                    <div className="space-y-3">
+                      {approvedPreviews.map((preview) => (
+                        <ArticlePreviewListItem
+                          key={preview.id}
+                          preview={preview}
+                          onPreviewUpdate={loadPreviews}
+                          onGenerateFullArticle={handleGenerateFullArticle}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {approvedPreviews.map((preview) => (
+                        <ArticlePreviewCard
+                          key={preview.id}
+                          preview={preview}
+                          onPreviewUpdate={loadPreviews}
+                          onGenerateFullArticle={handleGenerateFullArticle}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
-              <TabsContent value="approved" className="mt-4">
-                {viewMode === 'grid' ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {approvedPreviews.map((preview) => (
-                      <ArticlePreviewCard
-                        key={preview.id}
-                        preview={preview}
-                        onPreviewUpdate={loadPreviews}
-                        onGenerateFullArticle={handleGenerateFullArticle}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {approvedPreviews.map((preview) => (
-                      <ArticlePreviewListItem
-                        key={preview.id}
-                        preview={preview}
-                        onPreviewUpdate={loadPreviews}
-                        onGenerateFullArticle={handleGenerateFullArticle}
-                      />
-                    ))}
-                  </div>
-                )}
-              </TabsContent>
-
-              <TabsContent value="rejected" className="mt-4">
-                {viewMode === 'grid' ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {rejectedPreviews.map((preview) => (
-                      <ArticlePreviewCard
-                        key={preview.id}
-                        preview={preview}
-                        onPreviewUpdate={loadPreviews}
-                        onGenerateFullArticle={handleGenerateFullArticle}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {rejectedPreviews.map((preview) => (
-                      <ArticlePreviewListItem
-                        key={preview.id}
-                        preview={preview}
-                        onPreviewUpdate={loadPreviews}
-                        onGenerateFullArticle={handleGenerateFullArticle}
-                      />
-                    ))}
-                  </div>
-                )}
-              </TabsContent>
-            </Tabs>
+              {activeTab === 'rejected' && (
+                <div className="space-y-4">
+                  {rejectedPreviews.length === 0 ? (
+                    <div className="text-center py-8 text-gray-400">
+                      <AlertCircle className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                      <p>No rejected previews</p>
+                    </div>
+                  ) : viewMode === 'list' ? (
+                    <div className="space-y-3">
+                      {rejectedPreviews.map((preview) => (
+                        <ArticlePreviewListItem
+                          key={preview.id}
+                          preview={preview}
+                          onPreviewUpdate={loadPreviews}
+                          onGenerateFullArticle={handleGenerateFullArticle}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {rejectedPreviews.map((preview) => (
+                        <ArticlePreviewCard
+                          key={preview.id}
+                          preview={preview}
+                          onPreviewUpdate={loadPreviews}
+                          onGenerateFullArticle={handleGenerateFullArticle}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           )}
         </CardContent>
       </Card>
