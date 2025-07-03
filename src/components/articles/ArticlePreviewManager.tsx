@@ -503,7 +503,7 @@ Make the content valuable, engaging, and actionable for readers.`;
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
           <Input
             type="text"
-            placeholder="חפש בתקצירי מאמרים (כותרת, תקציר, וידאו, ערוץ)..."
+            placeholder="Search article previews (title, summary, video, channel)..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-10 bg-white/5 border-white/20 text-white placeholder-gray-400 focus:bg-white/10 focus:border-blue-400"
