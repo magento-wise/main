@@ -9,6 +9,98 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      ai_service_pricing: {
+        Row: {
+          currency: string | null
+          id: string
+          image_cost_per_generation: number | null
+          input_cost_per_token: number | null
+          last_updated: string | null
+          metadata: Json | null
+          model_name: string | null
+          output_cost_per_token: number | null
+          provider: string
+          service_name: string
+          status: string | null
+        }
+        Insert: {
+          currency?: string | null
+          id?: string
+          image_cost_per_generation?: number | null
+          input_cost_per_token?: number | null
+          last_updated?: string | null
+          metadata?: Json | null
+          model_name?: string | null
+          output_cost_per_token?: number | null
+          provider: string
+          service_name: string
+          status?: string | null
+        }
+        Update: {
+          currency?: string | null
+          id?: string
+          image_cost_per_generation?: number | null
+          input_cost_per_token?: number | null
+          last_updated?: string | null
+          metadata?: Json | null
+          model_name?: string | null
+          output_cost_per_token?: number | null
+          provider?: string
+          service_name?: string
+          status?: string | null
+        }
+        Relationships: []
+      }
+      ai_service_usage: {
+        Row: {
+          content_id: string | null
+          content_type: string | null
+          cost_usd: number | null
+          created_at: string | null
+          customer_id: string | null
+          id: string
+          metadata: Json | null
+          service_name: string
+          tokens_consumed: number | null
+          usage_type: string
+          user_id: string
+        }
+        Insert: {
+          content_id?: string | null
+          content_type?: string | null
+          cost_usd?: number | null
+          created_at?: string | null
+          customer_id?: string | null
+          id?: string
+          metadata?: Json | null
+          service_name: string
+          tokens_consumed?: number | null
+          usage_type: string
+          user_id: string
+        }
+        Update: {
+          content_id?: string | null
+          content_type?: string | null
+          cost_usd?: number | null
+          created_at?: string | null
+          customer_id?: string | null
+          id?: string
+          metadata?: Json | null
+          service_name?: string
+          tokens_consumed?: number | null
+          usage_type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_service_usage_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       article_banners: {
         Row: {
           ai_service_used: string | null
@@ -664,6 +756,10 @@ export type Database = {
           full_name: string | null
           id: string
           last_login: string | null
+          monthly_token_limit: number | null
+          token_balance: number | null
+          total_tokens_purchased: number | null
+          total_tokens_used: number | null
           updated_at: string
           username: string | null
         }
@@ -673,6 +769,10 @@ export type Database = {
           full_name?: string | null
           id: string
           last_login?: string | null
+          monthly_token_limit?: number | null
+          token_balance?: number | null
+          total_tokens_purchased?: number | null
+          total_tokens_used?: number | null
           updated_at?: string
           username?: string | null
         }
@@ -682,6 +782,10 @@ export type Database = {
           full_name?: string | null
           id?: string
           last_login?: string | null
+          monthly_token_limit?: number | null
+          token_balance?: number | null
+          total_tokens_purchased?: number | null
+          total_tokens_used?: number | null
           updated_at?: string
           username?: string | null
         }
@@ -1020,6 +1124,62 @@ export type Database = {
         }
         Relationships: []
       }
+      token_transactions: {
+        Row: {
+          admin_note: string | null
+          admin_user_id: string | null
+          amount: number
+          balance_after: number
+          created_at: string | null
+          customer_id: string | null
+          description: string | null
+          id: string
+          metadata: Json | null
+          reason: string | null
+          transaction_type: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          admin_note?: string | null
+          admin_user_id?: string | null
+          amount: number
+          balance_after: number
+          created_at?: string | null
+          customer_id?: string | null
+          description?: string | null
+          id?: string
+          metadata?: Json | null
+          reason?: string | null
+          transaction_type: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          admin_note?: string | null
+          admin_user_id?: string | null
+          amount?: number
+          balance_after?: number
+          created_at?: string | null
+          customer_id?: string | null
+          description?: string | null
+          id?: string
+          metadata?: Json | null
+          reason?: string | null
+          transaction_type?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "token_transactions_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transactions: {
         Row: {
           amount: number
@@ -1355,6 +1515,18 @@ export type Database = {
       generate_ticket_number: {
         Args: Record<PropertyKey, never>
         Returns: string
+      }
+      get_user_token_stats: {
+        Args: { p_user_id: string }
+        Returns: {
+          current_balance: number
+          monthly_usage: number
+          monthly_limit: number
+          total_purchased: number
+          total_used: number
+          banners_generated: number
+          articles_generated: number
+        }[]
       }
       log_audit_action: {
         Args: {
