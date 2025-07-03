@@ -1,5 +1,5 @@
 
-import { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0'
+import { SupabaseClient } from 'https://cdn.skypack.dev/@supabase/supabase-js@2.49.0'
 
 export async function saveSeoKeywords(supabase: SupabaseClient, customerId: string, keywords: string[]) {
   console.log('Saving SEO keywords:', keywords);
