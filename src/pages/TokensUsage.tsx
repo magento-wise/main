@@ -613,92 +613,172 @@ export default function TokensUsage() {
               </CardContent>
             </Card>
 
-            {/* Users Token Management Table */}
+            {/* Users Token Management with Tabs */}
             <Card className="bg-white/10 backdrop-blur-md border-white/20">
               <CardHeader>
-                <CardTitle className="text-white">Users ({sortedUsers.length})</CardTitle>
-                <CardDescription className="text-gray-300">Token balances and usage for all users</CardDescription>
+                <CardTitle className="text-white">Token Users ({sortedUsers.length})</CardTitle>
+                <CardDescription className="text-gray-300">Token balances, usage, and preview limits for all users</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  {sortedUsers.map((user) => (
-                    <Card key={user.id} className="p-4 bg-white/5 border-white/10">
-                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-                        {/* User Information */}
-                        <div className="lg:col-span-3 flex items-center space-x-3">
-                          <Avatar className="h-10 w-10">
-                            <AvatarImage src={user.avatar_url} />
-                            <AvatarFallback>{user.full_name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
-                          </Avatar>
-                          <div>
-                            <h4 className="font-medium text-white">{user.full_name}</h4>
-                            <p className="text-sm text-gray-300">{user.email}</p>
-                            {user.company && <p className="text-xs text-gray-400">{user.company}</p>}
-                          </div>
-                        </div>
-
-                        {/* Plan & Status */}
-                        <div className="lg:col-span-1">
-                          {getPlanBadge(user.plan)}
-                        </div>
-
-                        {/* Token Balance */}
-                        <div className="lg:col-span-2">
-                          <div className={`text-lg font-semibold ${getBalanceColor(user.token_balance)} text-white`}>
-                            {user.token_balance.toLocaleString()} tokens
-                          </div>
-                          <div className="text-sm text-gray-300">
-                            (${(user.token_balance * 0.05).toFixed(2)})
-                          </div>
-                        </div>
-
-                        {/* Monthly Usage */}
-                        <div className="lg:col-span-2">
-                          <div className="space-y-1">
-                            <div className="flex justify-between text-sm text-white">
-                              <span>{user.monthly_usage}/{user.monthly_limit}</span>
-                              <span>{Math.round((user.monthly_usage / user.monthly_limit) * 100)}%</span>
+                <Tabs defaultValue="usage" className="w-full">
+                  <TabsList className="grid w-full grid-cols-2 bg-white/5">
+                    <TabsTrigger value="usage" className="text-white data-[state=active]:bg-white/20">Token Usage</TabsTrigger>
+                    <TabsTrigger value="preview-limits" className="text-white data-[state=active]:bg-white/20">Preview Limits</TabsTrigger>
+                  </TabsList>
+                  
+                  <TabsContent value="usage" className="space-y-4 mt-6">
+                    <div className="space-y-4">
+                      {sortedUsers.map((user) => (
+                        <Card key={user.id} className="p-4 bg-white/5 border-white/10">
+                          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                            {/* User Information */}
+                            <div className="lg:col-span-3 flex items-center space-x-3">
+                              <Avatar className="h-10 w-10">
+                                <AvatarImage src={user.avatar_url} />
+                                <AvatarFallback>{user.full_name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
+                              </Avatar>
+                              <div>
+                                <h4 className="font-medium text-white">{user.full_name}</h4>
+                                <p className="text-sm text-gray-300">{user.email}</p>
+                                {user.company && <p className="text-xs text-gray-400">{user.company}</p>}
+                              </div>
                             </div>
-                            <Progress value={(user.monthly_usage / user.monthly_limit) * 100} className="h-2" />
-                            <div className="text-xs text-gray-300">
-                              ${(user.monthly_usage * 0.05).toFixed(2)} this month
+
+                            {/* Plan & Status */}
+                            <div className="lg:col-span-1">
+                              {getPlanBadge(user.plan)}
+                            </div>
+
+                            {/* Token Balance */}
+                            <div className="lg:col-span-2">
+                              <div className={`text-lg font-semibold ${getBalanceColor(user.token_balance)} text-white`}>
+                                {user.token_balance.toLocaleString()} tokens
+                              </div>
+                              <div className="text-sm text-gray-300">
+                                (${(user.token_balance * 0.05).toFixed(2)})
+                              </div>
+                            </div>
+
+                            {/* Monthly Usage */}
+                            <div className="lg:col-span-2">
+                              <div className="space-y-1">
+                                <div className="flex justify-between text-sm text-white">
+                                  <span>{user.monthly_usage}/{user.monthly_limit}</span>
+                                  <span>{Math.round((user.monthly_usage / user.monthly_limit) * 100)}%</span>
+                                </div>
+                                <Progress value={(user.monthly_usage / user.monthly_limit) * 100} className="h-2" />
+                                <div className="text-xs text-gray-300">
+                                  ${(user.monthly_usage * 0.05).toFixed(2)} this month
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Performance Metrics */}
+                            <div className="lg:col-span-2">
+                              <div className="text-sm space-y-1 text-white">
+                                <div>{user.banners_generated} banners</div>
+                                <div>{user.articles_generated} articles</div>
+                                <div className="text-gray-300">{formatRelativeTime(user.last_activity)}</div>
+                              </div>
+                            </div>
+
+                            {/* Actions */}
+                            <div className="lg:col-span-2 flex space-x-2">
+                              <Button variant="outline" size="sm" className="border-white/20 text-white hover:bg-white/10">
+                                <Eye className="w-4 h-4" />
+                              </Button>
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                className="border-white/20 text-white hover:bg-white/10"
+                                onClick={() => {
+                                  setSelectedUser(user);
+                                  setAddTokensModal(true);
+                                }}
+                              >
+                                <Plus className="w-4 h-4" />
+                              </Button>
+                              <Button variant="outline" size="sm" className="border-white/20 text-white hover:bg-white/10">
+                                <Edit className="w-4 h-4" />
+                              </Button>
                             </div>
                           </div>
-                        </div>
+                        </Card>
+                      ))}
+                    </div>
+                  </TabsContent>
 
-                        {/* Performance Metrics */}
-                        <div className="lg:col-span-2">
-                          <div className="text-sm space-y-1 text-white">
-                            <div>{user.banners_generated} banners</div>
-                            <div>{user.articles_generated} articles</div>
-                            <div className="text-gray-300">{formatRelativeTime(user.last_activity)}</div>
+                  <TabsContent value="preview-limits" className="space-y-4 mt-6">
+                    <div className="space-y-4">
+                      {sortedUsers.map((user) => (
+                        <Card key={user.id} className="p-4 bg-white/5 border-white/10">
+                          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                            {/* User Information */}
+                            <div className="lg:col-span-3 flex items-center space-x-3">
+                              <Avatar className="h-10 w-10">
+                                <AvatarImage src={user.avatar_url} />
+                                <AvatarFallback>{user.full_name.split(' ').map(n => n[0]).join('')}</AvatarFallback>
+                              </Avatar>
+                              <div>
+                                <h4 className="font-medium text-white">{user.full_name}</h4>
+                                <p className="text-sm text-gray-300">{user.email}</p>
+                                {user.company && <p className="text-xs text-gray-400">{user.company}</p>}
+                              </div>
+                            </div>
+
+                            {/* Plan & Status */}
+                            <div className="lg:col-span-1">
+                              {getPlanBadge(user.plan)}
+                            </div>
+
+                            {/* Preview Limits */}
+                            <div className="lg:col-span-3">
+                              <div className="space-y-1">
+                                <div className="text-sm text-gray-300">Monthly Preview Limit</div>
+                                <div className="text-lg font-semibold text-white">
+                                  50 previews
+                                </div>
+                                <div className="text-xs text-gray-400">
+                                  Based on {user.plan} plan
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Preview Usage */}
+                            <div className="lg:col-span-2">
+                              <div className="space-y-1">
+                                <div className="flex justify-between text-sm text-white">
+                                  <span>12/50</span>
+                                  <span>24%</span>
+                                </div>
+                                <Progress value={24} className="h-2" />
+                                <div className="text-xs text-gray-300">
+                                  12 previews this month
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Preview Stats */}
+                            <div className="lg:col-span-2">
+                              <div className="text-sm space-y-1 text-white">
+                                <div>8 approved</div>
+                                <div>2 rejected</div>
+                                <div>2 pending</div>
+                              </div>
+                            </div>
+
+                            {/* Actions */}
+                            <div className="lg:col-span-1 flex space-x-2">
+                              <Button variant="outline" size="sm" className="border-white/20 text-white hover:bg-white/10">
+                                <Settings className="w-4 h-4" />
+                              </Button>
+                            </div>
                           </div>
-                        </div>
-
-                        {/* Actions */}
-                        <div className="lg:col-span-2 flex space-x-2">
-                          <Button variant="outline" size="sm" className="border-white/20 text-white hover:bg-white/10">
-                            <Eye className="w-4 h-4" />
-                          </Button>
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            className="border-white/20 text-white hover:bg-white/10"
-                            onClick={() => {
-                              setSelectedUser(user);
-                              setAddTokensModal(true);
-                            }}
-                          >
-                            <Plus className="w-4 h-4" />
-                          </Button>
-                          <Button variant="outline" size="sm" className="border-white/20 text-white hover:bg-white/10">
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    </Card>
-                  ))}
-                </div>
+                        </Card>
+                      ))}
+                    </div>
+                  </TabsContent>
+                </Tabs>
               </CardContent>
             </Card>
 
