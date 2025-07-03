@@ -160,12 +160,6 @@ export const developerItems = [
     description: 'Manage AI service API keys for content generation'
   },
   {
-    title: 'Prompt Hierarchy',
-    url: '/prompt-hierarchy',
-    icon: MessageSquare,
-    description: 'Prompt priority system documentation'
-  },
-  {
     title: 'Developer Tools',
     url: '/dev-tools',
     icon: Code,
@@ -185,6 +179,12 @@ export const promptsCenterItems = [
     url: '/prompt-center',
     icon: MessageSquare,
     description: 'User-specific article writing prompts'
+  },
+  {
+    title: 'Prompt Hierarchy',
+    url: '/prompt-hierarchy',
+    icon: MessageSquare,
+    description: 'Prompt priority system documentation'
   },
 ];
 
