@@ -35,6 +35,7 @@ import WPPublisher from "./pages/WPPublisher";
 import Welcome from "./pages/Welcome";
 import NotFound from "./pages/NotFound";
 import Cur from "./pages/Cur";
+import PromptHierarchy from "./pages/PromptHierarchy";
 
 const queryClient = new QueryClient();
 
@@ -74,6 +75,7 @@ const App = () => (
               <Route path="/social-media" element={<SocialMedia />} />
               <Route path="/dev-tools" element={<DevTools />} />
               <Route path="/prompt-center" element={<PromptCenter />} />
+              <Route path="/prompt-hierarchy" element={<PromptHierarchy />} />
               <Route path="/welcome" element={<Welcome />} />
               <Route path="/cur" element={<Cur />} />
               <Route path="*" element={<NotFound />} />
