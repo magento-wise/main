@@ -169,12 +169,36 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
     try {
       console.log('Generating full article for preview:', preview.id);
       
-      // Trigger full article generation for approved preview
-      const { data, error } = await supabase.functions.invoke('youtube-monitor', {
+      // Create the prompt for full article generation
+      const prompt = `Generate a comprehensive article based on this preview:
+
+TITLE: ${preview.suggested_title}
+SUMMARY: ${preview.summary}
+VIDEO: ${preview.video_title}
+CHANNEL: ${preview.channel_name}
+STRATEGIC VALUE: ${preview.strategic_value}
+
+Please create a full, detailed article that expands on this summary. The article should be at least 800 words and include:
+
+TITLE: [SEO-optimized title]
+EXCERPT: [2-3 sentence summary]
+CONTENT: [Full article content with proper headings and structure]
+
+Make the content valuable, engaging, and actionable for readers.`;
+
+      // Call the generate-articles function
+      const { data, error } = await supabase.functions.invoke('generate-articles', {
         body: {
-          userId: userId,
-          generateFromPreview: preview.id,
-          previewData: preview
+          prompt: prompt,
+          maxTokens: 3000,
+          temperature: 0.7,
+          language: 'English',
+          isFullArticle: true,
+          videoData: {
+            title: preview.video_title,
+            url: preview.video_url,
+            channel: preview.channel_name
+          }
         }
       });
 
@@ -185,17 +209,66 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
 
       console.log('Article generation response:', data);
 
-      toast({
-        title: "Article Generation Started",
-        description: "Full article generation has been started for the approved preview.",
-      });
+      if (data?.success && data?.content) {
+        // Parse the generated content to extract title, excerpt, and content
+        const content = data.content;
+        let title = preview.suggested_title;
+        let excerpt = preview.summary;
+        let articleContent = content;
 
-      // Update the preview with article_id if returned
-      if (data?.articleId) {
+        // Try to extract structured content if present
+        const titleMatch = content.match(/TITLE:\s*(.+?)(?:\n|EXCERPT:|$)/i);
+        const excerptMatch = content.match(/EXCERPT:\s*(.+?)(?:\n|CONTENT:|$)/i);
+        const contentMatch = content.match(/CONTENT:\s*([\s\S]+?)$/i);
+
+        if (titleMatch) title = titleMatch[1].trim();
+        if (excerptMatch) excerpt = excerptMatch[1].trim();
+        if (contentMatch) articleContent = contentMatch[1].trim();
+
+        // Get customer ID for the user
+        const { data: customer } = await supabase
+          .from('customers')
+          .select('id')
+          .eq('user_id', userId)
+          .single();
+
+        if (!customer) {
+          throw new Error('Customer not found');
+        }
+
+        // Create the full article in the articles table
+        const { data: articleData, error: articleError } = await supabase
+          .from('articles')
+          .insert({
+            customer_id: customer.id,
+            title: title,
+            excerpt: excerpt,
+            content: articleContent,
+            status: 'generated',
+            channel_name: preview.channel_name,
+            video_id: preview.video_id,
+            source_channel_id: null // We don't have this info from previews
+          })
+          .select()
+          .single();
+
+        if (articleError) {
+          console.error('Error creating article:', articleError);
+          throw articleError;
+        }
+
+        // Update the preview with the article_id
         await supabase
           .from('article_previews')
-          .update({ article_id: data.articleId })
+          .update({ article_id: articleData.id })
           .eq('id', preview.id);
+
+        toast({
+          title: "Article Generated Successfully",
+          description: `Full article "${title}" has been created.`,
+        });
+      } else {
+        throw new Error('Failed to generate article content');
       }
 
       // Reload previews to show updated status
@@ -205,7 +278,7 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
       console.error('Error generating full article:', error);
       toast({
         title: "Error",
-        description: "Failed to generate full article",
+        description: "Failed to generate full article. Please try again.",
         variant: "destructive"
       });
     }
