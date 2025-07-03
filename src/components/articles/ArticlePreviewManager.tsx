@@ -3,7 +3,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Eye, Zap, Clock, CheckCircle, AlertCircle, RefreshCw, Grid3X3, List, Search, Trash2 } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Eye, Zap, Clock, CheckCircle, AlertCircle, RefreshCw, Grid3X3, List, Search, Trash2, Square, CheckSquare } from 'lucide-react';
 import { ArticlePreviewTable } from './ArticlePreviewTable';
 import { ArticlePreviewCard } from './ArticlePreviewCard';
 import { ArticlePreviewListItem } from './ArticlePreviewListItem';
@@ -22,6 +23,8 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
   const [activeTab, setActiveTab] = useState('pending');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedPreviews, setSelectedPreviews] = useState<string[]>([]);
+  const [isSelectAllActive, setIsSelectAllActive] = useState(false);
 
   useEffect(() => {
     console.log('ArticlePreviewManager: Component mounted with userId:', userId);
@@ -195,6 +198,72 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
         description: "Failed to delete rejected previews. Please try again.",
         variant: "destructive"
       });
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedPreviews.length === 0) return;
+    
+    try {
+      console.log('Deleting selected previews:', selectedPreviews);
+      
+      const { error } = await supabase
+        .from('article_previews')
+        .delete()
+        .in('id', selectedPreviews);
+
+      if (error) {
+        console.error('Error deleting selected previews:', error);
+        throw error;
+      }
+
+      toast({
+        title: "Previews Deleted",
+        description: `Successfully deleted ${selectedPreviews.length} article preview${selectedPreviews.length > 1 ? 's' : ''}.`,
+      });
+
+      // Clear selection and reload previews
+      setSelectedPreviews([]);
+      setIsSelectAllActive(false);
+      await loadPreviews();
+      
+    } catch (error) {
+      console.error('Error deleting selected previews:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete selected previews. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleSelectPreview = (previewId: string) => {
+    setSelectedPreviews(prev => {
+      if (prev.includes(previewId)) {
+        return prev.filter(id => id !== previewId);
+      } else {
+        return [...prev, previewId];
+      }
+    });
+  };
+
+  const handleSelectAll = () => {
+    const currentPreviews = getCurrentTabPreviews();
+    if (isSelectAllActive) {
+      setSelectedPreviews([]);
+      setIsSelectAllActive(false);
+    } else {
+      setSelectedPreviews(currentPreviews.map(p => p.id));
+      setIsSelectAllActive(true);
+    }
+  };
+
+  const getCurrentTabPreviews = () => {
+    switch (activeTab) {
+      case 'pending': return pendingPreviews;
+      case 'approved': return approvedPreviews;
+      case 'rejected': return rejectedPreviews;
+      default: return [];
     }
   };
 
@@ -521,6 +590,43 @@ Make the content valuable, engaging, and actionable for readers.`;
         </div>
       )}
 
+      {/* Bulk Actions Bar */}
+      {viewMode === 'list' && getCurrentTabPreviews().length > 0 && (
+        <div className="flex items-center justify-between bg-white/5 border border-white/20 rounded-lg p-4">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <Checkbox
+                checked={isSelectAllActive}
+                onCheckedChange={handleSelectAll}
+                className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
+              />
+              <span className="text-white text-sm">
+                Select All ({getCurrentTabPreviews().length})
+              </span>
+            </div>
+            {selectedPreviews.length > 0 && (
+              <Badge variant="outline" className="text-blue-400 border-blue-400">
+                {selectedPreviews.length} selected
+              </Badge>
+            )}
+          </div>
+          
+          {selectedPreviews.length > 0 && (
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleBulkDelete}
+                className="border-red-400/50 text-red-400 hover:bg-red-600/20 hover:border-red-400"
+              >
+                <Trash2 className="w-4 h-4 mr-2" />
+                Delete Selected ({selectedPreviews.length})
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
         <CardContent>
           {previews.length === 0 ? (
@@ -549,17 +655,25 @@ Make the content valuable, engaging, and actionable for readers.`;
                       <Clock className="w-12 h-12 mx-auto mb-4 opacity-50" />
                       <p>No pending previews</p>
                     </div>
-                  ) : viewMode === 'list' ? (
-                    <div className="space-y-3">
-                      {pendingPreviews.map((preview) => (
-                        <ArticlePreviewListItem
-                          key={preview.id}
-                          preview={preview}
-                          onPreviewUpdate={loadPreviews}
-                          onGenerateFullArticle={handleGenerateFullArticle}
-                        />
-                      ))}
-                    </div>
+                   ) : viewMode === 'list' ? (
+                     <div className="space-y-3">
+                       {pendingPreviews.map((preview) => (
+                         <div key={preview.id} className="flex items-center gap-3">
+                           <Checkbox
+                             checked={selectedPreviews.includes(preview.id)}
+                             onCheckedChange={() => handleSelectPreview(preview.id)}
+                             className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
+                           />
+                           <div className="flex-1">
+                             <ArticlePreviewListItem
+                               preview={preview}
+                               onPreviewUpdate={loadPreviews}
+                               onGenerateFullArticle={handleGenerateFullArticle}
+                             />
+                           </div>
+                         </div>
+                       ))}
+                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                       {pendingPreviews.map((preview) => (
@@ -582,17 +696,25 @@ Make the content valuable, engaging, and actionable for readers.`;
                       <CheckCircle className="w-12 h-12 mx-auto mb-4 opacity-50" />
                       <p>No approved previews</p>
                     </div>
-                  ) : viewMode === 'list' ? (
-                    <div className="space-y-3">
-                      {approvedPreviews.map((preview) => (
-                        <ArticlePreviewListItem
-                          key={preview.id}
-                          preview={preview}
-                          onPreviewUpdate={loadPreviews}
-                          onGenerateFullArticle={handleGenerateFullArticle}
-                        />
-                      ))}
-                    </div>
+                   ) : viewMode === 'list' ? (
+                     <div className="space-y-3">
+                       {approvedPreviews.map((preview) => (
+                         <div key={preview.id} className="flex items-center gap-3">
+                           <Checkbox
+                             checked={selectedPreviews.includes(preview.id)}
+                             onCheckedChange={() => handleSelectPreview(preview.id)}
+                             className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
+                           />
+                           <div className="flex-1">
+                             <ArticlePreviewListItem
+                               preview={preview}
+                               onPreviewUpdate={loadPreviews}
+                               onGenerateFullArticle={handleGenerateFullArticle}
+                             />
+                           </div>
+                         </div>
+                       ))}
+                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                       {approvedPreviews.map((preview) => (
@@ -615,17 +737,25 @@ Make the content valuable, engaging, and actionable for readers.`;
                       <AlertCircle className="w-12 h-12 mx-auto mb-4 opacity-50" />
                       <p>No rejected previews</p>
                     </div>
-                  ) : viewMode === 'list' ? (
-                    <div className="space-y-3">
-                      {rejectedPreviews.map((preview) => (
-                        <ArticlePreviewListItem
-                          key={preview.id}
-                          preview={preview}
-                          onPreviewUpdate={loadPreviews}
-                          onGenerateFullArticle={handleGenerateFullArticle}
-                        />
-                      ))}
-                    </div>
+                   ) : viewMode === 'list' ? (
+                     <div className="space-y-3">
+                       {rejectedPreviews.map((preview) => (
+                         <div key={preview.id} className="flex items-center gap-3">
+                           <Checkbox
+                             checked={selectedPreviews.includes(preview.id)}
+                             onCheckedChange={() => handleSelectPreview(preview.id)}
+                             className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
+                           />
+                           <div className="flex-1">
+                             <ArticlePreviewListItem
+                               preview={preview}
+                               onPreviewUpdate={loadPreviews}
+                               onGenerateFullArticle={handleGenerateFullArticle}
+                             />
+                           </div>
+                         </div>
+                       ))}
+                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                       {rejectedPreviews.map((preview) => (
