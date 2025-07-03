@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { ArticlePreview } from '@/services/ArticlePreviewService';
 import { ArticlePreviewModal } from './ArticlePreviewModal';
+import { getTextDirectionClass, getTextDirection } from '@/utils/textDirection';
 
 interface ArticlePreviewListItemProps {
   preview: ArticlePreview;
@@ -41,7 +42,10 @@ export const ArticlePreviewListItem = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
           {/* Title & Metadata */}
           <div className="lg:col-span-4">
-            <h3 className="text-white font-medium mb-1 line-clamp-2">
+            <h3 
+              className={`text-white font-medium mb-1 line-clamp-2 ${getTextDirectionClass(preview.suggested_title)}`}
+              dir={getTextDirection(preview.suggested_title)}
+            >
               {preview.suggested_title}
             </h3>
             <div className="flex items-center gap-3 text-xs text-gray-400">
@@ -58,7 +62,10 @@ export const ArticlePreviewListItem = ({
 
           {/* Summary */}
           <div className="lg:col-span-3">
-            <p className="text-gray-300 text-sm line-clamp-2">
+            <p 
+              className={`text-gray-300 text-sm line-clamp-2 ${getTextDirectionClass(preview.summary)}`}
+              dir={getTextDirection(preview.summary)}
+            >
               {preview.summary}
             </p>
           </div>

@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { ArticlePreview, ArticlePreviewService } from '@/services/ArticlePreviewService';
 import { toast } from '@/hooks/use-toast';
+import { getTextDirectionClass, getTextDirection } from '@/utils/textDirection';
 
 interface ArticlePreviewModalProps {
   preview: ArticlePreview;
@@ -89,7 +90,10 @@ export const ArticlePreviewModal = ({
           <DialogHeader>
             <div className="flex items-start justify-between mb-4">
               <div className="flex-1 pr-4">
-                <DialogTitle className="text-card-foreground text-xl mb-3 leading-tight">
+                <DialogTitle 
+                  className={`text-card-foreground text-xl mb-3 leading-tight ${getTextDirectionClass(preview.suggested_title)}`}
+                  dir={getTextDirection(preview.suggested_title)}
+                >
                   {preview.suggested_title}
                 </DialogTitle>
                 <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
@@ -141,7 +145,12 @@ export const ArticlePreviewModal = ({
                 )}
               </div>
               <div className="space-y-2">
-                <p className="text-card-foreground font-medium">{preview.video_title}</p>
+                <p 
+                  className={`text-card-foreground font-medium ${getTextDirectionClass(preview.video_title || '')}`}
+                  dir={getTextDirection(preview.video_title || '')}
+                >
+                  {preview.video_title}
+                </p>
                 <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
                   <span>Channel: {preview.channel_name}</span>
                   <span>Video ID: {preview.video_id}</span>
@@ -159,7 +168,10 @@ export const ArticlePreviewModal = ({
                 <div>
                   <h3 className="text-white font-medium mb-3 text-lg">Article Summary</h3>
                   <div className="bg-white/5 rounded-lg p-4 border border-white/10">
-                    <p className="text-gray-300 leading-relaxed">
+                    <p 
+                      className={`text-gray-300 leading-relaxed ${getTextDirectionClass(preview.summary)}`}
+                      dir={getTextDirection(preview.summary)}
+                    >
                       {preview.summary}
                     </p>
                   </div>
@@ -171,7 +183,12 @@ export const ArticlePreviewModal = ({
                   <div>
                     <h4 className="text-white font-medium mb-2">Strategic Value</h4>
                     <div className="bg-white/5 rounded-lg p-3 border border-white/10">
-                      <p className="text-gray-300 text-sm">{preview.strategic_value}</p>
+                      <p 
+                        className={`text-gray-300 text-sm ${getTextDirectionClass(preview.strategic_value)}`}
+                        dir={getTextDirection(preview.strategic_value)}
+                      >
+                        {preview.strategic_value}
+                      </p>
                     </div>
                   </div>
                 )}
@@ -183,9 +200,13 @@ export const ArticlePreviewModal = ({
                   <div>
                     <h3 className="text-white font-medium mb-3 text-lg">Article Outline</h3>
                     <div className="bg-white/5 rounded-lg p-4 border border-white/10">
-                      <ol className="text-gray-300 space-y-2">
+                      <ol className={`text-gray-300 space-y-2 ${getTextDirectionClass(previewData.outline.join(' '))}`}>
                         {previewData.outline.map((point: string, index: number) => (
-                          <li key={index} className="flex items-start">
+                          <li 
+                            key={index} 
+                            className={`flex items-start ${getTextDirectionClass(point)}`}
+                            dir={getTextDirection(point)}
+                          >
                             <span className="text-blue-400 mr-3 font-medium flex-shrink-0 mt-0.5">
                               {index + 1}.
                             </span>
@@ -275,7 +296,10 @@ export const ArticlePreviewModal = ({
           {preview.client_feedback && (
             <div className="bg-white/5 rounded-lg p-4 border border-white/10">
               <h3 className="text-white font-medium mb-3">Previous Feedback</h3>
-              <p className="text-gray-300 bg-white/5 p-4 rounded border border-white/10">
+              <p 
+                className={`text-gray-300 bg-white/5 p-4 rounded border border-white/10 ${getTextDirectionClass(preview.client_feedback)}`}
+                dir={getTextDirection(preview.client_feedback)}
+              >
                 {preview.client_feedback}
               </p>
             </div>

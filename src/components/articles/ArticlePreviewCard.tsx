@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { ArticlePreview, ArticlePreviewService } from '@/services/ArticlePreviewService';
 import { toast } from '@/hooks/use-toast';
+import { getTextDirectionClass, getTextDirection } from '@/utils/textDirection';
 
 interface ArticlePreviewCardProps {
   preview: ArticlePreview;
@@ -76,7 +77,10 @@ export const ArticlePreviewCard = ({
       <CardHeader className="pb-4">
         <div className="flex items-start justify-between">
           <div className="flex-1">
-            <CardTitle className="text-white text-lg mb-2">
+            <CardTitle 
+              className={`text-white text-lg mb-2 ${getTextDirectionClass(preview.suggested_title)}`}
+              dir={getTextDirection(preview.suggested_title)}
+            >
               {preview.suggested_title}
             </CardTitle>
             <div className="flex items-center gap-4 text-sm text-gray-400">
@@ -125,13 +129,21 @@ export const ArticlePreviewCard = ({
               </a>
             )}
           </div>
-          <p className="text-gray-300 text-sm">{preview.video_title}</p>
+          <p 
+            className={`text-gray-300 text-sm ${getTextDirectionClass(preview.video_title || '')}`}
+            dir={getTextDirection(preview.video_title || '')}
+          >
+            {preview.video_title}
+          </p>
         </div>
 
         {/* Summary */}
         <div>
           <h4 className="text-white text-sm font-medium mb-2">Summary</h4>
-          <p className="text-gray-300 text-sm leading-relaxed">
+          <p 
+            className={`text-gray-300 text-sm leading-relaxed ${getTextDirectionClass(preview.summary)}`}
+            dir={getTextDirection(preview.summary)}
+          >
             {preview.summary}
           </p>
         </div>
@@ -140,9 +152,13 @@ export const ArticlePreviewCard = ({
         {previewData?.outline && Array.isArray(previewData.outline) && (
           <div>
             <h4 className="text-white text-sm font-medium mb-2">Article Outline</h4>
-            <ol className="text-gray-300 text-sm space-y-1">
+            <ol className={`text-gray-300 text-sm space-y-1 ${getTextDirectionClass(previewData.outline.join(' '))}`}>
               {previewData.outline.map((point: string, index: number) => (
-                <li key={index} className="flex">
+                <li 
+                  key={index} 
+                  className={`flex ${getTextDirectionClass(point)}`}
+                  dir={getTextDirection(point)}
+                >
                   <span className="text-blue-400 mr-2 font-medium">{index + 1}.</span>
                   <span>{point}</span>
                 </li>
@@ -171,7 +187,12 @@ export const ArticlePreviewCard = ({
         {preview.strategic_value && (
           <div>
             <h4 className="text-white text-sm font-medium mb-2">Strategic Value</h4>
-            <p className="text-gray-300 text-sm">{preview.strategic_value}</p>
+            <p 
+              className={`text-gray-300 text-sm ${getTextDirectionClass(preview.strategic_value)}`}
+              dir={getTextDirection(preview.strategic_value)}
+            >
+              {preview.strategic_value}
+            </p>
           </div>
         )}
 
@@ -195,7 +216,10 @@ export const ArticlePreviewCard = ({
         {preview.client_feedback && (
           <div className="border-t border-white/10 pt-4">
             <h4 className="text-white text-sm font-medium mb-2">Previous Feedback</h4>
-            <p className="text-gray-300 text-sm bg-white/5 p-3 rounded border border-white/10">
+            <p 
+              className={`text-gray-300 text-sm bg-white/5 p-3 rounded border border-white/10 ${getTextDirectionClass(preview.client_feedback)}`}
+              dir={getTextDirection(preview.client_feedback)}
+            >
               {preview.client_feedback}
             </p>
           </div>
