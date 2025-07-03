@@ -78,9 +78,9 @@ const ProgressTracker: React.FC<ProgressTrackerProps> = ({
   useEffect(() => {
     fetchProgress();
 
-    // Set up real-time subscription
+    // Set up real-time subscription with unique channel name per article
     const channel = supabase
-      .channel('processing-events')
+      .channel(`processing-events-${articleId}`)
       .on(
         'postgres_changes',
         {
@@ -115,7 +115,7 @@ const ProgressTracker: React.FC<ProgressTrackerProps> = ({
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      channel.unsubscribe();
     };
   }, [articleId]);
 
