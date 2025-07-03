@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Eye, Zap, Clock, CheckCircle, AlertCircle, RefreshCw, Grid3X3, List, Search } from 'lucide-react';
+import { Eye, Zap, Clock, CheckCircle, AlertCircle, RefreshCw, Grid3X3, List, Search, Trash2 } from 'lucide-react';
 import { ArticlePreviewTable } from './ArticlePreviewTable';
 import { ArticlePreviewCard } from './ArticlePreviewCard';
 import { ArticlePreviewListItem } from './ArticlePreviewListItem';
@@ -164,6 +164,38 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
     } finally {
       console.log('🔵 Setting generatingPreviews to false');
       setGeneratingPreviews(false);
+    }
+  };
+
+  const handleDeleteAllRejected = async () => {
+    try {
+      console.log('Deleting all rejected previews');
+      
+      const { error } = await supabase
+        .from('article_previews')
+        .delete()
+        .eq('status', 'rejected');
+
+      if (error) {
+        console.error('Error deleting rejected previews:', error);
+        throw error;
+      }
+
+      toast({
+        title: "Rejected Previews Deleted",
+        description: `All rejected article previews have been permanently deleted.`,
+      });
+
+      // Reload previews to update the UI
+      await loadPreviews();
+      
+    } catch (error) {
+      console.error('Error deleting rejected previews:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete rejected previews. Please try again.",
+        variant: "destructive"
+      });
     }
   };
 
@@ -480,8 +512,22 @@ Make the content valuable, engaging, and actionable for readers.`;
                 <TabsTrigger value="approved" className="text-white data-[state=active]:bg-green-600">
                   Approved ({approvedPreviews.length})
                 </TabsTrigger>
-                <TabsTrigger value="rejected" className="text-white data-[state=active]:bg-red-600">
+                <TabsTrigger value="rejected" className="text-white data-[state=active]:bg-red-600 relative">
                   Rejected ({rejectedPreviews.length})
+                  {rejectedPreviews.length > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteAllRejected();
+                      }}
+                      className="absolute -right-1 -top-1 h-6 w-6 p-0 text-red-400 hover:text-red-300 hover:bg-red-600/20"
+                      title="Delete all rejected previews"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </Button>
+                  )}
                 </TabsTrigger>
               </TabsList>
 
