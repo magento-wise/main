@@ -22,7 +22,8 @@ import {
   Globe,
   Youtube,
   Workflow,
-  CheckCircle
+  CheckCircle,
+  Users
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -164,6 +165,12 @@ export const developerItems = [
     url: '/dev-tools',
     icon: Code,
     description: 'Advanced development utilities'
+  },
+  {
+    title: 'Users',
+    url: '/admin/users',
+    icon: Users,
+    description: 'User management and administration'
   },
   {
     title: 'Admin',
