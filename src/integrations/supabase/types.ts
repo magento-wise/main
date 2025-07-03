@@ -9,6 +9,36 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      admin_action_logs: {
+        Row: {
+          action_details: Json | null
+          action_type: string
+          admin_user_id: string
+          created_at: string | null
+          id: string
+          target_resource: string | null
+          target_user_id: string | null
+        }
+        Insert: {
+          action_details?: Json | null
+          action_type: string
+          admin_user_id: string
+          created_at?: string | null
+          id?: string
+          target_resource?: string | null
+          target_user_id?: string | null
+        }
+        Update: {
+          action_details?: Json | null
+          action_type?: string
+          admin_user_id?: string
+          created_at?: string | null
+          id?: string
+          target_resource?: string | null
+          target_user_id?: string | null
+        }
+        Relationships: []
+      }
       ai_service_pricing: {
         Row: {
           currency: string | null
@@ -578,6 +608,51 @@ export type Database = {
         }
         Relationships: []
       }
+      limit_templates: {
+        Row: {
+          cooldown_minutes: number | null
+          cost_threshold_usd: number | null
+          created_at: string | null
+          daily_preview_limit: number
+          description: string | null
+          hourly_preview_limit: number
+          id: string
+          is_active: boolean | null
+          is_default: boolean | null
+          monthly_preview_limit: number
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          cooldown_minutes?: number | null
+          cost_threshold_usd?: number | null
+          created_at?: string | null
+          daily_preview_limit?: number
+          description?: string | null
+          hourly_preview_limit?: number
+          id?: string
+          is_active?: boolean | null
+          is_default?: boolean | null
+          monthly_preview_limit?: number
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          cooldown_minutes?: number | null
+          cost_threshold_usd?: number | null
+          created_at?: string | null
+          daily_preview_limit?: number
+          description?: string | null
+          hourly_preview_limit?: number
+          id?: string
+          is_active?: boolean | null
+          is_default?: boolean | null
+          monthly_preview_limit?: number
+          name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string
@@ -1094,6 +1169,33 @@ export type Database = {
         }
         Relationships: []
       }
+      system_controls: {
+        Row: {
+          description: string | null
+          id: string
+          setting_key: string
+          setting_value: Json
+          updated_at: string | null
+          updated_by: string | null
+        }
+        Insert: {
+          description?: string | null
+          id?: string
+          setting_key: string
+          setting_value: Json
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Update: {
+          description?: string | null
+          id?: string
+          setting_key?: string
+          setting_value?: Json
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       system_logs: {
         Row: {
           action: string
@@ -1341,6 +1443,101 @@ export type Database = {
           },
         ]
       }
+      user_generation_stats: {
+        Row: {
+          cost_incurred_usd: number | null
+          created_at: string | null
+          generation_date: string
+          generation_hour: number
+          id: string
+          last_generation_at: string | null
+          previews_generated: number | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          cost_incurred_usd?: number | null
+          created_at?: string | null
+          generation_date?: string
+          generation_hour?: number
+          id?: string
+          last_generation_at?: string | null
+          previews_generated?: number | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          cost_incurred_usd?: number | null
+          created_at?: string | null
+          generation_date?: string
+          generation_hour?: number
+          id?: string
+          last_generation_at?: string | null
+          previews_generated?: number | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_limit_overrides: {
+        Row: {
+          block_reason: string | null
+          cooldown_minutes: number | null
+          cost_threshold_usd: number | null
+          created_at: string | null
+          created_by: string | null
+          daily_preview_limit: number | null
+          expires_at: string | null
+          hourly_preview_limit: number | null
+          id: string
+          is_blocked: boolean | null
+          monthly_preview_limit: number | null
+          template_id: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          block_reason?: string | null
+          cooldown_minutes?: number | null
+          cost_threshold_usd?: number | null
+          created_at?: string | null
+          created_by?: string | null
+          daily_preview_limit?: number | null
+          expires_at?: string | null
+          hourly_preview_limit?: number | null
+          id?: string
+          is_blocked?: boolean | null
+          monthly_preview_limit?: number | null
+          template_id?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          block_reason?: string | null
+          cooldown_minutes?: number | null
+          cost_threshold_usd?: number | null
+          created_at?: string | null
+          created_by?: string | null
+          daily_preview_limit?: number | null
+          expires_at?: string | null
+          hourly_preview_limit?: number | null
+          id?: string
+          is_blocked?: boolean | null
+          monthly_preview_limit?: number | null
+          template_id?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_limit_overrides_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "limit_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_wp_credentials: {
         Row: {
           created_at: string
@@ -1507,6 +1704,10 @@ export type Database = {
           p_customer_id?: string
         }
         Returns: number
+      }
+      check_user_generation_limits: {
+        Args: { p_user_id: string }
+        Returns: Record<string, unknown>
       }
       cleanup_old_processing_events: {
         Args: Record<PropertyKey, never>

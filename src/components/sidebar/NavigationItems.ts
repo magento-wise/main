@@ -179,6 +179,12 @@ export const developerItems = [
     description: 'Monitor API token usage and limits'
   },
   {
+    title: 'Preview Limits',
+    url: '/admin/preview-limits',
+    icon: Zap,
+    description: 'Real-time content generation limits control'
+  },
+  {
     title: 'Admin',
     url: '/admin',
     icon: Settings,
