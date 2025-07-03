@@ -1,0 +1,191 @@
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Youtube, Trash2, ExternalLink, Users, Video, Calendar } from 'lucide-react';
+import { toast } from '@/hooks/use-toast';
+
+interface YouTubeChannel {
+  id: string;
+  channel_url: string;
+  channel_name: string;
+  channel_id: string;
+  subscriber_count: number;
+  active_status: boolean;
+  articles_generated: number;
+  created_at: string;
+  video_count?: number;
+}
+
+interface ChannelListItemProps {
+  channel: YouTubeChannel;
+  onToggle: (channelId: string, active: boolean) => void;
+  onRemove: (channelId: string) => void;
+}
+
+const ChannelListItem = ({ channel, onToggle, onRemove }: ChannelListItemProps) => {
+  const handleToggle = async (checked: boolean) => {
+    try {
+      const { supabase } = await import('@/integrations/supabase/client');
+      
+      const { error } = await supabase
+        .from('youtube_channels')
+        .update({ active_status: checked })
+        .eq('id', channel.id);
+
+      if (error) throw error;
+
+      onToggle(channel.id, checked);
+
+      toast({
+        title: checked ? "Channel activated" : "Channel paused",
+        description: checked 
+          ? "Content generation resumed for this channel" 
+          : "Content generation paused for this channel",
+      });
+
+    } catch (error: any) {
+      console.error('Error toggling channel:', error);
+      toast({
+        title: "Error updating channel",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleRemove = async () => {
+    try {
+      const { supabase } = await import('@/integrations/supabase/client');
+      
+      const { error } = await supabase
+        .from('youtube_channels')
+        .delete()
+        .eq('id', channel.id);
+
+      if (error) throw error;
+
+      onRemove(channel.id);
+      
+      toast({
+        title: "Channel removed",
+        description: "Channel has been removed from your content sources",
+      });
+
+    } catch (error: any) {
+      console.error('Error removing channel:', error);
+      toast({
+        title: "Error removing channel",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleVisitChannel = () => {
+    window.open(channel.channel_url, '_blank');
+  };
+
+  // Generate YouTube thumbnail URL from channel ID
+  const getThumbnailUrl = (channelId: string) => {
+    return `https://yt3.ggpht.com/channels/${channelId}/profile.jpg`;
+  };
+
+  // Format numbers for display
+  const formatNumber = (num: number) => {
+    if (num >= 1000000) {
+      return (num / 1000000).toFixed(1) + 'M';
+    } else if (num >= 1000) {
+      return (num / 1000).toFixed(1) + 'K';
+    }
+    return num.toString();
+  };
+
+  return (
+    <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-lg p-4 hover:border-white/20 transition-colors">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        {/* Avatar & Channel Info */}
+        <div className="lg:col-span-4 flex items-center space-x-3">
+          <Avatar className="w-12 h-12">
+            <AvatarImage 
+              src={getThumbnailUrl(channel.channel_id)} 
+              alt={`${channel.channel_name} icon`}
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
+            />
+            <AvatarFallback className="bg-red-500/20">
+              <Youtube className="w-6 h-6 text-red-500" />
+            </AvatarFallback>
+          </Avatar>
+          <div className="flex-1 min-w-0">
+            <h3 className="text-white font-medium text-sm leading-tight break-words">
+              {channel.channel_name}
+            </h3>
+            <div className="flex items-center gap-1 text-xs text-gray-400 mt-1">
+              <Calendar className="w-3 h-3" />
+              {new Date(channel.created_at).toLocaleDateString()}
+            </div>
+          </div>
+        </div>
+
+        {/* Stats */}
+        <div className="lg:col-span-3 grid grid-cols-2 gap-2">
+          <div className="text-center">
+            <div className="flex items-center justify-center gap-1 text-xs text-gray-400">
+              <Users className="w-3 h-3" />
+              <span>Subscribers</span>
+            </div>
+            <span className="text-white font-medium text-sm">
+              {channel.subscriber_count ? formatNumber(channel.subscriber_count) : 'Unknown'}
+            </span>
+          </div>
+          <div className="text-center">
+            <div className="text-xs text-gray-400">Articles</div>
+            <span className="text-white font-medium text-sm">{channel.articles_generated}</span>
+          </div>
+        </div>
+
+        {/* Status */}
+        <div className="lg:col-span-2 flex justify-center">
+          <Badge className={`${
+            channel.active_status 
+              ? 'bg-green-500/20 text-green-400 border-green-500/30' 
+              : 'bg-gray-500/20 text-gray-400 border-gray-500/30'
+          }`}>
+            {channel.active_status ? 'Active' : 'Paused'}
+          </Badge>
+        </div>
+
+        {/* Controls */}
+        <div className="lg:col-span-3 flex items-center gap-2">
+          <Switch
+            checked={channel.active_status}
+            onCheckedChange={handleToggle}
+            className="flex-shrink-0"
+          />
+          <Button
+            onClick={handleVisitChannel}
+            variant="outline"
+            size="sm"
+            className="flex-1 bg-white/5 border-white/20 text-white hover:bg-white/10"
+            title={`Visit ${channel.channel_name} on YouTube`}
+          >
+            <ExternalLink className="w-3 h-3 mr-1" />
+            Visit
+          </Button>
+          <Button 
+            onClick={handleRemove}
+            variant="outline"
+            size="sm"
+            className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20"
+          >
+            <Trash2 className="w-3 h-3" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ChannelListItem;
