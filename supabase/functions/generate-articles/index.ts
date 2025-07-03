@@ -24,108 +24,226 @@ serve(async (req) => {
       language = 'English',
       isPreview = false,
       isFullArticle = false,
-      videoData = null
+      videoData = null,
+      userId = null,
+      customerId = null,
+      contentId = null,
+      model = 'gpt',
+      isEnhancement = false
     } = await req.json();
+
+    // Initialize Supabase client for logging usage
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
 
     console.log(`📝 Article generation request:`)
     console.log(`  - Language: ${language}`)
     console.log(`  - Is Preview: ${isPreview}`)
     console.log(`  - Is Full Article: ${isFullArticle}`)
+    console.log(`  - Is Enhancement: ${isEnhancement}`)
     console.log(`  - Max Tokens: ${maxTokens}`)
+    console.log(`  - Model: ${model}`)
     console.log(`  - Prompt length: ${prompt?.length || 0}`)
 
     if (!prompt) {
       throw new Error('Prompt is required');
     }
 
-    // Get OpenAI API key
-    const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
-    if (!openaiApiKey) {
-      console.error('❌ OpenAI API key not found');
-      throw new Error('OpenAI API key not configured');
+    let response;
+    let apiModel = '';
+    let serviceName = '';
+    let usage;
+    let content = '';
+
+    if (model === 'claude') {
+      // Use Claude for content enhancement
+      const claudeApiKey = Deno.env.get('ANTHROPIC_API_KEY');
+      if (!claudeApiKey) {
+        console.error('❌ Claude API key not found');
+        throw new Error('Claude API key not configured');
+      }
+
+      apiModel = 'claude-sonnet-4-20250514';
+      serviceName = 'Claude';
+      const systemPrompt = getSystemPrompt(language, isPreview, isFullArticle);
+
+      console.log(`🤖 Calling Claude API with model: ${apiModel}`);
+
+      response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'x-api-key': claudeApiKey,
+          'anthropic-version': '2023-06-01',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: apiModel,
+          max_tokens: maxTokens,
+          temperature: temperature,
+          system: systemPrompt,
+          messages: [
+            {
+              role: 'user',
+              content: prompt
+            }
+          ]
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.text();
+        console.error(`❌ Claude API error: ${response.status} - ${errorData}`);
+        throw new Error(`Claude API error: ${response.status} - ${errorData}`);
+      }
+
+      const data = await response.json();
+      console.log(`🔍 RAW Claude API Response:`, JSON.stringify(data, null, 2));
+      
+      content = data.content?.[0]?.text;
+      usage = {
+        prompt_tokens: data.usage?.input_tokens || 0,
+        completion_tokens: data.usage?.output_tokens || 0,
+        total_tokens: (data.usage?.input_tokens || 0) + (data.usage?.output_tokens || 0)
+      };
+
+    } else {
+      // Use OpenAI GPT
+      const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
+      if (!openaiApiKey) {
+        console.error('❌ OpenAI API key not found');
+        throw new Error('OpenAI API key not configured');
+      }
+
+      apiModel = 'gpt-4.1-2025-04-14';
+      serviceName = 'GPT-4';
+      const systemPrompt = getSystemPrompt(language, isPreview, isFullArticle);
+
+      console.log(`🤖 Calling OpenAI API with model: ${apiModel}`);
+      
+      response = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${openaiApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: apiModel,
+          messages: [
+            {
+              role: 'system',
+              content: systemPrompt
+            },
+            {
+              role: 'user',
+              content: prompt
+            }
+          ],
+          max_tokens: maxTokens,
+          temperature: temperature
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.text();
+        console.error(`❌ OpenAI API error: ${response.status} - ${errorData}`);
+        throw new Error(`OpenAI API error: ${response.status} - ${errorData}`);
+      }
+
+      const data = await response.json();
+      console.log(`🔍 RAW OpenAI API Response:`, JSON.stringify(data, null, 2));
+      
+      content = data.choices[0]?.message?.content;
+      usage = data.usage;
     }
 
-    // Determine the appropriate model and system prompt
-    const model = 'gpt-4.1-2025-04-14';
-    const systemPrompt = getSystemPrompt(language, isPreview, isFullArticle);
-
-    console.log(`🤖 Calling OpenAI API with model: ${model}`);
-    
-    // Call OpenAI API
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${openaiApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: model,
-        messages: [
-          {
-            role: 'system',
-            content: systemPrompt
-          },
-          {
-            role: 'user',
-            content: prompt
-          }
-        ],
-        max_tokens: maxTokens,
-        temperature: temperature
-      })
-    });
-
-    if (!response.ok) {
-      const errorData = await response.text();
-      console.error(`❌ OpenAI API error: ${response.status} - ${errorData}`);
-      throw new Error(`OpenAI API error: ${response.status} - ${errorData}`);
-    }
-
-    const data = await response.json();
-    
-    // LOG RAW API RESPONSE FOR DEBUGGING
-    console.log(`🔍 RAW OpenAI API Response:`, JSON.stringify(data, null, 2));
-    
-    const content = data.choices[0]?.message?.content;
-    
     // LOG CONTENT EXTRACTION DETAILS
     console.log(`📝 Content extraction details:`);
-    console.log(`  - choices array length: ${data.choices?.length || 0}`);
-    console.log(`  - first choice exists: ${!!data.choices?.[0]}`);
-    console.log(`  - message exists: ${!!data.choices?.[0]?.message}`);
     console.log(`  - content exists: ${!!content}`);
     console.log(`  - content type: ${typeof content}`);
-    console.log(`  - raw content: "${content}"`);
+    console.log(`  - content length: ${content?.length || 0}`);
 
     if (!content) {
-      console.error('❌ CRITICAL: No content generated by OpenAI');
-      console.error('❌ OpenAI response structure:', {
-        hasChoices: !!data.choices,
-        choicesLength: data.choices?.length,
-        firstChoice: data.choices?.[0],
-        messageContent: data.choices?.[0]?.message?.content
-      });
-      throw new Error('No content generated by AI - OpenAI returned empty content');
+      console.error('❌ CRITICAL: No content generated by AI');
+      throw new Error('No content generated by AI - returned empty content');
     }
 
     if (content.trim().length === 0) {
-      console.error('❌ CRITICAL: OpenAI returned empty/whitespace-only content');
-      throw new Error('OpenAI returned empty content');
+      console.error('❌ CRITICAL: AI returned empty/whitespace-only content');
+      throw new Error('AI returned empty content');
     }
 
     console.log(`✅ Content generated successfully: ${content.length} characters`);
     console.log(`📋 Content preview (first 200 chars): "${content.substring(0, 200)}..."`);
     
     // Log usage statistics with detailed breakdown
-    const usage = data.usage;
     if (usage) {
       console.log(`📊 Token usage details:`);
       console.log(`  - Prompt tokens: ${usage.prompt_tokens}`);
       console.log(`  - Completion tokens: ${usage.completion_tokens}`);
       console.log(`  - Total tokens: ${usage.total_tokens}`);
-      console.log(`  - Model: ${model}`);
+      console.log(`  - Service: ${serviceName}`);
+      console.log(`  - Model: ${apiModel}`);
     } else {
-      console.warn('⚠️ No usage statistics returned from OpenAI API');
+      console.warn('⚠️ No usage statistics returned from API');
+    }
+
+    // Record AI service usage if userId is provided
+    if (userId && usage) {
+      const contentType = isEnhancement ? 'article_enhancement' : 
+                         isPreview ? 'article_preview' : 
+                         isFullArticle ? 'full_article' : 'article_content';
+      const usageType = isEnhancement ? 'article_enhancement' :
+                        isPreview ? 'article_preview_generation' : 
+                        isFullArticle ? 'full_article_generation' : 'content_generation';
+      
+      // Calculate cost based on service pricing
+      let promptCost = 0;
+      let completionCost = 0;
+      
+      if (serviceName === 'Claude') {
+        // Claude pricing: $15 per 1M input tokens, $75 per 1M output tokens
+        promptCost = (usage.prompt_tokens / 1000000) * 15;
+        completionCost = (usage.completion_tokens / 1000000) * 75;
+      } else {
+        // GPT-4 pricing: $0.03 per 1K input tokens, $0.06 per 1K output tokens
+        promptCost = (usage.prompt_tokens / 1000) * 0.03;
+        completionCost = (usage.completion_tokens / 1000) * 0.06;
+      }
+      
+      const totalCost = promptCost + completionCost;
+
+      const { error: usageError } = await supabase
+        .from('ai_service_usage')
+        .insert({
+          user_id: userId,
+          customer_id: customerId,
+          service_name: serviceName,
+          usage_type: usageType,
+          content_type: contentType,
+          content_id: contentId,
+          tokens_consumed: usage.total_tokens,
+          cost_usd: totalCost,
+          metadata: {
+            model_used: apiModel,
+            prompt_tokens: usage.prompt_tokens,
+            completion_tokens: usage.completion_tokens,
+            total_tokens: usage.total_tokens,
+            language: language,
+            is_preview: isPreview,
+            is_full_article: isFullArticle,
+            is_enhancement: isEnhancement,
+            content_length: content.length,
+            video_data: videoData
+          }
+        });
+
+      if (usageError) {
+        console.error(`❌ Error recording AI usage:`, usageError);
+      } else {
+        console.log(`📊 Successfully recorded AI usage: ${usage.total_tokens} tokens, $${totalCost.toFixed(6)} (${serviceName})`);
+      }
     }
 
     return new Response(JSON.stringify({

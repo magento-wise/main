@@ -169,6 +169,17 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
     try {
       console.log('Generating full article for preview:', preview.id);
       
+      // Get customer data for usage tracking
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('id, user_id')
+        .eq('user_id', preview.user_id)
+        .single();
+
+      if (customerError) {
+        console.error('Error fetching customer data:', customerError);
+      }
+      
       // Create the prompt for full article generation
       const prompt = `Generate a comprehensive article based on this preview:
 
@@ -194,6 +205,9 @@ Make the content valuable, engaging, and actionable for readers.`;
           temperature: 0.7,
           language: 'English',
           isFullArticle: true,
+          userId: preview.user_id,
+          customerId: customer?.id,
+          contentId: preview.id,
           videoData: {
             title: preview.video_title,
             url: preview.video_url,

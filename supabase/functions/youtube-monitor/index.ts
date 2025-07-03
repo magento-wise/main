@@ -308,10 +308,37 @@ Deno.serve(async (req) => {
             // Extract transcript
             const transcript = await getVideoTranscript(videoId);
             
-            // Generate article preview using AI
-            const preview = await generateArticlePreview(video, transcript, userStrategy, openaiApiKey);
-            
-            // Store in article_previews table with proper security
+    // Generate article preview using AI
+    const preview = await generateArticlePreview(video, transcript, userStrategy, openaiApiKey);
+    
+    // Record AI service usage for article preview generation
+    const { error: usageError } = await supabase
+      .from('ai_service_usage')
+      .insert({
+        user_id: userId,
+        customer_id: customer.id,
+        service_name: 'GPT-4',
+        usage_type: 'article_preview_generation',
+        content_type: 'article_preview',
+        content_id: videoId,
+        tokens_consumed: 800, // Estimated tokens for preview generation
+        cost_usd: 0.024, // ~800 tokens * $0.03/1K tokens
+        metadata: {
+          video_id: videoId,
+          video_title: video.snippet.title,
+          channel_name: channel.channel_name,
+          preview_title: preview.title,
+          model_used: 'gpt-4.1-2025-04-14'
+        }
+      });
+
+    if (usageError) {
+      console.error(`❌ Error recording AI usage for video ${videoId}:`, usageError);
+    } else {
+      console.log(`📊 Recorded AI usage for preview generation: ${preview.title}`);
+    }
+    
+    // Store in article_previews table with proper security
             const { error: insertError } = await supabase
               .from('article_previews')
               .insert({

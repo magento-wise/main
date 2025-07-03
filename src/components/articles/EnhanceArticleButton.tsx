@@ -123,7 +123,10 @@ export const EnhanceArticleButton = ({ articleId, isEnhanced, onEnhanced }: Enha
           temperature: 0.3,
           model: 'claude',
           language: language,
-          isEnhancement: true
+          isEnhancement: true,
+          userId: customer.user_id,
+          customerId: customer.id,
+          contentId: articleId
         }
       });
 
