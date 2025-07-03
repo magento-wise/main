@@ -78,9 +78,12 @@ const ProgressTracker: React.FC<ProgressTrackerProps> = ({
   useEffect(() => {
     fetchProgress();
 
-    // Set up real-time subscription with unique channel name per article
+    // Create a unique channel identifier to prevent subscription conflicts
+    const channelName = `progress-${articleId}-${Date.now()}`;
+    let isSubscribed = true;
+    
     const channel = supabase
-      .channel(`processing-events-${articleId}`)
+      .channel(channelName)
       .on(
         'postgres_changes',
         {
@@ -90,6 +93,9 @@ const ProgressTracker: React.FC<ProgressTrackerProps> = ({
           filter: `article_id=eq.${articleId}`
         },
         (payload) => {
+          // Only process if component is still mounted
+          if (!isSubscribed) return;
+          
           const newEvent = payload.new as ProcessingEvent;
           setEvents(prev => [newEvent, ...prev]);
           setCurrentStage(newEvent.event_type);
@@ -115,7 +121,10 @@ const ProgressTracker: React.FC<ProgressTrackerProps> = ({
       .subscribe();
 
     return () => {
-      channel.unsubscribe();
+      isSubscribed = false;
+      if (channel) {
+        channel.unsubscribe();
+      }
     };
   }, [articleId]);
 
