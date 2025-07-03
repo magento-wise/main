@@ -1,9 +1,10 @@
 
 import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { FileText, Zap, Users } from 'lucide-react';
+import { FileText, Zap, Users, Globe } from 'lucide-react';
 import UserListWithPrompts from './UserListWithPrompts';
 import ClaudeEnhancementPrompt from './ClaudeEnhancementPrompt';
+import WordPressPublishingConfig from './WordPressPublishingConfig';
 
 const PromptCenterContent = () => {
   return (
@@ -14,7 +15,7 @@ const PromptCenterContent = () => {
       </div>
 
       <Tabs defaultValue="claude-enhancement" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 bg-white/10 backdrop-blur-md">
+        <TabsList className="grid w-full grid-cols-3 bg-white/10 backdrop-blur-md">
           <TabsTrigger value="claude-enhancement" className="data-[state=active]:bg-white/20 text-white">
             <Zap className="w-4 h-4 mr-2" />
             Claude Enhancement
@@ -22,6 +23,10 @@ const PromptCenterContent = () => {
           <TabsTrigger value="user-prompts" className="data-[state=active]:bg-white/20 text-white">
             <Users className="w-4 h-4 mr-2" />
             User Prompts
+          </TabsTrigger>
+          <TabsTrigger value="wordpress-publishing" className="data-[state=active]:bg-white/20 text-white">
+            <Globe className="w-4 h-4 mr-2" />
+            WordPress Publishing
           </TabsTrigger>
         </TabsList>
 
@@ -31,6 +36,10 @@ const PromptCenterContent = () => {
 
         <TabsContent value="user-prompts" className="space-y-4">
           <UserListWithPrompts />
+        </TabsContent>
+
+        <TabsContent value="wordpress-publishing" className="space-y-4">
+          <WordPressPublishingConfig />
         </TabsContent>
       </Tabs>
     </div>
