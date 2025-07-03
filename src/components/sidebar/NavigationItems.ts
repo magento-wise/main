@@ -44,6 +44,12 @@ export const navigationItems = [
     description: 'Review and approve article previews'
   },
   {
+    title: 'Publish Pending',
+    url: '/publish-pending',
+    icon: FileText,
+    description: 'Articles ready for publishing'
+  },
+  {
     title: 'Article Pipeline',
     url: '/article-pipeline',
     icon: Workflow,

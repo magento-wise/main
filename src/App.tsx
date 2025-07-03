@@ -10,6 +10,7 @@ import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import Articles from "./pages/Articles";
 import ArticlePreview from "./pages/ArticlePreview";
+import PublishPending from "./pages/PublishPending";
 import Analytics from "./pages/Analytics";
 import Strategy from "./pages/Strategy";
 import BannerSettings from "./pages/BannerSettings";
@@ -50,6 +51,7 @@ const App = () => (
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/articles" element={<Articles />} />
               <Route path="/article-preview" element={<ArticlePreview />} />
+              <Route path="/publish-pending" element={<PublishPending />} />
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/strategy" element={<Strategy />} />
               <Route path="/banner-settings" element={<BannerSettings />} />
