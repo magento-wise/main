@@ -173,6 +173,12 @@ export const developerItems = [
     description: 'User management and administration'
   },
   {
+    title: 'Tokens Usage',
+    url: '/admin/tokens-usage',
+    icon: BarChart3,
+    description: 'Monitor API token usage and limits'
+  },
+  {
     title: 'Admin',
     url: '/admin',
     icon: Settings,
