@@ -9,12 +9,45 @@ export async function generateArticlePreview(
   const strategySettings = customer.strategy_settings || {};
   const language = strategySettings.language || 'English';
   
-  const prompt = `Based on the following video content and strategy settings, generate a strategic article preview in ${language}.
+  console.log(`🎯 Generating preview for video: ${videoData.title}`);
+  
+  // Try to get the latest Article Reviews Prompt from database
+  let customPrompt = '';
+  try {
+    const { data: ownerConfig, error } = await supabase
+      .from('owner_config')
+      .select('global_settings')
+      .limit(1)
+      .single();
+
+    if (!error && ownerConfig?.global_settings) {
+      const globalSettings = ownerConfig.global_settings as Record<string, any>;
+      customPrompt = globalSettings?.article_reviews_prompt || '';
+    }
+  } catch (error) {
+    console.log('⚠️ Could not fetch Article Reviews Prompt:', error);
+  }
+
+  let finalPrompt = '';
+  
+  if (customPrompt && customPrompt.trim()) {
+    console.log('📋 Using updated Article Reviews Prompt from database');
+    
+    // Replace template variables in the custom prompt
+    finalPrompt = customPrompt
+      .replace(/\{\{video_title\}\}/g, videoData.title || 'Untitled')
+      .replace(/\{\{channel_name\}\}/g, videoData.channel_name || 'Unknown Channel')
+      .replace(/\{\{transcript\}\}/g, videoData.transcript?.substring(0, 2000) || 'No transcript available');
+  } else {
+    console.log('📋 Using default Article Reviews Prompt (no custom prompt found)');
+    
+    // Default fallback prompt
+    finalPrompt = `Based on the following video content and strategy settings, generate a strategic article preview in ${language}.
 
 Video Title: ${videoData.title}
 Channel: ${videoData.channel_name}
 Video Views: ${videoData.views || 0}
-Transcript: ${videoData.transcript.substring(0, 2000)}...
+Transcript: ${videoData.transcript?.substring(0, 2000) || 'No transcript available'}...
 
 Strategy Settings: ${JSON.stringify(strategySettings, null, 2)}
 
@@ -30,17 +63,22 @@ Generate a response in this EXACT format (use [title] markers only, no HTML or m
 [Personalized justification based on client goals, strategy settings, and how this content fits their business objectives in ${language}]
 
 Keep the response under 500 tokens total and write everything in ${language}.`;
+  }
 
-  try {
-    console.log(`🎯 Generating preview for video: ${videoData.title}`);
-    
+  try {    
     const { data, error } = await supabase.functions.invoke('generate-articles', {
       body: {
-        prompt,
+        prompt: finalPrompt,
         maxTokens: 500,
         temperature: 0.7,
         isPreview: true,
-        language: language
+        language: language,
+        userId: customer.user_id,
+        videoData: {
+          title: videoData.title,
+          channel: videoData.channel_name,
+          views: videoData.views
+        }
       }
     });
 

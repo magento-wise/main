@@ -1,5 +1,6 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { createClient } from 'https://cdn.skypack.dev/@supabase/supabase-js@2.49.0';
+import { generateArticlePreview as generatePreviewWithUpdatedPrompt } from './article-generator.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -169,85 +170,6 @@ async function getVideoTranscript(videoId: string) {
   }
 }
 
-async function generateArticlePreview(videoData: any, transcript: string, userStrategy: any, openaiApiKey: string) {
-  console.log(`🤖 Generating article preview for video: ${videoData.snippet.title}`);
-  
-  const prompt = `As an expert content strategist, analyze this YouTube video and generate an article preview.
-
-Video Title: ${videoData.snippet.title}
-Video Description: ${videoData.snippet.description}
-Channel: ${videoData.snippet.channelTitle}
-Published: ${videoData.snippet.publishedAt}
-Transcript: ${transcript || 'No transcript available'}
-
-${userStrategy ? `User's Brand Strategy: ${JSON.stringify(userStrategy)}` : ''}
-
-Generate a comprehensive article preview that includes:
-1. A compelling, SEO-optimized article title
-2. A 2-3 sentence summary of key insights
-3. A detailed outline with 4-6 main points
-4. Estimated reading time and word count
-5. SEO score assessment (1-100)
-
-Return ONLY a valid JSON object in this exact format:
-{
-  "title": "Proposed article title",
-  "summary": "2-3 sentence overview of the key insights and value proposition",
-  "outline": ["Key point 1", "Key point 2", "Key point 3", "Key point 4"],
-  "estimated_read_time": "5 minutes",
-  "word_count": 1200,
-  "seo_score": 85
-}`;
-
-  try {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${openaiApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'gpt-4.1-2025-04-14',
-        messages: [
-          {
-            role: 'system',
-            content: 'You are an expert content strategist who creates compelling article previews. Always return valid JSON only.'
-          },
-          {
-            role: 'user',
-            content: prompt
-          }
-        ],
-        temperature: 0.3,
-        max_tokens: 1000,
-      }),
-    });
-
-    if (!response.ok) {
-      throw new Error(`OpenAI API error: ${response.status} - ${response.statusText}`);
-    }
-
-    const data = await response.json();
-    const content = data.choices[0].message.content;
-    
-    // Parse the JSON response
-    const preview = JSON.parse(content);
-    console.log(`🤖 Generated preview for "${preview.title}"`);
-    
-    return preview;
-  } catch (error) {
-    console.error(`❌ Error generating preview:`, error);
-    // Return a fallback preview
-    return {
-      title: videoData.snippet.title,
-      summary: `Article based on "${videoData.snippet.title}" from ${videoData.snippet.channelTitle}`,
-      outline: ["Introduction", "Key insights from the video", "Practical applications", "Conclusion"],
-      estimated_read_time: "5 minutes",
-      word_count: 1200,
-      seo_score: 70
-    };
-  }
-}
 
 async function checkIfVideoProcessed(videoId: string, userId: string) {
   console.log(`🔍 Checking if video ${videoId} already processed for user ${userId}`);
@@ -409,37 +331,54 @@ Deno.serve(async (req) => {
             // Extract transcript
             const transcript = await getVideoTranscript(videoId);
             
-    // Generate article preview using AI
-    const preview = await generateArticlePreview(video, transcript, userStrategy, openaiApiKey);
-    
-    // Record AI service usage for article preview generation
-    const { error: usageError } = await supabase
-      .from('ai_service_usage')
-      .insert({
-        user_id: userId,
-        customer_id: customer.id,
-        service_name: 'GPT-4',
-        usage_type: 'article_preview_generation',
-        content_type: 'article_preview',
-        content_id: videoId,
-        tokens_consumed: 800, // Estimated tokens for preview generation
-        cost_usd: 0.024, // ~800 tokens * $0.03/1K tokens
-        metadata: {
-          video_id: videoId,
-          video_title: video.snippet.title,
-          channel_name: channel.channel_name,
-          preview_title: preview.title,
-          model_used: 'gpt-4.1-2025-04-14'
-        }
-      });
+            // Generate article preview using the updated prompt system
+            const videoData = {
+              title: video.snippet.title,
+              channel_name: channel.channel_name,
+              video_url: `https://www.youtube.com/watch?v=${videoId}`,
+              transcript: transcript,
+              views: 0, // Default since we don't have view count from the API call
+              duration: null
+            };
+            
+            const customerData = {
+              user_id: userId,
+              id: customer.id,
+              strategy_settings: userStrategy,
+              company: 'the company', // Default value
+              wordpress_url: null
+            };
+            
+            const preview = await generatePreviewWithUpdatedPrompt(videoData, customerData, supabase);
+            
+            // Record AI service usage for article preview generation
+            const { error: usageError } = await supabase
+              .from('ai_service_usage')
+              .insert({
+                user_id: userId,
+                customer_id: customer.id,
+                service_name: 'GPT-4',
+                usage_type: 'article_preview_generation',
+                content_type: 'article_preview',
+                content_id: videoId,
+                tokens_consumed: 500, // Estimated tokens for preview generation
+                cost_usd: 0.015, // ~500 tokens * $0.03/1K tokens
+                metadata: {
+                  video_id: videoId,
+                  video_title: video.snippet.title,
+                  channel_name: channel.channel_name,
+                  preview_title: preview.suggested_title,
+                  model_used: 'gpt-4.1-2025-04-14'
+                }
+              });
 
-    if (usageError) {
-      console.error(`❌ Error recording AI usage for video ${videoId}:`, usageError);
-    } else {
-      console.log(`📊 Recorded AI usage for preview generation: ${preview.title}`);
-    }
-    
-    // Store in article_previews table with proper security
+            if (usageError) {
+              console.error(`❌ Error recording AI usage for video ${videoId}:`, usageError);
+            } else {
+              console.log(`📊 Recorded AI usage for preview generation: ${preview.suggested_title}`);
+            }
+            
+            // Store in article_previews table with proper security
             const { error: insertError } = await supabase
               .from('article_previews')
               .insert({
@@ -448,17 +387,17 @@ Deno.serve(async (req) => {
                 video_title: video.snippet.title,
                 video_url: `https://www.youtube.com/watch?v=${videoId}`,
                 channel_name: channel.channel_name,
-                suggested_title: preview.title,
+                suggested_title: preview.suggested_title,
                 summary: preview.summary,
-                strategic_value: `Strategic content from ${channel.channel_name}`,
-                strategic_fit: 'AI Generated',
+                strategic_value: preview.strategic_value,
+                strategic_fit: preview.strategic_fit,
                 status: 'pending'
               });
 
             if (insertError) {
               console.error(`❌ Error inserting preview for video ${videoId}:`, insertError);
             } else {
-              console.log(`✅ Created preview for: ${preview.title}`);
+              console.log(`✅ Created preview for: ${preview.suggested_title}`);
               totalPreviewsCreated++;
             }
             
