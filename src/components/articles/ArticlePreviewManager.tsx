@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Eye, Zap, Clock, CheckCircle, AlertCircle, RefreshCw, Grid3X3, List, Search, Trash2, Square, CheckSquare } from 'lucide-react';
+import { Eye, Zap, Clock, CheckCircle, AlertCircle, RefreshCw, Grid3X3, List, Search, Trash2, Square, CheckSquare, Pause } from 'lucide-react';
 import { ArticlePreviewTable } from './ArticlePreviewTable';
 import { ArticlePreviewCard } from './ArticlePreviewCard';
 import { ArticlePreviewListItem } from './ArticlePreviewListItem';
@@ -25,6 +25,7 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPreviews, setSelectedPreviews] = useState<string[]>([]);
   const [isSelectAllActive, setIsSelectAllActive] = useState(false);
+  const [pauseRequested, setPauseRequested] = useState(false);
 
   useEffect(() => {
     console.log('ArticlePreviewManager: Component mounted with userId:', userId);
@@ -75,6 +76,7 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
   const generatePreviewsFromVideos = async () => {
     console.log('🔵 Generate Previews button clicked - starting function');
     setGeneratingPreviews(true);
+    setPauseRequested(false);
     try {
       console.log('Generating previews for user:', userId);
       
@@ -124,6 +126,16 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
 
       console.log('🔵 About to call youtube-monitor edge function...');
       
+      // Check if pause was requested before making the call
+      if (pauseRequested) {
+        toast({
+          title: "Generation Paused",
+          description: "Preview generation was paused by user request.",
+          variant: "default"
+        });
+        return;
+      }
+      
       // Call the YouTube monitor function in preview mode
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
         body: {
@@ -166,7 +178,17 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
     } finally {
       console.log('🔵 Setting generatingPreviews to false');
       setGeneratingPreviews(false);
+      setPauseRequested(false);
     }
+  };
+
+  const pausePreviewGeneration = () => {
+    setPauseRequested(true);
+    toast({
+      title: "Pause Requested",
+      description: "Finishing current operation and pausing...",
+      variant: "default"
+    });
   };
 
   const handleDeleteAllRejected = async () => {
@@ -515,6 +537,18 @@ Make the content valuable, engaging, and actionable for readers.`;
               </>
             )}
           </Button>
+          
+          {/* Pause Button - only visible during generation */}
+          {generatingPreviews && (
+            <Button
+              onClick={pausePreviewGeneration}
+              variant="destructive"
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              <Pause className="w-4 h-4 mr-2" />
+              Pause
+            </Button>
+          )}
         </div>
       </div>
 
