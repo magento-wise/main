@@ -512,7 +512,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center">
         <div className="text-blue-900 text-xl">Loading...</div>
       </div>
     );
@@ -529,23 +529,23 @@ Make the content valuable, engaging, actionable, and optimized for search engine
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-blue-50 to-blue-100">
+      <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-50 to-slate-100">
         <AppSidebar />
         
         <div className="flex-1 flex flex-col">
-          <header className="h-16 border-b border-blue-200/30 bg-blue-900/20 backdrop-blur-md flex items-center justify-between px-6">
+          <header className="h-16 border-b border-slate-200/30 bg-slate-900/20 backdrop-blur-md flex items-center justify-between px-6">
             <div className="flex items-center gap-4">
-              <SidebarTrigger className="text-blue-900 hover:bg-blue-900/10" />
+              <SidebarTrigger className="text-slate-900 hover:bg-slate-900/10" />
               <div>
-                <h1 className="text-2xl font-bold text-blue-900">Article Management</h1>
-                <p className="text-sm text-blue-700">Manage your content pipeline from preview to publish</p>
+                <h1 className="text-2xl font-bold text-slate-900">Article Management</h1>
+                <p className="text-sm text-slate-700">Manage your content pipeline from preview to publish</p>
               </div>
             </div>
           </header>
 
           <main className="flex-1 overflow-auto">
             <Tabs value={activeTab} onValueChange={handleTabChange} className="h-full">
-              <div className="border-b border-blue-200/30 bg-blue-900/10 backdrop-blur-md">
+              <div className="border-b border-slate-200/30 bg-slate-900/10 backdrop-blur-md">
                 <TabsList className="w-full justify-start rounded-none h-14 bg-transparent p-0">
                   <TabsTrigger 
                     value="pending" 
