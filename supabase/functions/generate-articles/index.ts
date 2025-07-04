@@ -400,12 +400,39 @@ async function getSystemPrompt(language: string, isPreview: boolean, isFullArtic
       return claudePrompt;
     }
 
+    // Enhanced language-specific system prompts
+    const isHebrew = language.toLowerCase().includes('hebrew') || language.toLowerCase().includes('עברית');
+    
     // Fallback to default prompts if no custom prompt is set
-    console.log('📋 Using default system prompt (fallback)');
-    const basePrompt = `You are a master content creator specializing in creating high-value, strategically aligned business content.`;
+    console.log(`📋 Using default system prompt for language: ${language}`);
+    
+    let basePrompt = '';
+    
+    if (isHebrew) {
+      basePrompt = `אתה כותב תוכן מומחה המתמחה ביצירת תוכן עסקי איכותי בעברית. 
+      חובה לכתוב הכל בעברית בלבד - כל מילה, כל כותרת, כל פסקה.
+      אסור לערבב אנגלית או שפות אחרות בתוכן.`;
+    } else {
+      basePrompt = `You are a master content creator specializing in creating high-value, strategically aligned business content.`;
+    }
     
     if (isPreview) {
-      return `${basePrompt}
+      if (isHebrew) {
+        return `${basePrompt}
+
+המשימה שלך היא ליצור תצוגות מקדימות של תוכן אסטרטגי שעוזרות למשתמשים להבין את הערך של יצירת מאמרים מלאים.
+
+דרישות:
+1. כתוב הכל בעברית בלבד - חובה!
+2. היה קצר אך משכנע
+3. התמקד בערך אסטרטגי והשפעה עסקית
+4. השתמש בפורמט המדויק שנדרש
+5. ספק תובנות ישימות
+6. התאם לאישיות המותג ופרופיל הקהל שניתן
+7. שקול אופטימיזציה ל-LLMO כשצוין
+8. כלול הקשר תעשייתי רלוונטי`;
+      } else {
+        return `${basePrompt}
 
 Your task is to create strategic content previews that help users understand the value of generating full articles.
 
@@ -418,10 +445,41 @@ Requirements:
 6. Align with the brand personality and audience profile provided
 7. Consider LLMO optimization when specified
 8. Include relevant industry context`;
+      }
     }
     
     if (isFullArticle) {
-      return `${basePrompt}
+      if (isHebrew) {
+        return `${basePrompt}
+
+עליך לפעול לפי הוראות כתיבת המאמר המשופרות שסופקו במדויק. הוראות אלה כוללות:
+- הקשר עסקי ומותגי מרכזי כולל ערכי החברה וקול המותג
+- פרופיל קהל יעד עם דמוגרפיה והעדפות
+- הגדרות אסטרטגיית תוכן כולל יעדים ורמות איכות
+- דרישות אופטימיזציה ל-LLMO (אם מופעל)
+- דרישות מבנה מאמר (אם צוין)
+- הנחיות כתיבה עם דרישות שפה חובה
+- סטנדרטים איכות ומדדי הצלחה
+
+דרישות קריטיות:
+1. כתוב הכל בעברית - חובה מוחלטת!
+2. פעל לפי כל הנחיות המותג והקשר החברה שסופקו
+3. התמקד בפרופיל הקהל הספציפי שהוזכר
+4. התאם ליעדי התוכן והגדרות האסטרטגיה
+5. השתמש במבנה מאמר נכון אם צוין
+6. כלול אופטימיזציה ל-LLMO כשמופעל
+7. עמוד בסטנדרטים רמת איכות (סטנדרטי/פרימיום)
+8. צור מאמרים באורך מתאים לפי הגדרת אורך התוכן
+9. השתמש בקול המותג ואישיות באופן עקבי
+10. התייחס לכאבי הקהל ושאיפות
+11. כלול אזכורי מותג טבעיים כשמתאים
+12. אופטימיזציה ל-SEO תוך שמירה על קריאות
+13. השתמש בפורמט המדויק הנדרש (TITLE:, EXCERPT:, CONTENT:)
+14. וודא שהתוכן מרגיש מותאם באופן ייחודי לחברה והקהל הספציפיים
+
+המר את תוכן המקור באמצעות כל ההנחיות המשופרות שסופקו, וודא שכל אלמנט משקף את המותג הייחודי של החברה, הקהל והגדרות האסטרטגיה.`;
+      } else {
+        return `${basePrompt}
 
 You must follow the Enhanced Article Writing Instructions provided in the user prompt exactly. These instructions contain:
 - Core Business & Brand Context including company values and brand voice
@@ -449,9 +507,22 @@ Requirements:
 14. Ensure content feels uniquely crafted for this specific company and audience
 
 Transform the source content using ALL the enhanced guidelines provided, ensuring every element reflects the company's unique brand, audience, and strategy settings.`;
+      }
     }
     
-    return `${basePrompt}
+    if (isHebrew) {
+      return `${basePrompt}
+
+דרישות:
+1. כתוב הכל בעברית בלבד - חובה!
+2. צור תוכן איכותי ומעניין
+3. פעל לפי הפורמט הספציפי הנדרש
+4. ספק ערך אמיתי לקוראים
+5. שמור על סטנדרטים מקצועיים
+6. התאם להנחיות מותג שסופקו
+7. שקול העדפות והיעדים של הקהל`;
+    } else {
+      return `${basePrompt}
 
 Requirements:
 1. Write everything in ${language}
@@ -461,6 +532,7 @@ Requirements:
 5. Maintain professional standards
 6. Align with any brand guidelines provided
 7. Consider audience preferences and goals`;
+    }
 
   } catch (error) {
     console.error('❌ Error fetching Claude Enhancement Prompt:', error);

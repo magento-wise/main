@@ -195,6 +195,32 @@ ${videoData.transcript}
 - Target Audience: ${customer.audience_challenges?.join(', ') || 'General audience'}
 - Content Goals: ${strategySettings.contentGoal || 'Informative content'}`;
 
+  // Check if Hebrew language is specified
+  const isHebrew = language.toLowerCase().includes('hebrew') || language.toLowerCase().includes('עברית');
+  
+  if (isHebrew) {
+    basePrompt = `צור מאמר בלוג מקיף ומעניין בעברית על בסיס תוכן הווידאו הזה מיוטיוב.
+
+**מידע על הווידאו:**
+- כותרת: ${videoData.title}
+- ערוץ: ${videoData.channel_name}
+- צפיות: ${videoData.views || 0}
+- משך: ${videoData.duration || 'לא ידוע'}
+- קישור: ${videoData.video_url}
+
+**הגדרות אסטרטגיית תוכן:**
+${JSON.stringify(strategySettings, null, 2)}
+
+**תמלול מלא של הווידאו:**
+${videoData.transcript}
+
+**הקשר לקוח:**
+- חברה: ${customer.company || 'החברה'}
+- אתר: ${customer.wordpress_url || 'לא זמין'}
+- קהל יעד: ${customer.audience_challenges?.join(', ') || 'קהל כללי'}
+- יעדי תוכן: ${strategySettings.contentGoal || 'תוכן אינפורמטיבי'}`;
+  }
+
   // Apply Article Structure & Formatting Prompt if available
   if (structurePrompt && structurePrompt.trim()) {
     console.log('📋 Using Article Structure & Formatting Prompt from database');
@@ -202,7 +228,37 @@ ${videoData.transcript}
 ${structurePrompt}`;
   } else {
     console.log('📋 Using default article structure requirements');
-    basePrompt += `\n\n**CRITICAL REQUIREMENTS:**
+    
+    if (isHebrew) {
+      basePrompt += `\n\n**דרישות קריטיות:**
+1. כתוב את כל המאמר בעברית בלבד - חובה מוחלטת!
+2. צור כותרת משכנעת ומותאמת לקידום באתר
+3. כתוב מאמר מקיף של לפחות 800 מיליم
+4. כלול הקדמה מעניינת וסיכום חזק
+5. בנה עם כותרות וכותרות משנה ברורות
+6. ספק תובנות ישימות ולקחים מעשיים
+7. כלול דוגמאות והסברים רלוונטיים
+8. שמור על הטון והסגנון המצוינים בהגדרות האסטרטגיה
+9. אופטימיזציה לקהל היעד ויעדי התוכן
+10. כלול תקציר קצר (150-200 תווים)
+
+**מבנה המאמר:**
+- כותרת משכנעת
+- הקדמה מעניינת
+- 3-5 סעיפים עיקריים עם כותרות משנה
+- תובנות ישימות לאורך המאמר
+- סיכום חזק עם קול קורא לפעולה
+- ציון מקור
+
+**סטנדרטים איכות תוכן:**
+- מינימום 800 מיליים
+- סגנון כתיבה ברור ומעניין
+- דקדוק ואיות נכונים
+- זרימה וסדר הגיוני
+- תוכן בעל ערך וישים
+- ידידותי לקידום אתר ללא מילוי יתר של מילות מפתח`;
+    } else {
+      basePrompt += `\n\n**CRITICAL REQUIREMENTS:**
 1. Write the ENTIRE article in ${language}
 2. Create a compelling, SEO-optimized title
 3. Write a comprehensive article of at least 800 words
@@ -229,6 +285,7 @@ ${structurePrompt}`;
 - Logical flow and structure
 - Valuable, actionable content
 - SEO-friendly without keyword stuffing`;
+    }
   }
 
   // Add preview feedback if available
@@ -244,6 +301,15 @@ EXCERPT: [Brief, engaging summary in ${language} (150-200 characters)]
 CONTENT: [Complete article content in ${language} with proper structure and formatting]
 
 Generate the complete article now:`;
+
+  if (isHebrew) {
+    basePrompt += `\n\n**פורמט פלט:**
+TITLE: [כותרת מאמר מותאמת קידום אתר בעברית]
+EXCERPT: [תקציר קצר ומעניין בעברית (150-200 תווים)]
+CONTENT: [תוכן מאמר מלא בעברית עם מבנה ועיצוב נכון]
+
+צור את המאמר המלא עכשיו:`;
+  }
 
   try {
     console.log(`🤖 Calling generate-articles function...`);
