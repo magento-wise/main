@@ -29,7 +29,8 @@ import {
   Image as ImageIcon,
   Target,
   TrendingUp,
-  Users
+  Users,
+  Square
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
@@ -81,6 +82,7 @@ const ApprovedArticles = () => {
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [bulkGenerating, setBulkGenerating] = useState(false);
   const [bulkPublishing, setBulkPublishing] = useState(false);
+  const [stopRequested, setStopRequested] = useState(false);
 
   // WordPress settings state
   const [wpSettings, setWpSettings] = useState({
@@ -408,23 +410,54 @@ Make the content valuable, engaging, actionable, and optimized for search engine
 
   const generateAllReady = async () => {
     setBulkGenerating(true);
+    setStopRequested(false);
     const readyArticles = approvedArticles.filter(a => a.status === 'approved');
     
     for (const article of readyArticles) {
+      if (stopRequested) {
+        break;
+      }
       await generateFullArticle(article);
     }
     
     setBulkGenerating(false);
+    if (stopRequested) {
+      toast({
+        title: "Generation Stopped",
+        description: "Bulk generation was stopped by user request.",
+        variant: "default"
+      });
+    }
   };
 
   const publishAllGenerated = async () => {
     setBulkPublishing(true);
+    setStopRequested(false);
     
     for (const article of generatedArticles) {
+      if (stopRequested) {
+        break;
+      }
       await publishToWordPress(article);
     }
     
     setBulkPublishing(false);
+    if (stopRequested) {
+      toast({
+        title: "Publishing Stopped",
+        description: "Bulk publishing was stopped by user request.",
+        variant: "default"
+      });
+    }
+  };
+
+  const stopBulkOperations = () => {
+    setStopRequested(true);
+    toast({
+      title: "Stop Requested",
+      description: "Finishing current operation and stopping...",
+      variant: "default"
+    });
   };
 
   const getPriorityColor = (value: string) => {
@@ -515,6 +548,19 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                   </>
                 )}
               </Button>
+              
+              {/* Stop Button - only visible during bulk operations */}
+              {(bulkGenerating || bulkPublishing) && (
+                <Button
+                  onClick={stopBulkOperations}
+                  variant="destructive"
+                  className="bg-red-600 hover:bg-red-700"
+                >
+                  <Square className="w-4 h-4 mr-2" />
+                  Stop
+                </Button>
+              )}
+              
               <Button variant="outline" className="border-white/20 text-white hover:bg-white/10">
                 <Settings className="w-4 h-4 mr-2" />
                 Publishing Settings
