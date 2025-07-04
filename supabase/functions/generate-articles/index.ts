@@ -51,11 +51,12 @@ serve(async (req) => {
       throw new Error('Prompt is required');
     }
 
-    // IMPORTANT: Check if we should use the updated Claude Enhancement Prompt
+    // IMPORTANT: Check if we should use the updated Claude Enhancement Prompt and Article Structure Prompt
     let finalPrompt = prompt;
     let customClaudePrompt = '';
+    let articleStructurePrompt = '';
     
-    // Try to get the latest Claude Enhancement Prompt from database
+    // Try to get the latest Claude Enhancement Prompt and Article Structure Prompt from database
     try {
       const { data: ownerConfig, error: configError } = await supabase
         .from('owner_config')
@@ -66,9 +67,10 @@ serve(async (req) => {
       if (!configError && ownerConfig?.global_settings) {
         const globalSettings = ownerConfig.global_settings as Record<string, any>;
         customClaudePrompt = globalSettings?.claude_enhancement_prompt || '';
+        articleStructurePrompt = globalSettings?.article_structure_prompt || '';
       }
     } catch (error) {
-      console.log('⚠️ Could not fetch Claude Enhancement Prompt:', error);
+      console.log('⚠️ Could not fetch prompts from database:', error);
     }
 
     // If we have a custom Claude Enhancement Prompt and this is for article generation, use it
@@ -127,6 +129,28 @@ serve(async (req) => {
       console.log('📋 Template variables replaced in Claude Enhancement Prompt');
     } else {
       console.log('📋 Using provided prompt (no custom Claude Enhancement Prompt found or not applicable)');
+    }
+
+    // Apply Article Structure & Formatting Prompt if available
+    if (articleStructurePrompt && articleStructurePrompt.trim() && (isFullArticle || isPreview)) {
+      console.log('📋 Applying Article Structure & Formatting Guidelines');
+      
+      // Append structure guidelines to the final prompt
+      finalPrompt += '\n\n=== ARTICLE STRUCTURE & FORMATTING REQUIREMENTS ===\n\n' + articleStructurePrompt;
+      
+      // Replace template variables in the structure prompt
+      finalPrompt = finalPrompt
+        .replace(/\{\{article_title\}\}/g, videoData?.title || 'Article Title')
+        .replace(/\{\{article_content\}\}/g, prompt || '')
+        .replace(/\{\{target_audience\}\}/g, 'target audience')
+        .replace(/\{\{content_goals\}\}/g, 'inform and engage')
+        .replace(/\{\{brand_voice\}\}/g, 'professional and approachable')
+        .replace(/\{\{industry\}\}/g, 'business')
+        .replace(/\{\{word_count\}\}/g, '800+')
+        .replace(/\{\{seo_keywords\}\}/g, 'relevant keywords')
+        .replace(/\{\{publication_date\}\}/g, new Date().toLocaleDateString());
+      
+      console.log('📋 Article Structure & Formatting Guidelines applied to prompt');
     }
 
     let response;
