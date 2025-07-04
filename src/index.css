@@ -5,10 +5,10 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
+    --background: 248 250 252; /* slate-50 equivalent */
     --foreground: 220 15% 15%; /* Dark text for better contrast */
 
-    --card: 0 0% 100%;
+    --card: 255 255 255; /* Pure white for cards */
     --card-foreground: 220 15% 15%; /* Dark text on white cards */
 
     --popover: 0 0% 100%;
