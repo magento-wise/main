@@ -7,8 +7,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Eye, FileText, Upload, CheckCircle, Clock, ArrowRight, Zap } from 'lucide-react';
+import { Eye, FileText, Upload, CheckCircle, Clock, ArrowRight, Zap, Trash2, Check } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface ApprovedPreview {
   id: string;
@@ -44,6 +45,15 @@ const PublishPending = () => {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [generatingArticle, setGeneratingArticle] = useState<string | null>(null);
   const [publishingArticle, setPublishingArticle] = useState<string | null>(null);
+  
+  // Selection states for bulk actions
+  const [selectedPreviews, setSelectedPreviews] = useState<Set<string>>(new Set());
+  const [selectedPending, setSelectedPending] = useState<Set<string>>(new Set());
+  const [selectedPublished, setSelectedPublished] = useState<Set<string>>(new Set());
+  
+  // Bulk operation states
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [bulkPublishing, setBulkPublishing] = useState(false);
 
   useEffect(() => {
     const getCustomerId = async () => {
@@ -299,6 +309,88 @@ Make the content valuable, engaging, and actionable for readers.`;
     }
   };
 
+  // Bulk Actions
+  const bulkDeletePreviews = async () => {
+    if (selectedPreviews.size === 0) return;
+    
+    setBulkDeleting(true);
+    try {
+      const { error } = await supabase
+        .from('article_previews')
+        .delete()
+        .in('id', Array.from(selectedPreviews));
+
+      if (error) throw error;
+
+      toast({
+        title: "Previews Deleted",
+        description: `${selectedPreviews.size} preview(s) deleted successfully.`,
+      });
+
+      setSelectedPreviews(new Set());
+      setRefreshTrigger(prev => prev + 1);
+    } catch (error) {
+      console.error('Error deleting previews:', error);
+      toast({
+        title: "Delete Failed",
+        description: "Failed to delete selected previews.",
+        variant: "destructive"
+      });
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const bulkDeleteArticles = async (articles: PendingArticle[], setSelection: (set: Set<string>) => void, selection: Set<string>) => {
+    if (selection.size === 0) return;
+    
+    setBulkDeleting(true);
+    try {
+      const { error } = await supabase
+        .from('articles')
+        .delete()
+        .in('id', Array.from(selection));
+
+      if (error) throw error;
+
+      toast({
+        title: "Articles Deleted",
+        description: `${selection.size} article(s) deleted successfully.`,
+      });
+
+      setSelection(new Set());
+      setRefreshTrigger(prev => prev + 1);
+    } catch (error) {
+      console.error('Error deleting articles:', error);
+      toast({
+        title: "Delete Failed",
+        description: "Failed to delete selected articles.",
+        variant: "destructive"
+      });
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const bulkPublishArticles = async () => {
+    if (selectedPending.size === 0) return;
+    
+    setBulkPublishing(true);
+    const selectedArticles = pendingArticles.filter(article => selectedPending.has(article.id));
+    
+    try {
+      for (const article of selectedArticles) {
+        await publishToWordPress(article);
+      }
+      
+      setSelectedPending(new Set());
+    } catch (error) {
+      console.error('Error in bulk publish:', error);
+    } finally {
+      setBulkPublishing(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
@@ -376,7 +468,23 @@ Make the content valuable, engaging, and actionable for readers.`;
 
                   <TabsContent value="generation" className="mt-6">
                     <div className="space-y-4">
-                      <h3 className="text-lg font-semibold text-white mb-4">Approved Previews Ready for Full Article Generation</h3>
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-lg font-semibold text-white mb-4">Approved Previews Ready for Full Article Generation</h3>
+                        {selectedPreviews.size > 0 && (
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm text-white">{selectedPreviews.size} selected</span>
+                            <Button
+                              onClick={bulkDeletePreviews}
+                              disabled={bulkDeleting}
+                              variant="destructive"
+                              size="sm"
+                            >
+                              <Trash2 className="w-4 h-4 mr-1" />
+                              {bulkDeleting ? 'Deleting...' : 'Delete Selected'}
+                            </Button>
+                          </div>
+                        )}
+                      </div>
                       {approvedPreviews.length === 0 ? (
                         <div className="text-center py-8">
                           <Eye className="w-12 h-12 mx-auto mb-4 text-gray-400" />
@@ -388,13 +496,28 @@ Make the content valuable, engaging, and actionable for readers.`;
                             <Card key={preview.id} className="bg-white/5 border-white/10">
                               <CardContent className="p-4">
                                 <div className="flex items-center justify-between">
-                                  <div className="flex-1">
-                                    <h4 className="text-white font-medium mb-1">{preview.suggested_title}</h4>
-                                    <p className="text-gray-300 text-sm mb-2">{preview.summary}</p>
-                                    <div className="flex items-center gap-4 text-xs text-gray-400">
-                                      <span>Video: {preview.video_title}</span>
-                                      <span>Channel: {preview.channel_name}</span>
-                                      <span>Created: {new Date(preview.created_at).toLocaleDateString()}</span>
+                                  <div className="flex items-center gap-3">
+                                    <Checkbox 
+                                      checked={selectedPreviews.has(preview.id)}
+                                      onCheckedChange={(checked) => {
+                                        const newSelection = new Set(selectedPreviews);
+                                        if (checked) {
+                                          newSelection.add(preview.id);
+                                        } else {
+                                          newSelection.delete(preview.id);
+                                        }
+                                        setSelectedPreviews(newSelection);
+                                      }}
+                                      className="border-slate-400"
+                                    />
+                                    <div className="flex-1">
+                                      <h4 className="text-white font-medium mb-1">{preview.suggested_title}</h4>
+                                      <p className="text-gray-300 text-sm mb-2">{preview.summary}</p>
+                                      <div className="flex items-center gap-4 text-xs text-gray-400">
+                                        <span>Video: {preview.video_title}</span>
+                                        <span>Channel: {preview.channel_name}</span>
+                                        <span>Created: {new Date(preview.created_at).toLocaleDateString()}</span>
+                                      </div>
                                     </div>
                                   </div>
                                   <Button
@@ -425,7 +548,32 @@ Make the content valuable, engaging, and actionable for readers.`;
 
                   <TabsContent value="pending" className="mt-6">
                     <div className="space-y-4">
-                      <h3 className="text-lg font-semibold text-white mb-4">Generated Articles Ready for WordPress Publishing</h3>
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-lg font-semibold text-white mb-4">Generated Articles Ready for WordPress Publishing</h3>
+                        {selectedPending.size > 0 && (
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm text-white">{selectedPending.size} selected</span>
+                            <Button
+                              onClick={bulkPublishArticles}
+                              disabled={bulkPublishing}
+                              className="bg-yellow-600 hover:bg-yellow-700"
+                              size="sm"
+                            >
+                              <Upload className="w-4 h-4 mr-1" />
+                              {bulkPublishing ? 'Publishing...' : 'Publish Selected'}
+                            </Button>
+                            <Button
+                              onClick={() => bulkDeleteArticles(pendingArticles, setSelectedPending, selectedPending)}
+                              disabled={bulkDeleting}
+                              variant="destructive"
+                              size="sm"
+                            >
+                              <Trash2 className="w-4 h-4 mr-1" />
+                              {bulkDeleting ? 'Deleting...' : 'Delete Selected'}
+                            </Button>
+                          </div>
+                        )}
+                      </div>
                       {pendingArticles.length === 0 ? (
                         <div className="text-center py-8">
                           <FileText className="w-12 h-12 mx-auto mb-4 text-gray-400" />
@@ -437,15 +585,30 @@ Make the content valuable, engaging, and actionable for readers.`;
                             <Card key={article.id} className="bg-white/5 border-white/10">
                               <CardContent className="p-4">
                                 <div className="flex items-center justify-between">
-                                  <div className="flex-1">
-                                    <h4 className="text-white font-medium mb-1">{article.title}</h4>
-                                    <p className="text-gray-300 text-sm mb-2">{article.excerpt}</p>
-                                    <div className="flex items-center gap-4 text-xs text-gray-400">
-                                      <span>Channel: {article.channel_name}</span>
-                                      <span>Created: {new Date(article.created_at).toLocaleDateString()}</span>
-                                      <Badge variant="outline" className="text-yellow-400 border-yellow-400">
-                                        {article.status}
-                                      </Badge>
+                                  <div className="flex items-center gap-3">
+                                    <Checkbox 
+                                      checked={selectedPending.has(article.id)}
+                                      onCheckedChange={(checked) => {
+                                        const newSelection = new Set(selectedPending);
+                                        if (checked) {
+                                          newSelection.add(article.id);
+                                        } else {
+                                          newSelection.delete(article.id);
+                                        }
+                                        setSelectedPending(newSelection);
+                                      }}
+                                      className="border-slate-400"
+                                    />
+                                    <div className="flex-1">
+                                      <h4 className="text-white font-medium mb-1">{article.title}</h4>
+                                      <p className="text-gray-300 text-sm mb-2">{article.excerpt}</p>
+                                      <div className="flex items-center gap-4 text-xs text-gray-400">
+                                        <span>Channel: {article.channel_name}</span>
+                                        <span>Created: {new Date(article.created_at).toLocaleDateString()}</span>
+                                        <Badge variant="outline" className="text-yellow-400 border-yellow-400">
+                                          {article.status}
+                                        </Badge>
+                                      </div>
                                     </div>
                                   </div>
                                   <Button
@@ -476,7 +639,23 @@ Make the content valuable, engaging, and actionable for readers.`;
 
                   <TabsContent value="published" className="mt-6">
                     <div className="space-y-4">
-                      <h3 className="text-lg font-semibold text-white mb-4">Recently Published Articles</h3>
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-lg font-semibold text-white mb-4">Recently Published Articles</h3>
+                        {selectedPublished.size > 0 && (
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm text-white">{selectedPublished.size} selected</span>
+                            <Button
+                              onClick={() => bulkDeleteArticles(publishedArticles, setSelectedPublished, selectedPublished)}
+                              disabled={bulkDeleting}
+                              variant="destructive"
+                              size="sm"
+                            >
+                              <Trash2 className="w-4 h-4 mr-1" />
+                              {bulkDeleting ? 'Deleting...' : 'Delete Selected'}
+                            </Button>
+                          </div>
+                        )}
+                      </div>
                       {publishedArticles.length === 0 ? (
                         <div className="text-center py-8">
                           <CheckCircle className="w-12 h-12 mx-auto mb-4 text-gray-400" />
@@ -488,20 +667,35 @@ Make the content valuable, engaging, and actionable for readers.`;
                             <Card key={article.id} className="bg-white/5 border-white/10">
                               <CardContent className="p-4">
                                 <div className="flex items-center justify-between">
-                                  <div className="flex-1">
-                                    <h4 className="text-white font-medium mb-1">{article.title}</h4>
-                                    <p className="text-gray-300 text-sm mb-2">{article.excerpt}</p>
-                                    <div className="flex items-center gap-4 text-xs text-gray-400">
-                                      <span>Channel: {article.channel_name}</span>
-                                      <span>Published: {article.published_at ? new Date(article.published_at).toLocaleDateString() : 'N/A'}</span>
-                                      <Badge variant="outline" className="text-green-400 border-green-400">
-                                        Published
-                                      </Badge>
-                                      {article.wordpress_post_id && (
-                                        <Badge variant="outline" className="text-blue-400 border-blue-400">
-                                          WP #{article.wordpress_post_id}
+                                  <div className="flex items-center gap-3">
+                                    <Checkbox 
+                                      checked={selectedPublished.has(article.id)}
+                                      onCheckedChange={(checked) => {
+                                        const newSelection = new Set(selectedPublished);
+                                        if (checked) {
+                                          newSelection.add(article.id);
+                                        } else {
+                                          newSelection.delete(article.id);
+                                        }
+                                        setSelectedPublished(newSelection);
+                                      }}
+                                      className="border-slate-400"
+                                    />
+                                    <div className="flex-1">
+                                      <h4 className="text-white font-medium mb-1">{article.title}</h4>
+                                      <p className="text-gray-300 text-sm mb-2">{article.excerpt}</p>
+                                      <div className="flex items-center gap-4 text-xs text-gray-400">
+                                        <span>Channel: {article.channel_name}</span>
+                                        <span>Published: {article.published_at ? new Date(article.published_at).toLocaleDateString() : 'N/A'}</span>
+                                        <Badge variant="outline" className="text-green-400 border-green-400">
+                                          Published
                                         </Badge>
-                                      )}
+                                        {article.wordpress_post_id && (
+                                          <Badge variant="outline" className="text-blue-400 border-blue-400">
+                                            WP #{article.wordpress_post_id}
+                                          </Badge>
+                                        )}
+                                      </div>
                                     </div>
                                   </div>
                                 </div>
