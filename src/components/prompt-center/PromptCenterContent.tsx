@@ -7,6 +7,7 @@ import ClaudeEnhancementPrompt from './ClaudeEnhancementPrompt';
 import ArticleReviewsPrompt from './ArticleReviewsPrompt';
 import ClaudeStage5Prompt from './ClaudeStage5Prompt';
 import WordPressPublishingConfig from './WordPressPublishingConfig';
+import ArticleStructurePrompt from './ArticleStructurePrompt';
 import FullPromptEditor from './FullPromptEditor';
 
 const PromptCenterContent = () => {
@@ -51,6 +52,7 @@ const PromptCenterContent = () => {
         </TabsContent>
 
         <TabsContent value="wordpress-publishing" className="space-y-4">
+          <ArticleStructurePrompt />
           <WordPressPublishingConfig />
         </TabsContent>
 
