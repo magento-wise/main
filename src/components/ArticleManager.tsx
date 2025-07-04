@@ -187,6 +187,7 @@ const ArticleManager = ({ customerId, publishingMode }: ArticleManagerProps) => 
                               ${isActive ? 'ring-2 ring-blue-400 ring-offset-2 ring-offset-transparent' : ''}
                               ${step.variant === 'default' ? 'bg-blue-600 hover:bg-blue-700 text-white' : ''}
                               ${step.variant === 'secondary' ? 'bg-purple-600 hover:bg-purple-700 text-white' : ''}
+                              ${step.variant === 'outline' ? 'bg-white border-slate-300 text-slate-900 hover:bg-slate-100' : ''}
                             `}
                           >
                             {step.buttonText}
