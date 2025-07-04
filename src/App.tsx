@@ -10,6 +10,7 @@ import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import Articles from "./pages/Articles";
 import ArticlePreview from "./pages/ArticlePreview";
+import ArticlePreviewNew from "./pages/ArticlePreviewNew";
 import ApprovedArticles from "./pages/admin/ApprovedArticlesBackup";
 import PublishPending from "./pages/PublishPending";
 import Analytics from "./pages/Analytics";
@@ -56,6 +57,7 @@ const App = () => (
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/articles" element={<Articles />} />
               <Route path="/article-preview" element={<ArticlePreview />} />
+              <Route path="/article-preview-new" element={<ArticlePreviewNew />} />
               <Route path="/approved-articles" element={<ApprovedArticles />} />
               <Route path="/publish-pending" element={<PublishPending />} />
               <Route path="/analytics" element={<Analytics />} />
