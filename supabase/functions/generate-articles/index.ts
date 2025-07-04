@@ -67,7 +67,7 @@ serve(async (req) => {
 
       apiModel = 'claude-sonnet-4-20250514';
       serviceName = 'Claude';
-      const systemPrompt = getSystemPrompt(language, isPreview, isFullArticle);
+      const systemPrompt = await getSystemPrompt(language, isPreview, isFullArticle);
 
       console.log(`🤖 Calling Claude API with model: ${apiModel}`);
 
@@ -118,7 +118,7 @@ serve(async (req) => {
 
       apiModel = 'gpt-4.1-2025-04-14';
       serviceName = 'GPT-4';
-      const systemPrompt = getSystemPrompt(language, isPreview, isFullArticle);
+      const systemPrompt = await getSystemPrompt(language, isPreview, isFullArticle);
 
       console.log(`🤖 Calling OpenAI API with model: ${apiModel}`);
       
@@ -271,12 +271,39 @@ serve(async (req) => {
   }
 });
 
-function getSystemPrompt(language: string, isPreview: boolean, isFullArticle: boolean): string {
-  // Enhanced professional content creation system prompt
-  const basePrompt = `You are a master content creator specializing in creating high-value, strategically aligned business content.`;
-  
-  if (isPreview) {
-    return `${basePrompt}
+async function getSystemPrompt(language: string, isPreview: boolean, isFullArticle: boolean): Promise<string> {
+  try {
+    // Get the latest Claude Enhancement Prompt from database
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+
+    const { data: ownerConfig, error } = await supabase
+      .from('owner_config')
+      .select('global_settings')
+      .limit(1)
+      .single();
+
+    let claudePrompt = '';
+    
+    if (!error && ownerConfig?.global_settings) {
+      const globalSettings = ownerConfig.global_settings as Record<string, any>;
+      claudePrompt = globalSettings?.claude_enhancement_prompt || '';
+    }
+
+    // If we have a custom Claude prompt from the database, use it
+    if (claudePrompt && claudePrompt.trim()) {
+      console.log('📋 Using Claude Enhancement Prompt from database');
+      return claudePrompt;
+    }
+
+    // Fallback to default prompts if no custom prompt is set
+    console.log('📋 Using default system prompt (fallback)');
+    const basePrompt = `You are a master content creator specializing in creating high-value, strategically aligned business content.`;
+    
+    if (isPreview) {
+      return `${basePrompt}
 
 Your task is to create strategic content previews that help users understand the value of generating full articles.
 
@@ -289,10 +316,10 @@ Requirements:
 6. Align with the brand personality and audience profile provided
 7. Consider LLMO optimization when specified
 8. Include relevant industry context`;
-  }
-  
-  if (isFullArticle) {
-    return `${basePrompt}
+    }
+    
+    if (isFullArticle) {
+      return `${basePrompt}
 
 You must follow the Enhanced Article Writing Instructions provided in the user prompt exactly. These instructions contain:
 - Core Business & Brand Context including company values and brand voice
@@ -320,9 +347,9 @@ Requirements:
 14. Ensure content feels uniquely crafted for this specific company and audience
 
 Transform the source content using ALL the enhanced guidelines provided, ensuring every element reflects the company's unique brand, audience, and strategy settings.`;
-  }
-  
-  return `${basePrompt}
+    }
+    
+    return `${basePrompt}
 
 Requirements:
 1. Write everything in ${language}
@@ -332,4 +359,11 @@ Requirements:
 5. Maintain professional standards
 6. Align with any brand guidelines provided
 7. Consider audience preferences and goals`;
+
+  } catch (error) {
+    console.error('❌ Error fetching Claude Enhancement Prompt:', error);
+    
+    // Return a safe fallback prompt
+    return `You are an expert content writer who creates engaging, SEO-optimized content in ${language}. Follow the specific format requested and provide genuine value to readers.`;
+  }
 }

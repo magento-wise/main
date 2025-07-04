@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Copy, Globe, Settings, Target, Palette, Image } from 'lucide-react';
+import { Copy, Globe, Settings, Target, Palette, Image, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { generateUserPrompt } from './utils/promptGenerator';
 import { generateVisualPrompt, generateArticleBannerPrompt } from './utils/visualPromptGenerator';
@@ -31,8 +31,9 @@ const UserPromptModal: React.FC<UserPromptModalProps> = ({
 }) => {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState(initialTab);
+  const [articlePrompt, setArticlePrompt] = useState<string>('');
+  const [isLoading, setIsLoading] = useState(false);
   
-  const articlePrompt = generateUserPrompt(user);
   const visualPrompt = generateVisualPrompt(user);
 
   // Generate sample article-specific banner prompts
@@ -41,6 +42,26 @@ const UserPromptModal: React.FC<UserPromptModalProps> = ({
     generateArticleBannerPrompt(user, "Building Effective Teams in Remote Work"),
     generateArticleBannerPrompt(user, "Understanding Data Analytics for Beginners")
   ];
+
+  // Load article prompt when component mounts or user changes
+  useEffect(() => {
+    const loadArticlePrompt = async () => {
+      setIsLoading(true);
+      try {
+        const prompt = await generateUserPrompt(user);
+        setArticlePrompt(prompt);
+      } catch (error) {
+        console.error('Error generating article prompt:', error);
+        setArticlePrompt('Error loading prompt. Please try again.');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (isOpen) {
+      loadArticlePrompt();
+    }
+  }, [user, isOpen]);
 
   const copyToClipboard = (content: string, type: string) => {
     navigator.clipboard.writeText(content);
@@ -122,11 +143,20 @@ const UserPromptModal: React.FC<UserPromptModalProps> = ({
                 </Button>
               </div>
               
-              <Textarea
-                value={articlePrompt}
-                readOnly
-                className="min-h-[400px] bg-white/5 border-white/20 text-white font-mono text-sm"
-              />
+              {isLoading ? (
+                <div className="min-h-[400px] bg-white/5 border border-white/20 rounded-md flex items-center justify-center">
+                  <div className="flex items-center gap-2 text-white">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Loading prompt...
+                  </div>
+                </div>
+              ) : (
+                <Textarea
+                  value={articlePrompt}
+                  readOnly
+                  className="min-h-[400px] bg-white/5 border-white/20 text-white font-mono text-sm"
+                />
+              )}
             </TabsContent>
 
             <TabsContent value="visual" className="space-y-4">

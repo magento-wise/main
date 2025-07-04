@@ -102,7 +102,7 @@ const FullPromptEditor = () => {
         };
       }
 
-      const generatedPrompt = generateUserPrompt(sampleUser);
+      const generatedPrompt = await generateUserPrompt(sampleUser);
       setFullPrompt(generatedPrompt);
       setOriginalPrompt(generatedPrompt);
     } catch (error) {

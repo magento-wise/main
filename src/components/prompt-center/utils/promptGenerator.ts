@@ -1,5 +1,19 @@
 
-export const generateEnhancedUserPrompt = (user: any, seoKeywords: any[] = []): string => {
+import { fetchLatestClaudePrompt } from './promptApiClient';
+
+export const generateEnhancedUserPrompt = async (user: any, seoKeywords: any[] = []): Promise<string> => {
+  // Try to get the latest Claude Enhancement Prompt from database
+  const latestClaudePrompt = await fetchLatestClaudePrompt();
+  
+  // If we have a custom Claude prompt, use it instead of generating a new one
+  if (latestClaudePrompt && latestClaudePrompt.trim()) {
+    console.log('📋 Using latest Claude Enhancement Prompt from database');
+    return latestClaudePrompt;
+  }
+
+  // Fallback: Generate the enhanced prompt as before
+  console.log('📋 Generating enhanced prompt (fallback - no Claude prompt found)');
+  
   const websiteData = user.website_analysis_data || {};
   const strategySettings = user.strategy_settings || {};
   const brandSettings = user.brand_settings || {};
@@ -372,5 +386,7 @@ Transform the source content using ALL the guidelines above, ensuring every elem
   return prompt;
 };
 
-// Keep backward compatibility
-export const generateUserPrompt = generateEnhancedUserPrompt;
+// Keep backward compatibility with async function
+export const generateUserPrompt = async (user: any, seoKeywords: any[] = []): Promise<string> => {
+  return await generateEnhancedUserPrompt(user, seoKeywords);
+};

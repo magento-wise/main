@@ -42,7 +42,7 @@ export class ArticleEnhancementService {
     
     try {
       // Generate enhancement prompt based on customer strategy
-      const basePrompt = generateUserPrompt(config.customer);
+      const basePrompt = await generateUserPrompt(config.customer);
       
       const enhancementPrompt = `${basePrompt}
 
