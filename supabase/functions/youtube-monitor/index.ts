@@ -336,6 +336,26 @@ Deno.serve(async (req) => {
 
             console.log(`📝 Processing new video: ${video.snippet.title}`);
             
+            // Get video duration for display
+            let videoDuration = null;
+            try {
+              const detailsUrl = `https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${videoId}&key=${youtubeApiKey}`;
+              const durationResponse = await fetch(detailsUrl);
+              if (durationResponse.ok) {
+                const durationData = await durationResponse.json();
+                const videoDetails = durationData.items?.[0];
+                if (videoDetails) {
+                  const duration = videoDetails.contentDetails.duration;
+                  const durationInSeconds = parseDuration(duration);
+                  const durationMinutes = Math.floor(durationInSeconds / 60);
+                  const durationSeconds = durationInSeconds % 60;
+                  videoDuration = `${durationMinutes}:${durationSeconds.toString().padStart(2, '0')}`;
+                }
+              }
+            } catch (error) {
+              console.log(`⚠️ Could not fetch duration for video ${videoId}:`, error);
+            }
+            
             // Extract transcript
             const transcript = await getVideoTranscript(videoId);
             
@@ -399,7 +419,8 @@ Deno.serve(async (req) => {
                 summary: preview.summary,
                 strategic_value: preview.strategic_value,
                 strategic_fit: preview.strategic_fit,
-                status: 'pending'
+                status: 'pending',
+                video_duration: videoDuration
               });
 
             if (insertError) {

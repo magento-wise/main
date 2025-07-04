@@ -224,6 +224,7 @@ export type Database = {
           summary: string
           updated_at: string
           user_id: string
+          video_duration: string | null
           video_id: string
           video_title: string | null
           video_url: string | null
@@ -242,6 +243,7 @@ export type Database = {
           summary: string
           updated_at?: string
           user_id: string
+          video_duration?: string | null
           video_id: string
           video_title?: string | null
           video_url?: string | null
@@ -260,6 +262,7 @@ export type Database = {
           summary?: string
           updated_at?: string
           user_id?: string
+          video_duration?: string | null
           video_id?: string
           video_title?: string | null
           video_url?: string | null
