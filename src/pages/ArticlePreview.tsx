@@ -568,7 +568,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                 </div>
               </TabsContent>
 
-              <TabsContent value="approved" className="bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 min-h-full p-6 m-0">
+              <TabsContent value="approved" className="min-h-full p-6 m-0">
                 <div className="space-y-6">
                   {/* Header */}
                   <div className="flex items-center justify-between">
