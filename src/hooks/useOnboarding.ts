@@ -97,6 +97,14 @@ export const useOnboarding = () => {
       console.error('Error checking onboarding status:', error);
       // If there's an error (like user not found), show onboarding
       setIsOnboarding(true);
+      
+      // Set up default steps for new users
+      const defaultSteps = steps.map(step => ({
+        ...step,
+        completed: false
+      }));
+      setSteps(defaultSteps);
+      setCurrentStep(0); // Start with first step (Content Strategy & Voice)
     }
   };
 
