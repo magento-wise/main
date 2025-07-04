@@ -171,24 +171,32 @@ async function getVideoTranscript(videoId: string) {
 }
 
 
-async function checkIfVideoProcessed(videoId: string, userId: string) {
-  console.log(`🔍 Checking if video ${videoId} already processed for user ${userId}`);
+async function checkIfVideoProcessed(videoId: string, customerId: string) {
+  console.log(`🔍 Checking if video ${videoId} already processed for customer ${customerId}`);
   
+  // Check article_previews first (most relevant)
+  const { data: previewsData } = await supabase
+    .from('article_previews')
+    .select('id')
+    .eq('video_id', videoId);
+    
   // Check content_queue
   const { data: queueData } = await supabase
     .from('content_queue')
     .select('id')
     .eq('video_id', videoId)
-    .eq('client_id', userId);
+    .eq('client_id', customerId);
     
   // Check articles
   const { data: articlesData } = await supabase
     .from('articles')
     .select('id')
     .eq('video_id', videoId)
-    .eq('customer_id', userId);
+    .eq('customer_id', customerId);
     
-  const alreadyProcessed = (queueData && queueData.length > 0) || (articlesData && articlesData.length > 0);
+  const alreadyProcessed = (previewsData && previewsData.length > 0) || 
+                           (queueData && queueData.length > 0) || 
+                           (articlesData && articlesData.length > 0);
   console.log(`🔍 Video ${videoId} already processed: ${alreadyProcessed}`);
   
   return alreadyProcessed;
@@ -320,7 +328,7 @@ Deno.serve(async (req) => {
             const videoId = video.id.videoId;
             
             // Check if this video has already been processed
-            const alreadyProcessed = await checkIfVideoProcessed(videoId, userId);
+            const alreadyProcessed = await checkIfVideoProcessed(videoId, customer.id);
             if (alreadyProcessed) {
               console.log(`⏭️ Skipping already processed video: ${video.snippet.title}`);
               continue;
