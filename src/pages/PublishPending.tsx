@@ -144,6 +144,7 @@ Make the content valuable, engaging, and actionable for readers.`;
           temperature: 0.7,
           language: 'English',
           isFullArticle: true,
+          userId: user?.id,
           videoData: {
             title: preview.video_title,
             url: preview.video_url,

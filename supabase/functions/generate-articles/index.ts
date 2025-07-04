@@ -51,6 +51,84 @@ serve(async (req) => {
       throw new Error('Prompt is required');
     }
 
+    // IMPORTANT: Check if we should use the updated Claude Enhancement Prompt
+    let finalPrompt = prompt;
+    let customClaudePrompt = '';
+    
+    // Try to get the latest Claude Enhancement Prompt from database
+    try {
+      const { data: ownerConfig, error: configError } = await supabase
+        .from('owner_config')
+        .select('global_settings')
+        .limit(1)
+        .single();
+
+      if (!configError && ownerConfig?.global_settings) {
+        const globalSettings = ownerConfig.global_settings as Record<string, any>;
+        customClaudePrompt = globalSettings?.claude_enhancement_prompt || '';
+      }
+    } catch (error) {
+      console.log('⚠️ Could not fetch Claude Enhancement Prompt:', error);
+    }
+
+    // If we have a custom Claude Enhancement Prompt and this is for article generation, use it
+    if (customClaudePrompt && customClaudePrompt.trim() && (isFullArticle || isPreview)) {
+      console.log('📋 Using updated Claude Enhancement Prompt from database instead of provided prompt');
+      finalPrompt = customClaudePrompt;
+      
+      // Replace template variables in the custom prompt with actual values
+      finalPrompt = finalPrompt
+        .replace(/\{\{language\}\}/g, language);
+        
+      // Replace article-specific variables if videoData is provided  
+      if (videoData) {
+        finalPrompt = finalPrompt
+          .replace(/\{\{article\.title\}\}/g, videoData.title || 'Untitled')
+          .replace(/\{\{article\.content\}\}/g, prompt || ''); // Use original prompt as content
+      }
+      
+      // If no videoData but we still need to replace article placeholders
+      if (!videoData) {
+        finalPrompt = finalPrompt
+          .replace(/\{\{article\.title\}\}/g, 'Article Title')
+          .replace(/\{\{article\.content\}\}/g, prompt || '');
+      }
+      
+      // Try to get customer data if userId is provided
+      if (userId) {
+        try {
+          const { data: customers, error: customerError } = await supabase
+            .from('customers')
+            .select('*')
+            .eq('user_id', userId)
+            .limit(1)
+            .single();
+
+          if (!customerError && customers) {
+            // Replace customer template variables
+            const customerData = customers;
+            finalPrompt = finalPrompt
+              .replace(/\{\{customer\.company\s*\|\|\s*['"'].*?['"']\}\}/g, customerData.company || 'the company')
+              .replace(/\{\{customer\.company\}\}/g, customerData.company || 'the company');
+              
+            // Replace strategy settings if available
+            if (customerData.strategy_settings) {
+              const strategySettings = customerData.strategy_settings as any;
+              finalPrompt = finalPrompt
+                .replace(/\{\{customer\.strategy_settings\.contentGoal\s*\|\|\s*['"'].*?['"']\}\}/g, strategySettings.contentGoal || 'inform and engage audience')
+                .replace(/\{\{customer\.strategy_settings\.communicationStyle\s*\|\|\s*['"'].*?['"']\}\}/g, strategySettings.communicationStyle || 'conversational and professional');
+            }
+          }
+        } catch (error) {
+          console.log('⚠️ Could not fetch customer data for template replacement:', error);
+        }
+      }
+      
+      console.log('📋 Template variables replaced in Claude Enhancement Prompt');
+    } else {
+      console.log('📋 Using provided prompt (no custom Claude Enhancement Prompt found or not applicable)');
+    }
+
     let response;
     let apiModel = '';
     let serviceName = '';
@@ -86,7 +164,7 @@ serve(async (req) => {
           messages: [
             {
               role: 'user',
-              content: prompt
+              content: finalPrompt
             }
           ]
         })
@@ -137,7 +215,7 @@ serve(async (req) => {
             },
             {
               role: 'user',
-              content: prompt
+              content: finalPrompt
             }
           ],
           max_tokens: maxTokens,

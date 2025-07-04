@@ -255,6 +255,8 @@ Make the content valuable, engaging, actionable, and optimized for search engine
           temperature: 0.7,
           language: 'English',
           isFullArticle: true,
+          userId: user?.id,
+          customerId: customerId,
           videoData: {
             title: article.video_title,
             url: article.video_url,
