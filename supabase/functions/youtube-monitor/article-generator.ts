@@ -157,6 +157,23 @@ export async function generateFullArticle(
   console.log(`📊 Video stats: ${videoData.views || 0} views, ${videoData.duration || 'unknown'} duration`);
   console.log(`🎯 Target language: ${language}`);
   
+  // Try to get the latest Article Structure & Formatting Prompt from database
+  let structurePrompt = '';
+  try {
+    const { data: ownerConfig, error } = await supabase
+      .from('owner_config')
+      .select('global_settings')
+      .limit(1)
+      .single();
+
+    if (!error && ownerConfig?.global_settings) {
+      const globalSettings = ownerConfig.global_settings as Record<string, any>;
+      structurePrompt = globalSettings?.article_structure_prompt || '';
+    }
+  } catch (error) {
+    console.log('⚠️ Could not fetch Article Structure Prompt:', error);
+  }
+
   let basePrompt = `Create a comprehensive, engaging blog article in ${language} based on this YouTube video content.
 
 **Video Information:**
@@ -176,9 +193,16 @@ ${videoData.transcript}
 - Company: ${customer.company || 'the company'}
 - Website: ${customer.wordpress_url || 'N/A'}
 - Target Audience: ${customer.audience_challenges?.join(', ') || 'General audience'}
-- Content Goals: ${strategySettings.contentGoal || 'Informative content'}
+- Content Goals: ${strategySettings.contentGoal || 'Informative content'}`;
 
-**CRITICAL REQUIREMENTS:**
+  // Apply Article Structure & Formatting Prompt if available
+  if (structurePrompt && structurePrompt.trim()) {
+    console.log('📋 Using Article Structure & Formatting Prompt from database');
+    basePrompt += `\n\n**ARTICLE STRUCTURE & FORMATTING GUIDELINES:**
+${structurePrompt}`;
+  } else {
+    console.log('📋 Using default article structure requirements');
+    basePrompt += `\n\n**CRITICAL REQUIREMENTS:**
 1. Write the ENTIRE article in ${language}
 2. Create a compelling, SEO-optimized title
 3. Write a comprehensive article of at least 800 words
@@ -205,6 +229,7 @@ ${videoData.transcript}
 - Logical flow and structure
 - Valuable, actionable content
 - SEO-friendly without keyword stuffing`;
+  }
 
   // Add preview feedback if available
   if (previewData?.client_feedback) {
