@@ -39,41 +39,41 @@ const Welcome = () => {
                   <Sparkles className="w-8 h-8 text-white" />
                 </div>
               </div>
-              <CardTitle className="text-3xl font-bold text-white mb-2">
+              <CardTitle className="text-3xl font-bold text-foreground mb-2">
                 Welcome to <span className="bg-gradient-to-r from-green-400 to-blue-400 bg-clip-text text-transparent">AuthorityRank</span>!
               </CardTitle>
-              <CardDescription className="text-gray-300 text-lg">
+              <CardDescription className="text-muted-foreground text-lg">
                 You're just a few steps away from building authority in your niche
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="text-center mb-8">
-                <p className="text-white text-lg mb-6">
+                <p className="text-foreground text-lg mb-6">
                   Thank you for joining AuthorityRank! You're now part of an exclusive community that's transforming how businesses build authority online.
                 </p>
                 
                 <div className="grid gap-4 mb-8">
                   <div className="flex items-center space-x-3 text-left">
                     <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0" />
-                    <span className="text-gray-300">Account created successfully</span>
+                    <span className="text-foreground">Account created successfully</span>
                   </div>
                   <div className="flex items-center space-x-3 text-left">
                     <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0" />
-                    <span className="text-gray-300">Access to trending content automation</span>
+                    <span className="text-foreground">Access to trending content automation</span>
                   </div>
                   <div className="flex items-center space-x-3 text-left">
                     <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0" />
-                    <span className="text-gray-300">SEO-optimized content generation</span>
+                    <span className="text-foreground">SEO-optimized content generation</span>
                   </div>
                   <div className="flex items-center space-x-3 text-left">
                     <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0" />
-                    <span className="text-gray-300">WordPress integration ready</span>
+                    <span className="text-foreground">WordPress integration ready</span>
                   </div>
                 </div>
 
                 <div className="bg-gradient-to-r from-green-500/10 to-blue-500/10 border border-green-500/20 rounded-lg p-6 mb-6">
-                  <h3 className="text-xl font-semibold text-white mb-2">What's Next?</h3>
-                  <p className="text-gray-300">
+                  <h3 className="text-xl font-semibold text-foreground mb-2">What's Next?</h3>
+                  <p className="text-muted-foreground">
                     Let's set up your account with your WordPress site and content preferences. This will only take a few minutes!
                   </p>
                 </div>
@@ -86,7 +86,7 @@ const Welcome = () => {
                   <ArrowRight className="w-5 h-5 ml-2" />
                 </Button>
 
-                <p className="text-gray-400 text-sm mt-4">
+                <p className="text-muted-foreground text-sm mt-4">
                   Setup takes less than 5 minutes
                 </p>
               </div>
