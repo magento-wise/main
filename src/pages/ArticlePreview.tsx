@@ -533,29 +533,29 @@ Make the content valuable, engaging, actionable, and optimized for search engine
         <AppSidebar />
         
         <div className="flex-1 flex flex-col">
-          <header className="h-16 border-b border-slate-200/30 bg-slate-900/20 backdrop-blur-md flex items-center justify-between px-6">
+          <header className="h-16 border-b border-white/20 bg-white/10 backdrop-blur-md flex items-center justify-between px-6">
             <div className="flex items-center gap-4">
-              <SidebarTrigger className="text-slate-900 hover:bg-slate-900/10" />
+              <SidebarTrigger className="text-white hover:bg-white/10" />
               <div>
-                <h1 className="text-2xl font-bold text-slate-900">Article Management</h1>
-                <p className="text-sm text-slate-700">Manage your content pipeline from preview to publish</p>
+                <h1 className="text-2xl font-bold text-white">Article Management</h1>
+                <p className="text-sm text-white/80">Manage your content pipeline from preview to publish</p>
               </div>
             </div>
           </header>
 
           <main className="flex-1 overflow-auto">
             <Tabs value={activeTab} onValueChange={handleTabChange} className="h-full">
-              <div className="border-b border-slate-200/30 bg-slate-900/10 backdrop-blur-md">
+              <div className="border-b border-white/20 bg-white/10 backdrop-blur-md">
                 <TabsList className="w-full justify-start rounded-none h-14 bg-transparent p-0">
                   <TabsTrigger 
                     value="pending" 
-                    className="rounded-none h-14 px-8 data-[state=active]:bg-blue-600 data-[state=active]:text-white text-blue-700"
+                    className="rounded-none h-14 px-8 data-[state=active]:bg-blue-600 data-[state=active]:text-white text-white/80 hover:text-white"
                   >
                     Pending Review
                   </TabsTrigger>
                   <TabsTrigger 
                     value="approved" 
-                    className="rounded-none h-14 px-8 data-[state=active]:bg-purple-600 data-[state=active]:text-white text-blue-700"
+                    className="rounded-none h-14 px-8 data-[state=active]:bg-purple-600 data-[state=active]:text-white text-white/80 hover:text-white"
                   >
                     Approved Pipeline
                   </TabsTrigger>
