@@ -34,6 +34,7 @@ export function SidebarNavigation() {
                   asChild 
                   isActive={location.pathname === item.url}
                   tooltip={item.title}
+                  className={location.pathname === item.url ? "bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700" : ""}
                 >
                   <Link to={item.url}>
                     <item.icon className="w-5 h-5 shrink-0" />
@@ -60,6 +61,7 @@ export function SidebarNavigation() {
                   asChild 
                   isActive={location.pathname === item.url}
                   tooltip={item.title}
+                  className={location.pathname === item.url ? "bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700" : ""}
                 >
                   <Link to={item.url}>
                     <item.icon className="w-5 h-5 shrink-0" />
@@ -87,6 +89,7 @@ export function SidebarNavigation() {
                     asChild
                     isActive={location.pathname === '/cur'}
                     tooltip="Cur"
+                    className={location.pathname === '/cur' ? "bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700" : ""}
                   >
                     <Link to="/cur">
                       <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300 ml-4">
@@ -101,6 +104,7 @@ export function SidebarNavigation() {
                       asChild 
                       isActive={location.pathname === item.url}
                       tooltip={item.title}
+                      className={location.pathname === item.url ? "bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700" : ""}
                     >
                       <Link to={item.url}>
                         <item.icon className="w-5 h-5 shrink-0" />
@@ -132,6 +136,7 @@ export function SidebarNavigation() {
                       asChild 
                       isActive={location.pathname === item.url}
                       tooltip={item.title}
+                      className={location.pathname === item.url ? "bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700" : ""}
                     >
                       <Link to={item.url}>
                         <item.icon className="w-5 h-5 shrink-0" />
@@ -158,6 +163,7 @@ export function SidebarNavigation() {
                       asChild 
                       isActive={location.pathname === item.url}
                       tooltip={item.title}
+                      className={location.pathname === item.url ? "bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700" : ""}
                     >
                       <Link to={item.url}>
                         <item.icon className="w-5 h-5 shrink-0" />
