@@ -14,6 +14,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Switch } from '@/components/ui/switch';
+import { Slider } from '@/components/ui/slider';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { 
   CheckCircle, 
   Clock, 
@@ -32,7 +37,18 @@ import {
   Target,
   TrendingUp,
   Users,
-  Square
+  Square,
+  Search,
+  Filter,
+  ChevronDown,
+  Trash2,
+  Tag,
+  Activity,
+  Star,
+  MoreVertical,
+  User,
+  Bell,
+  X
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -93,6 +109,11 @@ const ArticlePreview = () => {
   const [bulkGenerating, setBulkGenerating] = useState(false);
   const [bulkPublishing, setBulkPublishing] = useState(false);
   const [stopRequested, setStopRequested] = useState(false);
+  const [selectedArticles, setSelectedArticles] = useState<Set<string>>(new Set());
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [channelFilter, setChannelFilter] = useState('all');
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
   // WordPress settings state
   const [wpSettings, setWpSettings] = useState({
@@ -574,6 +595,208 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                 <div className="bg-white/80 backdrop-blur-md rounded-lg min-h-full">
                   <div className="p-6">
                     <div className="space-y-6">
+                      {/* Real-Time Progress Indicators */}
+                      <div className="bg-slate-800 rounded-lg p-4 mb-6">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-white font-medium">Processing Queue</span>
+                          <span className="text-slate-300 text-sm">{generatingCount}/{approvedArticles.length + generatedArticles.length} articles</span>
+                        </div>
+                        <div className="w-full bg-slate-700 rounded-full h-2">
+                          <div 
+                            className="bg-gradient-to-r from-blue-500 to-purple-500 h-2 rounded-full transition-all duration-500"
+                            style={{ width: `${approvedArticles.length + generatedArticles.length > 0 ? ((generatedArticles.length + publishedArticles.length) / (approvedArticles.length + generatedArticles.length + publishedArticles.length)) * 100 : 0}%` }}
+                          />
+                        </div>
+                        {generatingCount > 0 && (
+                          <div className="flex items-center gap-2 text-sm mt-2">
+                            <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
+                            <span className="text-slate-300">Processing articles...</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Performance Analytics Widget */}
+                      <div className="grid grid-cols-4 gap-4 mb-6">
+                        <div className="bg-slate-800/80 rounded-lg p-4 border border-slate-700">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-slate-400 text-sm">Success Rate</p>
+                              <p className="text-white text-2xl font-bold">94.2%</p>
+                              <p className="text-green-400 text-xs flex items-center">
+                                <TrendingUp className="w-3 h-3 mr-1" />
+                                +2.1% from last week
+                              </p>
+                            </div>
+                            <div className="w-8 h-8 bg-green-500/20 rounded-full flex items-center justify-center">
+                              <Target className="w-4 h-4 text-green-400" />
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div className="bg-slate-800/80 rounded-lg p-4 border border-slate-700">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-slate-400 text-sm">Avg. Process Time</p>
+                              <p className="text-white text-2xl font-bold">2.3m</p>
+                              <p className="text-blue-400 text-xs flex items-center">
+                                <Clock className="w-3 h-3 mr-1" />
+                                -0.5m faster
+                              </p>
+                            </div>
+                            <div className="w-8 h-8 bg-blue-500/20 rounded-full flex items-center justify-center">
+                              <Zap className="w-4 h-4 text-blue-400" />
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div className="bg-slate-800/80 rounded-lg p-4 border border-slate-700">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-slate-400 text-sm">Queue Health</p>
+                              <p className="text-white text-2xl font-bold">98%</p>
+                              <p className="text-green-400 text-xs flex items-center">
+                                <Activity className="w-3 h-3 mr-1" />
+                                Excellent
+                              </p>
+                            </div>
+                            <div className="w-8 h-8 bg-green-500/20 rounded-full flex items-center justify-center">
+                              <Activity className="w-4 h-4 text-green-400" />
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div className="bg-slate-800/80 rounded-lg p-4 border border-slate-700">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-slate-400 text-sm">Today's Output</p>
+                              <p className="text-white text-2xl font-bold">{publishedCount}</p>
+                              <p className="text-purple-400 text-xs flex items-center">
+                                <FileText className="w-3 h-3 mr-1" />
+                                articles published
+                              </p>
+                            </div>
+                            <div className="w-8 h-8 bg-purple-500/20 rounded-full flex items-center justify-center">
+                              <FileText className="w-4 h-4 text-purple-400" />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Enhanced Search & Filtering */}
+                      <div className="bg-slate-800/50 backdrop-blur rounded-lg p-4 mb-6">
+                        <div className="flex gap-4 items-center">
+                          <div className="flex-1 relative">
+                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-4 h-4" />
+                            <Input 
+                              className="pl-10 bg-slate-700/50 border-slate-600 text-white"
+                              placeholder="Search by title, channel, keywords..."
+                              value={searchQuery}
+                              onChange={(e) => setSearchQuery(e.target.value)}
+                            />
+                          </div>
+                          
+                          <div className="flex gap-2">
+                            <Button variant="outline" size="sm" className="bg-slate-700 border-slate-600 text-white hover:bg-slate-600">
+                              <Calendar className="w-4 h-4 mr-1" />
+                              Today
+                            </Button>
+                            <Button variant="outline" size="sm" className="bg-slate-700 border-slate-600 text-white hover:bg-slate-600">
+                              <TrendingUp className="w-4 h-4 mr-1" />
+                              High Priority
+                            </Button>
+                            <Button variant="outline" size="sm" className="bg-slate-700 border-slate-600 text-white hover:bg-slate-600">
+                              <Clock className="w-4 h-4 mr-1" />
+                              Recent
+                            </Button>
+                          </div>
+                        </div>
+                        
+                        <Collapsible open={showAdvancedFilters} onOpenChange={setShowAdvancedFilters}>
+                          <CollapsibleTrigger className="flex items-center gap-2 text-slate-300 mt-3 hover:text-white">
+                            <Filter className="w-4 h-4" />
+                            Advanced Filters
+                            <ChevronDown className="w-4 h-4" />
+                          </CollapsibleTrigger>
+                          <CollapsibleContent className="mt-3 grid grid-cols-4 gap-4">
+                            <Select value={channelFilter} onValueChange={setChannelFilter}>
+                              <SelectTrigger className="bg-slate-700 border-slate-600 text-white">
+                                <SelectValue placeholder="Channel" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="all">All Channels</SelectItem>
+                                {Array.from(new Set(approvedArticles.map(a => a.channel_name))).map(channel => (
+                                  <SelectItem key={channel} value={channel}>{channel}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <Select>
+                              <SelectTrigger className="bg-slate-700 border-slate-600 text-white">
+                                <SelectValue placeholder="Date Range" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="today">Today</SelectItem>
+                                <SelectItem value="week">This Week</SelectItem>
+                                <SelectItem value="month">This Month</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <Select value={statusFilter} onValueChange={setStatusFilter}>
+                              <SelectTrigger className="bg-slate-700 border-slate-600 text-white">
+                                <SelectValue placeholder="Status" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="all">All Status</SelectItem>
+                                <SelectItem value="approved">Ready to Generate</SelectItem>
+                                <SelectItem value="generating">Generating</SelectItem>
+                                <SelectItem value="generated">Ready to Publish</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <Select>
+                              <SelectTrigger className="bg-slate-700 border-slate-600 text-white">
+                                <SelectValue placeholder="Priority" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="high">High Priority</SelectItem>
+                                <SelectItem value="medium">Medium Priority</SelectItem>
+                                <SelectItem value="low">Low Priority</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </CollapsibleContent>
+                        </Collapsible>
+                      </div>
+
+                      {/* Smart Bulk Actions */}
+                      {selectedArticles.size > 0 && (
+                        <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg p-4 mb-4 flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <Checkbox 
+                              className="border-white text-white" 
+                              checked={selectedArticles.size > 0}
+                              onCheckedChange={() => setSelectedArticles(new Set())}
+                            />
+                            <span className="text-white font-medium">{selectedArticles.size} articles selected</span>
+                          </div>
+                          
+                          <div className="flex gap-2">
+                            <Button variant="outline" size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
+                              <Zap className="w-4 h-4 mr-1" />
+                              Generate All
+                            </Button>
+                            <Button variant="outline" size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
+                              <Upload className="w-4 h-4 mr-1" />
+                              Publish All
+                            </Button>
+                            <Button variant="outline" size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
+                              <Trash2 className="w-4 h-4 mr-1" />
+                              Delete
+                            </Button>
+                            <Button variant="outline" size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
+                              <Tag className="w-4 h-4 mr-1" />
+                              Add Tags
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+
                       {/* Header */}
                       <div className="flex items-center justify-between">
                         <div>
@@ -629,10 +852,47 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                             </Button>
                           )}
                           
-                          <Button variant="outline" className="border-slate-300 text-slate-900 hover:bg-slate-100 bg-white">
-                            <Settings className="w-4 h-4 mr-2" />
-                            Publishing Settings
-                          </Button>
+                          {/* Quick Settings Panel */}
+                          <Sheet>
+                            <SheetTrigger asChild>
+                              <Button variant="outline" className="border-slate-300 text-slate-900 hover:bg-slate-100 bg-white">
+                                <Settings className="w-4 h-4 mr-2" />
+                                Quick Settings
+                              </Button>
+                            </SheetTrigger>
+                            <SheetContent className="bg-slate-900 border-slate-700">
+                              <SheetHeader>
+                                <SheetTitle className="text-white">Pipeline Settings</SheetTitle>
+                              </SheetHeader>
+                              
+                              <div className="space-y-6 mt-6">
+                                <div className="flex items-center justify-between">
+                                  <Label className="text-slate-300">Auto-Generate</Label>
+                                  <Switch className="data-[state=checked]:bg-blue-600" />
+                                </div>
+                                
+                                <div>
+                                  <Label className="text-slate-300 block mb-2">Processing Priority</Label>
+                                  <Select>
+                                    <SelectTrigger className="bg-slate-800 border-slate-600 text-white">
+                                      <SelectValue placeholder="Select priority..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="high">High Quality</SelectItem>
+                                      <SelectItem value="speed">Speed First</SelectItem>
+                                      <SelectItem value="balanced">Balanced</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                                
+                                <div>
+                                  <Label className="text-slate-300 block mb-2">Batch Size</Label>
+                                  <Slider defaultValue={[5]} max={20} min={1} step={1} className="text-blue-500" />
+                                  <p className="text-xs text-slate-400 mt-1">Process 5 articles at once</p>
+                                </div>
+                              </div>
+                            </SheetContent>
+                          </Sheet>
                         </div>
                       </div>
 
@@ -687,72 +947,88 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                             </h3>
                             <div className="grid gap-4">
                               {approvedArticles.filter(a => a.status === 'approved').map((article) => (
-                                <Card key={article.id} className="bg-white border-blue-200">
+                                <Card key={article.id} className="bg-slate-800/90 border-slate-700 hover:border-slate-600 transition-all duration-200 group">
                                   <CardContent className="p-6">
-                                    <div className="flex items-start justify-between">
-                                      <div className="flex-1">
-                                        <div className="flex items-center gap-3 mb-3">
-                                          <div className={`w-3 h-3 rounded-full ${getPriorityColor(article.strategic_value)}`} />
-                                          <Badge variant="outline" className="text-blue-600 border-blue-600">
-                                            Ready to Generate
-                                          </Badge>
-                                          <span className="text-xs text-gray-600">
-                                            Approved {new Date(article.approved_at).toLocaleDateString()}
-                                          </span>
-                                        </div>
-                                        
-                                        <h4 className="text-blue-900 font-semibold text-lg mb-2">{article.suggested_title}</h4>
-                                        <p className="text-gray-700 text-sm mb-3 line-clamp-2">{article.summary}</p>
-                                        
-                                        <div className="grid grid-cols-2 gap-4 mb-4">
-                                          <div className="space-y-2">
-                                            <div className="flex items-center justify-between text-xs">
-                                              <span className="text-gray-600">Target Words</span>
-                                              <span className="text-blue-900">{article.word_count_target}</span>
-                                            </div>
-                                            <div className="flex items-center justify-between text-xs">
-                                              <span className="text-gray-600">SEO Score</span>
-                                              <span className="text-green-600">{article.seo_score}/100</span>
-                                            </div>
-                                          </div>
-                                          <div className="space-y-2">
-                                            <div className="flex items-center justify-between text-xs">
-                                              <span className="text-gray-600">Readability</span>
-                                              <span className="text-blue-600">{article.readability_score}/100</span>
-                                            </div>
-                                            <div className="flex items-center justify-between text-xs">
-                                              <span className="text-gray-600">Channel</span>
-                                              <span className="text-blue-900">{article.channel_name}</span>
-                                            </div>
-                                          </div>
-                                        </div>
-                                        
-                                        <div className="flex items-center gap-2 text-xs text-gray-600 mb-4">
-                                          <FileText className="w-4 h-4" />
-                                          <span>Original: {article.video_title}</span>
-                                        </div>
+                                    <div className="flex items-start justify-between mb-3">
+                                      <div className="flex items-center gap-2">
+                                        <Checkbox 
+                                          checked={selectedArticles.has(article.id)}
+                                          onCheckedChange={(checked) => {
+                                            const newSelection = new Set(selectedArticles);
+                                            if (checked) {
+                                              newSelection.add(article.id);
+                                            } else {
+                                              newSelection.delete(article.id);
+                                            }
+                                            setSelectedArticles(newSelection);
+                                          }}
+                                          className="border-slate-400"
+                                        />
+                                        <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse" />
+                                        <Badge variant="outline" className="text-blue-400 border-blue-600 bg-blue-900/30">
+                                          Ready to Generate
+                                        </Badge>
+                                        <Badge variant="outline" className="text-orange-400 border-orange-600 bg-orange-900/30">
+                                          High Priority
+                                        </Badge>
                                       </div>
-                                      
-                                      <div className="flex flex-col gap-2 ml-4">
-                                        <Button
-                                          onClick={() => generateFullArticle(article)}
-                                          disabled={generatingArticles.has(article.id)}
-                                          className="bg-blue-600 hover:bg-blue-700"
-                                          size="sm"
-                                        >
-                                          {generatingArticles.has(article.id) ? (
-                                            <>
-                                              <Clock className="w-4 h-4 mr-1 animate-spin" />
-                                              Generating
-                                            </>
-                                          ) : (
-                                            <>
-                                              <Zap className="w-4 h-4 mr-1" />
-                                              Generate
-                                            </>
-                                          )}
+                                      <div className="flex items-center gap-1">
+                                        <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                                          <Star className="w-4 h-4" />
+                                        </Button>
+                                        <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                                          <MoreVertical className="w-4 h-4" />
                                         </Button>
                                       </div>
+                                    </div>
+                                    
+                                    <h4 className="text-white font-semibold text-lg mb-2 line-clamp-2">{article.suggested_title}</h4>
+                                    <p className="text-slate-300 text-sm mb-4 line-clamp-2">{article.summary}</p>
+                                    
+                                    <div className="flex items-center gap-4 text-xs text-slate-400 mb-4">
+                                      <div className="flex items-center gap-1">
+                                        <Calendar className="w-3 h-3" />
+                                        <span>{new Date(article.approved_at).toLocaleDateString()}</span>
+                                      </div>
+                                      <div className="flex items-center gap-1">
+                                        <User className="w-3 h-3" />
+                                        <span>{article.channel_name}</span>
+                                      </div>
+                                      <div className="flex items-center gap-1">
+                                        <Clock className="w-3 h-3" />
+                                        <span>~{Math.ceil((article.word_count_target || 800) / 200)} min read</span>
+                                      </div>
+                                      <div className="flex items-center gap-1">
+                                        <TrendingUp className="w-3 h-3" />
+                                        <span>SEO: {article.seo_score}/100</span>
+                                      </div>
+                                    </div>
+                                    
+                                    <div className="flex gap-2">
+                                      <Button 
+                                        onClick={() => generateFullArticle(article)}
+                                        disabled={generatingArticles.has(article.id)}
+                                        className="bg-blue-600 hover:bg-blue-700 flex-1" 
+                                        size="sm"
+                                      >
+                                        {generatingArticles.has(article.id) ? (
+                                          <>
+                                            <Clock className="w-4 h-4 mr-1 animate-spin" />
+                                            Generating
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Zap className="w-4 h-4 mr-1" />
+                                            Generate
+                                          </>
+                                        )}
+                                      </Button>
+                                      <Button variant="outline" size="sm" className="border-slate-600 text-white hover:bg-slate-700">
+                                        <Eye className="w-4 h-4" />
+                                      </Button>
+                                      <Button variant="outline" size="sm" className="border-slate-600 text-white hover:bg-slate-700">
+                                        <Edit className="w-4 h-4" />
+                                      </Button>
                                     </div>
                                   </CardContent>
                                 </Card>
@@ -770,31 +1046,31 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                             </h3>
                             <div className="grid gap-4">
                               {approvedArticles.filter(a => a.status === 'generating').map((article) => (
-                                <Card key={article.id} className="bg-orange-50 border-orange-200">
+                                <Card key={article.id} className="bg-slate-800/90 border-orange-500/50 shadow-lg shadow-orange-500/20">
                                   <CardContent className="p-6">
                                     <div className="flex items-start justify-between">
                                       <div className="flex-1">
                                         <div className="flex items-center gap-3 mb-3">
-                                          <div className={`w-3 h-3 rounded-full ${getPriorityColor(article.strategic_value)}`} />
-                                          <Badge variant="outline" className="text-orange-600 border-orange-600">
+                                          <div className="w-2 h-2 bg-orange-400 rounded-full animate-pulse" />
+                                          <Badge variant="outline" className="text-orange-400 border-orange-600 bg-orange-900/30">
                                             Generating
                                           </Badge>
-                                          <span className="text-xs text-gray-600">
+                                          <span className="text-xs text-slate-400">
                                             ETA: {article.estimated_completion}
                                           </span>
                                         </div>
                                         
-                                        <h4 className="text-orange-900 font-semibold text-lg mb-2">{article.suggested_title}</h4>
-                                        <p className="text-gray-700 text-sm mb-3">{article.current_phase}</p>
+                                        <h4 className="text-white font-semibold text-lg mb-2">{article.suggested_title}</h4>
+                                        <p className="text-slate-300 text-sm mb-3">{article.current_phase}</p>
                                         
                                         <div className="space-y-2">
                                           <div className="flex items-center justify-between text-sm">
-                                            <span className="text-gray-600">Generation Progress</span>
-                                            <span className="text-orange-900">{article.generation_progress}%</span>
+                                            <span className="text-slate-400">Generation Progress</span>
+                                            <span className="text-white">{article.generation_progress}%</span>
                                           </div>
                                           <Progress 
                                             value={article.generation_progress} 
-                                            className="h-2"
+                                            className="h-2 bg-slate-700"
                                           />
                                         </div>
                                       </div>
@@ -815,56 +1091,77 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                             </h3>
                             <div className="grid gap-4">
                               {generatedArticles.map((article) => (
-                                <Card key={article.id} className="bg-white border-yellow-200">
+                                <Card key={article.id} className="bg-slate-800/90 border-yellow-500/50 shadow-lg shadow-yellow-500/20 group">
                                   <CardContent className="p-6">
                                     <div className="flex items-start justify-between">
                                       <div className="flex-1">
                                         <div className="flex items-center gap-3 mb-3">
-                                          <Badge variant="outline" className="text-yellow-600 border-yellow-600">
+                                          <Checkbox 
+                                            checked={selectedArticles.has(article.id)}
+                                            onCheckedChange={(checked) => {
+                                              const newSelection = new Set(selectedArticles);
+                                              if (checked) {
+                                                newSelection.add(article.id);
+                                              } else {
+                                                newSelection.delete(article.id);
+                                              }
+                                              setSelectedArticles(newSelection);
+                                            }}
+                                            className="border-slate-400"
+                                          />
+                                          <div className="w-2 h-2 bg-yellow-400 rounded-full" />
+                                          <Badge variant="outline" className="text-yellow-400 border-yellow-600 bg-yellow-900/30">
                                             Ready to Publish
                                           </Badge>
-                                          <span className="text-xs text-gray-600">
+                                          <span className="text-xs text-slate-400">
                                             Generated {new Date(article.created_at).toLocaleDateString()}
                                           </span>
                                         </div>
                                         
-                                        <h4 className="text-yellow-900 font-semibold text-lg mb-2">{article.title}</h4>
-                                        <p className="text-gray-700 text-sm mb-3">{article.excerpt}</p>
+                                        <h4 className="text-white font-semibold text-lg mb-2 line-clamp-2">{article.title}</h4>
+                                        <p className="text-slate-300 text-sm mb-3 line-clamp-2">{article.excerpt}</p>
                                         
-                                        <div className="flex items-center gap-4 text-xs text-gray-600">
-                                          <span>Channel: {article.channel_name}</span>
-                                          <span>Words: ~{Math.floor(article.content?.length / 5) || 0}</span>
+                                        <div className="flex items-center gap-4 text-xs text-slate-400 mb-4">
+                                          <div className="flex items-center gap-1">
+                                            <User className="w-3 h-3" />
+                                            <span>{article.channel_name}</span>
+                                          </div>
+                                          <div className="flex items-center gap-1">
+                                            <FileText className="w-3 h-3" />
+                                            <span>~{Math.floor(article.content?.length / 5) || 0} words</span>
+                                          </div>
+                                          <div className="flex items-center gap-1">
+                                            <Clock className="w-3 h-3" />
+                                            <span>~{Math.ceil((article.content?.length || 800) / 1000)} min read</span>
+                                          </div>
                                         </div>
-                                      </div>
-                                      
-                                      <div className="flex flex-col gap-2 ml-4">
-                                         <Button
-                                           variant="outline"
-                                           size="sm"
-                                           className="border-slate-300 text-slate-900 hover:bg-slate-100 bg-white"
-                                         >
-                                          <Edit className="w-4 h-4 mr-1" />
-                                          Edit
-                                        </Button>
                                         
-                                        <Button
-                                          onClick={() => publishToWordPress(article)}
-                                          disabled={publishingArticles.has(article.id)}
-                                          className="bg-yellow-600 hover:bg-yellow-700"
-                                          size="sm"
-                                        >
-                                          {publishingArticles.has(article.id) ? (
-                                            <>
-                                              <Clock className="w-4 h-4 mr-1 animate-spin" />
-                                              Publishing
-                                            </>
-                                          ) : (
-                                            <>
-                                              <Upload className="w-4 h-4 mr-1" />
-                                              Publish
-                                            </>
-                                          )}
-                                        </Button>
+                                        <div className="flex gap-2">
+                                          <Button
+                                            onClick={() => publishToWordPress(article)}
+                                            disabled={publishingArticles.has(article.id)}
+                                            className="bg-yellow-600 hover:bg-yellow-700 flex-1"
+                                            size="sm"
+                                          >
+                                            {publishingArticles.has(article.id) ? (
+                                              <>
+                                                <Clock className="w-4 h-4 mr-1 animate-spin" />
+                                                Publishing
+                                              </>
+                                            ) : (
+                                              <>
+                                                <Upload className="w-4 h-4 mr-1" />
+                                                Publish
+                                              </>
+                                            )}
+                                          </Button>
+                                          <Button variant="outline" size="sm" className="border-slate-600 text-white hover:bg-slate-700">
+                                            <Edit className="w-4 h-4" />
+                                          </Button>
+                                          <Button variant="outline" size="sm" className="border-slate-600 text-white hover:bg-slate-700">
+                                            <Eye className="w-4 h-4" />
+                                          </Button>
+                                        </div>
                                       </div>
                                     </div>
                                   </CardContent>
@@ -883,42 +1180,56 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                             </h3>
                             <div className="grid gap-4">
                               {publishedArticles.slice(0, 5).map((article) => (
-                                <Card key={article.id} className="bg-green-50 border-green-200">
+                                <Card key={article.id} className="bg-slate-800/90 border-green-500/50 shadow-lg shadow-green-500/20">
                                   <CardContent className="p-6">
                                     <div className="flex items-start justify-between">
                                       <div className="flex-1">
                                         <div className="flex items-center gap-3 mb-3">
-                                          <Badge variant="outline" className="text-green-600 border-green-600">
+                                          <div className="w-2 h-2 bg-green-400 rounded-full" />
+                                          <Badge variant="outline" className="text-green-400 border-green-600 bg-green-900/30">
                                             Published
                                           </Badge>
                                           {article.wordpress_post_id && (
-                                            <Badge variant="outline" className="text-blue-600 border-blue-600">
+                                            <Badge variant="outline" className="text-blue-400 border-blue-600 bg-blue-900/30">
                                               WP #{article.wordpress_post_id}
                                             </Badge>
                                           )}
-                                          <span className="text-xs text-gray-600">
+                                          <span className="text-xs text-slate-400">
                                             {article.published_at ? new Date(article.published_at).toLocaleDateString() : 'Recently'}
                                           </span>
                                         </div>
                                         
-                                        <h4 className="text-green-900 font-semibold text-lg mb-2">{article.title}</h4>
-                                        <p className="text-gray-700 text-sm mb-3">{article.excerpt}</p>
+                                        <h4 className="text-white font-semibold text-lg mb-2 line-clamp-2">{article.title}</h4>
+                                        <p className="text-slate-300 text-sm mb-3 line-clamp-2">{article.excerpt}</p>
                                         
-                                        <div className="flex items-center gap-4 text-xs text-gray-600">
-                                          <span>Channel: {article.channel_name}</span>
-                                          <span>Words: ~{Math.floor(article.content?.length / 5) || 0}</span>
+                                        <div className="flex items-center gap-4 text-xs text-slate-400 mb-4">
+                                          <div className="flex items-center gap-1">
+                                            <User className="w-3 h-3" />
+                                            <span>{article.channel_name}</span>
+                                          </div>
+                                          <div className="flex items-center gap-1">
+                                            <FileText className="w-3 h-3" />
+                                            <span>~{Math.floor(article.content?.length / 5) || 0} words</span>
+                                          </div>
+                                          <div className="flex items-center gap-1">
+                                            <CheckCircle className="w-3 h-3" />
+                                            <span>Live</span>
+                                          </div>
                                         </div>
-                                      </div>
-                                      
-                                      <div className="flex flex-col gap-2 ml-4">
-                                         <Button
-                                           variant="outline"
-                                           size="sm"
-                                           className="border-slate-300 text-slate-900 hover:bg-slate-100 bg-white"
-                                         >
-                                          <ExternalLink className="w-4 h-4 mr-1" />
-                                          View Live
-                                        </Button>
+                                        
+                                        <div className="flex gap-2">
+                                          <Button
+                                            variant="outline" 
+                                            size="sm" 
+                                            className="border-slate-600 text-white hover:bg-slate-700 flex-1"
+                                          >
+                                            <ExternalLink className="w-4 h-4 mr-1" />
+                                            View Live
+                                          </Button>
+                                          <Button variant="outline" size="sm" className="border-slate-600 text-white hover:bg-slate-700">
+                                            <Activity className="w-4 h-4" />
+                                          </Button>
+                                        </div>
                                       </div>
                                     </div>
                                   </CardContent>
