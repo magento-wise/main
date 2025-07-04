@@ -241,7 +241,7 @@ export const ArticlePreviewCard = ({
                 size="sm"
                 variant="outline"
                 disabled={processing}
-                className="border-white/20 text-white hover:bg-white/10"
+                className="border-white/20 text-foreground hover:bg-white/10"
               >
                 <Edit className="w-3 h-3 mr-1" />
                 Edit
