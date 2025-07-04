@@ -569,378 +569,382 @@ Make the content valuable, engaging, actionable, and optimized for search engine
               </TabsContent>
 
               <TabsContent value="approved" className="min-h-full p-6 m-0">
-                <div className="space-y-6">
-                  {/* Header */}
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h2 className="text-2xl font-bold text-white">Approved Articles Pipeline</h2>
-                      <p className="text-sm text-gray-300">Manage approved articles through generation and publishing stages</p>
-                    </div>
-                    
-                    <div className="flex items-center gap-3">
-                      <Button
-                        onClick={generateAllReady}
-                        disabled={bulkGenerating || readyCount === 0}
-                        className="bg-blue-600 hover:bg-blue-700"
-                      >
-                        {bulkGenerating ? (
-                          <>
-                            <Clock className="w-4 h-4 mr-2 animate-spin" />
-                            Generating All...
-                          </>
-                        ) : (
-                          <>
-                            <Zap className="w-4 h-4 mr-2" />
-                            Generate All Ready ({readyCount})
-                          </>
+                <div className="bg-white/80 backdrop-blur-md rounded-lg min-h-full">
+                  <div className="p-6">
+                    <div className="space-y-6">
+                      {/* Header */}
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h2 className="text-2xl font-bold text-blue-900">Approved Articles Pipeline</h2>
+                          <p className="text-sm text-blue-700">Manage approved articles through generation and publishing stages</p>
+                        </div>
+                        
+                        <div className="flex items-center gap-3">
+                          <Button
+                            onClick={generateAllReady}
+                            disabled={bulkGenerating || readyCount === 0}
+                            className="bg-blue-600 hover:bg-blue-700"
+                          >
+                            {bulkGenerating ? (
+                              <>
+                                <Clock className="w-4 h-4 mr-2 animate-spin" />
+                                Generating All...
+                              </>
+                            ) : (
+                              <>
+                                <Zap className="w-4 h-4 mr-2" />
+                                Generate All Ready ({readyCount})
+                              </>
+                            )}
+                          </Button>
+                          <Button
+                            onClick={publishAllGenerated}
+                            disabled={bulkPublishing || generatedCount === 0}
+                            className="bg-yellow-600 hover:bg-yellow-700"
+                          >
+                            {bulkPublishing ? (
+                              <>
+                                <Clock className="w-4 h-4 mr-2 animate-spin" />
+                                Publishing All...
+                              </>
+                            ) : (
+                              <>
+                                <Upload className="w-4 h-4 mr-2" />
+                                Publish All Generated ({generatedCount})
+                              </>
+                            )}
+                          </Button>
+                          
+                          {/* Stop Button - only visible during bulk operations */}
+                          {(bulkGenerating || bulkPublishing) && (
+                            <Button
+                              onClick={stopBulkOperations}
+                              variant="destructive"
+                              className="bg-red-600 hover:bg-red-700"
+                            >
+                              <Square className="w-4 h-4 mr-2" />
+                              Stop
+                            </Button>
+                          )}
+                          
+                          <Button variant="outline" className="border-blue-300 text-blue-900 hover:bg-blue-100">
+                            <Settings className="w-4 h-4 mr-2" />
+                            Publishing Settings
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* Statistics Cards */}
+                      <div className="grid grid-cols-4 gap-4">
+                        <div className="bg-blue-100 border border-blue-200 rounded-lg p-4">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-blue-600 text-sm font-medium">Ready to Generate</p>
+                              <p className="text-blue-900 text-2xl font-bold">{readyCount}</p>
+                            </div>
+                            <Zap className="w-8 h-8 text-blue-600" />
+                          </div>
+                        </div>
+                        <div className="bg-orange-100 border border-orange-200 rounded-lg p-4">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-orange-600 text-sm font-medium">Generating</p>
+                              <p className="text-orange-900 text-2xl font-bold">{generatingCount}</p>
+                            </div>
+                            <Clock className="w-8 h-8 text-orange-600" />
+                          </div>
+                        </div>
+                        <div className="bg-yellow-100 border border-yellow-200 rounded-lg p-4">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-yellow-600 text-sm font-medium">Ready to Publish</p>
+                              <p className="text-yellow-900 text-2xl font-bold">{generatedCount}</p>
+                            </div>
+                            <Upload className="w-8 h-8 text-yellow-600" />
+                          </div>
+                        </div>
+                        <div className="bg-green-100 border border-green-200 rounded-lg p-4">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-green-600 text-sm font-medium">Published</p>
+                              <p className="text-green-900 text-2xl font-bold">{publishedCount}</p>
+                            </div>
+                            <CheckCircle className="w-8 h-8 text-green-600" />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Article Cards */}
+                      <div className="space-y-6">
+                        {/* Ready to Generate Section */}
+                        {readyCount > 0 && (
+                          <div>
+                            <h3 className="text-xl font-semibold text-blue-900 mb-4 flex items-center gap-2">
+                              <Zap className="w-5 h-5 text-blue-600" />
+                              Ready to Generate ({readyCount})
+                            </h3>
+                            <div className="grid gap-4">
+                              {approvedArticles.filter(a => a.status === 'approved').map((article) => (
+                                <Card key={article.id} className="bg-white border-blue-200">
+                                  <CardContent className="p-6">
+                                    <div className="flex items-start justify-between">
+                                      <div className="flex-1">
+                                        <div className="flex items-center gap-3 mb-3">
+                                          <div className={`w-3 h-3 rounded-full ${getPriorityColor(article.strategic_value)}`} />
+                                          <Badge variant="outline" className="text-blue-600 border-blue-600">
+                                            Ready to Generate
+                                          </Badge>
+                                          <span className="text-xs text-gray-600">
+                                            Approved {new Date(article.approved_at).toLocaleDateString()}
+                                          </span>
+                                        </div>
+                                        
+                                        <h4 className="text-blue-900 font-semibold text-lg mb-2">{article.suggested_title}</h4>
+                                        <p className="text-gray-700 text-sm mb-3 line-clamp-2">{article.summary}</p>
+                                        
+                                        <div className="grid grid-cols-2 gap-4 mb-4">
+                                          <div className="space-y-2">
+                                            <div className="flex items-center justify-between text-xs">
+                                              <span className="text-gray-600">Target Words</span>
+                                              <span className="text-blue-900">{article.word_count_target}</span>
+                                            </div>
+                                            <div className="flex items-center justify-between text-xs">
+                                              <span className="text-gray-600">SEO Score</span>
+                                              <span className="text-green-600">{article.seo_score}/100</span>
+                                            </div>
+                                          </div>
+                                          <div className="space-y-2">
+                                            <div className="flex items-center justify-between text-xs">
+                                              <span className="text-gray-600">Readability</span>
+                                              <span className="text-blue-600">{article.readability_score}/100</span>
+                                            </div>
+                                            <div className="flex items-center justify-between text-xs">
+                                              <span className="text-gray-600">Channel</span>
+                                              <span className="text-blue-900">{article.channel_name}</span>
+                                            </div>
+                                          </div>
+                                        </div>
+                                        
+                                        <div className="flex items-center gap-2 text-xs text-gray-600 mb-4">
+                                          <FileText className="w-4 h-4" />
+                                          <span>Original: {article.video_title}</span>
+                                        </div>
+                                      </div>
+                                      
+                                      <div className="flex flex-col gap-2 ml-4">
+                                        <Button
+                                          onClick={() => generateFullArticle(article)}
+                                          disabled={generatingArticles.has(article.id)}
+                                          className="bg-blue-600 hover:bg-blue-700"
+                                          size="sm"
+                                        >
+                                          {generatingArticles.has(article.id) ? (
+                                            <>
+                                              <Clock className="w-4 h-4 mr-1 animate-spin" />
+                                              Generating
+                                            </>
+                                          ) : (
+                                            <>
+                                              <Zap className="w-4 h-4 mr-1" />
+                                              Generate
+                                            </>
+                                          )}
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  </CardContent>
+                                </Card>
+                              ))}
+                            </div>
+                          </div>
                         )}
-                      </Button>
-                      <Button
-                        onClick={publishAllGenerated}
-                        disabled={bulkPublishing || generatedCount === 0}
-                        className="bg-yellow-600 hover:bg-yellow-700"
-                      >
-                        {bulkPublishing ? (
-                          <>
-                            <Clock className="w-4 h-4 mr-2 animate-spin" />
-                            Publishing All...
-                          </>
-                        ) : (
-                          <>
-                            <Upload className="w-4 h-4 mr-2" />
-                            Publish All Generated ({generatedCount})
-                          </>
+
+                        {/* Generating Section */}
+                        {generatingCount > 0 && (
+                          <div>
+                            <h3 className="text-xl font-semibold text-orange-900 mb-4 flex items-center gap-2">
+                              <Clock className="w-5 h-5 text-orange-600 animate-spin" />
+                              Currently Generating ({generatingCount})
+                            </h3>
+                            <div className="grid gap-4">
+                              {approvedArticles.filter(a => a.status === 'generating').map((article) => (
+                                <Card key={article.id} className="bg-orange-50 border-orange-200">
+                                  <CardContent className="p-6">
+                                    <div className="flex items-start justify-between">
+                                      <div className="flex-1">
+                                        <div className="flex items-center gap-3 mb-3">
+                                          <div className={`w-3 h-3 rounded-full ${getPriorityColor(article.strategic_value)}`} />
+                                          <Badge variant="outline" className="text-orange-600 border-orange-600">
+                                            Generating
+                                          </Badge>
+                                          <span className="text-xs text-gray-600">
+                                            ETA: {article.estimated_completion}
+                                          </span>
+                                        </div>
+                                        
+                                        <h4 className="text-orange-900 font-semibold text-lg mb-2">{article.suggested_title}</h4>
+                                        <p className="text-gray-700 text-sm mb-3">{article.current_phase}</p>
+                                        
+                                        <div className="space-y-2">
+                                          <div className="flex items-center justify-between text-sm">
+                                            <span className="text-gray-600">Generation Progress</span>
+                                            <span className="text-orange-900">{article.generation_progress}%</span>
+                                          </div>
+                                          <Progress 
+                                            value={article.generation_progress} 
+                                            className="h-2"
+                                          />
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </CardContent>
+                                </Card>
+                              ))}
+                            </div>
+                          </div>
                         )}
-                      </Button>
-                      
-                      {/* Stop Button - only visible during bulk operations */}
-                      {(bulkGenerating || bulkPublishing) && (
-                        <Button
-                          onClick={stopBulkOperations}
-                          variant="destructive"
-                          className="bg-red-600 hover:bg-red-700"
-                        >
-                          <Square className="w-4 h-4 mr-2" />
-                          Stop
-                        </Button>
-                      )}
-                      
-                      <Button variant="outline" className="border-white/20 text-white hover:bg-white/10">
-                        <Settings className="w-4 h-4 mr-2" />
-                        Publishing Settings
-                      </Button>
-                    </div>
-                  </div>
 
-                  {/* Statistics Cards */}
-                  <div className="grid grid-cols-4 gap-4">
-                    <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-blue-400 text-sm font-medium">Ready to Generate</p>
-                          <p className="text-white text-2xl font-bold">{readyCount}</p>
-                        </div>
-                        <Zap className="w-8 h-8 text-blue-400" />
-                      </div>
-                    </div>
-                    <div className="bg-orange-500/10 border border-orange-500/20 rounded-lg p-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-orange-400 text-sm font-medium">Generating</p>
-                          <p className="text-white text-2xl font-bold">{generatingCount}</p>
-                        </div>
-                        <Clock className="w-8 h-8 text-orange-400" />
-                      </div>
-                    </div>
-                    <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-yellow-400 text-sm font-medium">Ready to Publish</p>
-                          <p className="text-white text-2xl font-bold">{generatedCount}</p>
-                        </div>
-                        <Upload className="w-8 h-8 text-yellow-400" />
-                      </div>
-                    </div>
-                    <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-green-400 text-sm font-medium">Published</p>
-                          <p className="text-white text-2xl font-bold">{publishedCount}</p>
-                        </div>
-                        <CheckCircle className="w-8 h-8 text-green-400" />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Article Cards */}
-                  <div className="space-y-6">
-                    {/* Ready to Generate Section */}
-                    {readyCount > 0 && (
-                      <div>
-                        <h3 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-                          <Zap className="w-5 h-5 text-blue-400" />
-                          Ready to Generate ({readyCount})
-                        </h3>
-                        <div className="grid gap-4">
-                          {approvedArticles.filter(a => a.status === 'approved').map((article) => (
-                            <Card key={article.id} className="bg-white/5 border-white/10">
-                              <CardContent className="p-6">
-                                <div className="flex items-start justify-between">
-                                  <div className="flex-1">
-                                    <div className="flex items-center gap-3 mb-3">
-                                      <div className={`w-3 h-3 rounded-full ${getPriorityColor(article.strategic_value)}`} />
-                                      <Badge variant="outline" className="text-blue-400 border-blue-400">
-                                        Ready to Generate
-                                      </Badge>
-                                      <span className="text-xs text-gray-400">
-                                        Approved {new Date(article.approved_at).toLocaleDateString()}
-                                      </span>
-                                    </div>
-                                    
-                                    <h4 className="text-white font-semibold text-lg mb-2">{article.suggested_title}</h4>
-                                    <p className="text-gray-300 text-sm mb-3 line-clamp-2">{article.summary}</p>
-                                    
-                                    <div className="grid grid-cols-2 gap-4 mb-4">
-                                      <div className="space-y-2">
-                                        <div className="flex items-center justify-between text-xs">
-                                          <span className="text-gray-400">Target Words</span>
-                                          <span className="text-white">{article.word_count_target}</span>
+                        {/* Ready to Publish Section */}
+                        {generatedCount > 0 && (
+                          <div>
+                            <h3 className="text-xl font-semibold text-yellow-900 mb-4 flex items-center gap-2">
+                              <Upload className="w-5 h-5 text-yellow-600" />
+                              Ready to Publish ({generatedCount})
+                            </h3>
+                            <div className="grid gap-4">
+                              {generatedArticles.map((article) => (
+                                <Card key={article.id} className="bg-white border-yellow-200">
+                                  <CardContent className="p-6">
+                                    <div className="flex items-start justify-between">
+                                      <div className="flex-1">
+                                        <div className="flex items-center gap-3 mb-3">
+                                          <Badge variant="outline" className="text-yellow-600 border-yellow-600">
+                                            Ready to Publish
+                                          </Badge>
+                                          <span className="text-xs text-gray-600">
+                                            Generated {new Date(article.created_at).toLocaleDateString()}
+                                          </span>
                                         </div>
-                                        <div className="flex items-center justify-between text-xs">
-                                          <span className="text-gray-400">SEO Score</span>
-                                          <span className="text-green-400">{article.seo_score}/100</span>
+                                        
+                                        <h4 className="text-yellow-900 font-semibold text-lg mb-2">{article.title}</h4>
+                                        <p className="text-gray-700 text-sm mb-3">{article.excerpt}</p>
+                                        
+                                        <div className="flex items-center gap-4 text-xs text-gray-600">
+                                          <span>Channel: {article.channel_name}</span>
+                                          <span>Words: ~{Math.floor(article.content?.length / 5) || 0}</span>
                                         </div>
                                       </div>
-                                      <div className="space-y-2">
-                                        <div className="flex items-center justify-between text-xs">
-                                          <span className="text-gray-400">Readability</span>
-                                          <span className="text-blue-400">{article.readability_score}/100</span>
-                                        </div>
-                                        <div className="flex items-center justify-between text-xs">
-                                          <span className="text-gray-400">Channel</span>
-                                          <span className="text-white">{article.channel_name}</span>
-                                        </div>
+                                      
+                                      <div className="flex flex-col gap-2 ml-4">
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          className="border-blue-300 text-blue-900 hover:bg-blue-100"
+                                        >
+                                          <Edit className="w-4 h-4 mr-1" />
+                                          Edit
+                                        </Button>
+                                        
+                                        <Button
+                                          onClick={() => publishToWordPress(article)}
+                                          disabled={publishingArticles.has(article.id)}
+                                          className="bg-yellow-600 hover:bg-yellow-700"
+                                          size="sm"
+                                        >
+                                          {publishingArticles.has(article.id) ? (
+                                            <>
+                                              <Clock className="w-4 h-4 mr-1 animate-spin" />
+                                              Publishing
+                                            </>
+                                          ) : (
+                                            <>
+                                              <Upload className="w-4 h-4 mr-1" />
+                                              Publish
+                                            </>
+                                          )}
+                                        </Button>
                                       </div>
                                     </div>
-                                    
-                                    <div className="flex items-center gap-2 text-xs text-gray-400 mb-4">
-                                      <FileText className="w-4 h-4" />
-                                      <span>Original: {article.video_title}</span>
-                                    </div>
-                                  </div>
-                                  
-                                  <div className="flex flex-col gap-2 ml-4">
-                                    <Button
-                                      onClick={() => generateFullArticle(article)}
-                                      disabled={generatingArticles.has(article.id)}
-                                      className="bg-blue-600 hover:bg-blue-700"
-                                      size="sm"
-                                    >
-                                      {generatingArticles.has(article.id) ? (
-                                        <>
-                                          <Clock className="w-4 h-4 mr-1 animate-spin" />
-                                          Generating
-                                        </>
-                                      ) : (
-                                        <>
-                                          <Zap className="w-4 h-4 mr-1" />
-                                          Generate
-                                        </>
-                                      )}
-                                    </Button>
-                                  </div>
-                                </div>
-                              </CardContent>
-                            </Card>
-                          ))}
-                        </div>
-                      </div>
-                    )}
+                                  </CardContent>
+                                </Card>
+                              ))}
+                            </div>
+                          </div>
+                        )}
 
-                    {/* Generating Section */}
-                    {generatingCount > 0 && (
-                      <div>
-                        <h3 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-                          <Clock className="w-5 h-5 text-orange-400 animate-spin" />
-                          Currently Generating ({generatingCount})
-                        </h3>
-                        <div className="grid gap-4">
-                          {approvedArticles.filter(a => a.status === 'generating').map((article) => (
-                            <Card key={article.id} className="bg-orange-500/10 border-orange-500/20">
-                              <CardContent className="p-6">
-                                <div className="flex items-start justify-between">
-                                  <div className="flex-1">
-                                    <div className="flex items-center gap-3 mb-3">
-                                      <div className={`w-3 h-3 rounded-full ${getPriorityColor(article.strategic_value)}`} />
-                                      <Badge variant="outline" className="text-orange-400 border-orange-400">
-                                        Generating
-                                      </Badge>
-                                      <span className="text-xs text-gray-400">
-                                        ETA: {article.estimated_completion}
-                                      </span>
-                                    </div>
-                                    
-                                    <h4 className="text-white font-semibold text-lg mb-2">{article.suggested_title}</h4>
-                                    <p className="text-gray-300 text-sm mb-3">{article.current_phase}</p>
-                                    
-                                    <div className="space-y-2">
-                                      <div className="flex items-center justify-between text-sm">
-                                        <span className="text-gray-400">Generation Progress</span>
-                                        <span className="text-white">{article.generation_progress}%</span>
+                        {/* Recently Published Section */}
+                        {publishedCount > 0 && (
+                          <div>
+                            <h3 className="text-xl font-semibold text-green-900 mb-4 flex items-center gap-2">
+                              <CheckCircle className="w-5 h-5 text-green-600" />
+                              Recently Published ({publishedCount})
+                            </h3>
+                            <div className="grid gap-4">
+                              {publishedArticles.slice(0, 5).map((article) => (
+                                <Card key={article.id} className="bg-green-50 border-green-200">
+                                  <CardContent className="p-6">
+                                    <div className="flex items-start justify-between">
+                                      <div className="flex-1">
+                                        <div className="flex items-center gap-3 mb-3">
+                                          <Badge variant="outline" className="text-green-600 border-green-600">
+                                            Published
+                                          </Badge>
+                                          {article.wordpress_post_id && (
+                                            <Badge variant="outline" className="text-blue-600 border-blue-600">
+                                              WP #{article.wordpress_post_id}
+                                            </Badge>
+                                          )}
+                                          <span className="text-xs text-gray-600">
+                                            {article.published_at ? new Date(article.published_at).toLocaleDateString() : 'Recently'}
+                                          </span>
+                                        </div>
+                                        
+                                        <h4 className="text-green-900 font-semibold text-lg mb-2">{article.title}</h4>
+                                        <p className="text-gray-700 text-sm mb-3">{article.excerpt}</p>
+                                        
+                                        <div className="flex items-center gap-4 text-xs text-gray-600">
+                                          <span>Channel: {article.channel_name}</span>
+                                          <span>Words: ~{Math.floor(article.content?.length / 5) || 0}</span>
+                                        </div>
                                       </div>
-                                      <Progress 
-                                        value={article.generation_progress} 
-                                        className="h-2"
-                                      />
+                                      
+                                      <div className="flex flex-col gap-2 ml-4">
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          className="border-blue-300 text-blue-900 hover:bg-blue-100"
+                                        >
+                                          <ExternalLink className="w-4 h-4 mr-1" />
+                                          View Live
+                                        </Button>
+                                      </div>
                                     </div>
-                                  </div>
-                                </div>
-                              </CardContent>
-                            </Card>
-                          ))}
-                        </div>
-                      </div>
-                    )}
+                                  </CardContent>
+                                </Card>
+                              ))}
+                            </div>
+                          </div>
+                        )}
 
-                    {/* Ready to Publish Section */}
-                    {generatedCount > 0 && (
-                      <div>
-                        <h3 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-                          <Upload className="w-5 h-5 text-yellow-400" />
-                          Ready to Publish ({generatedCount})
-                        </h3>
-                        <div className="grid gap-4">
-                          {generatedArticles.map((article) => (
-                            <Card key={article.id} className="bg-white/5 border-white/10">
-                              <CardContent className="p-6">
-                                <div className="flex items-start justify-between">
-                                  <div className="flex-1">
-                                    <div className="flex items-center gap-3 mb-3">
-                                      <Badge variant="outline" className="text-yellow-400 border-yellow-400">
-                                        Ready to Publish
-                                      </Badge>
-                                      <span className="text-xs text-gray-400">
-                                        Generated {new Date(article.created_at).toLocaleDateString()}
-                                      </span>
-                                    </div>
-                                    
-                                    <h4 className="text-white font-semibold text-lg mb-2">{article.title}</h4>
-                                    <p className="text-gray-300 text-sm mb-3">{article.excerpt}</p>
-                                    
-                                    <div className="flex items-center gap-4 text-xs text-gray-400">
-                                      <span>Channel: {article.channel_name}</span>
-                                      <span>Words: ~{Math.floor(article.content?.length / 5) || 0}</span>
-                                    </div>
-                                  </div>
-                                  
-                                  <div className="flex flex-col gap-2 ml-4">
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      className="border-white/20 text-white hover:bg-white/10"
-                                    >
-                                      <Edit className="w-4 h-4 mr-1" />
-                                      Edit
-                                    </Button>
-                                    
-                                    <Button
-                                      onClick={() => publishToWordPress(article)}
-                                      disabled={publishingArticles.has(article.id)}
-                                      className="bg-yellow-600 hover:bg-yellow-700"
-                                      size="sm"
-                                    >
-                                      {publishingArticles.has(article.id) ? (
-                                        <>
-                                          <Clock className="w-4 h-4 mr-1 animate-spin" />
-                                          Publishing
-                                        </>
-                                      ) : (
-                                        <>
-                                          <Upload className="w-4 h-4 mr-1" />
-                                          Publish
-                                        </>
-                                      )}
-                                    </Button>
-                                  </div>
-                                </div>
-                              </CardContent>
-                            </Card>
-                          ))}
-                        </div>
+                        {/* Empty State */}
+                        {readyCount === 0 && generatingCount === 0 && generatedCount === 0 && publishedCount === 0 && (
+                          <div className="text-center py-12">
+                            <CheckCircle className="w-16 h-16 mx-auto mb-4 text-gray-400" />
+                            <h3 className="text-blue-900 text-xl font-medium mb-2">No Approved Articles</h3>
+                            <p className="text-gray-600 mb-4">
+                              Approve some article previews to start the generation pipeline.
+                            </p>
+                            <Button 
+                              onClick={() => handleTabChange('pending')}
+                              className="bg-blue-600 hover:bg-blue-700"
+                            >
+                              <Eye className="w-4 h-4 mr-2" />
+                              Go to Pending Review
+                            </Button>
+                          </div>
+                        )}
                       </div>
-                    )}
-
-                    {/* Recently Published Section */}
-                    {publishedCount > 0 && (
-                      <div>
-                        <h3 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-                          <CheckCircle className="w-5 h-5 text-green-400" />
-                          Recently Published ({publishedCount})
-                        </h3>
-                        <div className="grid gap-4">
-                          {publishedArticles.slice(0, 5).map((article) => (
-                            <Card key={article.id} className="bg-green-500/10 border-green-500/20">
-                              <CardContent className="p-6">
-                                <div className="flex items-start justify-between">
-                                  <div className="flex-1">
-                                    <div className="flex items-center gap-3 mb-3">
-                                      <Badge variant="outline" className="text-green-400 border-green-400">
-                                        Published
-                                      </Badge>
-                                      {article.wordpress_post_id && (
-                                        <Badge variant="outline" className="text-blue-400 border-blue-400">
-                                          WP #{article.wordpress_post_id}
-                                        </Badge>
-                                      )}
-                                      <span className="text-xs text-gray-400">
-                                        {article.published_at ? new Date(article.published_at).toLocaleDateString() : 'Recently'}
-                                      </span>
-                                    </div>
-                                    
-                                    <h4 className="text-white font-semibold text-lg mb-2">{article.title}</h4>
-                                    <p className="text-gray-300 text-sm mb-3">{article.excerpt}</p>
-                                    
-                                    <div className="flex items-center gap-4 text-xs text-gray-400">
-                                      <span>Channel: {article.channel_name}</span>
-                                      <span>Words: ~{Math.floor(article.content?.length / 5) || 0}</span>
-                                    </div>
-                                  </div>
-                                  
-                                  <div className="flex flex-col gap-2 ml-4">
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      className="border-white/20 text-white hover:bg-white/10"
-                                    >
-                                      <ExternalLink className="w-4 h-4 mr-1" />
-                                      View Live
-                                    </Button>
-                                  </div>
-                                </div>
-                              </CardContent>
-                            </Card>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Empty State */}
-                    {readyCount === 0 && generatingCount === 0 && generatedCount === 0 && publishedCount === 0 && (
-                      <div className="text-center py-12">
-                        <CheckCircle className="w-16 h-16 mx-auto mb-4 text-gray-400" />
-                        <h3 className="text-white text-xl font-medium mb-2">No Approved Articles</h3>
-                        <p className="text-gray-400 mb-4">
-                          Approve some article previews to start the generation pipeline.
-                        </p>
-                        <Button 
-                          onClick={() => handleTabChange('pending')}
-                          className="bg-blue-600 hover:bg-blue-700"
-                        >
-                          <Eye className="w-4 h-4 mr-2" />
-                          Go to Pending Review
-                        </Button>
-                      </div>
-                    )}
+                    </div>
                   </div>
                 </div>
               </TabsContent>
