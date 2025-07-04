@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { FileText, Zap, Users, Globe, Edit, Sparkles } from 'lucide-react';
 import UserListWithPrompts from './UserListWithPrompts';
 import ClaudeEnhancementPrompt from './ClaudeEnhancementPrompt';
+import ArticleReviewsPrompt from './ArticleReviewsPrompt';
 import ClaudeStage5Prompt from './ClaudeStage5Prompt';
 import WordPressPublishingConfig from './WordPressPublishingConfig';
 import FullPromptEditor from './FullPromptEditor';
@@ -41,6 +42,7 @@ const PromptCenterContent = () => {
         </TabsList>
 
         <TabsContent value="claude-enhancement" className="space-y-4">
+          <ArticleReviewsPrompt />
           <ClaudeEnhancementPrompt />
         </TabsContent>
 
