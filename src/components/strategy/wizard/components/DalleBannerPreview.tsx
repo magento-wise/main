@@ -93,7 +93,7 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
       
       const { data, error } = await supabase
         .from('customers')
-        .select('strategy_settings')
+        .select('id, strategy_settings')
         .eq('user_id', user.id)
         .single();
 
@@ -105,21 +105,21 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
 
   // Fetch existing articles
   const { data: articles, isLoading: articlesLoading } = useQuery({
-    queryKey: ['user-articles', user?.id],
+    queryKey: ['user-articles', customer?.id],
     queryFn: async () => {
-      if (!user) return [];
+      if (!customer) return [];
       
       const { data, error } = await supabase
         .from('articles')
         .select('id, title, excerpt, content')
-        .eq('customer_id', user.id)
+        .eq('customer_id', customer.id)
         .order('created_at', { ascending: false })
         .limit(20);
 
       if (error) throw error;
       return data || [];
     },
-    enabled: !!user
+    enabled: !!customer
   });
 
   const selectedArticle = articles?.find(article => article.id === selectedArticleId);
