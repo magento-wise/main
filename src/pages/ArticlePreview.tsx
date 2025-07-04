@@ -764,15 +764,48 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                         </Collapsible>
                       </div>
 
+                      {/* Select All Section */}
+                      <div className="bg-slate-800/50 rounded-lg p-4 mb-4 flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <Checkbox 
+                            checked={(() => {
+                              const allArticles = [...approvedArticles, ...generatedArticles];
+                              return allArticles.length > 0 && allArticles.every(article => selectedArticles.has(article.id));
+                            })()}
+                            onCheckedChange={(checked) => {
+                              const allArticles = [...approvedArticles, ...generatedArticles];
+                              if (checked) {
+                                setSelectedArticles(new Set(allArticles.map(article => article.id)));
+                              } else {
+                                setSelectedArticles(new Set());
+                              }
+                            }}
+                            className="border-slate-400"
+                          />
+                          <span className="text-white font-medium">
+                            Select All ({approvedArticles.length + generatedArticles.length} articles)
+                          </span>
+                        </div>
+                        
+                        {selectedArticles.size > 0 && (
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm text-slate-300">{selectedArticles.size} selected</span>
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              onClick={() => setSelectedArticles(new Set())}
+                              className="border-slate-600 text-slate-300 hover:bg-slate-700"
+                            >
+                              Clear Selection
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+
                       {/* Smart Bulk Actions */}
                       {selectedArticles.size > 0 && (
                         <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg p-4 mb-4 flex items-center justify-between">
                           <div className="flex items-center gap-3">
-                            <Checkbox 
-                              className="border-white text-white" 
-                              checked={selectedArticles.size > 0}
-                              onCheckedChange={() => setSelectedArticles(new Set())}
-                            />
                             <span className="text-white font-medium">{selectedArticles.size} articles selected</span>
                           </div>
                           
