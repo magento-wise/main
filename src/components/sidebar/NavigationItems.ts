@@ -46,12 +46,6 @@ export const navigationItems = [
     description: 'Review and approve article previews'
   },
   {
-    title: 'Approved Articles',
-    url: '/approved-articles',
-    icon: CheckCircle,
-    description: 'Manage approved articles through generation and publishing'
-  },
-  {
     title: 'Publish Pending',
     url: '/publish-pending',
     icon: FileText,
@@ -125,6 +119,12 @@ export const ownerOnlyItems = [
     url: '/system-monitor',
     icon: Monitor,
     description: 'Monitor YouTube processing and article generation'
+  },
+  {
+    title: 'Approved Articles Backup',
+    url: '/approved-articles',
+    icon: CheckCircle,
+    description: 'Legacy approved articles page (admin backup)'
   },
   {
     title: 'System Backup',

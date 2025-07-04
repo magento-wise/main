@@ -10,7 +10,7 @@ import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import Articles from "./pages/Articles";
 import ArticlePreview from "./pages/ArticlePreview";
-import ApprovedArticles from "./pages/ApprovedArticles";
+import ApprovedArticles from "./pages/admin/ApprovedArticlesBackup";
 import PublishPending from "./pages/PublishPending";
 import Analytics from "./pages/Analytics";
 import Strategy from "./pages/Strategy";
