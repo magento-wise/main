@@ -527,40 +527,40 @@ Make the content valuable, engaging, actionable, and optimized for search engine
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full">
+      <div className="min-h-screen flex w-full bg-gradient-to-br from-blue-50 to-blue-100">
         <AppSidebar />
         
         <div className="flex-1 flex flex-col">
-          <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
+          <header className="h-16 border-b border-blue-200/30 bg-blue-900/20 backdrop-blur-md flex items-center justify-between px-6">
             <div className="flex items-center gap-4">
-              <SidebarTrigger className="text-white hover:bg-white/10" />
+              <SidebarTrigger className="text-blue-900 hover:bg-blue-900/10" />
               <div>
-                <h1 className="text-2xl font-bold text-white">Article Management</h1>
-                <p className="text-sm text-gray-300">Manage your content pipeline from preview to publish</p>
+                <h1 className="text-2xl font-bold text-blue-900">Article Management</h1>
+                <p className="text-sm text-blue-700">Manage your content pipeline from preview to publish</p>
               </div>
             </div>
           </header>
 
           <main className="flex-1 overflow-auto">
             <Tabs value={activeTab} onValueChange={handleTabChange} className="h-full">
-              <div className="border-b border-white/10 bg-slate-900/30 backdrop-blur-md">
+              <div className="border-b border-blue-200/30 bg-blue-900/10 backdrop-blur-md">
                 <TabsList className="w-full justify-start rounded-none h-14 bg-transparent p-0">
                   <TabsTrigger 
                     value="pending" 
-                    className="rounded-none h-14 px-8 data-[state=active]:bg-blue-600 data-[state=active]:text-white text-gray-300"
+                    className="rounded-none h-14 px-8 data-[state=active]:bg-blue-600 data-[state=active]:text-white text-blue-700"
                   >
                     Pending Review
                   </TabsTrigger>
                   <TabsTrigger 
                     value="approved" 
-                    className="rounded-none h-14 px-8 data-[state=active]:bg-purple-600 data-[state=active]:text-white text-gray-300"
+                    className="rounded-none h-14 px-8 data-[state=active]:bg-purple-600 data-[state=active]:text-white text-blue-700"
                   >
                     Approved Pipeline
                   </TabsTrigger>
                 </TabsList>
               </div>
 
-              <TabsContent value="pending" className="bg-gradient-to-br from-blue-50 to-blue-100 min-h-full p-6 m-0">
+              <TabsContent value="pending" className="min-h-full p-6 m-0">
                 <div className="bg-white/80 backdrop-blur-md rounded-lg min-h-full">
                   <div className="p-6">
                     <ArticlePreviewManager userId={user.id} />
