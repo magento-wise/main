@@ -529,7 +529,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-50 to-slate-100">
+      <div className="min-h-screen flex w-full bg-gradient-to-br from-blue-50 to-blue-100">
         <AppSidebar />
         
         <div className="flex-1 flex flex-col">
