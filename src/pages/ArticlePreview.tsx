@@ -584,7 +584,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
               </div>
 
               <TabsContent value="pending" className="min-h-full p-6 m-0">
-                <div className="bg-white/80 backdrop-blur-md rounded-lg min-h-full">
+                <div className="bg-slate-900/95 backdrop-blur-md rounded-lg min-h-full">
                   <div className="p-6">
                     <ArticlePreviewManager userId={user.id} />
                   </div>
@@ -592,7 +592,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
               </TabsContent>
 
               <TabsContent value="approved" className="min-h-full p-6 m-0">
-                <div className="bg-white/80 backdrop-blur-md rounded-lg min-h-full">
+                <div className="bg-slate-900/95 backdrop-blur-md rounded-lg min-h-full">
                   <div className="p-6">
                     <div className="space-y-6">
                       {/* Real-Time Progress Indicators */}
