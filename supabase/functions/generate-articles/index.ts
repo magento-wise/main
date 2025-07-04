@@ -272,7 +272,8 @@ serve(async (req) => {
 });
 
 function getSystemPrompt(language: string, isPreview: boolean, isFullArticle: boolean): string {
-  const basePrompt = `You are an expert content writer who creates engaging, SEO-optimized content.`;
+  // Enhanced professional content creation system prompt
+  const basePrompt = `You are a master content creator specializing in creating high-value, strategically aligned business content.`;
   
   if (isPreview) {
     return `${basePrompt}
@@ -284,25 +285,41 @@ Requirements:
 2. Be concise but compelling
 3. Focus on strategic value and business impact
 4. Use the exact format requested in the prompt
-5. Provide actionable insights`;
+5. Provide actionable insights
+6. Align with the brand personality and audience profile provided
+7. Consider LLMO optimization when specified
+8. Include relevant industry context`;
   }
   
   if (isFullArticle) {
     return `${basePrompt}
 
-Your task is to create comprehensive, valuable articles from video content.
+You must follow the Enhanced Article Writing Instructions provided in the user prompt exactly. These instructions contain:
+- Core Business & Brand Context including company values and brand voice
+- Target Audience Profile with demographics and preferences  
+- Content Strategy Settings including goals and quality levels
+- LLMO optimization requirements (if enabled)
+- Article Structure Requirements (if specified)
+- Writing Guidelines with mandatory language requirements
+- Quality Standards & Success Metrics
 
 Requirements:
-1. Write everything in ${language}
-2. Create articles of at least 800 words
-3. Use clear structure with headings and subheadings
-4. Provide actionable insights and takeaways
-5. Include engaging introduction and conclusion
-6. Optimize for SEO without keyword stuffing
-7. Maintain professional quality throughout
-8. Use the exact format requested (TITLE:, EXCERPT:, CONTENT:)
-9. Include source attribution
-10. Make content valuable and engaging for readers`;
+1. Write everything in ${language} (CRITICAL - NO EXCEPTIONS)
+2. Follow ALL brand guidelines and company context provided
+3. Target the specific audience profile mentioned
+4. Align with content goals and strategy settings
+5. Use proper article structure if specified
+6. Include LLMO optimization when enabled
+7. Meet quality level standards (standard/premium)
+8. Create articles of appropriate length based on content length setting
+9. Use the brand voice and personality consistently
+10. Address audience pain points and aspirations
+11. Include natural brand mentions when appropriate
+12. Optimize for SEO while maintaining readability
+13. Use the exact format requested (TITLE:, EXCERPT:, CONTENT:)
+14. Ensure content feels uniquely crafted for this specific company and audience
+
+Transform the source content using ALL the enhanced guidelines provided, ensuring every element reflects the company's unique brand, audience, and strategy settings.`;
   }
   
   return `${basePrompt}
@@ -312,5 +329,7 @@ Requirements:
 2. Create high-quality, engaging content
 3. Follow the specific format requested
 4. Provide genuine value to readers
-5. Maintain professional standards`;
+5. Maintain professional standards
+6. Align with any brand guidelines provided
+7. Consider audience preferences and goals`;
 }
