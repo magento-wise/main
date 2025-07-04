@@ -629,7 +629,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                             </Button>
                           )}
                           
-                          <Button variant="outline" className="border-blue-300 text-blue-900 hover:bg-blue-100">
+                          <Button variant="outline" className="border-slate-300 text-slate-900 hover:bg-slate-100 bg-white">
                             <Settings className="w-4 h-4 mr-2" />
                             Publishing Settings
                           </Button>
@@ -838,11 +838,11 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                                       </div>
                                       
                                       <div className="flex flex-col gap-2 ml-4">
-                                        <Button
-                                          variant="outline"
-                                          size="sm"
-                                          className="border-blue-300 text-blue-900 hover:bg-blue-100"
-                                        >
+                                         <Button
+                                           variant="outline"
+                                           size="sm"
+                                           className="border-slate-300 text-slate-900 hover:bg-slate-100 bg-white"
+                                         >
                                           <Edit className="w-4 h-4 mr-1" />
                                           Edit
                                         </Button>
@@ -911,11 +911,11 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                                       </div>
                                       
                                       <div className="flex flex-col gap-2 ml-4">
-                                        <Button
-                                          variant="outline"
-                                          size="sm"
-                                          className="border-blue-300 text-blue-900 hover:bg-blue-100"
-                                        >
+                                         <Button
+                                           variant="outline"
+                                           size="sm"
+                                           className="border-slate-300 text-slate-900 hover:bg-slate-100 bg-white"
+                                         >
                                           <ExternalLink className="w-4 h-4 mr-1" />
                                           View Live
                                         </Button>
