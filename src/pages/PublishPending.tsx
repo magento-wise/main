@@ -92,12 +92,16 @@ const PublishPending = () => {
       if (previewsError) throw previewsError;
       setApprovedPreviews(previews || []);
 
-      // Load pending articles (generated but not published)
+      // Load pending articles (generated from approved previews only)
       const { data: pending, error: pendingError } = await supabase
         .from('articles')
-        .select('*')
+        .select(`
+          *,
+          article_previews!inner(id, status)
+        `)
         .eq('customer_id', customerId)
         .eq('status', 'pending')
+        .eq('article_previews.status', 'approved')
         .order('created_at', { ascending: false });
 
       if (pendingError) throw pendingError;
