@@ -50,9 +50,6 @@ export function SidebarNavigation() {
       </SidebarGroup>
 
       <SidebarGroup>
-        <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
-          API INTEGRATIONS
-        </SidebarGroupLabel>
         <SidebarGroupContent>
           <SidebarMenu>
             {apiIntegrationsItems.map((item) => (
