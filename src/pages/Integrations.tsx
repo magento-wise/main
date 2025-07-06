@@ -9,7 +9,6 @@ import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import WordPressIntegrationPanel from '@/components/dev-tools/WordPressIntegrationPanel';
-import WordPressPostTester from '@/components/dev-tools/WordPressPostTester';
 
 const Integrations = () => {
   const { user } = useAuth();
@@ -83,9 +82,6 @@ const Integrations = () => {
               <div className="space-y-6">
                 {/* WordPress Integration Panel from DevTools */}
                 <WordPressIntegrationPanel />
-
-                {/* WordPress POST Tester from DevTools */}
-                <WordPressPostTester />
 
                 {/* Reset WordPress Connection */}
                 <Card className="bg-white/5 backdrop-blur-md border-white/10">
