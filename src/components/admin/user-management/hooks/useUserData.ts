@@ -74,10 +74,9 @@ export const useUserData = () => {
       if (allProfiles && allProfiles.length > 0) {
         for (const profile of allProfiles) {
           if (!processedUserIds.has(profile.id)) {
-            // Try to get email from auth metadata or other sources
             allUsers.push({
               id: profile.id,
-              email: 'No email available', // Profiles table doesn't have email
+              email: null, // No email available for profile-only users
               full_name: profile.full_name || profile.username || 'Unknown User',
               username: profile.username,
               created_at: profile.created_at,

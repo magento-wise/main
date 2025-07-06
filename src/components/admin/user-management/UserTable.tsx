@@ -92,14 +92,14 @@ const UserTable: React.FC<UserTableProps> = ({ users, onViewUser, onDeleteUser }
                       </div>
                     </div>
                   </td>
-                  <td className="py-3 px-4">
-                    <div className="flex items-center space-x-2">
-                      <Mail className="w-4 h-4 text-gray-400" />
-                      <span className="text-white text-sm">
-                        {user.email || 'No email'}
-                      </span>
-                    </div>
-                  </td>
+                   <td className="py-3 px-4">
+                     <div className="flex items-center space-x-2">
+                       <Mail className="w-4 h-4 text-gray-400" />
+                       <span className={`text-sm ${user.email ? 'text-white' : 'text-gray-500 italic'}`}>
+                         {user.email || 'Email not available'}
+                       </span>
+                     </div>
+                   </td>
                   <td className="py-3 px-4">
                     <Badge className={getBadgeColor(user.type)}>
                       {getTypeLabel(user.type)}
