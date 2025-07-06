@@ -243,26 +243,54 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
     }
     
     try {
-      console.log('Deleting ONLY selected previews:', selectedPreviews);
-      console.log('Selected count:', selectedPreviews.length);
+      console.log('🔴 BULK DELETE DEBUG: Starting deletion process');
+      
+      // Get authenticated user
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      console.log('🔴 User:', user?.id, user?.email);
+      console.log('🔴 User error:', userError);
+      
+      console.log('🔴 Selected previews:', selectedPreviews);
+      console.log('🔴 Selected count:', selectedPreviews.length);
       
       // Add extra validation to ensure we're only deleting selected items
       if (!selectedPreviews || selectedPreviews.length === 0) {
         throw new Error('No previews selected for deletion');
       }
 
-      // Delete only the specifically selected previews by ID
+      // First, let's check if we can read the previews we're trying to delete
+      const { data: previewsToDelete, error: readError } = await supabase
+        .from('article_previews')
+        .select('*')
+        .in('id', selectedPreviews);
+
+      console.log('🔴 Previews to delete:', previewsToDelete);
+      console.log('🔴 Read error:', readError);
+
+      if (readError) {
+        console.error('🔴 Error reading previews before deletion:', readError);
+        throw new Error(`Cannot read previews: ${readError.message}`);
+      }
+
+      if (!previewsToDelete || previewsToDelete.length === 0) {
+        throw new Error('No previews found with the selected IDs');
+      }
+
+      // Now try to delete
+      console.log('🔴 Attempting to delete previews...');
       const { error, count } = await supabase
         .from('article_previews')
         .delete({ count: 'exact' })
         .in('id', selectedPreviews);
 
+      console.log('🔴 Delete result - error:', error, 'count:', count);
+
       if (error) {
-        console.error('Error deleting selected previews:', error);
+        console.error('🔴 Error deleting selected previews:', error);
         throw error;
       }
 
-      console.log(`Successfully deleted ${count} previews out of ${selectedPreviews.length} selected`);
+      console.log(`🔴 Successfully deleted ${count} previews out of ${selectedPreviews.length} selected`);
 
       toast({
         title: "Selected Previews Deleted",
@@ -275,10 +303,10 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
       await loadPreviews();
       
     } catch (error) {
-      console.error('Error deleting selected previews:', error);
+      console.error('🔴 Error deleting selected previews:', error);
       toast({
         title: "Error",
-        description: "Failed to delete selected previews. Please try again.",
+        description: `Failed to delete selected previews: ${error.message}`,
         variant: "destructive"
       });
     }
