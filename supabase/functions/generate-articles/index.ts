@@ -51,12 +51,13 @@ serve(async (req) => {
       throw new Error('Prompt is required');
     }
 
-    // IMPORTANT: Check if we should use the updated Claude Enhancement Prompt and Article Structure Prompt
+    // IMPORTANT: Check if we should use the configured prompts from database
     let finalPrompt = prompt;
     let customClaudePrompt = '';
     let articleStructurePrompt = '';
+    let claudeStage5Prompt = '';
     
-    // Try to get the latest Claude Enhancement Prompt and Article Structure Prompt from database
+    // Try to get the latest prompts from database
     try {
       const { data: ownerConfig, error: configError } = await supabase
         .from('owner_config')
@@ -68,13 +69,70 @@ serve(async (req) => {
         const globalSettings = ownerConfig.global_settings as Record<string, any>;
         customClaudePrompt = globalSettings?.claude_enhancement_prompt || '';
         articleStructurePrompt = globalSettings?.article_structure_prompt || '';
+        claudeStage5Prompt = globalSettings?.claude_stage5_prompt || '';
       }
     } catch (error) {
       console.log('⚠️ Could not fetch prompts from database:', error);
     }
 
-    // If we have a custom Claude Enhancement Prompt and this is for article generation, use it
-    if (customClaudePrompt && customClaudePrompt.trim() && (isFullArticle || isPreview)) {
+    // STAGE 5: Use Claude Stage 5 Enhancement Prompt for enhancements (highest priority)
+    if (claudeStage5Prompt && claudeStage5Prompt.trim() && isEnhancement) {
+      console.log('🎨 Using Claude Stage 5 Enhancement Prompt from database (Stage 5 enhancement)');
+      finalPrompt = claudeStage5Prompt;
+      
+      // Replace template variables in the Stage 5 prompt with actual values
+      finalPrompt = finalPrompt
+        .replace(/\{\{language\}\}/g, language);
+        
+      // Replace article-specific variables if videoData is provided  
+      if (videoData) {
+        finalPrompt = finalPrompt
+          .replace(/\{\{article\.title\}\}/g, videoData.title || 'Untitled')
+          .replace(/\{\{article\.content\}\}/g, prompt || ''); // Use original prompt as content
+      }
+      
+      // If no videoData but we still need to replace article placeholders
+      if (!videoData) {
+        finalPrompt = finalPrompt
+          .replace(/\{\{article\.title\}\}/g, 'Article Title')
+          .replace(/\{\{article\.content\}\}/g, prompt || '');
+      }
+      
+      // Try to get customer data if userId is provided
+      if (userId) {
+        try {
+          const { data: customers, error: customerError } = await supabase
+            .from('customers')
+            .select('*')
+            .eq('user_id', userId)
+            .limit(1)
+            .single();
+
+          if (!customerError && customers) {
+            // Replace customer template variables
+            const customerData = customers;
+            finalPrompt = finalPrompt
+              .replace(/\{\{customer\.company\s*\|\|\s*['"'].*?['"']\}\}/g, customerData.company || 'the company')
+              .replace(/\{\{customer\.company\}\}/g, customerData.company || 'the company')
+              .replace(/\{\{JSON\.stringify\(customer\.strategy_settings\s*\|\|\s*\{\}\)\}\}/g, JSON.stringify(customerData.strategy_settings || {}));
+              
+            // Replace strategy settings if available
+            if (customerData.strategy_settings) {
+              const strategySettings = customerData.strategy_settings as any;
+              finalPrompt = finalPrompt
+                .replace(/\{\{customer\.strategy_settings\.contentGoal\s*\|\|\s*['"'].*?['"']\}\}/g, strategySettings.contentGoal || 'inform and engage audience')
+                .replace(/\{\{customer\.strategy_settings\.communicationStyle\s*\|\|\s*['"'].*?['"']\}\}/g, strategySettings.communicationStyle || 'conversational and professional');
+            }
+          }
+        } catch (error) {
+          console.log('⚠️ Could not fetch customer data for Stage 5 template replacement:', error);
+        }
+      }
+      
+      console.log('🎨 Template variables replaced in Claude Stage 5 Enhancement Prompt');
+    }
+    // Otherwise, use custom Claude Enhancement Prompt for article generation
+    else if (customClaudePrompt && customClaudePrompt.trim() && (isFullArticle || isPreview)) {
       console.log('📋 Using updated Claude Enhancement Prompt from database instead of provided prompt');
       finalPrompt = customClaudePrompt;
       
@@ -126,9 +184,9 @@ serve(async (req) => {
         }
       }
       
-      console.log('📋 Template variables replaced in Claude Enhancement Prompt');
+      console.log('📋 Template variables replaced in enhancement prompt');
     } else {
-      console.log('📋 Using provided prompt (no custom Claude Enhancement Prompt found or not applicable)');
+      console.log('📋 Using provided prompt (no custom enhancement prompt found or not applicable)');
     }
 
     // Apply Article Structure & Formatting Prompt if available
