@@ -18,6 +18,7 @@ import {
 import { ArticlePreview, ArticlePreviewService } from '@/services/ArticlePreviewService';
 import { toast } from '@/hooks/use-toast';
 import { getTextDirectionClass, getTextDirection } from '@/utils/textDirection';
+import ArticleBannerPreview from './ArticleBannerPreview';
 
 interface ArticlePreviewCardProps {
   preview: ArticlePreview;
@@ -261,6 +262,19 @@ export const ArticlePreviewCard = ({
             {preview.strategic_value}
           </p>
           </div>
+        )}
+
+        {/* Article Banner Preview - Only show for pending articles */}
+        {preview.status === 'pending' && (
+          <ArticleBannerPreview
+            articleId={preview.id}
+            articleTitle={preview.suggested_title}
+            articleSummary={preview.summary}
+            channelName={preview.channel_name}
+            onBannerGenerated={(bannerUrl) => {
+              console.log('Banner generated:', bannerUrl);
+            }}
+          />
         )}
 
         {/* Feedback Section for Pending */}
