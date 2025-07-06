@@ -41,6 +41,8 @@ serve(async (req) => {
     console.log('Generating banner with DALL-E using prompt:', prompt)
 
     // Generate image using DALL-E API
+    console.log('Calling DALL-E API with prompt:', prompt.substring(0, 100) + '...')
+    
     const dalleResponse = await fetch('https://api.openai.com/v1/images/generations', {
       method: 'POST',
       headers: {
@@ -48,14 +50,15 @@ serve(async (req) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-image-1',
+        model: 'dall-e-3',
         prompt: prompt,
-        size: '1536x1024',
-        quality: 'high',
-        output_format: 'png',
+        size: '1792x1024',
+        quality: 'hd',
         n: 1
       })
     })
+    
+    console.log('DALL-E Response Status:', dalleResponse.status)
 
     if (!dalleResponse.ok) {
       const errorData = await dalleResponse.text()
@@ -64,9 +67,10 @@ serve(async (req) => {
     }
 
     const dalleData = await dalleResponse.json()
+    console.log('DALL-E Response Data:', JSON.stringify(dalleData, null, 2))
     
-    // DALL-E gpt-image-1 returns base64 directly
-    const imageUrl = `data:image/png;base64,${dalleData.data[0].b64_json}`
+    // DALL-E-3 returns URL, not base64
+    const imageUrl = dalleData.data[0].url
 
     // Initialize Supabase client
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
@@ -87,12 +91,12 @@ serve(async (req) => {
         generation_started_at: new Date().toISOString(),
         generation_completed_at: new Date().toISOString(),
         generation_settings: {
-          model: 'gpt-image-1',
-          size: '1536x1024',
-          quality: 'high',
-          format: 'png'
+          model: 'dall-e-3',
+          size: '1792x1024',
+          quality: 'hd',
+          format: 'url'
         },
-        banner_width: 1536,
+        banner_width: 1792,
         banner_height: 1024,
         file_format: 'png'
       })
