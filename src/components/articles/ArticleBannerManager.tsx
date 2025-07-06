@@ -84,7 +84,19 @@ const ArticleBannerManager: React.FC<ArticleBannerManagerProps> = ({
       );
 
       if (result) {
-        setBanner(result.bannerRecord);
+        // Create banner record in database
+        const bannerData = {
+          banner_url: result.imageUrl,
+          banner_prompt: result.bannerPrompt,
+          ai_service_used: 'dalle',
+          generation_status: 'completed',
+          generation_completed_at: new Date().toISOString(),
+          banner_width: 1536,
+          banner_height: 1024,
+          file_format: 'png'
+        };
+        
+        setBanner(bannerData);
         setHasBanner(true);
         toast({
           title: "Banner Generated",

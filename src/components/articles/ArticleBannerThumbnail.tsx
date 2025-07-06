@@ -114,6 +114,18 @@ export const ArticleBannerThumbnail = ({
       );
 
       if (result) {
+        // Create banner record in database
+        const bannerRecord = await createArticleBanner(articleId, {
+          banner_url: result.imageUrl,
+          banner_prompt: result.bannerPrompt,
+          ai_service_used: 'dalle',
+          generation_status: 'completed',
+          generation_completed_at: new Date().toISOString(),
+          banner_width: 1536,
+          banner_height: 1024,
+          file_format: 'png'
+        });
+
         // Deduct tokens
         await supabase.from('token_transactions').insert({
           user_id: user.id,
@@ -124,7 +136,7 @@ export const ArticleBannerThumbnail = ({
           metadata: {
             article_id: articleId,
             service_used: 'dalle',
-            banner_id: result.bannerRecord.id
+            banner_id: bannerRecord?.id
           }
         });
 
@@ -139,7 +151,7 @@ export const ArticleBannerThumbnail = ({
           cost_usd: estimatedCost * 0.05,
           metadata: {
             article_title: articleTitle,
-            banner_prompt: result.bannerRecord.banner_prompt
+            banner_prompt: result.bannerPrompt
           }
         });
 
