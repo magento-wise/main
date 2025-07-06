@@ -75,15 +75,36 @@ export const ArticlePreviewListItem = ({
     <>
       <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-lg p-4 hover:border-white/20 transition-colors">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-          {/* Banner Thumbnail */}
+          {/* YouTube Thumbnail */}
           <div className="lg:col-span-2">
-            <ArticleBannerThumbnail
-              articleId={preview.id}
-              articleTitle={preview.suggested_title}
-              articleContent={preview.summary}
-              articleCategory={preview.strategic_fit || 'general'}
-              onBannerGenerated={onPreviewUpdate}
-            />
+            <div className="relative aspect-video rounded-lg overflow-hidden bg-gray-800">
+              <img
+                src={`https://img.youtube.com/vi/${preview.video_id}/hqdefault.jpg`}
+                alt={preview.video_title || preview.suggested_title}
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  // Fallback to a placeholder if thumbnail fails to load
+                  e.currentTarget.src = 'https://images.unsplash.com/photo-1488590528505-98d2b5aba04b?w=480&h=360&fit=crop';
+                }}
+              />
+              {(preview as any).video_duration && (
+                <div className="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded">
+                  {(preview as any).video_duration}
+                </div>
+              )}
+              {preview.video_url && (
+                <a 
+                  href={preview.video_url} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="absolute inset-0 flex items-center justify-center bg-black/0 hover:bg-black/30 transition-colors group"
+                >
+                  <div className="w-12 h-12 bg-red-600 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="w-0 h-0 border-l-4 border-l-white border-t-2 border-t-transparent border-b-2 border-b-transparent ml-1"></div>
+                  </div>
+                </a>
+              )}
+            </div>
           </div>
 
           {/* Title & Metadata */}
