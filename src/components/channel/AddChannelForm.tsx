@@ -76,6 +76,28 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
     }
   };
 
+  const extractChannelIdFromUrl = (input: string): string => {
+    // If it's already a channel ID, return as is
+    if (input.match(/^UC[a-zA-Z0-9_-]{22}$/)) {
+      return input;
+    }
+
+    // Handle various YouTube URL formats
+    const patterns = [
+      /youtube\.com\/channel\/([a-zA-Z0-9_-]+)/,
+      /youtube\.com\/c\/([a-zA-Z0-9_-]+)/,
+      /youtube\.com\/user\/([a-zA-Z0-9_-]+)/,
+      /youtube\.com\/@([a-zA-Z0-9_-]+)/,
+    ];
+
+    for (const pattern of patterns) {
+      const match = input.match(pattern);
+      if (match) return match[1];
+    }
+
+    return input; // Return as is if no pattern matches
+  };
+
   const handleChannelIdChange = (value: string) => {
     setChannelId(value);
     setShowValidation(value.length > 0);
@@ -85,19 +107,8 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
   const handleValidateChannel = async () => {
     if (!channelId.trim()) {
       toast({
-        title: "Channel ID Required",
-        description: "Please enter a YouTube channel ID",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    // Client-side format validation first
-    const formatValidation = validateChannelId(channelId);
-    if (!formatValidation.isValid) {
-      toast({
-        title: "Invalid Channel ID Format",
-        description: formatValidation.error,
+        title: "Channel ID or URL Required",
+        description: "Please enter a YouTube channel ID or URL",
         variant: "destructive"
       });
       return;
@@ -106,7 +117,22 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
     setValidating(true);
 
     try {
-      const result = await validateChannelWithBackend(channelId.trim());
+      // Extract channel ID from URL if needed
+      const extractedChannelId = extractChannelIdFromUrl(channelId.trim());
+      
+      // Client-side format validation for the extracted channel ID
+      const formatValidation = validateChannelId(extractedChannelId);
+      if (!formatValidation.isValid) {
+        toast({
+          title: "Invalid Channel Format",
+          description: formatValidation.error,
+          variant: "destructive"
+        });
+        setValidating(false);
+        return;
+      }
+
+      const result = await validateChannelWithBackend(extractedChannelId);
       setValidationResult(result);
 
       if (result.valid) {
@@ -156,14 +182,15 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
     setLoading(true);
 
     try {
-      const trimmedChannelId = channelId.trim();
+      // Extract channel ID from URL if needed
+      const extractedChannelId = extractChannelIdFromUrl(channelId.trim());
 
       // Check if channel already exists
       const { data: existingChannel, error: checkError } = await supabase
         .from('youtube_channels')
         .select('id, channel_name')
         .eq('customer_id', customerId)
-        .eq('channel_id', trimmedChannelId)
+        .eq('channel_id', extractedChannelId)
         .single();
 
       if (checkError && checkError.code !== 'PGRST116') {
@@ -181,7 +208,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
 
       // Use validated channel data
       const channelData = validationResult.channelData!;
-      const channelUrl = `https://www.youtube.com/channel/${trimmedChannelId}`;
+      const channelUrl = `https://www.youtube.com/channel/${extractedChannelId}`;
 
       // Add channel to database
       const { error } = await supabase
@@ -189,7 +216,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
         .insert({
           customer_id: customerId,
           channel_url: channelUrl,
-          channel_id: trimmedChannelId,
+          channel_id: extractedChannelId,
           channel_name: channelData.title,
           subscriber_count: channelData.subscriberCount,
           active_status: true,
@@ -230,7 +257,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
     }
   };
 
-  const validation = channelId ? validateChannelId(channelId) : { isValid: false };
+  const validation = channelId ? validateChannelId(extractChannelIdFromUrl(channelId)) : { isValid: false };
   const canSubmit = validationResult?.valid && !loading && !validating;
 
   return (
@@ -241,7 +268,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
           Add YouTube Channel
         </CardTitle>
         <CardDescription className="text-gray-300">
-          Add a YouTube channel by entering its Channel ID. The channel will be validated before being added to ensure it's genuine and accessible.
+          Add a YouTube channel by entering its Channel ID or URL. The channel will be validated before being added to ensure it's genuine and accessible.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -249,7 +276,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <Label htmlFor="channel-id" className="text-white">
-                YouTube Channel ID
+                YouTube Channel ID or URL
               </Label>
               <TooltipProvider>
                 <Tooltip>
@@ -286,12 +313,11 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
                 <Input
                   id="channel-id"
                   type="text"
-                  placeholder="UCxxxxxxxxxxxxxxxxxx (24 characters starting with UC)"
+                  placeholder="https://www.youtube.com/@channelname or UCxxxxxxxxxxxxxxxxxx"
                   value={channelId}
                   onChange={(e) => handleChannelIdChange(e.target.value)}
                   className="bg-white/10 border-white/20 text-white placeholder-gray-400"
                   disabled={loading || validating}
-                  maxLength={24}
                 />
                 <ChannelValidation channelId={channelId} showValidation={showValidation} />
                 
@@ -356,7 +382,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
               </div>
             </div>
             <p className="text-xs text-gray-400">
-              Channel IDs are exactly 24 characters long and start with "UC". Example: UCbNIC-svDbtUOH2qsLnPQPg
+              You can enter a Channel ID (24 characters starting with "UC") or any YouTube channel URL like @channelname or /channel/UC...
             </p>
             {!validationResult?.valid && (
               <p className="text-xs text-yellow-400">
