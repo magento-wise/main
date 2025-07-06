@@ -38,10 +38,12 @@ serve(async (req) => {
       )
     }
 
-    console.log('Generating banner with DALL-E using prompt:', prompt)
+    // Clean and validate prompt for DALL-E
+    const cleanPrompt = prompt.length > 1000 ? prompt.substring(0, 1000) : prompt
+    console.log('Generating banner with DALL-E using cleaned prompt:', cleanPrompt.substring(0, 100) + '...')
 
-    // Generate image using DALL-E API
-    console.log('Calling DALL-E API with prompt:', prompt.substring(0, 100) + '...')
+    // Generate image using DALL-E API with better error handling
+    console.log('Calling DALL-E API...')
     
     const dalleResponse = await fetch('https://api.openai.com/v1/images/generations', {
       method: 'POST',
@@ -50,27 +52,59 @@ serve(async (req) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'dall-e-3',
-        prompt: prompt,
+        model: 'gpt-image-1', // Use the newer, more reliable model
+        prompt: cleanPrompt,
         size: '1792x1024',
-        quality: 'hd',
+        quality: 'high',
+        output_format: 'png',
         n: 1
       })
     })
     
     console.log('DALL-E Response Status:', dalleResponse.status)
+    console.log('DALL-E Response Headers:', Object.fromEntries(dalleResponse.headers))
 
     if (!dalleResponse.ok) {
       const errorData = await dalleResponse.text()
-      console.error('DALL-E API error:', errorData)
-      throw new Error(`DALL-E API error: ${dalleResponse.status} ${errorData}`)
+      console.error('DALL-E API error response:', errorData)
+      
+      // Handle specific DALL-E errors
+      if (dalleResponse.status === 400) {
+        console.error('Bad request - likely prompt issue:', cleanPrompt)
+        return new Response(
+          JSON.stringify({ 
+            error: 'Invalid prompt for image generation', 
+            details: 'The prompt may contain restricted content or be too complex' 
+          }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
+        )
+      }
+      
+      throw new Error(`DALL-E API error: ${dalleResponse.status} - ${errorData}`)
     }
 
     const dalleData = await dalleResponse.json()
-    console.log('DALL-E Response Data:', JSON.stringify(dalleData, null, 2))
+    console.log('DALL-E Response Data Keys:', Object.keys(dalleData))
     
-    // DALL-E-3 returns URL, not base64
-    const imageUrl = dalleData.data[0].url
+    // Handle different response formats between models
+    let imageUrl;
+    if (dalleData.data && dalleData.data[0]) {
+      // Standard DALL-E response format
+      imageUrl = dalleData.data[0].url || dalleData.data[0].b64_json
+    } else if (dalleData.url) {
+      // Direct URL response
+      imageUrl = dalleData.url
+    } else {
+      console.error('Unexpected response format:', dalleData)
+      throw new Error('Invalid response format from image generation API')
+    }
+
+    if (!imageUrl) {
+      console.error('No image URL found in response:', dalleData)
+      throw new Error('No image URL returned from API')
+    }
+
+    console.log('Generated image URL:', imageUrl.substring(0, 100) + '...')
 
     // Initialize Supabase client
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
@@ -91,10 +125,10 @@ serve(async (req) => {
         generation_started_at: new Date().toISOString(),
         generation_completed_at: new Date().toISOString(),
         generation_settings: {
-          model: 'dall-e-3',
+          model: 'gpt-image-1',
           size: '1792x1024',
-          quality: 'hd',
-          format: 'url'
+          quality: 'high',
+          output_format: 'png'
         },
         banner_width: 1792,
         banner_height: 1024,
