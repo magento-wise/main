@@ -32,6 +32,7 @@ const EnhancedBannerSettingsManager: React.FC = () => {
   const { bannerSettings, loading, saveBannerSettings } = useBannerSettings();
   const [localSettings, setLocalSettings] = useState<Partial<ExtendedBannerSettings>>(bannerSettings || {});
   const [customerData, setCustomerData] = useState<any>(null);
+  const [hasAutoPopulated, setHasAutoPopulated] = useState(false);
 
   // Default values for dropdowns
   const aiServices = ['dalle', 'midjourney', 'stable-diffusion'];
@@ -65,13 +66,151 @@ const EnhancedBannerSettingsManager: React.FC = () => {
         
         if (error) throw error;
         setCustomerData(data);
+        
+        // Auto-populate banner settings from website analysis if no settings exist
+        if (!bannerSettings && data?.website_analysis_data) {
+          const websiteData = data.website_analysis_data;
+          const autoSettings = generateBannerSettingsFromWebsiteData(websiteData);
+          setLocalSettings(autoSettings);
+          setHasAutoPopulated(true);
+          
+          toast({
+            title: "Settings Auto-Populated! 🎨",
+            description: "We've filled your banner settings based on your website analysis.",
+          });
+        }
       } catch (error) {
         console.error('Error fetching customer data:', error);
       }
     };
 
     fetchCustomerData();
-  }, [user]);
+  }, [user, bannerSettings]);
+
+  // Generate banner settings from website analysis data
+  const generateBannerSettingsFromWebsiteData = (websiteData: any): Partial<ExtendedBannerSettings> => {
+    const settings: Partial<ExtendedBannerSettings> = {};
+    
+    // Extract colors from website analysis
+    if (websiteData.colors) {
+      const colors = websiteData.colors;
+      if (colors.primary) settings.primary_brand_color = colors.primary;
+      if (colors.secondary) settings.secondary_brand_color = colors.secondary;
+      if (colors.accent) settings.accent_color = colors.accent;
+    }
+    
+    // Extract design style based on website characteristics
+    if (websiteData.design_style || websiteData.styleAnalysis) {
+      const style = websiteData.design_style || websiteData.styleAnalysis?.overall_style;
+      if (style) {
+        settings.design_style = mapWebsiteStyleToBannerStyle(style);
+      }
+    }
+    
+    // Extract business industry
+    if (websiteData.industry || websiteData.businessType) {
+      const industry = websiteData.industry || websiteData.businessType;
+      settings.business_industry = mapIndustryToBannerIndustry(industry);
+    }
+    
+    // Extract visual mood from content analysis
+    if (websiteData.tone || websiteData.brandPersonality) {
+      const tone = websiteData.tone || websiteData.brandPersonality;
+      settings.visual_mood = mapToneToVisualMood(tone);
+    }
+    
+    // Extract keywords and themes
+    if (websiteData.keywords || websiteData.themes) {
+      const keywords = websiteData.keywords || websiteData.themes || [];
+      settings.inspiration_keywords = Array.isArray(keywords) ? keywords.slice(0, 5) : [];
+    }
+    
+    // Extract visual elements from website features
+    if (websiteData.visualElements || websiteData.features) {
+      const elements = websiteData.visualElements || websiteData.features || [];
+      settings.visual_elements = Array.isArray(elements) ? elements.slice(0, 5) : [];
+    }
+    
+    // Set intelligent defaults based on analysis
+    settings.banner_style = 'modern';
+    settings.complexity_level = 'moderate';
+    settings.color_intensity = 'moderate';
+    settings.brand_color_usage = 'primary-secondary';
+    settings.default_ai_service = 'dalle';
+    
+    return settings;
+  };
+
+  // Helper functions to map website data to banner settings
+  const mapWebsiteStyleToBannerStyle = (style: string): string => {
+    const styleMap: Record<string, string> = {
+      'modern': 'modern',
+      'contemporary': 'modern',
+      'classic': 'classic',
+      'traditional': 'classic',
+      'minimal': 'minimalist',
+      'minimalist': 'minimalist',
+      'creative': 'creative',
+      'artistic': 'creative',
+      'corporate': 'corporate',
+      'business': 'corporate',
+      'tech': 'tech',
+      'technology': 'tech'
+    };
+    
+    const lowercaseStyle = style.toLowerCase();
+    return styleMap[lowercaseStyle] || 'modern';
+  };
+
+  const mapIndustryToBannerIndustry = (industry: string): string => {
+    const industryMap: Record<string, string> = {
+      'tech': 'technology',
+      'technology': 'technology',
+      'software': 'technology',
+      'health': 'healthcare',
+      'healthcare': 'healthcare',
+      'medical': 'healthcare',
+      'finance': 'finance',
+      'banking': 'finance',
+      'education': 'education',
+      'learning': 'education',
+      'retail': 'retail',
+      'ecommerce': 'retail',
+      'realestate': 'real-estate',
+      'consulting': 'consulting',
+      'marketing': 'marketing',
+      'manufacturing': 'manufacturing',
+      'food': 'food-beverage',
+      'travel': 'travel'
+    };
+    
+    const lowercaseIndustry = industry.toLowerCase().replace(/[\s-]/g, '');
+    return industryMap[lowercaseIndustry] || 'other';
+  };
+
+  const mapToneToVisualMood = (tone: string): string => {
+    const toneMap: Record<string, string> = {
+      'professional': 'professional',
+      'business': 'professional',
+      'formal': 'professional',
+      'friendly': 'friendly',
+      'approachable': 'friendly',
+      'energetic': 'energetic',
+      'dynamic': 'energetic',
+      'calm': 'calm',
+      'peaceful': 'calm',
+      'bold': 'bold',
+      'strong': 'bold',
+      'elegant': 'elegant',
+      'sophisticated': 'elegant',
+      'playful': 'playful',
+      'fun': 'playful',
+      'serious': 'serious'
+    };
+    
+    const lowercaseTone = tone.toLowerCase();
+    return toneMap[lowercaseTone] || 'professional';
+  };
 
   const handleSave = async () => {
     await saveBannerSettings(localSettings);
@@ -380,6 +519,11 @@ const EnhancedBannerSettingsManager: React.FC = () => {
           </CardTitle>
           <CardDescription className="text-gray-400">
             Specify what elements to include or avoid in your banners
+            {hasAutoPopulated && (
+              <span className="block mt-2 px-3 py-2 bg-blue-600/20 text-blue-300 rounded-lg text-sm">
+                ✨ Auto-populated from your website analysis data during onboarding
+              </span>
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
