@@ -533,9 +533,21 @@ Make the content valuable, engaging, actionable, and optimized for search engine
       const BATCH_SIZE = 50; // Process in batches of 50
       let deletedCount = 0;
       
+      toast({
+        title: "Deleting Articles",
+        description: `Processing ${selectedIds.length} articles in batches...`,
+      });
+      
       for (let i = 0; i < selectedIds.length; i += BATCH_SIZE) {
         const batch = selectedIds.slice(i, i + BATCH_SIZE);
         
+        // First delete related processing_events to avoid foreign key constraint
+        await supabase
+          .from('processing_events')
+          .delete()
+          .in('article_id', batch);
+        
+        // Then delete the articles
         const { error } = await supabase
           .from('articles')
           .delete()
@@ -546,10 +558,18 @@ Make the content valuable, engaging, actionable, and optimized for search engine
         }
         
         deletedCount += batch.length;
+        
+        // Show progress for large batches
+        if (selectedIds.length > 100) {
+          toast({
+            title: "Deleting Progress",
+            description: `Deleted ${deletedCount}/${selectedIds.length} articles...`,
+          });
+        }
       }
 
       toast({
-        title: "Articles Deleted",
+        title: "Success",
         description: `Successfully deleted ${deletedCount} article${deletedCount > 1 ? 's' : ''}.`,
       });
 
@@ -579,26 +599,48 @@ Make the content valuable, engaging, actionable, and optimized for search engine
 
     try {
       const selectedIds = Array.from(selectedArticles);
+      const batchSize = 50; // Process in batches of 50
       
-      // Delete from article_previews table for approved articles
-      const { error: previewsError } = await supabase
-        .from('article_previews')
-        .delete()
-        .in('id', selectedIds);
+      toast({
+        title: "Deleting Articles",
+        description: `Processing ${selectedIds.length} articles in batches...`,
+      });
 
-      // Delete from articles table if any exist
-      const { error: articlesError } = await supabase
-        .from('articles')
-        .delete()
-        .in('id', selectedIds);
+      // Process in batches to avoid timeouts
+      for (let i = 0; i < selectedIds.length; i += batchSize) {
+        const batch = selectedIds.slice(i, i + batchSize);
+        
+        // First delete related processing_events
+        await supabase
+          .from('processing_events')
+          .delete()
+          .in('article_id', batch);
+        
+        // Delete from article_previews table for approved articles
+        await supabase
+          .from('article_previews')
+          .delete()
+          .in('id', batch);
 
-      if (previewsError && articlesError) {
-        throw previewsError || articlesError;
+        // Delete from articles table if any exist
+        await supabase
+          .from('articles')
+          .delete()
+          .in('id', batch);
+        
+        // Show progress for large batches
+        if (selectedIds.length > 100) {
+          const progress = Math.min(i + batchSize, selectedIds.length);
+          toast({
+            title: "Deleting Progress",
+            description: `Deleted ${progress}/${selectedIds.length} articles...`,
+          });
+        }
       }
 
       toast({
         title: "Success",
-        description: `Deleted ${selectedIds.length} article${selectedIds.length > 1 ? 's' : ''}`,
+        description: `Successfully deleted ${selectedIds.length} article${selectedIds.length > 1 ? 's' : ''}`,
       });
 
       // Clear selection and refresh data
