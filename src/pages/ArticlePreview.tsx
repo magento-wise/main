@@ -541,19 +541,27 @@ Make the content valuable, engaging, actionable, and optimized for search engine
       for (let i = 0; i < selectedIds.length; i += BATCH_SIZE) {
         const batch = selectedIds.slice(i, i + BATCH_SIZE);
         
-        // First delete related processing_events to avoid foreign key constraint
+        // Delete from all related tables first to avoid foreign key constraints
+        // 1. Delete processing_events
         await supabase
           .from('processing_events')
           .delete()
           .in('article_id', batch);
         
-        // Then delete the articles
+        // 2. Delete article_banners
+        await supabase
+          .from('article_banners')
+          .delete()
+          .in('article_id', batch);
+        
+        // 3. Finally delete the articles
         const { error } = await supabase
           .from('articles')
           .delete()
           .in('id', batch);
 
         if (error) {
+          console.error('Delete error:', error);
           throw error;
         }
         
@@ -581,7 +589,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
       console.error('Error deleting articles:', error);
       toast({
         title: "Error",
-        description: "Failed to delete selected articles. Please try again.",
+        description: `Failed to delete articles: ${error.message || 'Please try again.'}`,
         variant: "destructive"
       });
     }
@@ -610,19 +618,26 @@ Make the content valuable, engaging, actionable, and optimized for search engine
       for (let i = 0; i < selectedIds.length; i += batchSize) {
         const batch = selectedIds.slice(i, i + batchSize);
         
-        // First delete related processing_events
+        // Delete from all related tables first to avoid foreign key constraints
+        // 1. Delete processing_events
         await supabase
           .from('processing_events')
           .delete()
           .in('article_id', batch);
         
-        // Delete from article_previews table for approved articles
+        // 2. Delete article_banners
+        await supabase
+          .from('article_banners')
+          .delete()
+          .in('article_id', batch);
+        
+        // 3. Delete from article_previews table for approved articles
         await supabase
           .from('article_previews')
           .delete()
           .in('id', batch);
 
-        // Delete from articles table if any exist
+        // 4. Delete from articles table if any exist
         await supabase
           .from('articles')
           .delete()
