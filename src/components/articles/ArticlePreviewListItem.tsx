@@ -189,9 +189,9 @@ export const ArticlePreviewListItem = ({
               size="sm"
               variant="outline"
               onClick={() => setShowModal(true)}
-              className="border-white/20 bg-white text-black hover:bg-gray-100"
+              className="border-white/20 bg-white text-black hover:bg-gray-100 transition-all duration-200"
             >
-              <Eye className="w-3 h-3" />
+              <Eye className="w-3 h-3 hover-scale" />
             </Button>
             
             {preview.video_url && (
@@ -204,9 +204,9 @@ export const ArticlePreviewListItem = ({
                 <Button
                   size="sm"
                   variant="outline"
-                  className="border-white/20 bg-white text-black hover:bg-gray-100"
+                  className="border-white/20 bg-white text-black hover:bg-gray-100 transition-all duration-200"
                 >
-                  <ExternalLink className="w-3 h-3" />
+                  <ExternalLink className="w-3 h-3 hover-scale" />
                 </Button>
               </a>
             )}
@@ -219,17 +219,17 @@ export const ArticlePreviewListItem = ({
                   variant="destructive"
                   onClick={() => handleStatusUpdate('rejected')}
                   disabled={processing}
-                  className="px-2"
+                  className="px-2 transition-all duration-200"
                 >
-                  <X className="w-3 h-3" />
+                  <X className="w-3 h-3 hover-scale" />
                 </Button>
                 <Button
                   size="sm"
                   onClick={() => handleStatusUpdate('approved')}
                   disabled={processing}
-                  className="bg-green-600 hover:bg-green-700 text-white px-2"
+                  className="bg-green-600 hover:bg-green-700 text-white px-2 transition-all duration-200"
                 >
-                  <CheckCircle className="w-3 h-3" />
+                  <CheckCircle className="w-3 h-3 hover-scale" />
                 </Button>
               </>
             )}

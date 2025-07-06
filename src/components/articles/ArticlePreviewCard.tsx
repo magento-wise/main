@@ -277,18 +277,18 @@ export const ArticlePreviewCard = ({
                 size="sm"
                 variant="outline"
                 disabled={processing}
-                className="border-white/20 bg-white text-black hover:bg-gray-100"
+                className="border-white/20 bg-white text-black hover:bg-gray-100 transition-all duration-200"
               >
-                <Edit className="w-3 h-3 mr-1" />
+                <Edit className="w-3 h-3 mr-1 hover-scale" />
                 Edit
               </Button>
               <Button
                 size="sm"
                 variant="outline"
                 disabled={processing}
-                className="border-white/20 bg-white text-black hover:bg-gray-100"
+                className="border-white/20 bg-white text-black hover:bg-gray-100 transition-all duration-200"
               >
-                <RefreshCw className="w-3 h-3 mr-1" />
+                <RefreshCw className="w-3 h-3 mr-1 hover-scale" />
                 Regenerate
               </Button>
               <Button
@@ -296,17 +296,18 @@ export const ArticlePreviewCard = ({
                 variant="destructive"
                 onClick={() => handleStatusUpdate('rejected', feedbackText)}
                 disabled={processing}
+                className="transition-all duration-200"
               >
-                <X className="w-3 h-3 mr-1" />
+                <X className="w-3 h-3 mr-1 hover-scale" />
                 Reject
               </Button>
               <Button
                 size="sm"
                 onClick={() => handleStatusUpdate('approved', feedbackText)}
                 disabled={processing}
-                className="bg-green-600 hover:bg-green-700 text-white"
+                className="bg-green-600 hover:bg-green-700 text-white transition-all duration-200"
               >
-                <CheckCircle className="w-3 h-3 mr-1" />
+                <CheckCircle className="w-3 h-3 mr-1 hover-scale" />
                 Approve
               </Button>
             </div>
