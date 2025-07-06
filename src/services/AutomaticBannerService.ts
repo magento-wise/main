@@ -128,11 +128,24 @@ export class AutomaticBannerService {
 
   async generateBannerForExistingArticles(userId: string, limit: number = 10): Promise<number> {
     try {
-      // Get articles without banners
+      // First get the customer ID for this user
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', userId)
+        .single();
+
+      if (customerError || !customer) {
+        console.error('Error getting customer for user:', customerError);
+        return 0;
+      }
+
+      // Get articles without banners (only published/approved articles)
       const { data: articles, error } = await supabase
         .from('articles')
-        .select('id, title, content, excerpt')
-        .eq('customer_id', userId)
+        .select('id, title, content, excerpt, status')
+        .eq('customer_id', customer.id)
+        .in('status', ['published', 'approved', 'pending']) // Include articles that are ready for banners
         .is('featured_image_url', null)
         .order('created_at', { ascending: false })
         .limit(limit);
@@ -140,9 +153,11 @@ export class AutomaticBannerService {
       if (error) throw error;
 
       if (!articles || articles.length === 0) {
-        console.log('No articles found without banners');
+        console.log('No articles found without banners for customer:', customer.id);
         return 0;
       }
+
+      console.log(`Found ${articles.length} articles without banners`);
 
       let successCount = 0;
       
