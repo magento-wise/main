@@ -23,7 +23,7 @@ export class EnhancedDalleBannerService {
     articleData: ArticleData,
     userBannerSettings: UserBannerSettings,
     customPromptAdditions?: string
-  ): Promise<{ imageUrl: string; bannerRecord: ArticleBanner } | null> {
+  ): Promise<{ imageUrl: string; bannerPrompt: string } | null> {
     try {
       // Create the banner prompt based on user settings and specific article content
       const bannerPrompt = this.createArticleSpecificBannerPrompt(
@@ -45,7 +45,7 @@ export class EnhancedDalleBannerService {
           model: 'gpt-image-1',
           prompt: bannerPrompt,
           n: 1,
-          size: '1792x1024',
+          size: '1536x1024',
           quality: 'high',
           output_format: 'png'
         }),
@@ -59,51 +59,15 @@ export class EnhancedDalleBannerService {
       const data = await response.json();
       const imageUrl = data.data[0].url;
 
-      // Create banner record in database with article-specific metadata
-      const { createArticleBanner } = useArticleBanners();
-      const bannerRecord = await createArticleBanner(articleData.id || '', {
-        banner_url: imageUrl,
-        banner_prompt: bannerPrompt,
-        ai_service_used: 'dalle',
-        generation_settings: {
-          model: 'gpt-image-1',
-          size: '1792x1024',
-          quality: 'high',
-          user_settings: userBannerSettings,
-          article_context: {
-            title: articleData.title,
-            category: articleData.category,
-            topic: articleData.topic,
-            content_length: articleData.content.length,
-            excerpt: articleData.excerpt
-          }
-        },
-        banner_width: 1792,
-        banner_height: 1024,
-        file_format: 'png',
-        generation_status: 'completed',
-        generation_started_at: new Date().toISOString(),
-        generation_completed_at: new Date().toISOString()
-      });
-
       return {
         imageUrl,
-        bannerRecord: bannerRecord!
+        bannerPrompt
       };
 
     } catch (error) {
       console.error('Article-specific banner generation failed:', error);
       
-      // Record the failure in database if we have an article ID
-      if (articleData.id) {
-        const { createArticleBanner } = useArticleBanners();
-        await createArticleBanner(articleData.id, {
-          generation_status: 'failed',
-          error_message: error instanceof Error ? error.message : 'Unknown error',
-          generation_started_at: new Date().toISOString(),
-          ai_service_used: 'dalle'
-        });
-      }
+      // Let the calling component handle error recording
       
       throw error;
     }
