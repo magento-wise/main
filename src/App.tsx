@@ -11,6 +11,7 @@ import Dashboard from "./pages/Dashboard";
 import Articles from "./pages/Articles";
 import ArticlePreview from "./pages/ArticlePreview";
 import ArticlePreviewNew from "./pages/ArticlePreviewNew";
+import ArticlePreviewN from "./pages/ArticlePreviewN";
 import ApprovedArticles from "./pages/admin/ApprovedArticlesBackup";
 import PublishPending from "./pages/PublishPending";
 import Analytics from "./pages/Analytics";

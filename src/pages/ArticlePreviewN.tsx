@@ -51,7 +51,9 @@ import {
   Bell,
   X,
   List,
-  Grid3X3
+  Grid3X3,
+  Sparkles,
+  Wand2
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -68,7 +70,7 @@ interface ApprovedArticle {
   approved_at: string;
   article_id: string | null;
   strategic_value: string;
-  status: 'approved' | 'generating' | 'generated' | 'published';
+  status: 'approved' | 'generating' | 'generated' | 'enhanced' | 'published';
   generation_progress?: number;
   current_phase?: string;
   estimated_completion?: string;
@@ -82,13 +84,15 @@ interface GeneratedArticle {
   title: string;
   excerpt: string;
   content: string;
-  status: string;
+  status: 'pending' | 'enhanced' | 'published';
   channel_name: string;
   video_id: string;
   created_at: string;
   published_at?: string | null;
   wordpress_post_id?: number | null;
   featured_image_url?: string | null;
+  enhanced_at?: string | null;
+  enhanced_by?: string | null;
 }
 
 const ArticlePreviewN = () => {
@@ -99,17 +103,20 @@ const ArticlePreviewN = () => {
   // Tab management
   const [activeTab, setActiveTab] = useState('pending');
   
-  // Approved articles state (from ApprovedArticles page)
+  // State management
   const [customerId, setCustomerId] = useState<string>('');
   const [approvedArticles, setApprovedArticles] = useState<ApprovedArticle[]>([]);
   const [generatedArticles, setGeneratedArticles] = useState<GeneratedArticle[]>([]);
+  const [enhancedArticles, setEnhancedArticles] = useState<GeneratedArticle[]>([]);
   const [publishedArticles, setPublishedArticles] = useState<GeneratedArticle[]>([]);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [generatingArticles, setGeneratingArticles] = useState<Set<string>>(new Set());
+  const [enhancingArticles, setEnhancingArticles] = useState<Set<string>>(new Set());
   const [publishingArticles, setPublishingArticles] = useState<Set<string>>(new Set());
   const [selectedArticle, setSelectedArticle] = useState<ApprovedArticle | null>(null);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [bulkGenerating, setBulkGenerating] = useState(false);
+  const [bulkEnhancing, setBulkEnhancing] = useState(false);
   const [bulkPublishing, setBulkPublishing] = useState(false);
   const [stopRequested, setStopRequested] = useState(false);
   const [selectedArticles, setSelectedArticles] = useState<Set<string>>(new Set());
@@ -207,10 +214,12 @@ const ArticlePreviewN = () => {
 
       // Separate by status
       const pending = articles?.filter(a => a.status === 'pending') || [];
+      const enhanced = articles?.filter(a => a.status === 'enhanced') || [];
       const published = articles?.filter(a => a.status === 'published') || [];
 
-      setGeneratedArticles(pending);
-      setPublishedArticles(published);
+      setGeneratedArticles(pending as GeneratedArticle[]);
+      setEnhancedArticles(enhanced as GeneratedArticle[]);
+      setPublishedArticles(published as GeneratedArticle[]);
 
     } catch (error) {
       console.error('Error loading approved articles:', error);
@@ -372,6 +381,110 @@ Make the content valuable, engaging, actionable, and optimized for search engine
     }
   };
 
+  // Enhancement functionality 
+  const enhanceArticle = async (article: GeneratedArticle) => {
+    setEnhancingArticles(prev => new Set(prev).add(article.id));
+    
+    try {
+      // Get customer strategy settings for enhancement
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('strategy_settings')
+        .eq('id', customerId)
+        .single();
+
+      if (customerError) throw customerError;
+
+      const strategySettings = customer?.strategy_settings || {};
+
+      // Create enhancement prompt
+      const enhancementPrompt = `Enhance this article using the provided brand strategy and guidelines:
+
+ARTICLE TITLE: ${article.title}
+ARTICLE CONTENT: ${article.content}
+
+BRAND STRATEGY:
+${JSON.stringify(strategySettings, null, 2)}
+
+Please enhance the article by:
+1. Refining language and grammar for clarity
+2. Adjusting tone and style to match the brand strategy
+3. Improving flow and readability
+4. Optimizing keyword placement for SEO
+5. Ensuring consistency with brand voice and messaging
+
+Return the enhanced article with the same structure but improved content quality.
+
+ENHANCED TITLE: [Enhanced title]
+ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimization]`;
+
+      // Call Claude API for enhancement
+      const { data, error } = await supabase.functions.invoke('generate-articles', {
+        body: {
+          prompt: enhancementPrompt,
+          maxTokens: 4000,
+          temperature: 0.3,
+          language: 'English',
+          isEnhancement: true,
+          userId: user?.id,
+          customerId: customerId,
+          model: 'claude'
+        }
+      });
+
+      if (error) throw error;
+
+      if (data?.success && data?.content) {
+        const enhancedContent = data.content;
+        let enhancedTitle = article.title;
+        let enhancedArticleContent = enhancedContent;
+
+        // Try to extract enhanced title and content
+        const titleMatch = enhancedContent.match(/ENHANCED TITLE:\s*(.+?)(?:\n|ENHANCED CONTENT:|$)/i);
+        const contentMatch = enhancedContent.match(/ENHANCED CONTENT:\s*([\s\S]+?)$/i);
+
+        if (titleMatch) enhancedTitle = titleMatch[1].trim();
+        if (contentMatch) enhancedArticleContent = contentMatch[1].trim();
+
+        // Update the article with enhanced content
+        const { error: updateError } = await supabase
+          .from('articles')
+          .update({
+            title: enhancedTitle,
+            content: enhancedArticleContent,
+            status: 'enhanced',
+            enhanced_at: new Date().toISOString(),
+            enhanced_by: 'claude'
+          })
+          .eq('id', article.id);
+
+        if (updateError) throw updateError;
+
+        toast({
+          title: "Article Enhanced Successfully ✨",
+          description: `"${enhancedTitle}" has been enhanced with improved language, flow, and SEO optimization.`,
+        });
+
+        setRefreshTrigger(prev => prev + 1);
+      } else {
+        throw new Error('Failed to enhance article content');
+      }
+    } catch (error) {
+      console.error('Error enhancing article:', error);
+      toast({
+        title: "Enhancement Failed",
+        description: "Failed to enhance article. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setEnhancingArticles(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(article.id);
+        return newSet;
+      });
+    }
+  };
+
   const publishToWordPress = async (article: GeneratedArticle) => {
     setPublishingArticles(prev => new Set(prev).add(article.id));
     try {
@@ -485,6 +598,48 @@ Make the content valuable, engaging, actionable, and optimized for search engine
     }
   };
 
+  const enhanceAllGenerated = async () => {
+    setBulkEnhancing(true);
+    setStopRequested(false);
+    
+    for (const article of generatedArticles) {
+      if (stopRequested) {
+        break;
+      }
+      await enhanceArticle(article);
+    }
+    
+    setBulkEnhancing(false);
+    if (stopRequested) {
+      toast({
+        title: "Enhancement Stopped",
+        description: "Bulk enhancement was stopped by user request.",
+        variant: "default"
+      });
+    }
+  };
+
+  const publishAllEnhanced = async () => {
+    setBulkPublishing(true);
+    setStopRequested(false);
+    
+    for (const article of enhancedArticles) {
+      if (stopRequested) {
+        break;
+      }
+      await publishToWordPress(article);
+    }
+    
+    setBulkPublishing(false);
+    if (stopRequested) {
+      toast({
+        title: "Publishing Stopped",
+        description: "Bulk publishing was stopped by user request.",
+        variant: "default"
+      });
+    }
+  };
+
   const publishAllGenerated = async () => {
     setBulkPublishing(true);
     setStopRequested(false);
@@ -579,6 +734,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
   const readyCount = approvedArticles.filter(a => a.status === 'approved').length;
   const generatingCount = approvedArticles.filter(a => a.status === 'generating').length;
   const generatedCount = generatedArticles.length;
+  const enhancedCount = enhancedArticles.length;
   const publishedCount = publishedArticles.length;
 
   // Filter articles based on search and filters
@@ -653,8 +809,8 @@ Make the content valuable, engaging, actionable, and optimized for search engine
               <TabsContent value="approved" className="space-y-6">
                 <div className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 backdrop-blur-md border border-white/10 rounded-xl p-8">
                   
-                  {/* Statistics Overview */}
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8">
+                  {/* Statistics Overview - Updated with 5 steps */}
+                  <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
                     <Card className="bg-gradient-to-br from-blue-500/20 to-blue-600/20 border-blue-500/30">
                       <CardContent className="p-4 text-center">
                         <div className="text-2xl font-bold text-blue-300 mb-1">{readyCount}</div>
@@ -670,7 +826,13 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                     <Card className="bg-gradient-to-br from-yellow-500/20 to-yellow-600/20 border-yellow-500/30">
                       <CardContent className="p-4 text-center">
                         <div className="text-2xl font-bold text-yellow-300 mb-1">{generatedCount}</div>
-                        <div className="text-sm text-yellow-200">Ready to Publish</div>
+                        <div className="text-sm text-yellow-200">Ready to Enhance</div>
+                      </CardContent>
+                    </Card>
+                    <Card className="bg-gradient-to-br from-purple-500/20 to-purple-600/20 border-purple-500/30">
+                      <CardContent className="p-4 text-center">
+                        <div className="text-2xl font-bold text-purple-300 mb-1">{enhancedCount}</div>
+                        <div className="text-sm text-purple-200">Ready to Publish</div>
                       </CardContent>
                     </Card>
                     <Card className="bg-gradient-to-br from-green-500/20 to-green-600/20 border-green-500/30">
@@ -808,29 +970,33 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                         <span className="text-white font-medium">{selectedArticles.size} articles selected</span>
                       </div>
                       
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
-                          <Zap className="w-4 h-4 mr-1" />
-                          Generate All
-                        </Button>
-                        <Button variant="outline" size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
-                          <Upload className="w-4 h-4 mr-1" />
-                          Publish All
-                        </Button>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className="bg-white/10 border-white/20 text-white hover:bg-white/20"
-                          onClick={handleBulkDeleteApproved}
-                        >
-                          <Trash2 className="w-4 h-4 mr-1" />
-                          Delete
-                        </Button>
-                        <Button variant="outline" size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
-                          <Tag className="w-4 h-4 mr-1" />
-                          Add Tags
-                        </Button>
-                      </div>
+                       <div className="flex gap-2">
+                         <Button variant="outline" size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
+                           <Zap className="w-4 h-4 mr-1" />
+                           Generate All
+                         </Button>
+                         <Button variant="outline" size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
+                           <Sparkles className="w-4 h-4 mr-1" />
+                           Enhance All
+                         </Button>
+                         <Button variant="outline" size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
+                           <Upload className="w-4 h-4 mr-1" />
+                           Publish All
+                         </Button>
+                         <Button 
+                           variant="outline" 
+                           size="sm" 
+                           className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+                           onClick={handleBulkDeleteApproved}
+                         >
+                           <Trash2 className="w-4 h-4 mr-1" />
+                           Delete
+                         </Button>
+                         <Button variant="outline" size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
+                           <Tag className="w-4 h-4 mr-1" />
+                           Add Tags
+                         </Button>
+                       </div>
                     </div>
                   )}
 
@@ -860,9 +1026,26 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                         )}
                       </Button>
                       <Button
-                        onClick={publishAllGenerated}
-                        disabled={bulkPublishing || generatedCount === 0}
-                        className="bg-yellow-600 hover:bg-yellow-700"
+                        onClick={enhanceAllGenerated}
+                        disabled={bulkEnhancing || generatedCount === 0}
+                        className="bg-purple-600 hover:bg-purple-700"
+                      >
+                        {bulkEnhancing ? (
+                          <>
+                            <Clock className="w-4 h-4 mr-2 animate-spin" />	
+                            Enhancing All...
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="w-4 h-4 mr-2" />
+                            Enhance All Generated ({generatedCount})
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        onClick={publishAllEnhanced}
+                        disabled={bulkPublishing || enhancedCount === 0}
+                        className="bg-green-600 hover:bg-green-700"
                       >
                         {bulkPublishing ? (
                           <>
@@ -872,13 +1055,13 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                         ) : (
                           <>
                             <Upload className="w-4 h-4 mr-2" />
-                            Publish All Generated ({generatedCount})
+                            Publish All Enhanced ({enhancedCount})
                           </>
                         )}
                       </Button>
                       
                       {/* Stop Button - only visible during bulk operations */}
-                      {(bulkGenerating || bulkPublishing) && (
+                      {(bulkGenerating || bulkEnhancing || bulkPublishing) && (
                         <Button
                           onClick={stopBulkOperation}
                           variant="destructive"
@@ -1054,12 +1237,12 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                       </div>
                     )}
 
-                    {/* Ready to Publish Section */}
+                    {/* Ready to Enhance Section */}
                     {generatedCount > 0 && (
                       <div>
                         <h3 className="text-xl font-semibold text-yellow-900 mb-4 flex items-center gap-2">
-                          <Upload className="w-5 h-5 text-yellow-600" />
-                          Ready to Publish ({generatedCount})
+                          <Sparkles className="w-5 h-5 text-yellow-600" />
+                          Ready to Enhance ({generatedCount})
                         </h3>
                         <div className="grid gap-4">
                           {generatedArticles.map((article) => (
@@ -1083,7 +1266,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                                       />
                                       <div className="w-2 h-2 bg-yellow-400 rounded-full" />
                                       <Badge variant="outline" className="text-yellow-400 border-yellow-600 bg-yellow-900/30">
-                                        Ready to Publish
+                                        Ready to Enhance
                                       </Badge>
                                       <span className="text-xs text-slate-400">
                                         Generated {new Date(article.created_at).toLocaleDateString()}
@@ -1110,9 +1293,98 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                                     
                                     <div className="flex gap-2">
                                       <Button
+                                        onClick={() => enhanceArticle(article)}
+                                        disabled={enhancingArticles.has(article.id)}
+                                        className="bg-purple-600 hover:bg-purple-700 flex-1"
+                                        size="sm"
+                                      >
+                                        {enhancingArticles.has(article.id) ? (
+                                          <>
+                                            <Clock className="w-4 h-4 mr-1 animate-spin" />
+                                            Enhancing...
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Sparkles className="w-4 h-4 mr-1" />
+                                            Enhance Article
+                                          </>
+                                        )}
+                                      </Button>
+                                      <Button variant="outline" size="sm" className="border-slate-600 text-white hover:bg-slate-700">
+                                        <Eye className="w-4 h-4" />
+                                      </Button>
+                                      <Button variant="outline" size="sm" className="border-slate-600 text-white hover:bg-slate-700">
+                                        <Edit className="w-4 h-4" />
+                                      </Button>
+                                    </div>
+                                  </div>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Ready to Publish Section */}
+                    {enhancedCount > 0 && (
+                      <div>
+                        <h3 className="text-xl font-semibold text-purple-900 mb-4 flex items-center gap-2">
+                          <Upload className="w-5 h-5 text-purple-600" />
+                          Ready to Publish ({enhancedCount})
+                        </h3>
+                        <div className="grid gap-4">
+                          {enhancedArticles.map((article) => (
+                            <Card key={article.id} className="bg-slate-800/90 border-purple-500/50 shadow-lg shadow-purple-500/20 group">
+                              <CardContent className="p-6">
+                                <div className="flex items-start justify-between">
+                                  <div className="flex-1">
+                                    <div className="flex items-center gap-3 mb-3">
+                                      <Checkbox 
+                                        checked={selectedArticles.has(article.id)}
+                                        onCheckedChange={(checked) => {
+                                          const newSelection = new Set(selectedArticles);
+                                          if (checked) {
+                                            newSelection.add(article.id);
+                                          } else {
+                                            newSelection.delete(article.id);
+                                          }
+                                          setSelectedArticles(newSelection);
+                                        }}
+                                        className="border-slate-400"
+                                      />
+                                      <div className="w-2 h-2 bg-purple-400 rounded-full animate-pulse" />
+                                      <Badge variant="outline" className="text-purple-400 border-purple-600 bg-purple-900/30">
+                                        Enhanced & Ready
+                                      </Badge>
+                                      <span className="text-xs text-slate-400">
+                                        Enhanced {article.enhanced_at ? new Date(article.enhanced_at).toLocaleDateString() : 'Recently'}
+                                      </span>
+                                    </div>
+                                    
+                                    <h4 className="text-white font-semibold text-lg mb-2 line-clamp-2">{article.title}</h4>
+                                    <p className="text-slate-300 text-sm mb-3 line-clamp-2">{article.excerpt}</p>
+                                    
+                                    <div className="flex items-center gap-4 text-xs text-slate-400 mb-4">
+                                      <div className="flex items-center gap-1">
+                                        <User className="w-3 h-3" />
+                                        <span>{article.channel_name}</span>
+                                      </div>
+                                      <div className="flex items-center gap-1">
+                                        <FileText className="w-3 h-3" />
+                                        <span>~{Math.floor(article.content?.length / 5) || 0} words</span>
+                                      </div>
+                                      <div className="flex items-center gap-1">
+                                        <Sparkles className="w-3 h-3" />
+                                        <span>Enhanced by {article.enhanced_by || 'AI'}</span>
+                                      </div>
+                                    </div>
+                                    
+                                    <div className="flex gap-2">
+                                      <Button
                                         onClick={() => publishToWordPress(article)}
                                         disabled={publishingArticles.has(article.id)}
-                                        className="bg-yellow-600 hover:bg-yellow-700 flex-1"
+                                        className="bg-green-600 hover:bg-green-700 flex-1"
                                         size="sm"
                                       >
                                         {publishingArticles.has(article.id) ? (
@@ -1124,6 +1396,115 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                                           <>
                                             <Upload className="w-4 h-4 mr-1" />
                                             Publish to WordPress
+                                          </>
+                                        )}
+                                      </Button>
+                                      <Button variant="outline" size="sm" className="border-slate-600 text-white hover:bg-slate-700">
+                                        <Eye className="w-4 h-4" />
+                                      </Button>
+                                      <Button variant="outline" size="sm" className="border-slate-600 text-white hover:bg-slate-700">
+                                        <Edit className="w-4 h-4" />
+                                      </Button>
+                                    </div>
+                                  </div>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Ready to Publish Section */}
+                    {generatedCount > 0 && (
+                      <div>
+                        <h3 className="text-xl font-semibold text-yellow-900 mb-4 flex items-center gap-2">
+                          <Upload className="w-5 h-5 text-yellow-600" />
+                          Generated Articles ({generatedCount})
+                        </h3>
+                        <p className="text-sm text-slate-400 mb-4">These articles have been generated and are ready for enhancement.</p>
+                        <div className="grid gap-4">
+                          {generatedArticles.map((article) => (
+                            <Card key={article.id} className="bg-slate-800/90 border-yellow-500/50 shadow-lg shadow-yellow-500/20 group">
+                              <CardContent className="p-6">
+                                <div className="flex items-start justify-between">
+                                  <div className="flex-1">
+                                    <div className="flex items-center gap-3 mb-3">
+                                      <Checkbox 
+                                        checked={selectedArticles.has(article.id)}
+                                        onCheckedChange={(checked) => {
+                                          const newSelection = new Set(selectedArticles);
+                                          if (checked) {
+                                            newSelection.add(article.id);
+                                          } else {
+                                            newSelection.delete(article.id);
+                                          }
+                                          setSelectedArticles(newSelection);
+                                        }}
+                                        className="border-slate-400"
+                                      />
+                                      <div className="w-2 h-2 bg-yellow-400 rounded-full" />
+                                      <Badge variant="outline" className="text-yellow-400 border-yellow-600 bg-yellow-900/30">
+                                        Generated - Ready to Enhance
+                                      </Badge>
+                                      <span className="text-xs text-slate-400">
+                                        Generated {new Date(article.created_at).toLocaleDateString()}
+                                      </span>
+                                    </div>
+                                    
+                                    <h4 className="text-white font-semibold text-lg mb-2 line-clamp-2">{article.title}</h4>
+                                    <p className="text-slate-300 text-sm mb-3 line-clamp-2">{article.excerpt}</p>
+                                    
+                                    <div className="flex items-center gap-4 text-xs text-slate-400 mb-4">
+                                      <div className="flex items-center gap-1">
+                                        <User className="w-3 h-3" />
+                                        <span>{article.channel_name}</span>
+                                      </div>
+                                      <div className="flex items-center gap-1">
+                                        <FileText className="w-3 h-3" />
+                                        <span>~{Math.floor(article.content?.length / 5) || 0} words</span>
+                                      </div>
+                                      <div className="flex items-center gap-1">
+                                        <Clock className="w-3 h-3" />
+                                        <span>~{Math.ceil((article.content?.length || 800) / 1000)} min read</span>
+                                      </div>
+                                    </div>
+                                    
+                                    <div className="flex gap-2">
+                                      <Button
+                                        onClick={() => enhanceArticle(article)}
+                                        disabled={enhancingArticles.has(article.id)}
+                                        className="bg-purple-600 hover:bg-purple-700 flex-1"
+                                        size="sm"
+                                      >
+                                        {enhancingArticles.has(article.id) ? (
+                                          <>
+                                            <Clock className="w-4 h-4 mr-1 animate-spin" />
+                                            Enhancing...
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Sparkles className="w-4 h-4 mr-1" />
+                                            Enhance Article
+                                          </>
+                                        )}
+                                      </Button>
+                                      <Button
+                                        onClick={() => publishToWordPress(article)}
+                                        disabled={publishingArticles.has(article.id)}
+                                        variant="outline"
+                                        className="border-slate-600 text-slate-300 hover:bg-slate-700"
+                                        size="sm"
+                                      >
+                                        {publishingArticles.has(article.id) ? (
+                                          <>
+                                            <Clock className="w-4 h-4 mr-1 animate-spin" />
+                                            Publishing...
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Upload className="w-4 h-4 mr-1" />
+                                            Skip & Publish
                                           </>
                                         )}
                                       </Button>
