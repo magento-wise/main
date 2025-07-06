@@ -4,9 +4,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Eye, ExternalLink, Youtube, Edit, Trash2 } from 'lucide-react';
+import { Eye, ExternalLink, Youtube, Edit, Trash2, Sparkles } from 'lucide-react';
 import { EnhanceArticleButton } from './EnhanceArticleButton';
 import { extractVideoUrl } from '@/utils/contentUtils';
+import { useArticleBannerGeneration } from '@/hooks/useArticleBannerGeneration';
 
 interface Article {
   id: string;
@@ -53,6 +54,15 @@ export const ArticleTable = ({
   customerWordPressUrl,
   onRefresh
 }: ArticleTableProps) => {
+  const { generateBannerForArticle, generatingArticles } = useArticleBannerGeneration({
+    onSuccess: (articleId, bannerUrl) => {
+      console.log('Banner generated successfully for article:', articleId);
+      if (onRefresh) {
+        onRefresh();
+      }
+    }
+  });
+
   const getStatusBadge = (status: string) => {
     const colors = {
       'pending': 'bg-yellow-500/20 text-yellow-400',
@@ -185,6 +195,19 @@ export const ArticleTable = ({
                       isEnhanced={isEnhanced}
                       onEnhanced={handleEnhanced}
                     />
+
+                    {article.status === 'approved' && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => generateBannerForArticle(article.id, article.title)}
+                        disabled={generatingArticles.has(article.id)}
+                        className="text-purple-400 hover:text-purple-300 hover:bg-purple-500/10"
+                        title="Generate AI Banner"
+                      >
+                        <Sparkles className="w-4 h-4" />
+                      </Button>
+                    )}
                     
                     {publishingMode === 'manual' && article.status === 'pending' && (
                       <div className="flex gap-1">
