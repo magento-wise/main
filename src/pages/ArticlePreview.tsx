@@ -566,26 +566,92 @@ Make the content valuable, engaging, actionable, and optimized for search engine
 
           <main className="flex-1 overflow-auto">
             <Tabs value={activeTab} onValueChange={handleTabChange} className="h-full">
-              <div className="border-b border-white/20 bg-white/10 backdrop-blur-md">
-                <TabsList className="w-full justify-start rounded-none h-14 bg-transparent p-0">
-                  <TabsTrigger 
-                    value="pending" 
-                    className="rounded-none h-14 px-8 data-[state=active]:bg-blue-600 data-[state=active]:text-white text-white/80 hover:text-white"
+              <div className="border-b border-white/20 bg-white/10 backdrop-blur-md p-4">
+                <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+                  {/* Pending Review Tab */}
+                  <div 
+                    onClick={() => handleTabChange('pending')}
+                    className={`cursor-pointer transition-all duration-200 rounded-lg p-6 border ${
+                      activeTab === 'pending' 
+                        ? 'bg-yellow-500/20 border-yellow-500/40 shadow-lg transform scale-105' 
+                        : 'bg-yellow-500/10 border-yellow-500/20 hover:bg-yellow-500/15 hover:border-yellow-500/30'
+                    }`}
                   >
-                    Pending Review
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="approved" 
-                    className="rounded-none h-14 px-8 data-[state=active]:bg-purple-600 data-[state=active]:text-white text-white/80 hover:text-white"
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-yellow-400 text-sm font-medium">Pending Review</p>
+                        <p className="text-white text-3xl font-bold">0</p>
+                      </div>
+                      <Clock className="w-8 h-8 text-yellow-400" />
+                    </div>
+                  </div>
+
+                  {/* Approved Tab */}
+                  <div 
+                    onClick={() => handleTabChange('approved')}
+                    className={`cursor-pointer transition-all duration-200 rounded-lg p-6 border ${
+                      activeTab === 'approved' 
+                        ? 'bg-green-500/20 border-green-500/40 shadow-lg transform scale-105' 
+                        : 'bg-green-500/10 border-green-500/20 hover:bg-green-500/15 hover:border-green-500/30'
+                    }`}
                   >
-                    Approved Pipeline
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="publish-pending" 
-                    className="rounded-none h-14 px-8 data-[state=active]:bg-green-600 data-[state=active]:text-white text-white/80 hover:text-white"
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-green-400 text-sm font-medium">Approved</p>
+                        <p className="text-white text-3xl font-bold">{approvedArticles.length}</p>
+                      </div>
+                      <CheckCircle className="w-8 h-8 text-green-400" />
+                    </div>
+                  </div>
+
+                  {/* Publish Pending Tab */}
+                  <div 
+                    onClick={() => handleTabChange('publish-pending')}
+                    className={`cursor-pointer transition-all duration-200 rounded-lg p-6 border ${
+                      activeTab === 'publish-pending' 
+                        ? 'bg-blue-500/20 border-blue-500/40 shadow-lg transform scale-105' 
+                        : 'bg-blue-500/10 border-blue-500/20 hover:bg-blue-500/15 hover:border-blue-500/30'
+                    }`}
                   >
-                    Publish Pending
-                  </TabsTrigger>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-blue-400 text-sm font-medium">Publish Pending</p>
+                        <p className="text-white text-3xl font-bold">{generatedArticles.length}</p>
+                      </div>
+                      <Upload className="w-8 h-8 text-blue-400" />
+                    </div>
+                  </div>
+
+                  {/* Rejected Tab */}
+                  <div 
+                    onClick={() => handleTabChange('rejected')}
+                    className={`cursor-pointer transition-all duration-200 rounded-lg p-6 border relative ${
+                      activeTab === 'rejected' 
+                        ? 'bg-red-500/20 border-red-500/40 shadow-lg transform scale-105' 
+                        : 'bg-red-500/10 border-red-500/20 hover:bg-red-500/15 hover:border-red-500/30'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-red-400 text-sm font-medium">Rejected</p>
+                        <p className="text-white text-3xl font-bold">0</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="text-red-400 border-red-400 text-xs px-2 py-1">
+                          Saved Tokens
+                        </Badge>
+                        <X className="w-8 h-8 text-red-400" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Hidden Tabs for functionality */}
+                <TabsList className="hidden">
+                  <TabsTrigger value="pending">Pending Review</TabsTrigger>
+                  <TabsTrigger value="approved">Approved Pipeline</TabsTrigger>
+                  <TabsTrigger value="publish-pending">Publish Pending</TabsTrigger>
+                  <TabsTrigger value="rejected">Rejected</TabsTrigger>
                 </TabsList>
               </div>
 
