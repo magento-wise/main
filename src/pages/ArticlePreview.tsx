@@ -5,6 +5,7 @@ import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import ArticlePreviewManager from '@/components/articles/ArticlePreviewManager';
+import ArticleBannerPreview from '@/components/articles/ArticleBannerPreview';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -1341,26 +1342,43 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                                     <h4 className="text-white font-semibold text-lg mb-2 line-clamp-2">{article.suggested_title}</h4>
                                     <p className="text-slate-300 text-sm mb-4 line-clamp-2">{article.summary}</p>
                                     
-                                    <div className="flex items-center gap-4 text-xs text-slate-400 mb-4">
-                                      <div className="flex items-center gap-1">
-                                        <Calendar className="w-3 h-3" />
-                                        <span>{new Date(article.approved_at).toLocaleDateString()}</span>
-                                      </div>
-                                      <div className="flex items-center gap-1">
-                                        <User className="w-3 h-3" />
-                                        <span>{article.channel_name}</span>
-                                      </div>
-                                      <div className="flex items-center gap-1">
-                                        <Clock className="w-3 h-3" />
-                                        <span>~{Math.ceil((article.word_count_target || 800) / 200)} min read</span>
-                                      </div>
-                                      <div className="flex items-center gap-1">
-                                        <TrendingUp className="w-3 h-3" />
-                                        <span>SEO: {article.seo_score}/100</span>
-                                      </div>
-                                    </div>
-                                    
-                                    <div className="flex gap-2">
+                                     <div className="flex items-center gap-4 text-xs text-slate-400 mb-4">
+                                       <div className="flex items-center gap-1">
+                                         <Calendar className="w-3 h-3" />
+                                         <span>{new Date(article.approved_at).toLocaleDateString()}</span>
+                                       </div>
+                                       <div className="flex items-center gap-1">
+                                         <User className="w-3 h-3" />
+                                         <span>{article.channel_name}</span>
+                                       </div>
+                                       <div className="flex items-center gap-1">
+                                         <Clock className="w-3 h-3" />
+                                         <span>~{Math.ceil((article.word_count_target || 800) / 200)} min read</span>
+                                       </div>
+                                       <div className="flex items-center gap-1">
+                                         <TrendingUp className="w-3 h-3" />
+                                         <span>SEO: {article.seo_score}/100</span>
+                                       </div>
+                                     </div>
+                                     
+                                     {/* Banner Generation Section */}
+                                     <div className="mb-4 p-3 bg-slate-700/50 rounded-lg border border-slate-600">
+                                       <ArticleBannerPreview
+                                         articleId={article.id}
+                                         articleTitle={article.suggested_title}
+                                         articleSummary={article.summary}
+                                         channelName={article.channel_name}
+                                         onBannerGenerated={(bannerUrl) => {
+                                           console.log('Banner generated:', bannerUrl);
+                                           toast({
+                                             title: "Banner Generated",
+                                             description: "Article banner has been created successfully",
+                                           });
+                                         }}
+                                       />
+                                     </div>
+                                     
+                                     <div className="flex gap-2">
                                       <Button 
                                         onClick={() => generateFullArticle(article)}
                                         disabled={generatingArticles.has(article.id)}
