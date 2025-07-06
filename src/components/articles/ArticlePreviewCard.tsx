@@ -110,10 +110,10 @@ export const ArticlePreviewCard = ({
         <div className="flex items-start justify-between">
           <div className="flex-1">
             <CardTitle 
-              className={`text-white text-lg mb-2 ${getTextDirectionClass(preview.suggested_title)}`}
+              className={`text-foreground text-lg mb-2 font-normal ${getTextDirectionClass(preview.suggested_title)}`}
               dir={getTextDirection(preview.suggested_title)}
             >
-              {preview.suggested_title}
+              {preview.suggested_title || preview.video_title || "Untitled Article"}
             </CardTitle>
             <div className="flex items-center gap-4 text-sm text-gray-400">
               <div className="flex items-center gap-1">
@@ -174,10 +174,10 @@ export const ArticlePreviewCard = ({
             )}
           </div>
           <p 
-            className={`text-gray-300 text-sm ${getTextDirectionClass(preview.video_title || '')}`}
+            className={`text-muted-foreground ${getTextDirectionClass(preview.video_title || '')}`}
             dir={getTextDirection(preview.video_title || '')}
           >
-            {preview.video_title}
+            {preview.video_title || "No video title available"}
           </p>
         </div>
 
@@ -185,7 +185,7 @@ export const ArticlePreviewCard = ({
         <div>
           <h4 className="text-white text-sm font-medium mb-2">Summary</h4>
           <p 
-            className={`text-gray-300 text-sm leading-relaxed ${getTextDirectionClass(preview.summary)}`}
+            className={`text-muted-foreground text-sm leading-relaxed ${getTextDirectionClass(preview.summary)}`}
             dir={getTextDirection(preview.summary)}
           >
             {preview.summary}
@@ -231,12 +231,12 @@ export const ArticlePreviewCard = ({
         {preview.strategic_value && (
           <div>
             <h4 className="text-white text-sm font-medium mb-2">Strategic Value</h4>
-            <p 
-              className={`text-gray-300 text-sm ${getTextDirectionClass(preview.strategic_value)}`}
-              dir={getTextDirection(preview.strategic_value)}
-            >
-              {preview.strategic_value}
-            </p>
+          <p 
+            className={`text-muted-foreground text-sm ${getTextDirectionClass(preview.strategic_value)}`}
+            dir={getTextDirection(preview.strategic_value)}
+          >
+            {preview.strategic_value}
+          </p>
           </div>
         )}
 

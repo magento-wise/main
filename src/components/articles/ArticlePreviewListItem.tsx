@@ -110,10 +110,10 @@ export const ArticlePreviewListItem = ({
           {/* Title & Metadata */}
           <div className="lg:col-span-3">
             <h3 
-              className={`text-white font-medium mb-1 line-clamp-2 text-sm ${getTextDirectionClass(preview.suggested_title)}`}
+              className={`text-foreground font-medium mb-1 line-clamp-2 text-sm ${getTextDirectionClass(preview.suggested_title)}`}
               dir={getTextDirection(preview.suggested_title)}
             >
-              {preview.suggested_title}
+              {preview.suggested_title || preview.video_title || "Untitled Article"}
             </h3>
             <div className="flex items-center gap-3 text-xs text-gray-400">
               <div className="flex items-center gap-1">
@@ -148,7 +148,7 @@ export const ArticlePreviewListItem = ({
           {/* Summary */}
           <div className="lg:col-span-2">
             <p 
-              className={`text-gray-300 text-sm line-clamp-2 ${getTextDirectionClass(preview.summary)}`}
+              className={`text-muted-foreground text-sm line-clamp-2 ${getTextDirectionClass(preview.summary)}`}
               dir={getTextDirection(preview.summary)}
             >
               {preview.summary}
