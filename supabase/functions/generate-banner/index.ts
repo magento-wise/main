@@ -14,9 +14,15 @@ serve(async (req) => {
   }
 
   try {
-    const { prompt, articleId, customerId, userId } = await req.json()
+    console.log('Starting banner generation...')
+    
+    const requestBody = await req.json()
+    console.log('Request body:', requestBody)
+    
+    const { prompt, articleId, customerId, userId } = requestBody
 
     if (!prompt || !articleId || !customerId || !userId) {
+      console.error('Missing required fields:', { prompt: !!prompt, articleId: !!articleId, customerId: !!customerId, userId: !!userId })
       return new Response(
         JSON.stringify({ error: 'Missing required fields: prompt, articleId, customerId, userId' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
@@ -26,8 +32,9 @@ serve(async (req) => {
     // Get Hugging Face token from environment
     const hfToken = Deno.env.get('HUGGING_FACE_ACCESS_TOKEN')
     if (!hfToken) {
+      console.error('Hugging Face API token not configured')
       return new Response(
-        JSON.stringify({ error: 'Hugging Face API token not configured' }),
+        JSON.stringify({ error: 'Hugging Face API token not configured. Please add HUGGING_FACE_ACCESS_TOKEN secret.' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
       )
     }
