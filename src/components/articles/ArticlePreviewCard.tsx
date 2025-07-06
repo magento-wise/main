@@ -185,17 +185,6 @@ export const ArticlePreviewCard = ({
         <div className="bg-white/5 rounded-lg p-3">
           <div className="flex items-center justify-between mb-2">
             <h4 className="text-white text-sm font-medium">Original Video</h4>
-            {preview.video_url && (
-              <a 
-                href={preview.video_url} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="inline-flex items-center text-blue-400 hover:text-blue-300 text-xs"
-              >
-                <ExternalLink className="w-3 h-3 mr-1" />
-                Watch
-              </a>
-            )}
           </div>
           <p 
             className={`text-gray-300 ${getTextDirectionClass(preview.video_title || '')}`}

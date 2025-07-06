@@ -218,23 +218,6 @@ export const ArticlePreviewListItem = ({
               <Eye className="w-3 h-3 hover-scale" />
             </Button>
             
-            {preview.video_url && (
-              <a 
-                href={preview.video_url} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="inline-flex items-center"
-              >
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="border-white/20 bg-white text-black hover:bg-gray-100 transition-all duration-200"
-                >
-                  <ExternalLink className="w-3 h-3 hover-scale" />
-                </Button>
-              </a>
-            )}
-
             {/* Approve/Reject buttons for pending status */}
             {preview.status === 'pending' && (
               <>

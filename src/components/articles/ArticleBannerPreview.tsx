@@ -139,12 +139,12 @@ const ArticleBannerPreview: React.FC<ArticleBannerPreviewProps> = ({
           >
             {isGenerating ? (
               <>
-                <Sparkles className="w-3 h-3 mr-1 animate-spin" />
+                <Sparkles className="w-2.5 h-2.5 mr-1 animate-spin" />
                 Generating...
               </>
             ) : (
               <>
-                <Sparkles className="w-3 h-3 mr-1" />
+                <Sparkles className="w-2.5 h-2.5 mr-1" />
                 {existingBanner ? 'Regenerate' : 'Generate Banner'}
               </>
             )}
