@@ -1510,6 +1510,23 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                                           </div>
                                         </div>
                                         
+                                        {/* Banner Generation Section */}
+                                        <div className="mb-4 p-3 bg-slate-700/50 rounded-lg border border-slate-600">
+                                          <ArticleBannerPreview
+                                            articleId={article.id}
+                                            articleTitle={article.title}
+                                            articleSummary={article.excerpt || ''}
+                                            channelName={article.channel_name}
+                                            onBannerGenerated={(bannerUrl) => {
+                                              console.log('Banner generated:', bannerUrl);
+                                              toast({
+                                                title: "Banner Generated",
+                                                description: "Article banner has been created successfully",
+                                              });
+                                            }}
+                                          />
+                                        </div>
+                                        
                                         <div className="flex gap-2">
                                           <Button
                                             onClick={() => publishToWordPress(article)}
@@ -1589,9 +1606,26 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                                             <CheckCircle className="w-3 h-3" />
                                             <span>Live</span>
                                           </div>
-                                        </div>
-                                        
-                                        <div className="flex gap-2">
+                                         </div>
+                                         
+                                         {/* Banner Generation Section */}
+                                         <div className="mb-4 p-3 bg-slate-700/50 rounded-lg border border-slate-600">
+                                           <ArticleBannerPreview
+                                             articleId={article.id}
+                                             articleTitle={article.title}
+                                             articleSummary={article.excerpt || ''}
+                                             channelName={article.channel_name}
+                                             onBannerGenerated={(bannerUrl) => {
+                                               console.log('Banner generated:', bannerUrl);
+                                               toast({
+                                                 title: "Banner Generated",
+                                                 description: "Article banner has been created successfully",
+                                               });
+                                             }}
+                                           />
+                                         </div>
+                                         
+                                         <div className="flex gap-2">
                                           <Button
                                             variant="outline" 
                                             size="sm" 
