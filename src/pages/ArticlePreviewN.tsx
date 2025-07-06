@@ -1356,22 +1356,39 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
                                     <h4 className="text-white font-semibold text-lg mb-2 line-clamp-2">{article.title}</h4>
                                     <p className="text-slate-300 text-sm mb-3 line-clamp-2">{article.excerpt}</p>
                                     
-                                    <div className="flex items-center gap-4 text-xs text-slate-400 mb-4">
-                                      <div className="flex items-center gap-1">
-                                        <User className="w-3 h-3" />
-                                        <span>{article.channel_name}</span>
-                                      </div>
-                                      <div className="flex items-center gap-1">
-                                        <FileText className="w-3 h-3" />
-                                        <span>~{Math.floor(article.content?.length / 5) || 0} words</span>
-                                      </div>
-                                      <div className="flex items-center gap-1">
-                                        <Clock className="w-3 h-3" />
-                                        <span>~{Math.ceil((article.content?.length || 800) / 1000)} min read</span>
-                                      </div>
-                                    </div>
-                                    
-                                    <div className="flex gap-2">
+                                     <div className="flex items-center gap-4 text-xs text-slate-400 mb-4">
+                                       <div className="flex items-center gap-1">
+                                         <User className="w-3 h-3" />
+                                         <span>{article.channel_name}</span>
+                                       </div>
+                                       <div className="flex items-center gap-1">
+                                         <FileText className="w-3 h-3" />
+                                         <span>~{Math.floor(article.content?.length / 5) || 0} words</span>
+                                       </div>
+                                       <div className="flex items-center gap-1">
+                                         <Clock className="w-3 h-3" />
+                                         <span>~{Math.ceil((article.content?.length || 800) / 1000)} min read</span>
+                                       </div>
+                                     </div>
+                                     
+                                     {/* Banner Generation Section */}
+                                     <div className="mb-4 p-3 bg-slate-700/50 rounded-lg border border-slate-600">
+                                       <ArticleBannerPreview
+                                         articleId={article.id}
+                                         articleTitle={article.title}
+                                         articleSummary={article.excerpt || ''}
+                                         channelName={article.channel_name}
+                                         onBannerGenerated={(bannerUrl) => {
+                                           console.log('Banner generated:', bannerUrl);
+                                           toast({
+                                             title: "Banner Generated",
+                                             description: "Article banner has been created successfully",
+                                           });
+                                         }}
+                                       />
+                                     </div>
+                                     
+                                     <div className="flex gap-2">
                                       <Button
                                         onClick={() => enhanceArticle(article)}
                                         disabled={enhancingArticles.has(article.id)}
@@ -1445,22 +1462,39 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
                                     <h4 className="text-white font-semibold text-lg mb-2 line-clamp-2">{article.title}</h4>
                                     <p className="text-slate-300 text-sm mb-3 line-clamp-2">{article.excerpt}</p>
                                     
-                                    <div className="flex items-center gap-4 text-xs text-slate-400 mb-4">
-                                      <div className="flex items-center gap-1">
-                                        <User className="w-3 h-3" />
-                                        <span>{article.channel_name}</span>
-                                      </div>
-                                      <div className="flex items-center gap-1">
-                                        <FileText className="w-3 h-3" />
-                                        <span>~{Math.floor(article.content?.length / 5) || 0} words</span>
-                                      </div>
-                                      <div className="flex items-center gap-1">
-                                        <Sparkles className="w-3 h-3" />
-                                        <span>Enhanced by {article.enhanced_by || 'AI'}</span>
-                                      </div>
-                                    </div>
-                                    
-                                    <div className="flex gap-2">
+                                     <div className="flex items-center gap-4 text-xs text-slate-400 mb-4">
+                                       <div className="flex items-center gap-1">
+                                         <User className="w-3 h-3" />
+                                         <span>{article.channel_name}</span>
+                                       </div>
+                                       <div className="flex items-center gap-1">
+                                         <FileText className="w-3 h-3" />
+                                         <span>~{Math.floor(article.content?.length / 5) || 0} words</span>
+                                       </div>
+                                       <div className="flex items-center gap-1">
+                                         <Sparkles className="w-3 h-3" />
+                                         <span>Enhanced by {article.enhanced_by || 'AI'}</span>
+                                       </div>
+                                     </div>
+                                     
+                                     {/* Banner Generation Section */}
+                                     <div className="mb-4 p-3 bg-slate-700/50 rounded-lg border border-slate-600">
+                                       <ArticleBannerPreview
+                                         articleId={article.id}
+                                         articleTitle={article.title}
+                                         articleSummary={article.excerpt || ''}
+                                         channelName={article.channel_name}
+                                         onBannerGenerated={(bannerUrl) => {
+                                           console.log('Banner generated:', bannerUrl);
+                                           toast({
+                                             title: "Banner Generated",
+                                             description: "Article banner has been created successfully",
+                                           });
+                                         }}
+                                       />
+                                     </div>
+                                     
+                                     <div className="flex gap-2">
                                       <Button
                                         onClick={() => publishToWordPress(article)}
                                         disabled={publishingArticles.has(article.id)}
@@ -1714,13 +1748,31 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
                                  {deletingArticles.has(article.id) ? 'Deleting...' : 'Generated - Ready to Enhance'}
                                </Badge>
                              </div>
-                            <h4 className="text-white font-medium mb-2 line-clamp-2">{article.title}</h4>
-                            <p className="text-gray-300 text-sm mb-3 line-clamp-2">{article.excerpt}</p>
-                            <div className="flex items-center gap-4 text-xs text-gray-400 mb-4">
-                              <span>Channel: {article.channel_name}</span>
-                              <span>Created: {new Date(article.created_at).toLocaleDateString()}</span>
-                            </div>
-                            <div className="flex gap-2">
+                             <h4 className="text-white font-medium mb-2 line-clamp-2">{article.title}</h4>
+                             <p className="text-gray-300 text-sm mb-3 line-clamp-2">{article.excerpt}</p>
+                             <div className="flex items-center gap-4 text-xs text-gray-400 mb-4">
+                               <span>Channel: {article.channel_name}</span>
+                               <span>Created: {new Date(article.created_at).toLocaleDateString()}</span>
+                             </div>
+                             
+                             {/* Banner Generation Section */}
+                             <div className="mb-4 p-3 bg-slate-700/50 rounded-lg border border-slate-600">
+                               <ArticleBannerPreview
+                                 articleId={article.id}
+                                 articleTitle={article.title}
+                                 articleSummary={article.excerpt || ''}
+                                 channelName={article.channel_name}
+                                 onBannerGenerated={(bannerUrl) => {
+                                   console.log('Banner generated:', bannerUrl);
+                                   toast({
+                                     title: "Banner Generated",
+                                     description: "Article banner has been created successfully",
+                                   });
+                                 }}
+                               />
+                             </div>
+                             
+                             <div className="flex gap-2">
                               <Button
                                 onClick={() => publishToWordPress(article)}
                                 disabled={publishingArticles.has(article.id)}
@@ -1775,6 +1827,24 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
                                <span>Channel: {article.channel_name}</span>
                                <span>Enhanced: {article.enhanced_at ? new Date(article.enhanced_at).toLocaleDateString() : 'Recently'}</span>
                              </div>
+                             
+                             {/* Banner Generation Section */}
+                             <div className="mb-4 p-3 bg-slate-700/50 rounded-lg border border-slate-600">
+                               <ArticleBannerPreview
+                                 articleId={article.id}
+                                 articleTitle={article.title}
+                                 articleSummary={article.excerpt || ''}
+                                 channelName={article.channel_name}
+                                 onBannerGenerated={(bannerUrl) => {
+                                   console.log('Banner generated:', bannerUrl);
+                                   toast({
+                                     title: "Banner Generated",
+                                     description: "Article banner has been created successfully",
+                                   });
+                                 }}
+                               />
+                             </div>
+                             
                              <div className="flex gap-2">
                                <Button
                                  onClick={() => publishToWordPress(article)}
