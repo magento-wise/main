@@ -6,6 +6,7 @@ import AppSidebar from '@/components/AppSidebar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import ArticlePreviewManager from '@/components/articles/ArticlePreviewManager';
 import ArticleBannerPreview from '@/components/articles/ArticleBannerPreview';
+import DalleBannerPreview from '@/components/strategy/wizard/components/DalleBannerPreview';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -1133,6 +1134,35 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
                         </Button>
                       )}
                     </div>
+                  </div>
+
+                  {/* AI Banner Preview Tool */}
+                  <div className="mb-8">
+                    <Card className="bg-white/5 backdrop-blur-md border-white/10">
+                      <CardHeader>
+                        <CardTitle className="text-white flex items-center gap-2">
+                          <Wand2 className="w-5 h-5" />
+                          AI Banner Preview Tool
+                        </CardTitle>
+                        <CardDescription className="text-gray-300">
+                          Generate custom banners for your articles using AI
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <DalleBannerPreview 
+                          brandSettings={{
+                            primaryColor: '#6366f1',
+                            secondaryColor: '#8b5cf6',
+                            accentColor: '#06b6d4',
+                            style: 'modern',
+                            industry: '',
+                            mood: 'sophisticated',
+                            visualElements: [],
+                            brandPersonality: []
+                          }}
+                        />
+                      </CardContent>
+                    </Card>
                   </div>
 
                   {/* Articles Display */}
