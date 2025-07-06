@@ -30,7 +30,8 @@ interface ArticlePreviewModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onPreviewUpdate: () => void;
-  onGenerateFullArticle: (preview: ArticlePreview) => void;
+  onGenerateFullArticle: (preview?: ArticlePreview) => void;
+  generating?: boolean;
 }
 
 export const ArticlePreviewModal = ({ 
@@ -38,11 +39,38 @@ export const ArticlePreviewModal = ({
   open, 
   onOpenChange, 
   onPreviewUpdate, 
-  onGenerateFullArticle 
+  onGenerateFullArticle,
+  generating: parentGenerating = false
 }: ArticlePreviewModalProps) => {
   const navigate = useNavigate();
   const [feedbackText, setFeedbackText] = useState('');
   const [processing, setProcessing] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  
+  const isGenerating = parentGenerating || generating;
+
+  const handleGenerateArticle = async () => {
+    setGenerating(true);
+    try {
+      await onGenerateFullArticle();
+      toast({
+        title: "Article Generation Started",
+        description: "Your article is being generated in the background",
+        variant: "default"
+      });
+      onOpenChange(false);
+    } catch (error) {
+      console.error('Error generating article:', error);
+      toast({
+        title: "Generation Error",
+        description: "Failed to start article generation", 
+        variant: "destructive"
+      });
+    } finally {
+      // Keep generating state for a few seconds to show the animation
+      setTimeout(() => setGenerating(false), 3000);
+    }
+  };
 
   const handleStatusUpdate = async (status: 'approved' | 'rejected', feedback?: string) => {
     if (!preview.id) return;
@@ -366,13 +394,18 @@ export const ArticlePreviewModal = ({
           
           {preview.status === 'approved' && !preview.article_id && (
             <Button
-              onClick={() => {
-                onGenerateFullArticle(preview);
-                onOpenChange(false);
-              }}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white transition-colors"
+              onClick={handleGenerateArticle}
+              disabled={isGenerating}
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white transition-colors relative"
             >
-              Generate Full Article
+              {isGenerating ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                  Generating Article...
+                </>
+              ) : (
+                'Generate Full Article'
+              )}
             </Button>
           )}
           

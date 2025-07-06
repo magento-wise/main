@@ -33,6 +33,29 @@ export const ArticlePreviewCard = ({
   const navigate = useNavigate();
   const [feedbackText, setFeedbackText] = useState('');
   const [processing, setProcessing] = useState(false);
+  const [generating, setGenerating] = useState(false);
+
+  const handleGenerateArticle = async () => {
+    setGenerating(true);
+    try {
+      await onGenerateFullArticle(preview);
+      toast({
+        title: "Article Generation Started",
+        description: "Your article is being generated in the background",
+        variant: "default"
+      });
+    } catch (error) {
+      console.error('Error generating article:', error);
+      toast({
+        title: "Generation Error", 
+        description: "Failed to start article generation",
+        variant: "destructive"
+      });
+    } finally {
+      // Keep generating state for a few seconds to show the animation
+      setTimeout(() => setGenerating(false), 3000);
+    }
+  };
 
   const handleStatusUpdate = async (status: 'approved' | 'rejected', feedback?: string) => {
     if (!preview.id) return;
@@ -316,10 +339,18 @@ export const ArticlePreviewCard = ({
           {preview.status === 'approved' && !preview.article_id && (
             <Button
               size="sm"
-              onClick={() => onGenerateFullArticle(preview)}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+              onClick={handleGenerateArticle}
+              disabled={generating}
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white transition-all duration-200 relative"
             >
-              Generate Full Article
+              {generating ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                  Generating Full Article...
+                </>
+              ) : (
+                'Generate Full Article'
+              )}
             </Button>
           )}
           
