@@ -189,7 +189,7 @@ export const ArticlePreviewListItem = ({
               size="sm"
               variant="outline"
               onClick={() => setShowModal(true)}
-              className="border-white/20 text-white hover:bg-white/10"
+              className="border-white/20 bg-white text-black hover:bg-gray-100"
             >
               <Eye className="w-3 h-3" />
             </Button>
@@ -204,7 +204,7 @@ export const ArticlePreviewListItem = ({
                 <Button
                   size="sm"
                   variant="outline"
-                  className="border-white/20 text-white hover:bg-white/10"
+                  className="border-white/20 bg-white text-black hover:bg-gray-100"
                 >
                   <ExternalLink className="w-3 h-3" />
                 </Button>
