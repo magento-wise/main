@@ -546,30 +546,34 @@ Make the content valuable, engaging, actionable, and optimized for search engine
     
     setBulkDeleting(true);
     try {
-      console.log('🔴 Attempting to delete approved articles:', selectedApprovedArticles);
+      console.log('🔴 Attempting to move approved articles to rejected:', selectedApprovedArticles);
+      // Instead of deleting, change status to 'rejected'
       const { error } = await supabase
         .from('article_previews')
-        .delete()
+        .update({ 
+          status: 'rejected',
+          updated_at: new Date().toISOString()
+        })
         .in('id', selectedApprovedArticles);
 
       if (error) {
-        console.error('🔴 Supabase delete error:', error);
+        console.error('🔴 Supabase update error:', error);
         throw error;
       }
 
-      console.log('🔴 Delete successful for approved articles');
+      console.log('🔴 Update successful - moved approved articles to rejected');
       toast({
-        title: "Success",
-        description: `Deleted ${selectedApprovedArticles.length} approved article${selectedApprovedArticles.length > 1 ? 's' : ''}`,
+        title: "Articles Moved to Rejected",
+        description: `${selectedApprovedArticles.length} article${selectedApprovedArticles.length > 1 ? 's' : ''} moved to rejected status`,
       });
 
       setSelectedApprovedArticles([]);
       setRefreshTrigger(prev => prev + 1);
     } catch (error) {
-      console.error('🔴 Error deleting approved articles:', error);
+      console.error('🔴 Error moving approved articles to rejected:', error);
       toast({
         title: "Error",
-        description: "Failed to delete articles",
+        description: "Failed to move articles to rejected",
         variant: "destructive"
       });
     } finally {
