@@ -226,68 +226,84 @@ const ArticleBannerPreview: React.FC<ArticleBannerPreviewProps> = ({
           </div>
         ) : (
           <div className="space-y-3">
-            {/* Preview of what the banner will look like */}
-            <div className="bg-gradient-to-r from-blue-600/20 to-purple-600/20 rounded-lg p-4 border border-white/10">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="w-8 h-8 bg-blue-600/30 rounded-full flex items-center justify-center">
-                  <Sparkles className="w-4 h-4 text-blue-400" />
+            {!bannerSettings ? (
+              /* Missing Banner Settings */
+              <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 text-center">
+                <div className="flex items-center justify-center gap-2 mb-2">
+                  <Settings className="w-5 h-5 text-red-400" />
+                  <span className="text-red-400 font-semibold">Banner Settings Missing</span>
                 </div>
-                <div>
-                  <p className="text-white text-sm font-medium">AI Banner Preview</p>
-                  <p className="text-gray-400 text-xs">Based on your settings</p>
-                </div>
+                <p className="text-gray-300 text-sm mb-3">
+                  Configure your banner preferences to generate AI banners for articles.
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="border-red-400/50 text-red-400 hover:bg-red-500/10"
+                  onClick={() => window.location.href = '/banner-settings'}
+                >
+                  <Settings className="w-4 h-4 mr-2" />
+                  Go to Banner Settings
+                </Button>
               </div>
-              
-              {bannerSettings && (
-                <div className="bg-black/20 rounded p-2 mb-3">
-                  <p className="text-gray-300 text-xs font-mono leading-relaxed">
-                    {previewPrompt.length > 120 
-                      ? `${previewPrompt.substring(0, 120)}...`
-                      : previewPrompt
-                    }
-                  </p>
-                </div>
-              )}
-              
-              <div className="flex items-center gap-2 text-xs text-gray-400">
-                <Badge variant="outline" className="border-blue-400/50 text-blue-400">
-                  {bannerSettings?.design_style || 'Professional'}
-                </Badge>
-                {bannerSettings?.primary_brand_color && (
-                  <div className="flex items-center gap-1">
-                    <div 
-                      className="w-3 h-3 rounded border border-white/20" 
-                      style={{ backgroundColor: bannerSettings.primary_brand_color }}
-                    />
-                    <span>Brand Color</span>
+            ) : (
+              /* Banner Preview */
+              <>
+                <div className="bg-gradient-to-r from-blue-600/20 to-purple-600/20 rounded-lg p-4 border border-white/10">
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className="w-8 h-8 bg-blue-600/30 rounded-full flex items-center justify-center">
+                      <Sparkles className="w-4 h-4 text-blue-400" />
+                    </div>
+                    <div>
+                      <p className="text-white text-sm font-medium">AI Banner Preview</p>
+                      <p className="text-gray-400 text-xs">Based on your settings</p>
+                    </div>
                   </div>
-                )}
-              </div>
-            </div>
-            
-            <Button
-              onClick={generateBanner}
-              disabled={isGenerating || !bannerSettings}
-              className="w-full bg-blue-600 hover:bg-blue-700"
-              size="sm"
-            >
-              {isGenerating ? (
-                <>
-                  <Sparkles className="w-4 h-4 mr-2 animate-spin" />
-                  Generating Banner...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-4 h-4 mr-2" />
-                  Generate Banner
-                </>
-              )}
-            </Button>
-            
-            {!bannerSettings && (
-              <p className="text-xs text-gray-500 text-center">
-                Configure banner settings first in Settings → Banner Settings
-              </p>
+                  
+                  <div className="bg-black/20 rounded p-2 mb-3">
+                    <p className="text-gray-300 text-xs font-mono leading-relaxed">
+                      {previewPrompt.length > 120 
+                        ? `${previewPrompt.substring(0, 120)}...`
+                        : previewPrompt
+                      }
+                    </p>
+                  </div>
+                  
+                  <div className="flex items-center gap-2 text-xs text-gray-400">
+                    <Badge variant="outline" className="border-blue-400/50 text-blue-400">
+                      {bannerSettings?.design_style || 'Professional'}
+                    </Badge>
+                    {bannerSettings?.primary_brand_color && (
+                      <div className="flex items-center gap-1">
+                        <div 
+                          className="w-3 h-3 rounded border border-white/20" 
+                          style={{ backgroundColor: bannerSettings.primary_brand_color }}
+                        />
+                        <span>Brand Color</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                
+                <Button
+                  onClick={generateBanner}
+                  disabled={isGenerating}
+                  className="w-full bg-blue-600 hover:bg-blue-700"
+                  size="sm"
+                >
+                  {isGenerating ? (
+                    <>
+                      <Sparkles className="w-4 h-4 mr-2 animate-spin" />
+                      Generating Banner...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4 mr-2" />
+                      Generate Banner
+                    </>
+                  )}
+                </Button>
+              </>
             )}
           </div>
         )}
