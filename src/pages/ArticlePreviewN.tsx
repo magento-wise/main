@@ -113,11 +113,13 @@ const ArticlePreviewN = () => {
   const [generatingArticles, setGeneratingArticles] = useState<Set<string>>(new Set());
   const [enhancingArticles, setEnhancingArticles] = useState<Set<string>>(new Set());
   const [publishingArticles, setPublishingArticles] = useState<Set<string>>(new Set());
+  const [deletingArticles, setDeletingArticles] = useState<Set<string>>(new Set());
   const [selectedArticle, setSelectedArticle] = useState<ApprovedArticle | null>(null);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
   const [bulkGenerating, setBulkGenerating] = useState(false);
   const [bulkEnhancing, setBulkEnhancing] = useState(false);
   const [bulkPublishing, setBulkPublishing] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
   const [stopRequested, setStopRequested] = useState(false);
   const [selectedArticles, setSelectedArticles] = useState<Set<string>>(new Set());
   const [selectedPublishPendingArticles, setSelectedPublishPendingArticles] = useState<Set<string>>(new Set());
@@ -684,13 +686,19 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
     setStopRequested(true);
   };
 
-  // New Bulk Delete for approved articles
+  // Enhanced Bulk Delete for approved articles with animation
   const handleBulkDeleteApproved = async () => {
     if (!selectedArticles.size) return;
     
+    setBulkDeleting(true);
+    const idsToDelete = Array.from(selectedArticles);
+    
+    // Add visual feedback - mark articles as being deleted
+    setDeletingArticles(new Set(idsToDelete));
+    
     try {
-      // Get IDs to delete
-      const idsToDelete = Array.from(selectedArticles);
+      // Add a small delay to show the animation
+      await new Promise(resolve => setTimeout(resolve, 800));
       
       // Delete from article_previews
       const { error } = await supabase
@@ -701,12 +709,18 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
       if (error) throw error;
 
       toast({
-        title: "Articles Deleted",
-        description: `${selectedArticles.size} article(s) deleted successfully.`,
+        title: "Articles Deleted Successfully ✨",
+        description: `${selectedArticles.size} article(s) removed from your pipeline.`,
       });
 
       setSelectedArticles(new Set());
       setRefreshTrigger(prev => prev + 1);
+      
+      // Clear deleting state after a delay for smooth transition
+      setTimeout(() => {
+        setDeletingArticles(new Set());
+      }, 300);
+      
     } catch (error) {
       console.error('Error deleting articles:', error);
       toast({
@@ -714,15 +728,24 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
         description: "Failed to delete selected articles.",
         variant: "destructive"
       });
+      setDeletingArticles(new Set());
+    } finally {
+      setBulkDeleting(false);
     }
   };
 
   const handleBulkDeletePublishPending = async () => {
     if (!selectedPublishPendingArticles.size) return;
     
+    setBulkDeleting(true);
+    const idsToDelete = Array.from(selectedPublishPendingArticles);
+    
+    // Add visual feedback - mark articles as being deleted
+    setDeletingArticles(new Set(idsToDelete));
+    
     try {
-      // Get IDs to delete  
-      const idsToDelete = Array.from(selectedPublishPendingArticles);
+      // Add a small delay to show the animation
+      await new Promise(resolve => setTimeout(resolve, 800));
       
       // Delete from articles table
       const { error } = await supabase
@@ -733,12 +756,18 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
       if (error) throw error;
 
       toast({
-        title: "Articles Deleted",
-        description: `${selectedPublishPendingArticles.size} article(s) deleted successfully.`,
+        title: "Articles Deleted Successfully ✨",
+        description: `${selectedPublishPendingArticles.size} article(s) removed from your queue.`,
       });
 
       setSelectedPublishPendingArticles(new Set());
       setRefreshTrigger(prev => prev + 1);
+      
+      // Clear deleting state after a delay for smooth transition
+      setTimeout(() => {
+        setDeletingArticles(new Set());
+      }, 300);
+      
     } catch (error) {
       console.error('Error deleting articles:', error);
       toast({
@@ -746,6 +775,9 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
         description: "Failed to delete selected articles.",
         variant: "destructive"
       });
+      setDeletingArticles(new Set());
+    } finally {
+      setBulkDeleting(false);
     }
   };
 
@@ -1007,9 +1039,19 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
                            size="sm" 
                            className="bg-white/10 border-white/20 text-white hover:bg-white/20"
                            onClick={handleBulkDeleteApproved}
+                           disabled={bulkDeleting}
                          >
-                           <Trash2 className="w-4 h-4 mr-1" />
-                           Delete
+                           {bulkDeleting ? (
+                             <>
+                               <Clock className="w-4 h-4 mr-1 animate-spin" />
+                               Deleting...
+                             </>
+                           ) : (
+                             <>
+                               <Trash2 className="w-4 h-4 mr-1" />
+                               Delete
+                             </>
+                           )}
                          </Button>
                          <Button variant="outline" size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
                            <Tag className="w-4 h-4 mr-1" />
@@ -1103,28 +1145,42 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
                           Ready to Generate ({readyCount})
                         </h3>
                         <div className="grid gap-4">
-                          {approvedArticles.filter(a => a.status === 'approved').map((article) => (
-                            <Card key={article.id} className="bg-slate-800/90 border-slate-700 hover:border-slate-600 transition-all duration-200 group">
+                           {approvedArticles.filter(a => a.status === 'approved').map((article) => (
+                             <Card 
+                               key={article.id} 
+                               className={`bg-slate-800/90 border-slate-700 hover:border-slate-600 transition-all duration-200 group ${
+                                 deletingArticles.has(article.id) ? 'opacity-50 scale-95 animate-pulse' : ''
+                               }`}
+                             >
                               <CardContent className="p-6">
                                 <div className="flex items-start justify-between mb-3">
-                                  <div className="flex items-center gap-2">
-                                    <Checkbox 
-                                      checked={selectedArticles.has(article.id)}
-                                      onCheckedChange={(checked) => {
-                                        const newSelection = new Set(selectedArticles);
-                                        if (checked) {
-                                          newSelection.add(article.id);
-                                        } else {
-                                          newSelection.delete(article.id);
-                                        }
-                                        setSelectedArticles(newSelection);
-                                      }}
-                                      className="border-slate-400"
-                                    />
-                                    <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse" />
-                                    <Badge variant="outline" className="text-blue-400 border-blue-600 bg-blue-900/30">
-                                      Ready to Generate
-                                    </Badge>
+                                   <div className="flex items-center gap-2">
+                                     <Checkbox 
+                                       checked={selectedArticles.has(article.id)}
+                                       onCheckedChange={(checked) => {
+                                         const newSelection = new Set(selectedArticles);
+                                         if (checked) {
+                                           newSelection.add(article.id);
+                                         } else {
+                                           newSelection.delete(article.id);
+                                         }
+                                         setSelectedArticles(newSelection);
+                                       }}
+                                       className="border-slate-400"
+                                       disabled={deletingArticles.has(article.id)}
+                                     />
+                                     <div className={`w-2 h-2 rounded-full ${
+                                       deletingArticles.has(article.id) 
+                                         ? 'bg-red-400 animate-ping' 
+                                         : 'bg-blue-400 animate-pulse'
+                                     }`} />
+                                     <Badge variant="outline" className={`${
+                                       deletingArticles.has(article.id)
+                                         ? 'text-red-400 border-red-600 bg-red-900/30'
+                                         : 'text-blue-400 border-blue-600 bg-blue-900/30'
+                                     }`}>
+                                       {deletingArticles.has(article.id) ? 'Deleting...' : 'Ready to Generate'}
+                                     </Badge>
                                     <Badge variant="outline" className="text-orange-400 border-orange-600 bg-orange-900/30">
                                       High Priority
                                     </Badge>
@@ -1179,24 +1235,29 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
                                 </div>
                                 
                                 <div className="flex gap-2">
-                                  <Button 
-                                    onClick={() => generateFullArticle(article)}
-                                    disabled={generatingArticles.has(article.id)}
-                                    className="bg-blue-600 hover:bg-blue-700 flex-1" 
-                                    size="sm"
-                                  >
-                                    {generatingArticles.has(article.id) ? (
-                                      <>
-                                        <Clock className="w-4 h-4 mr-1 animate-spin" />
-                                        Generating
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Zap className="w-4 h-4 mr-1" />
-                                        Generate
-                                      </>
-                                    )}
-                                  </Button>
+                                   <Button 
+                                     onClick={() => generateFullArticle(article)}
+                                     disabled={generatingArticles.has(article.id) || deletingArticles.has(article.id)}
+                                     className="bg-blue-600 hover:bg-blue-700 flex-1" 
+                                     size="sm"
+                                   >
+                                     {generatingArticles.has(article.id) ? (
+                                       <>
+                                         <Clock className="w-4 h-4 mr-1 animate-spin" />
+                                         Generating
+                                       </>
+                                     ) : deletingArticles.has(article.id) ? (
+                                       <>
+                                         <Trash2 className="w-4 h-4 mr-1 animate-bounce" />
+                                         Deleting...
+                                       </>
+                                     ) : (
+                                       <>
+                                         <Zap className="w-4 h-4 mr-1" />
+                                         Generate
+                                       </>
+                                     )}
+                                   </Button>
                                   <Button variant="outline" size="sm" className="border-slate-600 text-white hover:bg-slate-700">
                                     <Eye className="w-4 h-4" />
                                   </Button>
@@ -1590,15 +1651,25 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
                           <Upload className="w-4 h-4 mr-1" />
                           Publish All
                         </Button>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className="bg-white/10 border-white/20 text-white hover:bg-white/20"
-                          onClick={handleBulkDeletePublishPending}
-                        >
-                          <Trash2 className="w-4 h-4 mr-1" />
-                          Delete
-                        </Button>
+                         <Button 
+                           variant="outline" 
+                           size="sm" 
+                           className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+                           onClick={handleBulkDeletePublishPending}
+                           disabled={bulkDeleting}
+                         >
+                           {bulkDeleting ? (
+                             <>
+                               <Clock className="w-4 h-4 mr-1 animate-spin" />
+                               Deleting...
+                             </>
+                           ) : (
+                             <>
+                               <Trash2 className="w-4 h-4 mr-1" />
+                               Delete
+                             </>
+                           )}
+                         </Button>
                       </div>
                     </div>
                   )}
@@ -1613,26 +1684,36 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
                      <div className={publishPendingViewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}>
                        {/* Show Generated Articles */}
                        {generatedArticles.map((article) => (
-                        <Card key={article.id} className="bg-white/5 border-white/10 hover:border-white/20 transition-colors">
+                         <Card 
+                           key={article.id} 
+                           className={`bg-white/5 border-white/10 hover:border-white/20 transition-all duration-300 ${
+                             deletingArticles.has(article.id) ? 'opacity-50 scale-95 animate-pulse border-red-500/50' : ''
+                           }`}
+                         >
                           <CardContent className="p-4">
-                            <div className="flex items-center gap-3 mb-3">
-                              <Checkbox
-                                checked={selectedPublishPendingArticles.has(article.id)}
-                                onCheckedChange={(checked) => {
-                                  const newSet = new Set(selectedPublishPendingArticles);
-                                  if (checked) {
-                                    newSet.add(article.id);
-                                  } else {
-                                    newSet.delete(article.id);
-                                  }
-                                  setSelectedPublishPendingArticles(newSet);
-                                }}
-                                className="border-slate-400"
-                              />
-                               <Badge variant="outline" className="text-yellow-400 border-yellow-400">
-                                 Generated - Ready to Enhance
+                             <div className="flex items-center gap-3 mb-3">
+                               <Checkbox
+                                 checked={selectedPublishPendingArticles.has(article.id)}
+                                 onCheckedChange={(checked) => {
+                                   const newSet = new Set(selectedPublishPendingArticles);
+                                   if (checked) {
+                                     newSet.add(article.id);
+                                   } else {
+                                     newSet.delete(article.id);
+                                   }
+                                   setSelectedPublishPendingArticles(newSet);
+                                 }}
+                                 className="border-slate-400"
+                                 disabled={deletingArticles.has(article.id)}
+                               />
+                               <Badge variant="outline" className={`${
+                                 deletingArticles.has(article.id)
+                                   ? 'text-red-400 border-red-400 animate-pulse'
+                                   : 'text-yellow-400 border-yellow-400'
+                               }`}>
+                                 {deletingArticles.has(article.id) ? 'Deleting...' : 'Generated - Ready to Enhance'}
                                </Badge>
-                            </div>
+                             </div>
                             <h4 className="text-white font-medium mb-2 line-clamp-2">{article.title}</h4>
                             <p className="text-gray-300 text-sm mb-3 line-clamp-2">{article.excerpt}</p>
                             <div className="flex items-center gap-4 text-xs text-gray-400 mb-4">
