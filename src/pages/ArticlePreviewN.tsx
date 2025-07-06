@@ -82,6 +82,7 @@ interface ApprovedArticle {
 
 interface GeneratedArticle {
   id: string;
+  article_id?: string | null;
   title: string;
   excerpt: string;
   content: string;
@@ -1223,7 +1224,7 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
                                 {/* Banner Generation Section */}
                                 <div className="mb-4 p-3 bg-slate-700/50 rounded-lg border border-slate-600">
                                   <ArticleBannerPreview
-                                    articleId={article.id}
+                                    articleId={article.article_id || article.id}
                                     articleTitle={article.suggested_title}
                                     articleSummary={article.summary}
                                     channelName={article.channel_name}
@@ -1376,8 +1377,8 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
                                      
                                      {/* Banner Generation Section */}
                                      <div className="mb-4 p-3 bg-slate-700/50 rounded-lg border border-slate-600">
-                                       <ArticleBannerPreview
-                                         articleId={article.id}
+                                        <ArticleBannerPreview
+                                          articleId={article.article_id || article.id}
                                          articleTitle={article.title}
                                          articleSummary={article.excerpt || ''}
                                          channelName={article.channel_name}
@@ -1482,8 +1483,8 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
                                      
                                      {/* Banner Generation Section */}
                                      <div className="mb-4 p-3 bg-slate-700/50 rounded-lg border border-slate-600">
-                                       <ArticleBannerPreview
-                                         articleId={article.id}
+                                        <ArticleBannerPreview
+                                          articleId={article.article_id || article.id}
                                          articleTitle={article.title}
                                          articleSummary={article.excerpt || ''}
                                          channelName={article.channel_name}
