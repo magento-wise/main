@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { FileText, Zap, Users, Globe, Edit, Sparkles } from 'lucide-react';
+import { FileText, Zap, Users, Globe, Edit, Sparkles, Youtube } from 'lucide-react';
 import UserListWithPrompts from './UserListWithPrompts';
 import ClaudeEnhancementPrompt from './ClaudeEnhancementPrompt';
 import ArticleReviewsPrompt from './ArticleReviewsPrompt';
@@ -9,6 +9,7 @@ import ClaudeStage5Prompt from './ClaudeStage5Prompt';
 import WordPressPublishingConfig from './WordPressPublishingConfig';
 import ArticleStructurePrompt from './ArticleStructurePrompt';
 import FullPromptEditor from './FullPromptEditor';
+import YouTubeChannelSuggestionPrompt from './YouTubeChannelSuggestionPrompt';
 
 const PromptCenterContent = () => {
   return (
@@ -19,7 +20,7 @@ const PromptCenterContent = () => {
       </div>
 
       <Tabs defaultValue="claude-enhancement" className="w-full">
-        <TabsList className="grid w-full grid-cols-5 bg-white/10 backdrop-blur-md">
+        <TabsList className="grid w-full grid-cols-6 bg-white/10 backdrop-blur-md">
           <TabsTrigger value="claude-enhancement" className="data-[state=active]:bg-white/20 text-white">
             <Zap className="w-4 h-4 mr-2" />
             Claude Enhancement
@@ -35,6 +36,10 @@ const PromptCenterContent = () => {
           <TabsTrigger value="claude-stage5" className="data-[state=active]:bg-white/20 text-white">
             <Sparkles className="w-4 h-4 mr-2" />
             Claude Stage 5
+          </TabsTrigger>
+          <TabsTrigger value="youtube-channel-suggestion" className="data-[state=active]:bg-white/20 text-white">
+            <Youtube className="w-4 h-4 mr-2" />
+            YouTube Channel Suggestion
           </TabsTrigger>
           <TabsTrigger value="full-prompt-editor" className="data-[state=active]:bg-white/20 text-white">
             <Edit className="w-4 h-4 mr-2" />
@@ -58,6 +63,10 @@ const PromptCenterContent = () => {
 
         <TabsContent value="claude-stage5" className="space-y-4">
           <ClaudeStage5Prompt />
+        </TabsContent>
+
+        <TabsContent value="youtube-channel-suggestion" className="space-y-4">
+          <YouTubeChannelSuggestionPrompt />
         </TabsContent>
 
         <TabsContent value="full-prompt-editor" className="space-y-4">
