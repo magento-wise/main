@@ -538,72 +538,18 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
                 </div>
               )}
 
-              {/* Article Selection */}
-              <div>
-                <label className="text-white text-sm font-medium mb-2 block">
-                  Select Article for Banner Generation
-                </label>
-                <Select value={selectedArticleId} onValueChange={setSelectedArticleId}>
-                  <SelectTrigger className="bg-white/10 border-white/20 text-white">
-                    <SelectValue placeholder="Choose an article..." />
-                  </SelectTrigger>
-                  <SelectContent className="bg-slate-800 border-white/20">
-                    {articles?.map((article) => (
-                      <SelectItem 
-                        key={article.id} 
-                        value={article.id}
-                        className="text-white hover:bg-white/10"
-                      >
-                        <div className="flex flex-col items-start">
-                          <span className="font-medium">{article.title}</span>
-                          <span className="text-xs text-gray-400">General</span>
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              {/* Instructions for using banner generation */}
+              <div className="bg-blue-500/10 p-4 rounded-lg border border-blue-500/20">
+                <h4 className="text-blue-300 font-medium mb-2">Banner Generation Instructions</h4>
+                <p className="text-gray-300 text-sm">
+                  To generate banners for your articles, go to the <strong>Article Preview</strong> page and click the 
+                  <span className="inline-flex items-center mx-1 px-2 py-1 bg-purple-600/20 rounded text-xs">
+                    <Sparkles className="w-3 h-3 mr-1" />
+                    Generate Banner
+                  </span> 
+                  button next to each approved article. Each banner will be generated using your custom visual design settings and brand colors.
+                </p>
               </div>
-
-              {/* Show selected article details and generated prompt preview */}
-              {selectedArticle && (
-                <div className="bg-white/5 p-3 rounded-lg border border-white/10">
-                  <h4 className="text-white font-medium mb-1">Selected Article:</h4>
-                  <p className="text-gray-300 text-sm">{selectedArticle.title}</p>
-                  {selectedArticle.excerpt && (
-                    <p className="text-gray-400 text-xs mt-1 line-clamp-2">
-                      {selectedArticle.excerpt}
-                    </p>
-                  )}
-                  
-                  <div className="mt-3 pt-3 border-t border-white/10">
-                    <h5 className="text-white text-sm font-medium mb-1">Generated DALL-E Prompt:</h5>
-                    <div className="max-h-32 overflow-y-auto">
-                      <p className="text-gray-300 text-xs font-mono bg-black/20 p-2 rounded leading-relaxed">
-                        {createFormattedPrompt(selectedArticle.title)}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <DalleBannerControls
-                sampleTitle={selectedArticle?.title || ''}
-                onSampleTitleChange={() => {}} // Read-only for existing articles
-                sampleCategory="general" // Fixed category since articles table doesn't have category
-                onSampleCategoryChange={() => {}} // Read-only for existing articles
-                onGenerate={handleGeneratePreview}
-                onDownload={downloadImage}
-                onReset={resetGeneration}
-                isGenerating={isGenerating}
-                hasGeneratedImage={!!generatedImageUrl}
-                disabled={!selectedArticleId}
-              />
-
-              <DalleBannerStatus
-                generationStatus={generationStatus}
-                generatedImageUrl={generatedImageUrl}
-                isGenerating={isGenerating}
-              />
             </>
           )}
         </CardContent>
