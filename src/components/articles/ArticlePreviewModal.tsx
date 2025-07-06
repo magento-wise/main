@@ -180,10 +180,10 @@ export const ArticlePreviewModal = ({
               {/* Summary */}
               <div className="space-y-4">
                 <div>
-                  <h3 className="text-white font-medium mb-3 text-lg">Article Summary</h3>
-                  <div className="bg-white/5 rounded-lg p-4 border border-white/10">
+                  <h3 className="text-foreground font-medium mb-3 text-lg">Article Summary</h3>
+                  <div className="bg-muted/20 rounded-lg p-4 border border-border">
                     <p 
-                      className={`text-gray-300 leading-relaxed ${getTextDirectionClass(preview.summary)}`}
+                      className={`text-foreground leading-relaxed ${getTextDirectionClass(preview.summary)}`}
                       dir={getTextDirection(preview.summary)}
                     >
                       {preview.summary}
@@ -195,10 +195,10 @@ export const ArticlePreviewModal = ({
                 {/* Strategic Value */}
                 {preview.strategic_value && (
                   <div>
-                    <h4 className="text-white font-medium mb-2">Strategic Value</h4>
-                    <div className="bg-white/5 rounded-lg p-3 border border-white/10">
+                    <h4 className="text-foreground font-medium mb-2">Strategic Value</h4>
+                    <div className="bg-muted/20 rounded-lg p-3 border border-border">
                       <p 
-                        className={`text-gray-300 text-sm ${getTextDirectionClass(preview.strategic_value)}`}
+                        className={`text-muted-foreground text-sm ${getTextDirectionClass(preview.strategic_value)}`}
                         dir={getTextDirection(preview.strategic_value)}
                       >
                         {preview.strategic_value}
@@ -212,16 +212,16 @@ export const ArticlePreviewModal = ({
               <div>
                 {previewData?.outline && Array.isArray(previewData.outline) && (
                   <div>
-                    <h3 className="text-white font-medium mb-3 text-lg">Article Outline</h3>
-                    <div className="bg-white/5 rounded-lg p-4 border border-white/10">
-                      <ol className={`text-gray-300 space-y-2 ${getTextDirectionClass(previewData.outline.join(' '))}`}>
+                    <h3 className="text-foreground font-medium mb-3 text-lg">Article Outline</h3>
+                    <div className="bg-muted/20 rounded-lg p-4 border border-border">
+                      <ol className={`text-foreground space-y-2 ${getTextDirectionClass(previewData.outline.join(' '))}`}>
                         {previewData.outline.map((point: string, index: number) => (
                           <li 
                             key={index} 
                             className={`flex items-start ${getTextDirectionClass(point)}`}
                             dir={getTextDirection(point)}
                           >
-                            <span className="text-blue-400 mr-3 font-medium flex-shrink-0 mt-0.5">
+                            <span className="text-primary mr-3 font-medium flex-shrink-0 mt-0.5">
                               {index + 1}.
                             </span>
                             <span className="flex-1">{point}</span>
@@ -236,7 +236,7 @@ export const ArticlePreviewModal = ({
 
           {/* Quality Metrics Display */}
           <div>
-            <h3 className="text-white font-medium mb-4 text-lg">Quality Metrics</h3>
+            <h3 className="text-foreground font-medium mb-4 text-lg">Quality Metrics</h3>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-gradient-to-br from-blue-500/10 to-blue-600/5 rounded-lg p-4 border border-blue-500/20">
                 <div className="flex items-center justify-between mb-2">
@@ -254,7 +254,7 @@ export const ArticlePreviewModal = ({
                     <h4 className="text-green-400 text-sm font-medium">Word Count</h4>
                     <Eye className="w-4 h-4 text-green-400" />
                   </div>
-                  <span className="text-white font-semibold">{previewData.word_count.toLocaleString()}</span>
+                  <span className="text-foreground font-semibold">{previewData.word_count.toLocaleString()}</span>
                   <span className="text-green-400 text-xs ml-1">words</span>
                 </div>
               )}
@@ -265,7 +265,7 @@ export const ArticlePreviewModal = ({
                     <h4 className="text-purple-400 text-sm font-medium">Read Time</h4>
                     <Clock className="w-4 h-4 text-purple-400" />
                   </div>
-                  <span className="text-white font-semibold">{previewData.estimated_read_time}</span>
+                  <span className="text-foreground font-semibold">{previewData.estimated_read_time}</span>
                 </div>
               )}
               
@@ -276,7 +276,7 @@ export const ArticlePreviewModal = ({
                     <BarChart3 className="w-4 h-4 text-orange-400" />
                   </div>
                   <div className="flex items-baseline">
-                    <span className="text-white font-semibold text-lg">{previewData.seo_score}</span>
+                    <span className="text-foreground font-semibold text-lg">{previewData.seo_score}</span>
                     <span className="text-orange-400 text-sm ml-1">/100</span>
                   </div>
                   <div className="w-full bg-gray-700 rounded-full h-1.5 mt-2">
@@ -292,15 +292,15 @@ export const ArticlePreviewModal = ({
 
           {/* Feedback Section for Pending */}
           {preview.status === 'pending' && (
-            <div className="bg-white/5 rounded-lg p-4 border border-white/10">
-              <label className="block text-white font-medium mb-3">
+            <div className="bg-muted/20 rounded-lg p-4 border border-border">
+              <label className="block text-foreground font-medium mb-3">
                 Optional Feedback/Instructions:
               </label>
               <Textarea
                 value={feedbackText}
                 onChange={(e) => setFeedbackText(e.target.value)}
                 placeholder="Add any specific instructions or feedback for this article..."
-                className="bg-white/5 border-white/10 text-white placeholder-gray-400 min-h-[80px]"
+                className="bg-background border-border text-foreground placeholder-muted-foreground min-h-[80px]"
                 rows={3}
               />
             </div>
@@ -308,10 +308,10 @@ export const ArticlePreviewModal = ({
 
           {/* Previous Feedback */}
           {preview.client_feedback && (
-            <div className="bg-white/5 rounded-lg p-4 border border-white/10">
-              <h3 className="text-white font-medium mb-3">Previous Feedback</h3>
+            <div className="bg-muted/20 rounded-lg p-4 border border-border">
+              <h3 className="text-foreground font-medium mb-3">Previous Feedback</h3>
               <p 
-                className={`text-gray-300 bg-white/5 p-4 rounded border border-white/10 ${getTextDirectionClass(preview.client_feedback)}`}
+                className={`text-muted-foreground bg-muted/20 p-4 rounded border border-border ${getTextDirectionClass(preview.client_feedback)}`}
                 dir={getTextDirection(preview.client_feedback)}
               >
                 {preview.client_feedback}
@@ -328,7 +328,7 @@ export const ArticlePreviewModal = ({
                 <Button
                   variant="outline"
                   disabled={processing}
-                  className="border-white/20 text-white hover:bg-white/10 transition-colors"
+                  className="bg-background text-foreground border-border hover:bg-muted transition-colors"
                 >
                   <Edit className="w-4 h-4 mr-2" />
                   <span className="hidden sm:inline">Edit</span>
@@ -336,7 +336,7 @@ export const ArticlePreviewModal = ({
                 <Button
                   variant="outline"
                   disabled={processing}
-                  className="border-white/20 text-white hover:bg-white/10 transition-colors"
+                  className="bg-background text-foreground border-border hover:bg-muted transition-colors"
                 >
                   <RefreshCw className="w-4 h-4 mr-2" />
                   <span className="hidden sm:inline">Regenerate</span>
