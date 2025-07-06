@@ -3,14 +3,15 @@ import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Users, Mail, Calendar, CheckCircle, Building } from 'lucide-react';
+import { Users, Mail, Calendar, CheckCircle, Building, Trash2 } from 'lucide-react';
 
 interface UserTableProps {
   users: any[];
   onViewUser: (user: any) => void;
+  onDeleteUser: (user: any) => void;
 }
 
-const UserTable: React.FC<UserTableProps> = ({ users, onViewUser }) => {
+const UserTable: React.FC<UserTableProps> = ({ users, onViewUser, onDeleteUser }) => {
   console.log('UserTable render - users count:', users?.length || 0);
 
   const getBadgeColor = (type: string) => {
@@ -129,14 +130,24 @@ const UserTable: React.FC<UserTableProps> = ({ users, onViewUser }) => {
                     </div>
                   </td>
                   <td className="py-3 px-4">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="bg-white/10 border-white/20 text-white hover:bg-white/20"
-                      onClick={() => onViewUser(user)}
-                    >
-                      View Details
-                    </Button>
+                    <div className="flex space-x-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+                        onClick={() => onViewUser(user)}
+                      >
+                        View Details
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20"
+                        onClick={() => onDeleteUser(user)}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               )) : (

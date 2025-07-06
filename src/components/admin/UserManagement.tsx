@@ -13,7 +13,7 @@ import { Users, MessageSquare } from 'lucide-react';
 
 const UserManagement = () => {
   const { data: users, isLoading, error, refetch } = useUserData();
-  const { isRefreshing, handleSyncUsers, handleViewUser } = useUserActions(refetch);
+  const { isRefreshing, handleSyncUsers, handleViewUser, handleDeleteUser } = useUserActions(refetch);
 
   console.log('UserManagement render - users:', users?.length || 0, users);
 
@@ -62,6 +62,7 @@ const UserManagement = () => {
           <UserTable 
             users={users || []} 
             onViewUser={handleViewUser}
+            onDeleteUser={handleDeleteUser}
           />
         </TabsContent>
 
