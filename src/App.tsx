@@ -8,6 +8,8 @@ import { AuthProvider } from "./hooks/useAuth";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
+import OnBoarding from "./pages/OnBoarding";
+import Users from "./pages/Users";
 import Articles from "./pages/Articles";
 import ArticlePreview from "./pages/ArticlePreview";
 import ArticlePreviewNew from "./pages/ArticlePreviewNew";
@@ -56,6 +58,7 @@ const App = () => (
               <Route path="/" element={<Index />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/onboarding" element={<OnBoarding />} />
               <Route path="/articles" element={<Articles />} />
               <Route path="/article-preview" element={<ArticlePreview />} />
               <Route path="/article-preview-new" element={<ArticlePreviewNew />} />
@@ -73,6 +76,7 @@ const App = () => (
               <Route path="/setup" element={<Setup />} />
               <Route path="/system-monitor" element={<SystemMonitor />} />
               <Route path="/admin" element={<Admin />} />
+              <Route path="/admin/users" element={<Users />} />
               <Route path="/admin/wp-publisher" element={<WPPublisher />} />
               <Route path="/admin/analytics" element={<Analytics />} />
               <Route path="/admin/publishing-pipeline-bak" element={<ArticlePipeline />} />

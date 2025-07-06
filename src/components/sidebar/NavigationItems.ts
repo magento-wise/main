@@ -23,7 +23,8 @@ import {
   Youtube,
   Workflow,
   CheckCircle,
-  Users
+  Users,
+  BookOpen
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -141,6 +142,12 @@ export const ownerOnlyItems = [
 ];
 
 export const developerItems = [
+  {
+    title: 'OnBoarding',
+    url: '/onboarding',
+    icon: BookOpen,
+    description: 'Show onboarding flow for new users'
+  },
   {
     title: 'Pipeline Dashboard',
     url: '/pipeline-dashboard',

@@ -156,12 +156,24 @@ export const useOnboarding = () => {
     setCurrentStep(stepIndex);
   };
 
+  const startOnboarding = () => {
+    setIsOnboarding(true);
+    setCurrentStep(0);
+    // Reset all steps to incomplete
+    const resetSteps = steps.map(step => ({
+      ...step,
+      completed: false
+    }));
+    setSteps(resetSteps);
+  };
+
   return {
     isOnboarding,
     currentStep,
     steps,
     completeStep,
     skipOnboarding,
-    goToStep
+    goToStep,
+    startOnboarding
   };
 };
