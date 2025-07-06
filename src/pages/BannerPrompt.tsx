@@ -228,7 +228,7 @@ Create a horizontal banner that visually represents the specific content and the
                       <Button 
                         onClick={saveCustomPrompt}
                         disabled={saving}
-                        className="bg-purple-600 hover:bg-purple-700 text-black"
+                        className="bg-purple-600 hover:bg-purple-700 text-white"
                       >
                         {saving ? (
                           <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
@@ -241,7 +241,7 @@ Create a horizontal banner that visually represents the specific content and the
                       <Button 
                         variant="outline"
                         onClick={() => setCustomPrompt('')}
-                        className="border-white/20 text-black hover:bg-white/10"
+                        className="border-white/20 text-white hover:bg-white/10"
                       >
                         Clear
                       </Button>
@@ -265,7 +265,7 @@ Create a horizontal banner that visually represents the specific content and the
                   <CardContent className="space-y-4">
                     <Button 
                       onClick={generatePreviewPrompt}
-                      className="bg-blue-600 hover:bg-blue-700 text-black"
+                      className="bg-blue-600 hover:bg-blue-700 text-white"
                     >
                       <RefreshCw className="w-4 h-4 mr-2" />
                       Generate Preview
@@ -279,7 +279,7 @@ Create a horizontal banner that visually represents the specific content and the
                             size="sm"
                             variant="outline"
                             onClick={() => copyToClipboard(previewPrompt)}
-                            className="border-white/20 text-black hover:bg-white/10"
+                            className="border-white/20 text-white hover:bg-white/10"
                           >
                             <Copy className="w-3 h-3 mr-1" />
                             Copy
@@ -316,7 +316,7 @@ Create a horizontal banner that visually represents the specific content and the
                           size="sm"
                           variant="outline"
                           onClick={() => copyToClipboard(getFullPromptTemplate())}
-                          className="border-white/20 text-black hover:bg-white/10"
+                          className="border-white/20 text-white hover:bg-white/10"
                         >
                           <Copy className="w-3 h-3 mr-1" />
                           Copy Template
