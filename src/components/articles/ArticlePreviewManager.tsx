@@ -11,7 +11,7 @@ import { ArticlePreviewListItem } from './ArticlePreviewListItem';
 import { ArticlePreview, ArticlePreviewService } from '@/services/ArticlePreviewService';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { toast } from '@/hooks/use-toast';
+import { showErrorToast, showSuccessToast, showCopyableError } from '@/utils/toastUtils';
 
 
 interface ArticlePreviewManagerProps {
@@ -65,11 +65,7 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
       
     } catch (error) {
       console.error('Error loading previews:', error);
-      toast({
-        title: "Error",
-        description: "Failed to load article previews",
-        variant: "destructive"
-      });
+      showCopyableError(error, "Loading Previews");
     } finally {
       setLoading(false);
     }
@@ -81,10 +77,10 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
     setPauseRequested(false);
     
     // Show initial loading message
-    toast({
-      title: "Preview Generation Started",
-      description: "Analyzing your YouTube channels... Results will appear soon!",
-    });
+    showSuccessToast(
+      "Preview Generation Started",
+      "Analyzing your YouTube channels... Results will appear soon!"
+    );
     
     try {
       console.log('Generating previews for user:', userId);
@@ -125,11 +121,10 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
       console.log('YouTube channels:', channels);
 
       if (!channels || channels.length === 0) {
-        toast({
-          title: "No Channels",
-          description: "No active YouTube channels found. Please add some channels first.",
-          variant: "destructive"
-        });
+        showErrorToast(
+          "No Channels", 
+          "No active YouTube channels found. Please add some channels first."
+        );
         return;
       }
 
@@ -137,11 +132,10 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
       
       // Check if pause was requested before making the call
       if (pauseRequested) {
-        toast({
-          title: "Generation Paused",
-          description: "Preview generation was paused by user request.",
-          variant: "default"
-        });
+        showSuccessToast(
+          "Generation Paused",
+          "Preview generation was paused by user request."
+        );
         return;
       }
       
@@ -164,10 +158,10 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
 
       console.log('Edge function response:', data);
 
-      toast({
-        title: "Previews Generated",
-        description: `Generated ${data?.previewsCreated || 0} article previews for review`,
-      });
+      showSuccessToast(
+        "Previews Generated",
+        `Generated ${data?.previewsCreated || 0} article previews for review`
+      );
 
       // Reload previews to show the new ones
       await loadPreviews();
@@ -179,11 +173,7 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
         message: error?.message,
         stack: error?.stack
       });
-      toast({
-        title: "Error",
-        description: "Failed to generate article previews. Please try again.",
-        variant: "destructive"
-      });
+      showCopyableError(error, "Preview Generation");
     } finally {
       console.log('🔵 Setting generatingPreviews to false');
       setGeneratingPreviews(false);
@@ -193,11 +183,10 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
 
   const pausePreviewGeneration = () => {
     setPauseRequested(true);
-    toast({
-      title: "Pause Requested",
-      description: "Finishing current operation and pausing...",
-      variant: "default"
-    });
+    showSuccessToast(
+      "Pause Requested",
+      "Finishing current operation and pausing..."
+    );
   };
 
   const handleDeleteAllRejected = async () => {
@@ -214,31 +203,26 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
         throw error;
       }
 
-      toast({
-        title: "Rejected Previews Deleted",
-        description: `All rejected article previews have been permanently deleted.`,
-      });
+      showSuccessToast(
+        "Rejected Previews Deleted",
+        "All rejected article previews have been permanently deleted."
+      );
 
       // Reload previews to update the UI
       await loadPreviews();
       
     } catch (error) {
       console.error('Error deleting rejected previews:', error);
-      toast({
-        title: "Error",
-        description: "Failed to delete rejected previews. Please try again.",
-        variant: "destructive"
-      });
+      showCopyableError(error, "Delete Rejected Previews");
     }
   };
 
   const handleBulkDelete = async () => {
     if (selectedPreviews.length === 0) {
-      toast({
-        title: "No Selection",
-        description: "Please select articles to delete using the checkboxes.",
-        variant: "destructive"
-      });
+      showErrorToast(
+        "No Selection",
+        "Please select articles to delete using the checkboxes."
+      );
       return;
     }
     
@@ -292,10 +276,10 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
 
       console.log(`🔴 Successfully deleted ${count} previews out of ${selectedPreviews.length} selected`);
 
-      toast({
-        title: "Selected Previews Deleted",
-        description: `Successfully deleted ${count || selectedPreviews.length} selected article preview${selectedPreviews.length > 1 ? 's' : ''}.`,
-      });
+      showSuccessToast(
+        "Selected Previews Deleted",
+        `Successfully deleted ${count || selectedPreviews.length} selected article preview${selectedPreviews.length > 1 ? 's' : ''}.`
+      );
 
       // Clear selection and reload previews
       setSelectedPreviews([]);
@@ -304,11 +288,7 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
       
     } catch (error) {
       console.error('🔴 Error deleting selected previews:', error);
-      toast({
-        title: "Error",
-        description: `Failed to delete selected previews: ${error.message}`,
-        variant: "destructive"
-      });
+      showCopyableError(error, "Bulk Delete Previews");
     }
   };
 
@@ -460,10 +440,10 @@ Make the content valuable, engaging, and actionable for readers.`;
           .update({ article_id: articleData.id })
           .eq('id', preview.id);
 
-        toast({
-          title: "Article Generated Successfully",
-          description: `Full article "${title}" has been created.`,
-        });
+        showSuccessToast(
+          "Article Generated Successfully",
+          `Full article "${title}" has been created.`
+        );
       } else {
         throw new Error('Failed to generate article content');
       }
@@ -473,11 +453,7 @@ Make the content valuable, engaging, and actionable for readers.`;
       
     } catch (error) {
       console.error('Error generating full article:', error);
-      toast({
-        title: "Error",
-        description: "Failed to generate full article. Please try again.",
-        variant: "destructive"
-      });
+      showCopyableError(error, "Article Generation");
     }
   };
 
@@ -684,11 +660,10 @@ Make the content valuable, engaging, and actionable for readers.`;
               onClick={() => {
                 console.log('Bulk delete clicked with selection:', selectedPreviews);
                 if (selectedPreviews.length === 0) {
-                  toast({
-                    title: "No Selection",
-                    description: "Please select articles using the checkboxes first.",
-                    variant: "destructive"
-                  });
+                  showErrorToast(
+                    "No Selection",
+                    "Please select articles using the checkboxes first."
+                  );
                   return;
                 }
                 handleBulkDelete();

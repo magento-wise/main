@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { generateArticleBannerPrompt } from '@/components/prompt-center/utils/visualPromptGenerator';
+import { showErrorToast, showSuccessToast, showCopyableError } from '@/utils/toastUtils';
 
 interface UseArticleBannerGenerationOptions {
   onSuccess?: (articleId: string, bannerUrl: string) => void;
@@ -14,11 +14,10 @@ export const useArticleBannerGeneration = (options: UseArticleBannerGenerationOp
 
   const generateBannerForArticle = async (articleId: string, articleTitle: string) => {
     if (!user) {
-      toast({
-        title: "Authentication Required",
-        description: "Please log in to generate banners.",
-        variant: "destructive"
-      });
+      showErrorToast(
+        "Authentication Required",
+        "Please log in to generate banners."
+      );
       return;
     }
 
@@ -34,11 +33,10 @@ export const useArticleBannerGeneration = (options: UseArticleBannerGenerationOp
         .single();
 
       if (!customer) {
-        toast({
-          title: "Customer Data Required",
-          description: "Customer profile not found.",
-          variant: "destructive"
-        });
+        showErrorToast(
+          "Customer Data Required",
+          "Customer profile not found."
+        );
         return;
       }
 
@@ -71,20 +69,16 @@ export const useArticleBannerGeneration = (options: UseArticleBannerGenerationOp
 
       const imageUrl = data.bannerUrl;
 
-      toast({
-        title: "Banner Generated",
-        description: `Banner created for "${articleTitle}"`,
-      });
+      showSuccessToast(
+        "Banner Generated",
+        `Banner created for "${articleTitle}"`
+      );
 
       options.onSuccess?.(articleId, imageUrl);
 
     } catch (error) {
       console.error('Banner generation failed:', error);
-      toast({
-        title: "Generation Failed",
-        description: error.message || "Failed to generate banner. Please try again.",
-        variant: "destructive"
-      });
+      showCopyableError(error, "Banner Generation");
     } finally {
       // Remove from generating set
       setGeneratingArticles(prev => {
