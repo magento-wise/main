@@ -100,7 +100,7 @@ const DEFAULT_CLAUDE_PROMPT = `You are a master content enhancement specialist w
 - Ensure smooth transitions between sections
 - Add bullet points and numbered lists for readability
 - Include specific examples and implementation steps
-- **CRITICAL LANGUAGE REQUIREMENT**: When {{language}} is "hebrew" or "Hebrew", write THE ENTIRE RESPONSE in Hebrew (עברית) ONLY. Every single word, title, heading, paragraph, and bullet point MUST be in Hebrew. Do not mix any English words. When {{language}} is any other language, write entirely in that specified language.
+- **Language**: Write the entire response in {{language}}
 
 **CRITICAL**: The enhanced content must feel uniquely crafted for {{customer.company || 'the company'}} and their {{customer.strategy_settings.targetAudience || 'target audience'}}, addressing their specific challenges while maintaining the original article's valuable insights.
 
