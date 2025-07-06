@@ -10,7 +10,9 @@ import { ArticlePreviewCard } from './ArticlePreviewCard';
 import { ArticlePreviewListItem } from './ArticlePreviewListItem';
 import { ArticlePreview, ArticlePreviewService } from '@/services/ArticlePreviewService';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
+import DalleBannerPreview from '@/components/strategy/wizard/components/DalleBannerPreview';
 
 interface ArticlePreviewManagerProps {
   userId: string;
@@ -779,7 +781,19 @@ Make the content valuable, engaging, and actionable for readers.`;
               )}
 
               {activeTab === 'approved' && (
-                <div className="space-y-4">
+                <div className="space-y-6">
+                  {/* AI Banner Generation Tool */}
+                   <DalleBannerPreview brandSettings={{
+                     primaryColor: '#6366f1',
+                     secondaryColor: '#8b5cf6',
+                     accentColor: '#06b6d4',
+                     style: 'modern',
+                     industry: 'technology',
+                     mood: 'sophisticated',
+                     visualElements: ['geometric', 'clean'],
+                     brandPersonality: ['innovative', 'reliable']
+                   }} />
+                  
                   {approvedPreviews.length === 0 ? (
                     <div className="text-center py-8 text-gray-400">
                       <CheckCircle className="w-12 h-12 mx-auto mb-4 opacity-50" />
