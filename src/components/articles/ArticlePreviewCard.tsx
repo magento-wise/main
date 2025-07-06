@@ -130,6 +130,12 @@ export const ArticlePreviewCard = ({
                 <Calendar className="w-3 h-3" />
                 {preview.created_at && new Date(preview.created_at).toLocaleDateString()}
               </div>
+              {(preview as any).video_duration && (
+                <div className="flex items-center gap-1">
+                  <Clock className="w-3 h-3" />
+                  {(preview as any).video_duration}
+                </div>
+              )}
               {previewData?.estimated_read_time && (
                 <div className="flex items-center gap-1">
                   <Clock className="w-3 h-3" />
