@@ -58,6 +58,7 @@ const App = () => (
               <Route path="/articles" element={<Articles />} />
               <Route path="/article-preview" element={<ArticlePreview />} />
               <Route path="/article-preview-new" element={<ArticlePreviewNew />} />
+              <Route path="/article-preview-n" element={<ArticlePreviewN />} />
               <Route path="/approved-articles" element={<ApprovedArticles />} />
               <Route path="/publish-pending" element={<PublishPending />} />
               <Route path="/strategy" element={<Strategy />} />
