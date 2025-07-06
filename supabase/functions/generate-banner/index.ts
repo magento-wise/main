@@ -1,6 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1'
-import { HfInference } from 'https://esm.sh/@huggingface/inference@2.3.2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -29,31 +28,45 @@ serve(async (req) => {
       )
     }
 
-    // Get Hugging Face token from environment
-    const hfToken = Deno.env.get('HUGGING_FACE_ACCESS_TOKEN')
-    if (!hfToken) {
-      console.error('Hugging Face API token not configured')
+    // Get OpenAI API key from environment
+    const openaiApiKey = Deno.env.get('OPENAI_API_KEY')
+    if (!openaiApiKey) {
+      console.error('OpenAI API key not configured')
       return new Response(
-        JSON.stringify({ error: 'Hugging Face API token not configured. Please add HUGGING_FACE_ACCESS_TOKEN secret.' }),
+        JSON.stringify({ error: 'OpenAI API key not configured. Please add OPENAI_API_KEY secret.' }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
       )
     }
 
-    console.log('Generating banner with prompt:', prompt)
+    console.log('Generating banner with DALL-E using prompt:', prompt)
 
-    // Initialize Hugging Face client
-    const hf = new HfInference(hfToken)
-
-    // Generate image using FLUX model
-    const image = await hf.textToImage({
-      inputs: prompt,
-      model: 'black-forest-labs/FLUX.1-schnell',
+    // Generate image using DALL-E API
+    const dalleResponse = await fetch('https://api.openai.com/v1/images/generations', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${openaiApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'gpt-image-1',
+        prompt: prompt,
+        size: '1536x1024',
+        quality: 'high',
+        output_format: 'png',
+        n: 1
+      })
     })
 
-    // Convert the blob to a base64 string
-    const arrayBuffer = await image.arrayBuffer()
-    const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)))
-    const imageUrl = `data:image/png;base64,${base64}`
+    if (!dalleResponse.ok) {
+      const errorData = await dalleResponse.text()
+      console.error('DALL-E API error:', errorData)
+      throw new Error(`DALL-E API error: ${dalleResponse.status} ${errorData}`)
+    }
+
+    const dalleData = await dalleResponse.json()
+    
+    // DALL-E gpt-image-1 returns base64 directly
+    const imageUrl = `data:image/png;base64,${dalleData.data[0].b64_json}`
 
     // Initialize Supabase client
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
@@ -69,15 +82,17 @@ serve(async (req) => {
         user_id: userId,
         banner_url: imageUrl,
         banner_prompt: prompt,
-        ai_service_used: 'huggingface-flux',
+        ai_service_used: 'openai-dalle',
         generation_status: 'completed',
         generation_started_at: new Date().toISOString(),
         generation_completed_at: new Date().toISOString(),
         generation_settings: {
-          model: 'black-forest-labs/FLUX.1-schnell',
+          model: 'gpt-image-1',
+          size: '1536x1024',
+          quality: 'high',
           format: 'png'
         },
-        banner_width: 1024,
+        banner_width: 1536,
         banner_height: 1024,
         file_format: 'png'
       })
