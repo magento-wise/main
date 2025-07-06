@@ -526,18 +526,28 @@ Make the content valuable, engaging, actionable, and optimized for search engine
     try {
       const selectedIds = Array.from(selectedPublishPendingArticles);
       
-      const { error } = await supabase
-        .from('articles')
-        .delete()
-        .in('id', selectedIds);
+      // Batch delete in chunks to avoid URL length limits
+      const BATCH_SIZE = 50; // Process in batches of 50
+      let deletedCount = 0;
+      
+      for (let i = 0; i < selectedIds.length; i += BATCH_SIZE) {
+        const batch = selectedIds.slice(i, i + BATCH_SIZE);
+        
+        const { error } = await supabase
+          .from('articles')
+          .delete()
+          .in('id', batch);
 
-      if (error) {
-        throw error;
+        if (error) {
+          throw error;
+        }
+        
+        deletedCount += batch.length;
       }
 
       toast({
         title: "Articles Deleted",
-        description: `Successfully deleted ${selectedIds.length} article${selectedIds.length > 1 ? 's' : ''}.`,
+        description: `Successfully deleted ${deletedCount} article${deletedCount > 1 ? 's' : ''}.`,
       });
 
       // Clear selection and refresh data
