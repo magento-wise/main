@@ -499,42 +499,65 @@ Make the content valuable, engaging, actionable, and optimized for search engine
 
   // Selection handlers for approved pipeline tab
   const handleSelectApprovedArticle = (articleId: string) => {
-    setSelectedApprovedArticles(prev => 
-      prev.includes(articleId) 
+    console.log('🔵 Selecting approved article:', articleId);
+    setSelectedApprovedArticles(prev => {
+      const newSelection = prev.includes(articleId) 
         ? prev.filter(id => id !== articleId)
-        : [...prev, articleId]
-    );
+        : [...prev, articleId];
+      console.log('🔵 New approved selection:', newSelection);
+      return newSelection;
+    });
   };
 
   const handleSelectGeneratedArticle = (articleId: string) => {
-    setSelectedGeneratedArticles(prev => 
-      prev.includes(articleId) 
+    console.log('🟡 Selecting generated article:', articleId);
+    setSelectedGeneratedArticles(prev => {
+      const newSelection = prev.includes(articleId) 
         ? prev.filter(id => id !== articleId)
-        : [...prev, articleId]
-    );
+        : [...prev, articleId];
+      console.log('🟡 New generated selection:', newSelection);
+      return newSelection;
+    });
   };
 
   const handleSelectPublishedArticle = (articleId: string) => {
-    setSelectedPublishedArticles(prev => 
-      prev.includes(articleId) 
+    console.log('🟢 Selecting published article:', articleId);
+    setSelectedPublishedArticles(prev => {
+      const newSelection = prev.includes(articleId) 
         ? prev.filter(id => id !== articleId)
-        : [...prev, articleId]
-    );
+        : [...prev, articleId];
+      console.log('🟢 New published selection:', newSelection);
+      return newSelection;
+    });
   };
 
   // Bulk delete handlers
   const handleBulkDeleteApproved = async () => {
-    if (selectedApprovedArticles.length === 0) return;
+    console.log('🔴 Delete approved clicked! Selected articles:', selectedApprovedArticles);
+    if (selectedApprovedArticles.length === 0) {
+      console.log('🔴 No articles selected for deletion');
+      toast({
+        title: "No Selection",
+        description: "Please select articles to delete using the checkboxes.",
+        variant: "destructive"
+      });
+      return;
+    }
     
     setBulkDeleting(true);
     try {
+      console.log('🔴 Attempting to delete approved articles:', selectedApprovedArticles);
       const { error } = await supabase
         .from('article_previews')
         .delete()
         .in('id', selectedApprovedArticles);
 
-      if (error) throw error;
+      if (error) {
+        console.error('🔴 Supabase delete error:', error);
+        throw error;
+      }
 
+      console.log('🔴 Delete successful for approved articles');
       toast({
         title: "Success",
         description: `Deleted ${selectedApprovedArticles.length} approved article${selectedApprovedArticles.length > 1 ? 's' : ''}`,
@@ -543,7 +566,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
       setSelectedApprovedArticles([]);
       setRefreshTrigger(prev => prev + 1);
     } catch (error) {
-      console.error('Error deleting approved articles:', error);
+      console.error('🔴 Error deleting approved articles:', error);
       toast({
         title: "Error",
         description: "Failed to delete articles",
@@ -555,17 +578,31 @@ Make the content valuable, engaging, actionable, and optimized for search engine
   };
 
   const handleBulkDeleteGenerated = async () => {
-    if (selectedGeneratedArticles.length === 0) return;
+    console.log('🟡 Delete generated clicked! Selected articles:', selectedGeneratedArticles);
+    if (selectedGeneratedArticles.length === 0) {
+      console.log('🟡 No generated articles selected for deletion');
+      toast({
+        title: "No Selection",
+        description: "Please select articles to delete using the checkboxes.",
+        variant: "destructive"
+      });
+      return;
+    }
     
     setBulkDeleting(true);
     try {
+      console.log('🟡 Attempting to delete generated articles:', selectedGeneratedArticles);
       const { error } = await supabase
         .from('articles')
         .delete()
         .in('id', selectedGeneratedArticles);
 
-      if (error) throw error;
+      if (error) {
+        console.error('🟡 Supabase delete error:', error);
+        throw error;
+      }
 
+      console.log('🟡 Delete successful for generated articles');
       toast({
         title: "Success",
         description: `Deleted ${selectedGeneratedArticles.length} generated article${selectedGeneratedArticles.length > 1 ? 's' : ''}`,
@@ -574,7 +611,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
       setSelectedGeneratedArticles([]);
       setRefreshTrigger(prev => prev + 1);
     } catch (error) {
-      console.error('Error deleting generated articles:', error);
+      console.error('🟡 Error deleting generated articles:', error);
       toast({
         title: "Error",
         description: "Failed to delete articles",
@@ -586,17 +623,31 @@ Make the content valuable, engaging, actionable, and optimized for search engine
   };
 
   const handleBulkDeletePublished = async () => {
-    if (selectedPublishedArticles.length === 0) return;
+    console.log('🟢 Delete published clicked! Selected articles:', selectedPublishedArticles);
+    if (selectedPublishedArticles.length === 0) {
+      console.log('🟢 No published articles selected for deletion');
+      toast({
+        title: "No Selection",
+        description: "Please select articles to delete using the checkboxes.",
+        variant: "destructive"
+      });
+      return;
+    }
     
     setBulkDeleting(true);
     try {
+      console.log('🟢 Attempting to delete published articles:', selectedPublishedArticles);
       const { error } = await supabase
         .from('articles')
         .delete()
         .in('id', selectedPublishedArticles);
 
-      if (error) throw error;
+      if (error) {
+        console.error('🟢 Supabase delete error:', error);
+        throw error;
+      }
 
+      console.log('🟢 Delete successful for published articles');
       toast({
         title: "Success",
         description: `Deleted ${selectedPublishedArticles.length} published article${selectedPublishedArticles.length > 1 ? 's' : ''}`,
@@ -605,7 +656,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
       setSelectedPublishedArticles([]);
       setRefreshTrigger(prev => prev + 1);
     } catch (error) {
-      console.error('Error deleting published articles:', error);
+      console.error('🟢 Error deleting published articles:', error);
       toast({
         title: "Error",
         description: "Failed to delete articles",
