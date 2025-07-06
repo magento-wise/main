@@ -247,7 +247,7 @@ const ArticlePreviewN = () => {
     }
 
     const strategySettings = customer?.strategy_settings as any || {};
-    const userLanguage = strategySettings.language || 'Hebrew';
+    const userLanguage = strategySettings.language || 'English';
     
     // Simulate real-time progress updates
     const updateProgress = async (progress: number, phase: string) => {
@@ -421,7 +421,7 @@ ARTICLE CONTENT: ${article.content}
 BRAND STRATEGY:
 ${JSON.stringify(strategySettings, null, 2)}
 
-LANGUAGE: ${strategySettings.language || 'Hebrew'}
+LANGUAGE: ${strategySettings.language || 'English'}
 
 Please enhance the article by:
 1. Refining language and grammar for clarity
@@ -430,12 +430,12 @@ Please enhance the article by:
 4. Optimizing keyword placement for SEO
 5. Ensuring consistency with brand voice and messaging
 
-IMPORTANT: Write the enhanced article in ${strategySettings.language || 'Hebrew'}.
+IMPORTANT: Write the enhanced article in ${strategySettings.language || 'English'}.
 
 Return the enhanced article with the same structure but improved content quality.
 
-ENHANCED TITLE: [Enhanced title in ${strategySettings.language || 'Hebrew'}]
-ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimization in ${strategySettings.language || 'Hebrew'}]`;
+ENHANCED TITLE: [Enhanced title in ${strategySettings.language || 'English'}]
+ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimization in ${strategySettings.language || 'English'}]`;
 
       // Call Claude API for enhancement
       const { data, error } = await supabase.functions.invoke('generate-articles', {
@@ -443,7 +443,7 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
           prompt: enhancementPrompt,
           maxTokens: 4000,
           temperature: 0.3,
-          language: strategySettings.language || 'Hebrew', // Use user's language setting
+          language: strategySettings.language || 'English', // Use user's language setting
           isEnhancement: true,
           userId: user?.id,
           customerId: customerId,
