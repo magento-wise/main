@@ -77,6 +77,13 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
     console.log('🔵 Generate Previews button clicked - starting function');
     setGeneratingPreviews(true);
     setPauseRequested(false);
+    
+    // Show initial loading message
+    toast({
+      title: "Preview Generation Started",
+      description: "Analyzing your YouTube channels... Results will appear soon!",
+    });
+    
     try {
       console.log('Generating previews for user:', userId);
       
@@ -679,8 +686,17 @@ Make the content valuable, engaging, and actionable for readers.`;
                 disabled={generatingPreviews}
                 className="bg-blue-600 hover:bg-blue-700 text-white"
               >
-                <Zap className="w-4 h-4 mr-2" />
-                Generate Your First Previews
+                {generatingPreviews ? (
+                  <>
+                    <Clock className="w-4 h-4 mr-2 animate-spin" />
+                    Analyzing channels... Results coming soon!
+                  </>
+                ) : (
+                  <>
+                    <Zap className="w-4 h-4 mr-2" />
+                    Generate Your First Previews
+                  </>
+                )}
               </Button>
             </div>
           ) : (
@@ -699,7 +715,7 @@ Make the content valuable, engaging, and actionable for readers.`;
                       {generatingPreviews ? (
                         <>
                           <Clock className="w-4 h-4 mr-2 animate-spin" />
-                          Generating...
+                          Analyzing channels... Results coming soon!
                         </>
                       ) : (
                         <>
