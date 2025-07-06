@@ -60,7 +60,6 @@ const App = () => (
               <Route path="/article-preview-new" element={<ArticlePreviewNew />} />
               <Route path="/approved-articles" element={<ApprovedArticles />} />
               <Route path="/publish-pending" element={<PublishPending />} />
-              <Route path="/analytics" element={<Analytics />} />
               <Route path="/strategy" element={<Strategy />} />
               <Route path="/banner-settings" element={<BannerSettings />} />
               <Route path="/channels" element={<Channels />} />
@@ -73,6 +72,7 @@ const App = () => (
               <Route path="/setup" element={<Setup />} />
               <Route path="/system-monitor" element={<SystemMonitor />} />
               <Route path="/admin" element={<Admin />} />
+              <Route path="/admin/analytics" element={<Analytics />} />
               <Route path="/admin/publishing-pipeline-bak" element={<ArticlePipeline />} />
               <Route path="/backup" element={<Backup />} />
               <Route path="/strategy-backup" element={<StrategyBackup />} />

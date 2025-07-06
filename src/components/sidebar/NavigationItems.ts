@@ -52,12 +52,6 @@ export const navigationItems = [
     description: 'Articles ready for publishing'
   },
   {
-    title: 'Analytics',
-    url: '/analytics',
-    icon: BarChart3,
-    description: 'Content performance insights'
-  },
-  {
     title: 'Content Strategy',
     url: '/strategy',
     icon: Target,
@@ -119,6 +113,12 @@ export const ownerOnlyItems = [
     url: '/approved-articles',
     icon: CheckCircle,
     description: 'Legacy approved articles page (admin backup)'
+  },
+  {
+    title: 'Analytics',
+    url: '/admin/analytics',
+    icon: BarChart3,
+    description: 'Content performance insights and analytics'
   },
   {
     title: 'System Backup',
