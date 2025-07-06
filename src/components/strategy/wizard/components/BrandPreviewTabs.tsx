@@ -2,7 +2,7 @@
 import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import BrandBannerPreview from './BrandBannerPreview';
-import DalleBannerPreview from './DalleBannerPreview';
+
 
 interface Strategy {
   contentGoals: string[];
@@ -40,12 +40,9 @@ const BrandPreviewTabs: React.FC<BrandPreviewTabsProps> = ({
 }) => {
   return (
     <Tabs defaultValue="template" className="w-full">
-      <TabsList className="grid w-full grid-cols-2 bg-white/10">
+      <TabsList className="grid w-full grid-cols-1 bg-white/10">
         <TabsTrigger value="template" className="text-white data-[state=active]:bg-purple-600">
           Template Banners
-        </TabsTrigger>
-        <TabsTrigger value="dalle" className="text-white data-[state=active]:bg-purple-600">
-          AI Generated (DALL-E)
         </TabsTrigger>
       </TabsList>
 
@@ -53,9 +50,6 @@ const BrandPreviewTabs: React.FC<BrandPreviewTabsProps> = ({
         <BrandBannerPreview strategy={strategy} />
       </TabsContent>
 
-      <TabsContent value="dalle" className="mt-6">
-        <DalleBannerPreview brandSettings={brandSettings} />
-      </TabsContent>
     </Tabs>
   );
 };

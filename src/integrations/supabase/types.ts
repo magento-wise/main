@@ -1752,7 +1752,7 @@ export type Database = {
       }
     }
     Enums: {
-      customer_plan: "free" | "premium"
+      customer_plan: "free" | "premium" | "ltd"
       platform_type: "google_business_profile" | "facebook" | "yelp"
       review_rating: "ONE" | "TWO" | "THREE" | "FOUR" | "FIVE"
     }
@@ -1870,7 +1870,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      customer_plan: ["free", "premium"],
+      customer_plan: ["free", "premium", "ltd"],
       platform_type: ["google_business_profile", "facebook", "yelp"],
       review_rating: ["ONE", "TWO", "THREE", "FOUR", "FIVE"],
     },
