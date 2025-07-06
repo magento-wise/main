@@ -520,35 +520,6 @@ Make the content valuable, engaging, and actionable for readers.`;
             <RefreshCw className={`w-4 h-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </Button>
-          <Button
-            onClick={generatePreviewsFromVideos}
-            disabled={generatingPreviews}
-            className="bg-blue-600 hover:bg-blue-700 text-white"
-          >
-            {generatingPreviews ? (
-              <>
-                <Clock className="w-4 h-4 mr-2 animate-spin" />
-                Generating...
-              </>
-            ) : (
-              <>
-                <Zap className="w-4 h-4 mr-2" />
-                Generate Previews
-              </>
-            )}
-          </Button>
-          
-          {/* Pause Button - only visible during generation */}
-          {generatingPreviews && (
-            <Button
-              onClick={pausePreviewGeneration}
-              variant="destructive"
-              className="bg-red-600 hover:bg-red-700 text-white"
-            >
-              <Pause className="w-4 h-4 mr-2" />
-              Pause
-            </Button>
-          )}
         </div>
       </div>
 
@@ -717,6 +688,41 @@ Make the content valuable, engaging, and actionable for readers.`;
               {/* Content based on active tab */}
               {activeTab === 'pending' && (
                 <div className="space-y-4">
+                  {/* Generate Previews Button - Only shown in Pending Review tab */}
+                  <div className="flex justify-center">
+                    <Button
+                      onClick={generatePreviewsFromVideos}
+                      disabled={generatingPreviews}
+                      className="bg-blue-600 hover:bg-blue-700 text-white"
+                      size="lg"
+                    >
+                      {generatingPreviews ? (
+                        <>
+                          <Clock className="w-4 h-4 mr-2 animate-spin" />
+                          Generating...
+                        </>
+                      ) : (
+                        <>
+                          <Zap className="w-4 h-4 mr-2" />
+                          Generate Previews
+                        </>
+                      )}
+                    </Button>
+                    
+                    {/* Pause Button - only visible during generation */}
+                    {generatingPreviews && (
+                      <Button
+                        onClick={pausePreviewGeneration}
+                        variant="destructive"
+                        className="bg-red-600 hover:bg-red-700 text-white ml-3"
+                        size="lg"
+                      >
+                        <Pause className="w-4 h-4 mr-2" />
+                        Pause
+                      </Button>
+                    )}
+                  </div>
+
                   {pendingPreviews.length === 0 ? (
                     <div className="text-center py-8 text-gray-400">
                       <Clock className="w-12 h-12 mx-auto mb-4 opacity-50" />
