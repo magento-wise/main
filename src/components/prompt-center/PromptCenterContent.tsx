@@ -20,30 +20,30 @@ const PromptCenterContent = () => {
       </div>
 
       <Tabs defaultValue="claude-enhancement" className="w-full">
-        <TabsList className="grid w-full grid-cols-6 bg-white/10 backdrop-blur-md">
-          <TabsTrigger value="claude-enhancement" className="data-[state=active]:bg-white/20 text-white">
-            <Zap className="w-4 h-4 mr-2" />
-            Claude Enhancement
+        <TabsList className="grid w-full grid-cols-3 grid-rows-2 gap-2 bg-white/10 backdrop-blur-md p-2">
+          <TabsTrigger value="claude-enhancement" className="data-[state=active]:bg-white/20 text-white text-xs h-12 flex flex-col items-center justify-center">
+            <Zap className="w-4 h-4 mb-1" />
+            <span>Claude Enhancement</span>
           </TabsTrigger>
-          <TabsTrigger value="user-prompts" className="data-[state=active]:bg-white/20 text-white">
-            <Users className="w-4 h-4 mr-2" />
-            User Prompts
+          <TabsTrigger value="user-prompts" className="data-[state=active]:bg-white/20 text-white text-xs h-12 flex flex-col items-center justify-center">
+            <Users className="w-4 h-4 mb-1" />
+            <span>User Prompts</span>
           </TabsTrigger>
-          <TabsTrigger value="wordpress-publishing" className="data-[state=active]:bg-white/20 text-white">
-            <Globe className="w-4 h-4 mr-2" />
-            WordPress Publishing
+          <TabsTrigger value="wordpress-publishing" className="data-[state=active]:bg-white/20 text-white text-xs h-12 flex flex-col items-center justify-center">
+            <Globe className="w-4 h-4 mb-1" />
+            <span>WordPress Publishing</span>
           </TabsTrigger>
-          <TabsTrigger value="claude-stage5" className="data-[state=active]:bg-white/20 text-white">
-            <Sparkles className="w-4 h-4 mr-2" />
-            Claude Stage 5
+          <TabsTrigger value="claude-stage5" className="data-[state=active]:bg-white/20 text-white text-xs h-12 flex flex-col items-center justify-center">
+            <Sparkles className="w-4 h-4 mb-1" />
+            <span>Claude Stage 5</span>
           </TabsTrigger>
-          <TabsTrigger value="youtube-channel-suggestion" className="data-[state=active]:bg-white/20 text-white">
-            <Youtube className="w-4 h-4 mr-2" />
-            YouTube Channel Suggestion
+          <TabsTrigger value="youtube-channel-suggestion" className="data-[state=active]:bg-white/20 text-white text-xs h-12 flex flex-col items-center justify-center">
+            <Youtube className="w-4 h-4 mb-1" />
+            <span>YouTube Channel Suggestion</span>
           </TabsTrigger>
-          <TabsTrigger value="full-prompt-editor" className="data-[state=active]:bg-white/20 text-white">
-            <Edit className="w-4 h-4 mr-2" />
-            Full Prompt Editor
+          <TabsTrigger value="full-prompt-editor" className="data-[state=active]:bg-white/20 text-white text-xs h-12 flex flex-col items-center justify-center">
+            <Edit className="w-4 h-4 mb-1" />
+            <span>Full Prompt Editor</span>
           </TabsTrigger>
         </TabsList>
 
