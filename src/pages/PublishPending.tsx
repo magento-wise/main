@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Eye, FileText, Upload, CheckCircle, Clock, ArrowRight, Zap, Trash2, Check } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
+import ArticleBannerPreview from '@/components/articles/ArticleBannerPreview';
 
 interface ApprovedPreview {
   id: string;
@@ -500,30 +501,47 @@ Make the content valuable, engaging, and actionable for readers.`;
                             <Card key={preview.id} className="bg-white/5 border-white/10">
                               <CardContent className="p-4">
                                 <div className="flex items-center justify-between">
-                                  <div className="flex items-center gap-3">
-                                    <Checkbox 
-                                      checked={selectedPreviews.has(preview.id)}
-                                      onCheckedChange={(checked) => {
-                                        const newSelection = new Set(selectedPreviews);
-                                        if (checked) {
-                                          newSelection.add(preview.id);
-                                        } else {
-                                          newSelection.delete(preview.id);
-                                        }
-                                        setSelectedPreviews(newSelection);
-                                      }}
-                                      className="border-slate-400"
-                                    />
-                                    <div className="flex-1">
-                                      <h4 className="text-white font-medium mb-1">{preview.suggested_title}</h4>
-                                      <p className="text-gray-300 text-sm mb-2">{preview.summary}</p>
-                                      <div className="flex items-center gap-4 text-xs text-gray-400">
-                                        <span>Video: {preview.video_title}</span>
-                                        <span>Channel: {preview.channel_name}</span>
-                                        <span>Created: {new Date(preview.created_at).toLocaleDateString()}</span>
-                                      </div>
-                                    </div>
-                                  </div>
+                                   <div className="flex items-center gap-3">
+                                     <Checkbox 
+                                       checked={selectedPreviews.has(preview.id)}
+                                       onCheckedChange={(checked) => {
+                                         const newSelection = new Set(selectedPreviews);
+                                         if (checked) {
+                                           newSelection.add(preview.id);
+                                         } else {
+                                           newSelection.delete(preview.id);
+                                         }
+                                         setSelectedPreviews(newSelection);
+                                       }}
+                                       className="border-slate-400"
+                                     />
+                                     <div className="flex-1">
+                                       <h4 className="text-white font-medium mb-1">{preview.suggested_title}</h4>
+                                       <p className="text-gray-300 text-sm mb-2">{preview.summary}</p>
+                                       <div className="flex items-center gap-4 text-xs text-gray-400 mb-3">
+                                         <span>Video: {preview.video_title}</span>
+                                         <span>Channel: {preview.channel_name}</span>
+                                         <span>Created: {new Date(preview.created_at).toLocaleDateString()}</span>
+                                       </div>
+                                       
+                                        {/* Banner Generation Section */}
+                                        <div className="pt-3 border-t border-white/10">
+                                          <ArticleBannerPreview
+                                            articleId={preview.id}
+                                            articleTitle={preview.suggested_title}
+                                            articleSummary={preview.summary}
+                                            channelName={preview.channel_name}
+                                            onBannerGenerated={(bannerUrl) => {
+                                              console.log('Banner generated:', bannerUrl);
+                                              toast({
+                                                title: "Banner Generated",
+                                                description: "Article banner has been created successfully",
+                                              });
+                                            }}
+                                          />
+                                        </div>
+                                     </div>
+                                   </div>
                                   <Button
                                     onClick={() => generateFullArticle(preview)}
                                     disabled={generatingArticle === preview.id}
@@ -603,17 +621,34 @@ Make the content valuable, engaging, and actionable for readers.`;
                                       }}
                                       className="border-slate-400"
                                     />
-                                    <div className="flex-1">
-                                      <h4 className="text-white font-medium mb-1">{article.title}</h4>
-                                      <p className="text-gray-300 text-sm mb-2">{article.excerpt}</p>
-                                      <div className="flex items-center gap-4 text-xs text-gray-400">
-                                        <span>Channel: {article.channel_name}</span>
-                                        <span>Created: {new Date(article.created_at).toLocaleDateString()}</span>
-                                        <Badge variant="outline" className="text-yellow-400 border-yellow-400">
-                                          {article.status}
-                                        </Badge>
-                                      </div>
-                                    </div>
+                                     <div className="flex-1">
+                                       <h4 className="text-white font-medium mb-1">{article.title}</h4>
+                                       <p className="text-gray-300 text-sm mb-2">{article.excerpt}</p>
+                                       <div className="flex items-center gap-4 text-xs text-gray-400 mb-3">
+                                         <span>Channel: {article.channel_name}</span>
+                                         <span>Created: {new Date(article.created_at).toLocaleDateString()}</span>
+                                         <Badge variant="outline" className="text-yellow-400 border-yellow-400">
+                                           {article.status}
+                                         </Badge>
+                                       </div>
+                                       
+                                       {/* Banner Generation Section */}
+                                       <div className="pt-3 border-t border-white/10">
+                                         <ArticleBannerPreview
+                                           articleId={article.id}
+                                           articleTitle={article.title}
+                                           articleSummary={article.excerpt}
+                                           channelName={article.channel_name}
+                                           onBannerGenerated={(bannerUrl) => {
+                                             console.log('Banner generated:', bannerUrl);
+                                             toast({
+                                               title: "Banner Generated",
+                                               description: "Article banner has been created successfully",
+                                             });
+                                           }}
+                                         />
+                                       </div>
+                                     </div>
                                   </div>
                                   <Button
                                     onClick={() => publishToWordPress(article)}
