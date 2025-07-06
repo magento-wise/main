@@ -1755,22 +1755,7 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
                                <span>Created: {new Date(article.created_at).toLocaleDateString()}</span>
                              </div>
                              
-                             {/* Banner Generation Section */}
-                             <div className="mb-4 p-3 bg-slate-700/50 rounded-lg border border-slate-600">
-                               <ArticleBannerPreview
-                                 articleId={article.id}
-                                 articleTitle={article.title}
-                                 articleSummary={article.excerpt || ''}
-                                 channelName={article.channel_name}
-                                 onBannerGenerated={(bannerUrl) => {
-                                   console.log('Banner generated:', bannerUrl);
-                                   toast({
-                                     title: "Banner Generated",
-                                     description: "Article banner has been created successfully",
-                                   });
-                                 }}
-                               />
-                             </div>
+                              {/* Banner should be generated in Approved stage only */}
                              
                              <div className="flex gap-2">
                               <Button
@@ -1828,22 +1813,7 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
                                <span>Enhanced: {article.enhanced_at ? new Date(article.enhanced_at).toLocaleDateString() : 'Recently'}</span>
                              </div>
                              
-                             {/* Banner Generation Section */}
-                             <div className="mb-4 p-3 bg-slate-700/50 rounded-lg border border-slate-600">
-                               <ArticleBannerPreview
-                                 articleId={article.id}
-                                 articleTitle={article.title}
-                                 articleSummary={article.excerpt || ''}
-                                 channelName={article.channel_name}
-                                 onBannerGenerated={(bannerUrl) => {
-                                   console.log('Banner generated:', bannerUrl);
-                                   toast({
-                                     title: "Banner Generated",
-                                     description: "Article banner has been created successfully",
-                                   });
-                                 }}
-                               />
-                             </div>
+                              {/* Banner should be generated in Approved stage only */}
                              
                              <div className="flex gap-2">
                                <Button
