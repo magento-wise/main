@@ -109,18 +109,19 @@ export const validateOwnerAccess = async (): Promise<boolean> => {
   if (!user) return false;
   
   try {
-    const { data: ownerConfig, error } = await supabase
+    // Use limit(1) to handle multiple owner_config entries for the same user
+    const { data: ownerConfigs, error } = await supabase
       .from('owner_config')
       .select('id')
       .eq('owner_user_id', user.id)
-      .maybeSingle();
+      .limit(1);
     
     if (error) {
       console.error('Error validating owner access:', error);
       return false;
     }
     
-    return !!ownerConfig;
+    return ownerConfigs && ownerConfigs.length > 0;
   } catch (error) {
     console.error('Owner validation error:', error);
     return false;
