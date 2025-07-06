@@ -647,19 +647,21 @@ Make the content valuable, engaging, and actionable for readers.`;
       )}
 
       {/* Bulk Actions Bar */}
-      {viewMode === 'list' && getCurrentTabPreviews().length > 0 && (
+      {getCurrentTabPreviews().length > 0 && selectedPreviews.length > 0 && (
         <div className="flex items-center justify-between bg-white/5 border border-white/20 rounded-lg p-4">
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <Checkbox
-                checked={isSelectAllActive}
-                onCheckedChange={handleSelectAll}
-                className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
-              />
-              <span className="text-white text-sm">
-                Select All ({getCurrentTabPreviews().length})
-              </span>
-            </div>
+            {viewMode === 'list' && (
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  checked={isSelectAllActive}
+                  onCheckedChange={handleSelectAll}
+                  className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
+                />
+                <span className="text-white text-sm">
+                  Select All ({getCurrentTabPreviews().length})
+                </span>
+              </div>
+            )}
             {selectedPreviews.length > 0 && (
               <Badge variant="outline" className="text-blue-400 border-blue-400">
                 {selectedPreviews.length} selected
@@ -667,30 +669,28 @@ Make the content valuable, engaging, and actionable for readers.`;
             )}
           </div>
           
-          {selectedPreviews.length > 0 && (
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  console.log('Bulk delete clicked with selection:', selectedPreviews);
-                  if (selectedPreviews.length === 0) {
-                    toast({
-                      title: "No Selection",
-                      description: "Please select articles using the checkboxes first.",
-                      variant: "destructive"
-                    });
-                    return;
-                  }
-                  handleBulkDelete();
-                }}
-                className="border-red-400/50 text-red-400 hover:bg-red-600/20 hover:border-red-400"
-              >
-                <Trash2 className="w-4 h-4 mr-2" />
-                Delete Selected ({selectedPreviews.length})
-              </Button>
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                console.log('Bulk delete clicked with selection:', selectedPreviews);
+                if (selectedPreviews.length === 0) {
+                  toast({
+                    title: "No Selection",
+                    description: "Please select articles using the checkboxes first.",
+                    variant: "destructive"
+                  });
+                  return;
+                }
+                handleBulkDelete();
+              }}
+              className="border-red-400/50 text-red-400 hover:bg-red-600/20 hover:border-red-400"
+            >
+              <Trash2 className="w-4 h-4 mr-2" />
+              Delete Selected ({selectedPreviews.length})
+            </Button>
+          </div>
         </div>
       )}
 
@@ -782,17 +782,26 @@ Make the content valuable, engaging, and actionable for readers.`;
                          </div>
                        ))}
                      </div>
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {approvedPreviews.map((preview) => (
-                        <ArticlePreviewCard
-                          key={preview.id}
-                          preview={preview}
-                          onPreviewUpdate={loadPreviews}
-                          onGenerateFullArticle={handleGenerateFullArticle}
-                        />
-                      ))}
-                    </div>
+                   ) : (
+                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                       {approvedPreviews.map((preview) => (
+                         <div key={preview.id} className="relative">
+                           <div className="absolute top-2 left-2 z-10">
+                             <Checkbox
+                               checked={selectedPreviews.includes(preview.id)}
+                               onCheckedChange={() => handleSelectPreview(preview.id)}
+                               className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600 bg-black/50 backdrop-blur-sm"
+                             />
+                           </div>
+                           <ArticlePreviewCard
+                             key={preview.id}
+                             preview={preview}
+                             onPreviewUpdate={loadPreviews}
+                             onGenerateFullArticle={handleGenerateFullArticle}
+                           />
+                         </div>
+                       ))}
+                     </div>
                   )}
                 </div>
               )}
