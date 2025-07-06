@@ -109,11 +109,11 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
                 <SelectTrigger className="bg-white/10 border-white/20 text-white max-w-xs">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-gray-900 border-white/20">
-                  <SelectItem value="formal">Formal Professional</SelectItem>
-                  <SelectItem value="semiformal">Semi-Formal</SelectItem>
-                  <SelectItem value="conversational">Conversational</SelectItem>
-                  <SelectItem value="friendly">Friendly & Direct</SelectItem>
+                <SelectContent className="bg-gray-900 border-white/20 text-white">
+                  <SelectItem value="formal" className="text-white hover:bg-gray-700">Formal Professional</SelectItem>
+                  <SelectItem value="semiformal" className="text-white hover:bg-gray-700">Semi-Formal</SelectItem>
+                  <SelectItem value="conversational" className="text-white hover:bg-gray-700">Conversational</SelectItem>
+                  <SelectItem value="friendly" className="text-white hover:bg-gray-700">Friendly & Direct</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -127,11 +127,11 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
                 <SelectTrigger className="bg-white/10 border-white/20 text-white max-w-xs">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-gray-900 border-white/20">
-                  <SelectItem value="standalone">Standalone Articles</SelectItem>
-                  <SelectItem value="contentSeries">Content Series</SelectItem>
-                  <SelectItem value="seasonal">Seasonal Campaigns</SelectItem>
-                  <SelectItem value="productLaunch">Product Launch Support</SelectItem>
+                <SelectContent className="bg-gray-900 border-white/20 text-white">
+                  <SelectItem value="standalone" className="text-white hover:bg-gray-700">Standalone Articles</SelectItem>
+                  <SelectItem value="contentSeries" className="text-white hover:bg-gray-700">Content Series</SelectItem>
+                  <SelectItem value="seasonal" className="text-white hover:bg-gray-700">Seasonal Campaigns</SelectItem>
+                  <SelectItem value="productLaunch" className="text-white hover:bg-gray-700">Product Launch Support</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -160,10 +160,10 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
                 <SelectTrigger className="bg-white/10 border-white/20 text-white max-w-xs">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-gray-900 border-white/20">
-                  <SelectItem value="short">Short (up to 600 words)</SelectItem>
-                  <SelectItem value="middle">Middle (600-900 words)</SelectItem>
-                  <SelectItem value="long">Long (900-1000 words)</SelectItem>
+                <SelectContent className="bg-gray-900 border-white/20 text-white">
+                  <SelectItem value="short" className="text-white hover:bg-gray-700">Short (up to 600 words)</SelectItem>
+                  <SelectItem value="middle" className="text-white hover:bg-gray-700">Middle (600-900 words)</SelectItem>
+                  <SelectItem value="long" className="text-white hover:bg-gray-700">Long (900-1000 words)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -180,19 +180,19 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
                 <SelectTrigger className="bg-white/10 border-white/20 text-white max-w-xs">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-gray-900 border-white/20">
-                  <SelectItem value="english">English</SelectItem>
-                  <SelectItem value="hebrew">Hebrew</SelectItem>
-                  <SelectItem value="spanish">Spanish</SelectItem>
-                  <SelectItem value="french">French</SelectItem>
-                  <SelectItem value="german">German</SelectItem>
-                  <SelectItem value="italian">Italian</SelectItem>
-                  <SelectItem value="portuguese">Portuguese</SelectItem>
-                  <SelectItem value="russian">Russian</SelectItem>
-                  <SelectItem value="chinese">Chinese</SelectItem>
-                  <SelectItem value="japanese">Japanese</SelectItem>
-                  <SelectItem value="korean">Korean</SelectItem>
-                  <SelectItem value="arabic">Arabic</SelectItem>
+                <SelectContent className="bg-gray-900 border-white/20 text-white">
+                  <SelectItem value="english" className="text-white hover:bg-gray-700">English</SelectItem>
+                  <SelectItem value="hebrew" className="text-white hover:bg-gray-700">Hebrew</SelectItem>
+                  <SelectItem value="spanish" className="text-white hover:bg-gray-700">Spanish</SelectItem>
+                  <SelectItem value="french" className="text-white hover:bg-gray-700">French</SelectItem>
+                  <SelectItem value="german" className="text-white hover:bg-gray-700">German</SelectItem>
+                  <SelectItem value="italian" className="text-white hover:bg-gray-700">Italian</SelectItem>
+                  <SelectItem value="portuguese" className="text-white hover:bg-gray-700">Portuguese</SelectItem>
+                  <SelectItem value="russian" className="text-white hover:bg-gray-700">Russian</SelectItem>
+                  <SelectItem value="chinese" className="text-white hover:bg-gray-700">Chinese</SelectItem>
+                  <SelectItem value="japanese" className="text-white hover:bg-gray-700">Japanese</SelectItem>
+                  <SelectItem value="korean" className="text-white hover:bg-gray-700">Korean</SelectItem>
+                  <SelectItem value="arabic" className="text-white hover:bg-gray-700">Arabic</SelectItem>
                 </SelectContent>
               </Select>
             </div>
