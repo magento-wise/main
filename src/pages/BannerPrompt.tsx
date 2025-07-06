@@ -452,7 +452,7 @@ Create a horizontal banner that visually represents the specific content and the
             </Tabs>
 
             {/* Tips and Best Practices */}
-            <Card className="bg-gradient-to-r from-purple-600/20 to-blue-600/20 backdrop-blur-md border-purple-400/30">
+            <Card className="bg-gradient-to-r from-purple-900/40 to-blue-900/40 backdrop-blur-md border-purple-400/50">
               <CardHeader>
                 <CardTitle className="text-white flex items-center gap-2">
                   <Lightbulb className="w-5 h-5 text-yellow-400" />
@@ -460,10 +460,10 @@ Create a horizontal banner that visually represents the specific content and the
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-300">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-white">
                   <div className="space-y-2">
-                    <h4 className="font-medium text-white">✅ Do Include:</h4>
-                    <ul className="list-disc list-inside space-y-1">
+                    <h4 className="font-medium text-green-400">✅ Do Include:</h4>
+                    <ul className="list-disc list-inside space-y-1 text-gray-100">
                       <li>Specific visual elements you want</li>
                       <li>Mood and atmosphere descriptors</li>
                       <li>Industry-specific imagery</li>
@@ -471,8 +471,8 @@ Create a horizontal banner that visually represents the specific content and the
                     </ul>
                   </div>
                   <div className="space-y-2">
-                    <h4 className="font-medium text-white">❌ Avoid:</h4>
-                    <ul className="list-disc list-inside space-y-1">
+                    <h4 className="font-medium text-red-400">❌ Avoid:</h4>
+                    <ul className="list-disc list-inside space-y-1 text-gray-100">
                       <li>Requesting text overlays (handled separately)</li>
                       <li>Overly complex instructions</li>
                       <li>Conflicting style requirements</li>
