@@ -672,6 +672,47 @@ Make the content valuable, engaging, actionable, and optimized for search engine
     }
   };
 
+  const handleDeleteSingleArticle = async (articleId: string) => {
+    try {
+      // Delete from all related tables first to avoid foreign key constraints
+      // 1. Delete processing_events
+      await supabase
+        .from('processing_events')
+        .delete()
+        .eq('article_id', articleId);
+      
+      // 2. Delete article_banners
+      await supabase
+        .from('article_banners')
+        .delete()
+        .eq('article_id', articleId);
+      
+      // 3. Finally delete the article
+      const { error } = await supabase
+        .from('articles')
+        .delete()
+        .eq('id', articleId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: "Article deleted successfully",
+      });
+
+      // Refresh data
+      setRefreshTrigger(prev => prev + 1);
+      
+    } catch (error) {
+      console.error('Error deleting article:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete article. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
   const handleBulkPublishSelected = async () => {
     if (selectedPublishPendingArticles.size === 0) {
       toast({
@@ -1750,35 +1791,45 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                                        </div>
                                      </div>
                                     
-                                    <div className="flex flex-col gap-2 ml-4">
-                                      <Button
-                                        onClick={() => publishToWordPress(article)}
-                                        disabled={publishingArticles.has(article.id)}
-                                        className="bg-green-600 hover:bg-green-700"
-                                        size="sm"
-                                      >
-                                        {publishingArticles.has(article.id) ? (
-                                          <>
-                                            <Clock className="w-4 h-4 mr-1 animate-spin" />
-                                            Publishing
-                                          </>
-                                        ) : (
-                                          <>
-                                            <Upload className="w-4 h-4 mr-1" />
-                                            Publish
-                                          </>
-                                        )}
-                                      </Button>
-                                      
-                                      <Button
-                                        variant="outline"
-                                        size="sm"
-                                        className="border-white/20 text-white hover:bg-white/10"
-                                      >
-                                        <Eye className="w-4 h-4 mr-1" />
-                                        Preview
-                                      </Button>
-                                    </div>
+                                     <div className="flex flex-col gap-2 ml-4">
+                                       <Button
+                                         onClick={() => publishToWordPress(article)}
+                                         disabled={publishingArticles.has(article.id)}
+                                         className="bg-green-600 hover:bg-green-700"
+                                         size="sm"
+                                       >
+                                         {publishingArticles.has(article.id) ? (
+                                           <>
+                                             <Clock className="w-4 h-4 mr-1 animate-spin" />
+                                             Publishing
+                                           </>
+                                         ) : (
+                                           <>
+                                             <Upload className="w-4 h-4 mr-1" />
+                                             Publish
+                                           </>
+                                         )}
+                                       </Button>
+                                       
+                                       <Button
+                                         variant="outline"
+                                         size="sm"
+                                         className="border-white/20 text-white hover:bg-white/10"
+                                       >
+                                         <Eye className="w-4 h-4 mr-1" />
+                                         Preview
+                                       </Button>
+                                       
+                                       <Button
+                                         variant="outline"
+                                         size="sm"
+                                         onClick={() => handleDeleteSingleArticle(article.id)}
+                                         className="border-red-400/50 text-red-400 hover:bg-red-600/20 hover:border-red-400"
+                                       >
+                                         <Trash2 className="w-4 h-4 mr-1" />
+                                         Delete
+                                       </Button>
+                                     </div>
                                   </div>
                                 </CardContent>
                               </Card>
@@ -1820,34 +1871,43 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                                       </div>
                                     </div>
                                     
-                                    <div className="flex gap-2">
-                                      <Button
-                                        onClick={() => publishToWordPress(article)}
-                                        disabled={publishingArticles.has(article.id)}
-                                        className="bg-green-600 hover:bg-green-700 flex-1"
-                                        size="sm"
-                                      >
-                                        {publishingArticles.has(article.id) ? (
-                                          <>
-                                            <Clock className="w-3 h-3 mr-1 animate-spin" />
-                                            Publishing
-                                          </>
-                                        ) : (
-                                          <>
-                                            <Upload className="w-3 h-3 mr-1" />
-                                            Publish
-                                          </>
-                                        )}
-                                      </Button>
-                                      
-                                      <Button
-                                        variant="outline"
-                                        size="sm"
-                                        className="border-white/20 text-white hover:bg-white/10"
-                                      >
-                                        <Eye className="w-3 h-3" />
-                                      </Button>
-                                    </div>
+                                     <div className="flex gap-2">
+                                       <Button
+                                         onClick={() => publishToWordPress(article)}
+                                         disabled={publishingArticles.has(article.id)}
+                                         className="bg-green-600 hover:bg-green-700 flex-1"
+                                         size="sm"
+                                       >
+                                         {publishingArticles.has(article.id) ? (
+                                           <>
+                                             <Clock className="w-3 h-3 mr-1 animate-spin" />
+                                             Publishing
+                                           </>
+                                         ) : (
+                                           <>
+                                             <Upload className="w-3 h-3 mr-1" />
+                                             Publish
+                                           </>
+                                         )}
+                                       </Button>
+                                       
+                                       <Button
+                                         variant="outline"
+                                         size="sm"
+                                         className="border-white/20 text-white hover:bg-white/10"
+                                       >
+                                         <Eye className="w-3 h-3" />
+                                       </Button>
+                                       
+                                       <Button
+                                         variant="outline"
+                                         size="sm"
+                                         onClick={() => handleDeleteSingleArticle(article.id)}
+                                         className="border-red-400/50 text-red-400 hover:bg-red-600/20 hover:border-red-400"
+                                       >
+                                         <Trash2 className="w-3 h-3" />
+                                       </Button>
+                                     </div>
                                   </div>
                                 </CardContent>
                               </Card>
