@@ -371,31 +371,24 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
     }
   };
 
-  // Show message if no articles exist
-  if (!articlesLoading && (!articles || articles.length === 0)) {
-    return (
-      <Card className="bg-white/5 backdrop-blur-md border-white/10">
-        <CardHeader>
-          <CardTitle className="text-white flex items-center">
-            <AlertCircle className="w-5 h-5 mr-2 text-yellow-400" />
-            Banner Preview Unavailable
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="text-center py-8">
-          <FileText className="w-16 h-16 mx-auto mb-4 text-gray-400" />
-          <p className="text-gray-300 mb-2">
-            Banner preview is only available after you have generated at least one article.
-          </p>
-          <p className="text-sm text-gray-400">
-            Please create some articles first, then return here to generate custom banners.
-          </p>
-        </CardContent>
-      </Card>
-    );
-  }
+  // Show message if no articles exist - but still show the banner tool
+  const hasNoArticles = !articlesLoading && (!articles || articles.length === 0);
 
   return (
     <div className="space-y-6">
+      {hasNoArticles && (
+        <Card className="bg-yellow-500/10 backdrop-blur-md border-yellow-500/20">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2 text-yellow-300">
+              <AlertCircle className="w-5 h-5" />
+              <p className="text-sm">
+                No articles found. You can still test banner generation, but you'll need articles to generate banners for specific content.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+      
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
         <CardHeader>
           <CardTitle className="text-white flex items-center justify-between">
