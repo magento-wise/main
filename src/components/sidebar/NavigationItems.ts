@@ -52,12 +52,6 @@ export const navigationItems = [
     description: 'Review and approve article previews (New Version)'
   },
   {
-    title: 'Publish Pending',
-    url: '/publish-pending',
-    icon: FileText,
-    description: 'Articles ready for publishing'
-  },
-  {
     title: 'Content Strategy',
     url: '/strategy',
     icon: Target,
