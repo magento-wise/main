@@ -7,6 +7,7 @@ import { Sparkles, Settings, FileText, AlertCircle } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { toast } from '@/hooks/use-toast';
 import useDalleBannerGeneration from '@/hooks/useDalleBannerGeneration';
 import DalleBannerSettings from './DalleBannerSettings';
 import DalleBannerControls from './DalleBannerControls';
@@ -80,7 +81,6 @@ const defaultDALLESettings: DALLEBrandExtension = {
 
 const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }) => {
   const { user } = useAuth();
-  const [apiKey, setApiKey] = useState('');
   const [selectedArticleId, setSelectedArticleId] = useState<string>('');
   const [dalleSettings, setDALLESettings] = useState<DALLEBrandExtension>(defaultDALLESettings);
   const [showSettings, setShowSettings] = useState(false);
@@ -305,20 +305,43 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
   };
 
   const handleGeneratePreview = async () => {
-    if (!apiKey.trim() || !selectedArticle) {
+    if (!selectedArticle) {
+      toast({
+        title: "No Article Selected",
+        description: "Please select an article to generate a banner for.",
+        variant: "destructive"
+      });
       return;
     }
 
-    // Create custom prompt using visual settings
-    const customPrompt = createFormattedPrompt(selectedArticle.title);
-    console.log('Generated DALL-E prompt:', customPrompt);
-
-    // Use direct DALL-E API call with custom prompt
     try {
+      // Get OpenAI API key from user's stored keys
+      const { data: apiKeys } = await supabase
+        .from('user_api_keys')
+        .select('api_key')
+        .eq('user_id', user?.id)
+        .eq('api_provider', 'openai')
+        .eq('is_active', true)
+        .single();
+
+      if (!apiKeys?.api_key) {
+        toast({
+          title: "OpenAI API Key Required",
+          description: "Please add your OpenAI API key in the AI Tools section before generating banners.",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      // Create custom prompt using visual settings
+      const customPrompt = createFormattedPrompt(selectedArticle.title);
+      console.log('Generated DALL-E prompt:', customPrompt);
+
+      // Use direct DALL-E API call with custom prompt
       const response = await fetch('https://api.openai.com/v1/images/generations', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${apiKey}`,
+          'Authorization': `Bearer ${apiKeys.api_key}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
@@ -347,8 +370,18 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
       // Manually trigger the generation state update
       console.log('Generated image URL:', imageUrl);
       
+      toast({
+        title: "Banner Generated",
+        description: "Your custom banner has been generated successfully!",
+      });
+      
     } catch (error) {
       console.error('Banner generation failed:', error);
+      toast({
+        title: "Generation Failed",
+        description: error.message || "Failed to generate banner. Please try again.",
+        variant: "destructive"
+      });
     }
   };
 
@@ -554,8 +587,6 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
               )}
 
               <DalleBannerControls
-                apiKey={apiKey}
-                onApiKeyChange={setApiKey}
                 sampleTitle={selectedArticle?.title || ''}
                 onSampleTitleChange={() => {}} // Read-only for existing articles
                 sampleCategory="general" // Fixed category since articles table doesn't have category
