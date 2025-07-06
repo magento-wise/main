@@ -107,7 +107,7 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
         .from('youtube_channels')
         .select('*')
         .eq('customer_id', customer.id) // Use customer.id like the ChannelManager does
-        .eq('active_status', true);
+        .order('created_at', { ascending: false });
 
       if (channelsError) {
         throw new Error(`Error fetching channels: ${channelsError.message}`);
