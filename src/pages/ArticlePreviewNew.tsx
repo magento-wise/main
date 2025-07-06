@@ -33,11 +33,13 @@ import {
   TrendingUp,
   Users,
   Square,
-  Trash2
+  Trash2,
+  Sparkles
 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { ArticleBannerThumbnail } from '@/components/articles/ArticleBannerThumbnail';
 
 interface ApprovedArticle {
   id: string;
@@ -954,6 +956,15 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                                       </div>
                                       
                                       <div className="flex flex-col gap-2 ml-4">
+                                        {/* Banner Generation Component */}
+                                        <ArticleBannerThumbnail
+                                          articleId={article.id}
+                                          articleTitle={article.suggested_title}
+                                          articleContent={article.summary}
+                                          articleCategory={article.channel_name}
+                                          onBannerGenerated={() => console.log('Banner generated for', article.id)}
+                                        />
+                                        
                                         <Button
                                           onClick={() => generateFullArticle(article)}
                                           disabled={generatingArticles.has(article.id)}
@@ -1091,6 +1102,15 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                                       </div>
                                       
                                       <div className="flex flex-col gap-2 ml-4">
+                                        {/* Banner Generation Component */}
+                                        <ArticleBannerThumbnail
+                                          articleId={article.id}
+                                          articleTitle={article.title}
+                                          articleContent={article.excerpt || article.content || ''}
+                                          articleCategory={article.channel_name}
+                                          onBannerGenerated={() => console.log('Banner generated for', article.id)}
+                                        />
+                                        
                                          <Button
                                            variant="outline"
                                            size="sm"
@@ -1197,6 +1217,15 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                                       </div>
                                       
                                       <div className="flex flex-col gap-2 ml-4">
+                                        {/* Banner Generation Component */}
+                                        <ArticleBannerThumbnail
+                                          articleId={article.id}
+                                          articleTitle={article.title}
+                                          articleContent={article.excerpt || article.content || ''}
+                                          articleCategory={article.channel_name}
+                                          onBannerGenerated={() => console.log('Banner generated for', article.id)}
+                                        />
+                                        
                                          <Button
                                            variant="outline"
                                            size="sm"
