@@ -32,8 +32,10 @@ import {
   Target,
   TrendingUp,
   Users,
-  Square
+  Square,
+  Trash2
 } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -102,6 +104,12 @@ const ArticlePreviewNew = () => {
     status: 'publish',
     scheduledDate: ''
   });
+
+  // Selection state for approved pipeline tab
+  const [selectedApprovedArticles, setSelectedApprovedArticles] = useState<string[]>([]);
+  const [selectedGeneratedArticles, setSelectedGeneratedArticles] = useState<string[]>([]);
+  const [selectedPublishedArticles, setSelectedPublishedArticles] = useState<string[]>([]);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
 
   // Handle URL query parameter for tab
   useEffect(() => {
@@ -489,6 +497,125 @@ Make the content valuable, engaging, actionable, and optimized for search engine
     });
   };
 
+  // Selection handlers for approved pipeline tab
+  const handleSelectApprovedArticle = (articleId: string) => {
+    setSelectedApprovedArticles(prev => 
+      prev.includes(articleId) 
+        ? prev.filter(id => id !== articleId)
+        : [...prev, articleId]
+    );
+  };
+
+  const handleSelectGeneratedArticle = (articleId: string) => {
+    setSelectedGeneratedArticles(prev => 
+      prev.includes(articleId) 
+        ? prev.filter(id => id !== articleId)
+        : [...prev, articleId]
+    );
+  };
+
+  const handleSelectPublishedArticle = (articleId: string) => {
+    setSelectedPublishedArticles(prev => 
+      prev.includes(articleId) 
+        ? prev.filter(id => id !== articleId)
+        : [...prev, articleId]
+    );
+  };
+
+  // Bulk delete handlers
+  const handleBulkDeleteApproved = async () => {
+    if (selectedApprovedArticles.length === 0) return;
+    
+    setBulkDeleting(true);
+    try {
+      const { error } = await supabase
+        .from('article_previews')
+        .delete()
+        .in('id', selectedApprovedArticles);
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: `Deleted ${selectedApprovedArticles.length} approved article${selectedApprovedArticles.length > 1 ? 's' : ''}`,
+      });
+
+      setSelectedApprovedArticles([]);
+      setRefreshTrigger(prev => prev + 1);
+    } catch (error) {
+      console.error('Error deleting approved articles:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete articles",
+        variant: "destructive"
+      });
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const handleBulkDeleteGenerated = async () => {
+    if (selectedGeneratedArticles.length === 0) return;
+    
+    setBulkDeleting(true);
+    try {
+      const { error } = await supabase
+        .from('articles')
+        .delete()
+        .in('id', selectedGeneratedArticles);
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: `Deleted ${selectedGeneratedArticles.length} generated article${selectedGeneratedArticles.length > 1 ? 's' : ''}`,
+      });
+
+      setSelectedGeneratedArticles([]);
+      setRefreshTrigger(prev => prev + 1);
+    } catch (error) {
+      console.error('Error deleting generated articles:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete articles",
+        variant: "destructive"
+      });
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const handleBulkDeletePublished = async () => {
+    if (selectedPublishedArticles.length === 0) return;
+    
+    setBulkDeleting(true);
+    try {
+      const { error } = await supabase
+        .from('articles')
+        .delete()
+        .in('id', selectedPublishedArticles);
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: `Deleted ${selectedPublishedArticles.length} published article${selectedPublishedArticles.length > 1 ? 's' : ''}`,
+      });
+
+      setSelectedPublishedArticles([]);
+      setRefreshTrigger(prev => prev + 1);
+    } catch (error) {
+      console.error('Error deleting published articles:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete articles",
+        variant: "destructive"
+      });
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
   const getPriorityColor = (value: string) => {
     if (value.includes('high') || value.includes('urgent')) return 'bg-red-500';
     if (value.includes('medium') || value.includes('important')) return 'bg-yellow-500';
@@ -685,11 +812,43 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                               <Zap className="w-5 h-5 text-blue-600" />
                               Ready to Generate ({readyCount})
                             </h3>
+                      {/* Bulk Actions Bar for Approved Articles */}
+                      {selectedApprovedArticles.length > 0 && (
+                        <div className="flex items-center justify-between bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                          <div className="flex items-center gap-4">
+                            <Badge variant="outline" className="text-blue-600 border-blue-600">
+                              {selectedApprovedArticles.length} selected
+                            </Badge>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={handleBulkDeleteApproved}
+                              disabled={bulkDeleting}
+                              className="border-red-400/50 text-red-600 hover:bg-red-50 hover:border-red-400"
+                            >
+                              <Trash2 className="w-4 h-4 mr-2" />
+                              Delete Selected ({selectedApprovedArticles.length})
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+
                             <div className="grid gap-4">
                               {approvedArticles.filter(a => a.status === 'approved').map((article) => (
                                 <Card key={article.id} className="bg-white border-blue-200">
                                   <CardContent className="p-6">
                                     <div className="flex items-start justify-between">
+                                      {/* Selection Checkbox */}
+                                      <div className="pt-1 mr-4">
+                                        <Checkbox
+                                          checked={selectedApprovedArticles.includes(article.id)}
+                                          onCheckedChange={() => handleSelectApprovedArticle(article.id)}
+                                          className="border-blue-400 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
+                                        />
+                                      </div>
+                                      
                                       <div className="flex-1">
                                         <div className="flex items-center gap-3 mb-3">
                                           <div className={`w-3 h-3 rounded-full ${getPriorityColor(article.strategic_value)}`} />
@@ -813,11 +972,44 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                               <Upload className="w-5 h-5 text-yellow-600" />
                               Ready to Publish ({generatedCount})
                             </h3>
+                            
+                            {/* Bulk Actions Bar for Generated Articles */}
+                            {selectedGeneratedArticles.length > 0 && (
+                              <div className="flex items-center justify-between bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+                                <div className="flex items-center gap-4">
+                                  <Badge variant="outline" className="text-yellow-600 border-yellow-600">
+                                    {selectedGeneratedArticles.length} selected
+                                  </Badge>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={handleBulkDeleteGenerated}
+                                    disabled={bulkDeleting}
+                                    className="border-red-400/50 text-red-600 hover:bg-red-50 hover:border-red-400"
+                                  >
+                                    <Trash2 className="w-4 h-4 mr-2" />
+                                    Delete Selected ({selectedGeneratedArticles.length})
+                                  </Button>
+                                </div>
+                              </div>
+                            )}
+
                             <div className="grid gap-4">
                               {generatedArticles.map((article) => (
                                 <Card key={article.id} className="bg-white border-yellow-200">
                                   <CardContent className="p-6">
                                     <div className="flex items-start justify-between">
+                                      {/* Selection Checkbox */}
+                                      <div className="pt-1 mr-4">
+                                        <Checkbox
+                                          checked={selectedGeneratedArticles.includes(article.id)}
+                                          onCheckedChange={() => handleSelectGeneratedArticle(article.id)}
+                                          className="border-yellow-400 data-[state=checked]:bg-yellow-600 data-[state=checked]:border-yellow-600"
+                                        />
+                                      </div>
+                                      
                                       <div className="flex-1">
                                         <div className="flex items-center gap-3 mb-3">
                                           <Badge variant="outline" className="text-yellow-600 border-yellow-600">
@@ -881,11 +1073,44 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                               <CheckCircle className="w-5 h-5 text-green-600" />
                               Recently Published ({publishedCount})
                             </h3>
+                            
+                            {/* Bulk Actions Bar for Published Articles */}
+                            {selectedPublishedArticles.length > 0 && (
+                              <div className="flex items-center justify-between bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+                                <div className="flex items-center gap-4">
+                                  <Badge variant="outline" className="text-green-600 border-green-600">
+                                    {selectedPublishedArticles.length} selected
+                                  </Badge>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={handleBulkDeletePublished}
+                                    disabled={bulkDeleting}
+                                    className="border-red-400/50 text-red-600 hover:bg-red-50 hover:border-red-400"
+                                  >
+                                    <Trash2 className="w-4 h-4 mr-2" />
+                                    Delete Selected ({selectedPublishedArticles.length})
+                                  </Button>
+                                </div>
+                              </div>
+                            )}
+                            
                             <div className="grid gap-4">
                               {publishedArticles.slice(0, 5).map((article) => (
                                 <Card key={article.id} className="bg-green-50 border-green-200">
                                   <CardContent className="p-6">
                                     <div className="flex items-start justify-between">
+                                      {/* Selection Checkbox */}
+                                      <div className="pt-1 mr-4">
+                                        <Checkbox
+                                          checked={selectedPublishedArticles.includes(article.id)}
+                                          onCheckedChange={() => handleSelectPublishedArticle(article.id)}
+                                          className="border-green-400 data-[state=checked]:bg-green-600 data-[state=checked]:border-green-600"
+                                        />
+                                      </div>
+                                      
                                       <div className="flex-1">
                                         <div className="flex items-center gap-3 mb-3">
                                           <Badge variant="outline" className="text-green-600 border-green-600">
