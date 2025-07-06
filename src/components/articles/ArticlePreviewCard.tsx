@@ -264,18 +264,7 @@ export const ArticlePreviewCard = ({
           </div>
         )}
 
-        {/* Article Banner Preview - Only show for pending articles */}
-        {preview.status === 'pending' && (
-          <ArticleBannerPreview
-            articleId={preview.id}
-            articleTitle={preview.suggested_title}
-            articleSummary={preview.summary}
-            channelName={preview.channel_name}
-            onBannerGenerated={(bannerUrl) => {
-              console.log('Banner generated:', bannerUrl);
-            }}
-          />
-        )}
+        {/* Banner generation only available in Approved stage, not during review */}
 
         {/* Feedback Section for Pending */}
         {preview.status === 'pending' && (

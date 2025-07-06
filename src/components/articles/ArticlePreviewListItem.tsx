@@ -279,20 +279,7 @@ export const ArticlePreviewListItem = ({
           </div>
         </div>
         
-        {/* Banner Preview - Only show for pending articles */}
-        {preview.status === 'pending' && (
-          <div className="mt-4 pt-4 border-t border-white/10">
-            <ArticleBannerPreview
-              articleId={preview.id}
-              articleTitle={preview.suggested_title}
-              articleSummary={preview.summary}
-              channelName={preview.channel_name}
-              onBannerGenerated={(bannerUrl) => {
-                console.log('Banner generated:', bannerUrl);
-              }}
-            />
-          </div>
-        )}
+        {/* Banner generation only available in Approved stage, not during review */}
       </div>
 
       <ArticlePreviewModal
