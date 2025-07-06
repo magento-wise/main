@@ -235,6 +235,20 @@ const ArticlePreviewN = () => {
   const generateFullArticle = async (article: ApprovedArticle) => {
     setGeneratingArticles(prev => new Set(prev).add(article.id));
     
+    // Get customer strategy settings for language
+    const { data: customer, error: customerError } = await supabase
+      .from('customers')
+      .select('strategy_settings')
+      .eq('id', customerId)
+      .single();
+
+    if (customerError) {
+      console.error('Error getting customer settings:', customerError);
+    }
+
+    const strategySettings = customer?.strategy_settings as any || {};
+    const userLanguage = strategySettings.language || 'Hebrew';
+    
     // Simulate real-time progress updates
     const updateProgress = async (progress: number, phase: string) => {
       setApprovedArticles(prev => prev.map(a => 
@@ -262,8 +276,8 @@ const ArticlePreviewN = () => {
       await updateProgress(65, 'Generating Main Content');
       await updateProgress(80, 'Adding SEO Elements');
       
-      // Create the prompt for full article generation
-      const prompt = `Generate a comprehensive, SEO-optimized article based on this approved preview:
+      // Create the prompt for full article generation with Hebrew language instruction
+      const prompt = `Generate a comprehensive, SEO-optimized article in ${userLanguage} based on this approved preview:
 
 TITLE: ${article.suggested_title}
 SUMMARY: ${article.summary}
@@ -271,14 +285,15 @@ VIDEO: ${article.video_title}
 CHANNEL: ${article.channel_name}
 STRATEGIC VALUE: ${article.strategic_value}
 TARGET WORD COUNT: ${article.word_count_target}
+LANGUAGE: ${userLanguage}
 
-Please create a detailed, professional article that expands on this summary. Structure it with:
+Please create a detailed, professional article IN ${userLanguage} that expands on this summary. Structure it with:
 
-TITLE: [SEO-optimized title]
-EXCERPT: [Compelling 2-3 sentence summary]
-CONTENT: [Full article with proper H2/H3 headings, engaging introduction, detailed sections, and strong conclusion]
+TITLE: [SEO-optimized title in ${userLanguage}]
+EXCERPT: [Compelling 2-3 sentence summary in ${userLanguage}]
+CONTENT: [Full article in ${userLanguage} with proper H2/H3 headings, engaging introduction, detailed sections, and strong conclusion]
 
-Make the content valuable, engaging, actionable, and optimized for search engines. Include relevant keywords naturally throughout.`;
+IMPORTANT: Write the entire article in ${userLanguage}. Make the content valuable, engaging, actionable, and optimized for search engines. Include relevant keywords naturally throughout.`;
 
       await updateProgress(90, 'Finalizing Content');
 
@@ -288,7 +303,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
           prompt: prompt,
           maxTokens: 3000,
           temperature: 0.7,
-          language: 'English',
+          language: userLanguage, // Use user's language setting
           isFullArticle: true,
           userId: user?.id,
           customerId: customerId,
@@ -395,7 +410,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
 
       if (customerError) throw customerError;
 
-      const strategySettings = customer?.strategy_settings || {};
+      const strategySettings = customer?.strategy_settings as any || {};
 
       // Create enhancement prompt
       const enhancementPrompt = `Enhance this article using the provided brand strategy and guidelines:
@@ -406,6 +421,8 @@ ARTICLE CONTENT: ${article.content}
 BRAND STRATEGY:
 ${JSON.stringify(strategySettings, null, 2)}
 
+LANGUAGE: ${strategySettings.language || 'Hebrew'}
+
 Please enhance the article by:
 1. Refining language and grammar for clarity
 2. Adjusting tone and style to match the brand strategy
@@ -413,10 +430,12 @@ Please enhance the article by:
 4. Optimizing keyword placement for SEO
 5. Ensuring consistency with brand voice and messaging
 
+IMPORTANT: Write the enhanced article in ${strategySettings.language || 'Hebrew'}.
+
 Return the enhanced article with the same structure but improved content quality.
 
-ENHANCED TITLE: [Enhanced title]
-ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimization]`;
+ENHANCED TITLE: [Enhanced title in ${strategySettings.language || 'Hebrew'}]
+ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimization in ${strategySettings.language || 'Hebrew'}]`;
 
       // Call Claude API for enhancement
       const { data, error } = await supabase.functions.invoke('generate-articles', {
@@ -424,7 +443,7 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
           prompt: enhancementPrompt,
           maxTokens: 4000,
           temperature: 0.3,
-          language: 'English',
+          language: strategySettings.language || 'Hebrew', // Use user's language setting
           isEnhancement: true,
           userId: user?.id,
           customerId: customerId,
