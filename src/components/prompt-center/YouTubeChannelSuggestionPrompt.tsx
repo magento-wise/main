@@ -8,17 +8,25 @@ import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
-const DEFAULT_PROMPT = `You are an intelligent content assistant. Given a business website URL, analyze the site's topic, industry, and brand focus. Then, suggest 5-10 active and relevant YouTube channels (in English) that:
+const DEFAULT_PROMPT = `You are an intelligent content assistant. Given a business website URL, analyze the site's topic, industry, and brand focus. Then, suggest at least 8-10 active and relevant YouTube channels (in English) that:
 - Regularly publish videos about similar topics
 - Have significant engagement (views, likes, comments)
 - Could serve as high-quality sources for generating related blog articles
+- Are established channels with consistent content creation
 
-Return the suggestions as a JSON array with:
-- 'channel_name'
-- 'channel_url'
-- 'reason_for_suggestion' (1-2 sentences explaining the match)
+Return the suggestions as a JSON array with the following detailed information for each channel:
+- 'channel_name': The exact channel name
+- 'channel_url': The full YouTube channel URL
+- 'subscriber_count': Approximate number of subscribers (e.g., "2.5M", "450K", "75K")
+- 'total_videos': Approximate number of total videos published
+- 'upload_frequency': How often they upload (e.g., "Daily", "3x per week", "Weekly", "Bi-weekly")
+- 'channel_age': How long the channel has been active (e.g., "8 years", "3 years", "18 months")
+- 'average_views': Typical view count per video (e.g., "100K-500K", "50K-200K")
+- 'content_focus': Brief description of their main content themes
+- 'reason_for_suggestion': 2-3 sentences explaining why this channel matches the business niche, including their content quality and engagement metrics
+- 'engagement_quality': Assessment of audience interaction (e.g., "High - active comments", "Moderate", "Excellent community engagement")
 
-Only suggest channels that are directly relevant to the business niche.`;
+Ensure you suggest exactly 8-10 channels minimum. Only suggest channels that are directly relevant to the business niche and have proven track records of consistent, quality content creation.`;
 
 const YouTubeChannelSuggestionPrompt = () => {
   const { user } = useAuth();
@@ -254,7 +262,26 @@ const YouTubeChannelSuggestionPrompt = () => {
   {
     "channel_name": "TechReview Channel",
     "channel_url": "https://youtube.com/@techreview",
-    "reason_for_suggestion": "Covers enterprise software reviews and tech trends matching your SaaS business focus."
+    "subscriber_count": "2.1M",
+    "total_videos": "890",
+    "upload_frequency": "3x per week",
+    "channel_age": "6 years",
+    "average_views": "150K-400K",
+    "content_focus": "Enterprise software reviews, SaaS comparisons, tech tutorials",
+    "reason_for_suggestion": "Covers enterprise software reviews and tech trends that perfectly match your SaaS business focus. Their detailed product comparisons and industry insights provide excellent source material for blog content. High engagement with technical audiences and consistent quality content.",
+    "engagement_quality": "High - active comments and community discussions"
+  },
+  {
+    "channel_name": "Business Growth Hub",
+    "channel_url": "https://youtube.com/@businessgrowth",
+    "subscriber_count": "850K",
+    "total_videos": "520",
+    "upload_frequency": "Weekly",
+    "channel_age": "4 years",
+    "average_views": "80K-200K",
+    "content_focus": "Business strategy, marketing automation, growth tactics",
+    "reason_for_suggestion": "Focuses on business growth strategies and marketing automation relevant to your target market. Provides valuable insights on scaling businesses and digital transformation.",
+    "engagement_quality": "Excellent community engagement with detailed discussions"
   }
 ]`}
           </pre>
@@ -264,10 +291,12 @@ const YouTubeChannelSuggestionPrompt = () => {
           <h4 className="text-yellow-300 font-medium mb-2">Usage Guidelines</h4>
           <ul className="text-sm text-gray-300 space-y-1">
             <li>• This prompt is used when users enter their business URL for channel suggestions</li>
-            <li>• The AI will analyze the website and recommend relevant YouTube channels</li>
-            <li>• Suggestions should focus on channels with high engagement and regular content</li>
-            <li>• Only English-language channels should be recommended</li>
-            <li>• Results must be in valid JSON format for proper parsing</li>
+            <li>• The AI will analyze the website and recommend at least 8-10 relevant YouTube channels</li>
+            <li>• Each suggestion includes detailed metrics: subscribers, upload frequency, channel age, etc.</li>
+            <li>• Suggestions focus on channels with proven engagement and consistent content creation</li>
+            <li>• Only English-language channels with established track records should be recommended</li>
+            <li>• Results must be in valid JSON format with all required fields for proper parsing</li>
+            <li>• Channel metrics help users evaluate content quality and potential ROI</li>
           </ul>
         </div>
 
