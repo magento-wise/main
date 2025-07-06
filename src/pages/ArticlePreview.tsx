@@ -110,6 +110,7 @@ const ArticlePreview = () => {
   const [bulkPublishing, setBulkPublishing] = useState(false);
   const [stopRequested, setStopRequested] = useState(false);
   const [selectedArticles, setSelectedArticles] = useState<Set<string>>(new Set());
+  const [selectedPublishPendingArticles, setSelectedPublishPendingArticles] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [channelFilter, setChannelFilter] = useState('all');
@@ -492,6 +493,92 @@ Make the content valuable, engaging, actionable, and optimized for search engine
     }
     
     setBulkPublishing(false);
+    if (stopRequested) {
+      toast({
+        title: "Publishing Stopped",
+        description: "Bulk publishing was stopped by user request.",
+        variant: "default"
+      });
+    }
+  };
+
+  // Bulk actions for publish-pending tab
+  const handleSelectAllPublishPending = () => {
+    if (selectedPublishPendingArticles.size === generatedArticles.length) {
+      // Deselect all
+      setSelectedPublishPendingArticles(new Set());
+    } else {
+      // Select all
+      setSelectedPublishPendingArticles(new Set(generatedArticles.map(article => article.id)));
+    }
+  };
+
+  const handleBulkDeletePublishPending = async () => {
+    if (selectedPublishPendingArticles.size === 0) {
+      toast({
+        title: "No Selection",
+        description: "Please select articles to delete.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      const selectedIds = Array.from(selectedPublishPendingArticles);
+      
+      const { error } = await supabase
+        .from('articles')
+        .delete()
+        .in('id', selectedIds);
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Articles Deleted",
+        description: `Successfully deleted ${selectedIds.length} article${selectedIds.length > 1 ? 's' : ''}.`,
+      });
+
+      // Clear selection and refresh data
+      setSelectedPublishPendingArticles(new Set());
+      setRefreshTrigger(prev => prev + 1);
+      
+    } catch (error) {
+      console.error('Error deleting articles:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete selected articles. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleBulkPublishSelected = async () => {
+    if (selectedPublishPendingArticles.size === 0) {
+      toast({
+        title: "No Selection",
+        description: "Please select articles to publish.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setBulkPublishing(true);
+    const selectedArticlesToPublish = generatedArticles.filter(article => 
+      selectedPublishPendingArticles.has(article.id)
+    );
+    
+    for (const article of selectedArticlesToPublish) {
+      if (stopRequested) {
+        break;
+      }
+      await publishToWordPress(article);
+    }
+    
+    setBulkPublishing(false);
+    setSelectedPublishPendingArticles(new Set());
+    
     if (stopRequested) {
       toast({
         title: "Publishing Stopped",
@@ -1409,11 +1496,66 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                         <div className="flex items-center justify-between">
                           <div>
                             <p className="text-green-400 text-sm font-medium">Ready to Publish</p>
-                            <p className="text-white text-2xl font-bold">{generatedArticles.length}</p>
+                            <p className="text-white text-3xl font-bold">{generatedArticles.length}</p>
                           </div>
                           <Upload className="w-8 h-8 text-green-400" />
                         </div>
                       </div>
+
+                      {/* Bulk Actions Bar */}
+                      {generatedArticles.length > 0 && (
+                        <div className="flex items-center justify-between bg-white/5 border border-white/20 rounded-lg p-4">
+                          <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-2">
+                              <Checkbox
+                                checked={selectedPublishPendingArticles.size === generatedArticles.length && generatedArticles.length > 0}
+                                onCheckedChange={handleSelectAllPublishPending}
+                                className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
+                              />
+                              <span className="text-white text-sm">
+                                Select All ({generatedArticles.length})
+                              </span>
+                            </div>
+                            {selectedPublishPendingArticles.size > 0 && (
+                              <Badge variant="outline" className="text-blue-400 border-blue-400">
+                                {selectedPublishPendingArticles.size} selected
+                              </Badge>
+                            )}
+                          </div>
+                          
+                          {selectedPublishPendingArticles.size > 0 && (
+                            <div className="flex items-center gap-2">
+                              <Button
+                                onClick={handleBulkPublishSelected}
+                                disabled={bulkPublishing}
+                                className="bg-green-600 hover:bg-green-700"
+                                size="sm"
+                              >
+                                {bulkPublishing ? (
+                                  <>
+                                    <Clock className="w-4 h-4 mr-2 animate-spin" />
+                                    Publishing...
+                                  </>
+                                ) : (
+                                  <>
+                                    <Upload className="w-4 h-4 mr-2" />
+                                    Publish Selected ({selectedPublishPendingArticles.size})
+                                  </>
+                                )}
+                              </Button>
+                              <Button
+                                onClick={handleBulkDeletePublishPending}
+                                variant="outline"
+                                size="sm"
+                                className="border-red-400/50 text-red-400 hover:bg-red-600/20 hover:border-red-400"
+                              >
+                                <Trash2 className="w-4 h-4 mr-2" />
+                                Delete Selected ({selectedPublishPendingArticles.size})
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      )}
 
                       {/* Articles List */}
                       {generatedArticles.length > 0 ? (
@@ -1421,25 +1563,40 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                           {generatedArticles.map((article) => (
                             <Card key={article.id} className="bg-white/5 backdrop-blur-md border-white/10">
                               <CardContent className="p-6">
-                                <div className="flex items-start justify-between">
-                                  <div className="flex-1">
-                                    <div className="flex items-center gap-3 mb-3">
-                                      <Badge variant="outline" className="text-green-400 border-green-400">
-                                        Ready to Publish
-                                      </Badge>
-                                      <span className="text-xs text-white/60">
-                                        Generated {new Date(article.created_at).toLocaleDateString()}
-                                      </span>
-                                    </div>
-                                    
-                                    <h4 className="text-white font-semibold text-lg mb-2">{article.title}</h4>
-                                    <p className="text-white/70 text-sm mb-3">{article.excerpt}</p>
-                                    
-                                    <div className="flex items-center gap-4 text-xs text-white/60">
-                                      <span>Channel: {article.channel_name}</span>
-                                      <span>Words: ~{Math.floor(article.content?.length / 5) || 0}</span>
-                                    </div>
-                                  </div>
+                                 <div className="flex items-start justify-between">
+                                   <div className="flex items-center gap-3">
+                                     <Checkbox
+                                       checked={selectedPublishPendingArticles.has(article.id)}
+                                       onCheckedChange={(checked) => {
+                                         const newSelection = new Set(selectedPublishPendingArticles);
+                                         if (checked) {
+                                           newSelection.add(article.id);
+                                         } else {
+                                           newSelection.delete(article.id);
+                                         }
+                                         setSelectedPublishPendingArticles(newSelection);
+                                       }}
+                                       className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
+                                     />
+                                     <div className="flex-1">
+                                       <div className="flex items-center gap-3 mb-3">
+                                         <Badge variant="outline" className="text-green-400 border-green-400">
+                                           Ready to Publish
+                                         </Badge>
+                                         <span className="text-xs text-white/60">
+                                           Generated {new Date(article.created_at).toLocaleDateString()}
+                                         </span>
+                                       </div>
+                                       
+                                       <h4 className="text-white font-semibold text-lg mb-2">{article.title}</h4>
+                                       <p className="text-white/70 text-sm mb-3">{article.excerpt}</p>
+                                       
+                                       <div className="flex items-center gap-4 text-xs text-white/60">
+                                         <span>Channel: {article.channel_name}</span>
+                                         <span>Words: ~{Math.floor(article.content?.length / 5) || 0}</span>
+                                       </div>
+                                     </div>
+                                   </div>
                                   
                                   <div className="flex flex-col gap-2 ml-4">
                                     <Button
