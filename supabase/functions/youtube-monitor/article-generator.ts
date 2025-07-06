@@ -14,11 +14,12 @@ export async function generateArticlePreview(
   // Try to get the latest Article Reviews Prompt from database
   let customPrompt = '';
   try {
-    const { data: ownerConfig, error } = await supabase
+    const { data: ownerConfigs, error } = await supabase
       .from('owner_config')
       .select('global_settings')
-      .limit(1)
-      .single();
+      .limit(1);
+
+    const ownerConfig = ownerConfigs?.[0];
 
     if (!error && ownerConfig?.global_settings) {
       const globalSettings = ownerConfig.global_settings as Record<string, any>;
@@ -160,11 +161,12 @@ export async function generateFullArticle(
   // Try to get the latest Article Structure & Formatting Prompt from database
   let structurePrompt = '';
   try {
-    const { data: ownerConfig, error } = await supabase
+    const { data: ownerConfigs, error } = await supabase
       .from('owner_config')
       .select('global_settings')
-      .limit(1)
-      .single();
+      .limit(1);
+
+    const ownerConfig = ownerConfigs?.[0];
 
     if (!error && ownerConfig?.global_settings) {
       const globalSettings = ownerConfig.global_settings as Record<string, any>;
@@ -433,10 +435,6 @@ function parseArticleResponse(response: string, videoData: VideoData, language: 
     if (!titleMatch) console.warn(`⚠️ PARSING: Using fallback title`);
     if (!excerptMatch) console.warn(`⚠️ PARSING: Using fallback excerpt`);
     if (!contentMatch) console.warn(`⚠️ PARSING: Using entire response as content`);
-
-    const title = titleMatch ? titleMatch[1].trim() : `${videoData.title} - Key Insights`;
-    const excerpt = excerptMatch ? excerptMatch[1].trim() : generateDefaultExcerpt(videoData, language);
-    const content = contentMatch ? contentMatch[1].trim() : response;
 
     // Ensure content has proper structure
     let finalContent = content;
