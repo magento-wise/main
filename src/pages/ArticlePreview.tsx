@@ -567,6 +567,54 @@ Make the content valuable, engaging, actionable, and optimized for search engine
     }
   };
 
+  const handleBulkDeleteApproved = async () => {
+    if (selectedArticles.size === 0) {
+      toast({
+        title: "No Selection",
+        description: "Please select articles to delete.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      const selectedIds = Array.from(selectedArticles);
+      
+      // Delete from article_previews table for approved articles
+      const { error: previewsError } = await supabase
+        .from('article_previews')
+        .delete()
+        .in('id', selectedIds);
+
+      // Delete from articles table if any exist
+      const { error: articlesError } = await supabase
+        .from('articles')
+        .delete()
+        .in('id', selectedIds);
+
+      if (previewsError && articlesError) {
+        throw previewsError || articlesError;
+      }
+
+      toast({
+        title: "Success",
+        description: `Deleted ${selectedIds.length} article${selectedIds.length > 1 ? 's' : ''}`,
+      });
+
+      // Clear selection and refresh data
+      setSelectedArticles(new Set());
+      setRefreshTrigger(prev => prev + 1);
+      
+    } catch (error) {
+      console.error('Error deleting articles:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete selected articles. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
   const handleBulkPublishSelected = async () => {
     if (selectedPublishPendingArticles.size === 0) {
       toast({
@@ -990,7 +1038,12 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                               <Upload className="w-4 h-4 mr-1" />
                               Publish All
                             </Button>
-                            <Button variant="outline" size="sm" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+                              onClick={handleBulkDeleteApproved}
+                            >
                               <Trash2 className="w-4 h-4 mr-1" />
                               Delete
                             </Button>
