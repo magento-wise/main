@@ -39,7 +39,7 @@ serve(async (req) => {
     console.log(`🔍 Starting user deletion process for user: ${userId}`);
 
     // Get customer ID first
-    const { data: customer } = await supabase
+    const { data: customer } = await supabaseAdmin
       .from('customers')
       .select('id')
       .eq('user_id', userId)
@@ -50,18 +50,34 @@ serve(async (req) => {
     // Delete all related data in correct order to handle foreign key constraints
     console.log('🧹 Cleaning up user data...');
 
+    // CRITICAL: Delete ALL audit_log entries first (they reference auth.users)
+    console.log('🗂️ Cleaning up audit logs...');
+    try {
+      const auditResult = await supabaseAdmin.from('audit_log').delete().eq('user_id', userId);
+      console.log('✅ Audit logs deleted:', auditResult);
+    } catch (err) {
+      console.error('❌ Failed to delete audit logs:', err);
+    }
+
+    // Also delete audit logs where user_id might be null but record_id matches user
+    try {
+      const auditByRecordResult = await supabaseAdmin.from('audit_log').delete().eq('record_id', userId);
+      console.log('✅ Audit logs by record_id deleted:', auditByRecordResult);
+    } catch (err) {
+      console.error('❌ Failed to delete audit logs by record_id:', err);
+    }
+
     // 1. Delete user-specific data (tables that directly reference user_id)
     const userCleanupOperations = [
-      () => supabase.from('user_generation_stats').delete().eq('user_id', userId),
-      () => supabase.from('user_limit_overrides').delete().eq('user_id', userId),
-      () => supabase.from('token_transactions').delete().eq('user_id', userId),
-      () => supabase.from('ai_service_usage').delete().eq('user_id', userId),
-      () => supabase.from('user_api_keys').delete().eq('user_id', userId),
-      () => supabase.from('user_banner_settings').delete().eq('user_id', userId),
-      () => supabase.from('article_previews').delete().eq('user_id', userId),
-      () => supabase.from('notifications').delete().eq('user_id', userId),
-      () => supabase.from('developer_accounts').delete().eq('user_id', userId),
-      () => supabase.from('audit_log').delete().eq('user_id', userId), // This was missing!
+      () => supabaseAdmin.from('user_generation_stats').delete().eq('user_id', userId),
+      () => supabaseAdmin.from('user_limit_overrides').delete().eq('user_id', userId),
+      () => supabaseAdmin.from('token_transactions').delete().eq('user_id', userId),
+      () => supabaseAdmin.from('ai_service_usage').delete().eq('user_id', userId),
+      () => supabaseAdmin.from('user_api_keys').delete().eq('user_id', userId),
+      () => supabaseAdmin.from('user_banner_settings').delete().eq('user_id', userId),
+      () => supabaseAdmin.from('article_previews').delete().eq('user_id', userId),
+      () => supabaseAdmin.from('notifications').delete().eq('user_id', userId),
+      () => supabaseAdmin.from('developer_accounts').delete().eq('user_id', userId),
     ];
 
     for (const operation of userCleanupOperations) {
@@ -79,15 +95,15 @@ serve(async (req) => {
       
       const customerCleanupOperations = [
         // Delete in dependency order (child tables first)
-        () => supabase.from('article_banners').delete().eq('customer_id', customer.id),
-        () => supabase.from('articles').delete().eq('customer_id', customer.id),
-        () => supabase.from('processing_events').delete().eq('customer_id', customer.id),
-        () => supabase.from('seo_keywords').delete().eq('customer_id', customer.id),
-        () => supabase.from('platform_connections').delete().eq('customer_id', customer.id),
-        () => supabase.from('reviews').delete().eq('customer_id', customer.id),
-        () => supabase.from('support_tickets').delete().eq('customer_id', customer.id),
-        () => supabase.from('youtube_channels').delete().eq('customer_id', customer.id),
-        () => supabase.from('customers').delete().eq('id', customer.id), // Delete customer last
+        () => supabaseAdmin.from('article_banners').delete().eq('customer_id', customer.id),
+        () => supabaseAdmin.from('articles').delete().eq('customer_id', customer.id),
+        () => supabaseAdmin.from('processing_events').delete().eq('customer_id', customer.id),
+        () => supabaseAdmin.from('seo_keywords').delete().eq('customer_id', customer.id),
+        () => supabaseAdmin.from('platform_connections').delete().eq('customer_id', customer.id),
+        () => supabaseAdmin.from('reviews').delete().eq('customer_id', customer.id),
+        () => supabaseAdmin.from('support_tickets').delete().eq('customer_id', customer.id),
+        () => supabaseAdmin.from('youtube_channels').delete().eq('customer_id', customer.id),
+        () => supabaseAdmin.from('customers').delete().eq('id', customer.id), // Delete customer last
       ];
 
       for (const operation of customerCleanupOperations) {
@@ -102,7 +118,7 @@ serve(async (req) => {
 
     // 3. Delete profile (this might also have dependencies)
     try {
-      const result = await supabase.from('profiles').delete().eq('id', userId);
+      const result = await supabaseAdmin.from('profiles').delete().eq('id', userId);
       console.log('✅ Profile deleted:', result);
     } catch (err) {
       console.error('❌ Failed to delete profile (continuing):', err);
