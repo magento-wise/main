@@ -48,7 +48,9 @@ import {
   MoreVertical,
   User,
   Bell,
-  X
+  X,
+  List,
+  Grid3X3
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -115,6 +117,7 @@ const ArticlePreview = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [channelFilter, setChannelFilter] = useState('all');
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [publishPendingViewMode, setPublishPendingViewMode] = useState<'list' | 'grid'>('list');
 
   // WordPress settings state
   const [wpSettings, setWpSettings] = useState({
@@ -1494,6 +1497,34 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                             )}
                           </Button>
                           
+                          {/* View Toggle for Publish Pending */}
+                          <div className="flex items-center bg-white/5 rounded-lg p-1">
+                            <Button
+                              variant={publishPendingViewMode === 'list' ? 'default' : 'ghost'}
+                              size="sm"
+                              onClick={() => setPublishPendingViewMode('list')}
+                              className={publishPendingViewMode === 'list' 
+                                ? 'bg-blue-600 text-white' 
+                                : 'text-gray-400 hover:text-white hover:bg-white/10'
+                              }
+                            >
+                              <List className="w-4 h-4 mr-1" />
+                              List
+                            </Button>
+                            <Button
+                              variant={publishPendingViewMode === 'grid' ? 'default' : 'ghost'}
+                              size="sm"
+                              onClick={() => setPublishPendingViewMode('grid')}
+                              className={publishPendingViewMode === 'grid' 
+                                ? 'bg-blue-600 text-white' 
+                                : 'text-gray-400 hover:text-white hover:bg-white/10'
+                              }
+                            >
+                              <Grid3X3 className="w-4 h-4 mr-1" />
+                              Grid
+                            </Button>
+                          </div>
+                          
                           <Button variant="outline" className="border-white/20 text-white hover:bg-white/10">
                             <Settings className="w-4 h-4 mr-2" />
                             Publishing Settings
@@ -1569,79 +1600,150 @@ Make the content valuable, engaging, actionable, and optimized for search engine
 
                       {/* Articles List */}
                       {generatedArticles.length > 0 ? (
-                        <div className="grid gap-4">
-                          {generatedArticles.map((article) => (
-                            <Card key={article.id} className="bg-white/5 backdrop-blur-md border-white/10">
-                              <CardContent className="p-6">
-                                 <div className="flex items-start justify-between">
-                                   <div className="flex items-center gap-3">
-                                     <Checkbox
-                                       checked={selectedPublishPendingArticles.has(article.id)}
-                                       onCheckedChange={(checked) => {
-                                         const newSelection = new Set(selectedPublishPendingArticles);
-                                         if (checked) {
-                                           newSelection.add(article.id);
-                                         } else {
-                                           newSelection.delete(article.id);
-                                         }
-                                         setSelectedPublishPendingArticles(newSelection);
-                                       }}
-                                       className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
-                                     />
-                                     <div className="flex-1">
-                                       <div className="flex items-center gap-3 mb-3">
-                                         <Badge variant="outline" className="text-green-400 border-green-400">
-                                           Ready to Publish
-                                         </Badge>
-                                         <span className="text-xs text-white/60">
-                                           Generated {new Date(article.created_at).toLocaleDateString()}
-                                         </span>
-                                       </div>
-                                       
-                                       <h4 className="text-white font-semibold text-lg mb-2">{article.title}</h4>
-                                       <p className="text-white/70 text-sm mb-3">{article.excerpt}</p>
-                                       
-                                       <div className="flex items-center gap-4 text-xs text-white/60">
-                                         <span>Channel: {article.channel_name}</span>
-                                         <span>Words: ~{Math.floor(article.content?.length / 5) || 0}</span>
+                        publishPendingViewMode === 'list' ? (
+                          <div className="space-y-4">
+                            {generatedArticles.map((article) => (
+                              <Card key={article.id} className="bg-white/5 backdrop-blur-md border-white/10">
+                                <CardContent className="p-6">
+                                   <div className="flex items-start justify-between">
+                                     <div className="flex items-center gap-3">
+                                       <Checkbox
+                                         checked={selectedPublishPendingArticles.has(article.id)}
+                                         onCheckedChange={(checked) => {
+                                           const newSelection = new Set(selectedPublishPendingArticles);
+                                           if (checked) {
+                                             newSelection.add(article.id);
+                                           } else {
+                                             newSelection.delete(article.id);
+                                           }
+                                           setSelectedPublishPendingArticles(newSelection);
+                                         }}
+                                         className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
+                                       />
+                                       <div className="flex-1">
+                                         <div className="flex items-center gap-3 mb-3">
+                                           <Badge variant="outline" className="text-green-400 border-green-400">
+                                             Ready to Publish
+                                           </Badge>
+                                           <span className="text-xs text-white/60">
+                                             Generated {new Date(article.created_at).toLocaleDateString()}
+                                           </span>
+                                         </div>
+                                         
+                                         <h4 className="text-white font-semibold text-lg mb-2">{article.title}</h4>
+                                         <p className="text-white/70 text-sm mb-3">{article.excerpt}</p>
+                                         
+                                         <div className="flex items-center gap-4 text-xs text-white/60">
+                                           <span>Channel: {article.channel_name}</span>
+                                           <span>Words: ~{Math.floor(article.content?.length / 5) || 0}</span>
+                                         </div>
                                        </div>
                                      </div>
-                                   </div>
-                                  
-                                  <div className="flex flex-col gap-2 ml-4">
-                                    <Button
-                                      onClick={() => publishToWordPress(article)}
-                                      disabled={publishingArticles.has(article.id)}
-                                      className="bg-green-600 hover:bg-green-700"
-                                      size="sm"
-                                    >
-                                      {publishingArticles.has(article.id) ? (
-                                        <>
-                                          <Clock className="w-4 h-4 mr-1 animate-spin" />
-                                          Publishing
-                                        </>
-                                      ) : (
-                                        <>
-                                          <Upload className="w-4 h-4 mr-1" />
-                                          Publish
-                                        </>
-                                      )}
-                                    </Button>
                                     
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      className="border-white/20 text-white hover:bg-white/10"
-                                    >
-                                      <Eye className="w-4 h-4 mr-1" />
-                                      Preview
-                                    </Button>
+                                    <div className="flex flex-col gap-2 ml-4">
+                                      <Button
+                                        onClick={() => publishToWordPress(article)}
+                                        disabled={publishingArticles.has(article.id)}
+                                        className="bg-green-600 hover:bg-green-700"
+                                        size="sm"
+                                      >
+                                        {publishingArticles.has(article.id) ? (
+                                          <>
+                                            <Clock className="w-4 h-4 mr-1 animate-spin" />
+                                            Publishing
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Upload className="w-4 h-4 mr-1" />
+                                            Publish
+                                          </>
+                                        )}
+                                      </Button>
+                                      
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="border-white/20 text-white hover:bg-white/10"
+                                      >
+                                        <Eye className="w-4 h-4 mr-1" />
+                                        Preview
+                                      </Button>
+                                    </div>
                                   </div>
-                                </div>
-                              </CardContent>
-                            </Card>
-                          ))}
-                        </div>
+                                </CardContent>
+                              </Card>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {generatedArticles.map((article) => (
+                              <Card key={article.id} className="bg-white/5 backdrop-blur-md border-white/10">
+                                <CardContent className="p-4">
+                                  <div className="space-y-4">
+                                    <div className="flex items-center justify-between">
+                                      <Checkbox
+                                        checked={selectedPublishPendingArticles.has(article.id)}
+                                        onCheckedChange={(checked) => {
+                                          const newSelection = new Set(selectedPublishPendingArticles);
+                                          if (checked) {
+                                            newSelection.add(article.id);
+                                          } else {
+                                            newSelection.delete(article.id);
+                                          }
+                                          setSelectedPublishPendingArticles(newSelection);
+                                        }}
+                                        className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
+                                      />
+                                      <Badge variant="outline" className="text-green-400 border-green-400">
+                                        Ready
+                                      </Badge>
+                                    </div>
+                                    
+                                    <div>
+                                      <h4 className="text-white font-semibold text-base mb-2 line-clamp-2">{article.title}</h4>
+                                      <p className="text-white/70 text-sm mb-3 line-clamp-3">{article.excerpt}</p>
+                                      
+                                      <div className="flex items-center gap-2 text-xs text-white/60 mb-4">
+                                        <span className="truncate">{article.channel_name}</span>
+                                        <span>•</span>
+                                        <span>~{Math.floor(article.content?.length / 5) || 0}w</span>
+                                      </div>
+                                    </div>
+                                    
+                                    <div className="flex gap-2">
+                                      <Button
+                                        onClick={() => publishToWordPress(article)}
+                                        disabled={publishingArticles.has(article.id)}
+                                        className="bg-green-600 hover:bg-green-700 flex-1"
+                                        size="sm"
+                                      >
+                                        {publishingArticles.has(article.id) ? (
+                                          <>
+                                            <Clock className="w-3 h-3 mr-1 animate-spin" />
+                                            Publishing
+                                          </>
+                                        ) : (
+                                          <>
+                                            <Upload className="w-3 h-3 mr-1" />
+                                            Publish
+                                          </>
+                                        )}
+                                      </Button>
+                                      
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="border-white/20 text-white hover:bg-white/10"
+                                      >
+                                        <Eye className="w-3 h-3" />
+                                      </Button>
+                                    </div>
+                                  </div>
+                                </CardContent>
+                              </Card>
+                            ))}
+                          </div>
+                        )
                       ) : (
                         <div className="text-center py-12">
                           <Upload className="w-16 h-16 mx-auto mb-4 text-white/40" />
