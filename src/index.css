@@ -177,6 +177,18 @@
     }
   }
 
+  /* Additional button variant styles to ensure proper styling */
+  button[class*="outline"] {
+    background-color: hsl(var(--button-outline-bg)) !important;
+    color: hsl(var(--button-outline-fg)) !important;
+    border-color: hsl(var(--border)) !important;
+  }
+
+  /* Ensure all outline variant buttons have proper text color */
+  .outline {
+    color: hsl(var(--button-outline-fg)) !important;
+  }
+
   /* Select dropdown improvements using semantic tokens */
   [data-radix-select-trigger] {
     background-color: hsl(var(--background));
