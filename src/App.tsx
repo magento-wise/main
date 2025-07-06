@@ -73,10 +73,10 @@ const App = () => (
               <Route path="/setup" element={<Setup />} />
               <Route path="/system-monitor" element={<SystemMonitor />} />
               <Route path="/admin" element={<Admin />} />
+              <Route path="/admin/publishing-pipeline-bak" element={<ArticlePipeline />} />
               <Route path="/backup" element={<Backup />} />
               <Route path="/strategy-backup" element={<StrategyBackup />} />
               <Route path="/pipeline-dashboard" element={<PipelineDashboard />} />
-              <Route path="/article-pipeline" element={<ArticlePipeline />} />
               <Route path="/social-media" element={<SocialMedia />} />
               <Route path="/dev-tools" element={<DevTools />} />
               <Route path="/prompt-center" element={<PromptCenter />} />

@@ -52,12 +52,6 @@ export const navigationItems = [
     description: 'Articles ready for publishing'
   },
   {
-    title: 'Article Pipeline',
-    url: '/article-pipeline',
-    icon: Workflow,
-    description: 'Monitor article processing pipeline'
-  },
-  {
     title: 'Analytics',
     url: '/analytics',
     icon: BarChart3,
@@ -137,6 +131,12 @@ export const ownerOnlyItems = [
     url: '/strategy-backup',
     icon: Database,
     description: 'Content strategy backup version'
+  },
+  {
+    title: 'Publishing Pipeline bak',
+    url: '/admin/publishing-pipeline-bak',
+    icon: Workflow,
+    description: 'Article processing pipeline (backup version)'
   },
 ];
 
