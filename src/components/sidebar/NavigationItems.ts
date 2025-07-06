@@ -70,12 +70,6 @@ export const navigationItems = [
     description: 'Manage publishing channels'
   },
   {
-    title: 'WP-1',
-    url: '/wp-publisher',
-    icon: Globe,
-    description: 'WordPress Publisher - Connect and publish instantly'
-  },
-  {
     title: 'Billing',
     url: '/billing',
     icon: CreditCard,
@@ -119,6 +113,12 @@ export const ownerOnlyItems = [
     url: '/admin/analytics',
     icon: BarChart3,
     description: 'Content performance insights and analytics'
+  },
+  {
+    title: 'WP-1',
+    url: '/admin/wp-publisher',
+    icon: Globe,
+    description: 'WordPress Publisher - Connect and publish instantly'
   },
   {
     title: 'System Backup',

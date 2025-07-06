@@ -63,7 +63,6 @@ const App = () => (
               <Route path="/strategy" element={<Strategy />} />
               <Route path="/banner-settings" element={<BannerSettings />} />
               <Route path="/channels" element={<Channels />} />
-              <Route path="/wp-publisher" element={<WPPublisher />} />
               <Route path="/billing" element={<Billing />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/integrations" element={<Integrations />} />
@@ -72,6 +71,7 @@ const App = () => (
               <Route path="/setup" element={<Setup />} />
               <Route path="/system-monitor" element={<SystemMonitor />} />
               <Route path="/admin" element={<Admin />} />
+              <Route path="/admin/wp-publisher" element={<WPPublisher />} />
               <Route path="/admin/analytics" element={<Analytics />} />
               <Route path="/admin/publishing-pipeline-bak" element={<ArticlePipeline />} />
               <Route path="/backup" element={<Backup />} />
