@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { useOnboarding } from '@/hooks/useOnboarding';
 import OnboardingHeader from './OnboardingHeader';
 import OnboardingStepCard from './OnboardingStepCard';
@@ -81,6 +82,16 @@ const OnboardingOverlay = () => {
               onNext={handleNext}
             />
           )}
+
+          {/* Start Now Button */}
+          <div className="flex justify-center mb-6">
+            <Button
+              onClick={() => navigate('/strategy')}
+              className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-semibold px-8 py-3 text-lg"
+            >
+              START NOW
+            </Button>
+          </div>
 
           {/* Actions */}
           <OnboardingActions 
