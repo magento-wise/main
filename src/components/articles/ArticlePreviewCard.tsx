@@ -264,7 +264,24 @@ export const ArticlePreviewCard = ({
           </div>
         )}
 
-        {/* Banner generation only available in Approved stage, not during review */}
+        {/* Banner Generation Section - Only for Approved Previews */}
+        {preview.status === 'approved' && (
+          <div className="border-t border-white/10 pt-4">
+            <ArticleBannerPreview
+              articleId={preview.id}
+              articleTitle={preview.suggested_title}
+              articleSummary={preview.summary}
+              channelName={preview.channel_name}
+              onBannerGenerated={(bannerUrl) => {
+                console.log('Banner generated for preview:', bannerUrl);
+                toast({
+                  title: "Banner Generated",
+                  description: "Article banner has been created successfully",
+                });
+              }}
+            />
+          </div>
+        )}
 
         {/* Feedback Section for Pending */}
         {preview.status === 'pending' && (
