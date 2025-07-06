@@ -128,7 +128,7 @@ const ArticlePreview = () => {
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
     const tabParam = searchParams.get('tab');
-    if (tabParam && (tabParam === 'pending' || tabParam === 'approved')) {
+    if (tabParam && (tabParam === 'pending' || tabParam === 'approved' || tabParam === 'publish-pending')) {
       setActiveTab(tabParam);
     }
   }, [location.search]);
@@ -579,6 +579,12 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                     className="rounded-none h-14 px-8 data-[state=active]:bg-purple-600 data-[state=active]:text-white text-white/80 hover:text-white"
                   >
                     Approved Pipeline
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="publish-pending" 
+                    className="rounded-none h-14 px-8 data-[state=active]:bg-green-600 data-[state=active]:text-white text-white/80 hover:text-white"
+                  >
+                    Publish Pending
                   </TabsTrigger>
                 </TabsList>
               </div>
@@ -1290,6 +1296,134 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                           </div>
                         )}
                       </div>
+                    </div>
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="publish-pending" className="min-h-full p-6 m-0">
+                <div className="bg-slate-900/95 backdrop-blur-md rounded-lg min-h-full">
+                  <div className="p-6">
+                    <div className="space-y-6">
+                      {/* Header */}
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h2 className="text-2xl font-bold text-white">Publish Pending</h2>
+                          <p className="text-sm text-white/80">Articles ready to be published to your website</p>
+                        </div>
+                        
+                        <div className="flex items-center gap-3">
+                          <Button
+                            onClick={publishAllGenerated}
+                            disabled={bulkPublishing || generatedArticles.length === 0}
+                            className="bg-green-600 hover:bg-green-700"
+                          >
+                            {bulkPublishing ? (
+                              <>
+                                <Clock className="w-4 h-4 mr-2 animate-spin" />
+                                Publishing All...
+                              </>
+                            ) : (
+                              <>
+                                <Upload className="w-4 h-4 mr-2" />
+                                Publish All ({generatedArticles.length})
+                              </>
+                            )}
+                          </Button>
+                          
+                          <Button variant="outline" className="border-white/20 text-white hover:bg-white/10">
+                            <Settings className="w-4 h-4 mr-2" />
+                            Publishing Settings
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* Statistics Card */}
+                      <div className="bg-green-500/20 border border-green-500/40 rounded-lg p-4">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="text-green-400 text-sm font-medium">Ready to Publish</p>
+                            <p className="text-white text-2xl font-bold">{generatedArticles.length}</p>
+                          </div>
+                          <Upload className="w-8 h-8 text-green-400" />
+                        </div>
+                      </div>
+
+                      {/* Articles List */}
+                      {generatedArticles.length > 0 ? (
+                        <div className="grid gap-4">
+                          {generatedArticles.map((article) => (
+                            <Card key={article.id} className="bg-white/5 backdrop-blur-md border-white/10">
+                              <CardContent className="p-6">
+                                <div className="flex items-start justify-between">
+                                  <div className="flex-1">
+                                    <div className="flex items-center gap-3 mb-3">
+                                      <Badge variant="outline" className="text-green-400 border-green-400">
+                                        Ready to Publish
+                                      </Badge>
+                                      <span className="text-xs text-white/60">
+                                        Generated {new Date(article.created_at).toLocaleDateString()}
+                                      </span>
+                                    </div>
+                                    
+                                    <h4 className="text-white font-semibold text-lg mb-2">{article.title}</h4>
+                                    <p className="text-white/70 text-sm mb-3">{article.excerpt}</p>
+                                    
+                                    <div className="flex items-center gap-4 text-xs text-white/60">
+                                      <span>Channel: {article.channel_name}</span>
+                                      <span>Words: ~{Math.floor(article.content?.length / 5) || 0}</span>
+                                    </div>
+                                  </div>
+                                  
+                                  <div className="flex flex-col gap-2 ml-4">
+                                    <Button
+                                      onClick={() => publishToWordPress(article)}
+                                      disabled={publishingArticles.has(article.id)}
+                                      className="bg-green-600 hover:bg-green-700"
+                                      size="sm"
+                                    >
+                                      {publishingArticles.has(article.id) ? (
+                                        <>
+                                          <Clock className="w-4 h-4 mr-1 animate-spin" />
+                                          Publishing
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Upload className="w-4 h-4 mr-1" />
+                                          Publish
+                                        </>
+                                      )}
+                                    </Button>
+                                    
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="border-white/20 text-white hover:bg-white/10"
+                                    >
+                                      <Eye className="w-4 h-4 mr-1" />
+                                      Preview
+                                    </Button>
+                                  </div>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center py-12">
+                          <Upload className="w-16 h-16 mx-auto mb-4 text-white/40" />
+                          <h3 className="text-white text-xl font-medium mb-2">No Articles Ready to Publish</h3>
+                          <p className="text-white/60 mb-4">
+                            Generate some articles from your approved previews first.
+                          </p>
+                          <Button 
+                            onClick={() => handleTabChange('approved')}
+                            className="bg-green-600 hover:bg-green-700"
+                          >
+                            Go to Approved Pipeline
+                          </Button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
