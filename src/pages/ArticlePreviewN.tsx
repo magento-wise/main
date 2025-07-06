@@ -172,7 +172,7 @@ const ArticlePreviewN = () => {
   }, [user]);
 
   useEffect(() => {
-    if (customerId && activeTab === 'approved') {
+    if (customerId) {
       loadApprovedArticles();
     }
   }, [customerId, refreshTrigger, activeTab]);
@@ -202,12 +202,12 @@ const ArticlePreviewN = () => {
 
       setApprovedArticles(mappedPreviews);
 
-      // Load generated articles
+      // Load generated articles (including enhanced ones)
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
         .select('*')
         .eq('customer_id', customerId)
-        .in('status', ['pending', 'published'])
+        .in('status', ['pending', 'enhanced', 'published'])
         .order('created_at', { ascending: false });
 
       if (articlesError) throw articlesError;
@@ -1549,14 +1549,14 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
               <TabsContent value="publish-pending" className="space-y-6">
                 <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-lg p-6">
                   <div className="flex items-center justify-between mb-6">
-                    <div>
-                      <h2 className="text-2xl font-bold text-white mb-2">Publish Ready Articles</h2>
-                      <p className="text-sm text-gray-300">Articles generated and ready for WordPress publishing</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="text-yellow-400 border-yellow-400">
-                        {generatedArticles.length} Ready
-                      </Badge>
+                     <div>
+                       <h2 className="text-2xl font-bold text-white mb-2">Publish Ready Articles</h2>
+                       <p className="text-sm text-gray-300">Articles ready for enhancement and publishing</p>
+                     </div>
+                     <div className="flex items-center gap-2">
+                       <Badge variant="outline" className="text-yellow-400 border-yellow-400">
+                         {generatedArticles.length + enhancedArticles.length} Ready
+                       </Badge>
                       <div className="flex items-center gap-1 ml-4">
                         <Button
                           variant="outline"
@@ -1603,15 +1603,16 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
                     </div>
                   )}
 
-                  {generatedArticles.length === 0 ? (
-                    <div className="text-center py-8">
-                      <FileText className="w-16 h-16 mx-auto mb-4 text-gray-400" />
-                      <h3 className="text-lg font-medium text-white mb-2">No Articles Ready to Publish</h3>
-                      <p className="text-gray-400">Articles that are approved and generated will appear here.</p>
-                    </div>
-                  ) : (
-                    <div className={publishPendingViewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}>
-                      {generatedArticles.map((article) => (
+                   {(generatedArticles.length === 0 && enhancedArticles.length === 0) ? (
+                     <div className="text-center py-8">
+                       <FileText className="w-16 h-16 mx-auto mb-4 text-gray-400" />
+                       <h3 className="text-lg font-medium text-white mb-2">No Articles Ready to Publish</h3>
+                       <p className="text-gray-400">Articles that are generated will appear here.</p>
+                     </div>
+                   ) : (
+                     <div className={publishPendingViewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}>
+                       {/* Show Generated Articles */}
+                       {generatedArticles.map((article) => (
                         <Card key={article.id} className="bg-white/5 border-white/10 hover:border-white/20 transition-colors">
                           <CardContent className="p-4">
                             <div className="flex items-center gap-3 mb-3">
@@ -1628,9 +1629,9 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
                                 }}
                                 className="border-slate-400"
                               />
-                              <Badge variant="outline" className="text-yellow-400 border-yellow-400">
-                                Ready to Publish
-                              </Badge>
+                               <Badge variant="outline" className="text-yellow-400 border-yellow-400">
+                                 Generated - Ready to Enhance
+                               </Badge>
                             </div>
                             <h4 className="text-white font-medium mb-2 line-clamp-2">{article.title}</h4>
                             <p className="text-gray-300 text-sm mb-3 line-clamp-2">{article.excerpt}</p>
@@ -1663,8 +1664,60 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
                             </div>
                           </CardContent>
                         </Card>
-                      ))}
-                    </div>
+                         ))}
+                       
+                       {/* Show Enhanced Articles */}
+                       {enhancedArticles.map((article) => (
+                         <Card key={article.id} className="bg-white/5 border-white/10 hover:border-white/20 transition-colors">
+                           <CardContent className="p-4">
+                             <div className="flex items-center gap-3 mb-3">
+                               <Checkbox
+                                 checked={selectedPublishPendingArticles.has(article.id)}
+                                 onCheckedChange={(checked) => {
+                                   const newSet = new Set(selectedPublishPendingArticles);
+                                   if (checked) {
+                                     newSet.add(article.id);
+                                   } else {
+                                     newSet.delete(article.id);
+                                   }
+                                   setSelectedPublishPendingArticles(newSet);
+                                 }}
+                                 className="border-slate-400"
+                               />
+                               <Badge variant="outline" className="text-purple-400 border-purple-400">
+                                 Enhanced - Ready to Publish
+                               </Badge>
+                             </div>
+                             <h4 className="text-white font-medium mb-2 line-clamp-2">{article.title}</h4>
+                             <p className="text-gray-300 text-sm mb-3 line-clamp-2">{article.excerpt}</p>
+                             <div className="flex items-center gap-4 text-xs text-gray-400 mb-4">
+                               <span>Channel: {article.channel_name}</span>
+                               <span>Enhanced: {article.enhanced_at ? new Date(article.enhanced_at).toLocaleDateString() : 'Recently'}</span>
+                             </div>
+                             <div className="flex gap-2">
+                               <Button
+                                 onClick={() => publishToWordPress(article)}
+                                 disabled={publishingArticles.has(article.id)}
+                                 className="bg-green-600 hover:bg-green-700 flex-1"
+                                 size="sm"
+                               >
+                                 {publishingArticles.has(article.id) ? (
+                                   <>
+                                     <Clock className="w-4 h-4 mr-1 animate-spin" />
+                                     Publishing...
+                                   </>
+                                 ) : (
+                                   <>
+                                     <Upload className="w-4 h-4 mr-1" />
+                                     Publish to WordPress
+                                   </>
+                                 )}
+                               </Button>
+                             </div>
+                           </CardContent>
+                         </Card>
+                       ))}
+                     </div>
                   )}
                 </div>
               </TabsContent>
