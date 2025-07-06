@@ -99,12 +99,12 @@ const ArticleBannerPreview: React.FC<ArticleBannerPreviewProps> = ({
       <div className="flex items-center justify-between p-3 bg-white/5 rounded-lg border border-white/10">
         <div></div>
         
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-nowrap">
           {/* Show existing banner thumbnail and review button */}
           {existingBanner && (
             <>
               <div 
-                className="relative w-12 h-8 rounded overflow-hidden cursor-pointer group border border-white/20 hover:border-white/40 transition-colors"
+                className="relative w-12 h-8 rounded overflow-hidden cursor-pointer group border border-white/20 hover:border-white/40 transition-colors flex-shrink-0"
                 onClick={() => setShowBannerModal(true)}
               >
                 <img 
@@ -122,7 +122,7 @@ const ArticleBannerPreview: React.FC<ArticleBannerPreviewProps> = ({
                 onClick={() => setShowBannerModal(true)}
                 size="sm"
                 variant="outline"
-                className="border-white/20 text-white hover:bg-white/10"
+                className="border-white/20 text-white hover:bg-white/10 flex-shrink-0"
               >
                 <Eye className="w-3 h-3 mr-1" />
                 Review
@@ -135,7 +135,7 @@ const ArticleBannerPreview: React.FC<ArticleBannerPreviewProps> = ({
             onClick={() => generateBannerForArticle(articleId, articleTitle)}
             disabled={isGenerating}
             size="sm"
-            className="bg-purple-600 hover:bg-purple-700 text-white"
+            className="bg-purple-600 hover:bg-purple-700 text-white flex-shrink-0"
           >
             {isGenerating ? (
               <>
