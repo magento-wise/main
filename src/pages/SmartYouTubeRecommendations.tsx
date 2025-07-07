@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useCustomerData } from '@/hooks/strategy/useCustomerData';
@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
 import { 
   Target, 
   Play, 
@@ -34,8 +36,164 @@ const SmartYouTubeRecommendations = () => {
   const [websiteUrl, setWebsiteUrl] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [channels, setChannels] = useState([]);
-  const [selectedChannels, setSelectedChannels] = useState(new Set());
   const [addingChannels, setAddingChannels] = useState(new Set());
+
+  // State for filtering and sorting
+  const [filters, setFilters] = useState({
+    subscribers: 'all',
+    videoCount: 'all',
+    uploadFrequency: 'all',
+    contentQuality: 'all',
+    authorityScore: 'all',
+    relevanceScore: 'all',
+    recentActivity: 'all',
+    channelType: 'all'
+  });
+
+  const [sortBy, setSortBy] = useState('relevance');
+  const [selectedChannels, setSelectedChannels] = useState(new Set());
+  const [showFilters, setShowFilters] = useState(false);
+
+  // Utility functions
+  const parseSubscriberCount = (subscriberStr) => {
+    const num = parseFloat(subscriberStr);
+    if (subscriberStr.includes('M')) return num * 1000000;
+    if (subscriberStr.includes('K')) return num * 1000;
+    return num;
+  };
+
+  const getEngagementScore = (channel) => {
+    let score = 0;
+    const engagement = channel.engagement_quality?.toLowerCase() || '';
+    
+    if (engagement.includes('excellent')) score += 30;
+    else if (engagement.includes('high')) score += 20;
+    else if (engagement.includes('moderate')) score += 10;
+    
+    if (engagement.includes('active comments')) score += 10;
+    if (engagement.includes('community')) score += 10;
+    
+    return Math.min(score, 100);
+  };
+
+  const getQualityScore = (channel) => {
+    switch(channel.content_quality) {
+      case 'Very High': return 100;
+      case 'High': return 80;
+      case 'Good': return 60;
+      default: return 40;
+    }
+  };
+
+  const getActivityScore = (channel) => {
+    const lastUpload = channel.last_upload?.toLowerCase() || '';
+    
+    if (lastUpload.includes('1 day') || lastUpload.includes('today')) return 100;
+    if (lastUpload.includes('2 day') || lastUpload.includes('3 day')) return 90;
+    if (lastUpload.includes('1 week')) return 70;
+    if (lastUpload.includes('2 week')) return 50;
+    if (lastUpload.includes('1 month')) return 20;
+    return 10;
+  };
+
+  // Memoized filtered and sorted channels
+  const filteredAndSortedChannels = useMemo(() => {
+    let filtered = [...channels];
+    
+    // Apply filters
+    if (filters.subscribers !== 'all') {
+      filtered = filtered.filter(channel => {
+        const count = parseSubscriberCount(channel.subscriber_count);
+        switch(filters.subscribers) {
+          case '1m+': return count >= 1000000;
+          case '500k+': return count >= 500000;
+          case '100k+': return count >= 100000;
+          case '50k+': return count >= 50000;
+          default: return true;
+        }
+      });
+    }
+    
+    if (filters.videoCount !== 'all') {
+      filtered = filtered.filter(channel => {
+        const count = parseInt(channel.total_videos);
+        switch(filters.videoCount) {
+          case '1000+': return count >= 1000;
+          case '500+': return count >= 500;
+          case '200+': return count >= 200;
+          case '100+': return count >= 100;
+          default: return true;
+        }
+      });
+    }
+    
+    if (filters.contentQuality !== 'all') {
+      filtered = filtered.filter(channel => {
+        switch(filters.contentQuality) {
+          case 'very-high': return channel.content_quality === 'Very High';
+          case 'high': return ['Very High', 'High'].includes(channel.content_quality);
+          default: return true;
+        }
+      });
+    }
+    
+    if (filters.authorityScore !== 'all') {
+      filtered = filtered.filter(channel => {
+        switch(filters.authorityScore) {
+          case '90+': return channel.authority_score >= 90;
+          case '80+': return channel.authority_score >= 80;
+          case '70+': return channel.authority_score >= 70;
+          default: return true;
+        }
+      });
+    }
+    
+    if (filters.relevanceScore !== 'all') {
+      filtered = filtered.filter(channel => {
+        switch(filters.relevanceScore) {
+          case '95+': return channel.relevance_score >= 95;
+          case '90+': return channel.relevance_score >= 90;
+          case '85+': return channel.relevance_score >= 85;
+          default: return true;
+        }
+      });
+    }
+    
+    if (filters.channelType !== 'all') {
+      filtered = filtered.filter(channel => {
+        switch(filters.channelType) {
+          case 'official': return channel.channel_type?.includes('Official');
+          case 'expert': return channel.channel_type?.includes('Expert');
+          case 'educational': return channel.channel_type?.includes('Educational');
+          default: return true;
+        }
+      });
+    }
+    
+    // Apply sorting
+    filtered.sort((a, b) => {
+      switch(sortBy) {
+        case 'relevance':
+          const scoreA = (a.relevance_score * 0.4) + (a.authority_score * 0.25) + 
+                        (getEngagementScore(a) * 0.2) + (getQualityScore(a) * 0.15);
+          const scoreB = (b.relevance_score * 0.4) + (b.authority_score * 0.25) + 
+                        (getEngagementScore(b) * 0.2) + (getQualityScore(b) * 0.15);
+          return scoreB - scoreA;
+        case 'authority':
+          return b.authority_score - a.authority_score;
+        case 'subscribers':
+          return parseSubscriberCount(b.subscriber_count) - parseSubscriberCount(a.subscriber_count);
+        case 'videos':
+          return parseInt(b.total_videos) - parseInt(a.total_videos);
+        case 'activity':
+          return getActivityScore(b) - getActivityScore(a);
+        default:
+          return 0;
+      }
+    });
+    
+    return filtered;
+  }, [channels, filters, sortBy]);
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -345,8 +503,222 @@ const SmartYouTubeRecommendations = () => {
           </Card>
         )}
         
-        {/* Results Section */}
+        {/* Filtering & Sorting Controls */}
         {channels.length > 0 && (
+          <Card className="bg-purple-800/30 border-purple-600">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-3 text-white">
+                  <Filter className="w-5 h-5 text-purple-300" />
+                  Smart Filters & Sorting
+                </CardTitle>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowFilters(!showFilters)}
+                  className="border-purple-500 text-purple-200 hover:bg-purple-700"
+                >
+                  {showFilters ? 'Hide Filters' : 'Show Filters'}
+                </Button>
+              </div>
+            </CardHeader>
+            
+            {showFilters && (
+              <CardContent>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                  
+                  {/* Subscribers Filter */}
+                  <div>
+                    <label className="text-sm text-purple-300 mb-2 block">Subscribers</label>
+                    <Select value={filters.subscribers} onValueChange={(value) => 
+                      setFilters({...filters, subscribers: value})}>
+                      <SelectTrigger className="bg-purple-700 border-purple-600 text-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Subscribers</SelectItem>
+                        <SelectItem value="1m+">1M+ Subscribers</SelectItem>
+                        <SelectItem value="500k+">500K+ Subscribers</SelectItem>
+                        <SelectItem value="100k+">100K+ Subscribers</SelectItem>
+                        <SelectItem value="50k+">50K+ Subscribers</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Video Count Filter */}
+                  <div>
+                    <label className="text-sm text-purple-300 mb-2 block">Video Count</label>
+                    <Select value={filters.videoCount} onValueChange={(value) => 
+                      setFilters({...filters, videoCount: value})}>
+                      <SelectTrigger className="bg-purple-700 border-purple-600 text-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Videos</SelectItem>
+                        <SelectItem value="1000+">1000+ Videos</SelectItem>
+                        <SelectItem value="500+">500+ Videos</SelectItem>
+                        <SelectItem value="200+">200+ Videos</SelectItem>
+                        <SelectItem value="100+">100+ Videos</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Content Quality Filter */}
+                  <div>
+                    <label className="text-sm text-purple-300 mb-2 block">Content Quality</label>
+                    <Select value={filters.contentQuality} onValueChange={(value) => 
+                      setFilters({...filters, contentQuality: value})}>
+                      <SelectTrigger className="bg-purple-700 border-purple-600 text-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Quality</SelectItem>
+                        <SelectItem value="very-high">Very High Quality</SelectItem>
+                        <SelectItem value="high">High Quality+</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Authority Score Filter */}
+                  <div>
+                    <label className="text-sm text-purple-300 mb-2 block">Authority Score</label>
+                    <Select value={filters.authorityScore} onValueChange={(value) => 
+                      setFilters({...filters, authorityScore: value})}>
+                      <SelectTrigger className="bg-purple-700 border-purple-600 text-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Authority</SelectItem>
+                        <SelectItem value="90+">90+ Authority</SelectItem>
+                        <SelectItem value="80+">80+ Authority</SelectItem>
+                        <SelectItem value="70+">70+ Authority</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Relevance Score Filter */}
+                  <div>
+                    <label className="text-sm text-purple-300 mb-2 block">Relevance Score</label>
+                    <Select value={filters.relevanceScore} onValueChange={(value) => 
+                      setFilters({...filters, relevanceScore: value})}>
+                      <SelectTrigger className="bg-purple-700 border-purple-600 text-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Relevance</SelectItem>
+                        <SelectItem value="95+">95%+ Match</SelectItem>
+                        <SelectItem value="90+">90%+ Match</SelectItem>
+                        <SelectItem value="85+">85%+ Match</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Channel Type Filter */}
+                  <div>
+                    <label className="text-sm text-purple-300 mb-2 block">Channel Type</label>
+                    <Select value={filters.channelType} onValueChange={(value) => 
+                      setFilters({...filters, channelType: value})}>
+                      <SelectTrigger className="bg-purple-700 border-purple-600 text-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Types</SelectItem>
+                        <SelectItem value="official">Official Vendors</SelectItem>
+                        <SelectItem value="expert">Expert Channels</SelectItem>
+                        <SelectItem value="educational">Educational</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Sort By */}
+                  <div>
+                    <label className="text-sm text-purple-300 mb-2 block">Sort By</label>
+                    <Select value={sortBy} onValueChange={setSortBy}>
+                      <SelectTrigger className="bg-purple-700 border-purple-600 text-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="relevance">Best Match</SelectItem>
+                        <SelectItem value="authority">Authority Score</SelectItem>
+                        <SelectItem value="subscribers">Subscriber Count</SelectItem>
+                        <SelectItem value="videos">Video Count</SelectItem>
+                        <SelectItem value="activity">Recent Activity</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                {/* Quick Action Buttons */}
+                <div className="flex flex-wrap gap-2 mb-4">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const topChannels = filteredAndSortedChannels.slice(0, 5);
+                      const newSelected = new Set(selectedChannels);
+                      topChannels.forEach(channel => newSelected.add(channel.channel_name));
+                      setSelectedChannels(newSelected);
+                    }}
+                    className="border-purple-500 text-purple-200 hover:bg-purple-700"
+                  >
+                    ✓ Select Top 5
+                  </Button>
+                  
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const highAuth = filteredAndSortedChannels.filter(c => c.authority_score >= 90);
+                      const newSelected = new Set(selectedChannels);
+                      highAuth.forEach(channel => newSelected.add(channel.channel_name));
+                      setSelectedChannels(newSelected);
+                    }}
+                    className="border-purple-500 text-purple-200 hover:bg-purple-700"
+                  >
+                    ✓ Select High Authority (90%+)
+                  </Button>
+                  
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const official = filteredAndSortedChannels.filter(c => 
+                        c.channel_type?.includes('Official'));
+                      const newSelected = new Set(selectedChannels);
+                      official.forEach(channel => newSelected.add(channel.channel_name));
+                      setSelectedChannels(newSelected);
+                    }}
+                    className="border-purple-500 text-purple-200 hover:bg-purple-700"
+                  >
+                    ✓ Select Official Channels
+                  </Button>
+                  
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setSelectedChannels(new Set())}
+                    className="border-purple-500 text-purple-200 hover:bg-purple-700"
+                  >
+                    Clear Selection
+                  </Button>
+                </div>
+
+                {/* Results Summary */}
+                <div className="text-sm text-purple-300">
+                  Showing <span className="font-semibold text-white">{filteredAndSortedChannels.length}</span> of {channels.length} channels
+                  {selectedChannels.size > 0 && (
+                    <span className="ml-4">
+                      • <span className="font-semibold text-green-400">{selectedChannels.size}</span> selected
+                    </span>
+                  )}
+                </div>
+              </CardContent>
+            )}
+          </Card>
+        )}
+        
+        {/* Enhanced Channel Grid */}
+        {filteredAndSortedChannels.length > 0 && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <h2 className="text-2xl font-bold text-white">
@@ -358,86 +730,161 @@ const SmartYouTubeRecommendations = () => {
               </Badge>
             </div>
 
-            <div className="grid gap-6">
-              {channels.map((channel, index) => {
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {filteredAndSortedChannels.map((channel, index) => {
                 const channelName = channel.channel_name || channel.name || 'Unknown Channel';
                 const isAdding = addingChannels.has(channelName);
                 const isSelected = selectedChannels.has(channelName);
                 
                 return (
-                  <Card key={index} className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all">
+                  <Card 
+                    key={channelName}
+                    className={`bg-purple-900/40 border-purple-600 hover:border-purple-500 transition-all duration-200 ${
+                      selectedChannels.has(channelName) ? 'ring-2 ring-green-400' : ''
+                    }`}
+                  >
                     <CardContent className="p-6">
-                      <div className="flex items-start justify-between">
+                      
+                      {/* Selection Checkbox */}
+                      <div className="flex items-start gap-4 mb-4">
+                        <Checkbox
+                          checked={selectedChannels.has(channelName)}
+                          onCheckedChange={(checked) => {
+                            const newSelected = new Set(selectedChannels);
+                            if (checked) {
+                              newSelected.add(channelName);
+                            } else {
+                              newSelected.delete(channelName);
+                            }
+                            setSelectedChannels(newSelected);
+                          }}
+                          className="mt-1"
+                        />
+                        
                         <div className="flex-1">
-                          <div className="flex items-center space-x-3 mb-3">
-                            <h3 className="text-xl font-semibold text-white">{channelName}</h3>
+                          {/* Channel Header */}
+                          <div className="flex items-center gap-2 mb-2">
+                            <h3 className="text-lg font-semibold text-white">{channelName}</h3>
+                            <span className="text-sm text-purple-300">#{index + 1}</span>
+                            {channel.channel_type?.includes('Official') && (
+                              <Badge className="bg-blue-600 text-white text-xs">Official</Badge>
+                            )}
                             {channel.authority_score >= 90 && (
-                              <Badge className="bg-yellow-500/20 text-yellow-300">
-                                <Trophy className="w-3 h-3 mr-1" />
-                                Authority
-                              </Badge>
+                              <Badge className="bg-yellow-600 text-white text-xs">High Authority</Badge>
                             )}
                             {channel.relevance_score >= 95 && (
-                              <Badge className="bg-green-500/20 text-green-300">
-                                <Target className="w-3 h-3 mr-1" />
-                                Perfect Match
-                              </Badge>
+                              <Badge className="bg-green-600 text-white text-xs">Perfect Match</Badge>
                             )}
                           </div>
-                          
-                          <p className="text-gray-300 mb-4">{channel.content_focus || channel.description}</p>
-                          
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-gray-400 mb-4">
-                            <div className="flex items-center">
-                              <Users className="w-4 h-4 mr-2" />
-                              {channel.subscriber_count || 'N/A'}
+
+                          {/* Scores */}
+                          <div className="flex items-center gap-4 mb-3 text-sm">
+                            <div className="flex items-center gap-1">
+                              <Trophy className="w-4 h-4 text-yellow-400" />
+                              <span className="text-purple-300">Authority:</span>
+                              <span className="text-white font-semibold">{channel.authority_score}/100</span>
                             </div>
-                            <div className="flex items-center">
-                              <Play className="w-4 h-4 mr-2" />
-                              {channel.total_videos || '0'} videos
-                            </div>
-                            <div className="flex items-center">
-                              <BarChart3 className="w-4 h-4 mr-2" />
-                              Authority: {channel.authority_score || 0}%
-                            </div>
-                            <div className="flex items-center">
-                              <TrendingUp className="w-4 h-4 mr-2" />
-                              Match: {channel.relevance_score || 0}%
+                            <div className="flex items-center gap-1">
+                              <Target className="w-4 h-4 text-green-400" />
+                              <span className="text-purple-300">Match:</span>
+                              <span className="text-white font-semibold">{channel.relevance_score}%</span>
                             </div>
                           </div>
-                          
-                          <p className="text-sm text-blue-300 italic">
-                            {channel.reason_for_suggestion || channel.reason}
-                          </p>
-                        </div>
-                        
-                        <div className="flex space-x-2 ml-4">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              const validatedUrl = validateYouTubeUrl(channel.channel_url) || 
-                                                  `https://www.youtube.com/channel/${channel.channelId}`;
-                              window.open(validatedUrl, '_blank');
-                            }}
-                            className="bg-white/5 border-white/20 text-white hover:bg-white/10"
-                          >
-                            <ExternalLink className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            onClick={() => handleAddChannel(channel)}
-                            disabled={isAdding || isSelected}
-                            className="bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600"
-                          >
-                            {isAdding ? (
-                              <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                            ) : isSelected ? (
-                              <Trophy className="w-4 h-4 mr-2" />
-                            ) : (
-                              <Plus className="w-4 h-4 mr-2" />
-                            )}
-                            {isAdding ? 'Adding...' : isSelected ? 'Added' : 'Add Channel'}
-                          </Button>
+
+                          {/* Channel Metrics Grid */}
+                          <div className="grid grid-cols-2 gap-3 mb-4">
+                            <div className="bg-purple-800/50 p-2 rounded text-center">
+                              <div className="flex items-center justify-center gap-1 mb-1">
+                                <Users className="w-3 h-3 text-purple-300" />
+                                <span className="text-xs text-purple-300">Subscribers</span>
+                              </div>
+                              <div className="text-white font-semibold text-sm">{channel.subscriber_count}</div>
+                            </div>
+                            
+                            <div className="bg-purple-800/50 p-2 rounded text-center">
+                              <div className="flex items-center justify-center gap-1 mb-1">
+                                <Play className="w-3 h-3 text-purple-300" />
+                                <span className="text-xs text-purple-300">Videos</span>
+                              </div>
+                              <div className="text-white font-semibold text-sm">{channel.total_videos}</div>
+                            </div>
+                            
+                            <div className="bg-purple-800/50 p-2 rounded text-center">
+                              <div className="flex items-center justify-center gap-1 mb-1">
+                                <Eye className="w-3 h-3 text-purple-300" />
+                                <span className="text-xs text-purple-300">Avg Views</span>
+                              </div>
+                              <div className="text-white font-semibold text-sm">{channel.average_views}</div>
+                            </div>
+                            
+                            <div className="bg-purple-800/50 p-2 rounded text-center">
+                              <div className="flex items-center justify-center gap-1 mb-1">
+                                <Calendar className="w-3 h-3 text-purple-300" />
+                                <span className="text-xs text-purple-300">Frequency</span>
+                              </div>
+                              <div className="text-white font-semibold text-sm">{channel.upload_frequency}</div>
+                            </div>
+                          </div>
+
+                          {/* Content Focus */}
+                          <p className="text-purple-200 text-sm mb-3">{channel.content_focus}</p>
+
+                          {/* Keywords */}
+                          {channel.top_keywords && (
+                            <div className="flex flex-wrap gap-1 mb-3">
+                              {channel.top_keywords.slice(0, 5).map((keyword, idx) => (
+                                <Badge 
+                                  key={idx} 
+                                  variant="secondary" 
+                                  className="bg-purple-700/50 text-purple-200 text-xs"
+                                >
+                                  {keyword}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
+
+                          {/* Why Recommended */}
+                          <div className="bg-orange-900/20 border border-orange-600/30 p-3 rounded mb-4">
+                            <div className="flex items-start gap-2">
+                              <span className="text-orange-400 mt-0.5">🔥</span>
+                              <div>
+                                <p className="text-xs text-orange-300 font-medium mb-1">Why Recommended:</p>
+                                <p className="text-xs text-orange-200">{channel.reason_for_suggestion}</p>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Action Buttons */}
+                          <div className="flex gap-2">
+                            <Button 
+                              size="sm" 
+                              className="flex-1 bg-purple-600 hover:bg-purple-700 text-white"
+                              onClick={() => handleAddChannel(channel)}
+                              disabled={isAdding || isSelected}
+                            >
+                              {isAdding ? (
+                                <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                              ) : (
+                                <Plus className="w-4 h-4 mr-2" />
+                              )}
+                              {isAdding ? 'Adding...' : 'Add Channel'}
+                            </Button>
+                            
+                            <Button 
+                              size="sm" 
+                              variant="outline" 
+                              className="border-purple-500 text-purple-200 hover:bg-purple-700"
+                              onClick={() => {
+                                const validatedUrl = validateYouTubeUrl(channel.channel_url) || 
+                                                    `https://www.youtube.com/channel/${channel.channelId}`;
+                                window.open(validatedUrl, '_blank');
+                              }}
+                            >
+                              <ExternalLink className="w-4 h-4 mr-2" />
+                              Preview
+                            </Button>
+                          </div>
                         </div>
                       </div>
                     </CardContent>
@@ -446,6 +893,40 @@ const SmartYouTubeRecommendations = () => {
               })}
             </div>
           </div>
+        )}
+
+        {/* Bulk Actions for Selected Channels */}
+        {selectedChannels.size > 0 && (
+          <Card className="bg-green-900/20 border-green-600">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div className="text-green-200">
+                  <span className="font-semibold">{selectedChannels.size}</span> channels selected
+                </div>
+                <div className="flex gap-2">
+                  <Button 
+                    size="sm"
+                    className="bg-green-600 hover:bg-green-700 text-white"
+                    onClick={() => {
+                      const selectedChannelData = filteredAndSortedChannels.filter(c => 
+                        selectedChannels.has(c.channel_name));
+                      selectedChannelData.forEach(channel => handleAddChannel(channel));
+                    }}
+                  >
+                    Add All Selected Channels
+                  </Button>
+                  <Button 
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setSelectedChannels(new Set())}
+                    className="border-green-500 text-green-200 hover:bg-green-700"
+                  >
+                    Clear Selection
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         )}
         
       </div>
