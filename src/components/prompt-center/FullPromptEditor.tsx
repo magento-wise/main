@@ -32,10 +32,13 @@ const FullPromptEditor = () => {
       setIsLoading(true);
       
       // First, try to load saved custom prompt
-      const { data: ownerConfig, error: configError } = await supabase
+      const { data: ownerConfigArray, error: configError } = await supabase
         .from('owner_config')
         .select('global_settings')
-        .single();
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      const ownerConfig = ownerConfigArray?.[0];
 
       if (!configError && ownerConfig?.global_settings) {
         const globalSettings = ownerConfig.global_settings as Record<string, any>;
@@ -135,10 +138,13 @@ const FullPromptEditor = () => {
     setIsSaving(true);
     try {
       // Save to owner_config
-      const { data: existingConfig, error: selectError } = await supabase
+      const { data: existingConfigArray, error: selectError } = await supabase
         .from('owner_config')
         .select('id, global_settings')
-        .single();
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      const existingConfig = existingConfigArray?.[0];
 
       const currentSettings = (existingConfig?.global_settings as Record<string, any>) || {};
       const updateData = {

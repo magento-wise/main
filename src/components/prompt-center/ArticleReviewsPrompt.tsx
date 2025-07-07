@@ -51,11 +51,13 @@ const ArticleReviewsPrompt = () => {
 
   const loadPrompt = async () => {
     try {
-      const { data: ownerConfig, error } = await supabase
+      const { data: ownerConfigArray, error } = await supabase
         .from('owner_config')
         .select('global_settings')
-        .limit(1)
-        .single();
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      const ownerConfig = ownerConfigArray?.[0];
 
       if (error) {
         console.error('Error loading article reviews prompt:', error);

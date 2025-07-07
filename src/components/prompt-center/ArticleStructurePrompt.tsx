@@ -59,11 +59,13 @@ const ArticleStructurePrompt = () => {
 
   const loadPrompt = async () => {
     try {
-      const { data, error } = await supabase
+      const { data: ownerConfigArray, error } = await supabase
         .from('owner_config')
         .select('global_settings')
-        .limit(1)
-        .single();
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      const data = ownerConfigArray?.[0];
 
       if (error) {
         console.error('Error loading article structure prompt:', error);
@@ -96,11 +98,13 @@ const ArticleStructurePrompt = () => {
     setLoading(true);
     try {
       // First get existing global_settings and owner_user_id
-      const { data: existingData, error: fetchError } = await supabase
+      const { data: existingDataArray, error: fetchError } = await supabase
         .from('owner_config')
         .select('global_settings, owner_user_id')
-        .limit(1)
-        .single();
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      const existingData = existingDataArray?.[0];
 
       if (fetchError && fetchError.code !== 'PGRST116') {
         throw fetchError;

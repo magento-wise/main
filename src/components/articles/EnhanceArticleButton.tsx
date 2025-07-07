@@ -49,10 +49,13 @@ export const EnhanceArticleButton = ({ articleId, isEnhanced, onEnhanced }: Enha
 
   const getClaudePrompt = async () => {
     try {
-      const { data, error } = await supabase
+      const { data: ownerConfigArray, error } = await supabase
         .from('owner_config')
         .select('global_settings')
-        .single();
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      const data = ownerConfigArray?.[0];
 
       if (error || !data?.global_settings) {
         return DEFAULT_CLAUDE_PROMPT;
