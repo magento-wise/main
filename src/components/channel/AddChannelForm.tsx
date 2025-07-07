@@ -10,6 +10,7 @@ import { toast } from '@/hooks/use-toast';
 import { Loader2, Plus, Youtube, CheckCircle, XCircle, HelpCircle } from 'lucide-react';
 import ChannelHelp from './ChannelHelp';
 import ChannelValidation, { validateChannelId } from './ChannelValidation';
+import { useChannelAvatarExtraction } from '@/hooks/useChannelAvatarExtraction';
 
 interface AddChannelFormProps {
   customerId: string;
@@ -39,6 +40,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
   const [validating, setValidating] = useState(false);
   const [showValidation, setShowValidation] = useState(false);
   const [validationResult, setValidationResult] = useState<ChannelValidationResult | null>(null);
+  const { extractChannelAvatar } = useChannelAvatarExtraction();
 
   const validateChannelWithBackend = async (channelId: string): Promise<ChannelValidationResult> => {
     console.log('🔍 Starting backend validation for channel:', channelId);
@@ -224,6 +226,14 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({ customerId, onChannelAd
         });
 
       if (error) throw error;
+
+      // Extract channel avatar after successful insertion
+      try {
+        await extractChannelAvatar(extractedChannelId, customerId);
+      } catch (avatarError) {
+        console.error('Avatar extraction failed:', avatarError);
+        // Don't fail the entire operation if avatar extraction fails
+      }
 
       toast({
         title: "Channel Added Successfully",

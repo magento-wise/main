@@ -15,6 +15,10 @@ interface YouTubeChannel {
   active_status: boolean;
   articles_generated: number;
   created_at: string;
+  video_count?: number;
+  avatar_url?: string;
+  channel_title?: string;
+  avatar_extracted_at?: string;
 }
 
 interface ChannelListProps {

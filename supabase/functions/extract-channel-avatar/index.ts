@@ -1,0 +1,166 @@
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
+interface ChannelRequest {
+  channelId: string
+  customerId: string
+}
+
+interface YouTubeChannelResponse {
+  items: Array<{
+    id: string
+    snippet: {
+      title: string
+      description: string
+      thumbnails: {
+        default: { url: string }
+        medium: { url: string }
+        high: { url: string }
+      }
+    }
+    statistics: {
+      subscriberCount: string
+      videoCount: string
+      viewCount: string
+    }
+  }>
+}
+
+serve(async (req) => {
+  // Handle CORS preflight requests
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders })
+  }
+
+  try {
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    )
+
+    const { channelId, customerId } = await req.json() as ChannelRequest
+    
+    if (!channelId) {
+      return new Response(
+        JSON.stringify({ error: 'Channel ID is required' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const youtubeApiKey = Deno.env.get('YOUTUBE_API_KEY')
+    if (!youtubeApiKey) {
+      console.error('YouTube API key not configured')
+      return new Response(
+        JSON.stringify({ error: 'YouTube API not configured' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    // Fetch channel data from YouTube API
+    const youtubeResponse = await fetch(
+      `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${channelId}&key=${youtubeApiKey}`
+    )
+
+    if (!youtubeResponse.ok) {
+      console.error('YouTube API error:', await youtubeResponse.text())
+      return new Response(
+        JSON.stringify({ error: 'Failed to fetch channel data' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const youtubeData = await youtubeResponse.json() as YouTubeChannelResponse
+
+    if (!youtubeData.items || youtubeData.items.length === 0) {
+      return new Response(
+        JSON.stringify({ error: 'Channel not found' }),
+        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const channel = youtubeData.items[0]
+    const thumbnailUrl = channel.snippet.thumbnails.high?.url || 
+                        channel.snippet.thumbnails.medium?.url || 
+                        channel.snippet.thumbnails.default?.url
+
+    let avatarUrl = thumbnailUrl
+
+    // Download and store avatar image in Supabase Storage
+    if (thumbnailUrl) {
+      try {
+        const imageResponse = await fetch(thumbnailUrl)
+        if (imageResponse.ok) {
+          const imageBlob = await imageResponse.blob()
+          const fileName = `${channelId}-avatar.jpg`
+          
+          const { data: uploadData, error: uploadError } = await supabase.storage
+            .from('channel-avatars')
+            .upload(fileName, imageBlob, {
+              contentType: 'image/jpeg',
+              upsert: true
+            })
+
+          if (!uploadError && uploadData) {
+            const { data: { publicUrl } } = supabase.storage
+              .from('channel-avatars')
+              .getPublicUrl(fileName)
+            
+            avatarUrl = publicUrl
+          }
+        }
+      } catch (error) {
+        console.error('Error storing avatar:', error)
+        // Continue with original YouTube URL as fallback
+      }
+    }
+
+    // Update database with channel metadata
+    const { error: updateError } = await supabase
+      .from('youtube_channels')
+      .update({
+        avatar_url: avatarUrl,
+        channel_title: channel.snippet.title,
+        channel_description: channel.snippet.description,
+        subscriber_count: parseInt(channel.statistics.subscriberCount || '0'),
+        video_count: parseInt(channel.statistics.videoCount || '0'),
+        avatar_extracted_at: new Date().toISOString()
+      })
+      .eq('channel_id', channelId)
+      .eq('customer_id', customerId)
+
+    if (updateError) {
+      console.error('Database update error:', updateError)
+      return new Response(
+        JSON.stringify({ error: 'Failed to update channel data' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        channelData: {
+          id: channelId,
+          title: channel.snippet.title,
+          description: channel.snippet.description,
+          avatarUrl,
+          subscriberCount: parseInt(channel.statistics.subscriberCount || '0'),
+          videoCount: parseInt(channel.statistics.videoCount || '0')
+        }
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
+
+  } catch (error) {
+    console.error('Error extracting channel avatar:', error)
+    return new Response(
+      JSON.stringify({ error: 'Internal server error' }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
+  }
+})

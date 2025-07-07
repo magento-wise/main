@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
-import { Loader2 } from 'lucide-react';
+import { Loader2, RefreshCw } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import AddChannelForm from './channel/AddChannelForm';
 import ChannelList from './channel/ChannelList';
 import SuggestedChannels from './channel/SuggestedChannels';
+import { useChannelAvatarExtraction } from '@/hooks/useChannelAvatarExtraction';
 
 interface YouTubeChannel {
   id: string;
@@ -15,6 +17,11 @@ interface YouTubeChannel {
   active_status: boolean;
   articles_generated: number;
   created_at: string;
+  avatar_url?: string;
+  channel_title?: string;
+  video_count?: number;
+  avatar_extracted_at?: string;
+  customer_id: string;
 }
 
 interface ChannelManagerProps {
@@ -26,6 +33,7 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
   const [channels, setChannels] = useState<YouTubeChannel[]>([]);
   const [loading, setLoading] = useState(true);
   const [businessUrl, setBusinessUrl] = useState<string>();
+  const { batchExtractAvatars, isExtracting } = useChannelAvatarExtraction();
 
   useEffect(() => {
     loadChannels();
@@ -134,6 +142,21 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
     }
   };
 
+  const handleBatchExtractAvatars = async () => {
+    const channelsWithoutAvatars = channels.filter(ch => !ch.avatar_url);
+    
+    if (channelsWithoutAvatars.length === 0) {
+      toast({
+        title: "No channels to process",
+        description: "All channels already have avatars extracted",
+      });
+      return;
+    }
+
+    await batchExtractAvatars(channelsWithoutAvatars);
+    loadChannels(); // Refresh to show updated avatars
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center p-8">
@@ -141,6 +164,8 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
       </div>
     );
   }
+
+  const channelsWithoutAvatars = channels.filter(ch => !ch.avatar_url).length;
 
   return (
     <div className="space-y-6">
@@ -153,6 +178,36 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
         businessUrl={businessUrl}
         onChannelAdd={handleSuggestedChannelAdd}
       />
+      
+      {channelsWithoutAvatars > 0 && (
+        <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-lg p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-white font-medium">Extract Channel Avatars</h3>
+              <p className="text-gray-300 text-sm">
+                {channelsWithoutAvatars} channels need avatar extraction
+              </p>
+            </div>
+            <Button
+              onClick={handleBatchExtractAvatars}
+              disabled={isExtracting}
+              className="bg-primary hover:bg-primary/90"
+            >
+              {isExtracting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Extracting...
+                </>
+              ) : (
+                <>
+                  <RefreshCw className="w-4 h-4 mr-2" />
+                  Extract Avatars
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+      )}
       
       <ChannelList 
         channels={channels}

@@ -15,7 +15,10 @@ interface YouTubeChannel {
   active_status: boolean;
   articles_generated: number;
   created_at: string;
-  video_count?: number; // Optional for future use
+  video_count?: number;
+  avatar_url?: string;
+  channel_title?: string;
+  avatar_extracted_at?: string;
 }
 
 interface ChannelCardProps {
@@ -87,20 +90,14 @@ const ChannelCard = ({ channel, onToggle, onRemove }: ChannelCardProps) => {
     window.open(channel.channel_url, '_blank');
   };
 
-  // Generate YouTube thumbnail URL from channel ID
-  const getThumbnailUrl = (channelId: string) => {
-    // Try multiple YouTube thumbnail URL formats
-    return `https://yt3.googleusercontent.com/ytc/${channelId}=s800-c-k-c0x00ffffff-no-rj`;
+  // Get channel avatar URL (prefer stored avatar_url, fallback to generated URL)
+  const getAvatarUrl = () => {
+    if (channel.avatar_url) {
+      return channel.avatar_url;
+    }
+    // Fallback to YouTube thumbnail URL
+    return `https://yt3.googleusercontent.com/ytc/${channel.channel_id}=s800-c-k-c0x00ffffff-no-rj`;
   };
-
-  // Fallback URLs to try if main thumbnail fails
-  const getFallbackThumbnailUrls = (channelId: string) => [
-    `https://yt3.googleusercontent.com/ytc/${channelId}=s800-c-k-c0x00ffffff-no-rj`,
-    `https://yt3.googleusercontent.com/${channelId}=s800-c-k-c0x00ffffff-no-rj`,
-    `https://yt3.ggpht.com/ytc/${channelId}=s800-c-k-c0x00ffffff-no-rj`,
-    `https://yt3.ggpht.com/a/${channelId}=s800-c-k-c0x00ffffff-no-rj`,
-    `https://yt3.ggpht.com/channels/${channelId}/profile.jpg`
-  ];
 
   // Format numbers for display
   const formatNumber = (num: number) => {
@@ -119,20 +116,11 @@ const ChannelCard = ({ channel, onToggle, onRemove }: ChannelCardProps) => {
           <div className="flex items-center space-x-3 flex-1">
             <Avatar className="w-10 h-10">
               <AvatarImage 
-                src={getThumbnailUrl(channel.channel_id)} 
+                src={getAvatarUrl()} 
                 alt={`${channel.channel_name} icon`}
                 onError={(e) => {
-                  // Try fallback URLs
-                  const fallbackUrls = getFallbackThumbnailUrls(channel.channel_id);
-                  const currentSrc = e.currentTarget.src;
-                  const currentIndex = fallbackUrls.findIndex(url => url === currentSrc);
-                  
-                  if (currentIndex < fallbackUrls.length - 1) {
-                    e.currentTarget.src = fallbackUrls[currentIndex + 1];
-                  } else {
-                    // All fallbacks failed, hide image
-                    e.currentTarget.style.display = 'none';
-                  }
+                  // Hide image if it fails to load
+                  e.currentTarget.style.display = 'none';
                 }}
               />
               <AvatarFallback className="bg-red-500/20">

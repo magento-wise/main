@@ -1641,8 +1641,12 @@ export type Database = {
           active_status: boolean | null
           airtable_record_id: string | null
           articles_generated: number | null
+          avatar_extracted_at: string | null
+          avatar_url: string | null
+          channel_description: string | null
           channel_id: string
           channel_name: string
+          channel_title: string | null
           channel_url: string
           created_at: string | null
           customer_id: string
@@ -1653,13 +1657,18 @@ export type Database = {
           monitoring_enabled: boolean | null
           processing_priority: number | null
           subscriber_count: number | null
+          video_count: number | null
         }
         Insert: {
           active_status?: boolean | null
           airtable_record_id?: string | null
           articles_generated?: number | null
+          avatar_extracted_at?: string | null
+          avatar_url?: string | null
+          channel_description?: string | null
           channel_id: string
           channel_name: string
+          channel_title?: string | null
           channel_url: string
           created_at?: string | null
           customer_id: string
@@ -1670,13 +1679,18 @@ export type Database = {
           monitoring_enabled?: boolean | null
           processing_priority?: number | null
           subscriber_count?: number | null
+          video_count?: number | null
         }
         Update: {
           active_status?: boolean | null
           airtable_record_id?: string | null
           articles_generated?: number | null
+          avatar_extracted_at?: string | null
+          avatar_url?: string | null
+          channel_description?: string | null
           channel_id?: string
           channel_name?: string
+          channel_title?: string | null
           channel_url?: string
           created_at?: string | null
           customer_id?: string
@@ -1687,6 +1701,7 @@ export type Database = {
           monitoring_enabled?: boolean | null
           processing_priority?: number | null
           subscriber_count?: number | null
+          video_count?: number | null
         }
         Relationships: [
           {
