@@ -939,31 +939,63 @@ const SmartYouTubeRecommendations = () => {
           </div>
         )}
 
-        {/* Bulk Actions for Selected Channels */}
+        {/* Enhanced Bulk Actions */}
         {selectedChannels.size > 0 && (
-          <Card className="bg-green-900/20 border-green-600">
-            <CardContent className="p-4">
+          <Card className="mt-6 bg-gradient-to-r from-green-900/20 to-emerald-900/20 border-green-600/50 
+                          shadow-lg shadow-green-500/10 animate-in slide-in-from-bottom duration-300">
+            <CardContent className="p-6">
               <div className="flex items-center justify-between">
-                <div className="text-green-200">
-                  <span className="font-semibold">{selectedChannels.size}</span> channels selected
+                <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2">
+                    <div className="w-3 h-3 bg-green-400 rounded-full animate-pulse"></div>
+                    <span className="text-green-200 font-medium">
+                      <span className="text-2xl font-bold text-white">{selectedChannels.size}</span> channels selected
+                    </span>
+                  </div>
+                  
+                  {/* Selection Stats */}
+                  <div className="hidden md:flex items-center gap-2">
+                    <div className="text-sm text-green-300">
+                      Avg Authority: <span className="font-bold">
+                        {Math.round(
+                          filteredAndSortedChannels
+                            .filter(ch => selectedChannels.has(ch.channel_name))
+                            .reduce((acc, ch) => acc + (ch.authority_score || 0), 0) / selectedChannels.size
+                        )}
+                      </span>
+                    </div>
+                    <div className="w-1 h-4 bg-green-500/30"></div>
+                    <div className="text-sm text-green-300">
+                      Official: <span className="font-bold">
+                        {filteredAndSortedChannels
+                          .filter(ch => selectedChannels.has(ch.channel_name) && ch.channel_type?.includes('Official'))
+                          .length}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex gap-2">
+                
+                <div className="flex gap-3">
                   <Button 
                     size="sm"
-                    className="bg-green-600 hover:bg-green-700 text-white"
+                    className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 
+                               text-white font-medium transition-all duration-200 hover:scale-105 hover:shadow-lg"
                     onClick={() => {
                       const selectedChannelData = filteredAndSortedChannels.filter(c => 
                         selectedChannels.has(c.channel_name));
                       selectedChannelData.forEach(channel => handleAddChannel(channel));
                     }}
                   >
-                    Add All Selected Channels
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add All Selected
                   </Button>
+                  
                   <Button 
                     size="sm"
                     variant="outline"
                     onClick={() => setSelectedChannels(new Set())}
-                    className="border-green-500 text-green-200 hover:bg-green-700"
+                    className="border-green-500/50 text-green-200 hover:bg-green-700/50 hover:border-green-400
+                               transition-all duration-200 hover:scale-105"
                   >
                     Clear Selection
                   </Button>
