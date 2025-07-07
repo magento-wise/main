@@ -49,6 +49,7 @@ import PromptHierarchy from "./pages/PromptHierarchy";
 import TokensUsage from "./pages/TokensUsage";
 import PreviewLimitsAdmin from "./pages/PreviewLimitsAdmin";
 import BannerPrompt from "./pages/BannerPrompt";
+import ChannelRecommendationsNew from "./pages/ChannelRecommendationsNew";
 
 const queryClient = new QueryClient();
 
@@ -111,6 +112,7 @@ const App = () => (
               <Route path="/admin/tokens-usage" element={<TokensUsage />} />
               <Route path="/admin/preview-limits" element={<PreviewLimitsAdmin />} />
               <Route path="/banner-prompt" element={<BannerPrompt />} />
+              <Route path="/channel-recommendations-new" element={<ChannelRecommendationsNew />} />
               <Route path="*" element={<NotFound />} />
                     </Routes>
                   </div>
