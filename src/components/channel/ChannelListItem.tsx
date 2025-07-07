@@ -151,7 +151,7 @@ const ChannelListItem = ({ channel, onToggle, onRemove }: ChannelListItemProps) 
           <Badge className={`${
             channel.active_status 
               ? 'bg-green-500/20 text-green-400 border-green-500/30' 
-              : 'bg-gray-500/20 text-gray-400 border-gray-500/30'
+              : 'bg-gray-500/20 text-black border-gray-500/30'
           }`}>
             {channel.active_status ? 'Active' : 'Paused'}
           </Badge>

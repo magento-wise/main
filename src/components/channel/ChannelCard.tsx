@@ -168,7 +168,7 @@ const ChannelCard = ({ channel, onToggle, onRemove }: ChannelCardProps) => {
             <span className={`px-2 py-1 rounded text-xs ${
               channel.active_status 
                 ? 'bg-green-500/20 text-green-400' 
-                : 'bg-gray-500/20 text-gray-400'
+                : 'bg-gray-500/20 text-black'
             }`}>
               {channel.active_status ? 'Active' : 'Paused'}
             </span>
