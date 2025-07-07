@@ -62,7 +62,7 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseKey);
 
     // Get user's personal API keys from /integrations/ai-tools
-    console.log('🔑 Fetching user API keys from user_api_keys table');
+    console.log('🔑 Fetching user API keys from user_api_keys table for user:', userId);
     const { data: userApiKeys, error: apiKeysError } = await supabase
       .from('user_api_keys')
       .select('api_provider, api_key, is_active')
@@ -80,6 +80,7 @@ serve(async (req) => {
       );
     }
 
+    console.log('🔑 Raw API keys from database:', userApiKeys);
     console.log('🔑 Found user API keys:', userApiKeys?.map(k => k.api_provider));
 
     // Extract OpenAI and Anthropic keys
@@ -94,14 +95,26 @@ serve(async (req) => {
     
     console.log('🔑 OpenAI key found:', !!openaiApiKey);
     console.log('🔑 Anthropic key found:', !!anthropicApiKey);
-    console.log('🔑 API key providers in detail:', userApiKeys?.map(k => ({ provider: k.api_provider, hasKey: !!k.api_key })));
+    console.log('🔑 Anthropic key length:', anthropicApiKey?.length);
+    console.log('🔑 API key providers in detail:', userApiKeys?.map(k => ({ 
+      provider: k.api_provider, 
+      hasKey: !!k.api_key,
+      keyLength: k.api_key?.length,
+      isActive: k.is_active
+    })));
     
     if (!openaiApiKey && !anthropicApiKey) {
       console.error('❌ No AI API keys found in user configuration');
+      console.error('❌ Available providers:', userApiKeys?.map(k => k.api_provider));
       return new Response(
         JSON.stringify({ 
           error: 'No AI API keys configured. Please add your OpenAI or Anthropic API key in Settings > AI Tools.',
-          success: false 
+          success: false,
+          debug: {
+            userId: userId,
+            apiKeysCount: userApiKeys?.length || 0,
+            providers: userApiKeys?.map(k => k.api_provider) || []
+          }
         }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
