@@ -21,6 +21,21 @@ export interface ArticlePreview {
   preview_data?: string; // JSON string containing AI-generated preview data
 }
 
+// Type guard function to safely cast database results
+function validatePreviewStatus(status: string): 'pending' | 'approved' | 'rejected' {
+  if (status === 'pending' || status === 'approved' || status === 'rejected') {
+    return status;
+  }
+  return 'pending'; // Default fallback
+}
+
+function mapDatabaseToPreview(dbResult: any): ArticlePreview {
+  return {
+    ...dbResult,
+    status: validatePreviewStatus(dbResult.status)
+  };
+}
+
 export class ArticlePreviewService {
   static async getPreviewsForUser(): Promise<ArticlePreview[]> {
     console.log('Fetching previews for authenticated user');
@@ -37,7 +52,7 @@ export class ArticlePreviewService {
     }
 
     console.log('Fetched previews:', data);
-    return (data || []) as ArticlePreview[];
+    return (data || []).map(mapDatabaseToPreview);
   }
 
   static async updatePreviewStatus(
@@ -86,7 +101,7 @@ export class ArticlePreviewService {
     }
 
     console.log('Preview created successfully:', data);
-    return data as ArticlePreview;
+    return mapDatabaseToPreview(data);
   }
 
   static determineStrategicFit(strategySettings: any, content: string): string {
