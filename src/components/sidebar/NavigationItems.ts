@@ -104,6 +104,12 @@ export const navigationItems = [
 
 export const ownerOnlyItems = [
   {
+    title: 'Welcome Popup',
+    url: '/onboarding',
+    icon: BookOpen,
+    description: 'Trigger the welcome onboarding popup for new users'
+  },
+  {
     title: 'System Monitor',
     url: '/system-monitor',
     icon: Monitor,
