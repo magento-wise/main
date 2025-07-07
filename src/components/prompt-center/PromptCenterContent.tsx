@@ -20,7 +20,7 @@ const PromptCenterContent = () => {
       </div>
 
       <Tabs defaultValue="claude-enhancement" className="w-full">
-        <TabsList className="grid w-full grid-cols-3 grid-rows-2 gap-2 bg-white/10 backdrop-blur-md p-2">
+        <TabsList className="grid w-full grid-cols-3 grid-rows-2 gap-y-3 gap-x-2 bg-white/10 backdrop-blur-md p-2 h-auto">
           <TabsTrigger value="claude-enhancement" className="data-[state=active]:bg-white/20 text-white text-xs h-12 flex flex-col items-center justify-center">
             <Zap className="w-4 h-4 mb-1" />
             <span>Claude Enhancement</span>
