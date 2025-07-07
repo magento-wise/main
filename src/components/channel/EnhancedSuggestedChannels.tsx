@@ -214,19 +214,32 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
   const fetchAiChannelSuggestions = async (url: string): Promise<EnhancedSuggestedChannel[]> => {
     try {
       console.log('🤖 Fetching AI-powered channel suggestions for:', url);
-      console.log('👤 Customer context:', customer);
+      console.log('👤 Full customer data:', customer);
       
-      // Prepare user context from customer data
+      // Prepare user context from customer data - being more flexible with data sources
       const userContext = customer ? {
-        industry: customer.strategy_settings?.business_industry || customer.brand_settings?.business_industry,
-        content_preferences: customer.strategy_settings?.content_goals || customer.strategy_settings?.content_focus,
-        recent_topics: customer.strategy_settings?.keywords || customer.strategy_settings?.seo_keywords,
-        target_audience: customer.strategy_settings?.target_audience || customer.audience_aspirations,
-        business_type: customer.strategy_settings?.business_type,
-        content_style: customer.strategy_settings?.tone_voice || customer.strategy_settings?.writing_style
+        industry: customer.strategy_settings?.business_industry || 
+                  customer.brand_settings?.business_industry || 
+                  'trading', // Default for trading sites
+        content_preferences: customer.strategy_settings?.content_goals || 
+                           customer.strategy_settings?.content_focus ||
+                           customer.brand_settings?.content_goals ||
+                           'trading education, market analysis, investment strategies',
+        recent_topics: customer.strategy_settings?.keywords || 
+                      customer.strategy_settings?.seo_keywords ||
+                      customer.brand_settings?.keywords ||
+                      ['trading', 'investment', 'market analysis'],
+        target_audience: customer.strategy_settings?.target_audience || 
+                        customer.audience_aspirations ||
+                        'traders and investors',
+        business_type: customer.strategy_settings?.business_type || 'financial education',
+        content_style: customer.strategy_settings?.tone_voice || 
+                      customer.strategy_settings?.writing_style ||
+                      'professional and educational'
       } : null;
       
       console.log('🎯 User context being sent:', userContext);
+      console.log('🌐 Website URL being analyzed:', url);
       
       const { data, error } = await supabase.functions.invoke('find-relevant-channels', {
         body: { 
