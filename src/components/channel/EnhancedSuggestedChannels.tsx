@@ -36,7 +36,9 @@ interface EnhancedSuggestedChannelsProps {
 
 // Utility Functions
 const parseSubscriberCount = (subscriberStr: string): number => {
+  if (!subscriberStr) return 0;
   const num = parseFloat(subscriberStr);
+  if (isNaN(num)) return 0;
   if (subscriberStr.includes('M')) return num * 1000000;
   if (subscriberStr.includes('K')) return num * 1000;
   return num;
@@ -45,13 +47,16 @@ const parseSubscriberCount = (subscriberStr: string): number => {
 const getEngagementScore = (channel: EnhancedSuggestedChannel): number => {
   let score = 0;
   
-  if (channel.engagement_quality.toLowerCase().includes('excellent')) score += 30;
-  else if (channel.engagement_quality.toLowerCase().includes('high')) score += 20;
-  else if (channel.engagement_quality.toLowerCase().includes('moderate')) score += 10;
+  if (!channel.engagement_quality) return 0;
   
-  if (channel.engagement_quality.includes('active comments')) score += 10;
-  if (channel.engagement_quality.includes('community')) score += 10;
-  if (channel.engagement_quality.includes('discussions')) score += 5;
+  const engagement = channel.engagement_quality.toLowerCase();
+  if (engagement.includes('excellent')) score += 30;
+  else if (engagement.includes('high')) score += 20;
+  else if (engagement.includes('moderate')) score += 10;
+  
+  if (engagement.includes('active comments')) score += 10;
+  if (engagement.includes('community')) score += 10;
+  if (engagement.includes('discussions')) score += 5;
   
   return Math.min(score, 100);
 };
@@ -66,6 +71,8 @@ const getQualityScore = (channel: EnhancedSuggestedChannel): number => {
 };
 
 const getActivityScore = (channel: EnhancedSuggestedChannel): number => {
+  if (!channel.last_upload) return 0;
+  
   const lastUpload = channel.last_upload.toLowerCase();
   
   if (lastUpload.includes('1 day') || lastUpload.includes('today')) return 100;
@@ -79,9 +86,11 @@ const getActivityScore = (channel: EnhancedSuggestedChannel): number => {
 };
 
 const calculateOverallPriority = (channel: EnhancedSuggestedChannel): 'highest' | 'high' | 'medium' | 'standard' => {
-  const score = (channel.relevance_score * 0.4) + 
-                (channel.authority_score * 0.3) + 
-                (getEngagementScore(channel) * 0.3);
+  const relevanceScore = channel.relevance_score || 0;
+  const authorityScore = channel.authority_score || 0;
+  const engagementScore = getEngagementScore(channel);
+  
+  const score = (relevanceScore * 0.4) + (authorityScore * 0.3) + (engagementScore * 0.3);
   
   if (score >= 90) return 'highest';
   if (score >= 80) return 'high';
@@ -90,10 +99,13 @@ const calculateOverallPriority = (channel: EnhancedSuggestedChannel): 'highest' 
 };
 
 const getRecommendedAction = (channel: EnhancedSuggestedChannel): 'must_add' | 'highly_recommended' | 'consider' => {
-  if (channel.relevance_score >= 95 && channel.authority_score >= 90) {
+  const relevanceScore = channel.relevance_score || 0;
+  const authorityScore = channel.authority_score || 0;
+  
+  if (relevanceScore >= 95 && authorityScore >= 90) {
     return 'must_add';
   }
-  if (channel.relevance_score >= 90 || channel.authority_score >= 85) {
+  if (relevanceScore >= 90 || authorityScore >= 85) {
     return 'highly_recommended';
   }
   return 'consider';
@@ -316,15 +328,15 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
   const renderChannelBadges = (channel: EnhancedSuggestedChannel) => {
     const badges = [];
     
-    if (channel.authority_score >= 90) {
+    if ((channel.authority_score || 0) >= 90) {
       badges.push({ type: 'authority', label: 'Expert Authority', color: 'bg-yellow-500/20 text-yellow-300', icon: Crown });
     }
     
-    if (channel.relevance_score >= 95) {
+    if ((channel.relevance_score || 0) >= 95) {
       badges.push({ type: 'relevance', label: 'Perfect Match', color: 'bg-green-500/20 text-green-300', icon: Star });
     }
     
-    if (channel.last_upload.includes('day')) {
+    if (channel.last_upload && channel.last_upload.includes('day')) {
       badges.push({ type: 'activity', label: 'Very Active', color: 'bg-blue-500/20 text-blue-300', icon: Zap });
     }
     
@@ -489,17 +501,17 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs text-gray-400 mb-3">
                           <div className="flex items-center">
                             <Users className="w-3 h-3 mr-1" />
-                            {channel.subscriber_count}
+                            {channel.subscriber_count || 'N/A'}
                           </div>
                           <div className="flex items-center">
                             <Video className="w-3 h-3 mr-1" />
-                            {channel.total_videos} videos
+                            {channel.total_videos || '0'} videos
                           </div>
                           <div>
-                            <span className="font-medium text-blue-300">Authority:</span> {channel.authority_score}%
+                            <span className="font-medium text-blue-300">Authority:</span> {channel.authority_score || 0}%
                           </div>
                           <div>
-                            <span className="font-medium text-green-300">Match:</span> {channel.relevance_score}%
+                            <span className="font-medium text-green-300">Match:</span> {channel.relevance_score || 0}%
                           </div>
                         </div>
                         
@@ -555,9 +567,9 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
                       </div>
                       
                       <div className="text-xs text-gray-400 text-right">
-                        <div>Quality: {channel.content_quality}</div>
-                        <div>Last upload: {channel.last_upload}</div>
-                        <div>Audience overlap: {channel.audience_overlap}</div>
+                        <div>Quality: {channel.content_quality || 'N/A'}</div>
+                        <div>Last upload: {channel.last_upload || 'Unknown'}</div>
+                        <div>Audience overlap: {channel.audience_overlap || 'N/A'}</div>
                       </div>
                     </div>
                   </div>
