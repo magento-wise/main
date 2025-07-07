@@ -93,7 +93,7 @@ serve(async (req) => {
       const html = await scrapeResponse.text();
       
       // Extract comprehensive website data
-      const titleMatch = html.match(/<title[^>]*>([^<]+)</title>/i);
+      const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
       const metaDescMatch = html.match(/<meta[^>]*name="description"[^>]*content="([^"]*)"[^>]*>/i);
       const h1Matches = html.match(/<h1[^>]*>([^<]+)<\/h1>/gi) || [];
       const h2Matches = html.match(/<h2[^>]*>([^<]+)<\/h2>/gi) || [];
