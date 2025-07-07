@@ -35,6 +35,12 @@ export const navigationItems = [
     description: 'Main dashboard overview'
   },
   {
+    title: 'Article Pipeline',
+    url: '/article-pipeline',
+    icon: Workflow,
+    description: 'Unified article production pipeline dashboard'
+  },
+  {
     title: 'Articles',
     url: '/articles',
     icon: FileText,
