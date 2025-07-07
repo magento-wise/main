@@ -1214,8 +1214,8 @@ const SmartYouTubeRecommendations = () => {
                             <span className="text-white text-xs">🔥</span>
                           </div>
                           <div className="flex-1">
-                            <h4 className="text-orange-100 font-medium text-sm mb-2">Why This Channel?</h4>
-                            <p className="text-orange-50 text-sm leading-relaxed">{channel.reason_for_suggestion}</p>
+                            <h4 className="text-white font-medium text-sm mb-2">Why This Channel?</h4>
+                            <p className="text-white/90 text-sm leading-relaxed">{channel.reason_for_suggestion}</p>
                           </div>
                         </div>
                       </div>
