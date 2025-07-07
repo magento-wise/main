@@ -4,7 +4,6 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Youtube, Trash2, ExternalLink, Users, Video, Calendar } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
-
 interface YouTubeChannel {
   id: string;
   channel_url: string;
@@ -19,34 +18,32 @@ interface YouTubeChannel {
   channel_title?: string;
   avatar_extracted_at?: string;
 }
-
 interface ChannelListItemProps {
   channel: YouTubeChannel;
   onToggle: (channelId: string, active: boolean) => void;
   onRemove: (channelId: string) => void;
 }
-
-const ChannelListItem = ({ channel, onToggle, onRemove }: ChannelListItemProps) => {
+const ChannelListItem = ({
+  channel,
+  onToggle,
+  onRemove
+}: ChannelListItemProps) => {
   const handleToggle = async (checked: boolean) => {
     try {
-      const { supabase } = await import('@/integrations/supabase/client');
-      
-      const { error } = await supabase
-        .from('youtube_channels')
-        .update({ active_status: checked })
-        .eq('id', channel.id);
-
+      const {
+        supabase
+      } = await import('@/integrations/supabase/client');
+      const {
+        error
+      } = await supabase.from('youtube_channels').update({
+        active_status: checked
+      }).eq('id', channel.id);
       if (error) throw error;
-
       onToggle(channel.id, checked);
-
       toast({
         title: checked ? "Channel activated" : "Channel paused",
-        description: checked 
-          ? "Content generation resumed for this channel" 
-          : "Content generation paused for this channel",
+        description: checked ? "Content generation resumed for this channel" : "Content generation paused for this channel"
       });
-
     } catch (error: any) {
       console.error('Error toggling channel:', error);
       toast({
@@ -56,25 +53,20 @@ const ChannelListItem = ({ channel, onToggle, onRemove }: ChannelListItemProps) 
       });
     }
   };
-
   const handleRemove = async () => {
     try {
-      const { supabase } = await import('@/integrations/supabase/client');
-      
-      const { error } = await supabase
-        .from('youtube_channels')
-        .delete()
-        .eq('id', channel.id);
-
+      const {
+        supabase
+      } = await import('@/integrations/supabase/client');
+      const {
+        error
+      } = await supabase.from('youtube_channels').delete().eq('id', channel.id);
       if (error) throw error;
-
       onRemove(channel.id);
-      
       toast({
         title: "Channel removed",
-        description: "Channel has been removed from your content sources",
+        description: "Channel has been removed from your content sources"
       });
-
     } catch (error: any) {
       console.error('Error removing channel:', error);
       toast({
@@ -84,7 +76,6 @@ const ChannelListItem = ({ channel, onToggle, onRemove }: ChannelListItemProps) 
       });
     }
   };
-
   const handleVisitChannel = () => {
     window.open(channel.channel_url, '_blank');
   };
@@ -107,26 +98,20 @@ const ChannelListItem = ({ channel, onToggle, onRemove }: ChannelListItemProps) 
     }
     return num.toString();
   };
-
-  return (
-    <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-lg p-4 hover:border-white/20 transition-colors">
+  return <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-lg p-4 hover:border-white/20 transition-colors">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
         {/* Avatar & Channel Info */}
         <div className="lg:col-span-4 flex items-center space-x-3">
           <Avatar className="w-12 h-12">
-            <AvatarImage 
-              src={getAvatarUrl()} 
-              alt={`${channel.channel_name} icon`}
-              onError={(e) => {
-                console.error(`❌ Failed to load avatar for ${channel.channel_name}:`, getAvatarUrl());
-                console.log('Channel data:', { 
-                  name: channel.channel_name, 
-                  id: channel.channel_id, 
-                  avatar_url: channel.avatar_url,
-                  extracted_at: channel.avatar_extracted_at 
-                });
-              }}
-            />
+            <AvatarImage src={getAvatarUrl()} alt={`${channel.channel_name} icon`} onError={e => {
+            console.error(`❌ Failed to load avatar for ${channel.channel_name}:`, getAvatarUrl());
+            console.log('Channel data:', {
+              name: channel.channel_name,
+              id: channel.channel_id,
+              avatar_url: channel.avatar_url,
+              extracted_at: channel.avatar_extracted_at
+            });
+          }} />
             <AvatarFallback className="bg-red-500/20">
               <Youtube className="w-6 h-6 text-red-500" />
             </AvatarFallback>
@@ -164,44 +149,23 @@ const ChannelListItem = ({ channel, onToggle, onRemove }: ChannelListItemProps) 
 
         {/* Status */}
         <div className="lg:col-span-2 flex justify-center">
-          <Badge className={`${
-            channel.active_status 
-              ? 'bg-green-500/20 text-green-400 border-green-500/30' 
-              : 'bg-gray-500/20 text-black border-gray-500/30'
-          }`}>
+          <Badge className={`${channel.active_status ? 'bg-green-500/20 text-green-400 border-green-500/30' : 'bg-gray-500/20 text-black border-gray-500/30'}`}>
             {channel.active_status ? 'Active' : 'Paused'}
           </Badge>
         </div>
 
         {/* Controls */}
         <div className="lg:col-span-3 flex items-center gap-2">
-          <Switch
-            checked={channel.active_status}
-            onCheckedChange={handleToggle}
-            className="flex-shrink-0"
-          />
-          <Button
-            onClick={handleVisitChannel}
-            variant="outline"
-            size="sm"
-            className="flex-1 bg-white/5 border-white/20 text-white hover:bg-white/10"
-            title={`Visit ${channel.channel_name} on YouTube`}
-          >
+          <Switch checked={channel.active_status} onCheckedChange={handleToggle} className="flex-shrink-0 text-gray-600" />
+          <Button onClick={handleVisitChannel} variant="outline" size="sm" className="flex-1 bg-white/5 border-white/20 text-white hover:bg-white/10" title={`Visit ${channel.channel_name} on YouTube`}>
             <ExternalLink className="w-3 h-3 mr-1" />
             Visit
           </Button>
-          <Button 
-            onClick={handleRemove}
-            variant="outline"
-            size="sm"
-            className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20"
-          >
+          <Button onClick={handleRemove} variant="outline" size="sm" className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20">
             <Trash2 className="w-3 h-3" />
           </Button>
         </div>
       </div>
-    </div>
-  );
+    </div>;
 };
-
 export default ChannelListItem;
