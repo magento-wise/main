@@ -1,41 +1,55 @@
 import { supabase } from '@/integrations/supabase/client';
 
-/**
- * Fetches the latest Claude Enhancement Prompt from the database
- * @returns Promise with the current prompt or null if not found
- */
 export const fetchLatestClaudePrompt = async (): Promise<string | null> => {
   try {
-    const { data: ownerConfigArray, error } = await supabase
+    const { data, error } = await supabase
       .from('owner_config')
       .select('global_settings')
       .order('created_at', { ascending: false })
-      .limit(1);
+      .limit(1)
+      .maybeSingle();
 
-    const ownerConfig = ownerConfigArray?.[0];
-
-    if (error) {
-      console.error('Error fetching owner config:', error);
+    if (error || !data) {
+      console.log('No Claude prompt found in owner config');
       return null;
     }
 
-    if (!ownerConfig?.global_settings) {
-      return null;
-    }
-
-    const globalSettings = ownerConfig.global_settings as Record<string, any>;
-    return globalSettings?.claude_enhancement_prompt || null;
+    const globalSettings = data.global_settings as any;
+    const claudePrompt = globalSettings?.claude_enhancement_prompt?.content;
+    
+    return claudePrompt || null;
   } catch (error) {
-    console.error('Error in fetchLatestClaudePrompt:', error);
+    console.error('Error fetching Claude prompt:', error);
     return null;
   }
 };
 
-/**
- * Checks if the Claude Enhancement Prompt is available and up to date
- * @returns Promise with boolean indicating if prompt is available
- */
-export const isClaudePromptAvailable = async (): Promise<boolean> => {
-  const prompt = await fetchLatestClaudePrompt();
-  return !!(prompt && prompt.trim().length > 0);
+export const getAvailableApiKeys = async (userId: string) => {
+  const { data, error } = await supabase
+    .from('user_api_keys')
+    .select('api_provider, is_active')
+    .eq('user_id', userId)
+    .eq('is_active', true);
+
+  if (error) {
+    console.error('Error fetching API keys:', error);
+    return [];
+  }
+
+  return data || [];
+};
+
+export const hasClaudeApiKey = async (userId: string) => {
+  const keys = await getAvailableApiKeys(userId);
+  return keys.some(key => 
+    key.api_provider.toLowerCase().includes('claude') || 
+    key.api_provider.toLowerCase().includes('anthropic')
+  );
+};
+
+export const hasOpenAIApiKey = async (userId: string) => {
+  const keys = await getAvailableApiKeys(userId);
+  return keys.some(key => 
+    key.api_provider.toLowerCase().includes('openai')
+  );
 };
