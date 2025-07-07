@@ -1,170 +1,30 @@
-import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+};
 
 interface YouTubeChannelResponse {
   items: Array<{
-    id: string
+    id: string;
     snippet: {
-      title: string
-      description: string
+      title: string;
+      description: string;
       thumbnails: {
-        default: { url: string }
-        medium: { url: string }
-        high: { url: string }
-      }
-    }
+        default: { url: string };
+        medium: { url: string };
+        high: { url: string };
+      };
+    };
     statistics: {
-      subscriberCount: string
-      videoCount: string
-    }
-  }>
+      subscriberCount: string;
+      videoCount: string;
+      viewCount: string;
+    };
+  }>;
 }
-
-interface ChannelData {
-  channelId: string
-  title: string
-  description: string
-  avatarUrl: string
-  subscriberCount: number
-  videoCount: number
-}
-
-serve(async (req) => {
-  // Handle CORS preflight requests
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
-  }
-
-  try {
-    const { channelUrl, channelId: providedChannelId, databaseChannelId } = await req.json()
-
-    // Get YouTube API key from environment
-    const youtubeApiKey = Deno.env.get('YOUTUBE_API_KEY')
-    if (!youtubeApiKey) {
-      console.error('❌ YouTube API key not found')
-      return new Response(
-        JSON.stringify({ error: 'YouTube API key not configured' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
-    // Initialize Supabase client
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    const supabase = createClient(supabaseUrl, supabaseServiceKey)
-
-    let channelId = providedChannelId
-
-    // Extract channel ID from URL if not provided
-    if (!channelId && channelUrl) {
-      channelId = extractChannelId(channelUrl)
-    }
-
-    if (!channelId) {
-      return new Response(
-        JSON.stringify({ error: 'Could not extract channel ID from URL' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
-    console.log('🔍 Extracting data for channel ID:', channelId)
-
-    // Fetch channel data from YouTube API
-    const channelData = await fetchChannelData(channelId, youtubeApiKey)
-    
-    if (!channelData) {
-      return new Response(
-        JSON.stringify({ error: 'Channel not found or API error' }),
-        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
-    // Download and store avatar image
-    let storedAvatarUrl = channelData.avatarUrl // Fallback to original URL
-    
-    try {
-      const avatarFileName = `${channelId}-avatar.jpg`
-      const avatarResponse = await fetch(channelData.avatarUrl)
-      
-      if (avatarResponse.ok) {
-        const avatarBlob = await avatarResponse.blob()
-        const avatarArrayBuffer = await avatarBlob.arrayBuffer()
-        
-        // Upload to Supabase Storage
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('channel-avatars')
-          .upload(avatarFileName, avatarArrayBuffer, {
-            contentType: 'image/jpeg',
-            upsert: true
-          })
-
-        if (!uploadError && uploadData) {
-          // Get public URL
-          const { data: publicUrlData } = supabase.storage
-            .from('channel-avatars')
-            .getPublicUrl(avatarFileName)
-          
-          if (publicUrlData?.publicUrl) {
-            storedAvatarUrl = publicUrlData.publicUrl
-            console.log('✅ Avatar stored successfully:', storedAvatarUrl)
-          }
-        } else {
-          console.warn('⚠️ Failed to store avatar, using original URL:', uploadError)
-        }
-      }
-    } catch (error) {
-      console.warn('⚠️ Avatar storage failed, using original URL:', error)
-    }
-
-    // Update database with extracted data
-    if (databaseChannelId) {
-      const { error: updateError } = await supabase
-        .from('youtube_channels')
-        .update({
-          avatar_url: storedAvatarUrl,
-          channel_title: channelData.title,
-          channel_description: channelData.description,
-          subscriber_count: channelData.subscriberCount,
-          video_count: channelData.videoCount,
-          avatar_extracted_at: new Date().toISOString()
-        })
-        .eq('id', databaseChannelId)
-
-      if (updateError) {
-        console.error('❌ Database update failed:', updateError)
-        return new Response(
-          JSON.stringify({ error: 'Failed to update database' }),
-          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        )
-      }
-
-      console.log('✅ Channel data updated in database')
-    }
-
-    return new Response(
-      JSON.stringify({
-        success: true,
-        data: {
-          ...channelData,
-          avatarUrl: storedAvatarUrl
-        }
-      }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
-
-  } catch (error) {
-    console.error('❌ Error in extract-youtube-channel:', error)
-    return new Response(
-      JSON.stringify({ error: 'Internal server error' }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
-  }
-})
 
 function extractChannelId(url: string): string | null {
   // Handle different YouTube URL formats
@@ -172,68 +32,213 @@ function extractChannelId(url: string): string | null {
     /youtube\.com\/channel\/([a-zA-Z0-9_-]+)/,
     /youtube\.com\/c\/([a-zA-Z0-9_-]+)/,
     /youtube\.com\/user\/([a-zA-Z0-9_-]+)/,
-    /youtube\.com\/@([a-zA-Z0-9_.-]+)/,
+    /youtube\.com\/@([a-zA-Z0-9_-]+)/,
     /youtu\.be\/channel\/([a-zA-Z0-9_-]+)/
-  ]
+  ];
 
   for (const pattern of patterns) {
-    const match = url.match(pattern)
+    const match = url.match(pattern);
     if (match) {
-      return match[1]
+      return match[1];
     }
   }
-
-  return null
+  
+  return null;
 }
 
-async function fetchChannelData(channelId: string, apiKey: string): Promise<ChannelData | null> {
+async function getChannelData(channelId: string, apiKey: string): Promise<any> {
+  const url = `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${channelId}&key=${apiKey}`;
+  
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`YouTube API error: ${response.status} ${response.statusText}`);
+  }
+  
+  const data: YouTubeChannelResponse = await response.json();
+  
+  if (!data.items || data.items.length === 0) {
+    throw new Error('Channel not found');
+  }
+  
+  return data.items[0];
+}
+
+async function downloadAndStoreAvatar(
+  avatarUrl: string,
+  channelId: string,
+  supabase: any
+): Promise<string | null> {
   try {
-    // Try different API calls for different channel ID formats
-    let apiUrl: string
+    // Download the image
+    const imageResponse = await fetch(avatarUrl);
+    if (!imageResponse.ok) {
+      throw new Error(`Failed to download avatar: ${imageResponse.status}`);
+    }
     
-    // If it looks like a handle (@username), use search first
-    if (channelId.startsWith('@') || !channelId.startsWith('UC')) {
-      const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&q=${encodeURIComponent(channelId)}&key=${apiKey}&maxResults=1`
-      const searchResponse = await fetch(searchUrl)
+    const imageBuffer = await imageResponse.arrayBuffer();
+    const filename = `${channelId}.jpg`;
+    
+    // Upload to Supabase Storage
+    const { data, error } = await supabase.storage
+      .from('channel-avatars')
+      .upload(filename, imageBuffer, {
+        contentType: 'image/jpeg',
+        upsert: true // Replace if exists
+      });
+    
+    if (error) {
+      console.error('Storage upload error:', error);
+      return null;
+    }
+    
+    // Get public URL
+    const { data: publicUrlData } = supabase.storage
+      .from('channel-avatars')
+      .getPublicUrl(filename);
+    
+    return publicUrlData.publicUrl;
+  } catch (error) {
+    console.error('Error storing avatar:', error);
+    return null;
+  }
+}
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders });
+  }
+
+  try {
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+
+    const youtubeApiKey = Deno.env.get('YOUTUBE_API_KEY');
+    if (!youtubeApiKey) {
+      throw new Error('YouTube API key not configured');
+    }
+
+    const { channelUrl, batchMode = false } = await req.json();
+
+    if (batchMode) {
+      // Batch processing mode - process all channels without avatars
+      console.log('🔄 Starting batch avatar extraction...');
       
-      if (searchResponse.ok) {
-        const searchData = await searchResponse.json()
-        if (searchData.items && searchData.items.length > 0) {
-          channelId = searchData.items[0].snippet.channelId
+      const { data: channels, error: fetchError } = await supabaseClient
+        .from('youtube_channels')
+        .select('id, channel_id, channel_url, avatar_url')
+        .is('avatar_url', null);
+
+      if (fetchError) {
+        throw new Error(`Database error: ${fetchError.message}`);
+      }
+
+      const results = [];
+      for (const channel of channels || []) {
+        try {
+          const channelData = await getChannelData(channel.channel_id, youtubeApiKey);
+          const avatarUrl = channelData.snippet.thumbnails.high?.url || 
+                           channelData.snippet.thumbnails.medium?.url || 
+                           channelData.snippet.thumbnails.default?.url;
+
+          let storedAvatarUrl = null;
+          if (avatarUrl) {
+            storedAvatarUrl = await downloadAndStoreAvatar(avatarUrl, channel.channel_id, supabaseClient);
+          }
+
+          // Update channel with extracted data
+          const { error: updateError } = await supabaseClient
+            .from('youtube_channels')
+            .update({
+              avatar_url: storedAvatarUrl || avatarUrl,
+              channel_title: channelData.snippet.title,
+              channel_description: channelData.snippet.description,
+              subscriber_count: parseInt(channelData.statistics.subscriberCount || '0'),
+              video_count: parseInt(channelData.statistics.videoCount || '0'),
+              avatar_extracted_at: new Date().toISOString()
+            })
+            .eq('id', channel.id);
+
+          if (updateError) {
+            console.error(`Error updating channel ${channel.id}:`, updateError);
+            results.push({ channelId: channel.id, success: false, error: updateError.message });
+          } else {
+            results.push({ channelId: channel.id, success: true });
+          }
+
+          // Rate limiting - wait 100ms between requests
+          await new Promise(resolve => setTimeout(resolve, 100));
+        } catch (error) {
+          console.error(`Error processing channel ${channel.id}:`, error);
+          results.push({ channelId: channel.id, success: false, error: error.message });
         }
       }
+
+      return new Response(JSON.stringify({
+        success: true,
+        processed: results.length,
+        results
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
     }
 
-    // Now get detailed channel information
-    apiUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${channelId}&key=${apiKey}`
-    
-    const response = await fetch(apiUrl)
-    
-    if (!response.ok) {
-      console.error('❌ YouTube API error:', response.status, await response.text())
-      return null
+    // Single channel processing mode
+    if (!channelUrl) {
+      throw new Error('Channel URL is required');
     }
 
-    const data: YouTubeChannelResponse = await response.json()
+    console.log('🔍 Extracting channel data for:', channelUrl);
+
+    let channelId = extractChannelId(channelUrl);
     
-    if (!data.items || data.items.length === 0) {
-      console.error('❌ No channel found with ID:', channelId)
-      return null
+    if (!channelId) {
+      throw new Error('Could not extract channel ID from URL');
     }
 
-    const channel = data.items[0]
+    // Get channel data from YouTube API
+    const channelData = await getChannelData(channelId, youtubeApiKey);
     
-    return {
-      channelId: channel.id,
-      title: channel.snippet.title,
-      description: channel.snippet.description,
-      avatarUrl: channel.snippet.thumbnails.high?.url || channel.snippet.thumbnails.medium?.url || channel.snippet.thumbnails.default?.url,
-      subscriberCount: parseInt(channel.statistics.subscriberCount || '0'),
-      videoCount: parseInt(channel.statistics.videoCount || '0')
+    // Get the best quality thumbnail
+    const avatarUrl = channelData.snippet.thumbnails.high?.url || 
+                     channelData.snippet.thumbnails.medium?.url || 
+                     channelData.snippet.thumbnails.default?.url;
+
+    // Download and store avatar
+    let storedAvatarUrl = null;
+    if (avatarUrl) {
+      storedAvatarUrl = await downloadAndStoreAvatar(avatarUrl, channelId, supabaseClient);
     }
-    
+
+    const extractedData = {
+      channelId,
+      channelTitle: channelData.snippet.title,
+      channelDescription: channelData.snippet.description,
+      avatarUrl: storedAvatarUrl || avatarUrl, // Use stored URL or fallback to original
+      subscriberCount: parseInt(channelData.statistics.subscriberCount || '0'),
+      videoCount: parseInt(channelData.statistics.videoCount || '0'),
+      extractedAt: new Date().toISOString()
+    };
+
+    console.log('✅ Channel data extracted successfully:', extractedData);
+
+    return new Response(JSON.stringify({
+      success: true,
+      data: extractedData
+    }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+    });
+
   } catch (error) {
-    console.error('❌ Error fetching channel data:', error)
-    return null
+    console.error('❌ Error extracting channel data:', error);
+    
+    return new Response(JSON.stringify({
+      success: false,
+      error: error.message
+    }), {
+      status: 400,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+    });
   }
-}
+});

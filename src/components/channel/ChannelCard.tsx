@@ -131,7 +131,7 @@ const ChannelCard = ({ channel, onToggle, onRemove }: ChannelCardProps) => {
               <div className="flex items-center gap-2">
                 <Youtube className="w-4 h-4 text-red-500 flex-shrink-0" />
                 <CardTitle className="text-white text-base leading-tight break-words">
-                  {channel.channel_name}
+                  {channel.channel_title || channel.channel_name}
                 </CardTitle>
               </div>
             </div>
