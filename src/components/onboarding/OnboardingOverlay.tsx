@@ -86,7 +86,7 @@ const OnboardingOverlay = () => {
           {/* Start Now Button */}
           <div className="flex justify-center mb-6">
             <Button
-              onClick={() => navigate('/strategy')}
+              onClick={() => navigate('/strategy?wizard=true&step=1')}
               className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-semibold px-8 py-3 text-lg"
             >
               START NOW

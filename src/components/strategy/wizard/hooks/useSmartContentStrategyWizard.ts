@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Customer } from '@/types/customer';
 import { useContentStrategy, StrategySettings } from '@/hooks/strategy/useContentStrategy';
 import { useWebsiteAnalysis } from './useWebsiteAnalysis';
@@ -21,10 +21,23 @@ const defaultStrategy = {
 
 export const useSmartContentStrategyWizard = (customer: Customer, onUpdate: () => void) => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const stepFromUrl = searchParams.get('step');
+  
   const [currentStage, setCurrentStage] = useState(1);
   const [websiteUrl, setWebsiteUrl] = useState('');
   const [generatedStrategy, setGeneratedStrategy] = useState(defaultStrategy);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+
+  // Force stage 1 if coming from onboarding
+  useEffect(() => {
+    if (stepFromUrl === '1') {
+      setCurrentStage(1);
+      setWebsiteUrl('');
+      setGeneratedStrategy(defaultStrategy);
+      setHasUnsavedChanges(false);
+    }
+  }, [stepFromUrl]);
 
   const { saveStrategy, setSettings } = useContentStrategy(customer, onUpdate);
   const { isAnalyzing, analysisComplete, error, analyzeWebsite, setError } = useWebsiteAnalysis();
