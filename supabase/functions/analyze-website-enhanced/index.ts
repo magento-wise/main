@@ -104,68 +104,10 @@ serve(async (req) => {
       }
     }
     
-    // Fallback to default prompt if no custom prompt found
+    // Ensure prompt exists in Prompt Center - NO FALLBACK
     if (!promptContent) {
-      console.log('📋 Using fallback default prompt');
-      promptContent = `You are an intelligent content assistant and expert business analyst. Given a business website URL and its content, perform an in-depth semantic and industry-specific analysis to suggest highly relevant YouTube channels.
-
-## CRITICAL URL FORMAT REQUIREMENT
-⚠️ **MANDATORY**: All channel_url fields MUST use the modern @handle format: https://www.youtube.com/@channelhandle
-⚠️ **FORBIDDEN**: NEVER use /c/, /user/, or /channel/ URL formats as they break frequently
-⚠️ **EXAMPLES**: 
-   ✅ CORRECT: https://www.youtube.com/@skillsnt
-   ❌ WRONG: https://www.youtube.com/c/SkillsNTalents
-   ❌ WRONG: https://www.youtube.com/user/SkillsNTalents
-   ❌ WRONG: https://www.youtube.com/channel/UC...
-
-## STRICT QUALITY REQUIREMENTS - CHANNELS MUST MEET ALL CRITERIA:
-⚠️ **MINIMUM SUBSCRIBER COUNT**: 10,000+ subscribers (NO EXCEPTIONS)
-⚠️ **MINIMUM VIDEO COUNT**: 50+ published videos (must have substantial content)
-⚠️ **RECENT ACTIVITY**: Must have uploaded within the last 30 days
-⚠️ **AUTHORITY SCORE**: Minimum 75/100 (established channels only)
-⚠️ **CONTENT QUALITY**: Must be "High" or "Very High" quality
-⚠️ **ENGAGEMENT**: Must have active community and regular comments
-⚠️ **LANGUAGE**: English-speaking channels only
-
-## Core Mission
-Suggest **exactly 10 ESTABLISHED, ACTIVE, and highly relevant YouTube channels** that meet ALL quality requirements above and are directly related to the specific business niche.
-
-## Required JSON Response Format
-Return exactly 10 channels as a JSON array with these fields:
-
-{
-  "success": true,
-  "analysis": {
-    "business_focus": "Exact business focus detected",
-    "market_niche": "Specific niche within industry",
-    "target_audience": "Target customer description",
-    "content_topics": ["list", "of", "relevant", "topics"]
-  },
-  "channels": [
-    {
-      "channel_name": "Exact YouTube channel name",
-      "channel_url": "https://www.youtube.com/@channelhandle",
-      "channelId": "YouTube channel ID",
-      "subscriber_count": "Approximate subscribers",
-      "total_videos": "Approximate total videos published",
-      "upload_frequency": "Typical upload frequency",
-      "channel_age": "How long channel has existed",
-      "average_views": "Typical view count per video",
-      "content_focus": "Concise description of main themes covered",
-      "reason_for_suggestion": "2-3 sentences justifying perfect match for business niche",
-      "engagement_quality": "Assessment of audience interaction",
-      "top_keywords": ["5-7", "keywords", "from", "video", "titles"],
-      "authority_score": 85,
-      "relevance_score": 95,
-      "content_quality": "Very High",
-      "last_upload": "Within 1 week",
-      "trending_topics": ["current", "trending", "topics"],
-      "audience_overlap": "85%"
-    }
-  ]
-}
-
-IMPORTANT: Return ONLY valid JSON. No additional text or formatting.`;
+      console.error('❌ No prompt found in Prompt Center');
+      throw new Error('YouTube channel suggestion prompt not configured in Prompt Center. Please configure the prompt first.');
     }
     
     // Build the final prompt with context
