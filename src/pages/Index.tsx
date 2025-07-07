@@ -98,9 +98,21 @@ const Index = () => {
         return;
       }
       
-      // If user is a customer, redirect to articles page
+      // If user is a customer, check if they're a first-time user
       if (customerData) {
-        console.log('User is customer, redirecting to articles');
+        // Check if customer was created in the last 5 minutes (first-time user)
+        const customerCreatedAt = new Date(customerData.created_at);
+        const now = new Date();
+        const timeDifference = now.getTime() - customerCreatedAt.getTime();
+        const minutesSinceCreation = timeDifference / (1000 * 60);
+        
+        if (minutesSinceCreation <= 5) {
+          console.log('First-time user detected, redirecting to channel recommendations');
+          navigate('/dev-tools/smart-youtube-recommendations', { replace: true });
+          return;
+        }
+        
+        console.log('User is returning customer, redirecting to articles');
         navigate('/articles', { replace: true });
         return;
       }
