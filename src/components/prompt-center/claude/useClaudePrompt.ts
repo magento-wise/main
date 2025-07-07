@@ -121,10 +121,13 @@ export const useClaudePrompt = () => {
 
   const loadPrompt = async () => {
     try {
-      const { data, error } = await supabase
+      const { data: ownerConfigArray, error } = await supabase
         .from('owner_config')
         .select('global_settings')
-        .single();
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      const data = ownerConfigArray?.[0];
 
       if (error) {
         console.error('Error loading owner config:', error);
@@ -160,10 +163,13 @@ export const useClaudePrompt = () => {
     setIsSaving(true);
     try {
       // First, check if owner_config exists
-      const { data: existingConfig, error: selectError } = await supabase
+      const { data: existingConfigArray, error: selectError } = await supabase
         .from('owner_config')
         .select('id, global_settings')
-        .single();
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      const existingConfig = existingConfigArray?.[0];
 
       const currentSettings = (existingConfig?.global_settings as Record<string, any>) || {};
       const updateData = {
