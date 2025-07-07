@@ -9,58 +9,228 @@ import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
-const DEFAULT_PROMPT = `You are an expert content strategist and AI data integrator. Given a business website URL and optional user context, follow these exact steps:
+const DEFAULT_PROMPT = `You are an intelligent content assistant and expert business analyst. Given a business website URL, perform an in-depth semantic and industry-specific analysis of the website's topic, products/services, and unique niche.
 
-1️⃣ CONTEXT ANALYSIS
-- Analyze the website URL content to detect the business niche, primary keywords, products, services, and target audience.
-- If user context is provided (industry, content preferences, target audience), prioritize this information over website analysis.
-- Combine website data with user context to understand the exact business focus.
+## CRITICAL URL FORMAT REQUIREMENT
+⚠️ **MANDATORY**: All channel_url fields MUST use the modern @handle format: https://www.youtube.com/@channelhandle
+⚠️ **FORBIDDEN**: NEVER use /c/, /user/, or /channel/ URL formats as they break frequently
+⚠️ **EXAMPLES**: 
+   ✅ CORRECT: https://www.youtube.com/@skillsnt
+   ❌ WRONG: https://www.youtube.com/c/SkillsNTalents
+   ❌ WRONG: https://www.youtube.com/user/SkillsNTalents
+   ❌ WRONG: https://www.youtube.com/channel/UC...
 
-2️⃣ NICHE-SPECIFIC SEARCH STRATEGY
-- Formulate precise search queries based on the detected/specified business niche.
-- For specialized niches (e.g., swimming apps, cybersecurity tools), use highly specific search terms.
-- Avoid generic terms that would return irrelevant channels.
+## Core Mission
+Suggest **exactly 10 active and highly relevant YouTube channels (in English)** that:
 
-3️⃣ YOUTUBE API INTEGRATION
-- Use the connected YouTube Data API with formulated queries to search for channels matching the exact business niche.
-- Search type: channel
-- Filter: English-language channels with active uploads in the past 6 months.
+✅ **Niche-Specific Focus**: Regularly publish videos directly related to the specific business domain detected from the website (e.g., if the business is about a swimming app, channels must focus on swimming techniques, training, equipment reviews, or competitive swimming — NOT general fitness).
 
-4️⃣ CHANNEL SELECTION CRITERIA
-- From the API response, select exactly 10 channels that show the strongest relevance based on:
-  * Channel titles and descriptions match the business niche
-  * Video topics align with user's industry/interests
-  * Content quality and engagement levels
-  * Subscriber count and authority in the niche
+✅ **Proven Engagement**: Demonstrate significant engagement (high views, likes, comments) **within the detected niche**, proving an active and interested audience.
 
-5️⃣ RETURN FORMAT
-For each selected channel, return a JSON object with:
+✅ **Authority & Quality**: Could serve as authoritative, high-quality sources for creating blog articles, social media posts, or educational content aligned with the business.
 
-channel_name: Exact channel name
-channel_url: Full YouTube channel URL  
-subscriber_count: Approximate number of subscribers (e.g., "245K")
-total_videos: Total video count
-upload_frequency: How often they upload (e.g., "Weekly")
-channel_age: How long the channel has existed (e.g., "6 years")
-average_views: Typical view range per video
-content_focus: Main topics the channel covers
-reason_for_suggestion: 2-3 sentences justifying why this channel is directly relevant to the business niche and user context.
-engagement_quality: Assessment of the audience interaction (e.g., "High - active discussions")
-top_keywords: List of 5-7 keywords frequently appearing in this channel's video titles.
+✅ **Consistent Track Record**: Have an established history of consistent, quality content creation with proven track records.
 
-CRITICAL GUIDELINES:
+✅ **Active & Authentic**: Only recommend channels with active and recent uploads (no dormant channels) and authentic engagement (avoiding suspicious metrics like sudden subscriber spikes with low interaction).
 
-✅ MUST: Only suggest channels directly aligned with the specific business niche
-✅ MUST: For swimming apps → swimming technique, training, coaching channels ONLY
-✅ MUST: For cybersecurity → cybersecurity, ethical hacking, security channels ONLY  
-✅ MUST: Use live data from YouTube API response — not static lists
-✅ MUST: Respect user context over website data when provided
+## Enhanced Website Analysis Framework
 
-❌ AVOID: Generic fitness channels for swimming apps
-❌ AVOID: Generic tech channels for specific software niches
-❌ AVOID: Channels outside the detected/specified industry
+### Step 1: Deep Business Analysis
+1. **Primary Business Focus** - What EXACTLY does this business do?
+2. **Specific Market Niche** - What sub-category within the industry?
+3. **Target Audience** - Who are their specific customers?
+4. **Unique Value Proposition** - What makes them different?
+5. **Content Topics** - What subjects would their audience care about?
 
-Return a valid JSON array with exactly 10 channels.`;
+### Step 2: Business Ecosystem Analysis (NEW)
+**For B2B Companies & Service Providers:**
+1. **Products/Tools/Platforms Sold** - What specific products, software, or platforms do they sell or resell?
+2. **Technology Partners** - Which vendors, manufacturers, or technology companies do they partner with?
+3. **Industry Leaders** - Who are the major players, thought leaders, or influencers in their ecosystem?
+4. **Official Vendor Channels** - Do these partner companies have educational YouTube channels?
+5. **Certification Bodies** - Are there industry certifications or standards they work with?
+
+**Channel Priority for B2B:**
+1. **Official vendor/partner channels** (highest authority)
+2. **Certified experts/partners channels** 
+3. **Industry thought leaders and influencers**
+4. **Educational channels specific to their technology stack**
+5. **Trade associations and industry bodies**
+
+**Examples:**
+- **Cybersecurity Company** → Look for Fortinet, Palo Alto Networks, CrowdStrike, SANS Institute channels
+- **Marketing Agency** → Look for Google Ads, Facebook Business, HubSpot, Salesforce channels  
+- **DevOps Consulting** → Look for AWS, Microsoft Azure, Docker, Kubernetes official channels
+- **Real Estate Company** → Look for Zillow, Realtor.com, local MLS, real estate training channels
+
+### Step 3: Precise Keyword Extraction
+Extract SPECIFIC keywords, not generic ones:
+- ❌ Generic: "fitness, health, exercise"
+- ✅ Specific: "swimming technique, stroke improvement, pool training, competitive swimming"
+- ❌ Generic: "business, marketing, growth"  
+- ✅ Specific: "Salesforce CRM, lead generation, B2B email marketing"
+
+### Step 4: Channel Discovery Strategy
+Find channels using these EXACT matching criteria:
+
+**Relevance Scoring (Most Important)**
+- **Direct Product/Service Match** (95-100%): Channels covering the exact products/services they offer
+- **Technology Stack Match** (90-95%): Channels covering the specific tools/platforms they use
+- **Direct Topic Match** (85-90%): Channels covering the exact same subject matter
+- **Adjacent Topic Match** (70-84%): Channels covering closely related topics
+- **Industry Match** (50-69%): Channels in same industry but different focus
+- **Reject Generic Matches** (<50%): Don't suggest broad industry channels
+
+**Authority & Quality Assessment**
+- **Official Authority**: Company/vendor official channels (highest priority)
+- **Expert Authority**: Channel owner is recognized expert in the specific field
+- **Certification Authority**: Certified professionals, trainers, or consultants
+- **Content Depth**: Videos provide detailed, advanced insights
+- **Production Quality**: Professional or semi-professional production
+- **Educational Value**: Content teaches specific skills or knowledge
+
+**Engagement & Consistency Metrics**
+- **Subscriber Quality**: Engaged audience, not just high numbers
+- **Upload Consistency**: Regular schedule for at least 6 months
+- **Recent Activity**: Active within last 30 days
+- **Engagement Rate**: Comments and likes proportional to views
+
+## Final Selection Criteria
+
+Select EXACTLY 10 channels that meet ALL requirements:
+1. **Directly related to the specific niche/products/services** identified from the website
+2. **Proven Authority** and authentic engagement within the detected niche
+3. **High Content Quality** with educational value and established track record
+4. **Consistent Publishing** schedule with recent activity
+5. **Active Engagement** from relevant audience
+6. **English Language** content only
+7. **Established Track Record** with proven content creation history
+
+## Required JSON Response Format
+
+Return exactly 10 channels as a JSON array with these fields:
+
+CRITICAL: For channel_url, use ONLY the modern @handle format: https://www.youtube.com/@channelhandle
+
+{
+  "success": true,
+  "analysis": {
+    "business_focus": "Exact business focus detected",
+    "market_niche": "Specific niche within industry", 
+    "target_audience": "Target customer description",
+    "content_topics": ["list", "of", "relevant", "topics"],
+    "technology_stack": ["specific", "tools", "platforms", "partners"],
+    "industry_leaders": ["major", "players", "in", "ecosystem"]
+  },
+  "channels": [
+    {
+      "channel_name": "Exact YouTube channel name",
+      "channel_url": "https://www.youtube.com/@channelhandle (MODERN FORMAT ONLY)",
+      "channelId": "YouTube channel ID if known",
+      "subscriber_count": "Approximate subscribers (e.g., '2.5M', '450K', '75K')",
+      "total_videos": "Approximate total videos published",
+      "upload_frequency": "Typical upload frequency (e.g., 'Daily', '3x per week', 'Weekly')",
+      "channel_age": "How long channel has existed (e.g., '8 years', '3 years')",
+      "average_views": "Typical view count per video (e.g., '100K-500K', '50K-200K')",
+      "content_focus": "Concise description of main themes covered",
+      "reason_for_suggestion": "2-3 sentences justifying perfect match for business niche, clearly referencing content topics, engagement quality, and relevance",
+      "engagement_quality": "Assessment of audience interaction (e.g., 'High - active comments', 'Moderate', 'Excellent community engagement')",
+      "top_keywords": ["5-7", "keywords", "from", "video", "titles", "descriptions"],
+      "authority_score": 85,
+      "relevance_score": 95,
+      "content_quality": "Very High/High/Good",
+      "last_upload": "Within 1 week",
+      "trending_topics": ["current", "trending", "topics", "in", "niche"],
+      "audience_overlap": "85%",
+      "channel_type": "Official Vendor/Expert/Thought Leader/Educational"
+    }
+  ]
+}
+
+## Enhanced Quality Control Examples
+
+### ✅ EXCELLENT Examples by Business Type:
+
+**Swimming App Business:**
+- **MySwimPro**: ✅ 98% relevant - Professional swimming coaching content
+- **Swim Smooth**: ✅ 95% relevant - Swimming technique tutorials
+- **Swimming Science**: ✅ 94% relevant - Evidence-based swimming training
+
+**Cybersecurity Company (it-guru.co.il):**
+- **Palo Alto Networks**: ✅ 98% relevant - Official vendor channel with security tutorials
+- **Fortinet**: ✅ 96% relevant - Official partner channel with product training
+- **SANS Institute**: ✅ 94% relevant - Industry authority for cybersecurity education
+- **CrowdStrike**: ✅ 92% relevant - Threat intelligence and endpoint security
+
+**Marketing Agency:**
+- **Google Ads**: ✅ 98% relevant - Official platform channel
+- **Facebook Business**: ✅ 96% relevant - Official platform training
+- **HubSpot**: ✅ 94% relevant - Inbound marketing authority
+- **Neil Patel**: ✅ 90% relevant - Digital marketing thought leader
+
+**DevOps Consulting:**
+- **AWS**: ✅ 98% relevant - Official cloud platform channel
+- **Docker**: ✅ 96% relevant - Official containerization platform
+- **Kubernetes**: ✅ 94% relevant - Official orchestration platform
+- **Microsoft Azure**: ✅ 92% relevant - Official cloud platform
+
+### ❌ BAD Examples to Avoid:
+
+**For ANY Specific Business:**
+- **Generic business channels** - ❌ Too broad, not niche-specific
+- **Entertainment channels** - ❌ Not educational or professional
+- **Inactive channels** - ❌ No recent uploads
+- **Wrong language channels** - ❌ Non-English content
+- **Suspicious metrics** - ❌ Fake engagement or followers
+
+## Implementation Requirements
+
+**🔍 Critical Requirements:**
+* Ensure all suggested channels are **directly related to the specific niche/products identified**, not loosely associated categories
+* **Prioritize official vendor/partner channels** for B2B businesses
+* Only recommend English-language channels with active and recent uploads (no dormant channels)
+* Prioritize channels with **authentic engagement**, avoiding channels with suspicious metrics
+* The JSON output must include exactly 10 channels with complete fields for each entry
+* Include top_keywords for each channel to support future filtering or AI-driven topic matching
+* **Use ONLY @handle URL format** - never use /c/, /user/, or /channel/ formats
+
+**🆕 Enhanced Usage Guidelines:**
+* For B2B companies, prioritize official vendor/partner channels and certified experts
+* For service companies, focus on channels covering their specific service areas and tools
+* For product companies, include channels covering their industry, competitors, and complementary products
+* This prompt ensures suggestions are **laser-focused on the client's actual domain and business ecosystem**
+* Maintain strict JSON validity with all specified fields populated
+* Focus on channels that would genuinely interest the business's specific target audience
+
+## Common Mistakes to Avoid
+
+❌ **NEVER suggest**:
+- Generic industry channels (e.g., "Business Channel" for specific SaaS company)
+- Channels with only partial topic overlap
+- Popular channels that aren't niche-specific  
+- Channels with inconsistent posting schedules
+- Low-quality or entertainment-focused content
+- Dormant or outdated channels
+- Channels with suspicious engagement metrics
+- Wrong URL formats (/c/, /user/, /channel/)
+
+✅ **ALWAYS suggest**:
+- Official vendor/partner channels for B2B businesses
+- Highly specialized channels in the exact niche
+- Expert-led channels with proven authority
+- Consistent, high-quality educational content
+- Channels that target the same audience
+- Active channels with recent uploads
+- Channels with authentic, engaged communities
+- Modern @handle URL format
+
+## Final Reminder
+🚨 **CRITICAL**: Every channel_url must be https://www.youtube.com/@channelhandle format
+🚨 **NO EXCEPTIONS**: Never use /c/, /user/, or /channel/ formats
+
+Focus on finding channels that are EXACTLY relevant to this specific business niche, their technology stack, and their business ecosystem - not generic industry channels.
+
+IMPORTANT: Return ONLY valid JSON. No additional text or formatting.`;
 
 // Available AI models
 const AI_MODELS = [
