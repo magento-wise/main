@@ -86,16 +86,42 @@ async function callOpenAI(prompt: string, model: string, apiKey: string): Promis
       const chatData = await chatResponse.json();
       const suggestions = chatData.choices[0]?.message?.content;
       
-      console.log('✅ AI channel suggestions generated using OpenAI');
+      console.log('✅ OpenAI API response received');
+      console.log('📝 Raw AI response:', suggestions?.substring(0, 500) + '...');
       
       // Try to parse structured response, fallback to text analysis
       try {
-        const parsed = JSON.parse(suggestions);
+        // Remove any markdown code blocks
+        const cleanedSuggestions = suggestions?.replace(/```json\n?/g, '').replace(/```\n?/g, '');
+        console.log('🧹 Cleaned response:', cleanedSuggestions?.substring(0, 200) + '...');
+        
+        const parsed = JSON.parse(cleanedSuggestions);
+        console.log('✅ Successfully parsed JSON, found', Array.isArray(parsed) ? parsed.length : 1, 'channel(s)');
         return Array.isArray(parsed) ? parsed : [parsed];
-      } catch {
+      } catch (parseError) {
+        console.log('❌ JSON parse failed:', parseError);
+        console.log('💡 Attempting to extract JSON from response...');
+        
+        // Try to find JSON in the response
+        const jsonMatch = suggestions?.match(/\[[\s\S]*\]/);
+        if (jsonMatch) {
+          try {
+            const extractedJson = JSON.parse(jsonMatch[0]);
+            console.log('✅ Successfully extracted JSON, found', extractedJson.length, 'channel(s)');
+            return extractedJson;
+          } catch (extractError) {
+            console.log('❌ Extracted JSON parse failed:', extractError);
+          }
+        }
+        
         // If not JSON, return as text analysis
+        console.log('⚠️ Returning as text analysis fallback');
         return [{ analysis: suggestions }];
       }
+    } else {
+      console.log('❌ OpenAI API error:', chatResponse.status, chatResponse.statusText);
+      const errorText = await chatResponse.text();
+      console.log('❌ Error details:', errorText);
     }
   } catch (error) {
     console.log('❌ OpenAI API call failed:', error);
