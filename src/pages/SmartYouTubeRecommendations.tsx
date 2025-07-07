@@ -70,12 +70,12 @@ const SmartYouTubeRecommendations = () => {
       
       console.log('🎯 Enhanced user context:', userContext);
       
-      const { data, error } = await supabase.functions.invoke('find-relevant-channels', {
+      const { data, error } = await supabase.functions.invoke('analyze-website-enhanced', {
         body: { 
-          websiteUrl: websiteUrl,
+          url: websiteUrl,
           userId: user?.id,
           userContext,
-          enhancedMode: true // Flag for enhanced processing
+          enhancedMode: true
         }
       });
 
