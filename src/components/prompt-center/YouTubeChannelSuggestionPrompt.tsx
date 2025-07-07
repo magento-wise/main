@@ -243,11 +243,14 @@ const YouTubeChannelSuggestionPrompt = () => {
       setIsSaving(true);
 
       // Get current owner config
-      const { data: ownerConfig, error: fetchError } = await supabase
+      const { data: ownerConfigArray, error: fetchError } = await supabase
         .from('owner_config')
         .select('global_settings')
         .eq('owner_user_id', user.id)
-        .single();
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      const ownerConfig = ownerConfigArray?.[0];
 
       if (fetchError && fetchError.code !== 'PGRST116') {
         throw fetchError;

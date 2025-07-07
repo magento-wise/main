@@ -31,13 +31,14 @@ const ActivepiecesIntegration = () => {
   const { data: ownerConfig, isLoading } = useQuery({
     queryKey: ['ownerConfig'],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data: ownerConfigArray, error } = await supabase
         .from('owner_config')
         .select('*')
-        .single();
+        .order('created_at', { ascending: false })
+        .limit(1);
       
       if (error) throw error;
-      return data;
+      return ownerConfigArray?.[0];
     }
   });
 

@@ -84,11 +84,13 @@ const ArticleReviewsPrompt = () => {
     setIsSaving(true);
     try {
       // First, get the current global_settings
-      const { data: currentConfig, error: fetchError } = await supabase
+      const { data: currentConfigArray, error: fetchError } = await supabase
         .from('owner_config')
         .select('id, global_settings')
-        .limit(1)
-        .single();
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      const currentConfig = currentConfigArray?.[0];
 
       if (fetchError) {
         throw fetchError;
