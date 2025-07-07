@@ -339,6 +339,16 @@ const YouTubeChannelSuggestionPrompt = () => {
             <h3 className="text-lg font-semibold text-white">Prompt Configuration</h3>
             <div className="flex items-center space-x-2">
               <Button
+                onClick={savePrompt}
+                variant="default"
+                size="sm"
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+                disabled={isSaving}
+              >
+                <Save className="w-4 h-4 mr-2" />
+                {isSaving ? 'Saving...' : 'Save Prompt'}
+              </Button>
+              <Button
                 onClick={resetPrompt}
                 variant="outline"
                 size="sm"
