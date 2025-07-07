@@ -48,8 +48,10 @@ serve(async (req) => {
     const { data: ownerConfig, error: ownerError } = await supabase
       .from('owner_config')
       .select('global_settings')
+      .eq('owner_user_id', userId)
+      .order('created_at', { ascending: false })
       .limit(1)
-      .single();
+      .maybeSingle();
 
     if (ownerError) {
       console.error('❌ Failed to fetch owner config:', ownerError);
