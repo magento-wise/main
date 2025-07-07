@@ -960,8 +960,8 @@ const SmartYouTubeRecommendations = () => {
                     key={channelName}
                       className={`
                         group relative overflow-hidden
-                        bg-gradient-to-br from-purple-900/40 to-indigo-900/40 
-                        border-purple-600/50 hover:border-purple-400 
+                        bg-purple-900/20 backdrop-blur-sm border border-purple-600/30
+                        hover:bg-purple-800/40 hover:border-purple-400/50
                         transition-all duration-300 ease-out
                         hover:shadow-2xl hover:shadow-purple-500/20
                         hover:scale-[1.02] hover:-translate-y-1
@@ -1106,15 +1106,15 @@ const SmartYouTubeRecommendations = () => {
                       {/* Enhanced Metrics Grid */}
                       <div className="grid grid-cols-2 gap-3 mb-4">
                         
-                        {/* Subscribers */}
-                        <div className="bg-purple-800/30 backdrop-blur-sm p-3 rounded-lg border border-purple-700/30 
-                                        group-hover:bg-purple-700/30 transition-colors">
-                          <div className="flex items-center gap-2 mb-2">
-                            <Users className="w-4 h-4 text-purple-300" />
-                            <span className="text-xs text-purple-300">Subscribers</span>
-                          </div>
-                          <div className="text-white font-bold">{channel.subscriber_count}</div>
-                        </div>
+                            {/* Subscribers */}
+                            <div className="bg-black/20 backdrop-blur-sm p-3 rounded-lg border border-purple-700/30 
+                                            hover:bg-purple-900/30 transition-colors">
+                              <div className="flex items-center gap-2 mb-2">
+                                <Users className="w-4 h-4 text-purple-300" />
+                                <span className="text-xs text-purple-200">Subscribers</span>
+                              </div>
+                              <div className="text-white font-bold">{channel.subscriber_count}</div>
+                            </div>
                         
                         {/* Videos */}
                         <div className="bg-purple-800/30 backdrop-blur-sm p-3 rounded-lg border border-purple-700/30 
