@@ -217,11 +217,38 @@ const WebsiteAnalysis = () => {
             {/* Analysis Results */}
             {analysisResults && (
               <div className="mt-6 p-4 bg-green-500/5 border border-green-500/20 rounded-md">
-                <h3 className="text-green-400 font-medium mb-2">Analysis Results:</h3>
-                <div className="text-gray-300 text-sm space-y-2">
-                  <pre className="whitespace-pre-wrap overflow-auto max-h-96 p-3 bg-black/20 rounded text-xs">
-                    {JSON.stringify(analysisResults, null, 2)}
-                  </pre>
+                <h3 className="text-green-400 font-medium mb-2">Website Analysis Complete!</h3>
+                <div className="text-gray-300 space-y-3">
+                  {analysisResults.websiteInfo && (
+                    <div>
+                      <h4 className="text-white font-medium mb-2">Website Information:</h4>
+                      <div className="space-y-1 text-sm">
+                        <p><span className="text-blue-300">URL:</span> {analysisResults.websiteInfo.url}</p>
+                        {analysisResults.websiteInfo.title && (
+                          <p><span className="text-blue-300">Title:</span> {analysisResults.websiteInfo.title}</p>
+                        )}
+                        {analysisResults.websiteInfo.description && (
+                          <p><span className="text-blue-300">Description:</span> {analysisResults.websiteInfo.description}</p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  
+                  {analysisResults.channels && analysisResults.channels.length > 0 && (
+                    <div>
+                      <h4 className="text-white font-medium mb-2">Channel Suggestions:</h4>
+                      <p className="text-sm text-green-400">
+                        Found {analysisResults.channels.length} relevant YouTube channels based on your website analysis.
+                        Check the "Channel Suggestions" section below to review and add them.
+                      </p>
+                    </div>
+                  )}
+                  
+                  {analysisResults.success === false && (
+                    <div className="text-red-400 text-sm">
+                      <p>Analysis encountered an issue: {analysisResults.error || 'Unknown error'}</p>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
