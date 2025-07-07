@@ -410,14 +410,14 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
           AI-Powered YouTube Channel Suggestions
         </CardTitle>
         <CardDescription className="text-gray-300">
-          <div className="flex items-center mb-2">
+          <span className="flex items-center mb-2">
             <Sparkles className="w-4 h-4 mr-1 text-yellow-400" />
             <span>Smart recommendations with advanced sorting and filtering</span>
-          </div>
+          </span>
           {businessUrl && (
-            <div className="text-xs text-gray-400">
+            <span className="block text-xs text-gray-400">
               Analyzed: {businessUrl}
-            </div>
+            </span>
           )}
         </CardDescription>
       </CardHeader>
