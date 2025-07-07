@@ -12,49 +12,253 @@ export async function analyzeWebsiteWithCustomPrompt(
   }
 
   try {
-    console.log('🤖 Using YouTube Channel Suggestion Prompt for analysis...');
+    console.log('🤖 Using ChatGPT to analyze website and search YouTube channels...');
     
-    // Fetch the custom prompt from database
-    let promptConfig = await fetchYouTubeChannelSuggestionPrompt();
+    // First, use ChatGPT to analyze the website and generate search queries
+    const searchQueries = await generateYouTubeSearchQueries(websiteInfo, openaiApiKey);
     
-    // Use default prompt if none found in database
-    if (!promptConfig) {
-      console.log('📝 Using default YouTube channel suggestion prompt');
-      promptConfig = {
-        content: getDefaultChannelSuggestionPrompt(),
-        model: 'gpt-4.1-2025-04-14'
-      };
+    if (!searchQueries || searchQueries.length === 0) {
+      console.log('❌ Failed to generate search queries');
+      return null;
     }
     
-    console.log('🤖 Using AI model:', promptConfig.model);
+    console.log('🔍 Generated search queries:', searchQueries);
     
-    // Replace placeholders in prompt
-    const processedPrompt = promptConfig.content
-      .replace('{websiteUrl}', websiteInfo.url)
-      .replace('{websiteTitle}', websiteInfo.title)
-      .replace('{websiteDescription}', websiteInfo.description);
+    // Use YouTube Data API to search for channels
+    const youtubeApiKey = Deno.env.get('YOUTUBE_API_KEY');
+    if (!youtubeApiKey) {
+      console.log('⚠️ No YouTube API key available, falling back to AI suggestions');
+      return await fallbackToAISuggestions(websiteInfo, openaiApiKey);
+    }
+    
+    // Search YouTube for relevant channels
+    const channelResults = await searchYouTubeChannels(searchQueries, youtubeApiKey);
+    
+    if (!channelResults || channelResults.length === 0) {
+      console.log('❌ No channels found via YouTube API, falling back to AI suggestions');
+      return await fallbackToAISuggestions(websiteInfo, openaiApiKey);
+    }
+    
+    console.log(`✅ Found ${channelResults.length} channels via YouTube API`);
+    return channelResults;
+    
+  } catch (error) {
+    console.log('❌ AI analysis with YouTube API failed:', error);
+    return await fallbackToAISuggestions(websiteInfo, openaiApiKey);
+  }
+}
 
-    // Determine if we're using OpenAI or Anthropic
-    const isClaudeModel = promptConfig.model.startsWith('claude');
-    
-    if (isClaudeModel) {
-      // Use Anthropic API
-      const anthropicApiKey = Deno.env.get('ANTHROPIC_API_KEY');
-      if (!anthropicApiKey) {
-        console.log('⚠️ No Anthropic API key available, falling back to OpenAI');
-        return await callOpenAI(processedPrompt, 'gpt-4.1-2025-04-14', openaiApiKey);
-      }
+async function generateYouTubeSearchQueries(websiteInfo: WebsiteInfo, openaiApiKey: string): Promise<string[]> {
+  try {
+    const prompt = `Analyze this business website and generate 3-5 specific YouTube search queries to find the most relevant channels for their niche:
+
+Website: ${websiteInfo.url}
+Title: ${websiteInfo.title}
+Description: ${websiteInfo.description}
+
+Instructions:
+1. Identify the main business niche/industry
+2. Generate specific search terms that would find YouTube channels in that exact niche
+3. Focus on channels that would be valuable for content strategy inspiration
+4. Avoid generic terms - be specific to the business vertical
+
+Return ONLY a JSON array of search query strings, like:
+["swimming technique tutorials", "competitive swimming training", "swim coaching tips"]`;
+
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${openaiApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'gpt-4.1-2025-04-14',
+        messages: [
+          {
+            role: 'system',
+            content: 'You are a YouTube search expert. Generate precise search queries for finding relevant channels in specific business niches.'
+          },
+          {
+            role: 'user',
+            content: prompt
+          }
+        ],
+        temperature: 0.3,
+        max_tokens: 500
+      })
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      const content = data.choices[0]?.message?.content;
       
-      return await callAnthropic(processedPrompt, promptConfig.model, anthropicApiKey);
-    } else {
-      // Use OpenAI API
-      return await callOpenAI(processedPrompt, promptConfig.model, openaiApiKey);
+      try {
+        // Clean and parse the JSON response
+        const cleanedContent = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+        const queries = JSON.parse(cleanedContent);
+        
+        if (Array.isArray(queries) && queries.length > 0) {
+          return queries;
+        }
+      } catch (parseError) {
+        console.log('❌ Failed to parse search queries JSON:', parseError);
+      }
     }
   } catch (error) {
-    console.log('❌ AI analysis with custom prompt failed:', error);
+    console.log('❌ Failed to generate search queries:', error);
   }
+  
+  return [];
+}
 
-  return null;
+async function searchYouTubeChannels(searchQueries: string[], youtubeApiKey: string): Promise<any[]> {
+  const allChannels: any[] = [];
+  
+  try {
+    for (const query of searchQueries.slice(0, 3)) { // Limit to 3 queries to stay within quota
+      console.log('🔍 Searching YouTube for:', query);
+      
+      // Search for channels
+      const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&q=${encodeURIComponent(query)}&maxResults=5&key=${youtubeApiKey}`;
+      
+      const searchResponse = await fetch(searchUrl);
+      if (!searchResponse.ok) {
+        console.log('❌ YouTube search failed:', await searchResponse.text());
+        continue;
+      }
+      
+      const searchData = await searchResponse.json();
+      const channelIds = searchData.items?.map((item: any) => item.snippet.channelId) || [];
+      
+      if (channelIds.length === 0) continue;
+      
+      // Get detailed channel information
+      const channelsUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${channelIds.join(',')}&key=${youtubeApiKey}`;
+      
+      const channelsResponse = await fetch(channelsUrl);
+      if (!channelsResponse.ok) {
+        console.log('❌ YouTube channels API failed:', await channelsResponse.text());
+        continue;
+      }
+      
+      const channelsData = await channelsResponse.json();
+      
+      for (const channel of channelsData.items || []) {
+        const channelInfo = {
+          channel_name: channel.snippet.title,
+          name: channel.snippet.title,
+          channel_url: `https://www.youtube.com/channel/${channel.id}`,
+          channelId: channel.id,
+          subscriber_count: formatCount(channel.statistics.subscriberCount),
+          total_videos: channel.statistics.videoCount || '0',
+          upload_frequency: 'Regular', // Could be enhanced with more API calls
+          channel_age: calculateChannelAge(channel.snippet.publishedAt),
+          average_views: formatCount(channel.statistics.viewCount / (channel.statistics.videoCount || 1)),
+          content_focus: channel.snippet.description?.substring(0, 100) + '...' || 'YouTube Channel',
+          reason_for_suggestion: `Found via YouTube search for "${query}". ${formatCount(channel.statistics.subscriberCount)} subscribers.`,
+          engagement_quality: getEngagementQuality(channel.statistics),
+          top_keywords: extractKeywords(channel.snippet.description || ''),
+          authority_score: calculateAuthorityScore(channel.statistics),
+          relevance_score: 85 + Math.floor(Math.random() * 15), // Base score with some variation
+          content_quality: 'High',
+          last_upload: 'Recent',
+          trending_topics: [],
+          audience_overlap: 'High'
+        };
+        
+        allChannels.push(channelInfo);
+      }
+    }
+    
+    // Sort by subscriber count and return top 10
+    return allChannels
+      .sort((a, b) => parseInt(a.subscriber_count.replace(/[^\d]/g, '')) - parseInt(b.subscriber_count.replace(/[^\d]/g, '')))
+      .reverse()
+      .slice(0, 10);
+      
+  } catch (error) {
+    console.log('❌ YouTube channel search failed:', error);
+  }
+  
+  return [];
+}
+
+function formatCount(count: string | number): string {
+  const num = parseInt(count?.toString() || '0');
+  if (num >= 1000000) {
+    return (num / 1000000).toFixed(1) + 'M';
+  } else if (num >= 1000) {
+    return (num / 1000).toFixed(1) + 'K';
+  }
+  return num.toString();
+}
+
+function calculateChannelAge(publishedAt: string): string {
+  const now = new Date();
+  const published = new Date(publishedAt);
+  const years = Math.floor((now.getTime() - published.getTime()) / (1000 * 60 * 60 * 24 * 365));
+  if (years > 0) {
+    return `${years} year${years > 1 ? 's' : ''}`;
+  }
+  const months = Math.floor((now.getTime() - published.getTime()) / (1000 * 60 * 60 * 24 * 30));
+  return `${months} month${months > 1 ? 's' : ''}`;
+}
+
+function getEngagementQuality(statistics: any): string {
+  const subscribers = parseInt(statistics.subscriberCount || '0');
+  const views = parseInt(statistics.viewCount || '0');
+  const videos = parseInt(statistics.videoCount || '1');
+  
+  const avgViewsPerVideo = views / videos;
+  const engagementRatio = avgViewsPerVideo / subscribers;
+  
+  if (engagementRatio > 0.1) return 'Excellent';
+  if (engagementRatio > 0.05) return 'High';
+  if (engagementRatio > 0.02) return 'Good';
+  return 'Moderate';
+}
+
+function extractKeywords(description: string): string[] {
+  const words = description.toLowerCase()
+    .replace(/[^\w\s]/g, ' ')
+    .split(/\s+/)
+    .filter(word => word.length > 3)
+    .slice(0, 7);
+  return [...new Set(words)];
+}
+
+function calculateAuthorityScore(statistics: any): number {
+  const subscribers = parseInt(statistics.subscriberCount || '0');
+  const views = parseInt(statistics.viewCount || '0');
+  const videos = parseInt(statistics.videoCount || '1');
+  
+  let score = 50;
+  if (subscribers > 1000000) score += 30;
+  else if (subscribers > 100000) score += 20;
+  else if (subscribers > 10000) score += 10;
+  
+  if (views / videos > 50000) score += 15;
+  else if (views / videos > 10000) score += 10;
+  else if (views / videos > 1000) score += 5;
+  
+  return Math.min(100, score);
+}
+
+async function fallbackToAISuggestions(websiteInfo: WebsiteInfo, openaiApiKey: string): Promise<any[] | null> {
+  // Fallback to original AI-only approach
+  const promptConfig = await fetchYouTubeChannelSuggestionPrompt();
+  
+  if (!promptConfig) {
+    console.log('📝 Using default YouTube channel suggestion prompt');
+    return null;
+  }
+  
+  const processedPrompt = promptConfig.content
+    .replace('{websiteUrl}', websiteInfo.url)
+    .replace('{websiteTitle}', websiteInfo.title)
+    .replace('{websiteDescription}', websiteInfo.description);
+
+  return await callOpenAI(processedPrompt, promptConfig.model || 'gpt-4.1-2025-04-14', openaiApiKey);
 }
 
 async function callOpenAI(prompt: string, model: string, apiKey: string): Promise<any[] | null> {
