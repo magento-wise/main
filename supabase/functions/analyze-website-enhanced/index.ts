@@ -127,7 +127,13 @@ serve(async (req) => {
     }
 
     const customPrompt = youtubeChannelPromptConfig.content;
-    const selectedModel = youtubeChannelPromptConfig.ai_model || 'gpt-4.1-2025-04-14';
+    // Map any invalid model names to valid OpenAI models
+    let selectedModel = youtubeChannelPromptConfig.ai_model || 'gpt-4o-mini';
+    
+    // Fix invalid model names
+    if (selectedModel.includes('claude') || selectedModel.includes('gpt-4.1') || !selectedModel.startsWith('gpt-')) {
+      selectedModel = 'gpt-4o-mini'; // Use a reliable, fast model
+    }
     
     console.log('✅ Using configured prompt with model:', selectedModel);
 
