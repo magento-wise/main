@@ -36,7 +36,7 @@ export async function analyzeWebsiteWithCustomPrompt(
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-4o-mini',
+        model: 'gpt-4.1-2025-04-14',
         messages: [
           {
             role: 'system',
@@ -48,7 +48,7 @@ export async function analyzeWebsiteWithCustomPrompt(
           }
         ],
         temperature: 0.2,
-        max_tokens: 2000
+        max_tokens: 4000
       })
     });
 
@@ -116,7 +116,7 @@ Look for keywords that clearly indicate the industry. Respond with just the cate
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-4o-mini',
+        model: 'gpt-4.1-2025-04-14',
         messages: [
           {
             role: 'system',
