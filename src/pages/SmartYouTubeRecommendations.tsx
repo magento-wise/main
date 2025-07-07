@@ -499,11 +499,11 @@ const SmartYouTubeRecommendations = () => {
 
   if (!customer) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-purple-800 to-indigo-900 p-6">
+      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6">
         <div className="max-w-4xl mx-auto">
-          <Card className="bg-white/5 backdrop-blur-md border-white/10">
+          <Card className="bg-white border border-blue-200 shadow-lg shadow-blue-100/50">
             <CardContent className="p-6 text-center">
-              <p className="text-white">Customer data not found</p>
+              <p className="text-gray-900">Customer data not found</p>
             </CardContent>
           </Card>
         </div>
@@ -512,7 +512,7 @@ const SmartYouTubeRecommendations = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-100 p-6">
+    <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6">
       <div className="max-w-7xl mx-auto space-y-6">
         
         {/* Header */}
@@ -907,7 +907,7 @@ const SmartYouTubeRecommendations = () => {
                       topChannels.forEach(channel => newSelected.add(channel.channel_name));
                       setSelectedChannels(newSelected);
                     }}
-                    className="border-purple-500 text-purple-200 hover:bg-purple-700"
+                    className="border-blue-300 text-blue-700 hover:bg-blue-50"
                   >
                     ✓ Select Top 5
                   </Button>
@@ -921,7 +921,7 @@ const SmartYouTubeRecommendations = () => {
                       highAuth.forEach(channel => newSelected.add(channel.channel_name));
                       setSelectedChannels(newSelected);
                     }}
-                    className="border-purple-500 text-purple-200 hover:bg-purple-700"
+                    className="border-blue-300 text-blue-700 hover:bg-blue-50"
                   >
                     ✓ Select High Authority (90%+)
                   </Button>
@@ -936,7 +936,7 @@ const SmartYouTubeRecommendations = () => {
                       official.forEach(channel => newSelected.add(channel.channel_name));
                       setSelectedChannels(newSelected);
                     }}
-                    className="border-purple-500 text-purple-200 hover:bg-purple-700"
+                    className="border-blue-300 text-blue-700 hover:bg-blue-50"
                   >
                     ✓ Select Official Channels
                   </Button>
@@ -945,18 +945,18 @@ const SmartYouTubeRecommendations = () => {
                     size="sm"
                     variant="outline"
                     onClick={() => setSelectedChannels(new Set())}
-                    className="border-purple-500 text-purple-200 hover:bg-purple-700"
+                    className="border-blue-300 text-blue-700 hover:bg-blue-50"
                   >
                     Clear Selection
                   </Button>
                 </div>
 
                 {/* Results Summary */}
-                <div className="text-sm text-purple-300">
-                  Showing <span className="font-semibold text-white">{filteredAndSortedChannels.length}</span> of {channels.length} channels
+                <div className="text-sm text-blue-700">
+                  Showing <span className="font-semibold text-gray-900">{filteredAndSortedChannels.length}</span> of {channels.length} channels
                   {selectedChannels.size > 0 && (
                     <span className="ml-4">
-                      • <span className="font-semibold text-green-400">{selectedChannels.size}</span> selected
+                      • <span className="font-semibold text-green-600">{selectedChannels.size}</span> selected
                     </span>
                   )}
                 </div>
@@ -969,10 +969,10 @@ const SmartYouTubeRecommendations = () => {
         {filteredAndSortedChannels.length > 0 && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-bold text-white">
+              <h2 className="text-2xl font-bold text-gray-900">
                 Found {channels.length} Highly Relevant Channels
               </h2>
-              <Badge variant="outline" className="text-green-300 border-green-500">
+              <Badge variant="outline" className="text-blue-700 border-blue-400 bg-blue-50">
                 <Trophy className="w-4 h-4 mr-2" />
                 Enhanced Results
               </Badge>
@@ -990,12 +990,11 @@ const SmartYouTubeRecommendations = () => {
                     key={channelName}
                       className={`
                         group relative overflow-hidden
-                        bg-purple-900/20 backdrop-blur-sm border border-purple-600/30
-                        hover:bg-purple-800/40 hover:border-purple-400/50
+                        bg-white border border-blue-200 shadow-md
+                        hover:shadow-xl hover:shadow-blue-200/30 hover:border-blue-300
                         transition-all duration-300 ease-out
-                        hover:shadow-2xl hover:shadow-purple-500/20
                         hover:scale-[1.02] hover:-translate-y-1
-                        ${selectedChannels.has(channelName) ? 'ring-2 ring-green-400 shadow-lg shadow-green-400/20' : ''}
+                        ${selectedChannels.has(channelName) ? 'ring-2 ring-green-500 shadow-lg shadow-green-200/30' : ''}
                         ${addingChannelId === channelName ? 'opacity-75 pointer-events-none' : ''}
                       `}
                   >
@@ -1034,34 +1033,34 @@ const SmartYouTubeRecommendations = () => {
                               )}
                         </div>
                         
-                        <div className="flex-1">
-                          {/* Channel Name and Rank */}
-                          <div className="flex items-center gap-3 mb-2">
-                            <h3 className="text-lg font-bold text-white group-hover:text-purple-200 transition-colors">
-                              {channelName}
-                            </h3>
-                            <div className={`px-2 py-1 rounded-full text-xs font-bold ${
-                              index < 3 ? 'bg-gradient-to-r from-yellow-400 to-orange-500 text-white' :
-                              index < 5 ? 'bg-gradient-to-r from-green-400 to-blue-500 text-white' :
-                              'bg-purple-600 text-purple-200'
-                            }`}>
-                              #{index + 1}
-                            </div>
-                          </div>
-
-                          {/* Visual Indicators */}
-                          <div className="flex items-center gap-2 mb-3 flex-wrap">
-                            <ChannelTypeIndicator 
-                              channelType={channel.channel_type} 
-                              score={channel.relevance_score} 
-                            />
-                            {channel.trending_topics?.length > 0 && (
-                              <div className="flex items-center gap-1 px-2 py-1 bg-red-600/20 border border-red-500/50 rounded-full">
-                                <TrendingUp className="w-3 h-3 text-red-400" />
-                                <span className="text-red-300 text-xs font-medium">Trending</span>
+                          <div className="flex-1">
+                            {/* Channel Name and Rank */}
+                            <div className="flex items-center gap-3 mb-2">
+                              <h3 className="text-lg font-bold text-gray-900 group-hover:text-blue-700 transition-colors">
+                                {channelName}
+                              </h3>
+                              <div className={`px-2 py-1 rounded-full text-xs font-bold ${
+                                index < 3 ? 'bg-gradient-to-r from-yellow-400 to-orange-500 text-white' :
+                                index < 5 ? 'bg-gradient-to-r from-green-400 to-blue-500 text-white' :
+                                'bg-blue-100 text-blue-700'
+                              }`}>
+                                #{index + 1}
                               </div>
-                            )}
-                          </div>
+                            </div>
+
+                            {/* Visual Indicators */}
+                            <div className="flex items-center gap-2 mb-3 flex-wrap">
+                              <ChannelTypeIndicator 
+                                channelType={channel.channel_type} 
+                                score={channel.relevance_score} 
+                              />
+                              {channel.trending_topics?.length > 0 && (
+                                <div className="flex items-center gap-1 px-2 py-1 bg-red-100 border border-red-300 rounded-full">
+                                  <TrendingUp className="w-3 h-3 text-red-600" />
+                                  <span className="text-red-700 text-xs font-medium">Trending</span>
+                                </div>
+                              )}
+                            </div>
 
                               {/* Authority and Relevance Scores */}
                               <div className="flex items-center gap-6 mb-4">
@@ -1077,8 +1076,8 @@ const SmartYouTubeRecommendations = () => {
                                     </div>
                                   </div>
                                   <div>
-                                    <div className="text-xs text-purple-300">Authority</div>
-                                    <div className="text-xs text-yellow-400 font-semibold">
+                                    <div className="text-xs text-blue-700">Authority</div>
+                                    <div className="text-xs text-yellow-600 font-semibold">
                                       {(channel.authority_score || 85) >= 95 ? 'Elite' :
                                        (channel.authority_score || 85) >= 90 ? 'Expert' :
                                        (channel.authority_score || 85) >= 80 ? 'Authority' : 'Trusted'}
@@ -1097,8 +1096,8 @@ const SmartYouTubeRecommendations = () => {
                                     </div>
                                   </div>
                                   <div>
-                                    <div className="text-xs text-purple-300">Match</div>
-                                    <div className="text-xs text-green-400 font-semibold">
+                                    <div className="text-xs text-blue-700">Match</div>
+                                    <div className="text-xs text-green-600 font-semibold">
                                       {(channel.relevance_score || 92) >= 95 ? 'Perfect' :
                                        (channel.relevance_score || 92) >= 90 ? 'Excellent' :
                                        (channel.relevance_score || 92) >= 85 ? 'Great' : 'Good'}
@@ -1124,9 +1123,9 @@ const SmartYouTubeRecommendations = () => {
                                 )}
                                 
                                 {channel.upload_frequency?.includes('Daily') && (
-                                  <div className="flex items-center gap-1 px-2 py-1 bg-purple-600/20 border border-purple-500/50 rounded-full">
-                                    <Clock className="w-3 h-3 text-purple-400" />
-                                    <span className="text-purple-300 text-xs font-medium">Very Active</span>
+                                  <div className="flex items-center gap-1 px-2 py-1 bg-blue-100 border border-blue-300 rounded-full">
+                                    <Clock className="w-3 h-3 text-blue-600" />
+                                    <span className="text-blue-700 text-xs font-medium">Very Active</span>
                                   </div>
                                 )}
                               </div>
@@ -1137,48 +1136,48 @@ const SmartYouTubeRecommendations = () => {
                       <div className="grid grid-cols-2 gap-3 mb-4">
                         
                             {/* Subscribers */}
-                            <div className="bg-black/20 backdrop-blur-sm p-3 rounded-lg border border-purple-700/30 
-                                            hover:bg-purple-900/30 transition-colors">
+                            <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg 
+                                            hover:bg-blue-100 transition-colors">
                               <div className="flex items-center gap-2 mb-2">
-                                <Users className="w-4 h-4 text-purple-300" />
-                                <span className="text-xs text-purple-200">Subscribers</span>
+                                <Users className="w-4 h-4 text-blue-600" />
+                                <span className="text-xs text-blue-700">Subscribers</span>
                               </div>
-                              <div className="text-white font-bold">{channel.subscriber_count}</div>
+                              <div className="text-gray-900 font-bold">{channel.subscriber_count}</div>
                             </div>
                         
                         {/* Videos */}
-                        <div className="bg-purple-800/30 backdrop-blur-sm p-3 rounded-lg border border-purple-700/30 
-                                        group-hover:bg-purple-700/30 transition-colors">
+                        <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg 
+                                        hover:bg-blue-100 transition-colors">
                           <div className="flex items-center gap-2 mb-2">
-                            <Play className="w-4 h-4 text-purple-300" />
-                            <span className="text-xs text-purple-300">Videos</span>
+                            <Play className="w-4 h-4 text-blue-600" />
+                            <span className="text-xs text-blue-700">Videos</span>
                           </div>
-                          <div className="text-white font-bold">{channel.total_videos}</div>
+                          <div className="text-gray-900 font-bold">{channel.total_videos}</div>
                         </div>
                         
                         {/* Views */}
-                        <div className="bg-purple-800/30 backdrop-blur-sm p-3 rounded-lg border border-purple-700/30 
-                                        group-hover:bg-purple-700/30 transition-colors">
+                        <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg 
+                                        hover:bg-blue-100 transition-colors">
                           <div className="flex items-center gap-2 mb-2">
-                            <Eye className="w-4 h-4 text-purple-300" />
-                            <span className="text-xs text-purple-300">Avg Views</span>
+                            <Eye className="w-4 h-4 text-blue-600" />
+                            <span className="text-xs text-blue-700">Avg Views</span>
                           </div>
-                          <div className="text-white font-bold">{channel.average_views}</div>
+                          <div className="text-gray-900 font-bold">{channel.average_views}</div>
                         </div>
                         
                         {/* Frequency */}
-                        <div className="bg-purple-800/30 backdrop-blur-sm p-3 rounded-lg border border-purple-700/30 
-                                        group-hover:bg-purple-700/30 transition-colors">
+                        <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg 
+                                        hover:bg-blue-100 transition-colors">
                           <div className="flex items-center gap-2 mb-2">
-                            <Calendar className="w-4 h-4 text-purple-300" />
-                            <span className="text-xs text-purple-300">Frequency</span>
+                            <Calendar className="w-4 h-4 text-blue-600" />
+                            <span className="text-xs text-blue-700">Frequency</span>
                           </div>
-                          <div className="text-white font-bold">{channel.upload_frequency}</div>
+                          <div className="text-gray-900 font-bold">{channel.upload_frequency}</div>
                         </div>
                       </div>
 
                       {/* Content Focus */}
-                      <p className="text-purple-200 text-sm leading-relaxed mb-4">{channel.content_focus}</p>
+                      <p className="text-gray-600 text-sm leading-relaxed mb-4">{channel.content_focus}</p>
 
                       {/* Keywords */}
                       {channel.top_keywords && (
@@ -1187,9 +1186,9 @@ const SmartYouTubeRecommendations = () => {
                             {channel.top_keywords.slice(0, 6).map((keyword, idx) => (
                               <div
                                 key={idx}
-                                className="px-2 py-1 bg-gradient-to-r from-purple-600/30 to-indigo-600/30 
-                                           border border-purple-500/30 rounded-full text-xs text-purple-200
-                                           hover:from-purple-500/40 hover:to-indigo-500/40 transition-all duration-200
+                                className="px-2 py-1 bg-gradient-to-r from-blue-100 to-indigo-100 
+                                           border border-blue-300 rounded-full text-xs text-blue-700
+                                           hover:from-blue-200 hover:to-indigo-200 transition-all duration-200
                                            hover:scale-105 cursor-default"
                               >
                                 {keyword}
