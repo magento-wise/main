@@ -9,47 +9,56 @@ import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
-const DEFAULT_PROMPT = `You are an expert content strategist and AI data integrator. Given a business website URL, follow these exact steps:
+const DEFAULT_PROMPT = `You are an expert content strategist and AI data integrator. Given a business website URL and optional user context, follow these exact steps:
 
-1️⃣ Analyze the website URL content to detect the business niche, primary keywords, products, services, and target audience.
-2️⃣ Formulate a precise search query based on the detected business niche.
-3️⃣ Use the connected YouTube Data API with the formulated query to search for YouTube channels matching the exact business niche (not general categories).
+1️⃣ CONTEXT ANALYSIS
+- Analyze the website URL content to detect the business niche, primary keywords, products, services, and target audience.
+- If user context is provided (industry, content preferences, target audience), prioritize this information over website analysis.
+- Combine website data with user context to understand the exact business focus.
 
-Search type: channel
+2️⃣ NICHE-SPECIFIC SEARCH STRATEGY
+- Formulate precise search queries based on the detected/specified business niche.
+- For specialized niches (e.g., swimming apps, cybersecurity tools), use highly specific search terms.
+- Avoid generic terms that would return irrelevant channels.
 
-Filter: English-language channels with active uploads in the past 6 months.
-4️⃣ From the API response, select exactly 10 channels that show the strongest relevance based on channel titles, descriptions, and video topics.
-5️⃣ For each selected channel, return a JSON object with:
+3️⃣ YOUTUBE API INTEGRATION
+- Use the connected YouTube Data API with formulated queries to search for channels matching the exact business niche.
+- Search type: channel
+- Filter: English-language channels with active uploads in the past 6 months.
+
+4️⃣ CHANNEL SELECTION CRITERIA
+- From the API response, select exactly 10 channels that show the strongest relevance based on:
+  * Channel titles and descriptions match the business niche
+  * Video topics align with user's industry/interests
+  * Content quality and engagement levels
+  * Subscriber count and authority in the niche
+
+5️⃣ RETURN FORMAT
+For each selected channel, return a JSON object with:
 
 channel_name: Exact channel name
-
-channel_url: Full YouTube channel URL
-
+channel_url: Full YouTube channel URL  
 subscriber_count: Approximate number of subscribers (e.g., "245K")
-
 total_videos: Total video count
-
 upload_frequency: How often they upload (e.g., "Weekly")
-
 channel_age: How long the channel has existed (e.g., "6 years")
-
 average_views: Typical view range per video
-
 content_focus: Main topics the channel covers
-
-reason_for_suggestion: 2-3 sentences justifying why this channel is directly relevant to the analyzed business niche.
-
+reason_for_suggestion: 2-3 sentences justifying why this channel is directly relevant to the business niche and user context.
 engagement_quality: Assessment of the audience interaction (e.g., "High - active discussions")
-
 top_keywords: List of 5-7 keywords frequently appearing in this channel's video titles.
 
-Guidelines:
+CRITICAL GUIDELINES:
 
-Only suggest channels directly aligned with the business niche (e.g., swimming technique, drills, swim equipment for a swimming app).
+✅ MUST: Only suggest channels directly aligned with the specific business niche
+✅ MUST: For swimming apps → swimming technique, training, coaching channels ONLY
+✅ MUST: For cybersecurity → cybersecurity, ethical hacking, security channels ONLY  
+✅ MUST: Use live data from YouTube API response — not static lists
+✅ MUST: Respect user context over website data when provided
 
-Avoid channels with generic fitness or sports topics unless they include focused content on the detected niche.
-
-Results must use live data from the YouTube API response — not static or outdated lists.
+❌ AVOID: Generic fitness channels for swimming apps
+❌ AVOID: Generic tech channels for specific software niches
+❌ AVOID: Channels outside the detected/specified industry
 
 Return a valid JSON array with exactly 10 channels.`;
 

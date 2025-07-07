@@ -7,6 +7,7 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Youtube, Plus, ExternalLink, Users, Video, Check, Sparkles, Brain, Filter, SortAsc, Star, Award, Zap, Crown, TrendingUp } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 
 interface EnhancedSuggestedChannel {
   channel_name?: string;
@@ -195,6 +196,7 @@ const filterOptions = {
 };
 
 const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: EnhancedSuggestedChannelsProps) => {
+  const { user } = useAuth();
   const [suggestedChannels, setSuggestedChannels] = useState<EnhancedSuggestedChannel[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>('');
@@ -212,9 +214,26 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
   const fetchAiChannelSuggestions = async (url: string): Promise<EnhancedSuggestedChannel[]> => {
     try {
       console.log('🤖 Fetching AI-powered channel suggestions for:', url);
+      console.log('👤 Customer context:', customer);
+      
+      // Prepare user context from customer data
+      const userContext = customer ? {
+        industry: customer.strategy_settings?.business_industry || customer.brand_settings?.business_industry,
+        content_preferences: customer.strategy_settings?.content_goals || customer.strategy_settings?.content_focus,
+        recent_topics: customer.strategy_settings?.keywords || customer.strategy_settings?.seo_keywords,
+        target_audience: customer.strategy_settings?.target_audience || customer.audience_aspirations,
+        business_type: customer.strategy_settings?.business_type,
+        content_style: customer.strategy_settings?.tone_voice || customer.strategy_settings?.writing_style
+      } : null;
+      
+      console.log('🎯 User context being sent:', userContext);
       
       const { data, error } = await supabase.functions.invoke('find-relevant-channels', {
-        body: { websiteUrl: url }
+        body: { 
+          websiteUrl: url,
+          userId: user?.id,
+          userContext
+        }
       });
 
       console.log('🔍 Raw response from find-relevant-channels:', { data, error });
