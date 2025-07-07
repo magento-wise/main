@@ -22,12 +22,14 @@ import {
   Trophy,
   BarChart3,
   Clock,
-  Sparkles,
-  ArrowLeft
+  Sparkles
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import LoadingSpinner from '@/components/strategy/LoadingSpinner';
+import ChannelTypeIndicator from '@/components/youtube/ChannelTypeIndicator';
+import AuthorityBadge from '@/components/youtube/AuthorityBadge';
+import RelevanceIndicator from '@/components/youtube/RelevanceIndicator';
 
 const SmartYouTubeRecommendations = () => {
   const navigate = useNavigate();
@@ -424,20 +426,9 @@ const SmartYouTubeRecommendations = () => {
         
         {/* Header */}
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <Button
-              onClick={() => navigate('/dev-tools')}
-              variant="outline"
-              size="sm"
-              className="bg-white/5 border-white/20 text-white hover:bg-white/10"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back to Dev Tools
-            </Button>
-            <div>
-              <h1 className="text-3xl font-bold text-white">Smart YouTube Recommendations</h1>
-              <p className="text-purple-200">AI-powered, niche-specific channel discovery for your content strategy</p>
-            </div>
+          <div>
+            <h1 className="text-3xl font-bold text-white">Smart YouTube Recommendations</h1>
+            <p className="text-purple-200">AI-powered, niche-specific channel discovery for your content strategy</p>
           </div>
           <Badge variant="secondary" className="bg-purple-500/20 text-purple-300">
             Enhanced Mode
@@ -730,6 +721,7 @@ const SmartYouTubeRecommendations = () => {
               </Badge>
             </div>
 
+            {/* Premium Channel Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {filteredAndSortedChannels.map((channel, index) => {
                 const channelName = channel.channel_name || channel.name || 'Unknown Channel';
@@ -739,153 +731,205 @@ const SmartYouTubeRecommendations = () => {
                 return (
                   <Card 
                     key={channelName}
-                    className={`bg-purple-900/40 border-purple-600 hover:border-purple-500 transition-all duration-200 ${
-                      selectedChannels.has(channelName) ? 'ring-2 ring-green-400' : ''
-                    }`}
+                    className={`
+                      group relative overflow-hidden
+                      bg-gradient-to-br from-purple-900/40 to-indigo-900/40 
+                      border-purple-600/50 hover:border-purple-400 
+                      transition-all duration-300 ease-out
+                      hover:shadow-2xl hover:shadow-purple-500/20
+                      hover:scale-[1.02] hover:-translate-y-1
+                      ${selectedChannels.has(channelName) ? 'ring-2 ring-green-400 shadow-lg shadow-green-400/20' : ''}
+                    `}
                   >
-                    <CardContent className="p-6">
+                    {/* Priority Strip for Top 3 */}
+                    {index < 3 && (
+                      <div className={`absolute top-0 left-0 right-0 h-1 ${
+                        index === 0 ? 'bg-gradient-to-r from-yellow-400 to-orange-500' :
+                        index === 1 ? 'bg-gradient-to-r from-green-400 to-blue-500' :
+                        'bg-gradient-to-r from-blue-400 to-purple-500'
+                      }`}></div>
+                    )}
+                    
+                    <CardContent className="relative p-6">
                       
-                      {/* Selection Checkbox */}
+                      {/* Header with Checkbox and Indicators */}
                       <div className="flex items-start gap-4 mb-4">
-                        <Checkbox
-                          checked={selectedChannels.has(channelName)}
-                          onCheckedChange={(checked) => {
-                            const newSelected = new Set(selectedChannels);
-                            if (checked) {
-                              newSelected.add(channelName);
-                            } else {
-                              newSelected.delete(channelName);
-                            }
-                            setSelectedChannels(newSelected);
-                          }}
-                          className="mt-1"
-                        />
+                        
+                        {/* Animated Checkbox */}
+                        <div className="relative">
+                          <Checkbox
+                            checked={selectedChannels.has(channelName)}
+                            onCheckedChange={(checked) => {
+                              const newSelected = new Set(selectedChannels);
+                              if (checked) {
+                                newSelected.add(channelName);
+                              } else {
+                                newSelected.delete(channelName);
+                              }
+                              setSelectedChannels(newSelected);
+                            }}
+                            className="mt-1 transition-all duration-200 hover:scale-110"
+                          />
+                          {selectedChannels.has(channelName) && (
+                            <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-400 rounded-full animate-ping"></div>
+                          )}
+                        </div>
                         
                         <div className="flex-1">
-                          {/* Channel Header */}
-                          <div className="flex items-center gap-2 mb-2">
-                            <h3 className="text-lg font-semibold text-white">{channelName}</h3>
-                            <span className="text-sm text-purple-300">#{index + 1}</span>
-                            {channel.channel_type?.includes('Official') && (
-                              <Badge className="bg-blue-600 text-white text-xs">Official</Badge>
-                            )}
-                            {channel.authority_score >= 90 && (
-                              <Badge className="bg-yellow-600 text-white text-xs">High Authority</Badge>
-                            )}
-                            {channel.relevance_score >= 95 && (
-                              <Badge className="bg-green-600 text-white text-xs">Perfect Match</Badge>
+                          {/* Channel Name and Rank */}
+                          <div className="flex items-center gap-3 mb-2">
+                            <h3 className="text-lg font-bold text-white group-hover:text-purple-200 transition-colors">
+                              {channelName}
+                            </h3>
+                            <div className={`px-2 py-1 rounded-full text-xs font-bold ${
+                              index < 3 ? 'bg-gradient-to-r from-yellow-400 to-orange-500 text-white' :
+                              index < 5 ? 'bg-gradient-to-r from-green-400 to-blue-500 text-white' :
+                              'bg-purple-600 text-purple-200'
+                            }`}>
+                              #{index + 1}
+                            </div>
+                          </div>
+
+                          {/* Visual Indicators */}
+                          <div className="flex items-center gap-2 mb-3 flex-wrap">
+                            <ChannelTypeIndicator 
+                              channelType={channel.channel_type} 
+                              score={channel.relevance_score} 
+                            />
+                            {channel.trending_topics?.length > 0 && (
+                              <div className="flex items-center gap-1 px-2 py-1 bg-red-600/20 border border-red-500/50 rounded-full">
+                                <TrendingUp className="w-3 h-3 text-red-400" />
+                                <span className="text-red-300 text-xs font-medium">Trending</span>
+                              </div>
                             )}
                           </div>
 
                           {/* Scores */}
-                          <div className="flex items-center gap-4 mb-3 text-sm">
-                            <div className="flex items-center gap-1">
-                              <Trophy className="w-4 h-4 text-yellow-400" />
-                              <span className="text-purple-300">Authority:</span>
-                              <span className="text-white font-semibold">{channel.authority_score}/100</span>
+                          <div className="flex items-center gap-6 mb-4">
+                            <div className="flex items-center gap-3">
+                              <AuthorityBadge score={channel.authority_score} />
+                              <div className="text-xs text-purple-300">Authority</div>
                             </div>
-                            <div className="flex items-center gap-1">
-                              <Target className="w-4 h-4 text-green-400" />
-                              <span className="text-purple-300">Match:</span>
-                              <span className="text-white font-semibold">{channel.relevance_score}%</span>
+                            <div className="flex items-center gap-3">
+                              <RelevanceIndicator score={channel.relevance_score} />
+                              <div className="text-xs text-purple-300">Match</div>
                             </div>
-                          </div>
-
-                          {/* Channel Metrics Grid */}
-                          <div className="grid grid-cols-2 gap-3 mb-4">
-                            <div className="bg-purple-800/50 p-2 rounded text-center">
-                              <div className="flex items-center justify-center gap-1 mb-1">
-                                <Users className="w-3 h-3 text-purple-300" />
-                                <span className="text-xs text-purple-300">Subscribers</span>
-                              </div>
-                              <div className="text-white font-semibold text-sm">{channel.subscriber_count}</div>
-                            </div>
-                            
-                            <div className="bg-purple-800/50 p-2 rounded text-center">
-                              <div className="flex items-center justify-center gap-1 mb-1">
-                                <Play className="w-3 h-3 text-purple-300" />
-                                <span className="text-xs text-purple-300">Videos</span>
-                              </div>
-                              <div className="text-white font-semibold text-sm">{channel.total_videos}</div>
-                            </div>
-                            
-                            <div className="bg-purple-800/50 p-2 rounded text-center">
-                              <div className="flex items-center justify-center gap-1 mb-1">
-                                <Eye className="w-3 h-3 text-purple-300" />
-                                <span className="text-xs text-purple-300">Avg Views</span>
-                              </div>
-                              <div className="text-white font-semibold text-sm">{channel.average_views}</div>
-                            </div>
-                            
-                            <div className="bg-purple-800/50 p-2 rounded text-center">
-                              <div className="flex items-center justify-center gap-1 mb-1">
-                                <Calendar className="w-3 h-3 text-purple-300" />
-                                <span className="text-xs text-purple-300">Frequency</span>
-                              </div>
-                              <div className="text-white font-semibold text-sm">{channel.upload_frequency}</div>
-                            </div>
-                          </div>
-
-                          {/* Content Focus */}
-                          <p className="text-purple-200 text-sm mb-3">{channel.content_focus}</p>
-
-                          {/* Keywords */}
-                          {channel.top_keywords && (
-                            <div className="flex flex-wrap gap-1 mb-3">
-                              {channel.top_keywords.slice(0, 5).map((keyword, idx) => (
-                                <Badge 
-                                  key={idx} 
-                                  variant="secondary" 
-                                  className="bg-purple-700/50 text-purple-200 text-xs"
-                                >
-                                  {keyword}
-                                </Badge>
-                              ))}
-                            </div>
-                          )}
-
-                          {/* Why Recommended */}
-                          <div className="bg-orange-900/20 border border-orange-600/30 p-3 rounded mb-4">
-                            <div className="flex items-start gap-2">
-                              <span className="text-orange-400 mt-0.5">🔥</span>
-                              <div>
-                                <p className="text-xs text-orange-300 font-medium mb-1">Why Recommended:</p>
-                                <p className="text-xs text-orange-200">{channel.reason_for_suggestion}</p>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Action Buttons */}
-                          <div className="flex gap-2">
-                            <Button 
-                              size="sm" 
-                              className="flex-1 bg-purple-600 hover:bg-purple-700 text-white"
-                              onClick={() => handleAddChannel(channel)}
-                              disabled={isAdding || isSelected}
-                            >
-                              {isAdding ? (
-                                <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                              ) : (
-                                <Plus className="w-4 h-4 mr-2" />
-                              )}
-                              {isAdding ? 'Adding...' : 'Add Channel'}
-                            </Button>
-                            
-                            <Button 
-                              size="sm" 
-                              variant="outline" 
-                              className="border-purple-500 text-purple-200 hover:bg-purple-700"
-                              onClick={() => {
-                                const validatedUrl = validateYouTubeUrl(channel.channel_url) || 
-                                                    `https://www.youtube.com/channel/${channel.channelId}`;
-                                window.open(validatedUrl, '_blank');
-                              }}
-                            >
-                              <ExternalLink className="w-4 h-4 mr-2" />
-                              Preview
-                            </Button>
                           </div>
                         </div>
+                      </div>
+
+                      {/* Enhanced Metrics Grid */}
+                      <div className="grid grid-cols-2 gap-3 mb-4">
+                        
+                        {/* Subscribers */}
+                        <div className="bg-purple-800/30 backdrop-blur-sm p-3 rounded-lg border border-purple-700/30 
+                                        group-hover:bg-purple-700/30 transition-colors">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Users className="w-4 h-4 text-purple-300" />
+                            <span className="text-xs text-purple-300">Subscribers</span>
+                          </div>
+                          <div className="text-white font-bold">{channel.subscriber_count}</div>
+                        </div>
+                        
+                        {/* Videos */}
+                        <div className="bg-purple-800/30 backdrop-blur-sm p-3 rounded-lg border border-purple-700/30 
+                                        group-hover:bg-purple-700/30 transition-colors">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Play className="w-4 h-4 text-purple-300" />
+                            <span className="text-xs text-purple-300">Videos</span>
+                          </div>
+                          <div className="text-white font-bold">{channel.total_videos}</div>
+                        </div>
+                        
+                        {/* Views */}
+                        <div className="bg-purple-800/30 backdrop-blur-sm p-3 rounded-lg border border-purple-700/30 
+                                        group-hover:bg-purple-700/30 transition-colors">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Eye className="w-4 h-4 text-purple-300" />
+                            <span className="text-xs text-purple-300">Avg Views</span>
+                          </div>
+                          <div className="text-white font-bold">{channel.average_views}</div>
+                        </div>
+                        
+                        {/* Frequency */}
+                        <div className="bg-purple-800/30 backdrop-blur-sm p-3 rounded-lg border border-purple-700/30 
+                                        group-hover:bg-purple-700/30 transition-colors">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Calendar className="w-4 h-4 text-purple-300" />
+                            <span className="text-xs text-purple-300">Frequency</span>
+                          </div>
+                          <div className="text-white font-bold">{channel.upload_frequency}</div>
+                        </div>
+                      </div>
+
+                      {/* Content Focus */}
+                      <p className="text-purple-200 text-sm leading-relaxed mb-4">{channel.content_focus}</p>
+
+                      {/* Keywords */}
+                      {channel.top_keywords && (
+                        <div className="mb-4">
+                          <div className="flex flex-wrap gap-2">
+                            {channel.top_keywords.slice(0, 6).map((keyword, idx) => (
+                              <div
+                                key={idx}
+                                className="px-2 py-1 bg-gradient-to-r from-purple-600/30 to-indigo-600/30 
+                                           border border-purple-500/30 rounded-full text-xs text-purple-200
+                                           hover:from-purple-500/40 hover:to-indigo-500/40 transition-all duration-200
+                                           hover:scale-105 cursor-default"
+                              >
+                                {keyword}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Why Recommended */}
+                      <div className="bg-gradient-to-r from-orange-900/20 to-red-900/20 border border-orange-600/30 
+                                      rounded-lg p-4 mb-4 backdrop-blur-sm">
+                        <div className="flex items-start gap-3">
+                          <div className="w-6 h-6 bg-gradient-to-r from-orange-400 to-red-500 rounded-full 
+                                          flex items-center justify-center mt-0.5">
+                            <span className="text-white text-xs">🔥</span>
+                          </div>
+                          <div className="flex-1">
+                            <h4 className="text-orange-300 font-medium text-sm mb-2">Why This Channel?</h4>
+                            <p className="text-orange-200 text-sm leading-relaxed">{channel.reason_for_suggestion}</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Action Buttons */}
+                      <div className="flex gap-3">
+                        <Button 
+                          size="sm" 
+                          className="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 
+                                     text-white font-medium transition-all duration-200 hover:scale-105 hover:shadow-lg"
+                          onClick={() => handleAddChannel(channel)}
+                          disabled={isAdding || isSelected}
+                        >
+                          {isAdding ? (
+                            <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                          ) : (
+                            <Plus className="w-4 h-4 mr-2" />
+                          )}
+                          {isAdding ? 'Adding...' : 'Add Channel'}
+                        </Button>
+                        
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          className="border-purple-500/50 text-purple-200 hover:bg-purple-700/50 hover:border-purple-400
+                                     transition-all duration-200 hover:scale-105"
+                          onClick={() => {
+                            const validatedUrl = validateYouTubeUrl(channel.channel_url) || 
+                                                `https://www.youtube.com/channel/${channel.channelId}`;
+                            window.open(validatedUrl, '_blank');
+                          }}
+                        >
+                          <ExternalLink className="w-4 h-4 mr-2" />
+                          Preview
+                        </Button>
                       </div>
                     </CardContent>
                   </Card>
