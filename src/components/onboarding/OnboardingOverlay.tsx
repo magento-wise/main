@@ -69,12 +69,16 @@ const OnboardingOverlay = () => {
                     </div>
                   ))}
                 </div>
-                <Button
-                  onClick={() => goToStep(1)}
-                  className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 text-lg rounded-xl"
-                >
-                  Start Your Free Analysis
-                </Button>
+                 <Button
+                   onClick={() => {
+                     console.log('Start Your Free Analysis clicked from intro screen');
+                     navigate('/dev-tools/smart-youtube-recommendations');
+                     skipOnboarding();
+                   }}
+                   className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 text-lg rounded-xl"
+                 >
+                   Start Your Free Analysis
+                 </Button>
                 <button
                   onClick={handleSkip}
                   className="text-sm text-gray-500 hover:text-gray-700 underline block mx-auto mt-4"
@@ -109,23 +113,34 @@ const OnboardingOverlay = () => {
                       ))}
                     </ul>
                   </div>
-                  <div className="flex gap-4 justify-center">
-                    <Button
-                      onClick={handleNext}
-                      className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 rounded-xl"
-                    >
-                      {isOnCorrectPage ? 'Complete This Step' : `Go to ${steps[currentStep]?.title}`}
-                    </Button>
-                    {currentStep > 1 && (
-                      <Button
-                        onClick={() => goToStep(currentStep - 1)}
-                        variant="outline"
-                        className="px-6 py-3 rounded-xl"
-                      >
-                        Back
-                      </Button>
-                    )}
-                  </div>
+                   <div className="flex gap-4 justify-center">
+                     <Button
+                       onClick={() => {
+                         console.log('Navigate to Smart YouTube Recommendations from step', currentStep);
+                         navigate('/dev-tools/smart-youtube-recommendations');
+                         skipOnboarding();
+                       }}
+                       className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 rounded-xl"
+                     >
+                       Start Website Analysis Now
+                     </Button>
+                     <Button
+                       onClick={handleNext}
+                       variant="outline"
+                       className="px-6 py-3 rounded-xl"
+                     >
+                       {isOnCorrectPage ? 'Complete This Step' : `Continue to ${steps[currentStep]?.title}`}
+                     </Button>
+                     {currentStep > 1 && (
+                       <Button
+                         onClick={() => goToStep(currentStep - 1)}
+                         variant="outline"
+                         className="px-6 py-3 rounded-xl"
+                       >
+                         Back
+                       </Button>
+                     )}
+                   </div>
                 </div>
               </div>
             )}
@@ -158,7 +173,14 @@ const OnboardingOverlay = () => {
                 </div>
                 <div className="flex gap-4 justify-center">
                   <Button
-                    onClick={() => navigate('/dev-tools/smart-youtube-recommendations')}
+                    onClick={() => {
+                      console.log('Button clicked - navigating to smart youtube recommendations');
+                      navigate('/dev-tools/smart-youtube-recommendations');
+                      // Also close the onboarding after navigation
+                      setTimeout(() => {
+                        skipOnboarding();
+                      }, 100);
+                    }}
                     className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 text-lg rounded-xl"
                   >
                     Start My Free Website Analysis
