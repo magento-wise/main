@@ -217,12 +217,20 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
         body: { websiteUrl: url }
       });
 
+      console.log('🔍 Raw response from find-relevant-channels:', { data, error });
+
       if (error) {
         console.error('❌ Error calling find-relevant-channels function:', error);
         throw new Error(error.message || 'Failed to get AI suggestions');
       }
 
+      if (!data) {
+        console.error('❌ No data returned from find-relevant-channels function');
+        throw new Error('No data returned from AI service');
+      }
+
       if (!data.success) {
+        console.error('❌ AI analysis failed:', data.error);
         throw new Error(data.error || 'AI analysis failed');
       }
 
