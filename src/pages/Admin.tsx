@@ -11,7 +11,7 @@ import ContentQueueManager from '@/components/admin/ContentQueueManager';
 import SystemAnalytics from '@/components/admin/SystemAnalytics';
 import AnalyticsDashboard from '@/components/admin/AnalyticsDashboard';
 import NotificationCenter from '@/components/admin/NotificationCenter';
-import SystemConfiguration from '@/components/admin/SystemConfiguration';
+
 import TestArticleGeneration from '@/components/admin/TestArticleGeneration';
 import PlatformDefaultsManager from '@/components/prompt-center/PlatformDefaultsManager';
 import { useAuth } from '@/hooks/useAuth';
@@ -59,7 +59,7 @@ const Admin = () => {
               </div>
 
               <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-                <TabsList className="grid w-full grid-cols-10 bg-white/10 backdrop-blur-md">
+                <TabsList className="grid w-full grid-cols-9 bg-white/10 backdrop-blur-md">
                   <TabsTrigger value="overview" className="data-[state=active]:bg-white/20">
                     <BarChart3 className="w-4 h-4 mr-2" />
                     Overview
@@ -87,10 +87,6 @@ const Admin = () => {
                   <TabsTrigger value="notifications" className="data-[state=active]:bg-white/20">
                     <Bell className="w-4 h-4 mr-2" />
                     Alerts
-                  </TabsTrigger>
-                  <TabsTrigger value="settings" className="data-[state=active]:bg-white/20">
-                    <Cog className="w-4 h-4 mr-2" />
-                    Settings
                   </TabsTrigger>
                   <TabsTrigger value="prompts" className="data-[state=active]:bg-white/20">
                     <Settings className="w-4 h-4 mr-2" />
@@ -130,9 +126,6 @@ const Admin = () => {
                   <NotificationCenter />
                 </TabsContent>
 
-                <TabsContent value="settings">
-                  <SystemConfiguration />
-                </TabsContent>
 
                 <TabsContent value="prompts">
                   <PlatformDefaultsManager />
