@@ -135,7 +135,7 @@ const UserTable: React.FC<UserTableProps> = ({ users, onViewUser, onDeleteUser }
                         size="sm"
                         variant="outline"
                         className="bg-white/10 border-white/20 text-white hover:bg-white/20"
-                        onClick={() => onViewUser(user)}
+                        onClick={() => window.open('https://supabase.com/dashboard/project/34d8a2b9-3de9-4b29-818e-992520375927/auth/users', '_blank')}
                       >
                         View Details
                       </Button>
