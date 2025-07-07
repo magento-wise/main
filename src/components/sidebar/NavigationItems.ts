@@ -186,6 +186,12 @@ export const developerItems = [
     description: 'Edit onboarding flow for new users'
   },
   {
+    title: 'Website Analysis',
+    url: '/dev-tools/website-analysis',
+    icon: BarChart3,
+    description: 'Test website analysis and YouTube channel suggestions'
+  },
+  {
     title: 'Users',
     url: '/admin/users',
     icon: Users,
