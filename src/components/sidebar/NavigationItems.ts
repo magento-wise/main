@@ -192,6 +192,12 @@ export const developerItems = [
     description: 'Test website analysis and YouTube channel suggestions'
   },
   {
+    title: 'Channel Suggestions',
+    url: '/dev-tools/website-analysis',
+    icon: Youtube,
+    description: 'Smart AI-powered YouTube channel recommendations'
+  },
+  {
     title: 'Users',
     url: '/admin/users',
     icon: Users,
