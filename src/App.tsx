@@ -3,9 +3,11 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
 import OnboardingProvider from "./components/onboarding/OnboardingProvider";
 import { AuthProvider } from "./hooks/useAuth";
 import DebugInfo from "./components/debug/DebugInfo";
+import AppSidebar from "./components/AppSidebar";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -58,7 +60,15 @@ const App = () => (
         <DebugInfo />
         <BrowserRouter>
           <OnboardingProvider>
-            <Routes>
+            <SidebarProvider>
+              <div className="flex min-h-screen w-full">
+                <AppSidebar />
+                <SidebarInset className="flex-1">
+                  <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
+                    <SidebarTrigger className="-ml-1" />
+                  </header>
+                  <div className="flex-1 overflow-auto">
+                    <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/dashboard" element={<Dashboard />} />
@@ -100,7 +110,11 @@ const App = () => (
               <Route path="/admin/preview-limits" element={<PreviewLimitsAdmin />} />
               <Route path="/banner-prompt" element={<BannerPrompt />} />
               <Route path="*" element={<NotFound />} />
-            </Routes>
+                    </Routes>
+                  </div>
+                </SidebarInset>
+              </div>
+            </SidebarProvider>
           </OnboardingProvider>
         </BrowserRouter>
       </TooltipProvider>
