@@ -61,30 +61,29 @@ const OnboardingOverlay = () => {
                 <div className="mx-auto w-20 h-20 bg-gradient-to-br from-blue-500 to-purple-500 rounded-full flex items-center justify-center mb-6">
                   <span className="text-2xl">🚀</span>
                 </div>
-                <div className="space-y-4">
-                  {steps[0].benefits.map((benefit, index) => (
-                    <div key={index} className="flex items-center justify-center text-green-600 font-medium">
-                      <span className="mr-2">✓</span>
-                      {benefit}
-                    </div>
-                  ))}
-                </div>
-                 <Button
-                   onClick={() => {
-                     console.log('Start Your Free Analysis clicked from intro screen');
-                     navigate('/smart-youtube-recommendations');
-                     skipOnboarding();
-                   }}
-                   className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 text-lg rounded-xl"
+                 <div className="space-y-4">
+                   {steps[0].benefits.map((benefit, index) => (
+                     <div key={index} className="flex items-center justify-center text-green-600 font-medium">
+                       <span className="mr-2">✓</span>
+                       {benefit}
+                     </div>
+                   ))}
+                 </div>
+                  <Button
+                    onClick={() => {
+                      console.log('Moving to next step from intro');
+                      goToStep(1);
+                    }}
+                    className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 text-lg rounded-xl"
+                  >
+                    Next
+                  </Button>
+                 <button
+                   onClick={handleSkip}
+                   className="text-sm text-gray-500 hover:text-gray-700 underline block mx-auto mt-4"
                  >
-                   Start Your Free Analysis
-                 </Button>
-                <button
-                  onClick={handleSkip}
-                  className="text-sm text-gray-500 hover:text-gray-700 underline block mx-auto mt-4"
-                >
-                  Skip Intro
-                </button>
+                   Skip Intro
+                 </button>
               </div>
             )}
 
@@ -113,34 +112,32 @@ const OnboardingOverlay = () => {
                       ))}
                     </ul>
                   </div>
-                   <div className="flex gap-4 justify-center">
-                     <Button
-                       onClick={() => {
-                         console.log('Navigate to Smart YouTube Recommendations from step', currentStep);
-                         navigate('/smart-youtube-recommendations');
-                         skipOnboarding();
-                       }}
-                       className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 rounded-xl"
-                     >
-                       Start Website Analysis Now
-                     </Button>
-                     <Button
-                       onClick={handleNext}
-                       variant="outline"
-                       className="px-6 py-3 rounded-xl"
-                     >
-                       {isOnCorrectPage ? 'Complete This Step' : `Continue to ${steps[currentStep]?.title}`}
-                     </Button>
-                     {currentStep > 1 && (
-                       <Button
-                         onClick={() => goToStep(currentStep - 1)}
-                         variant="outline"
-                         className="px-6 py-3 rounded-xl"
-                       >
-                         Back
-                       </Button>
-                     )}
-                   </div>
+                    <div className="flex gap-4 justify-center">
+                      <Button
+                        onClick={() => {
+                          console.log('Moving to next step from step', currentStep);
+                          if (currentStep === 4) {
+                            // Last step, go to completion
+                            goToStep(5);
+                          } else {
+                            // Move to next step
+                            goToStep(currentStep + 1);
+                          }
+                        }}
+                        className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 rounded-xl"
+                      >
+                        Next
+                      </Button>
+                      {currentStep > 1 && (
+                        <Button
+                          onClick={() => goToStep(currentStep - 1)}
+                          variant="outline"
+                          className="px-6 py-3 rounded-xl"
+                        >
+                          Back
+                        </Button>
+                      )}
+                    </div>
                 </div>
               </div>
             )}
