@@ -1,57 +1,43 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Input } from '@/components/ui/input';
 import { 
   Target, 
-  Sparkles, 
+  Play, 
+  Users, 
+  Eye, 
+  Calendar, 
+  TrendingUp, 
+  Filter,
   RefreshCw,
-  Youtube,
   ExternalLink,
   Plus,
-  Users,
-  Video,
-  Brain
+  Trophy,
+  BarChart3,
+  Clock,
+  Sparkles
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
-interface Channel {
-  name: string;
-  channelId: string;
-  description: string;
-  category: string;
-  relevanceScore: number;
-  reason?: string;
-}
-
-const ChannelRecommendationsNew = () => {
+const SmartYouTubeRecommendations = () => {
   const { user } = useAuth();
   const [websiteUrl, setWebsiteUrl] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [channels, setChannels] = useState<Channel[]>([]);
-  const [error, setError] = useState<string>('');
-
+  const [channels, setChannels] = useState([]);
+  const [selectedChannels, setSelectedChannels] = useState(new Set());
+  
+  // Website analysis function
   const analyzeWebsite = async () => {
-    if (!websiteUrl) {
-      toast({
-        title: "URL Required",
-        description: "Please enter a website URL to analyze",
-        variant: "destructive"
-      });
-      return;
-    }
-
+    if (!websiteUrl) return;
+    
     setIsAnalyzing(true);
-    setError('');
-    setChannels([]);
-
+    
     try {
-      console.log('🚀 Starting analysis for:', websiteUrl);
-      
+      // Call the enhanced analysis function
       const { data, error } = await supabase.functions.invoke('analyze-website-enhanced', {
         body: { 
           url: websiteUrl,
@@ -62,72 +48,66 @@ const ChannelRecommendationsNew = () => {
 
       if (error) {
         console.error('❌ Function error:', error);
-        setError(`Analysis failed: ${error.message}`);
+        toast({
+          title: "Analysis Failed",
+          description: `Error: ${error.message}`,
+          variant: "destructive"
+        });
         return;
       }
 
       if (!data.success) {
         console.error('❌ Analysis error:', data.error);
-        setError(data.error || 'Analysis failed');
+        toast({
+          title: "Analysis Failed", 
+          description: data.error || 'Analysis failed',
+          variant: "destructive"
+        });
         return;
       }
 
-      console.log('✅ Analysis successful:', data);
       setChannels(data.channels || []);
       
       toast({
         title: "Analysis Complete",
         description: `Found ${data.channels?.length || 0} relevant channels`,
       });
-
     } catch (error) {
-      console.error('❌ Request error:', error);
-      setError('Failed to analyze website. Please try again.');
+      console.error('Analysis failed:', error);
+      toast({
+        title: "Error",
+        description: "Failed to analyze website. Please try again.",
+        variant: "destructive"
+      });
     } finally {
       setIsAnalyzing(false);
     }
   };
-
-  const addChannel = async (channel: Channel) => {
-    try {
-      // Add channel logic here
-      toast({
-        title: "Channel Added",
-        description: `${channel.name} has been added to your sources`,
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to add channel",
-        variant: "destructive"
-      });
-    }
-  };
-
+  
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary/10 via-secondary/10 to-accent/10 p-6">
+    <div className="min-h-screen bg-gradient-to-br from-purple-900 via-purple-800 to-indigo-900 p-6">
       <div className="max-w-7xl mx-auto">
         
         {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-foreground mb-4">
-            Channel Recommendations New
+          <h1 className="text-4xl font-bold text-white mb-4">
+            Smart YouTube Channel Recommendations
           </h1>
-          <p className="text-muted-foreground text-lg">
-            AI-powered YouTube channel discovery for your content strategy
+          <p className="text-purple-200 text-lg">
+            AI-powered, niche-specific channel discovery for your content strategy
           </p>
         </div>
         
         {/* Website Analysis Section */}
-        <Card className="mb-8">
+        <Card className="mb-8 bg-purple-800/50 border-purple-600">
           <CardHeader>
-            <CardTitle className="flex items-center gap-3">
-              <Target className="w-6 h-6 text-primary" />
+            <CardTitle className="flex items-center gap-3 text-white">
+              <Target className="w-6 h-6 text-purple-300" />
               Website Analysis
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-muted-foreground mb-4">
+            <p className="text-purple-200 mb-4">
               Enter your website URL to generate highly targeted YouTube channel recommendations
             </p>
             <div className="flex gap-4">
@@ -136,12 +116,12 @@ const ChannelRecommendationsNew = () => {
                 value={websiteUrl}
                 onChange={(e) => setWebsiteUrl(e.target.value)}
                 placeholder="https://your-website.com"
-                className="flex-1"
+                className="flex-1 bg-purple-700/50 border-purple-600 text-white placeholder-purple-300"
               />
               <Button 
                 onClick={analyzeWebsite}
                 disabled={isAnalyzing || !websiteUrl}
-                className="px-6"
+                className="bg-purple-600 hover:bg-purple-700 text-white px-6"
               >
                 {isAnalyzing ? (
                   <>
@@ -158,81 +138,77 @@ const ChannelRecommendationsNew = () => {
             </div>
           </CardContent>
         </Card>
-
-        {/* Error Display */}
-        {error && (
-          <Card className="mb-8 border-destructive">
-            <CardContent className="pt-6">
-              <div className="text-destructive">
-                <h3 className="font-semibold mb-2">Analysis Error</h3>
-                <p>{error}</p>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Results */}
+        
+        {/* Results will be displayed here */}
         {channels.length > 0 && (
           <div className="space-y-6">
-            <Card>
+            <Card className="bg-purple-800/50 border-purple-600">
               <CardHeader>
-                <CardTitle className="flex items-center gap-3">
-                  <Brain className="w-6 h-6 text-primary" />
+                <CardTitle className="text-white flex items-center gap-3">
+                  <Trophy className="w-6 h-6 text-purple-300" />
                   AI-Powered Recommendations ({channels.length})
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {channels.map((channel, index) => (
-                    <div key={index} className="border rounded-lg p-4 hover:bg-muted/50 transition-colors">
-                      <div className="flex items-start space-x-3">
-                        <Avatar className="w-12 h-12">
-                          <AvatarFallback className="bg-primary/20">
-                            <Youtube className="w-6 h-6 text-primary" />
-                          </AvatarFallback>
-                        </Avatar>
+                    <div 
+                      key={index} 
+                      className="bg-purple-700/30 border border-purple-600/50 rounded-lg p-4 hover:bg-purple-700/50 transition-all duration-200"
+                    >
+                      <div className="flex flex-col space-y-3">
+                        <div className="flex items-center justify-between">
+                          <h4 className="font-semibold text-white truncate flex-1">
+                            {channel.name}
+                          </h4>
+                          <Badge 
+                            variant="secondary" 
+                            className="bg-purple-600/50 text-purple-100 text-xs ml-2"
+                          >
+                            {channel.relevanceScore}% match
+                          </Badge>
+                        </div>
                         
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between mb-2">
-                            <h4 className="font-medium truncate">{channel.name}</h4>
-                            <Badge variant="secondary" className="text-xs">
-                              {channel.relevanceScore}% match
-                            </Badge>
-                          </div>
-                          
-                          <p className="text-sm text-muted-foreground mb-2 line-clamp-2">
-                            {channel.description}
-                          </p>
+                        <p className="text-purple-200 text-sm line-clamp-3">
+                          {channel.description}
+                        </p>
 
-                          {channel.reason && (
-                            <p className="text-xs text-primary mb-3 italic">
-                              🎯 {channel.reason}
-                            </p>
-                          )}
+                        {channel.reason && (
+                          <p className="text-purple-300 text-xs italic">
+                            🎯 {channel.reason}
+                          </p>
+                        )}
+                        
+                        <div className="flex items-center justify-between pt-2">
+                          <Badge 
+                            variant="outline" 
+                            className="text-xs bg-purple-600/20 border-purple-500 text-purple-200"
+                          >
+                            {channel.category}
+                          </Badge>
                           
-                          <div className="flex items-center justify-between">
-                            <Badge variant="outline" className="text-xs">
-                              {channel.category}
-                            </Badge>
-                            
-                            <div className="flex space-x-2">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-7 px-2"
-                                onClick={() => window.open(`https://www.youtube.com/channel/${channel.channelId}`, '_blank')}
-                              >
-                                <ExternalLink className="w-3 h-3" />
-                              </Button>
-                              <Button
-                                size="sm"
-                                className="h-7 px-3"
-                                onClick={() => addChannel(channel)}
-                              >
-                                <Plus className="w-3 h-3 mr-1" />
-                                Add
-                              </Button>
-                            </div>
+                          <div className="flex space-x-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 px-2 bg-purple-600/20 border-purple-500 text-purple-200 hover:bg-purple-600/40"
+                              onClick={() => window.open(`https://www.youtube.com/channel/${channel.channelId}`, '_blank')}
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              className="h-7 px-3 bg-purple-600 hover:bg-purple-700 text-white"
+                              onClick={() => {
+                                toast({
+                                  title: "Channel Added",
+                                  description: `${channel.name} has been added to your sources`,
+                                });
+                              }}
+                            >
+                              <Plus className="w-3 h-3 mr-1" />
+                              Add
+                            </Button>
                           </div>
                         </div>
                       </div>
@@ -249,4 +225,4 @@ const ChannelRecommendationsNew = () => {
   );
 };
 
-export default ChannelRecommendationsNew;
+export default SmartYouTubeRecommendations;
