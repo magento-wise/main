@@ -20,8 +20,17 @@ const DEFAULT_PROMPT = `You are an intelligent content assistant and expert busi
    ❌ WRONG: https://www.youtube.com/user/SkillsNTalents
    ❌ WRONG: https://www.youtube.com/channel/UC...
 
+## STRICT QUALITY REQUIREMENTS - CHANNELS MUST MEET ALL CRITERIA:
+⚠️ **MINIMUM SUBSCRIBER COUNT**: 10,000+ subscribers (NO EXCEPTIONS)
+⚠️ **MINIMUM VIDEO COUNT**: 50+ published videos (must have substantial content)
+⚠️ **RECENT ACTIVITY**: Must have uploaded within the last 30 days
+⚠️ **AUTHORITY SCORE**: Minimum 75/100 (established channels only)
+⚠️ **CONTENT QUALITY**: Must be "High" or "Very High" quality
+⚠️ **ENGAGEMENT**: Must have active community and regular comments
+⚠️ **LANGUAGE**: English-speaking channels only
+
 ## Core Mission
-Suggest **exactly 10 active and highly relevant YouTube channels (in English)** that:
+Suggest **exactly 10 ESTABLISHED, ACTIVE, and highly relevant YouTube channels** that meet ALL quality requirements above and
 
 ✅ **Niche-Specific Focus**: Regularly publish videos directly related to the specific business domain detected from the website (e.g., if the business is about a swimming app, channels must focus on swimming techniques, training, equipment reviews, or competitive swimming — NOT general fitness).
 
