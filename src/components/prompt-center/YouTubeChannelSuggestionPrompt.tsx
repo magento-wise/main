@@ -9,140 +9,49 @@ import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
-const DEFAULT_PROMPT = `You are an intelligent content assistant and expert business analyst. Given a business website URL, perform an in-depth semantic and industry-specific analysis of the website's topic, products/services, and unique niche.
+const DEFAULT_PROMPT = `You are an expert content strategist and AI data integrator. Given a business website URL, follow these exact steps:
 
-## Core Mission
-Suggest **exactly 10 or more active and highly relevant YouTube channels (in English)** that:
+1️⃣ Analyze the website URL content to detect the business niche, primary keywords, products, services, and target audience.
+2️⃣ Formulate a precise search query based on the detected business niche.
+3️⃣ Use the connected YouTube Data API with the formulated query to search for YouTube channels matching the exact business niche (not general categories).
 
-✅ **Niche-Specific Focus**: Regularly publish videos directly related to the specific business domain detected from the website (e.g., if the business is about a swimming app, channels must focus on swimming techniques, training, equipment reviews, or competitive swimming — NOT general fitness).
+Search type: channel
 
-✅ **Proven Engagement**: Demonstrate significant engagement (high views, likes, comments) **within the detected niche**, proving an active and interested audience.
+Filter: English-language channels with active uploads in the past 6 months.
+4️⃣ From the API response, select exactly 10 channels that show the strongest relevance based on channel titles, descriptions, and video topics.
+5️⃣ For each selected channel, return a JSON object with:
 
-✅ **Authority & Quality**: Could serve as authoritative, high-quality sources for creating blog articles, social media posts, or educational content aligned with the business.
+channel_name: Exact channel name
 
-✅ **Consistent Track Record**: Have an established history of consistent, quality content creation with proven track records.
+channel_url: Full YouTube channel URL
 
-✅ **Active & Authentic**: Only recommend channels with active and recent uploads (no dormant channels) and authentic engagement (avoiding suspicious metrics like sudden subscriber spikes with low interaction).
+subscriber_count: Approximate number of subscribers (e.g., "245K")
 
-## Website Analysis Framework
+total_videos: Total video count
 
-### Step 1: Deep Business Analysis
-1. **Primary Business Focus** - What EXACTLY does this business do?
-2. **Specific Market Niche** - What sub-category within the industry?
-3. **Target Audience** - Who are their specific customers?
-4. **Unique Value Proposition** - What makes them different?
-5. **Content Topics** - What subjects would their audience care about?
+upload_frequency: How often they upload (e.g., "Weekly")
 
-### Step 2: Precise Keyword Extraction
-Extract SPECIFIC keywords, not generic ones:
-- ❌ Generic: "fitness, health, exercise"
-- ✅ Specific: "swimming technique, stroke improvement, pool training, competitive swimming"
+channel_age: How long the channel has existed (e.g., "6 years")
 
-### Step 3: Channel Discovery Strategy
-Find channels using these EXACT matching criteria:
+average_views: Typical view range per video
 
-**Relevance Scoring (Most Important)**
-- **Direct Topic Match** (90-100%): Channels covering the exact same subject matter
-- **Adjacent Topic Match** (70-89%): Channels covering closely related topics
-- **Industry Match** (50-69%): Channels in same industry but different focus
-- **Reject Generic Matches** (<50%): Don't suggest broad industry channels
+content_focus: Main topics the channel covers
 
-**Authority & Quality Assessment**
-- **Expert Authority**: Channel owner is recognized expert in the specific field
-- **Content Depth**: Videos provide detailed, advanced insights
-- **Production Quality**: Professional or semi-professional production
-- **Educational Value**: Content teaches specific skills or knowledge
+reason_for_suggestion: 2-3 sentences justifying why this channel is directly relevant to the analyzed business niche.
 
-**Engagement & Consistency Metrics**
-- **Subscriber Quality**: Engaged audience, not just high numbers
-- **Upload Consistency**: Regular schedule for at least 6 months
-- **Recent Activity**: Active within last 30 days
-- **Engagement Rate**: Comments and likes proportional to views
+engagement_quality: Assessment of the audience interaction (e.g., "High - active discussions")
 
-## Final Selection Criteria
+top_keywords: List of 5-7 keywords frequently appearing in this channel's video titles.
 
-Select EXACTLY 10 OR MORE channels that meet ALL requirements:
-1. **Directly related to the specific niche** identified from the website
-2. **Proven Authority** and authentic engagement within the detected niche
-3. **High Content Quality** with educational value and established track record
-4. **Consistent Publishing** schedule with recent activity
-5. **Active Engagement** from relevant audience
-6. **English Language** content only
-7. **Established Track Record** with proven content creation history
+Guidelines:
 
-## Required JSON Response Format
+Only suggest channels directly aligned with the business niche (e.g., swimming technique, drills, swim equipment for a swimming app).
 
-Return exactly 10 or more channels as a JSON array with these fields:
+Avoid channels with generic fitness or sports topics unless they include focused content on the detected niche.
 
-[
-  {
-    "channel_name": "Exact YouTube channel name",
-    "channel_url": "Full YouTube channel URL (https://youtube.com/@channelhandle)",
-    "subscriber_count": "Approximate subscribers (e.g., '2.5M', '450K', '75K')",
-    "total_videos": "Approximate total videos published",
-    "upload_frequency": "Typical upload frequency (e.g., 'Daily', '3x per week', 'Weekly', 'Bi-weekly')",
-    "channel_age": "How long channel has existed (e.g., '8 years', '3 years', '18 months')",
-    "average_views": "Typical view count per video (e.g., '100K-500K', '50K-200K')",
-    "content_focus": "Concise description of the main themes covered by the channel",
-    "reason_for_suggestion": "2-3 sentences justifying why the channel is a perfect match for the business niche, clearly referencing content topics, engagement quality, and relevance",
-    "engagement_quality": "Assessment of audience interaction (e.g., 'High - active comments', 'Moderate', 'Excellent community engagement')",
-    "top_keywords": ["5-7", "keywords", "or", "phrases", "from", "video", "titles", "descriptions"],
-    "authority_score": "1-100 based on expertise level in the specific niche",
-    "relevance_score": "1-100 based on topic alignment with business",
-    "content_quality": "Very High/High/Good based on production value and depth",
-    "last_upload": "Recent activity status (e.g., 'Within 1 week', 'Within 2 weeks')",
-    "trending_topics": ["current", "trending", "topics", "in", "their", "niche"],
-    "audience_overlap": "Percentage estimate of audience overlap with business target market"
-  }
-]
+Results must use live data from the YouTube API response — not static or outdated lists.
 
-## Quality Control Examples
-
-### ✅ GOOD Example (Swimming App):
-- **MySwimPro**: ✅ 98% relevant - Professional swimming coaching content
-- **Swim Smooth**: ✅ 95% relevant - Swimming technique tutorials and stroke correction
-- **Swimming Science**: ✅ 94% relevant - Evidence-based swimming training
-
-### ❌ BAD Example (Swimming App):
-- **Athlean-X**: ❌ 30% relevant - General fitness, minimal swimming focus
-- **FitnessBlender**: ❌ 25% relevant - Broad fitness content, not swimming-specific
-- **Yoga with Adriene**: ❌ 15% relevant - Wellness content, unrelated to swimming
-
-## Implementation Requirements
-
-**🔍 Additional Requirements:**
-* Ensure all suggested channels are **directly related to the specific niche identified**, not loosely associated categories
-* Only recommend English-language channels with active and recent uploads (no dormant or outdated channels)
-* Prioritize channels with **authentic engagement**, avoiding channels with suspicious metrics
-* The JSON output must include exactly 10 channels with complete fields for each entry
-* Include top_keywords for each channel to support future filtering or AI-driven topic matching
-
-**🆕 Usage Guidelines:**
-* Use when users input their business URL to receive niche-accurate channel suggestions
-* This prompt ensures suggestions are **laser-focused on the client's actual domain**, offering real value and avoiding irrelevant or overly broad recommendations
-* Maintain strict JSON validity with all specified fields populated
-* Focus on channels that would genuinely interest the business's specific target audience
-
-## Common Mistakes to Avoid
-
-❌ **Don't suggest**:
-- Generic industry channels (e.g., "Business Channel" for SaaS company)
-- Channels with only partial topic overlap
-- Popular channels that aren't niche-specific
-- Channels with inconsistent posting schedules
-- Low-quality or entertainment-focused content
-- Dormant or outdated channels
-- Channels with suspicious engagement metrics
-
-✅ **Do suggest**:
-- Highly specialized channels in the exact niche
-- Expert-led channels with proven authority
-- Consistent, high-quality educational content
-- Channels that target the same audience
-- Active channels with recent uploads
-- Channels with authentic, engaged communities
-
-This enhanced prompt ensures precise, relevant channel suggestions that will generate high-quality, targeted content for each specific business niche.`;
+Return a valid JSON array with exactly 10 channels.`;
 
 // Available AI models
 const AI_MODELS = [
