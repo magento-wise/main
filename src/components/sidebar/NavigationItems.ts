@@ -180,6 +180,12 @@ export const developerItems = [
     description: 'Advanced development utilities'
   },
   {
+    title: 'Onboarding Editor',
+    url: '/dev-tools/onboarding',
+    icon: BookOpen,
+    description: 'Edit onboarding flow for new users'
+  },
+  {
     title: 'Users',
     url: '/admin/users',
     icon: Users,

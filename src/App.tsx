@@ -89,6 +89,7 @@ const App = () => (
               <Route path="/pipeline-dashboard" element={<PipelineDashboard />} />
               <Route path="/social-media" element={<SocialMedia />} />
               <Route path="/dev-tools" element={<DevTools />} />
+              <Route path="/dev-tools/onboarding" element={<OnBoarding />} />
               <Route path="/prompt-center" element={<PromptCenter />} />
               <Route path="/prompt-hierarchy" element={<PromptHierarchy />} />
               <Route path="/welcome" element={<Welcome />} />
