@@ -127,25 +127,9 @@ serve(async (req) => {
     }
 
     const customPrompt = youtubeChannelPromptConfig.content;
-    const originalModel = youtubeChannelPromptConfig.ai_model || 'gpt-4o-mini';
+    const selectedModel = youtubeChannelPromptConfig.ai_model || 'gpt-4o-mini';
     
-    console.log('📋 Original model from config:', originalModel);
-    
-    // Map any invalid model names to valid OpenAI models
-    let selectedModel = originalModel;
-    
-    // Fix invalid model names - be more specific about validation
-    if (selectedModel.includes('claude') || 
-        selectedModel.includes('gpt-4.1') || 
-        selectedModel.includes('sonnet') ||
-        selectedModel.includes('haiku') ||
-        selectedModel.includes('opus') ||
-        !selectedModel.startsWith('gpt-')) {
-      console.log('⚠️ Invalid model detected, mapping to gpt-4o-mini');
-      selectedModel = 'gpt-4o-mini'; // Use a reliable, fast model
-    }
-    
-    console.log('✅ Final model selected:', selectedModel);
+    console.log('📋 Model from config:', selectedModel);
 
     // Scrape and analyze the website
     let websiteContent = '';
@@ -195,12 +179,69 @@ Please analyze this website and provide exactly 10 high-quality YouTube channels
     let channels = [];
     
     try {
-      // Use OpenAI by default, fallback to Anthropic
       console.log('🤖 Starting AI analysis with enhanced niche-specific prompting');
       console.log('🤖 Prompt length:', fullPrompt.length);
+      console.log('🤖 Selected model:', selectedModel);
       
-      if (openaiApiKey) {
-        console.log('🤖 Using OpenAI GPT-4.1');
+      // Check if it's a Claude model
+      if (selectedModel.includes('claude') || selectedModel.includes('sonnet') || selectedModel.includes('haiku') || selectedModel.includes('opus')) {
+        if (!anthropicApiKey) {
+          console.error('❌ Claude model selected but no Anthropic API key found');
+          throw new Error('Claude model selected but Anthropic API key not configured. Please add your Anthropic API key or switch to an OpenAI model.');
+        }
+        
+        console.log('🤖 Using Anthropic Claude:', selectedModel);
+        
+        const response = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${anthropicApiKey}`,
+            'Content-Type': 'application/json',
+            'anthropic-version': '2023-06-01'
+          },
+          body: JSON.stringify({
+            model: selectedModel,
+            max_tokens: 4000,
+            messages: [
+              {
+                role: 'user',
+                content: fullPrompt
+              }
+            ]
+          }),
+        });
+
+        console.log('🤖 Claude response status:', response.status);
+        const data = await response.json();
+        
+        if (data.error) {
+          console.error('🤖 Claude API error details:', data.error);
+          throw new Error(`Anthropic API error: ${data.error.message}`);
+        }
+        
+        const aiResponse = data.content[0].text;
+        console.log('🤖 AI response length:', aiResponse.length);
+        console.log('🤖 AI response preview:', aiResponse.substring(0, 200) + '...');
+        
+        try {
+          // Extract JSON from response (in case there's extra text)
+          const jsonMatch = aiResponse.match(/\[[\s\S]*\]/);
+          if (jsonMatch) {
+            console.log('🤖 Found JSON match in response');
+            channels = JSON.parse(jsonMatch[0]);
+          } else {
+            console.log('🤖 No JSON match, parsing full response');
+            channels = JSON.parse(aiResponse);
+          }
+          console.log('🤖 Successfully parsed', channels.length, 'channels');
+        } catch (parseError) {
+          console.error('❌ Failed to parse Claude response:', parseError);
+          console.log('🤖 Raw AI response for debugging:', aiResponse);
+          throw new Error('Failed to parse AI recommendations: ' + parseError.message);
+        }
+        
+      } else if (openaiApiKey) {
+        console.log('🤖 Using OpenAI as fallback');
         
         const response = await fetch('https://api.openai.com/v1/chat/completions', {
           method: 'POST',
@@ -209,7 +250,7 @@ Please analyze this website and provide exactly 10 high-quality YouTube channels
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            model: selectedModel,
+            model: 'gpt-4o-mini',
             messages: [
               {
                 role: 'system',
@@ -253,48 +294,8 @@ Please analyze this website and provide exactly 10 high-quality YouTube channels
           console.log('🤖 Raw AI response for debugging:', aiResponse);
           throw new Error('Failed to parse AI recommendations: ' + parseError.message);
         }
-        
-      } else if (anthropicApiKey) {
-        console.log('🤖 Using Anthropic Claude');
-        const response = await fetch('https://api.anthropic.com/v1/messages', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${anthropicApiKey}`,
-            'Content-Type': 'application/json',
-            'anthropic-version': '2023-06-01'
-          },
-          body: JSON.stringify({
-            model: 'claude-3-5-sonnet-20241022',
-            max_tokens: 4000,
-            messages: [
-              {
-                role: 'user',
-                content: fullPrompt
-              }
-            ]
-          }),
-        });
-
-        const data = await response.json();
-        if (data.error) {
-          throw new Error(`Anthropic API error: ${data.error.message}`);
-        }
-        
-        const aiResponse = data.content[0].text;
-        
-        try {
-          // Extract JSON from response (in case there's extra text)
-          const jsonMatch = aiResponse.match(/\[[\s\S]*\]/);
-          if (jsonMatch) {
-            channels = JSON.parse(jsonMatch[0]);
-          } else {
-            channels = JSON.parse(aiResponse);
-          }
-        } catch (parseError) {
-          console.error('❌ Failed to parse Claude response:', parseError);
-          console.log('Raw AI response:', aiResponse);
-          throw new Error('Failed to parse AI recommendations');
-        }
+      } else {
+        throw new Error('No compatible API key found for the selected model');
       }
 
     } catch (aiError) {
@@ -333,7 +334,7 @@ Please analyze this website and provide exactly 10 high-quality YouTube channels
           website_url: url,
           channels_found: channels.length,
           analysis_type: 'enhanced-niche-specific',
-          ai_provider: openaiApiKey ? 'OpenAI GPT-4.1' : 'Claude'
+          ai_provider: selectedModel.includes('claude') ? 'Claude' : 'OpenAI'
         }
       }),
       { 
