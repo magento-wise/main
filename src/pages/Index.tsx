@@ -24,11 +24,14 @@ const Index = () => {
     queryFn: async () => {
       if (!user) return null;
       console.log('Checking owner config for user:', user.id);
-      const { data, error } = await supabase
+      const { data: ownerConfigArray, error } = await supabase
         .from('owner_config')
         .select('*')
         .eq('owner_user_id', user.id)
-        .maybeSingle();
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      const data = ownerConfigArray?.[0];
       
       if (error) {
         console.error('Owner config error:', error);
