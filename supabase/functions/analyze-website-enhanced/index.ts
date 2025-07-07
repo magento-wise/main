@@ -71,8 +71,43 @@ serve(async (req) => {
     console.log('🌐 Scraping website content...');
     const websiteContent = await scrapeWebsite(url);
     
-    // Enhanced prompt for much better accuracy
-    const enhancedPrompt = `You are an intelligent content assistant and expert business analyst. Given a business website URL and its content, perform an in-depth semantic and industry-specific analysis to suggest highly relevant YouTube channels.
+    // Get prompt from Prompt Center (owner_config)
+    console.log('📋 Loading prompt from Prompt Center...');
+    let promptContent = '';
+    let customModel = aiModel; // Use configured model as fallback
+    
+    if (userId) {
+      try {
+        const { data: ownerConfig } = await supabase
+          .from('owner_config')
+          .select('global_settings')
+          .eq('owner_user_id', userId)
+          .maybeSingle();
+          
+        if (ownerConfig?.global_settings) {
+          const globalSettings = ownerConfig.global_settings as any;
+          const youtubePromptConfig = globalSettings.youtube_channel_suggestion_prompt;
+          
+          if (youtubePromptConfig?.content) {
+            promptContent = youtubePromptConfig.content;
+            console.log('✅ Using custom prompt from Prompt Center');
+            
+            // Use the AI model specified in the prompt config
+            if (youtubePromptConfig.ai_model) {
+              customModel = youtubePromptConfig.ai_model;
+              console.log('🤖 Using custom AI model from prompt config:', customModel);
+            }
+          }
+        }
+      } catch (error) {
+        console.error('❌ Error loading custom prompt:', error);
+      }
+    }
+    
+    // Fallback to default prompt if no custom prompt found
+    if (!promptContent) {
+      console.log('📋 Using fallback default prompt');
+      promptContent = `You are an intelligent content assistant and expert business analyst. Given a business website URL and its content, perform an in-depth semantic and industry-specific analysis to suggest highly relevant YouTube channels.
 
 ## CRITICAL URL FORMAT REQUIREMENT
 ⚠️ **MANDATORY**: All channel_url fields MUST use the modern @handle format: https://www.youtube.com/@channelhandle
@@ -83,72 +118,11 @@ serve(async (req) => {
    ❌ WRONG: https://www.youtube.com/user/SkillsNTalents
    ❌ WRONG: https://www.youtube.com/channel/UC...
 
-## Website Content Analysis
-URL: ${url}
-Content: ${websiteContent.slice(0, 3000)}...
-
-${userContext ? `
-## User Business Context
-Industry: ${userContext.industry}
-Content Preferences: ${userContext.content_preferences}
-Target Audience: ${userContext.target_audience}
-Business Type: ${userContext.business_type}
-Content Style: ${userContext.content_style}
-` : ''}
-
 ## Core Mission
-Suggest **exactly 10 active and highly relevant YouTube channels (in English)** that:
-
-✅ **Niche-Specific Focus**: Regularly publish videos directly related to the specific business domain detected from the website (e.g., if the business is about a swimming app, channels must focus on swimming techniques, training, equipment reviews, or competitive swimming — NOT general fitness).
-
-✅ **Proven Engagement**: Demonstrate significant engagement (high views, likes, comments) **within the detected niche**, proving an active and interested audience.
-
-✅ **Authority & Quality**: Could serve as authoritative, high-quality sources for creating blog articles, social media posts, or educational content aligned with the business.
-
-✅ **Consistent Track Record**: Have an established history of consistent, quality content creation with proven track records.
-
-✅ **Active & Authentic**: Only recommend channels with active and recent uploads (no dormant channels) and authentic engagement (avoiding suspicious metrics like sudden subscriber spikes with low interaction).
-
-## Website Analysis Framework
-
-### Step 1: Deep Business Analysis
-1. **Primary Business Focus** - What EXACTLY does this business do?
-2. **Specific Market Niche** - What sub-category within the industry?
-3. **Target Audience** - Who are their specific customers?
-4. **Unique Value Proposition** - What makes them different?
-5. **Content Topics** - What subjects would their audience care about?
-
-### Step 2: Precise Keyword Extraction
-Extract SPECIFIC keywords, not generic ones:
-- ❌ Generic: "fitness, health, exercise"
-- ✅ Specific: "swimming technique, stroke improvement, pool training, competitive swimming"
-
-### Step 3: Channel Discovery Strategy
-Find channels using these EXACT matching criteria:
-
-**Relevance Scoring (Most Important)**
-- **Direct Topic Match** (90-100%): Channels covering the exact same subject matter
-- **Adjacent Topic Match** (70-89%): Channels covering closely related topics
-- **Industry Match** (50-69%): Channels in same industry but different focus
-- **Reject Generic Matches** (<50%): Don't suggest broad industry channels
-
-## Final Selection Criteria
-
-Select EXACTLY 10 channels that meet ALL requirements:
-1. **Directly related to the specific niche** identified from the website
-2. **Proven Authority** and authentic engagement within the detected niche
-3. **High Content Quality** with educational value and established track record
-4. **Consistent Publishing** schedule with recent activity
-5. **Active Engagement** from relevant audience
-6. **English Language** content only
-7. **Established Track Record** with proven content creation history
+Suggest **exactly 10 active and highly relevant YouTube channels (in English)** that are directly related to the specific business niche.
 
 ## Required JSON Response Format
-
 Return exactly 10 channels as a JSON array with these fields:
-
-CRITICAL: For channel_url, use ONLY the modern @handle format: https://www.youtube.com/@channelhandle
-Do NOT use /c/, /user/, or /channel/ formats as they often break.
 
 {
   "success": true,
@@ -161,13 +135,13 @@ Do NOT use /c/, /user/, or /channel/ formats as they often break.
   "channels": [
     {
       "channel_name": "Exact YouTube channel name",
-      "channel_url": "https://www.youtube.com/@channelhandle (MODERN FORMAT ONLY)",
+      "channel_url": "https://www.youtube.com/@channelhandle",
       "channelId": "YouTube channel ID",
-      "subscriber_count": "Approximate subscribers (e.g., '2.5M', '450K', '75K')",
+      "subscriber_count": "Approximate subscribers",
       "total_videos": "Approximate total videos published",
-      "upload_frequency": "Typical upload frequency (e.g., 'Daily', '3x per week', 'Weekly')",
-      "channel_age": "How long channel has existed (e.g., '8 years', '3 years')",
-      "average_views": "Typical view count per video (e.g., '100K-500K', '50K-200K')",
+      "upload_frequency": "Typical upload frequency",
+      "channel_age": "How long channel has existed",
+      "average_views": "Typical view count per video",
       "content_focus": "Concise description of main themes covered",
       "reason_for_suggestion": "2-3 sentences justifying perfect match for business niche",
       "engagement_quality": "Assessment of audience interaction",
@@ -182,28 +156,28 @@ Do NOT use /c/, /user/, or /channel/ formats as they often break.
   ]
 }
 
-## Quality Control Examples
-
-### ✅ GOOD Example (Swimming App):
-- **MySwimPro**: ✅ 98% relevant - Professional swimming coaching content
-- **Swim Smooth**: ✅ 95% relevant - Swimming technique tutorials  
-- **Swimming Science**: ✅ 94% relevant - Evidence-based swimming training
-
-### ❌ BAD Example (Swimming App):
-- **Athlean-X**: ❌ 30% relevant - General fitness, minimal swimming focus
-- **FitnessBlender**: ❌ 25% relevant - Broad fitness content
-
-## FINAL REMINDER - URL FORMAT
-🚨 **CRITICAL**: Every channel_url must be https://www.youtube.com/@channelhandle format
-🚨 **NO EXCEPTIONS**: Never use /c/, /user/, or /channel/ formats
-
-Focus on finding channels that are EXACTLY relevant to this specific business niche, not generic industry channels.
-
 IMPORTANT: Return ONLY valid JSON. No additional text or formatting.`;
+    }
+    
+    // Build the final prompt with context
+    const finalPrompt = `${promptContent}
 
-    // Make AI call with enhanced prompt
-    console.log('🤖 Calling AI service with enhanced prompt...');
-    const aiResponse = await callAIService(enhancedPrompt, aiProvider, selectedApiKey, aiModel);
+## Website Content Analysis
+URL: ${url}
+Content: ${websiteContent.slice(0, 3000)}...
+
+${userContext ? `
+## User Business Context
+Industry: ${userContext.industry}
+Content Preferences: ${userContext.content_preferences}
+Target Audience: ${userContext.target_audience}
+Business Type: ${userContext.business_type}
+Content Style: ${userContext.content_style}
+` : ''}`;
+
+    // Make AI call with custom or fallback prompt
+    console.log('🤖 Calling AI service with prompt from Prompt Center...');
+    const aiResponse = await callAIService(finalPrompt, aiProvider, selectedApiKey, customModel);
     
     console.log('✅ Enhanced analysis complete');
     
