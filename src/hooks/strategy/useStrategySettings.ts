@@ -16,11 +16,13 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
 
   // Auto-save when settings change
   useEffect(() => {
+    // Only auto-save if we have meaningful changes (not initial load)
+    if (settings === defaultSettings) return;
+    
     const timeoutId = setTimeout(() => {
-      if (settings !== defaultSettings) {
-        autoSaveSettings();
-      }
-    }, 2000); // Auto-save after 2 seconds of inactivity
+      console.log('Auto-save triggered with settings:', settings);
+      autoSaveSettings();
+    }, 1500); // Reduced to 1.5 seconds for faster saves
 
     return () => clearTimeout(timeoutId);
   }, [settings, customer.id]);
@@ -59,8 +61,8 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
               : []
           },
           messageStyle: Array.isArray(strategyData.messageStyle) ? strategyData.messageStyle : ['authoritative'],
-          language: strategyData.language || defaultSettings.language,
-          customPrompt: strategyData.customPrompt || defaultSettings.customPrompt,
+          language: strategyData.language && strategyData.language !== '' ? strategyData.language : defaultSettings.language,
+          customPrompt: strategyData.customPrompt || '',
           articleStructure: {
             sections: Array.isArray(strategyData.articleStructure?.sections) 
               ? strategyData.articleStructure.sections 
@@ -84,12 +86,12 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
 
   const autoSaveSettings = async () => {
     try {
-      console.log('Auto-saving strategy settings...');
+      console.log('Auto-saving strategy settings with language:', settings.language);
       
       const settingsForDb = {
         contentGoal: settings.contentGoal,
         messageStyle: Array.isArray(settings.messageStyle) ? settings.messageStyle : ['authoritative'],
-        language: settings.language,
+        language: settings.language, // Ensure language is always saved as-is
         enableLLMO: settings.enableLLMO,
         audienceProfile: settings.audienceProfile,
         contentDepth: settings.contentDepth,
@@ -106,6 +108,8 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
         articleStructure: settings.articleStructure
       };
 
+      console.log('Saving settings to DB:', { language: settingsForDb.language });
+
       const { error } = await supabase
         .from('customers')
         .update({
@@ -119,7 +123,7 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
         return;
       }
 
-      console.log('Strategy settings auto-saved successfully');
+      console.log('Strategy settings auto-saved successfully with language:', settingsForDb.language);
       setSavedTabs(new Set(['goals', 'psychology', 'demographics', 'structure', 'visual']));
     } catch (error) {
       console.error('Auto-save failed:', error);
@@ -134,7 +138,7 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
       const settingsForDb = {
         contentGoal: settingsToSave.contentGoal,
         messageStyle: Array.isArray(settingsToSave.messageStyle) ? settingsToSave.messageStyle : ['authoritative'],
-        language: settingsToSave.language,
+        language: settingsToSave.language, // Ensure language is always saved as-is
         enableLLMO: settingsToSave.enableLLMO,
         audienceProfile: settingsToSave.audienceProfile,
         contentDepth: settingsToSave.contentDepth,
@@ -150,6 +154,8 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
         },
         articleStructure: settingsToSave.articleStructure
       };
+
+      console.log('Manual save - language being saved:', settingsForDb.language);
 
       const { error } = await supabase
         .from('customers')
@@ -192,6 +198,7 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
     savedTabs,
     setSavedTabs,
     saveStrategy,
-    resetSettings
+    resetSettings,
+    autoSaveSettings
   };
 };

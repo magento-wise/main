@@ -13,14 +13,24 @@ export const useContentStrategy = (customer: Customer, onUpdate: () => void) => 
     savedTabs,
     setSavedTabs,
     saveStrategy: saveStrategyInternal,
-    resetSettings
+    resetSettings,
+    autoSaveSettings
   } = useStrategySettings(customer, onUpdate);
 
   const { handleQuickSetup } = useStrategyQuickSetup(setSettings);
   const { syncWithActivepieces, isSyncing } = useStrategySync(customer);
 
   const handleSettingChange = (key: keyof StrategySettings, value: any) => {
+    console.log(`Setting ${key} changed to:`, value);
     setSettings(prev => ({ ...prev, [key]: value }));
+    
+    // For language changes, save immediately to ensure persistence
+    if (key === 'language') {
+      console.log('Language changed to:', value, '- triggering immediate save');
+      setTimeout(() => {
+        autoSaveSettings();
+      }, 100); // Very short delay to ensure state is updated
+    }
     
     const tabMapping: Record<string, string> = {
       contentGoal: 'goals',
