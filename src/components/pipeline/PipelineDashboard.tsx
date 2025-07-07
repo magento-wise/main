@@ -1,9 +1,10 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { usePipelineData } from '@/services/PipelineDataService';
 import { 
   Play, 
   Clock, 
@@ -17,111 +18,59 @@ import {
   CheckCircle,
   AlertTriangle,
   Loader,
-  Settings
+  Settings,
+  Database,
+  Activity
 } from 'lucide-react';
 
 const PipelineDashboard = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedChannel, setSelectedChannel] = useState('all');
+  
+  // Use real pipeline data service
+  const { 
+    overview, 
+    items, 
+    tables, 
+    mappings, 
+    loading, 
+    error, 
+    lastUpdated,
+    refresh 
+  } = usePipelineData();
 
-  // Mock data for the pipeline stages
-  const pipelineData = {
-    videoInput: [
-      {
-        id: 1,
-        title: 'Advanced SEO Strategies for 2024',
-        channel: 'SEO Mastery',
-        duration: '12:45',
-        status: 'ready',
-        thumbnail: 'gradient-red'
-      },
-      {
-        id: 2,
-        title: 'Content Marketing Trends',
-        channel: 'Marketing Pro',
-        duration: '8:30',
-        status: 'ready',
-        thumbnail: 'gradient-purple'
-      }
-    ],
-    transcriptExtraction: [
-      {
-        id: 3,
-        title: 'YouTube Algorithm Secrets',
-        channel: 'Creator Hub',
-        duration: '15:22',
-        status: 'extracting',
-        progress: 65,
-        thumbnail: 'gradient-orange'
-      }
-    ],
-    aiGeneration: [
-      {
-        id: 4,
-        title: 'Social Media Analytics Deep Dive',
-        channel: 'Data Insights',
-        duration: '10:15',
-        status: 'generating',
-        progress: 80,
-        thumbnail: 'gradient-purple-pink'
-      }
-    ],
-    qualityReview: [
-      {
-        id: 5,
-        title: 'Email Marketing Best Practices',
-        channel: 'Email Expert',
-        duration: '9:45',
-        status: 'review',
-        seoScore: 92,
-        readabilityScore: 88,
-        thumbnail: 'gradient-emerald'
-      },
-      {
-        id: 6,
-        title: 'Conversion Rate Optimization',
-        channel: 'CRO Master',
-        duration: '11:30',
-        status: 'needs-review',
-        seoScore: 76,
-        readabilityScore: 82,
-        thumbnail: 'gradient-amber'
-      }
-    ],
-    publishing: [
-      {
-        id: 7,
-        title: 'Brand Authority Building',
-        channel: 'Authority Expert',
-        duration: '13:20',
-        status: 'scheduled',
-        publishDate: '2024-01-15 10:00',
-        thumbnail: 'gradient-indigo'
-      },
-      {
-        id: 8,
-        title: 'Content Distribution Strategies',
-        channel: 'Content King',
-        duration: '7:50',
-        status: 'publishing',
-        progress: 45,
-        thumbnail: 'gradient-green'
-      }
-    ]
+  // Group items by stage for kanban display
+  const groupedItems = items.reduce((acc, item) => {
+    const stage = item.stage || 'unknown';
+    if (!acc[stage]) acc[stage] = [];
+    acc[stage].push(item);
+    return acc;
+  }, {} as Record<string, typeof items>);
+
+  // Define stage configurations
+  const stageConfig = {
+    input: { name: 'Video Input', color: 'blue', icon: Play },
+    analysis: { name: 'Analysis', color: 'yellow', icon: Loader },
+    approval: { name: 'Review', color: 'orange', icon: Eye },
+    generation: { name: 'Generation', color: 'purple', icon: Zap },
+    enhancement: { name: 'Enhancement', color: 'indigo', icon: Settings },
+    complete: { name: 'Complete', color: 'green', icon: CheckCircle },
+    unknown: { name: 'Processing', color: 'gray', icon: Activity }
   };
 
-  const getThumbnailClass = (thumbnail: string) => {
+  const stages = Object.keys(stageConfig);
+
+  const getThumbnailClass = (stage: string) => {
     const classes = {
-      'gradient-red': 'bg-gradient-to-br from-red-500 to-red-700',
-      'gradient-purple': 'bg-gradient-to-br from-purple-500 to-purple-700',
-      'gradient-orange': 'bg-gradient-to-br from-orange-500 to-orange-700',
-      'gradient-purple-pink': 'bg-gradient-to-br from-purple-500 to-pink-600',
-      'gradient-emerald': 'bg-gradient-to-br from-emerald-500 to-emerald-700',
-      'gradient-amber': 'bg-gradient-to-br from-amber-500 to-amber-700',
-      'gradient-indigo': 'bg-gradient-to-br from-indigo-500 to-indigo-700',
-      'gradient-green': 'bg-gradient-to-br from-green-500 to-green-700'
+      input: 'bg-gradient-to-br from-blue-500 to-blue-700',
+      analysis: 'bg-gradient-to-br from-yellow-500 to-yellow-700',
+      approval: 'bg-gradient-to-br from-orange-500 to-orange-700',
+      generation: 'bg-gradient-to-br from-purple-500 to-purple-700',
+      enhancement: 'bg-gradient-to-br from-indigo-500 to-indigo-700',
+      complete: 'bg-gradient-to-br from-green-500 to-green-700',
+      unknown: 'bg-gradient-to-br from-gray-500 to-gray-700'
     };
-    return classes[thumbnail] || classes['gradient-purple'];
+    return classes[stage] || classes['unknown'];
   };
 
   const getStatusBadge = (status: string) => {
@@ -162,15 +111,15 @@ const PipelineDashboard = () => {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
           <Card className="bg-white/5 backdrop-blur-md border-white/10">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-gray-400 text-sm">In Progress</p>
-                  <p className="text-2xl font-bold text-white">8</p>
+                  <p className="text-gray-400 text-sm">Total Items</p>
+                  <p className="text-2xl font-bold text-white">{overview.total}</p>
                 </div>
-                <Clock className="w-8 h-8 text-blue-400" />
+                <Database className="w-8 h-8 text-blue-400" />
               </div>
             </CardContent>
           </Card>
@@ -179,10 +128,10 @@ const PipelineDashboard = () => {
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-gray-400 text-sm">Completed Today</p>
-                  <p className="text-2xl font-bold text-white">24</p>
+                  <p className="text-gray-400 text-sm">Recent Activity</p>
+                  <p className="text-2xl font-bold text-white">{overview.recentActivity}</p>
                 </div>
-                <CheckCircle className="w-8 h-8 text-green-400" />
+                <Activity className="w-8 h-8 text-green-400" />
               </div>
             </CardContent>
           </Card>
@@ -191,10 +140,22 @@ const PipelineDashboard = () => {
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-gray-400 text-sm">Avg Process Time</p>
-                  <p className="text-2xl font-bold text-white">3.2min</p>
+                  <p className="text-gray-400 text-sm">Processing Progress</p>
+                  <p className="text-2xl font-bold text-white">{overview.processingProgress}%</p>
                 </div>
                 <Zap className="w-8 h-8 text-purple-400" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white/5 backdrop-blur-md border-white/10">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-gray-400 text-sm">Tables Found</p>
+                  <p className="text-2xl font-bold text-white">{tables.length}</p>
+                </div>
+                <Settings className="w-8 h-8 text-indigo-400" />
               </div>
             </CardContent>
           </Card>
@@ -219,225 +180,104 @@ const PipelineDashboard = () => {
       </div>
 
       {/* Pipeline Kanban Board */}
-      <div className="grid grid-cols-1 xl:grid-cols-5 gap-6 mb-8">
-        {/* Stage 1: Video Input */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-white flex items-center">
-              <div className="w-3 h-3 bg-blue-500 rounded-full mr-2"></div>
-              Video Input
-            </h3>
-            <Badge className="bg-blue-500/20 text-blue-400">{pipelineData.videoInput.length}</Badge>
-          </div>
-          
-          {pipelineData.videoInput.map((video) => (
-            <Card key={video.id} className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg cursor-grab active:cursor-grabbing">
-              <CardContent className="p-4">
-                <div className={`w-full h-24 ${getThumbnailClass(video.thumbnail)} rounded-lg mb-3 flex items-center justify-center group`}>
-                  <Play className="w-8 h-8 text-white opacity-80 group-hover:opacity-100 transition-opacity" />
-                  <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <MoreVertical className="w-4 h-4 text-white" />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <h4 className="text-white text-sm font-medium line-clamp-2">{video.title}</h4>
-                  <div className="flex items-center justify-between text-xs text-gray-400">
-                    <span>{video.channel}</span>
-                    <span>{video.duration}</span>
-                  </div>
-                  {getStatusBadge(video.status)}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+      {loading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader className="w-8 h-8 text-white animate-spin mr-2" />
+          <span className="text-white">Discovering pipeline data...</span>
         </div>
-
-        {/* Stage 2: Transcript Extraction */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-white flex items-center">
-              <div className="w-3 h-3 bg-yellow-500 rounded-full mr-2"></div>
-              Transcript Extraction
-            </h3>
-            <Badge className="bg-yellow-500/20 text-yellow-400">{pipelineData.transcriptExtraction.length}</Badge>
-          </div>
-          
-          {pipelineData.transcriptExtraction.map((video) => (
-            <Card key={video.id} className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
-              <CardContent className="p-4">
-                <div className={`w-full h-24 ${getThumbnailClass(video.thumbnail)} rounded-lg mb-3 flex items-center justify-center relative`}>
-                  <Loader className="w-6 h-6 text-white animate-spin" />
+      ) : error ? (
+        <Card className="bg-red-500/20 border-red-500/20 p-6 text-center">
+          <p className="text-red-400 mb-4">{error}</p>
+          <Button onClick={refresh} variant="outline" className="border-red-500/20 text-red-400">
+            Retry Discovery
+          </Button>
+        </Card>
+      ) : (
+        <div className={`grid grid-cols-1 ${stages.length <= 3 ? 'lg:grid-cols-3' : stages.length <= 5 ? 'xl:grid-cols-5' : 'xl:grid-cols-6'} gap-6 mb-8`}>
+          {stages.map((stage) => {
+            const stageItems = groupedItems[stage] || [];
+            const config = stageConfig[stage];
+            const IconComponent = config.icon;
+            
+            return (
+              <div key={stage} className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold text-white flex items-center">
+                    <div className={`w-3 h-3 bg-${config.color}-500 rounded-full mr-2`}></div>
+                    {config.name}
+                  </h3>
+                  <Badge className={`bg-${config.color}-500/20 text-${config.color}-400`}>
+                    {stageItems.length}
+                  </Badge>
                 </div>
-                <div className="space-y-2">
-                  <h4 className="text-white text-sm font-medium line-clamp-2">{video.title}</h4>
-                  <div className="flex items-center justify-between text-xs text-gray-400">
-                    <span>{video.channel}</span>
-                    <span>{video.duration}</span>
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-xs text-gray-400">
-                      <span>Extracting</span>
-                      <span>{video.progress}%</span>
-                    </div>
-                    <div className="w-full bg-gray-700 rounded-full h-2">
-                      <div 
-                        className="bg-gradient-to-r from-blue-500 to-purple-500 h-2 rounded-full transition-all duration-300 animate-pulse"
-                        style={{ width: `${video.progress}%` }}
-                      ></div>
-                    </div>
-                  </div>
-                  {getStatusBadge(video.status)}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* Stage 3: AI Content Generation */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-white flex items-center">
-              <div className="w-3 h-3 bg-purple-500 rounded-full mr-2"></div>
-              AI Generation
-            </h3>
-            <Badge className="bg-purple-500/20 text-purple-400">{pipelineData.aiGeneration.length}</Badge>
-          </div>
-          
-          {pipelineData.aiGeneration.map((video) => (
-            <Card key={video.id} className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
-              <CardContent className="p-4">
-                <div className={`w-full h-24 ${getThumbnailClass(video.thumbnail)} rounded-lg mb-3 flex items-center justify-center relative`}>
-                  <div className="flex space-x-1">
-                    <div className="w-2 h-2 bg-white rounded-full animate-bounce"></div>
-                    <div className="w-2 h-2 bg-white rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                    <div className="w-2 h-2 bg-white rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <h4 className="text-white text-sm font-medium line-clamp-2">{video.title}</h4>
-                  <div className="flex items-center justify-between text-xs text-gray-400">
-                    <span>{video.channel}</span>
-                    <span>{video.duration}</span>
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-xs text-gray-400">
-                      <span>Generating</span>
-                      <span>{video.progress}%</span>
-                    </div>
-                    <div className="w-full bg-gray-700 rounded-full h-2">
-                      <div 
-                        className="bg-gradient-to-r from-purple-500 to-pink-500 h-2 rounded-full transition-all duration-300"
-                        style={{ width: `${video.progress}%` }}
-                      ></div>
-                    </div>
-                  </div>
-                  {getStatusBadge(video.status)}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* Stage 4: Quality Review */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-white flex items-center">
-              <div className="w-3 h-3 bg-orange-500 rounded-full mr-2"></div>
-              Quality Review
-            </h3>
-            <Badge className="bg-orange-500/20 text-orange-400">{pipelineData.qualityReview.length}</Badge>
-          </div>
-          
-          {pipelineData.qualityReview.map((video) => (
-            <Card key={video.id} className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
-              <CardContent className="p-4">
-                <div className={`w-full h-24 ${getThumbnailClass(video.thumbnail)} rounded-lg mb-3 flex items-center justify-center`}>
-                  {video.status === 'review' ? (
-                    <Eye className="w-6 h-6 text-white" />
-                  ) : (
-                    <AlertTriangle className="w-6 h-6 text-white" />
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <h4 className="text-white text-sm font-medium line-clamp-2">{video.title}</h4>
-                  <div className="flex items-center justify-between text-xs text-gray-400">
-                    <span>{video.channel}</span>
-                    <span>{video.duration}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <Badge className="bg-green-500/20 text-green-400 text-xs">SEO: {video.seoScore}</Badge>
-                    <Badge className="bg-blue-500/20 text-blue-400 text-xs">Read: {video.readabilityScore}</Badge>
-                  </div>
-                  {getStatusBadge(video.status)}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* Stage 5: Publishing */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-white flex items-center">
-              <div className="w-3 h-3 bg-green-500 rounded-full mr-2"></div>
-              Publishing
-            </h3>
-            <Badge className="bg-green-500/20 text-green-400">{pipelineData.publishing.length}</Badge>
-          </div>
-          
-          {pipelineData.publishing.map((video) => (
-            <Card key={video.id} className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
-              <CardContent className="p-4">
-                <div className={`w-full h-24 ${getThumbnailClass(video.thumbnail)} rounded-lg mb-3 flex items-center justify-center`}>
-                  {video.status === 'scheduled' ? (
-                    <Calendar className="w-6 h-6 text-white" />
-                  ) : (
-                    <Loader className="w-6 h-6 text-white animate-spin" />
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <h4 className="text-white text-sm font-medium line-clamp-2">{video.title}</h4>
-                  <div className="flex items-center justify-between text-xs text-gray-400">
-                    <span>{video.channel}</span>
-                    <span>{video.duration}</span>
-                  </div>
-                  {video.status === 'publishing' && (
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-xs text-gray-400">
-                        <span>Publishing</span>
-                        <span>{video.progress}%</span>
+                
+                {stageItems.map((item) => (
+                  <Card key={item.id} className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg cursor-grab active:cursor-grabbing">
+                    <CardContent className="p-4">
+                      <div className={`w-full h-24 ${getThumbnailClass(stage)} rounded-lg mb-3 flex items-center justify-center group relative`}>
+                        <IconComponent className="w-6 h-6 text-white" />
+                        {item.progress && item.progress > 0 && item.progress < 100 && (
+                          <div className="absolute bottom-1 left-1 right-1">
+                            <div className="w-full bg-black/30 rounded-full h-1">
+                              <div 
+                                className="bg-white h-1 rounded-full transition-all duration-300"
+                                style={{ width: `${item.progress}%` }}
+                              ></div>
+                            </div>
+                          </div>
+                        )}
                       </div>
-                      <div className="w-full bg-gray-700 rounded-full h-2">
-                        <div 
-                          className="bg-gradient-to-r from-green-500 to-emerald-500 h-2 rounded-full transition-all duration-300 animate-pulse"
-                          style={{ width: `${video.progress}%` }}
-                        ></div>
+                      <div className="space-y-2">
+                        <h4 className="text-white text-sm font-medium line-clamp-2">
+                          {item.title}
+                        </h4>
+                        <div className="flex items-center justify-between text-xs text-gray-400">
+                          <span>{item.channelName || 'Unknown Channel'}</span>
+                          <span>{new Date(item.createdAt).toLocaleDateString()}</span>
+                        </div>
+                        {item.progress !== undefined && (
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-xs text-gray-400">
+                              <span>{item.status}</span>
+                              <span>{item.progress}%</span>
+                            </div>
+                          </div>
+                        )}
+                        <Badge className={`bg-${config.color}-500/20 text-${config.color}-400`}>
+                          {item.status}
+                        </Badge>
                       </div>
-                    </div>
-                  )}
-                  {video.publishDate && (
-                    <p className="text-xs text-gray-400">
-                      {new Date(video.publishDate).toLocaleString()}
-                    </p>
-                  )}
-                  {getStatusBadge(video.status)}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                    </CardContent>
+                  </Card>
+                ))}
+                
+                {stageItems.length === 0 && (
+                  <div className="text-center py-8 text-gray-500">
+                    <IconComponent className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                    <p className="text-sm">No items in {config.name.toLowerCase()}</p>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
-      </div>
+      )}
 
       {/* Bottom Status Bar */}
       <Card className="bg-white/5 backdrop-blur-md border-white/10 fixed bottom-4 left-4 right-4 mx-auto max-w-6xl">
         <CardContent className="p-4">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center space-x-6 text-sm text-gray-300">
-              <span>Pipeline Status: <span className="text-green-400">Healthy</span></span>
-              <span>Processing: <span className="text-blue-400">3 items</span></span>
-              <span>Queue: <span className="text-purple-400">12 pending</span></span>
+              <span>Pipeline Status: <span className="text-green-400">{error ? 'Error' : 'Active'}</span></span>
+              <span>Total Items: <span className="text-blue-400">{overview.total}</span></span>
+              <span>Tables: <span className="text-purple-400">{tables.length} discovered</span></span>
+              <span>Last Updated: <span className="text-gray-400">{lastUpdated.toLocaleTimeString()}</span></span>
             </div>
             <div className="flex items-center space-x-2">
+              <Button size="sm" onClick={refresh} variant="outline" className="border-white/20 text-white hover:bg-white/10">
+                <Activity className="w-4 h-4 mr-2" />
+                Refresh Data
+              </Button>
               <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10">
                 <Settings className="w-4 h-4 mr-2" />
                 Pipeline Settings
