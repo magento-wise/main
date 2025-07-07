@@ -180,28 +180,33 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
       />
       
       {channelsWithoutAvatars > 0 && (
-        <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-lg p-4">
+        <div className="bg-orange-500/10 backdrop-blur-md border border-orange-500/30 rounded-lg p-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-white font-medium">Extract Channel Avatars</h3>
-              <p className="text-gray-300 text-sm">
-                {channelsWithoutAvatars} channels need avatar extraction
+              <h3 className="text-orange-300 font-medium flex items-center gap-2">
+                ⚠️ תמונות ערוץ חסרות
+              </h3>
+              <p className="text-orange-200 text-sm">
+                {channelsWithoutAvatars} ערוצים זקוקים לשליפת תמונות מ-YouTube
+              </p>
+              <p className="text-orange-200/80 text-xs mt-1">
+                לחץ כאן כדי לשלוף את כל התמונות אוטומטית
               </p>
             </div>
             <Button
               onClick={handleBatchExtractAvatars}
               disabled={isExtracting}
-              className="bg-primary hover:bg-primary/90"
+              className="bg-orange-500 hover:bg-orange-600 text-white font-medium"
             >
               {isExtracting ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Extracting...
+                  שולף תמונות...
                 </>
               ) : (
                 <>
                   <RefreshCw className="w-4 h-4 mr-2" />
-                  Extract Avatars
+                  שלוף תמונות עכשיו
                 </>
               )}
             </Button>
