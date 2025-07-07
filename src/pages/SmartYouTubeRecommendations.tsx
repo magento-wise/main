@@ -69,11 +69,16 @@ const SmartYouTubeRecommendations = () => {
     return num;
   };
 
+  const parseVideoCount = (videoStr) => {
+    // Remove commas and parse the number
+    return parseInt(videoStr.replace(/,/g, ''));
+  };
+
   // Filter out low-quality channels that don't meet our standards
   const filterLowQualityChannels = (channels) => {
     return channels.filter(channel => {
       const subscriberCount = parseSubscriberCount(channel.subscriber_count || '0');
-      const videoCount = parseInt(channel.total_videos || '0');
+      const videoCount = parseVideoCount(channel.total_videos || '0');
       const authorityScore = channel.authority_score || 0;
       
       // Quality criteria checks
@@ -87,6 +92,8 @@ const SmartYouTubeRecommendations = () => {
       
       if (!passesFilter) {
         console.log(`❌ Filtered out: ${channel.channel_name} - Subs: ${subscriberCount}, Videos: ${videoCount}, Authority: ${authorityScore}`);
+      } else {
+        console.log(`✅ Passed filter: ${channel.channel_name} - Subs: ${subscriberCount}, Videos: ${videoCount}, Authority: ${authorityScore}`);
       }
       
       return passesFilter;
@@ -147,7 +154,7 @@ const SmartYouTubeRecommendations = () => {
     
     if (filters.videoCount !== 'all') {
       filtered = filtered.filter(channel => {
-        const count = parseInt(channel.total_videos);
+        const count = parseVideoCount(channel.total_videos);
         switch(filters.videoCount) {
           case '1000+': return count >= 1000;
           case '500+': return count >= 500;
@@ -215,7 +222,7 @@ const SmartYouTubeRecommendations = () => {
         case 'subscribers':
           return parseSubscriberCount(b.subscriber_count) - parseSubscriberCount(a.subscriber_count);
         case 'videos':
-          return parseInt(b.total_videos) - parseInt(a.total_videos);
+          return parseVideoCount(b.total_videos) - parseVideoCount(a.total_videos);
         case 'activity':
           return getActivityScore(b) - getActivityScore(a);
         default:
