@@ -118,10 +118,10 @@ const getRecommendedAction = (channel: EnhancedSuggestedChannel): 'must_add' | '
 
 const extractChannelId = (channel: EnhancedSuggestedChannel): string => {
   // If channelId is directly provided
-  if (channel.channelId) return channel.channelId;
+  if (channel?.channelId) return channel.channelId;
   
   // If channel_url exists, extract from URL
-  if (channel.channel_url) {
+  if (channel?.channel_url && typeof channel.channel_url === 'string') {
     const match = channel.channel_url.match(/\/channel\/([a-zA-Z0-9_-]+)/);
     if (match) return match[1];
     
