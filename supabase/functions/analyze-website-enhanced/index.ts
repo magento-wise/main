@@ -255,76 +255,24 @@ Please analyze this website and provide exactly 10 high-quality YouTube channels
 
     } catch (aiError) {
       console.error('❌ AI recommendation failed:', aiError);
+      console.error('❌ AI Error details:', aiError.message);
+      console.error('❌ AI Error stack:', aiError.stack);
       
-      // Fallback to curated sample channels based on industry
-      console.log('🔄 Using fallback sample channels');
-      channels = [
-      {
-        channel_name: "HubSpot",
-        channel_url: "https://www.youtube.com/@HubSpot",
-        subscriber_count: "284K",
-        total_videos: "2,847",
-        content_quality: "Very High",
-        authority_score: 92,
-        relevance_score: 95,
-        last_upload: "2 days ago",
-        channel_type: "Official Business",
-        engagement_quality: "Excellent - High engagement with active community",
-        channelId: "UCQxSWJLJFNhCDlNYwcWsm7w"
-      },
-      {
-        channel_name: "Neil Patel",  
-        channel_url: "https://www.youtube.com/@NeilPatel",
-        subscriber_count: "1.02M",
-        total_videos: "1,456",
-        content_quality: "Very High",
-        authority_score: 96,
-        relevance_score: 92,
-        last_upload: "1 day ago",
-        channel_type: "Expert Authority",
-        engagement_quality: "Excellent - High-value educational content",
-        channelId: "UCl-Zrl0QhF66lu1aGXaTbfw"
-      },
-      {
-        channel_name: "Gary Vaynerchuk",
-        channel_url: "https://www.youtube.com/@garyvee",
-        subscriber_count: "3.45M",
-        total_videos: "8,234",
-        content_quality: "High",
-        authority_score: 94,
-        relevance_score: 88,
-        last_upload: "1 day ago",
-        channel_type: "Expert Authority",
-        engagement_quality: "High - Active community discussions",
-        channelId: "UCctXZhXmG-kf3tlIXgVZUlw"
-      },
-      {
-        channel_name: "Marketing School",
-        channel_url: "https://www.youtube.com/@marketingschool",
-        subscriber_count: "167K",
-        total_videos: "1,289",
-        content_quality: "High",
-        authority_score: 89,
-        relevance_score: 93,
-        last_upload: "3 days ago",
-        channel_type: "Educational",
-        engagement_quality: "High - Educational content with good engagement",
-        channelId: "UC6x7GwJxuoABSosgVXDYtTw"
-      },
-      {
-        channel_name: "Think Media",
-        channel_url: "https://www.youtube.com/@ThinkMediaTV",
-        subscriber_count: "2.01M",
-        total_videos: "2,156",
-        content_quality: "Very High",
-        authority_score: 91,
-        relevance_score: 85,
-        last_upload: "2 days ago",
-        channel_type: "Educational",
-        engagement_quality: "Excellent - High-quality production and engagement",
-        channelId: "UCTqnjhTGo2z7TxOHbQG0eVw"
-      }
-      ];
+      // Return detailed error instead of fallback
+      return new Response(
+        JSON.stringify({ 
+          error: `AI analysis failed: ${aiError.message}. Please check your AI API keys and try again.`,
+          success: false,
+          debug: {
+            model: selectedModel,
+            promptLength: fullPrompt.length,
+            hasOpenAI: !!openaiApiKey,
+            hasAnthropic: !!anthropicApiKey,
+            errorType: aiError.constructor.name
+          }
+        }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     // Ensure we have channels (AI or fallback)
