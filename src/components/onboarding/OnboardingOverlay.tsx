@@ -42,8 +42,8 @@ const OnboardingOverlay = () => {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <Card className="w-full max-w-4xl bg-white/95 backdrop-blur-md border-white/20 max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 bg-gradient-to-br from-blue-600 to-blue-800 z-50 flex items-center justify-center p-4">
+      <Card className="w-full max-w-4xl bg-white shadow-2xl border-0 max-h-[90vh] overflow-y-auto rounded-2xl">
         <CardHeader className="text-center relative">
           <OnboardingHeader 
             progress={progress}
@@ -54,50 +54,126 @@ const OnboardingOverlay = () => {
         </CardHeader>
 
         <CardContent className="space-y-8">
-          {/* Steps Overview */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {steps.map((step, index) => {
-              const isActive = index === currentStep;
-              const isCompleted = step.completed;
-              
-              return (
-                <OnboardingStepCard
-                  key={step.id}
-                  step={step}
-                  index={index}
-                  isActive={isActive}
-                  isCompleted={isCompleted}
-                  onClick={handleStepClick}
-                />
-              );
-            })}
+          {/* Current Step Content */}
+          <div className="text-center space-y-8">
+            {currentStep === 0 && (
+              <div className="space-y-6">
+                <div className="mx-auto w-20 h-20 bg-gradient-to-br from-blue-500 to-purple-500 rounded-full flex items-center justify-center mb-6">
+                  <span className="text-2xl">🚀</span>
+                </div>
+                <div className="space-y-4">
+                  {steps[0].benefits.map((benefit, index) => (
+                    <div key={index} className="flex items-center justify-center text-green-600 font-medium">
+                      <span className="mr-2">✓</span>
+                      {benefit}
+                    </div>
+                  ))}
+                </div>
+                <Button
+                  onClick={() => goToStep(1)}
+                  className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 text-lg rounded-xl"
+                >
+                  Start Your Free Analysis
+                </Button>
+                <button
+                  onClick={handleSkip}
+                  className="text-sm text-gray-500 hover:text-gray-700 underline block mx-auto mt-4"
+                >
+                  Skip Intro
+                </button>
+              </div>
+            )}
+
+            {currentStep > 0 && currentStep <= 4 && (
+              <div className="space-y-6">
+                <div className="mx-auto w-20 h-20 bg-gradient-to-br from-blue-500 to-purple-500 rounded-full flex items-center justify-center mb-6">
+                  <span className="text-2xl">
+                    {currentStep === 1 ? '🌐' : currentStep === 2 ? '🔍' : currentStep === 3 ? '📋' : '🚀'}
+                  </span>
+                </div>
+                <div className="max-w-2xl mx-auto">
+                  <h3 className="text-xl font-bold text-gray-900 mb-4">
+                    {steps[currentStep]?.title}
+                  </h3>
+                  <p className="text-gray-600 mb-6 leading-relaxed">
+                    {steps[currentStep]?.helpText}
+                  </p>
+                  <div className="bg-blue-50 p-6 rounded-xl mb-6">
+                    <h4 className="font-semibold text-gray-800 mb-3">What you'll get:</h4>
+                    <ul className="space-y-2">
+                      {steps[currentStep]?.benefits.map((benefit, index) => (
+                        <li key={index} className="flex items-start text-gray-600">
+                          <span className="text-green-500 mr-2 mt-0.5">✓</span>
+                          <span className="text-sm">{benefit}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="flex gap-4 justify-center">
+                    <Button
+                      onClick={handleNext}
+                      className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 rounded-xl"
+                    >
+                      {isOnCorrectPage ? 'Complete This Step' : `Go to ${steps[currentStep]?.title}`}
+                    </Button>
+                    {currentStep > 1 && (
+                      <Button
+                        onClick={() => goToStep(currentStep - 1)}
+                        variant="outline"
+                        className="px-6 py-3 rounded-xl"
+                      >
+                        Back
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {currentStep === 5 && (
+              <div className="space-y-6">
+                <div className="mx-auto w-20 h-20 bg-gradient-to-br from-green-500 to-blue-500 rounded-full flex items-center justify-center mb-6">
+                  <span className="text-2xl">🎉</span>
+                </div>
+                <h2 className="text-2xl font-bold text-gray-900 mb-4">
+                  You're Ready to Dominate Your Niche!
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl mx-auto mb-8">
+                  <div className="flex items-center text-green-600 font-medium">
+                    <span className="mr-2">✓</span>
+                    AI finds perfect content sources
+                  </div>
+                  <div className="flex items-center text-green-600 font-medium">
+                    <span className="mr-2">✓</span>
+                    Automatic article generation
+                  </div>
+                  <div className="flex items-center text-green-600 font-medium">
+                    <span className="mr-2">✓</span>
+                    SEO-optimized publishing
+                  </div>
+                  <div className="flex items-center text-green-600 font-medium">
+                    <span className="mr-2">✓</span>
+                    Build authority while you sleep
+                  </div>
+                </div>
+                <div className="flex gap-4 justify-center">
+                  <Button
+                    onClick={() => navigate('/dev-tools/smart-youtube-recommendations')}
+                    className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 text-lg rounded-xl"
+                  >
+                    Start My Free Website Analysis
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="px-6 py-3 rounded-xl"
+                  >
+                    Watch 2-Minute Demo
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Current Step Details */}
-          {currentStepData && (
-            <OnboardingCurrentStep
-              currentStepData={currentStepData}
-              currentStep={currentStep}
-              isOnCorrectPage={isOnCorrectPage}
-              onNext={handleNext}
-            />
-          )}
-
-          {/* Start Now Button */}
-          <div className="flex justify-center mb-6">
-            <Button
-              onClick={() => navigate('/strategy?wizard=true&step=1')}
-              className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-semibold px-8 py-3 text-lg"
-            >
-              START NOW
-            </Button>
-          </div>
-
-          {/* Actions */}
-          <OnboardingActions 
-            progress={progress}
-            onSkip={handleSkip}
-          />
         </CardContent>
       </Card>
     </div>

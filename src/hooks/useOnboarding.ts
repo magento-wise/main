@@ -19,46 +19,74 @@ export const useOnboarding = () => {
   const [currentStep, setCurrentStep] = useState(0);
   const [steps, setSteps] = useState<OnboardingStep[]>([
     {
-      id: 'strategy',
-      title: 'Content Strategy & Voice',
-      description: 'Configure your content goals, audience targeting, and brand voice',
-      route: '/strategy',
+      id: 'intro',
+      title: 'Welcome to AuthorityRank!',
+      description: 'Transform any business website into an automated content machine in just 5 minutes.',
+      route: '/onboarding',
       completed: false,
-      helpText: 'Define how AI should write content that matches your brand. This ensures every piece of content feels authentic to your voice and resonates with your target audience.',
+      helpText: 'We\'re excited to help you become the authority in your niche. Here\'s how we\'ll work together step by step.',
       benefits: [
-        'AI-generated content that matches your brand voice',
-        'Better audience engagement and conversions',
-        'Consistent messaging across all content'
+        '✓ Used by 5,000+ businesses',
+        '✓ SOC 2 Compliant security',
+        '✓ 30-day money-back guarantee'
       ],
-      estimatedTime: '3-5 minutes'
+      estimatedTime: '5 minutes total'
+    },
+    {
+      id: 'website',
+      title: 'Analyze Your Business',
+      description: 'Enter your website URL and we\'ll analyze your industry, target audience, and content opportunities using advanced AI.',
+      route: '/dev-tools/smart-youtube-recommendations',
+      completed: false,
+      helpText: 'Provide your business website URL so we can analyze your industry, products, and audience using advanced AI.',
+      benefits: [
+        'AI analyzes your industry and target audience',
+        'Identifies content opportunities specific to your niche',
+        'You\'ll receive 10 perfectly matched YouTube channels for your niche'
+      ],
+      estimatedTime: '2 minutes'
     },
     {
       id: 'channels',
-      title: 'YouTube Channels',
-      description: 'Add your YouTube channels for automated content generation',
+      title: 'Choose Your Content Sources',
+      description: 'Review AI-curated YouTube channels aligned perfectly with your business. Each channel is scored for authority and relevance.',
       route: '/channels',
       completed: false,
-      helpText: 'Connect your YouTube channels so we can analyze your most popular videos and transform them into high-quality blog articles. The more channels you add, the more content we can generate.',
+      helpText: 'Review AI-curated YouTube channels aligned perfectly with your business. Each channel is scored for authority and relevance.',
       benefits: [
-        'Transform video content into SEO-optimized articles',
-        'Repurpose existing content for maximum reach',
-        'Automatic content generation from your best videos'
+        'Perfectly matched channels for your industry',
+        'Authority and relevance scoring for each channel',
+        'Examples: Marketing agencies get HubSpot, Neil Patel, and industry-specific channels'
       ],
-      estimatedTime: '2-3 minutes'
+      estimatedTime: '1 minute'
     },
     {
-      id: 'settings',
-      title: 'Publishing Settings',
-      description: 'Configure your WordPress connection and publishing preferences',
+      id: 'strategy',
+      title: 'Set Your Content Strategy',
+      description: 'Choose your publishing frequency and preferred content style. Our AI will generate SEO-optimized articles automatically.',
+      route: '/strategy',
+      completed: false,
+      helpText: 'Choose your publishing frequency and preferred content style. Our AI will generate SEO-optimized articles automatically.',
+      benefits: [
+        'Select 5, 10, or 20 articles per month – all automated',
+        'SEO-optimized for maximum organic reach',
+        'Content style matches your brand voice'
+      ],
+      estimatedTime: '1 minute'
+    },
+    {
+      id: 'launch',
+      title: 'Connect & Launch',
+      description: 'Connect your website and watch high-quality articles publish automatically to boost your authority and organic reach.',
       route: '/settings',
       completed: false,
-      helpText: 'Set up automatic publishing to your WordPress site. Choose between manual review or fully automated publishing based on your preferences.',
+      helpText: 'Connect your website and watch high-quality articles publish automatically to boost your authority and organic reach.',
       benefits: [
-        'Seamless content publishing to your website',
-        'Save hours of manual content creation',
-        'Maintain consistent publishing schedule'
+        'Automatic article publishing to your website',
+        'Your first article will be ready within 24 hours',
+        'Build authority while you sleep'
       ],
-      estimatedTime: '4-6 minutes'
+      estimatedTime: '1 minute'
     }
   ]);
 
@@ -104,18 +132,22 @@ export const useOnboarding = () => {
         completed: false
       }));
       setSteps(defaultSteps);
-      setCurrentStep(0); // Start with first step (Content Strategy & Voice)
+      setCurrentStep(0); // Start with first step (Intro)
     }
   };
 
   const getStepCompletionStatus = (stepId: string, customer: any) => {
     switch (stepId) {
-      case 'strategy':
-        return customer.strategy_settings && Object.keys(customer.strategy_settings).length > 0;
+      case 'intro':
+        return true; // Intro is always completed once viewed
+      case 'website':
+        return customer.website_analysis_data && Object.keys(customer.website_analysis_data).length > 0;
       case 'channels':
         // We'll check this when we have channel data
         return false;
-      case 'settings':
+      case 'strategy':
+        return customer.strategy_settings && Object.keys(customer.strategy_settings).length > 0;
+      case 'launch':
         return customer.wordpress_url && customer.wordpress_url.length > 0;
       default:
         return false;
@@ -128,13 +160,14 @@ export const useOnboarding = () => {
     );
     setSteps(updatedSteps);
 
-    // Move to next step if there is one
-    const nextIncomplete = updatedSteps.findIndex(step => !step.completed);
-    if (nextIncomplete >= 0) {
-      setCurrentStep(nextIncomplete);
+    // Check if this was the last step
+    const currentStepIndex = steps.findIndex(step => step.id === stepId);
+    if (currentStepIndex === steps.length - 1) {
+      // Show completion screen by going to a special completion step
+      setCurrentStep(steps.length);
     } else {
-      // All steps completed, mark onboarding as done
-      await completeOnboarding();
+      // Move to next step
+      setCurrentStep(currentStepIndex + 1);
     }
   };
 
