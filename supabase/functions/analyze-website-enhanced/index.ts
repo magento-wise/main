@@ -92,6 +92,10 @@ serve(async (req) => {
       key.api_provider.toLowerCase().includes('claude')
     )?.api_key;
     
+    console.log('🔑 OpenAI key found:', !!openaiApiKey);
+    console.log('🔑 Anthropic key found:', !!anthropicApiKey);
+    console.log('🔑 API key providers in detail:', userApiKeys?.map(k => ({ provider: k.api_provider, hasKey: !!k.api_key })));
+    
     if (!openaiApiKey && !anthropicApiKey) {
       console.error('❌ No AI API keys found in user configuration');
       return new Response(
