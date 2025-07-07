@@ -72,7 +72,7 @@ const OnboardingOverlay = () => {
                  <Button
                    onClick={() => {
                      console.log('Start Your Free Analysis clicked from intro screen');
-                     navigate('/dev-tools/smart-youtube-recommendations');
+                     navigate('/smart-youtube-recommendations');
                      skipOnboarding();
                    }}
                    className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 text-lg rounded-xl"
@@ -117,7 +117,7 @@ const OnboardingOverlay = () => {
                      <Button
                        onClick={() => {
                          console.log('Navigate to Smart YouTube Recommendations from step', currentStep);
-                         navigate('/dev-tools/smart-youtube-recommendations');
+                         navigate('/smart-youtube-recommendations');
                          skipOnboarding();
                        }}
                        className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 rounded-xl"
@@ -175,7 +175,7 @@ const OnboardingOverlay = () => {
                   <Button
                     onClick={() => {
                       console.log('Button clicked - navigating to smart youtube recommendations');
-                      navigate('/dev-tools/smart-youtube-recommendations');
+                      navigate('/smart-youtube-recommendations');
                       // Also close the onboarding after navigation
                       setTimeout(() => {
                         skipOnboarding();

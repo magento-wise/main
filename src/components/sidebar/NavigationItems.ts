@@ -205,7 +205,7 @@ export const developerItems = [
   },
   {
     title: 'Channel Recommendations',
-    url: '/dev-tools/smart-youtube-recommendations',
+    url: '/smart-youtube-recommendations',
     icon: Youtube,
     description: 'Enhanced AI-powered YouTube channel discovery with advanced filtering'
   },

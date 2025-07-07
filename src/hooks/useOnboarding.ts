@@ -36,7 +36,7 @@ export const useOnboarding = () => {
       id: 'website',
       title: 'Analyze Your Business',
       description: 'Enter your website URL and we\'ll analyze your industry, target audience, and content opportunities using advanced AI.',
-      route: '/dev-tools/smart-youtube-recommendations',
+      route: '/smart-youtube-recommendations',
       completed: false,
       helpText: 'Provide your business website URL so we can analyze your industry, products, and audience using advanced AI.',
       benefits: [

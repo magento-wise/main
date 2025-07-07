@@ -186,7 +186,7 @@ const DevTools = () => {
                   </Card>
                 </Link>
                 
-                <Link to="/dev-tools/smart-youtube-recommendations">
+                <Link to="/smart-youtube-recommendations">
                   <Card className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all cursor-pointer">
                     <CardContent className="p-4">
                       <div className="flex items-center space-x-3">

@@ -108,7 +108,7 @@ const Index = () => {
         
         if (minutesSinceCreation <= 5) {
           console.log('First-time user detected, redirecting to channel recommendations');
-          navigate('/dev-tools/smart-youtube-recommendations', { replace: true });
+          navigate('/smart-youtube-recommendations', { replace: true });
           return;
         }
         
