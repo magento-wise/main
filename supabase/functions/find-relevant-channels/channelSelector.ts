@@ -6,10 +6,11 @@ export function selectChannelsByCategory(category: CategoryType): ChannelSuggest
   return VERIFIED_CHANNELS[category] || [];
 }
 
-export function selectChannelsByFallback(websiteInfo: WebsiteInfo): ChannelSuggestion[] {
-  console.log('📋 Using intelligent fallback channel selection');
+export function selectChannelsByFallback(websiteInfo: WebsiteInfo, userContext?: any): ChannelSuggestion[] {
+  console.log('📋 Using intelligent fallback channel selection with user context');
   
-  const urlAndInfo = (websiteInfo.url + ' ' + websiteInfo.title + ' ' + websiteInfo.description).toLowerCase();
+  const userText = userContext ? `${userContext.industry || ''} ${userContext.content_preferences || ''}` : '';
+  const urlAndInfo = (websiteInfo.url + ' ' + websiteInfo.title + ' ' + websiteInfo.description + ' ' + userText).toLowerCase();
   
   // Real estate keywords
   if (urlAndInfo.includes('real') || urlAndInfo.includes('estate') || urlAndInfo.includes('property') || 

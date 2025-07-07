@@ -103,13 +103,14 @@ serve(async (req) => {
   }
 
   try {
-    const { websiteUrl } = await req.json();
+    const { websiteUrl, userId, userContext } = await req.json();
     
     if (!websiteUrl) {
       throw new Error('Website URL is required');
     }
 
     console.log('🔍 Finding relevant YouTube channels for:', websiteUrl);
+    console.log('👤 User context:', userContext);
 
     // Get API keys from database
     const openaiApiKey = await getOpenAIApiKey();
@@ -119,7 +120,7 @@ serve(async (req) => {
     const websiteInfo = await scrapeWebsiteInfo(websiteUrl);
 
     // Try AI analysis using custom YouTube Channel Suggestion Prompt with real YouTube API data
-    const customChannelSuggestions = await analyzeWebsiteWithCustomPrompt(websiteInfo, openaiApiKey, youtubeApiKey);
+    const customChannelSuggestions = await analyzeWebsiteWithCustomPrompt(websiteInfo, openaiApiKey, youtubeApiKey, userContext);
     
     let selectedChannels = [];
     
@@ -140,14 +141,14 @@ serve(async (req) => {
         engagement_quality: suggestion.engagement_quality || 'Good'
       }));
     } else {
-      console.log('⚠️ Custom prompt failed, falling back to category-based selection');
-      // Fallback to original category-based approach
-      const aiCategory = await analyzeWebsiteCategory(websiteInfo, openaiApiKey);
+      console.log('⚠️ Custom prompt failed, falling back to user-aware selection');
+      // Fallback to user-aware approach using preferences
+      const aiCategory = await analyzeWebsiteCategory(websiteInfo, openaiApiKey, userContext);
       
       if (aiCategory) {
         selectedChannels = selectChannelsByCategory(aiCategory);
       } else {
-        selectedChannels = selectChannelsByFallback(websiteInfo);
+        selectedChannels = selectChannelsByFallback(websiteInfo, userContext);
       }
     }
 

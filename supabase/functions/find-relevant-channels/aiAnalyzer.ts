@@ -11,7 +11,8 @@ const supabase = createClient(supabaseUrl, supabaseServiceKey);
 export async function analyzeWebsiteWithCustomPrompt(
   websiteInfo: WebsiteInfo, 
   openaiApiKey: string | undefined,
-  youtubeApiKey: string | undefined
+  youtubeApiKey: string | undefined,
+  userContext?: any
 ): Promise<any[] | null> {
   if (!openaiApiKey) {
     console.log('⚠️ No OpenAI API key available, skipping AI analysis');
@@ -22,7 +23,7 @@ export async function analyzeWebsiteWithCustomPrompt(
     console.log('🤖 Using ChatGPT to analyze website and search YouTube channels...');
     
     // First, use ChatGPT to analyze the website and generate search queries
-    const searchQueries = await generateYouTubeSearchQueries(websiteInfo, openaiApiKey);
+    const searchQueries = await generateYouTubeSearchQueries(websiteInfo, openaiApiKey, userContext);
     
     if (!searchQueries || searchQueries.length === 0) {
       console.log('❌ Failed to generate search queries');
@@ -34,7 +35,7 @@ export async function analyzeWebsiteWithCustomPrompt(
     // Use YouTube Data API to search for channels
     if (!youtubeApiKey) {
       console.log('⚠️ No YouTube API key available, falling back to AI suggestions');
-      return await fallbackToAISuggestions(websiteInfo, openaiApiKey);
+      return await fallbackToAISuggestions(websiteInfo, openaiApiKey, userContext);
     }
     
     // Search YouTube for relevant channels
@@ -42,7 +43,7 @@ export async function analyzeWebsiteWithCustomPrompt(
     
     if (!channelResults || channelResults.length === 0) {
       console.log('❌ No channels found via YouTube API, falling back to AI suggestions');
-      return await fallbackToAISuggestions(websiteInfo, openaiApiKey);
+      return await fallbackToAISuggestions(websiteInfo, openaiApiKey, userContext);
     }
     
     console.log(`✅ Found ${channelResults.length} channels via YouTube API`);
@@ -50,23 +51,32 @@ export async function analyzeWebsiteWithCustomPrompt(
     
   } catch (error) {
     console.log('❌ AI analysis with YouTube API failed:', error);
-    return await fallbackToAISuggestions(websiteInfo, openaiApiKey);
+    return await fallbackToAISuggestions(websiteInfo, openaiApiKey, userContext);
   }
 }
 
-async function generateYouTubeSearchQueries(websiteInfo: WebsiteInfo, openaiApiKey: string): Promise<string[]> {
+async function generateYouTubeSearchQueries(websiteInfo: WebsiteInfo, openaiApiKey: string, userContext?: any): Promise<string[]> {
   try {
+    const userContextText = userContext ? `
+User Context:
+- Industry: ${userContext.industry || 'Not specified'}
+- Content Preferences: ${userContext.content_preferences || 'Not specified'}
+- Recent Topics: ${userContext.recent_topics || 'Not specified'}
+- Target Audience: ${userContext.target_audience || 'Not specified'}
+` : '';
+
     const prompt = `Analyze this business website and generate 3-5 specific YouTube search queries to find the most relevant channels for their niche:
 
 Website: ${websiteInfo.url}
 Title: ${websiteInfo.title}
 Description: ${websiteInfo.description}
-
+${userContextText}
 Instructions:
-1. Identify the main business niche/industry
+1. Identify the main business niche/industry using both website data and user context
 2. Generate specific search terms that would find YouTube channels in that exact niche
 3. Focus on channels that would be valuable for content strategy inspiration
-4. Avoid generic terms - be specific to the business vertical
+4. Avoid generic terms - be specific to the business vertical and user preferences
+5. If user context is provided, prioritize their industry and content preferences
 
 Return ONLY a JSON array of search query strings, like:
 ["swimming technique tutorials", "competitive swimming training", "swim coaching tips"]`;
@@ -298,7 +308,7 @@ function calculateAuthorityScore(statistics: any): number {
   return Math.min(100, score);
 }
 
-async function fallbackToAISuggestions(websiteInfo: WebsiteInfo, openaiApiKey: string): Promise<any[] | null> {
+async function fallbackToAISuggestions(websiteInfo: WebsiteInfo, openaiApiKey: string, userContext?: any): Promise<any[] | null> {
   // Fallback to original AI-only approach
   const promptConfig = await fetchYouTubeChannelSuggestionPrompt();
   
@@ -307,10 +317,18 @@ async function fallbackToAISuggestions(websiteInfo: WebsiteInfo, openaiApiKey: s
     return null;
   }
   
+  const userContextText = userContext ? `
+User Context:
+- Industry: ${userContext.industry || 'Not specified'}
+- Content Preferences: ${userContext.content_preferences || 'Not specified'}
+- Recent Topics: ${userContext.recent_topics || 'Not specified'}
+- Target Audience: ${userContext.target_audience || 'Not specified'}
+` : '';
+
   const processedPrompt = promptConfig.content
     .replace('{websiteUrl}', websiteInfo.url)
     .replace('{websiteTitle}', websiteInfo.title)
-    .replace('{websiteDescription}', websiteInfo.description);
+    .replace('{websiteDescription}', websiteInfo.description) + userContextText;
 
   return await callOpenAI(processedPrompt, promptConfig.model || 'gpt-4.1-2025-04-14', openaiApiKey);
 }
@@ -436,7 +454,8 @@ async function callAnthropic(prompt: string, model: string, apiKey: string): Pro
 // Keep the old function for fallback category determination
 export async function analyzeWebsiteCategory(
   websiteInfo: WebsiteInfo, 
-  openaiApiKey: string | undefined
+  openaiApiKey: string | undefined,
+  userContext?: any
 ): Promise<CategoryType | null> {
   if (!openaiApiKey) {
     console.log('⚠️ No OpenAI API key available, skipping AI analysis');
@@ -446,10 +465,17 @@ export async function analyzeWebsiteCategory(
   try {
     console.log('🤖 Attempting fallback category analysis...');
     
+    const userContextText = userContext ? `
+User Context:
+- Industry: ${userContext.industry || 'Not specified'}
+- Content Preferences: ${userContext.content_preferences || 'Not specified'}
+` : '';
+
     const websiteData = `
 Website: ${websiteInfo.url}
 Title: ${websiteInfo.title}
 Description: ${websiteInfo.description}
+${userContextText}
     `.trim();
 
     const prompt = `
