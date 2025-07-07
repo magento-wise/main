@@ -1,6 +1,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Youtube } from 'lucide-react';
 
 interface Channel {
   id: string;
@@ -37,7 +38,10 @@ export const ChannelsTab = ({ channelsData, channelsLoading }: ChannelsTabProps)
                 className="p-4 bg-white/5 rounded-lg border border-white/10"
               >
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-white font-medium">{channel.channel_name}</h3>
+                  <div className="flex items-center gap-2">
+                    <Youtube className="w-4 h-4 text-red-500" />
+                    <h3 className="text-white font-medium">{channel.channel_name}</h3>
+                  </div>
                   <Badge variant={channel.monitoring_enabled ? "default" : "secondary"}>
                     {channel.monitoring_enabled ? 'Active' : 'Inactive'}
                   </Badge>
