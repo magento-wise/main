@@ -118,8 +118,13 @@ const ChannelListItem = ({ channel, onToggle, onRemove }: ChannelListItemProps) 
               src={getAvatarUrl()} 
               alt={`${channel.channel_name} icon`}
               onError={(e) => {
-                // Hide image if it fails to load
-                e.currentTarget.style.display = 'none';
+                console.error(`❌ Failed to load avatar for ${channel.channel_name}:`, getAvatarUrl());
+                console.log('Channel data:', { 
+                  name: channel.channel_name, 
+                  id: channel.channel_id, 
+                  avatar_url: channel.avatar_url,
+                  extracted_at: channel.avatar_extracted_at 
+                });
               }}
             />
             <AvatarFallback className="bg-red-500/20">
