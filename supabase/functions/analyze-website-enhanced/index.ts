@@ -127,9 +127,26 @@ serve(async (req) => {
     }
 
     const customPrompt = youtubeChannelPromptConfig.content;
-    const selectedModel = youtubeChannelPromptConfig.ai_model || 'gpt-4o-mini';
+    const configuredModel = youtubeChannelPromptConfig.ai_model || 'gpt-4o-mini';
     
-    console.log('📋 Model from config:', selectedModel);
+    console.log('📋 Model from config:', configuredModel);
+    
+    // Map configured models to valid API model names
+    let selectedModel = configuredModel;
+    
+    // Map Claude model names to valid Anthropic API models
+    if (configuredModel.includes('claude-sonnet-4') || configuredModel.includes('claude-4-sonnet')) {
+      selectedModel = 'claude-3-5-sonnet-20241022'; // Latest available Claude model
+      console.log('🔄 Mapping Claude 4 Sonnet to:', selectedModel);
+    } else if (configuredModel.includes('claude-opus-4') || configuredModel.includes('claude-4-opus')) {
+      selectedModel = 'claude-3-opus-20240229';
+      console.log('🔄 Mapping Claude 4 Opus to:', selectedModel);
+    } else if (configuredModel.includes('claude-haiku') || configuredModel.includes('haiku')) {
+      selectedModel = 'claude-3-5-haiku-20241022';
+      console.log('🔄 Mapping Claude Haiku to:', selectedModel);
+    }
+    
+    console.log('✅ Final model selected:', selectedModel);
 
     // Scrape and analyze the website
     let websiteContent = '';
