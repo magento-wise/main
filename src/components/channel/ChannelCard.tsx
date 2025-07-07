@@ -89,8 +89,18 @@ const ChannelCard = ({ channel, onToggle, onRemove }: ChannelCardProps) => {
 
   // Generate YouTube thumbnail URL from channel ID
   const getThumbnailUrl = (channelId: string) => {
-    return `https://yt3.ggpht.com/channels/${channelId}/profile.jpg`;
+    // Try multiple YouTube thumbnail URL formats
+    return `https://yt3.googleusercontent.com/ytc/${channelId}=s800-c-k-c0x00ffffff-no-rj`;
   };
+
+  // Fallback URLs to try if main thumbnail fails
+  const getFallbackThumbnailUrls = (channelId: string) => [
+    `https://yt3.googleusercontent.com/ytc/${channelId}=s800-c-k-c0x00ffffff-no-rj`,
+    `https://yt3.googleusercontent.com/${channelId}=s800-c-k-c0x00ffffff-no-rj`,
+    `https://yt3.ggpht.com/ytc/${channelId}=s800-c-k-c0x00ffffff-no-rj`,
+    `https://yt3.ggpht.com/a/${channelId}=s800-c-k-c0x00ffffff-no-rj`,
+    `https://yt3.ggpht.com/channels/${channelId}/profile.jpg`
+  ];
 
   // Format numbers for display
   const formatNumber = (num: number) => {
@@ -112,8 +122,17 @@ const ChannelCard = ({ channel, onToggle, onRemove }: ChannelCardProps) => {
                 src={getThumbnailUrl(channel.channel_id)} 
                 alt={`${channel.channel_name} icon`}
                 onError={(e) => {
-                  // Fallback if thumbnail fails to load
-                  e.currentTarget.style.display = 'none';
+                  // Try fallback URLs
+                  const fallbackUrls = getFallbackThumbnailUrls(channel.channel_id);
+                  const currentSrc = e.currentTarget.src;
+                  const currentIndex = fallbackUrls.findIndex(url => url === currentSrc);
+                  
+                  if (currentIndex < fallbackUrls.length - 1) {
+                    e.currentTarget.src = fallbackUrls[currentIndex + 1];
+                  } else {
+                    // All fallbacks failed, hide image
+                    e.currentTarget.style.display = 'none';
+                  }
                 }}
               />
               <AvatarFallback className="bg-red-500/20">
