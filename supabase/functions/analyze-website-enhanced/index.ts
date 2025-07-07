@@ -74,6 +74,15 @@ serve(async (req) => {
     // Enhanced prompt for much better accuracy
     const enhancedPrompt = `You are an intelligent content assistant and expert business analyst. Given a business website URL and its content, perform an in-depth semantic and industry-specific analysis to suggest highly relevant YouTube channels.
 
+## CRITICAL URL FORMAT REQUIREMENT
+⚠️ **MANDATORY**: All channel_url fields MUST use the modern @handle format: https://www.youtube.com/@channelhandle
+⚠️ **FORBIDDEN**: NEVER use /c/, /user/, or /channel/ URL formats as they break frequently
+⚠️ **EXAMPLES**: 
+   ✅ CORRECT: https://www.youtube.com/@skillsnt
+   ❌ WRONG: https://www.youtube.com/c/SkillsNTalents
+   ❌ WRONG: https://www.youtube.com/user/SkillsNTalents
+   ❌ WRONG: https://www.youtube.com/channel/UC...
+
 ## Website Content Analysis
 URL: ${url}
 Content: ${websiteContent.slice(0, 3000)}...
@@ -177,12 +186,16 @@ Do NOT use /c/, /user/, or /channel/ formats as they often break.
 
 ### ✅ GOOD Example (Swimming App):
 - **MySwimPro**: ✅ 98% relevant - Professional swimming coaching content
-- **Swim Smooth**: ✅ 95% relevant - Swimming technique tutorials
+- **Swim Smooth**: ✅ 95% relevant - Swimming technique tutorials  
 - **Swimming Science**: ✅ 94% relevant - Evidence-based swimming training
 
 ### ❌ BAD Example (Swimming App):
 - **Athlean-X**: ❌ 30% relevant - General fitness, minimal swimming focus
 - **FitnessBlender**: ❌ 25% relevant - Broad fitness content
+
+## FINAL REMINDER - URL FORMAT
+🚨 **CRITICAL**: Every channel_url must be https://www.youtube.com/@channelhandle format
+🚨 **NO EXCEPTIONS**: Never use /c/, /user/, or /channel/ formats
 
 Focus on finding channels that are EXACTLY relevant to this specific business niche, not generic industry channels.
 
