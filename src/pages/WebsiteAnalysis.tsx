@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Globe, Sparkles, Loader2, Zap } from 'lucide-react';
 import { useWebsiteAnalysis } from '@/components/strategy/wizard/hooks/useWebsiteAnalysis';
-import SuggestedChannels from '@/components/channel/SuggestedChannels';
+import EnhancedSuggestedChannels from '@/components/channel/EnhancedSuggestedChannels';
 import LoadingSpinner from '@/components/strategy/LoadingSpinner';
 
 const WebsiteAnalysis = () => {
@@ -229,7 +229,7 @@ const WebsiteAnalysis = () => {
         </Card>
 
         {/* YouTube Channel Suggestions */}
-        <SuggestedChannels 
+        <EnhancedSuggestedChannels 
           businessUrl={websiteUrl} 
           onChannelAdd={handleChannelAdd}
           customer={customer}
