@@ -145,6 +145,12 @@ export const ownerOnlyItems = [
     icon: Workflow,
     description: 'Article processing pipeline (backup version)'
   },
+  {
+    title: 'Channel Suggestions-bak',
+    url: '/dev-tools/website-analysis',
+    icon: Youtube,
+    description: 'Smart AI-powered YouTube channel recommendations (backup)'
+  },
 ];
 
 export const developerItems = [
@@ -190,12 +196,6 @@ export const developerItems = [
     url: '/dev-tools/website-analysis',
     icon: BarChart3,
     description: 'Test website analysis and YouTube channel suggestions'
-  },
-  {
-    title: 'Channel Suggestions',
-    url: '/dev-tools/website-analysis',
-    icon: Youtube,
-    description: 'Smart AI-powered YouTube channel recommendations'
   },
   {
     title: 'Users',
