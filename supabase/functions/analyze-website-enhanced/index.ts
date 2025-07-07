@@ -138,6 +138,9 @@ Select EXACTLY 10 channels that meet ALL requirements:
 
 Return exactly 10 channels as a JSON array with these fields:
 
+CRITICAL: For channel_url, use ONLY the modern @handle format: https://www.youtube.com/@channelhandle
+Do NOT use /c/, /user/, or /channel/ formats as they often break.
+
 {
   "success": true,
   "analysis": {
@@ -149,7 +152,7 @@ Return exactly 10 channels as a JSON array with these fields:
   "channels": [
     {
       "channel_name": "Exact YouTube channel name",
-      "channel_url": "Full YouTube channel URL",
+      "channel_url": "https://www.youtube.com/@channelhandle (MODERN FORMAT ONLY)",
       "channelId": "YouTube channel ID",
       "subscriber_count": "Approximate subscribers (e.g., '2.5M', '450K', '75K')",
       "total_videos": "Approximate total videos published",

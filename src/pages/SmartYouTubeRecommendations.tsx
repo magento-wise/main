@@ -187,6 +187,43 @@ const SmartYouTubeRecommendations = () => {
     }
   };
 
+  // URL validation and correction function
+  const validateYouTubeUrl = (url) => {
+    if (!url) return null;
+    
+    // If it's already in @handle format, return as is
+    if (url.includes('youtube.com/@')) {
+      return url;
+    }
+    
+    // Try to extract handle from various formats
+    const handleMatch = url.match(/@([a-zA-Z0-9_-]+)/);
+    if (handleMatch) {
+      return `https://www.youtube.com/@${handleMatch[1]}`;
+    }
+    
+    // Extract from /c/ format
+    const cMatch = url.match(/\/c\/([a-zA-Z0-9_-]+)/);
+    if (cMatch) {
+      return `https://www.youtube.com/@${cMatch[1]}`;
+    }
+    
+    // Extract from /user/ format  
+    const userMatch = url.match(/\/user\/([a-zA-Z0-9_-]+)/);
+    if (userMatch) {
+      return `https://www.youtube.com/@${userMatch[1]}`;
+    }
+    
+    // Extract from /channel/ format (try to convert to handle)
+    const channelMatch = url.match(/\/channel\/([a-zA-Z0-9_-]+)/);
+    if (channelMatch) {
+      // For /channel/ URLs, we'll need to use the channel ID format as fallback
+      return `https://www.youtube.com/channel/${channelMatch[1]}`;
+    }
+    
+    return url; // Return original if no pattern matches
+  };
+
   const extractChannelId = (channel) => {
     if (channel?.channelId) return channel.channelId;
     
@@ -378,7 +415,11 @@ const SmartYouTubeRecommendations = () => {
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => window.open(channel.channel_url || `https://www.youtube.com/channel/${channel.channelId}`, '_blank')}
+                            onClick={() => {
+                              const validatedUrl = validateYouTubeUrl(channel.channel_url) || 
+                                                  `https://www.youtube.com/channel/${channel.channelId}`;
+                              window.open(validatedUrl, '_blank');
+                            }}
                             className="bg-white/5 border-white/20 text-white hover:bg-white/10"
                           >
                             <ExternalLink className="w-4 h-4" />
