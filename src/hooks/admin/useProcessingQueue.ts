@@ -64,19 +64,25 @@ export const useProcessingQueue = () => {
             }
           }
           
-          queueWithCustomers.push({
-            ...item,
-            customer_id: item.client_id || '',
-            customer_name: customerName,
-            customer_email: customerEmail,
-            // Ensure new fields have defaults
+          const queueItem: ProcessingQueueItem = {
+            id: item.id,
+            video_title: item.video_title || '',
+            status: item.status || 'pending',
+            priority: item.priority || 3,
             business_priority_score: item.business_priority_score || 50,
             queue_position: item.queue_position || 0,
             customer_plan: item.customer_plan || 'starter',
             customer_lifetime_value: item.customer_lifetime_value || 0,
             urgency_level: item.urgency_level || 'normal',
-            estimated_processing_time: item.estimated_processing_time || 10
-          } as ProcessingQueueItem);
+            estimated_processing_time: item.estimated_processing_time || 10,
+            scheduled_for: item.scheduled_for || '',
+            client_id: item.client_id || '',
+            customer_id: item.client_id || '',
+            customer_name: customerName,
+            customer_email: customerEmail,
+          };
+          
+          queueWithCustomers.push(queueItem);
         }
       }
       
