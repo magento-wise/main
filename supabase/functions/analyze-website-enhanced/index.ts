@@ -83,8 +83,14 @@ serve(async (req) => {
     console.log('🔑 Found user API keys:', userApiKeys?.map(k => k.api_provider));
 
     // Extract OpenAI and Anthropic keys
-    const openaiApiKey = userApiKeys?.find(key => key.api_provider.toLowerCase().includes('openai'))?.api_key;
-    const anthropicApiKey = userApiKeys?.find(key => key.api_provider.toLowerCase().includes('anthropic'))?.api_key;
+    const openaiApiKey = userApiKeys?.find(key => 
+      key.api_provider.toLowerCase().includes('openai')
+    )?.api_key;
+    
+    const anthropicApiKey = userApiKeys?.find(key => 
+      key.api_provider.toLowerCase().includes('anthropic') || 
+      key.api_provider.toLowerCase().includes('claude')
+    )?.api_key;
     
     if (!openaiApiKey && !anthropicApiKey) {
       console.error('❌ No AI API keys found in user configuration');
