@@ -22,7 +22,7 @@ serve(async (req) => {
     }
 
     console.log('🚀 Starting enhanced YouTube channel analysis for:', url);
-    console.log('🎯 User context:', userContext);
+    console.log('🎯 Enhanced mode:', enhancedMode);
     console.log('👤 User ID:', userId);
 
     // Initialize Supabase client
@@ -44,54 +44,91 @@ serve(async (req) => {
       );
     }
 
-    // Get the YouTube Channel Suggestion Prompt from owner configuration
-    console.log('🔍 Fetching YouTube Channel Suggestion prompt from owner config...');
-    console.log('🔍 Looking for owner_user_id:', userId);
-    
-    const { data: ownerConfig, error: ownerError } = await supabase
-      .from('owner_config')
-      .select('global_settings')
-      .eq('owner_user_id', userId)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    // Enhanced prompt for much better accuracy
+    const enhancedPrompt = `You are an intelligent content assistant and expert business analyst. Given a business website URL, perform an in-depth semantic and industry-specific analysis of the website's topic, products/services, and unique niche.
 
-    console.log('🔍 Owner config query result:', { ownerConfig, ownerError });
+## Core Mission
+Suggest **exactly 10 active and highly relevant YouTube channels (in English)** that:
 
-    if (ownerError) {
-      console.error('❌ Failed to fetch owner config:', ownerError);
-      return new Response(
-        JSON.stringify({ 
-          error: 'Failed to fetch prompt configuration: ' + ownerError.message,
-          success: false 
-        }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+✅ **Niche-Specific Focus**: Regularly publish videos directly related to the specific business domain detected from the website (e.g., if the business is about a swimming app, channels must focus on swimming techniques, training, equipment reviews, or competitive swimming — NOT general fitness).
 
-    const globalSettings = ownerConfig?.global_settings || {};
-    const youtubeChannelPromptConfig = (globalSettings as any)?.youtube_channel_suggestion_prompt;
-    
-    console.log('🔍 Found global settings:', !!globalSettings);
-    console.log('🔍 Found YouTube prompt config:', !!youtubeChannelPromptConfig);
-    console.log('🔍 Prompt has content:', !!youtubeChannelPromptConfig?.content);
-    
-    if (!youtubeChannelPromptConfig?.content) {
-      console.error('❌ No YouTube Channel Suggestion prompt configured');
-      console.error('Available global settings keys:', Object.keys(globalSettings));
-      return new Response(
-        JSON.stringify({ 
-          error: 'YouTube Channel Suggestion prompt not configured in Prompt Center. Please configure it first.',
-          success: false 
-        }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+✅ **Proven Engagement**: Demonstrate significant engagement (high views, likes, comments) **within the detected niche**, proving an active and interested audience.
 
-    const aiPrompt = youtubeChannelPromptConfig.content;
-    const selectedModel = youtubeChannelPromptConfig.ai_model || 'gpt-4o-mini';
-    
-    console.log('✅ Using configured prompt with model:', selectedModel);
+✅ **Authority & Quality**: Could serve as authoritative, high-quality sources for creating blog articles, social media posts, or educational content aligned with the business.
+
+✅ **Consistent Track Record**: Have an established history of consistent, quality content creation with proven track records.
+
+✅ **Active & Authentic**: Only recommend channels with active and recent uploads (no dormant channels) and authentic engagement (avoiding suspicious metrics like sudden subscriber spikes with low interaction).
+
+## Website Analysis Framework
+
+### Step 1: Deep Business Analysis
+1. **Primary Business Focus** - What EXACTLY does this business do?
+2. **Specific Market Niche** - What sub-category within the industry?
+3. **Target Audience** - Who are their specific customers?
+4. **Unique Value Proposition** - What makes them different?
+5. **Content Topics** - What subjects would their audience care about?
+
+### Step 2: Precise Keyword Extraction
+Extract SPECIFIC keywords, not generic ones:
+- ❌ Generic: "fitness, health, exercise"
+- ✅ Specific: "swimming technique, stroke improvement, pool training, competitive swimming"
+
+### Step 3: Channel Discovery Strategy
+Find channels using these EXACT matching criteria:
+
+**Relevance Scoring (Most Important)**
+- **Direct Topic Match** (90-100%): Channels covering the exact same subject matter
+- **Adjacent Topic Match** (70-89%): Channels covering closely related topics
+- **Industry Match** (50-69%): Channels in same industry but different focus
+- **Reject Generic Matches** (<50%): Don't suggest broad industry channels
+
+## Final Selection Criteria
+
+Select EXACTLY 10 channels that meet ALL requirements:
+1. **Directly related to the specific niche** identified from the website
+2. **Proven Authority** and authentic engagement within the detected niche
+3. **High Content Quality** with educational value and established track record
+4. **Consistent Publishing** schedule with recent activity
+5. **Active Engagement** from relevant audience
+6. **English Language** content only
+7. **Established Track Record** with proven content creation history
+
+## Required JSON Response Format
+
+Return ONLY a valid JSON array with exactly 10 channels:
+
+[
+  {
+    "name": "Exact YouTube channel name",
+    "channelId": "24-character YouTube channel ID starting with UC",
+    "description": "Concise description of main content themes",
+    "category": "Specific content category",
+    "relevanceScore": 95,
+    "reason": "2-3 sentences justifying perfect match for business niche",
+    "subscriber_count": "2.5M",
+    "total_videos": "1,200",
+    "upload_frequency": "3x per week",
+    "average_views": "100K-500K",
+    "engagement_quality": "Excellent - High engagement with active community",
+    "authority_score": 92,
+    "content_quality": "Very High",
+    "last_upload": "2 days ago"
+  }
+]
+
+## Quality Control Examples
+
+### ✅ GOOD Example (Swimming App):
+- **MySwimPro**: ✅ 98% relevant - Professional swimming coaching content
+- **Swim Smooth**: ✅ 95% relevant - Swimming technique tutorials
+- **Swimming Science**: ✅ 94% relevant - Evidence-based swimming training
+
+### ❌ BAD Example (Swimming App):
+- **Athlean-X**: ❌ 30% relevant - General fitness, minimal swimming focus
+- **FitnessBlender**: ❌ 25% relevant - Broad fitness content
+
+Focus on finding channels that are EXACTLY relevant to this specific business niche, not generic industry channels.`;
 
     // Scrape and analyze the website
     let websiteContent = '';
@@ -118,26 +155,20 @@ Main Headings: ${h1Matches.map(h => h.replace(/<[^>]*>/g, '').trim()).join(', ')
 Secondary Headings: ${h2Matches.slice(0, 5).map(h => h.replace(/<[^>]*>/g, '').trim()).join(', ') || 'N/A'}
 
 User Context:
-Industry: ${userContext.industry || 'N/A'}
-Business Type: ${userContext.business_type || 'N/A'}
-Target Audience: ${userContext.target_audience || 'N/A'}
-Content Style: ${userContext.content_style || 'N/A'}
-Content Preferences: ${userContext.content_preferences || 'N/A'}
+Industry: ${userContext?.industry || 'N/A'}
+Business Type: ${userContext?.business_type || 'N/A'}
+Target Audience: ${userContext?.target_audience || 'N/A'}
+Content Style: ${userContext?.content_style || 'N/A'}
+Content Preferences: ${userContext?.content_preferences || 'N/A'}
 `.trim();
       
     } catch (error) {
-      console.log('⚠️ Website scraping failed, using context only');
-      websiteContent = `
-Website URL: ${url}
-Industry: ${userContext.industry || 'N/A'}
-Business Type: ${userContext.business_type || 'N/A'}
-Target Audience: ${userContext.target_audience || 'N/A'}
-Website URL: ${url}
-`.trim();
+      console.log('⚠️ Website scraping failed, using URL only');
+      websiteContent = `Website URL: ${url}`;
     }
 
-    // Combine the configured prompt with website analysis
-    const fullPrompt = `${aiPrompt}
+    // Combine the enhanced prompt with website analysis
+    const fullPrompt = `${enhancedPrompt}
 
 ## Website Analysis Data:
 ${websiteContent}
@@ -147,13 +178,12 @@ Please analyze this website and provide exactly 10 high-quality YouTube channels
     let channels = [];
     
     try {
-      // Use the AI model specified in the configuration
-      console.log('🤖 Starting AI analysis with model:', selectedModel);
+      // Use OpenAI by default, fallback to Anthropic
+      console.log('🤖 Starting AI analysis with enhanced niche-specific prompting');
       console.log('🤖 Prompt length:', fullPrompt.length);
       
-      if (selectedModel.startsWith('gpt') || selectedModel.startsWith('o1') || selectedModel.startsWith('o3')) {
-        console.log('🤖 Using OpenAI model:', selectedModel);
-        console.log('🤖 OpenAI API key available:', !!openaiApiKey);
+      if (openaiApiKey) {
+        console.log('🤖 Using OpenAI GPT-4.1');
         
         const response = await fetch('https://api.openai.com/v1/chat/completions', {
           method: 'POST',
@@ -162,11 +192,11 @@ Please analyze this website and provide exactly 10 high-quality YouTube channels
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            model: selectedModel,
+            model: 'gpt-4.1-2025-04-14',
             messages: [
               {
                 role: 'system',
-                content: 'You are a YouTube channel research expert. Return ONLY valid JSON array format as specified in the prompt.'
+                content: 'You are a YouTube channel research expert specializing in niche-specific content discovery. Return ONLY valid JSON array format as specified in the prompt.'
               },
               {
                 role: 'user',
@@ -180,7 +210,6 @@ Please analyze this website and provide exactly 10 high-quality YouTube channels
 
         console.log('🤖 OpenAI response status:', response.status);
         const data = await response.json();
-        console.log('🤖 OpenAI response keys:', Object.keys(data));
         
         if (data.error) {
           console.error('🤖 OpenAI API error details:', data.error);
@@ -208,8 +237,8 @@ Please analyze this website and provide exactly 10 high-quality YouTube channels
           throw new Error('Failed to parse AI recommendations: ' + parseError.message);
         }
         
-      } else if (selectedModel.startsWith('claude')) {
-        console.log('🤖 Using Anthropic Claude model:', selectedModel);
+      } else if (anthropicApiKey) {
+        console.log('🤖 Using Anthropic Claude');
         const response = await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST',
           headers: {
@@ -218,7 +247,7 @@ Please analyze this website and provide exactly 10 high-quality YouTube channels
             'anthropic-version': '2023-06-01'
           },
           body: JSON.stringify({
-            model: selectedModel,
+            model: 'claude-3-5-sonnet-20241022',
             max_tokens: 4000,
             messages: [
               {
@@ -249,8 +278,6 @@ Please analyze this website and provide exactly 10 high-quality YouTube channels
           console.log('Raw AI response:', aiResponse);
           throw new Error('Failed to parse AI recommendations');
         }
-      } else {
-        throw new Error(`Unsupported AI model: ${selectedModel}`);
       }
 
     } catch (aiError) {
@@ -264,7 +291,6 @@ Please analyze this website and provide exactly 10 high-quality YouTube channels
           error: `AI analysis failed: ${aiError.message}. Please check your AI API keys and try again.`,
           success: false,
           debug: {
-            model: selectedModel,
             promptLength: fullPrompt.length,
             hasOpenAI: !!openaiApiKey,
             hasAnthropic: !!anthropicApiKey,
@@ -275,12 +301,12 @@ Please analyze this website and provide exactly 10 high-quality YouTube channels
       );
     }
 
-    // Ensure we have channels (AI or fallback)
+    // Ensure we have channels
     if (!Array.isArray(channels) || channels.length === 0) {
       throw new Error('No channels found in AI response');
     }
 
-    console.log(`✅ Found ${channels.length} AI-recommended channels`);
+    console.log(`✅ Found ${channels.length} AI-recommended niche-specific channels`);
 
     return new Response(
       JSON.stringify({
@@ -288,10 +314,9 @@ Please analyze this website and provide exactly 10 high-quality YouTube channels
         channels: channels,
         analysis: {
           website_url: url,
-          industry: userContext.industry,
           channels_found: channels.length,
-          analysis_type: 'ai-powered',
-          ai_provider: openaiApiKey ? 'OpenAI' : 'Claude'
+          analysis_type: 'enhanced-niche-specific',
+          ai_provider: openaiApiKey ? 'OpenAI GPT-4.1' : 'Claude'
         }
       }),
       { 
