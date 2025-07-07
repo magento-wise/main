@@ -127,15 +127,25 @@ serve(async (req) => {
     }
 
     const customPrompt = youtubeChannelPromptConfig.content;
-    // Map any invalid model names to valid OpenAI models
-    let selectedModel = youtubeChannelPromptConfig.ai_model || 'gpt-4o-mini';
+    const originalModel = youtubeChannelPromptConfig.ai_model || 'gpt-4o-mini';
     
-    // Fix invalid model names
-    if (selectedModel.includes('claude') || selectedModel.includes('gpt-4.1') || !selectedModel.startsWith('gpt-')) {
+    console.log('📋 Original model from config:', originalModel);
+    
+    // Map any invalid model names to valid OpenAI models
+    let selectedModel = originalModel;
+    
+    // Fix invalid model names - be more specific about validation
+    if (selectedModel.includes('claude') || 
+        selectedModel.includes('gpt-4.1') || 
+        selectedModel.includes('sonnet') ||
+        selectedModel.includes('haiku') ||
+        selectedModel.includes('opus') ||
+        !selectedModel.startsWith('gpt-')) {
+      console.log('⚠️ Invalid model detected, mapping to gpt-4o-mini');
       selectedModel = 'gpt-4o-mini'; // Use a reliable, fast model
     }
     
-    console.log('✅ Using configured prompt with model:', selectedModel);
+    console.log('✅ Final model selected:', selectedModel);
 
     // Scrape and analyze the website
     let websiteContent = '';
