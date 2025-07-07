@@ -49,6 +49,54 @@ async function getOpenAIApiKey(): Promise<string | undefined> {
   }
 }
 
+/**
+ * Fetch active YouTube API key from the youtube_api_keys table
+ */
+async function getYouTubeApiKey(): Promise<string | undefined> {
+  try {
+    console.log('🔑 Fetching YouTube API key from youtube_api_keys table...');
+    
+    const { data: apiKeys, error } = await supabase
+      .from('youtube_api_keys')
+      .select('api_key, daily_quota_used, daily_quota_limit, error_count')
+      .eq('is_active', true)
+      .order('created_at', { ascending: true });
+
+    if (error) {
+      console.error('❌ Error fetching YouTube API keys:', error);
+      return undefined;
+    }
+
+    if (!apiKeys || apiKeys.length === 0) {
+      console.log('⚠️ No active YouTube API keys found in database');
+      return undefined;
+    }
+
+    // Find the best available key (lowest quota usage and error count)
+    const bestKey = apiKeys
+      .filter(key => {
+        const quotaPercentage = (key.daily_quota_used / key.daily_quota_limit) * 100;
+        return quotaPercentage < 95 && key.error_count < 10; // Available quota and low errors
+      })
+      .sort((a, b) => {
+        const aScore = (a.daily_quota_used / a.daily_quota_limit) + (a.error_count * 0.1);
+        const bScore = (b.daily_quota_used / b.daily_quota_limit) + (b.error_count * 0.1);
+        return aScore - bScore;
+      })[0];
+
+    if (bestKey) {
+      console.log('✅ Found available YouTube API key');
+      return bestKey.api_key;
+    }
+
+    console.log('⚠️ All YouTube API keys are at quota limit or have too many errors');
+    return undefined;
+  } catch (error) {
+    console.error('❌ Error in getYouTubeApiKey:', error);
+    return undefined;
+  }
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -63,14 +111,15 @@ serve(async (req) => {
 
     console.log('🔍 Finding relevant YouTube channels for:', websiteUrl);
 
-    // Get OpenAI API key from database
+    // Get API keys from database
     const openaiApiKey = await getOpenAIApiKey();
+    const youtubeApiKey = await getYouTubeApiKey();
     
     // Scrape website information
     const websiteInfo = await scrapeWebsiteInfo(websiteUrl);
 
-    // Try AI analysis using custom YouTube Channel Suggestion Prompt
-    const customChannelSuggestions = await analyzeWebsiteWithCustomPrompt(websiteInfo, openaiApiKey);
+    // Try AI analysis using custom YouTube Channel Suggestion Prompt with real YouTube API data
+    const customChannelSuggestions = await analyzeWebsiteWithCustomPrompt(websiteInfo, openaiApiKey, youtubeApiKey);
     
     let selectedChannels = [];
     

@@ -1,10 +1,17 @@
 
 import { CategoryType, WebsiteInfo } from './types.ts';
 import { fetchYouTubeChannelSuggestionPrompt, getDefaultChannelSuggestionPrompt } from './promptFetcher.ts';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
+
+// Initialize Supabase client for updating API usage
+const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
 export async function analyzeWebsiteWithCustomPrompt(
   websiteInfo: WebsiteInfo, 
-  openaiApiKey: string | undefined
+  openaiApiKey: string | undefined,
+  youtubeApiKey: string | undefined
 ): Promise<any[] | null> {
   if (!openaiApiKey) {
     console.log('⚠️ No OpenAI API key available, skipping AI analysis');
@@ -25,7 +32,6 @@ export async function analyzeWebsiteWithCustomPrompt(
     console.log('🔍 Generated search queries:', searchQueries);
     
     // Use YouTube Data API to search for channels
-    const youtubeApiKey = Deno.env.get('YOUTUBE_API_KEY');
     if (!youtubeApiKey) {
       console.log('⚠️ No YouTube API key available, falling back to AI suggestions');
       return await fallbackToAISuggestions(websiteInfo, openaiApiKey);
@@ -113,6 +119,7 @@ Return ONLY a JSON array of search query strings, like:
 
 async function searchYouTubeChannels(searchQueries: string[], youtubeApiKey: string): Promise<any[]> {
   const allChannels: any[] = [];
+  let totalApiCalls = 0;
   
   try {
     for (const query of searchQueries.slice(0, 3)) { // Limit to 3 queries to stay within quota
@@ -122,8 +129,11 @@ async function searchYouTubeChannels(searchQueries: string[], youtubeApiKey: str
       const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&q=${encodeURIComponent(query)}&maxResults=5&key=${youtubeApiKey}`;
       
       const searchResponse = await fetch(searchUrl);
+      totalApiCalls += 100; // Search API costs 100 quota units
+      
       if (!searchResponse.ok) {
         console.log('❌ YouTube search failed:', await searchResponse.text());
+        await updateYouTubeApiUsage(youtubeApiKey, totalApiCalls, true);
         continue;
       }
       
@@ -136,8 +146,11 @@ async function searchYouTubeChannels(searchQueries: string[], youtubeApiKey: str
       const channelsUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${channelIds.join(',')}&key=${youtubeApiKey}`;
       
       const channelsResponse = await fetch(channelsUrl);
+      totalApiCalls += 1; // Channels API costs 1 quota unit
+      
       if (!channelsResponse.ok) {
         console.log('❌ YouTube channels API failed:', await channelsResponse.text());
+        await updateYouTubeApiUsage(youtubeApiKey, totalApiCalls, true);
         continue;
       }
       
@@ -170,6 +183,9 @@ async function searchYouTubeChannels(searchQueries: string[], youtubeApiKey: str
       }
     }
     
+    // Update successful usage
+    await updateYouTubeApiUsage(youtubeApiKey, totalApiCalls, false);
+    
     // Sort by subscriber count and return top 10
     return allChannels
       .sort((a, b) => parseInt(a.subscriber_count.replace(/[^\d]/g, '')) - parseInt(b.subscriber_count.replace(/[^\d]/g, '')))
@@ -178,9 +194,47 @@ async function searchYouTubeChannels(searchQueries: string[], youtubeApiKey: str
       
   } catch (error) {
     console.log('❌ YouTube channel search failed:', error);
+    await updateYouTubeApiUsage(youtubeApiKey, totalApiCalls, true);
   }
   
   return [];
+}
+
+/**
+ * Update YouTube API key usage statistics
+ */
+async function updateYouTubeApiUsage(apiKey: string, quotaUsed: number, hasError: boolean) {
+  try {
+    // First get current values
+    const { data: currentKey, error: fetchError } = await supabase
+      .from('youtube_api_keys')
+      .select('daily_quota_used, error_count')
+      .eq('api_key', apiKey)
+      .single();
+
+    if (fetchError) {
+      console.error('❌ Failed to fetch current API key data:', fetchError);
+      return;
+    }
+
+    // Update with new values
+    const { error } = await supabase
+      .from('youtube_api_keys')
+      .update({
+        daily_quota_used: (currentKey.daily_quota_used || 0) + quotaUsed,
+        error_count: hasError ? (currentKey.error_count || 0) + 1 : (currentKey.error_count || 0),
+        last_used_at: new Date().toISOString()
+      })
+      .eq('api_key', apiKey);
+
+    if (error) {
+      console.error('❌ Failed to update YouTube API usage:', error);
+    } else {
+      console.log(`✅ Updated YouTube API usage: +${quotaUsed} quota units${hasError ? ' (with error)' : ''}`);
+    }
+  } catch (error) {
+    console.error('❌ Error updating YouTube API usage:', error);
+  }
 }
 
 function formatCount(count: string | number): string {
