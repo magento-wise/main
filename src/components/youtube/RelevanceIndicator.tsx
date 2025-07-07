@@ -6,61 +6,36 @@ interface RelevanceIndicatorProps {
 }
 
 const RelevanceIndicator: React.FC<RelevanceIndicatorProps> = ({ score }) => {
-  const getRelevanceConfig = () => {
-    if (score >= 95) {
-      return {
-        icon: Zap,
-        color: 'text-green-400',
-        bgColor: 'bg-green-400/20',
-        borderColor: 'border-green-400/30',
-        label: 'Perfect',
-        ringColor: 'ring-green-400/30'
-      };
-    }
-    
-    if (score >= 85) {
-      return {
-        icon: Heart,
-        color: 'text-emerald-400',
-        bgColor: 'bg-emerald-400/20',
-        borderColor: 'border-emerald-400/30',
-        label: 'Excellent',
-        ringColor: 'ring-emerald-400/30'
-      };
-    }
-    
-    if (score >= 75) {
-      return {
-        icon: ThumbsUp,
-        color: 'text-blue-400',
-        bgColor: 'bg-blue-400/20',
-        borderColor: 'border-blue-400/30',
-        label: 'Great',
-        ringColor: 'ring-blue-400/30'
-      };
-    }
-    
-    return {
-      icon: Target,
-      color: 'text-purple-400',
-      bgColor: 'bg-purple-400/20',
-      borderColor: 'border-purple-400/30',
-      label: 'Good',
-      ringColor: 'ring-purple-400/30'
-    };
-  };
-
-  const { icon: Icon, color, bgColor, borderColor, label, ringColor } = getRelevanceConfig();
-
+  const percentage = Math.min(score, 100);
+  const strokeDasharray = `${percentage * 2.51} 251`; // 251 = circumference of circle with radius 40
+  
   return (
-    <div className={`relative flex items-center gap-2 px-3 py-1 rounded-full border ${bgColor} ${borderColor}`}>
-      {score >= 95 && (
-        <div className={`absolute inset-0 rounded-full ring-2 ${ringColor} animate-pulse`}></div>
-      )}
-      <Icon className={`w-4 h-4 ${color} relative z-10`} />
-      <div className="flex flex-col items-center relative z-10">
-        <span className={`text-xs font-bold ${color}`}>{score}%</span>
-        <span className="text-xs text-gray-400">{label}</span>
+    <div className="relative w-16 h-16">
+      <svg className="w-16 h-16 transform -rotate-90" viewBox="0 0 100 100">
+        {/* Background circle */}
+        <circle
+          cx="50"
+          cy="50"
+          r="40"
+          stroke="rgba(168, 85, 247, 0.2)"
+          strokeWidth="8"
+          fill="none"
+        />
+        {/* Progress circle */}
+        <circle
+          cx="50"
+          cy="50"
+          r="40"
+          stroke={score >= 95 ? "#10B981" : score >= 90 ? "#3B82F6" : "#8B5CF6"}
+          strokeWidth="8"
+          fill="none"
+          strokeDasharray={strokeDasharray}
+          strokeLinecap="round"
+          className="transition-all duration-1000 ease-out"
+        />
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center">
+        <span className="text-white text-xs font-bold">{score}%</span>
       </div>
     </div>
   );

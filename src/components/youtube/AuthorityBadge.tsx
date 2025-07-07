@@ -9,52 +9,43 @@ const AuthorityBadge: React.FC<AuthorityBadgeProps> = ({ score }) => {
   const getAuthorityConfig = () => {
     if (score >= 95) {
       return {
-        icon: Trophy,
-        color: 'text-yellow-400',
-        bgColor: 'bg-yellow-400/20',
-        borderColor: 'border-yellow-400/30',
+        className: 'bg-gradient-to-r from-yellow-400 to-orange-500 text-white',
         label: 'Elite'
       };
     }
     
-    if (score >= 85) {
+    if (score >= 90) {
       return {
-        icon: Award,
-        color: 'text-orange-400',
-        bgColor: 'bg-orange-400/20',
-        borderColor: 'border-orange-400/30',
-        label: 'High'
+        className: 'bg-gradient-to-r from-blue-500 to-purple-600 text-white',
+        label: 'Expert'
+      };
+    }
+    
+    if (score >= 80) {
+      return {
+        className: 'bg-gradient-to-r from-green-500 to-blue-500 text-white',
+        label: 'Authority'
       };
     }
     
     if (score >= 70) {
       return {
-        icon: Medal,
-        color: 'text-blue-400',
-        bgColor: 'bg-blue-400/20',
-        borderColor: 'border-blue-400/30',
-        label: 'Good'
+        className: 'bg-gradient-to-r from-purple-500 to-pink-500 text-white',
+        label: 'Trusted'
       };
     }
     
     return {
-      icon: Medal,
-      color: 'text-gray-400',
-      bgColor: 'bg-gray-400/20',
-      borderColor: 'border-gray-400/30',
-      label: 'Basic'
+      className: 'bg-gray-600 text-gray-300',
+      label: 'Standard'
     };
   };
 
-  const { icon: Icon, color, bgColor, borderColor, label } = getAuthorityConfig();
+  const { className, label } = getAuthorityConfig();
 
   return (
-    <div className={`flex items-center gap-2 px-3 py-1 rounded-full border ${bgColor} ${borderColor}`}>
-      <Icon className={`w-4 h-4 ${color}`} />
-      <div className="flex flex-col items-center">
-        <span className={`text-xs font-bold ${color}`}>{score}</span>
-        <span className="text-xs text-gray-400">{label}</span>
-      </div>
+    <div className={`px-2 py-1 rounded-full text-xs font-bold ${className}`}>
+      {label} {score}
     </div>
   );
 };

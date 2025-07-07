@@ -290,6 +290,107 @@ const SmartYouTubeRecommendations = () => {
           </CardContent>
         </Card>
         
+        {/* Analytics Dashboard */}
+        {channels.length > 0 && (
+          <Card className="mb-6 bg-gradient-to-r from-purple-900/50 to-indigo-900/50 border-purple-600">
+            <CardContent className="p-6">
+              
+              {/* Main Header */}
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h2 className="text-2xl font-bold text-white mb-2">Smart Channel Recommendations</h2>
+                  <div className="flex items-center gap-4 text-sm text-purple-200">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                      <span>AI-Powered Analysis Complete</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Target className="w-4 h-4" />
+                      <span>Website: {websiteUrl}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-3xl font-bold text-white">{channels.length}</div>
+                  <div className="text-sm text-purple-300">Channels Found</div>
+                </div>
+              </div>
+
+              {/* Analytics Grid */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                
+                {/* Average Authority Score */}
+                <div className="bg-purple-800/30 rounded-lg p-4 text-center">
+                  <div className="text-2xl font-bold text-white mb-1">
+                    {Math.round(channels.reduce((acc, ch) => acc + (ch.authority_score || 0), 0) / channels.length)}
+                  </div>
+                  <div className="text-xs text-purple-300">Avg Authority</div>
+                  <div className="w-full bg-purple-700 rounded-full h-1 mt-2">
+                    <div 
+                      className="bg-yellow-400 h-1 rounded-full transition-all duration-1000"
+                      style={{ width: `${Math.round(channels.reduce((acc, ch) => acc + (ch.authority_score || 0), 0) / channels.length)}%` }}
+                    ></div>
+                  </div>
+                </div>
+
+                {/* High Authority Count */}
+                <div className="bg-purple-800/30 rounded-lg p-4 text-center">
+                  <div className="text-2xl font-bold text-white mb-1">
+                    {channels.filter(ch => (ch.authority_score || 0) >= 90).length}
+                  </div>
+                  <div className="text-xs text-purple-300">High Authority</div>
+                  <div className="text-xs text-green-400 mt-1">90+ Score</div>
+                </div>
+
+                {/* Official Channels */}
+                <div className="bg-purple-800/30 rounded-lg p-4 text-center">
+                  <div className="text-2xl font-bold text-white mb-1">
+                    {channels.filter(ch => ch.channel_type?.includes('Official')).length}
+                  </div>
+                  <div className="text-xs text-purple-300">Official Vendors</div>
+                  <div className="text-xs text-blue-400 mt-1">Verified</div>
+                </div>
+
+                {/* Perfect Matches */}
+                <div className="bg-purple-800/30 rounded-lg p-4 text-center">
+                  <div className="text-2xl font-bold text-white mb-1">
+                    {channels.filter(ch => (ch.relevanceScore || 0) >= 95).length}
+                  </div>
+                  <div className="text-xs text-purple-300">Perfect Matches</div>
+                  <div className="text-xs text-green-400 mt-1">95%+ Relevance</div>
+                </div>
+              </div>
+
+              {/* Quality Distribution */}
+              <div className="bg-purple-800/20 rounded-lg p-4">
+                <h3 className="text-white font-semibold mb-3">Channel Quality Distribution</h3>
+                <div className="space-y-2">
+                  {['Very High', 'High', 'Good'].map(quality => {
+                    const count = channels.filter(ch => ch.content_quality === quality).length;
+                    const percentage = (count / channels.length) * 100;
+                    
+                    return (
+                      <div key={quality} className="flex items-center gap-3">
+                        <div className="w-20 text-sm text-purple-300">{quality}</div>
+                        <div className="flex-1 bg-purple-700 rounded-full h-2">
+                          <div 
+                            className={`h-2 rounded-full transition-all duration-1000 ${
+                              quality === 'Very High' ? 'bg-green-400' :
+                              quality === 'High' ? 'bg-blue-400' : 'bg-yellow-400'
+                            }`}
+                            style={{ width: `${percentage}%` }}
+                          ></div>
+                        </div>
+                        <div className="w-12 text-sm text-white text-right">{count}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Filtering & Sorting Controls */}
         {channels.length > 0 && (
           <Card className="mb-6 bg-purple-800/30 border-purple-600">
@@ -550,10 +651,10 @@ const SmartYouTubeRecommendations = () => {
                           channelType={channel.channel_type} 
                           score={channel.relevanceScore || 0} 
                         />
-                        {(channel.relevanceScore || 0) >= 95 && (
-                          <div className="flex items-center gap-1 px-2 py-1 bg-green-600/20 border border-green-500/50 rounded-full">
-                            <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                            <span className="text-green-300 text-xs font-medium">Perfect Match</span>
+                        {channel.trending_topics?.length > 0 && (
+                          <div className="flex items-center gap-1 px-2 py-1 bg-red-600/20 border border-red-500/50 rounded-full">
+                            <TrendingUp className="w-3 h-3 text-red-400" />
+                            <span className="text-red-300 text-xs font-medium">Trending</span>
                           </div>
                         )}
                       </div>
@@ -637,7 +738,7 @@ const SmartYouTubeRecommendations = () => {
 
                   {/* Content Focus with Enhanced Typography */}
                   <div className="mb-4">
-                    <p className="text-purple-200 text-sm leading-relaxed">{channel.description || channel.content_focus}</p>
+                    <p className="text-purple-200 text-sm leading-relaxed">{channel.content_focus || channel.description}</p>
                   </div>
 
                   {/* Enhanced Keywords with Categories */}
@@ -664,11 +765,9 @@ const SmartYouTubeRecommendations = () => {
                     <div className="bg-gradient-to-r from-orange-900/20 to-red-900/20 border border-orange-600/30 
                                     rounded-lg p-4 mb-4 backdrop-blur-sm">
                       <div className="flex items-start gap-3">
-                        <div className="mt-0.5">
-                          <div className="w-6 h-6 bg-gradient-to-r from-orange-400 to-red-500 rounded-full 
-                                          flex items-center justify-center">
-                            <span className="text-white text-xs">🔥</span>
-                          </div>
+                        <div className="w-6 h-6 bg-gradient-to-r from-orange-400 to-red-500 rounded-full 
+                                        flex items-center justify-center mt-0.5">
+                          <span className="text-white text-xs">🔥</span>
                         </div>
                         <div className="flex-1">
                           <h4 className="text-orange-300 font-medium text-sm mb-2">Why This Channel?</h4>
