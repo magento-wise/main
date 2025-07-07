@@ -587,7 +587,7 @@ const SmartYouTubeRecommendations = () => {
 
         {/* Comprehensive Analytics Dashboard */}
         {channels.length > 0 && (
-          <Card className="mb-6 bg-gradient-to-r from-purple-900/50 to-indigo-900/50 border-purple-600">
+          <Card className="mb-6 bg-gradient-to-r from-purple-900/30 to-indigo-900/30 backdrop-blur-sm border border-purple-600/30">
             <CardContent className="p-6">
               
               {/* Main Header with Success Indicators */}
@@ -623,7 +623,7 @@ const SmartYouTubeRecommendations = () => {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                 
                 {/* Average Authority Score */}
-                <div className="bg-purple-800/30 rounded-lg p-4 text-center hover:bg-purple-700/30 transition-colors">
+                <div className="bg-purple-800/40 backdrop-blur-sm border border-purple-700/30 rounded-lg p-4 text-center hover:bg-purple-700/50 transition-colors">
                   <div className="text-2xl font-bold text-white mb-1">
                     {Math.round(channels.reduce((acc, ch) => acc + (ch.authority_score || 75), 0) / channels.length)}
                   </div>
@@ -637,7 +637,7 @@ const SmartYouTubeRecommendations = () => {
                 </div>
 
                 {/* High Authority Count */}
-                <div className="bg-purple-800/30 rounded-lg p-4 text-center hover:bg-purple-700/30 transition-colors">
+                <div className="bg-purple-800/40 backdrop-blur-sm border border-purple-700/30 rounded-lg p-4 text-center hover:bg-purple-700/50 transition-colors">
                   <div className="text-2xl font-bold text-white mb-1">
                     {channels.filter(ch => (ch.authority_score || 75) >= 90).length}
                   </div>
@@ -646,7 +646,7 @@ const SmartYouTubeRecommendations = () => {
                 </div>
 
                 {/* Official/Vendor Channels */}
-                <div className="bg-purple-800/30 rounded-lg p-4 text-center hover:bg-purple-700/30 transition-colors">
+                <div className="bg-purple-800/40 backdrop-blur-sm border border-purple-700/30 rounded-lg p-4 text-center hover:bg-purple-700/50 transition-colors">
                   <div className="text-2xl font-bold text-white mb-1">
                     {channels.filter(ch => ch.channel_type?.includes('Official') || ch.channel_name.includes('Official')).length}
                   </div>
@@ -655,7 +655,7 @@ const SmartYouTubeRecommendations = () => {
                 </div>
 
                 {/* Perfect Matches */}
-                <div className="bg-purple-800/30 rounded-lg p-4 text-center hover:bg-purple-700/30 transition-colors">
+                <div className="bg-purple-800/40 backdrop-blur-sm border border-purple-700/30 rounded-lg p-4 text-center hover:bg-purple-700/50 transition-colors">
                   <div className="text-2xl font-bold text-white mb-1">
                     {channels.filter(ch => (ch.relevance_score || 90) >= 95).length}
                   </div>
@@ -665,7 +665,7 @@ const SmartYouTubeRecommendations = () => {
               </div>
 
               {/* Content Value Estimation */}
-              <div className="bg-gradient-to-r from-indigo-900/30 to-purple-900/30 rounded-lg p-4 mb-4">
+              <div className="bg-gradient-to-r from-indigo-900/20 to-purple-900/20 backdrop-blur-sm border border-purple-600/20 rounded-lg p-4 mb-4">
                 <h3 className="text-white font-semibold mb-3 flex items-center gap-2">
                   <BarChart3 className="w-5 h-5" />
                   Content Generation Potential
@@ -715,7 +715,7 @@ const SmartYouTubeRecommendations = () => {
               </div>
 
               {/* Channel Distribution Chart */}
-              <div className="bg-purple-800/20 rounded-lg p-4">
+              <div className="bg-purple-800/20 backdrop-blur-sm border border-purple-700/20 rounded-lg p-4">
                 <h3 className="text-white font-semibold mb-3 flex items-center gap-2">
                   <Trophy className="w-5 h-5" />
                   Channel Quality Distribution
