@@ -23,6 +23,7 @@ serve(async (req) => {
 
     console.log('🚀 Starting enhanced YouTube channel analysis for:', url);
     console.log('🎯 User context:', userContext);
+    console.log('👤 User ID:', userId);
 
     // Initialize Supabase client
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -45,6 +46,8 @@ serve(async (req) => {
 
     // Get the YouTube Channel Suggestion Prompt from owner configuration
     console.log('🔍 Fetching YouTube Channel Suggestion prompt from owner config...');
+    console.log('🔍 Looking for owner_user_id:', userId);
+    
     const { data: ownerConfig, error: ownerError } = await supabase
       .from('owner_config')
       .select('global_settings')
@@ -53,11 +56,13 @@ serve(async (req) => {
       .limit(1)
       .maybeSingle();
 
+    console.log('🔍 Owner config query result:', { ownerConfig, ownerError });
+
     if (ownerError) {
       console.error('❌ Failed to fetch owner config:', ownerError);
       return new Response(
         JSON.stringify({ 
-          error: 'Failed to fetch prompt configuration',
+          error: 'Failed to fetch prompt configuration: ' + ownerError.message,
           success: false 
         }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -67,11 +72,16 @@ serve(async (req) => {
     const globalSettings = ownerConfig?.global_settings || {};
     const youtubeChannelPromptConfig = (globalSettings as any)?.youtube_channel_suggestion_prompt;
     
+    console.log('🔍 Found global settings:', !!globalSettings);
+    console.log('🔍 Found YouTube prompt config:', !!youtubeChannelPromptConfig);
+    console.log('🔍 Prompt has content:', !!youtubeChannelPromptConfig?.content);
+    
     if (!youtubeChannelPromptConfig?.content) {
       console.error('❌ No YouTube Channel Suggestion prompt configured');
+      console.error('Available global settings keys:', Object.keys(globalSettings));
       return new Response(
         JSON.stringify({ 
-          error: 'YouTube Channel Suggestion prompt not configured in Prompt Center',
+          error: 'YouTube Channel Suggestion prompt not configured in Prompt Center. Please configure it first.',
           success: false 
         }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -138,8 +148,13 @@ Please analyze this website and provide exactly 10 high-quality YouTube channels
     
     try {
       // Use the AI model specified in the configuration
+      console.log('🤖 Starting AI analysis with model:', selectedModel);
+      console.log('🤖 Prompt length:', fullPrompt.length);
+      
       if (selectedModel.startsWith('gpt') || selectedModel.startsWith('o1') || selectedModel.startsWith('o3')) {
         console.log('🤖 Using OpenAI model:', selectedModel);
+        console.log('🤖 OpenAI API key available:', !!openaiApiKey);
+        
         const response = await fetch('https://api.openai.com/v1/chat/completions', {
           method: 'POST',
           headers: {
@@ -163,25 +178,34 @@ Please analyze this website and provide exactly 10 high-quality YouTube channels
           }),
         });
 
+        console.log('🤖 OpenAI response status:', response.status);
         const data = await response.json();
+        console.log('🤖 OpenAI response keys:', Object.keys(data));
+        
         if (data.error) {
+          console.error('🤖 OpenAI API error details:', data.error);
           throw new Error(`OpenAI API error: ${data.error.message}`);
         }
         
         const aiResponse = data.choices[0].message.content;
+        console.log('🤖 AI response length:', aiResponse.length);
+        console.log('🤖 AI response preview:', aiResponse.substring(0, 200) + '...');
         
         try {
           // Extract JSON from response (in case there's extra text)
           const jsonMatch = aiResponse.match(/\[[\s\S]*\]/);
           if (jsonMatch) {
+            console.log('🤖 Found JSON match in response');
             channels = JSON.parse(jsonMatch[0]);
           } else {
+            console.log('🤖 No JSON match, parsing full response');
             channels = JSON.parse(aiResponse);
           }
+          console.log('🤖 Successfully parsed', channels.length, 'channels');
         } catch (parseError) {
           console.error('❌ Failed to parse OpenAI response:', parseError);
-          console.log('Raw AI response:', aiResponse);
-          throw new Error('Failed to parse AI recommendations');
+          console.log('🤖 Raw AI response for debugging:', aiResponse);
+          throw new Error('Failed to parse AI recommendations: ' + parseError.message);
         }
         
       } else if (selectedModel.startsWith('claude')) {
