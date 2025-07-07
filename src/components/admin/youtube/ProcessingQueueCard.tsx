@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Clock, RefreshCw, Users, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { useProcessingQueue } from '@/hooks/admin/useProcessingQueue';
+import { useProcessingQueue, ProcessingQueueItem } from '@/hooks/admin/useProcessingQueue';
 import ProgressTracker from '@/components/progress/ProgressTracker';
 
 const ProcessingQueueCard = () => {

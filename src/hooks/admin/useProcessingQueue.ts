@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
-interface ProcessingQueueItem {
+export interface ProcessingQueueItem {
   id: string;
   video_title: string;
   status: string;
