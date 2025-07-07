@@ -32,15 +32,40 @@ const YouTubeChannelSuggestionPrompt = () => {
   const { user } = useAuth();
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
   const [originalPrompt, setOriginalPrompt] = useState(DEFAULT_PROMPT);
-  const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [lastModified, setLastModified] = useState<string | null>(null);
   const [version, setVersion] = useState(1);
+  const [autoSaveTimeout, setAutoSaveTimeout] = useState<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     loadPrompt();
   }, []);
+
+  // Auto-save functionality
+  useEffect(() => {
+    if (autoSaveTimeout) {
+      clearTimeout(autoSaveTimeout);
+    }
+    
+    if (prompt !== originalPrompt) {
+      const timeout = setTimeout(() => {
+        savePrompt();
+      }, 2000); // Auto-save after 2 seconds of no changes
+      
+      setAutoSaveTimeout(timeout);
+    }
+
+    return () => {
+      if (autoSaveTimeout) {
+        clearTimeout(autoSaveTimeout);
+      }
+    };
+  }, [prompt]);
+
+  const handlePromptChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setPrompt(e.target.value);
+  };
 
   const loadPrompt = async () => {
     try {
@@ -131,11 +156,10 @@ const YouTubeChannelSuggestionPrompt = () => {
       setOriginalPrompt(prompt);
       setLastModified(new Date().toISOString());
       setVersion(prev => prev + 1);
-      setIsEditing(false);
 
       toast({
         title: "Success",
-        description: "YouTube channel suggestion prompt saved successfully"
+        description: "YouTube channel suggestion prompt auto-saved"
       });
     } catch (error) {
       console.error('Error saving prompt:', error);
@@ -151,7 +175,6 @@ const YouTubeChannelSuggestionPrompt = () => {
 
   const resetPrompt = () => {
     setPrompt(originalPrompt);
-    setIsEditing(false);
   };
 
   const hasChanges = prompt !== originalPrompt;
@@ -198,38 +221,21 @@ const YouTubeChannelSuggestionPrompt = () => {
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold text-white">Prompt Configuration</h3>
             <div className="flex items-center space-x-2">
-              {!isEditing ? (
-                <Button
-                  onClick={() => setIsEditing(true)}
-                  variant="outline"
-                  size="sm"
-                  className="bg-white/10 border-white/20 text-white hover:bg-white/20"
-                >
-                  <Edit className="w-4 h-4 mr-2" />
-                  Edit
-                </Button>
-              ) : (
-                <>
-                  <Button
-                    onClick={resetPrompt}
-                    variant="outline"
-                    size="sm"
-                    className="bg-white/10 border-white/20 text-white hover:bg-white/20"
-                    disabled={!hasChanges}
-                  >
-                    <RotateCcw className="w-4 h-4 mr-2" />
-                    Reset
-                  </Button>
-                  <Button
-                    onClick={savePrompt}
-                    size="sm"
-                    className="bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600"
-                    disabled={isSaving || !hasChanges}
-                  >
-                    <Save className="w-4 h-4 mr-2" />
-                    {isSaving ? "Saving..." : "Save"}
-                  </Button>
-                </>
+              <Button
+                onClick={resetPrompt}
+                variant="outline"
+                size="sm"
+                className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+                disabled={!hasChanges}
+              >
+                <RotateCcw className="w-4 h-4 mr-2" />
+                Reset
+              </Button>
+              {isSaving && (
+                <div className="flex items-center text-sm text-blue-300">
+                  <Save className="w-4 h-4 mr-2 animate-pulse" />
+                  Auto-saving...
+                </div>
               )}
             </div>
           </div>
@@ -240,10 +246,9 @@ const YouTubeChannelSuggestionPrompt = () => {
             </label>
             <Textarea
               value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
+              onChange={handlePromptChange}
               placeholder="Enter the YouTube channel suggestion prompt..."
               className="min-h-[300px] bg-white/5 border-white/20 text-white placeholder:text-gray-400 resize-none"
-              disabled={!isEditing}
             />
             <div className="flex justify-between text-xs text-gray-400">
               <span>{prompt.length} characters</span>
