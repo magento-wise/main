@@ -76,7 +76,7 @@ export const useProcessingQueue = () => {
             customer_lifetime_value: item.customer_lifetime_value || 0,
             urgency_level: item.urgency_level || 'normal',
             estimated_processing_time: item.estimated_processing_time || 10
-          });
+          } as ProcessingQueueItem);
         }
       }
       
