@@ -35,10 +35,10 @@ export const navigationItems = [
     description: 'Main dashboard overview'
   },
   {
-    title: 'Article Pipeline',
-    url: '/article-pipeline',
-    icon: Workflow,
-    description: 'Unified article production pipeline dashboard'
+    title: 'Pipeline Dashboard',
+    url: '/pipeline-dashboard',
+    icon: GitBranch,
+    description: 'Real-time article processing pipeline with database discovery'
   },
   {
     title: 'Articles',
@@ -155,10 +155,10 @@ export const developerItems = [
     description: 'Show onboarding flow for new users'
   },
   {
-    title: 'Pipeline Dashboard',
-    url: '/pipeline-dashboard',
-    icon: GitBranch,
-    description: 'Content generation pipeline management'
+    title: 'Article Pipeline',
+    url: '/article-pipeline', 
+    icon: Workflow,
+    description: 'Unified article production pipeline dashboard'
   },
   {
     title: 'Social Media Hub',
