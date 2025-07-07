@@ -43,8 +43,8 @@ const OnboardingOverlay = () => {
 
   return (
     <div className="fixed inset-0 bg-gradient-to-br from-blue-600 to-blue-800 z-50 flex items-center justify-center p-4">
-      <Card className="w-full max-w-4xl bg-white shadow-2xl border-0 max-h-[90vh] overflow-y-auto rounded-2xl">
-        <CardHeader className="text-center relative">
+      <Card className="w-full max-w-4xl bg-white shadow-2xl border-0 max-h-[90vh] rounded-2xl flex flex-col">
+        <CardHeader className="text-center relative flex-shrink-0">
           <OnboardingHeader 
             progress={progress}
             currentStep={currentStep}
@@ -53,9 +53,9 @@ const OnboardingOverlay = () => {
           />
         </CardHeader>
 
-        <CardContent className="space-y-8">
+        <CardContent className="flex-1 flex flex-col justify-between px-6 pb-0">
           {/* Current Step Content */}
-          <div className="text-center space-y-8">
+          <div className="text-center flex-1 overflow-y-auto py-4">
             {currentStep === 0 && (
               <div className="space-y-6">
                 <div className="mx-auto w-20 h-20 bg-gradient-to-br from-blue-500 to-purple-500 rounded-full flex items-center justify-center mb-6">
@@ -69,21 +69,6 @@ const OnboardingOverlay = () => {
                      </div>
                    ))}
                  </div>
-                  <Button
-                    onClick={() => {
-                      console.log('Moving to next step from intro');
-                      goToStep(1);
-                    }}
-                    className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 text-lg rounded-xl"
-                  >
-                    Next
-                  </Button>
-                 <button
-                   onClick={handleSkip}
-                   className="text-sm text-gray-500 hover:text-gray-700 underline block mx-auto mt-4"
-                 >
-                   Skip Intro
-                 </button>
               </div>
             )}
 
@@ -112,32 +97,6 @@ const OnboardingOverlay = () => {
                       ))}
                     </ul>
                   </div>
-                    <div className="flex gap-4 justify-center">
-                      <Button
-                        onClick={() => {
-                          console.log('Moving to next step from step', currentStep);
-                          if (currentStep === 4) {
-                            // Last step, go to completion
-                            goToStep(5);
-                          } else {
-                            // Move to next step
-                            goToStep(currentStep + 1);
-                          }
-                        }}
-                        className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 rounded-xl"
-                      >
-                        Next
-                      </Button>
-                      {currentStep > 1 && (
-                        <Button
-                          onClick={() => goToStep(currentStep - 1)}
-                          variant="outline"
-                          className="px-6 py-3 rounded-xl"
-                        >
-                          Back
-                        </Button>
-                      )}
-                    </div>
                 </div>
               </div>
             )}
@@ -168,31 +127,85 @@ const OnboardingOverlay = () => {
                     Build authority while you sleep
                   </div>
                 </div>
-                <div className="flex gap-4 justify-center">
-                  <Button
-                    onClick={() => {
-                      console.log('Button clicked - navigating to smart youtube recommendations');
-                      navigate('/smart-youtube-recommendations');
-                      // Also close the onboarding after navigation
-                      setTimeout(() => {
-                        skipOnboarding();
-                      }, 100);
-                    }}
-                    className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 text-lg rounded-xl"
-                  >
-                    Start My Free Website Analysis
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="px-6 py-3 rounded-xl"
-                  >
-                    Watch 2-Minute Demo
-                  </Button>
-                </div>
               </div>
             )}
           </div>
 
+          {/* Fixed Button Area */}
+          <div className="flex-shrink-0 border-t border-gray-100 pt-6 pb-6">
+            {currentStep === 0 && (
+              <div className="text-center space-y-4">
+                <Button
+                  onClick={() => {
+                    console.log('Moving to next step from intro');
+                    goToStep(1);
+                  }}
+                  className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 text-lg rounded-xl"
+                >
+                  Next
+                </Button>
+                <button
+                  onClick={handleSkip}
+                  className="text-sm text-gray-500 hover:text-gray-700 underline block mx-auto"
+                >
+                  Skip Intro
+                </button>
+              </div>
+            )}
+
+            {currentStep > 0 && currentStep <= 4 && (
+              <div className="flex gap-4 justify-center">
+                <Button
+                  onClick={() => {
+                    console.log('Moving to next step from step', currentStep);
+                    if (currentStep === 4) {
+                      // Last step, go to completion
+                      goToStep(5);
+                    } else {
+                      // Move to next step
+                      goToStep(currentStep + 1);
+                    }
+                  }}
+                  className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 rounded-xl"
+                >
+                  Next
+                </Button>
+                {currentStep > 1 && (
+                  <Button
+                    onClick={() => goToStep(currentStep - 1)}
+                    variant="outline"
+                    className="px-6 py-3 rounded-xl"
+                  >
+                    Back
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {currentStep === 5 && (
+              <div className="flex gap-4 justify-center">
+                <Button
+                  onClick={() => {
+                    console.log('Button clicked - navigating to smart youtube recommendations');
+                    navigate('/smart-youtube-recommendations');
+                    // Also close the onboarding after navigation
+                    setTimeout(() => {
+                      skipOnboarding();
+                    }, 100);
+                  }}
+                  className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 text-lg rounded-xl"
+                >
+                  Start My Free Website Analysis
+                </Button>
+                <Button
+                  variant="outline"
+                  className="px-6 py-3 rounded-xl"
+                >
+                  Watch 2-Minute Demo
+                </Button>
+              </div>
+            )}
+          </div>
         </CardContent>
       </Card>
     </div>
