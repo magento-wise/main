@@ -5,8 +5,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { useCustomerData } from '@/hooks/strategy/useCustomerData';
 import ArticleManager from '@/components/ArticleManager';
 import SupportButton from '@/components/SupportButton';
-import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
-import AppSidebar from '@/components/AppSidebar';
 
 const Articles = () => {
   const { user, loading } = useAuth();
@@ -32,36 +30,16 @@ const Articles = () => {
   }
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-        <AppSidebar />
-        
-        <div className="flex-1 flex flex-col">
-          {/* Header with sidebar trigger */}
-          <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
-            <div className="flex items-center gap-4">
-              <SidebarTrigger className="text-white hover:bg-white/10" />
-              <div>
-                <h1 className="text-2xl font-bold text-white">Article Management</h1>
-                <p className="text-sm text-gray-300">Manage and review your content articles</p>
-              </div>
-            </div>
-          </header>
-
-          {/* Main content area */}
-          <main className="flex-1 p-6 overflow-auto">
-            {customer ? (
-              <ArticleManager customerId={customer.id} publishingMode={customer.publishing_mode} />
-            ) : (
-              <div className="text-center py-12">
-                <p className="text-white text-lg">Setting up your account...</p>
-                <p className="text-gray-300 mt-2">Please complete your profile setup first.</p>
-              </div>
-            )}
-          </main>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
+      {customer ? (
+        <ArticleManager customerId={customer.id} publishingMode={customer.publishing_mode} />
+      ) : (
+        <div className="text-center py-12">
+          <p className="text-white text-lg">Setting up your account...</p>
+          <p className="text-gray-300 mt-2">Please complete your profile setup first.</p>
         </div>
-      </div>
-    </SidebarProvider>
+      )}
+    </div>
   );
 };
 

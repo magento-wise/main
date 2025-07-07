@@ -1,8 +1,6 @@
 import React, { useCallback, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import AppSidebar from '@/components/AppSidebar';
-import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import SmartContentStrategyWizard from '@/components/strategy/wizard/SmartContentStrategyWizard';
 import { useAuth } from '@/hooks/useAuth';
 import { useCustomerData } from '@/hooks/strategy/useCustomerData';
@@ -123,22 +121,17 @@ const Strategy = () => {
   console.log('Rendering main strategy interface');
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
-      <SidebarProvider>
-        <div className="min-h-screen flex w-full">
-          <AppSidebar />
-          <SidebarInset className="flex-1 flex flex-col">
-            <StrategyHeader customer={customer} />
-            
-            {/* Main Content */}
-            <main className="flex-1 overflow-auto">
-              <StrategyContainer 
-                customer={customer} 
-                onUpdate={handleCustomerUpdate} 
-              />
-            </main>
-          </SidebarInset>
-        </div>
-      </SidebarProvider>
+      <div className="min-h-screen flex flex-col w-full">
+        <StrategyHeader customer={customer} />
+        
+        {/* Main Content */}
+        <main className="flex-1 overflow-auto">
+          <StrategyContainer 
+            customer={customer} 
+            onUpdate={handleCustomerUpdate} 
+          />
+        </main>
+      </div>
     </div>
   );
 };
