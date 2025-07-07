@@ -197,6 +197,7 @@ const filterOptions = {
 const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: EnhancedSuggestedChannelsProps) => {
   const [suggestedChannels, setSuggestedChannels] = useState<EnhancedSuggestedChannel[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string>('');
   const [addingChannels, setAddingChannels] = useState<Set<string>>(new Set());
   const [addedChannels, setAddedChannels] = useState<Set<string>>(new Set());
   const [sortBy, setSortBy] = useState<keyof typeof sortingOptions>('relevance');
@@ -265,14 +266,26 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
 
   useEffect(() => {
     const loadChannelSuggestions = async () => {
-      if (!businessUrl) return;
+      console.log('🚀 Starting to load channel suggestions for:', businessUrl);
+      if (!businessUrl) {
+        console.log('❌ No business URL provided');
+        return;
+      }
       
       setLoading(true);
+      setError(''); // Clear any previous errors
       try {
+        console.log('📞 Calling fetchAiChannelSuggestions with URL:', businessUrl);
         const channels = await fetchAiChannelSuggestions(businessUrl);
+        console.log('📊 Received channels from AI:', channels.length, channels);
         setSuggestedChannels(channels);
+        
+        if (channels.length === 0) {
+          setError('No relevant channels found for this website. Please try a different URL or check if the website is accessible.');
+        }
       } catch (error) {
-        console.error('Error loading channel suggestions:', error);
+        console.error('💥 Error loading channel suggestions:', error);
+        setError(`Failed to load channel suggestions: ${error.message}`);
         setSuggestedChannels([]);
       } finally {
         setLoading(false);
@@ -482,6 +495,13 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
 
         {/* Channel Results */}
         <div className="space-y-4">
+          {error && (
+            <div className="bg-red-500/10 border border-red-500/20 rounded-md p-4 mb-4">
+              <p className="text-red-400 text-sm font-medium">Debug Information:</p>
+              <p className="text-red-300 text-sm mt-1">{error}</p>
+            </div>
+          )}
+          
           <div className="flex items-center justify-between">
             <h3 className="text-lg font-semibold text-white">
               {sortedAndFilteredChannels.length} Channels Found
