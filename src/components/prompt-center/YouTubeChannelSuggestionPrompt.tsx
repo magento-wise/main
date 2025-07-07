@@ -11,7 +11,7 @@ import { useAuth } from '@/hooks/useAuth';
 const DEFAULT_PROMPT = `You are an intelligent content assistant and expert business analyst. Given a business website URL, perform an in-depth semantic and industry-specific analysis of the website's topic, products/services, and unique niche.
 
 ## Core Mission
-Suggest **exactly 10 active and highly relevant YouTube channels (in English)** that:
+Suggest **at least 10 active and highly relevant YouTube channels (in English)** that:
 
 ✅ **Niche-Specific Focus**: Regularly publish videos directly related to the specific business domain detected from the website (e.g., if the business is about a swimming app, channels must focus on swimming techniques, training, equipment reviews, or competitive swimming — NOT general fitness).
 
@@ -60,7 +60,7 @@ Find channels using these EXACT matching criteria:
 
 ## Final Selection Criteria
 
-Select EXACTLY 10 channels that meet ALL requirements:
+Select AT LEAST 10 channels that meet ALL requirements:
 1. **Directly related to the specific niche** identified from the website
 2. **Proven Authority** and authentic engagement within the detected niche
 3. **High Content Quality** with educational value and established track record
@@ -71,7 +71,7 @@ Select EXACTLY 10 channels that meet ALL requirements:
 
 ## Required JSON Response Format
 
-Return exactly 10 channels as a JSON array with these fields:
+Return at least 10 channels as a JSON array with these fields:
 
 [
   {
