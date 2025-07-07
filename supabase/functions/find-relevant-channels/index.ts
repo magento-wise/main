@@ -2,7 +2,7 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { scrapeWebsiteInfo } from './websiteScraper.ts';
-import { analyzeWebsiteCategory } from './aiAnalyzer.ts';
+import { analyzeWebsiteWithCustomPrompt, analyzeWebsiteCategory } from './aiAnalyzer.ts';
 import { selectChannelsByCategory, selectChannelsByFallback, validateChannels } from './channelSelector.ts';
 
 const corsHeaders = {
@@ -30,15 +30,37 @@ serve(async (req) => {
     // Scrape website information
     const websiteInfo = await scrapeWebsiteInfo(websiteUrl);
 
-    // Try AI analysis for category determination
-    const aiCategory = await analyzeWebsiteCategory(websiteInfo, openaiApiKey);
+    // Try AI analysis using custom YouTube Channel Suggestion Prompt
+    const customChannelSuggestions = await analyzeWebsiteWithCustomPrompt(websiteInfo, openaiApiKey);
     
-    // Select channels based on AI category or fallback logic
     let selectedChannels = [];
-    if (aiCategory) {
-      selectedChannels = selectChannelsByCategory(aiCategory);
+    
+    if (customChannelSuggestions && customChannelSuggestions.length > 0) {
+      console.log('✅ Using AI-generated channel suggestions from custom prompt');
+      // Convert AI suggestions to our expected format
+      selectedChannels = customChannelSuggestions.map(suggestion => ({
+        name: suggestion.channel_name || suggestion.name || 'AI Suggested Channel',
+        channelId: suggestion.channelId || '',
+        channel_url: suggestion.channel_url || '',
+        subscriber_count: suggestion.subscriber_count || 'N/A',
+        total_videos: suggestion.total_videos || '0',
+        authority_score: suggestion.authority_score || 75,
+        relevance_score: suggestion.relevance_score || 80,
+        content_quality: suggestion.content_quality || 'Good',
+        reason: suggestion.reason || suggestion.analysis || 'AI recommended based on website analysis',
+        last_upload: suggestion.last_upload || '1 week ago',
+        engagement_quality: suggestion.engagement_quality || 'Good'
+      }));
     } else {
-      selectedChannels = selectChannelsByFallback(websiteInfo);
+      console.log('⚠️ Custom prompt failed, falling back to category-based selection');
+      // Fallback to original category-based approach
+      const aiCategory = await analyzeWebsiteCategory(websiteInfo, openaiApiKey);
+      
+      if (aiCategory) {
+        selectedChannels = selectChannelsByCategory(aiCategory);
+      } else {
+        selectedChannels = selectChannelsByFallback(websiteInfo);
+      }
     }
 
     // Validate all channel IDs

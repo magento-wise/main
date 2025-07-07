@@ -186,12 +186,14 @@ const YouTubeChannelSuggestionPrompt = () => {
     try {
       setIsLoading(true);
       
-      // Check if prompt exists in owner_config
+      // Check if prompt exists in owner_config (get latest record)
       const { data: ownerConfig, error } = await supabase
         .from('owner_config')
         .select('global_settings')
         .eq('owner_user_id', user?.id)
-        .single();
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
 
       if (error) {
         console.error('Error loading owner config:', error);
