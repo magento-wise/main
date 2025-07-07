@@ -21,10 +21,20 @@ serve(async (req) => {
     
     const { url, userId, userContext, enhancedMode } = requestBody;
     
+    console.log('🎯 Analyzing:', { url, userId, enhancedMode });
+    
     if (!url) {
       console.error('❌ No URL provided in request');
       return new Response(
         JSON.stringify({ error: 'Website URL is required', success: false }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (!userId) {
+      console.error('❌ No user ID provided in request');
+      return new Response(
+        JSON.stringify({ error: 'User ID is required', success: false }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -366,11 +376,14 @@ Please analyze this website and provide exactly 10 high-quality YouTube channels
     console.error('❌ Error message:', error.message);
     console.error('❌ Error stack:', error.stack);
     
+    // Return more detailed error information
     return new Response(
       JSON.stringify({ 
         error: `Analysis failed: ${error.message}`,
         success: false,
-        errorType: error.name || 'UnknownError'
+        errorType: error.name || 'UnknownError',
+        timestamp: new Date().toISOString(),
+        functionVersion: 'v2.1'
       }),
       { 
         status: 500, 
