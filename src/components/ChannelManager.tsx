@@ -34,20 +34,24 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
 
   const loadChannels = async () => {
     try {
+      console.log('🔍 Loading channels for customer:', customerId);
       const { data, error } = await supabase
         .from('youtube_channels')
         .select('*')
         .eq('customer_id', customerId)
         .order('created_at', { ascending: false });
 
+      console.log('📊 Channel query result:', { data, error, customerId });
+
       if (error) {
-        console.error('Error loading channels:', error);
+        console.error('❌ Error loading channels:', error);
         throw error;
       }
 
+      console.log('✅ Channels loaded:', data?.length || 0, 'channels');
       setChannels(data || []);
     } catch (error: any) {
-      console.error('Error loading channels:', error);
+      console.error('❌ Error loading channels:', error);
       toast({
         title: "Error loading channels",
         description: error.message,
@@ -155,6 +159,15 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
         onChannelToggle={handleChannelToggle}
         onChannelRemove={handleChannelRemove}
       />
+      {/* Debug info */}
+      {process.env.NODE_ENV === 'development' && (
+        <div className="mt-4 p-4 bg-gray-800/50 rounded-lg text-white text-xs">
+          <p>🔍 Debug Info:</p>
+          <p>Customer ID: {customerId}</p>
+          <p>Channels Count: {channels.length}</p>
+          <p>Channels Data: {JSON.stringify(channels.map(ch => ({ name: ch.channel_name, id: ch.channel_id })), null, 2)}</p>
+        </div>
+      )}
     </div>
   );
 };
