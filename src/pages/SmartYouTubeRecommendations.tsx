@@ -512,30 +512,30 @@ const SmartYouTubeRecommendations = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-900 via-purple-800 to-indigo-900 p-6">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-100 p-6">
       <div className="max-w-7xl mx-auto space-y-6">
         
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-white">Smart YouTube Recommendations</h1>
-            <p className="text-purple-200">AI-powered, niche-specific channel discovery for your content strategy</p>
+            <h1 className="text-3xl font-bold text-gray-900">Smart YouTube Recommendations</h1>
+            <p className="text-blue-700">AI-powered, niche-specific channel discovery for your content strategy</p>
           </div>
-          <Badge variant="secondary" className="bg-purple-500/20 text-purple-300">
+          <Badge variant="secondary" className="bg-blue-100 text-blue-800 border border-blue-200">
             Enhanced Mode
           </Badge>
         </div>
         
         {/* Website Analysis Section */}
-        <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <Card className="bg-white border border-blue-200 shadow-lg shadow-blue-100/50">
           <CardHeader>
-            <CardTitle className="flex items-center gap-3 text-white">
-              <Target className="w-6 h-6 text-purple-300" />
+            <CardTitle className="flex items-center gap-3 text-gray-900">
+              <Target className="w-6 h-6 text-blue-600" />
               Enhanced Website Analysis
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-gray-300 mb-4">
+            <p className="text-gray-600 mb-4">
               Enter your website URL to generate highly targeted YouTube channel recommendations using advanced AI analysis
             </p>
             <div className="flex gap-4">
@@ -544,13 +544,13 @@ const SmartYouTubeRecommendations = () => {
                 value={websiteUrl}
                 onChange={(e) => setWebsiteUrl(e.target.value)}
                 placeholder="https://your-website.com"
-                className="flex-1 bg-white/5 border-white/20 text-white placeholder:text-gray-400"
+                className="flex-1 bg-white border-blue-300 text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:ring-blue-500"
                 disabled={isAnalyzing}
               />
               <Button 
                 onClick={analyzeWebsite}
                 disabled={isAnalyzing || !websiteUrl}
-                className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white px-6"
+                className="bg-blue-600 hover:bg-blue-700 text-white px-6"
               >
                 {isAnalyzing ? (
                   <>
@@ -570,13 +570,13 @@ const SmartYouTubeRecommendations = () => {
 
         {/* Analysis Status */}
         {isAnalyzing && (
-          <Card className="bg-blue-500/10 border-blue-500/20">
+          <Card className="bg-blue-50 border border-blue-200 shadow-md">
             <CardContent className="p-6">
               <div className="flex items-center justify-center space-x-4">
-                <RefreshCw className="w-6 h-6 text-blue-400 animate-spin" />
+                <RefreshCw className="w-6 h-6 text-blue-600 animate-spin" />
                 <div className="text-center">
-                  <p className="text-blue-400 font-medium">Enhanced AI Analysis in Progress...</p>
-                  <p className="text-gray-400 text-sm mt-1">
+                  <p className="text-blue-700 font-medium">Enhanced AI Analysis in Progress...</p>
+                  <p className="text-gray-600 text-sm mt-1">
                     Deep-analyzing your website for the most relevant YouTube channels
                   </p>
                 </div>
@@ -587,20 +587,20 @@ const SmartYouTubeRecommendations = () => {
 
         {/* Comprehensive Analytics Dashboard */}
         {channels.length > 0 && (
-          <Card className="mb-6 bg-gradient-to-r from-purple-900/30 to-indigo-900/30 backdrop-blur-sm border border-purple-600/30">
+          <Card className="mb-6 bg-white border border-blue-200 shadow-lg shadow-blue-100/50">
             <CardContent className="p-6">
               
               {/* Main Header with Success Indicators */}
               <div className="flex items-center justify-between mb-6">
                 <div>
-                  <h2 className="text-2xl font-bold text-white mb-2 flex items-center gap-3">
+                  <h2 className="text-2xl font-bold text-gray-900 mb-2 flex items-center gap-3">
                     Smart Channel Recommendations
-                    <div className="flex items-center gap-2 px-3 py-1 bg-green-600/20 border border-green-500/50 rounded-full">
-                      <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                      <span className="text-green-300 text-sm font-medium">Analysis Complete</span>
+                    <div className="flex items-center gap-2 px-3 py-1 bg-green-100 border border-green-300 rounded-full">
+                      <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                      <span className="text-green-700 text-sm font-medium">Analysis Complete</span>
                     </div>
                   </h2>
-                  <div className="flex items-center gap-4 text-sm text-purple-200">
+                  <div className="flex items-center gap-4 text-sm text-blue-700">
                     <div className="flex items-center gap-2">
                       <Target className="w-4 h-4" />
                       <span>Website: {websiteUrl}</span>
@@ -613,9 +613,9 @@ const SmartYouTubeRecommendations = () => {
                 </div>
                 
                 <div className="text-right">
-                  <div className="text-3xl font-bold text-white">{channels.length}</div>
-                  <div className="text-sm text-purple-300">Channels Found</div>
-                  <div className="text-xs text-green-400 mt-1">100% Relevant</div>
+                  <div className="text-3xl font-bold text-gray-900">{channels.length}</div>
+                  <div className="text-sm text-blue-700">Channels Found</div>
+                  <div className="text-xs text-green-600 mt-1">100% Relevant</div>
                 </div>
               </div>
 
@@ -623,12 +623,12 @@ const SmartYouTubeRecommendations = () => {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                 
                 {/* Average Authority Score */}
-                <div className="bg-purple-800/40 backdrop-blur-sm border border-purple-700/30 rounded-lg p-4 text-center hover:bg-purple-700/50 transition-colors">
-                  <div className="text-2xl font-bold text-white mb-1">
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-center hover:bg-blue-100 transition-colors">
+                  <div className="text-2xl font-bold text-gray-900 mb-1">
                     {Math.round(channels.reduce((acc, ch) => acc + (ch.authority_score || 75), 0) / channels.length)}
                   </div>
-                  <div className="text-xs text-purple-300 mb-2">Avg Authority</div>
-                  <div className="w-full bg-purple-700 rounded-full h-2">
+                  <div className="text-xs text-blue-700 mb-2">Avg Authority</div>
+                  <div className="w-full bg-blue-200 rounded-full h-2">
                     <div 
                       className="bg-gradient-to-r from-yellow-400 to-orange-500 h-2 rounded-full transition-all duration-1000"
                       style={{ width: `${Math.round(channels.reduce((acc, ch) => acc + (ch.authority_score || 75), 0) / channels.length)}%` }}
@@ -637,36 +637,36 @@ const SmartYouTubeRecommendations = () => {
                 </div>
 
                 {/* High Authority Count */}
-                <div className="bg-purple-800/40 backdrop-blur-sm border border-purple-700/30 rounded-lg p-4 text-center hover:bg-purple-700/50 transition-colors">
-                  <div className="text-2xl font-bold text-white mb-1">
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-center hover:bg-blue-100 transition-colors">
+                  <div className="text-2xl font-bold text-gray-900 mb-1">
                     {channels.filter(ch => (ch.authority_score || 75) >= 90).length}
                   </div>
-                  <div className="text-xs text-purple-300 mb-2">Expert Level</div>
-                  <div className="text-xs text-yellow-400">90+ Authority</div>
+                  <div className="text-xs text-blue-700 mb-2">Expert Level</div>
+                  <div className="text-xs text-yellow-600">90+ Authority</div>
                 </div>
 
                 {/* Official/Vendor Channels */}
-                <div className="bg-purple-800/40 backdrop-blur-sm border border-purple-700/30 rounded-lg p-4 text-center hover:bg-purple-700/50 transition-colors">
-                  <div className="text-2xl font-bold text-white mb-1">
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-center hover:bg-blue-100 transition-colors">
+                  <div className="text-2xl font-bold text-gray-900 mb-1">
                     {channels.filter(ch => ch.channel_type?.includes('Official') || ch.channel_name.includes('Official')).length}
                   </div>
-                  <div className="text-xs text-purple-300 mb-2">Official Sources</div>
-                  <div className="text-xs text-blue-400">Verified</div>
+                  <div className="text-xs text-blue-700 mb-2">Official Sources</div>
+                  <div className="text-xs text-blue-600">Verified</div>
                 </div>
 
                 {/* Perfect Matches */}
-                <div className="bg-purple-800/40 backdrop-blur-sm border border-purple-700/30 rounded-lg p-4 text-center hover:bg-purple-700/50 transition-colors">
-                  <div className="text-2xl font-bold text-white mb-1">
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-center hover:bg-blue-100 transition-colors">
+                  <div className="text-2xl font-bold text-gray-900 mb-1">
                     {channels.filter(ch => (ch.relevance_score || 90) >= 95).length}
                   </div>
-                  <div className="text-xs text-purple-300 mb-2">Perfect Matches</div>
-                  <div className="text-xs text-green-400">95%+ Relevance</div>
+                  <div className="text-xs text-blue-700 mb-2">Perfect Matches</div>
+                  <div className="text-xs text-green-600">95%+ Relevance</div>
                 </div>
               </div>
 
               {/* Content Value Estimation */}
-              <div className="bg-gradient-to-r from-indigo-900/20 to-purple-900/20 backdrop-blur-sm border border-purple-600/20 rounded-lg p-4 mb-4">
-                <h3 className="text-white font-semibold mb-3 flex items-center gap-2">
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                <h3 className="text-gray-900 font-semibold mb-3 flex items-center gap-2">
                   <BarChart3 className="w-5 h-5" />
                   Content Generation Potential
                 </h3>
@@ -674,7 +674,7 @@ const SmartYouTubeRecommendations = () => {
                   
                   {/* Estimated Articles per Month */}
                   <div className="text-center">
-                    <div className="text-xl font-bold text-white">
+                    <div className="text-xl font-bold text-gray-900">
                       {channels.reduce((acc, ch) => {
                         const freq = ch.upload_frequency?.toLowerCase() || '';
                         if (freq.includes('daily')) return acc + 30;
@@ -682,12 +682,12 @@ const SmartYouTubeRecommendations = () => {
                         return acc + 4;
                       }, 0)}
                     </div>
-                    <div className="text-sm text-purple-300">Articles/Month Potential</div>
+                    <div className="text-sm text-blue-700">Articles/Month Potential</div>
                   </div>
                   
                   {/* Total Subscriber Reach */}
                   <div className="text-center">
-                    <div className="text-xl font-bold text-white">
+                    <div className="text-xl font-bold text-gray-900">
                       {Math.round(channels.reduce((acc, ch) => {
                         const subs = ch.subscriber_count || '0';
                         const num = parseFloat(subs);
@@ -696,12 +696,12 @@ const SmartYouTubeRecommendations = () => {
                         return acc + num;
                       }, 0) / 1000000 * 10) / 10}M
                     </div>
-                    <div className="text-sm text-purple-300">Total Audience Reach</div>
+                    <div className="text-sm text-blue-700">Total Audience Reach</div>
                   </div>
                   
                   {/* Content Quality Score */}
                   <div className="text-center">
-                    <div className="text-xl font-bold text-white">
+                    <div className="text-xl font-bold text-gray-900">
                       {Math.round(channels.reduce((acc, ch) => {
                         const quality = ch.content_quality;
                         if (quality === 'Very High') return acc + 100;
@@ -709,14 +709,14 @@ const SmartYouTubeRecommendations = () => {
                         return acc + 60;
                       }, 0) / channels.length)}%
                     </div>
-                    <div className="text-sm text-purple-300">Avg Quality Score</div>
+                    <div className="text-sm text-blue-700">Avg Quality Score</div>
                   </div>
                 </div>
               </div>
 
               {/* Channel Distribution Chart */}
-              <div className="bg-purple-800/20 backdrop-blur-sm border border-purple-700/20 rounded-lg p-4">
-                <h3 className="text-white font-semibold mb-3 flex items-center gap-2">
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <h3 className="text-gray-900 font-semibold mb-3 flex items-center gap-2">
                   <Trophy className="w-5 h-5" />
                   Channel Quality Distribution
                 </h3>
@@ -730,8 +730,8 @@ const SmartYouTubeRecommendations = () => {
                     
                     return (
                       <div key={quality} className="flex items-center gap-4">
-                        <div className="w-24 text-sm text-purple-300 font-medium">{quality}</div>
-                        <div className="flex-1 bg-purple-700 rounded-full h-3 relative overflow-hidden">
+                        <div className="w-24 text-sm text-blue-700 font-medium">{quality}</div>
+                        <div className="flex-1 bg-blue-200 rounded-full h-3 relative overflow-hidden">
                           <div 
                             className={`h-3 rounded-full transition-all duration-1000 bg-gradient-to-r ${
                               color === 'green' ? 'from-green-400 to-emerald-500' :
@@ -741,7 +741,7 @@ const SmartYouTubeRecommendations = () => {
                             style={{ width: `${percentage}%` }}
                           ></div>
                         </div>
-                        <div className="w-16 text-sm text-white text-right font-semibold">{count} ({Math.round(percentage)}%)</div>
+                        <div className="w-16 text-sm text-gray-900 text-right font-semibold">{count} ({Math.round(percentage)}%)</div>
                       </div>
                     );
                   })}
@@ -753,18 +753,18 @@ const SmartYouTubeRecommendations = () => {
         
         {/* Filtering & Sorting Controls */}
         {channels.length > 0 && (
-          <Card className="bg-purple-800/30 border-purple-600">
+          <Card className="bg-white border border-blue-200 shadow-lg shadow-blue-100/50">
             <CardHeader>
               <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-3 text-white">
-                  <Filter className="w-5 h-5 text-purple-300" />
+                <CardTitle className="flex items-center gap-3 text-gray-900">
+                  <Filter className="w-5 h-5 text-blue-600" />
                   Smart Filters & Sorting
                 </CardTitle>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setShowFilters(!showFilters)}
-                  className="border-purple-500 text-purple-200 hover:bg-purple-700"
+                  className="border-blue-300 text-blue-700 hover:bg-blue-50"
                 >
                   {showFilters ? 'Hide Filters' : 'Show Filters'}
                 </Button>
@@ -780,7 +780,7 @@ const SmartYouTubeRecommendations = () => {
                     <label className="text-sm text-purple-300 mb-2 block">Subscribers</label>
                     <Select value={filters.subscribers} onValueChange={(value) => 
                       setFilters({...filters, subscribers: value})}>
-                      <SelectTrigger className="bg-purple-700 border-purple-600 text-white">
+                      <SelectTrigger className="bg-white border-blue-300 text-gray-900">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -795,10 +795,10 @@ const SmartYouTubeRecommendations = () => {
 
                   {/* Video Count Filter */}
                   <div>
-                    <label className="text-sm text-purple-300 mb-2 block">Video Count</label>
+                    <label className="text-sm text-blue-700 mb-2 block">Video Count</label>
                     <Select value={filters.videoCount} onValueChange={(value) => 
                       setFilters({...filters, videoCount: value})}>
-                      <SelectTrigger className="bg-purple-700 border-purple-600 text-white">
+                      <SelectTrigger className="bg-white border-blue-300 text-gray-900">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -813,10 +813,10 @@ const SmartYouTubeRecommendations = () => {
 
                   {/* Content Quality Filter */}
                   <div>
-                    <label className="text-sm text-purple-300 mb-2 block">Content Quality</label>
+                    <label className="text-sm text-blue-700 mb-2 block">Content Quality</label>
                     <Select value={filters.contentQuality} onValueChange={(value) => 
                       setFilters({...filters, contentQuality: value})}>
-                      <SelectTrigger className="bg-purple-700 border-purple-600 text-white">
+                      <SelectTrigger className="bg-white border-blue-300 text-gray-900">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -829,10 +829,10 @@ const SmartYouTubeRecommendations = () => {
 
                   {/* Authority Score Filter */}
                   <div>
-                    <label className="text-sm text-purple-300 mb-2 block">Authority Score</label>
+                    <label className="text-sm text-blue-700 mb-2 block">Authority Score</label>
                     <Select value={filters.authorityScore} onValueChange={(value) => 
                       setFilters({...filters, authorityScore: value})}>
-                      <SelectTrigger className="bg-purple-700 border-purple-600 text-white">
+                      <SelectTrigger className="bg-white border-blue-300 text-gray-900">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -846,10 +846,10 @@ const SmartYouTubeRecommendations = () => {
 
                   {/* Relevance Score Filter */}
                   <div>
-                    <label className="text-sm text-purple-300 mb-2 block">Relevance Score</label>
+                    <label className="text-sm text-blue-700 mb-2 block">Relevance Score</label>
                     <Select value={filters.relevanceScore} onValueChange={(value) => 
                       setFilters({...filters, relevanceScore: value})}>
-                      <SelectTrigger className="bg-purple-700 border-purple-600 text-white">
+                      <SelectTrigger className="bg-white border-blue-300 text-gray-900">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -863,10 +863,10 @@ const SmartYouTubeRecommendations = () => {
 
                   {/* Channel Type Filter */}
                   <div>
-                    <label className="text-sm text-purple-300 mb-2 block">Channel Type</label>
+                    <label className="text-sm text-blue-700 mb-2 block">Channel Type</label>
                     <Select value={filters.channelType} onValueChange={(value) => 
                       setFilters({...filters, channelType: value})}>
-                      <SelectTrigger className="bg-purple-700 border-purple-600 text-white">
+                      <SelectTrigger className="bg-white border-blue-300 text-gray-900">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -880,9 +880,9 @@ const SmartYouTubeRecommendations = () => {
 
                   {/* Sort By */}
                   <div>
-                    <label className="text-sm text-purple-300 mb-2 block">Sort By</label>
+                    <label className="text-sm text-blue-700 mb-2 block">Sort By</label>
                     <Select value={sortBy} onValueChange={setSortBy}>
-                      <SelectTrigger className="bg-purple-700 border-purple-600 text-white">
+                      <SelectTrigger className="bg-white border-blue-300 text-gray-900">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
