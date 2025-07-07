@@ -52,11 +52,11 @@ serve(async (req) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-image-1', // Use the newer, more reliable model
+        model: 'dall-e-3',
         prompt: cleanPrompt,
         size: '1792x1024',
-        quality: 'high',
-        output_format: 'png',
+        quality: 'hd',
+        style: 'natural',
         n: 1
       })
     })
@@ -125,10 +125,10 @@ serve(async (req) => {
         generation_started_at: new Date().toISOString(),
         generation_completed_at: new Date().toISOString(),
         generation_settings: {
-          model: 'gpt-image-1',
+          model: 'dall-e-3',
           size: '1792x1024',
-          quality: 'high',
-          output_format: 'png'
+          quality: 'hd',
+          style: 'natural'
         },
         banner_width: 1792,
         banner_height: 1024,
