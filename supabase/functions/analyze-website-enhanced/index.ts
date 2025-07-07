@@ -11,10 +11,18 @@ serve(async (req) => {
     return new Response('ok', { headers: corsHeaders });
   }
 
+  console.log('🚀 Edge function called - analyze-website-enhanced');
+  console.log('🔧 Request method:', req.method);
+
   try {
-    const { url, userId, userContext, enhancedMode } = await req.json();
+    console.log('📋 Received request body');
+    const requestBody = await req.json();
+    console.log('📋 Request body keys:', Object.keys(requestBody));
+    
+    const { url, userId, userContext, enhancedMode } = requestBody;
     
     if (!url) {
+      console.error('❌ No URL provided in request');
       return new Response(
         JSON.stringify({ error: 'Website URL is required', success: false }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -26,8 +34,21 @@ serve(async (req) => {
     console.log('👤 User ID:', userId);
 
     // Initialize Supabase client
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    
+    if (!supabaseUrl || !supabaseKey) {
+      console.error('❌ Missing Supabase environment variables');
+      return new Response(
+        JSON.stringify({ 
+          error: 'Supabase configuration missing',
+          success: false 
+        }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    
+    console.log('🔧 Initializing Supabase client');
     const supabase = createClient(supabaseUrl, supabaseKey);
 
     // Get API keys
@@ -326,11 +347,16 @@ Please analyze this website and provide exactly 10 high-quality YouTube channels
     );
 
   } catch (error) {
-    console.error('❌ Enhanced analysis failed:', error);
+    console.error('❌ Top-level error in enhanced analysis:', error);
+    console.error('❌ Error name:', error.name);
+    console.error('❌ Error message:', error.message);
+    console.error('❌ Error stack:', error.stack);
+    
     return new Response(
       JSON.stringify({ 
-        error: error.message || 'Failed to analyze website',
-        success: false 
+        error: `Analysis failed: ${error.message}`,
+        success: false,
+        errorType: error.name || 'UnknownError'
       }),
       { 
         status: 500, 
