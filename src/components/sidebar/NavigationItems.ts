@@ -210,6 +210,13 @@ export const developerItems = [
     description: 'Enhanced AI-powered YouTube channel discovery with advanced filtering'
   },
   {
+    title: 'Channel Recommendations New',
+    url: '/channel-recommendations-new',
+    icon: Youtube,
+    description: 'New AI-powered channel recommendations without fallback data',
+    badge: 'NEW'
+  },
+  {
     title: 'Users',
     url: '/admin/users',
     icon: Users,
