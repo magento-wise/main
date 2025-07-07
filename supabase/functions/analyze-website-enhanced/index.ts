@@ -43,70 +43,101 @@ serve(async (req) => {
       );
     }
 
+    // Get the YouTube Channel Suggestion Prompt from owner configuration
+    console.log('🔍 Fetching YouTube Channel Suggestion prompt from owner config...');
+    const { data: ownerConfig, error: ownerError } = await supabase
+      .from('owner_config')
+      .select('global_settings')
+      .limit(1)
+      .single();
+
+    if (ownerError) {
+      console.error('❌ Failed to fetch owner config:', ownerError);
+      return new Response(
+        JSON.stringify({ 
+          error: 'Failed to fetch prompt configuration',
+          success: false 
+        }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const globalSettings = ownerConfig?.global_settings || {};
+    const youtubeChannelPromptConfig = (globalSettings as any)?.youtube_channel_suggestion_prompt;
+    
+    if (!youtubeChannelPromptConfig?.content) {
+      console.error('❌ No YouTube Channel Suggestion prompt configured');
+      return new Response(
+        JSON.stringify({ 
+          error: 'YouTube Channel Suggestion prompt not configured in Prompt Center',
+          success: false 
+        }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const aiPrompt = youtubeChannelPromptConfig.content;
+    const selectedModel = youtubeChannelPromptConfig.ai_model || 'gpt-4o-mini';
+    
+    console.log('✅ Using configured prompt with model:', selectedModel);
+
     // Scrape and analyze the website
     let websiteContent = '';
     try {
       console.log('🌐 Scraping website:', url);
-      const scrapeResponse = await fetch(url);
+      const scrapeResponse = await fetch(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; AuthorityRank-Bot/1.0)'
+        }
+      });
       const html = await scrapeResponse.text();
       
-      // Extract title and meta description
+      // Extract comprehensive website data
       const titleMatch = html.match(/<title[^>]*>([^<]+)</title>/i);
       const metaDescMatch = html.match(/<meta[^>]*name="description"[^>]*content="([^"]*)"[^>]*>/i);
-      const h1Match = html.match(/<h1[^>]*>([^<]+)</h1>/i);
+      const h1Matches = html.match(/<h1[^>]*>([^<]+)<\/h1>/gi) || [];
+      const h2Matches = html.match(/<h2[^>]*>([^<]+)<\/h2>/gi) || [];
       
       websiteContent = `
-Title: ${titleMatch ? titleMatch[1] : 'N/A'}
-Description: ${metaDescMatch ? metaDescMatch[1] : 'N/A'}
-Main Heading: ${h1Match ? h1Match[1] : 'N/A'}
+Website URL: ${url}
+Title: ${titleMatch ? titleMatch[1].trim() : 'N/A'}
+Meta Description: ${metaDescMatch ? metaDescMatch[1].trim() : 'N/A'}
+Main Headings: ${h1Matches.map(h => h.replace(/<[^>]*>/g, '').trim()).join(', ') || 'N/A'}
+Secondary Headings: ${h2Matches.slice(0, 5).map(h => h.replace(/<[^>]*>/g, '').trim()).join(', ') || 'N/A'}
+
+User Context:
 Industry: ${userContext.industry || 'N/A'}
 Business Type: ${userContext.business_type || 'N/A'}
+Target Audience: ${userContext.target_audience || 'N/A'}
+Content Style: ${userContext.content_style || 'N/A'}
+Content Preferences: ${userContext.content_preferences || 'N/A'}
 `.trim();
       
     } catch (error) {
       console.log('⚠️ Website scraping failed, using context only');
       websiteContent = `
+Website URL: ${url}
 Industry: ${userContext.industry || 'N/A'}
 Business Type: ${userContext.business_type || 'N/A'}
+Target Audience: ${userContext.target_audience || 'N/A'}
 Website URL: ${url}
 `.trim();
     }
 
-    // AI Prompt for finding relevant YouTube channels
-    const aiPrompt = `Based on the following website analysis, recommend 8-12 high-quality YouTube channels that would be perfect content sources for this business:
+    // Combine the configured prompt with website analysis
+    const fullPrompt = `${aiPrompt}
 
+## Website Analysis Data:
 ${websiteContent}
 
-Target Audience: ${userContext.target_audience || 'Business professionals'}
-Content Style: ${userContext.content_style || 'Professional'}
-
-Please provide YouTube channels that:
-1. Are highly relevant to this industry/niche
-2. Have substantial subscriber counts (50K+ preferred)
-3. Produce high-quality, authoritative content
-4. Are active with recent uploads
-5. Would be valuable content sources for article creation
-
-For each channel, provide:
-- channel_name: Exact channel name
-- channel_url: YouTube channel URL (use @handle format when possible)
-- subscriber_count: Approximate count (e.g., "284K", "1.2M")
-- total_videos: Approximate number (e.g., "1,456")
-- content_quality: "Very High", "High", or "Good"
-- authority_score: Number 1-100 (authority in their field)
-- relevance_score: Number 1-100 (relevance to this business)
-- last_upload: Recent activity (e.g., "2 days ago", "1 week ago")
-- channel_type: "Official Business", "Expert Authority", "Educational", etc.
-- engagement_quality: Brief description of engagement level
-- channelId: YouTube channel ID (if known, otherwise use handle)
-
-Return ONLY a JSON array of channels, no other text.`;
+Please analyze this website and provide exactly 10 high-quality YouTube channels that meet ALL the quality requirements specified above. Return ONLY a JSON array of channels with the exact structure specified in the prompt.`;
 
     let channels = [];
     
     try {
-      if (openaiApiKey) {
-        console.log('🤖 Using OpenAI for channel recommendations');
+      // Use the AI model specified in the configuration
+      if (selectedModel.startsWith('gpt') || selectedModel.startsWith('o1') || selectedModel.startsWith('o3')) {
+        console.log('🤖 Using OpenAI model:', selectedModel);
         const response = await fetch('https://api.openai.com/v1/chat/completions', {
           method: 'POST',
           headers: {
@@ -114,34 +145,45 @@ Return ONLY a JSON array of channels, no other text.`;
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            model: 'gpt-4o-mini',
+            model: selectedModel,
             messages: [
               {
                 role: 'system',
-                content: 'You are a YouTube channel research expert. Provide accurate, real channel recommendations in the exact JSON format requested.'
+                content: 'You are a YouTube channel research expert. Return ONLY valid JSON array format as specified in the prompt.'
               },
               {
                 role: 'user',
-                content: aiPrompt
+                content: fullPrompt
               }
             ],
             temperature: 0.3,
-            max_tokens: 2000
+            max_tokens: 4000
           }),
         });
 
         const data = await response.json();
+        if (data.error) {
+          throw new Error(`OpenAI API error: ${data.error.message}`);
+        }
+        
         const aiResponse = data.choices[0].message.content;
         
         try {
-          channels = JSON.parse(aiResponse);
+          // Extract JSON from response (in case there's extra text)
+          const jsonMatch = aiResponse.match(/\[[\s\S]*\]/);
+          if (jsonMatch) {
+            channels = JSON.parse(jsonMatch[0]);
+          } else {
+            channels = JSON.parse(aiResponse);
+          }
         } catch (parseError) {
-          console.error('❌ Failed to parse AI response:', parseError);
+          console.error('❌ Failed to parse OpenAI response:', parseError);
+          console.log('Raw AI response:', aiResponse);
           throw new Error('Failed to parse AI recommendations');
         }
         
-      } else if (anthropicApiKey) {
-        console.log('🤖 Using Anthropic Claude for channel recommendations');
+      } else if (selectedModel.startsWith('claude')) {
+        console.log('🤖 Using Anthropic Claude model:', selectedModel);
         const response = await fetch('https://api.anthropic.com/v1/messages', {
           method: 'POST',
           headers: {
@@ -150,26 +192,39 @@ Return ONLY a JSON array of channels, no other text.`;
             'anthropic-version': '2023-06-01'
           },
           body: JSON.stringify({
-            model: 'claude-3-haiku-20240307',
-            max_tokens: 2000,
+            model: selectedModel,
+            max_tokens: 4000,
             messages: [
               {
                 role: 'user',
-                content: aiPrompt
+                content: fullPrompt
               }
             ]
           }),
         });
 
         const data = await response.json();
+        if (data.error) {
+          throw new Error(`Anthropic API error: ${data.error.message}`);
+        }
+        
         const aiResponse = data.content[0].text;
         
         try {
-          channels = JSON.parse(aiResponse);
+          // Extract JSON from response (in case there's extra text)
+          const jsonMatch = aiResponse.match(/\[[\s\S]*\]/);
+          if (jsonMatch) {
+            channels = JSON.parse(jsonMatch[0]);
+          } else {
+            channels = JSON.parse(aiResponse);
+          }
         } catch (parseError) {
-          console.error('❌ Failed to parse AI response:', parseError);
+          console.error('❌ Failed to parse Claude response:', parseError);
+          console.log('Raw AI response:', aiResponse);
           throw new Error('Failed to parse AI recommendations');
         }
+      } else {
+        throw new Error(`Unsupported AI model: ${selectedModel}`);
       }
 
     } catch (aiError) {
