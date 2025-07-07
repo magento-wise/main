@@ -8,7 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 import { toast } from '@/hooks/use-toast';
-import { AlertCircle, CheckCircle, Loader2, Code, Database, Link as LinkIcon, Globe, Edit, Shield } from 'lucide-react';
+import { AlertCircle, CheckCircle, Loader2, Code, Database, Link as LinkIcon, Globe, Edit, Shield, Youtube, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import WordPressIntegrationPanel from '@/components/dev-tools/WordPressIntegrationPanel';
 import WordPressPostTester from '@/components/dev-tools/WordPressPostTester';
 import SecurityCheckPage from '@/components/security/SecurityCheckPage';
@@ -169,6 +170,37 @@ const DevTools = () => {
             </header>
 
             <main className="flex-1 p-6 space-y-6">
+              {/* Quick Navigation */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <Link to="/dev-tools/website-analysis">
+                  <Card className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all cursor-pointer">
+                    <CardContent className="p-4">
+                      <div className="flex items-center space-x-3">
+                        <Globe className="w-8 h-8 text-blue-400" />
+                        <div>
+                          <h3 className="text-white font-semibold">Website Analysis</h3>
+                          <p className="text-gray-400 text-sm">Test original website analysis</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
+                
+                <Link to="/dev-tools/smart-youtube-recommendations">
+                  <Card className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all cursor-pointer">
+                    <CardContent className="p-4">
+                      <div className="flex items-center space-x-3">
+                        <Youtube className="w-8 h-8 text-red-400" />
+                        <div>
+                          <h3 className="text-white font-semibold">Smart YouTube Recommendations</h3>
+                          <p className="text-gray-400 text-sm">Enhanced AI-powered channel discovery</p>
+                        </div>
+                        <Sparkles className="w-5 h-5 text-yellow-400" />
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
+              </div>
               {/* Security Check Panel */}
               <Card className="bg-white/5 backdrop-blur-md border-white/10">
                 <CardHeader>
