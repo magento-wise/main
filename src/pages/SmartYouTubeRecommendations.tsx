@@ -69,6 +69,30 @@ const SmartYouTubeRecommendations = () => {
     return num;
   };
 
+  // Filter out low-quality channels that don't meet our standards
+  const filterLowQualityChannels = (channels) => {
+    return channels.filter(channel => {
+      const subscriberCount = parseSubscriberCount(channel.subscriber_count || '0');
+      const videoCount = parseInt(channel.total_videos || '0');
+      const authorityScore = channel.authority_score || 0;
+      
+      // Quality criteria checks
+      const hasMinSubscribers = subscriberCount >= 10000; // 10K+ subscribers
+      const hasMinVideos = videoCount >= 50; // 50+ videos
+      const hasGoodAuthority = authorityScore >= 75; // 75+ authority score
+      const hasQualityContent = ['High', 'Very High'].includes(channel.content_quality);
+      const isRecent = channel.last_upload !== 'No recent uploads';
+      
+      const passesFilter = hasMinSubscribers && hasMinVideos && hasGoodAuthority && hasQualityContent && isRecent;
+      
+      if (!passesFilter) {
+        console.log(`❌ Filtered out: ${channel.channel_name} - Subs: ${subscriberCount}, Videos: ${videoCount}, Authority: ${authorityScore}`);
+      }
+      
+      return passesFilter;
+    });
+  };
+
   const getEngagementScore = (channel) => {
     let score = 0;
     const engagement = channel.engagement_quality?.toLowerCase() || '';
@@ -253,18 +277,24 @@ const SmartYouTubeRecommendations = () => {
       }
 
       console.log('✅ Enhanced analysis complete:', data.channels);
-      setChannels(data.channels || []);
       
-      if (data.channels?.length === 0) {
+      // Filter out low-quality channels that don't meet our standards
+      const filteredChannels = filterLowQualityChannels(data.channels || []);
+      
+      console.log(`📊 Quality filtering: ${data.channels?.length || 0} → ${filteredChannels.length} channels`);
+      
+      setChannels(filteredChannels);
+      
+      if (filteredChannels.length === 0) {
         toast({
-          title: "No Channels Found",
-          description: "No relevant channels found for this website. Try a different URL.",
+          title: "No Quality Channels Found",
+          description: "No channels found that meet our quality standards. Try a different URL.",
           variant: "destructive"
         });
       } else {
         toast({
           title: "Analysis Complete",
-          description: `Found ${data.channels.length} highly relevant YouTube channels`,
+          description: `Found ${filteredChannels.length} high-quality YouTube channels`,
         });
       }
       
