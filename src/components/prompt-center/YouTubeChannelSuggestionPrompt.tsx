@@ -3,7 +3,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Youtube, Save, RotateCcw, History, Eye, Edit } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Youtube, Save, RotateCcw, History, Eye, Edit, Cpu } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -143,10 +144,22 @@ Return exactly 10 or more channels as a JSON array with these fields:
 
 This enhanced prompt ensures precise, relevant channel suggestions that will generate high-quality, targeted content for each specific business niche.`;
 
+// Available AI models
+const AI_MODELS = [
+  { id: 'gpt-4.1-2025-04-14', name: 'GPT-4.1 (Latest)', description: 'Most capable model with superior reasoning' },
+  { id: 'gpt-4o', name: 'GPT-4o', description: 'Powerful model with vision capabilities' },
+  { id: 'gpt-4o-mini', name: 'GPT-4o Mini', description: 'Fast and cost-effective' },
+  { id: 'claude-sonnet-4-20250514', name: 'Claude Sonnet 4', description: 'High-performance with exceptional reasoning' },
+  { id: 'claude-opus-4-20250514', name: 'Claude Opus 4', description: 'Most capable Claude model' },
+  { id: 'claude-3-5-haiku-20241022', name: 'Claude 3.5 Haiku', description: 'Fastest Claude model' }
+];
+
 const YouTubeChannelSuggestionPrompt = () => {
   const { user } = useAuth();
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
   const [originalPrompt, setOriginalPrompt] = useState(DEFAULT_PROMPT);
+  const [selectedModel, setSelectedModel] = useState('gpt-4.1-2025-04-14');
+  const [originalModel, setOriginalModel] = useState('gpt-4.1-2025-04-14');
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [lastModified, setLastModified] = useState<string | null>(null);
@@ -163,7 +176,7 @@ const YouTubeChannelSuggestionPrompt = () => {
       clearTimeout(autoSaveTimeout);
     }
     
-    if (prompt !== originalPrompt) {
+    if (prompt !== originalPrompt || selectedModel !== originalModel) {
       const timeout = setTimeout(() => {
         savePrompt();
       }, 2000); // Auto-save after 2 seconds of no changes
@@ -176,7 +189,7 @@ const YouTubeChannelSuggestionPrompt = () => {
         clearTimeout(autoSaveTimeout);
       }
     };
-  }, [prompt]);
+  }, [prompt, selectedModel]);
 
   const handlePromptChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setPrompt(e.target.value);
@@ -206,6 +219,8 @@ const YouTubeChannelSuggestionPrompt = () => {
       if (youtubeChannelPrompt) {
         setPrompt(youtubeChannelPrompt.content || DEFAULT_PROMPT);
         setOriginalPrompt(youtubeChannelPrompt.content || DEFAULT_PROMPT);
+        setSelectedModel(youtubeChannelPrompt.ai_model || 'gpt-4.1-2025-04-14');
+        setOriginalModel(youtubeChannelPrompt.ai_model || 'gpt-4.1-2025-04-14');
         setLastModified(youtubeChannelPrompt.last_modified);
         setVersion(youtubeChannelPrompt.version || 1);
       }
@@ -245,6 +260,7 @@ const YouTubeChannelSuggestionPrompt = () => {
         ...currentSettings,
         youtube_channel_suggestion_prompt: {
           content: prompt,
+          ai_model: selectedModel,
           last_modified: new Date().toISOString(),
           version: (currentPromptData.version || 0) + 1,
           modified_by: user.id,
@@ -253,6 +269,7 @@ const YouTubeChannelSuggestionPrompt = () => {
             {
               version: currentPromptData.version || 1,
               content: originalPrompt,
+              ai_model: originalModel,
               modified_at: currentPromptData.last_modified || new Date().toISOString(),
               modified_by: user.id
             }
@@ -271,6 +288,7 @@ const YouTubeChannelSuggestionPrompt = () => {
       if (updateError) throw updateError;
 
       setOriginalPrompt(prompt);
+      setOriginalModel(selectedModel);
       setLastModified(new Date().toISOString());
       setVersion(prev => prev + 1);
 
@@ -292,9 +310,10 @@ const YouTubeChannelSuggestionPrompt = () => {
 
   const resetPrompt = () => {
     setPrompt(originalPrompt);
+    setSelectedModel(originalModel);
   };
 
-  const hasChanges = prompt !== originalPrompt;
+  const hasChanges = prompt !== originalPrompt || selectedModel !== originalModel;
 
   if (isLoading) {
     return (
@@ -322,6 +341,10 @@ const YouTubeChannelSuggestionPrompt = () => {
           <div className="flex items-center space-x-2">
             <Badge variant="secondary" className="bg-blue-500/20 text-blue-300">
               v{version}
+            </Badge>
+            <Badge variant="outline" className="bg-purple-500/20 text-purple-300 border-purple-500/30">
+              <Cpu className="w-3 h-3 mr-1" />
+              {AI_MODELS.find(m => m.id === selectedModel)?.name || selectedModel}
             </Badge>
             {lastModified && (
               <Badge variant="outline" className="text-gray-300 border-gray-500">
@@ -367,10 +390,32 @@ const YouTubeChannelSuggestionPrompt = () => {
             </div>
           </div>
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-300">
-              Prompt Content
-            </label>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-300">
+                AI Model Selection
+              </label>
+              <Select value={selectedModel} onValueChange={setSelectedModel}>
+                <SelectTrigger className="bg-white/5 border-white/20 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {AI_MODELS.map((model) => (
+                    <SelectItem key={model.id} value={model.id}>
+                      <div className="flex flex-col">
+                        <span className="font-medium">{model.name}</span>
+                        <span className="text-xs text-gray-400">{model.description}</span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-300">
+                Prompt Content
+              </label>
             <Textarea
               value={prompt}
               onChange={handlePromptChange}
@@ -379,8 +424,9 @@ const YouTubeChannelSuggestionPrompt = () => {
             />
             <div className="flex justify-between text-xs text-gray-400">
               <span>{prompt.length} characters</span>
-              <span>Supports AI model: GPT-4, Claude</span>
+              <span>Current model: {AI_MODELS.find(m => m.id === selectedModel)?.name || selectedModel}</span>
             </div>
+          </div>
           </div>
         </div>
 

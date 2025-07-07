@@ -15,28 +15,58 @@ export async function analyzeWebsiteWithCustomPrompt(
     console.log('🤖 Using YouTube Channel Suggestion Prompt for analysis...');
     
     // Fetch the custom prompt from database
-    let customPrompt = await fetchYouTubeChannelSuggestionPrompt();
+    let promptConfig = await fetchYouTubeChannelSuggestionPrompt();
     
     // Use default prompt if none found in database
-    if (!customPrompt) {
+    if (!promptConfig) {
       console.log('📝 Using default YouTube channel suggestion prompt');
-      customPrompt = getDefaultChannelSuggestionPrompt();
+      promptConfig = {
+        content: getDefaultChannelSuggestionPrompt(),
+        model: 'gpt-4.1-2025-04-14'
+      };
     }
     
+    console.log('🤖 Using AI model:', promptConfig.model);
+    
     // Replace placeholders in prompt
-    const processedPrompt = customPrompt
+    const processedPrompt = promptConfig.content
       .replace('{websiteUrl}', websiteInfo.url)
       .replace('{websiteTitle}', websiteInfo.title)
       .replace('{websiteDescription}', websiteInfo.description);
 
+    // Determine if we're using OpenAI or Anthropic
+    const isClaudeModel = promptConfig.model.startsWith('claude');
+    
+    if (isClaudeModel) {
+      // Use Anthropic API
+      const anthropicApiKey = Deno.env.get('ANTHROPIC_API_KEY');
+      if (!anthropicApiKey) {
+        console.log('⚠️ No Anthropic API key available, falling back to OpenAI');
+        return await callOpenAI(processedPrompt, 'gpt-4.1-2025-04-14', openaiApiKey);
+      }
+      
+      return await callAnthropic(processedPrompt, promptConfig.model, anthropicApiKey);
+    } else {
+      // Use OpenAI API
+      return await callOpenAI(processedPrompt, promptConfig.model, openaiApiKey);
+    }
+  } catch (error) {
+    console.log('❌ AI analysis with custom prompt failed:', error);
+  }
+
+  return null;
+}
+
+async function callOpenAI(prompt: string, model: string, apiKey: string): Promise<any[] | null> {
+  try {
     const chatResponse = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${openaiApiKey}`,
+        'Authorization': `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-4.1-2025-04-14',
+        model: model,
         messages: [
           {
             role: 'system',
@@ -44,7 +74,7 @@ export async function analyzeWebsiteWithCustomPrompt(
           },
           {
             role: 'user',
-            content: processedPrompt
+            content: prompt
           }
         ],
         temperature: 0.2,
@@ -56,7 +86,7 @@ export async function analyzeWebsiteWithCustomPrompt(
       const chatData = await chatResponse.json();
       const suggestions = chatData.choices[0]?.message?.content;
       
-      console.log('✅ AI channel suggestions generated using custom prompt');
+      console.log('✅ AI channel suggestions generated using OpenAI');
       
       // Try to parse structured response, fallback to text analysis
       try {
@@ -68,9 +98,54 @@ export async function analyzeWebsiteWithCustomPrompt(
       }
     }
   } catch (error) {
-    console.log('❌ AI analysis with custom prompt failed:', error);
+    console.log('❌ OpenAI API call failed:', error);
   }
+  
+  return null;
+}
 
+async function callAnthropic(prompt: string, model: string, apiKey: string): Promise<any[] | null> {
+  try {
+    const anthropicResponse = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'anthropic-version': '2023-06-01'
+      },
+      body: JSON.stringify({
+        model: model,
+        max_tokens: 4000,
+        temperature: 0.2,
+        system: 'You are a YouTube channel discovery expert. Provide detailed channel suggestions based on the website analysis.',
+        messages: [
+          {
+            role: 'user',
+            content: prompt
+          }
+        ]
+      })
+    });
+
+    if (anthropicResponse.ok) {
+      const anthropicData = await anthropicResponse.json();
+      const suggestions = anthropicData.content[0]?.text;
+      
+      console.log('✅ AI channel suggestions generated using Anthropic');
+      
+      // Try to parse structured response, fallback to text analysis
+      try {
+        const parsed = JSON.parse(suggestions);
+        return Array.isArray(parsed) ? parsed : [parsed];
+      } catch {
+        // If not JSON, return as text analysis
+        return [{ analysis: suggestions }];
+      }
+    }
+  } catch (error) {
+    console.log('❌ Anthropic API call failed:', error);
+  }
+  
   return null;
 }
 

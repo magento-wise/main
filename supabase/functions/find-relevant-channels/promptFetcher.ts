@@ -9,7 +9,7 @@ const supabase = createClient(supabaseUrl, supabaseServiceKey);
  * Fetches the YouTube Channel Suggestion Prompt from the database
  * @returns Promise with the current prompt or null if not found
  */
-export const fetchYouTubeChannelSuggestionPrompt = async (): Promise<string | null> => {
+export const fetchYouTubeChannelSuggestionPrompt = async (): Promise<{ content: string; model: string } | null> => {
   try {
     console.log('🔍 Fetching YouTube Channel Suggestion Prompt from database...');
     
@@ -35,7 +35,10 @@ export const fetchYouTubeChannelSuggestionPrompt = async (): Promise<string | nu
     
     if (youtubeChannelPrompt?.content) {
       console.log('✅ YouTube Channel Suggestion Prompt found in database');
-      return youtubeChannelPrompt.content;
+      return {
+        content: youtubeChannelPrompt.content,
+        model: youtubeChannelPrompt.ai_model || 'gpt-4.1-2025-04-14'
+      };
     }
 
     console.log('⚠️ YouTube Channel Suggestion Prompt not found in database');
