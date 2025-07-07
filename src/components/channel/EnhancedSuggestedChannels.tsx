@@ -9,23 +9,28 @@ import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
 interface EnhancedSuggestedChannel {
-  channel_name: string;
-  channel_url: string;
-  subscriber_count: string;
-  total_videos: string;
-  upload_frequency: string;
-  channel_age: string;
-  average_views: string;
-  content_focus: string;
-  reason_for_suggestion: string;
-  engagement_quality: string;
-  top_keywords: string[];
-  authority_score: number;
-  relevance_score: number;
-  content_quality: 'Very High' | 'High' | 'Good';
-  last_upload: string;
-  trending_topics: string[];
-  audience_overlap: string;
+  channel_name?: string;
+  name?: string;
+  channel_url?: string;
+  channelId?: string;
+  subscriber_count?: string;
+  total_videos?: string;
+  upload_frequency?: string;
+  channel_age?: string;
+  average_views?: string;
+  content_focus?: string;
+  description?: string;
+  reason_for_suggestion?: string;
+  reason?: string;
+  engagement_quality?: string;
+  top_keywords?: string[];
+  authority_score?: number;
+  relevance_score?: number;
+  relevanceScore?: number;
+  content_quality?: 'Very High' | 'High' | 'Good';
+  last_upload?: string;
+  trending_topics?: string[];
+  audience_overlap?: string;
 }
 
 interface EnhancedSuggestedChannelsProps {
@@ -111,12 +116,18 @@ const getRecommendedAction = (channel: EnhancedSuggestedChannel): 'must_add' | '
   return 'consider';
 };
 
-const extractChannelId = (channelUrl: string): string => {
-  const match = channelUrl.match(/\/channel\/([a-zA-Z0-9_-]+)/);
-  if (match) return match[1];
+const extractChannelId = (channel: EnhancedSuggestedChannel): string => {
+  // If channelId is directly provided
+  if (channel.channelId) return channel.channelId;
   
-  const handleMatch = channelUrl.match(/@([a-zA-Z0-9_-]+)/);
-  if (handleMatch) return handleMatch[1];
+  // If channel_url exists, extract from URL
+  if (channel.channel_url) {
+    const match = channel.channel_url.match(/\/channel\/([a-zA-Z0-9_-]+)/);
+    if (match) return match[1];
+    
+    const handleMatch = channel.channel_url.match(/@([a-zA-Z0-9_-]+)/);
+    if (handleMatch) return handleMatch[1];
+  }
   
   return '';
 };
@@ -215,7 +226,31 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
       }
 
       console.log('✅ AI channel suggestions received:', data.channels);
-      return data.channels || [];
+      
+      // Transform the response to match our interface
+      const transformedChannels = (data.channels || []).map((channel: any) => ({
+        channel_name: channel.name || channel.channel_name || 'Unknown Channel',
+        name: channel.name || channel.channel_name,
+        channel_url: channel.channelId ? `https://www.youtube.com/channel/${channel.channelId}` : (channel.channel_url || ''),
+        channelId: channel.channelId,
+        subscriber_count: channel.subscriber_count || 'N/A',
+        total_videos: channel.total_videos || '0',
+        upload_frequency: channel.upload_frequency || 'N/A',
+        channel_age: channel.channel_age || 'N/A',
+        average_views: channel.average_views || 'N/A',
+        content_focus: channel.description || channel.content_focus || 'Content creator',
+        reason_for_suggestion: channel.reason || channel.reason_for_suggestion || 'Relevant to your niche',
+        engagement_quality: channel.engagement_quality || 'Good',
+        top_keywords: channel.top_keywords || [],
+        authority_score: channel.authority_score || 75,
+        relevance_score: channel.relevanceScore || channel.relevance_score || 80,
+        content_quality: channel.content_quality || 'Good' as 'Good',
+        last_upload: channel.last_upload || '1 week ago',
+        trending_topics: channel.trending_topics || [],
+        audience_overlap: channel.audience_overlap || 'Medium'
+      }));
+      
+      return transformedChannels;
 
     } catch (error) {
       console.error('❌ AI channel suggestion failed:', error);
@@ -268,44 +303,47 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
 
   const handleAddChannel = async (channel: EnhancedSuggestedChannel) => {
     try {
-      const channelId = extractChannelId(channel.channel_url);
+      const channelId = extractChannelId(channel);
+      const channelName = channel.channel_name || channel.name || 'Unknown Channel';
+      
       if (!channelId) {
         toast({
           title: "Invalid Channel",
-          description: `Unable to extract channel ID from ${channel.channel_name}`,
+          description: `Unable to extract channel ID from ${channelName}`,
           variant: "destructive"
         });
         return;
       }
 
-      setAddingChannels(prev => new Set([...prev, channel.channel_name]));
+      setAddingChannels(prev => new Set([...prev, channelName]));
       
-      await onChannelAdd(channelId, channel.channel_name);
+      await onChannelAdd(channelId, channelName);
       
-      setAddedChannels(prev => new Set([...prev, channel.channel_name]));
+      setAddedChannels(prev => new Set([...prev, channelName]));
       
       setTimeout(() => {
-        setSuggestedChannels(prev => prev.filter(ch => ch.channel_name !== channel.channel_name));
+        setSuggestedChannels(prev => prev.filter(ch => (ch.channel_name || ch.name) !== channelName));
         setAddingChannels(prev => {
           const newSet = new Set(prev);
-          newSet.delete(channel.channel_name);
+          newSet.delete(channelName);
           return newSet;
         });
         setAddedChannels(prev => {
           const newSet = new Set(prev);
-          newSet.delete(channel.channel_name);
+          newSet.delete(channelName);
           return newSet;
         });
       }, 1200);
       
       toast({
         title: "Channel Added",
-        description: `${channel.channel_name} has been added to your content sources`,
+        description: `${channelName} has been added to your content sources`,
       });
     } catch (error) {
+      const channelName = channel.channel_name || channel.name || 'Unknown Channel';
       setAddingChannels(prev => {
         const newSet = new Set(prev);
-        newSet.delete(channel.channel_name);
+        newSet.delete(channelName);
         return newSet;
       });
       toast({
@@ -455,15 +493,16 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
 
           <div className="grid gap-4">
             {sortedAndFilteredChannels.map((channel) => {
-              const isAdding = addingChannels.has(channel.channel_name);
-              const isAdded = addedChannels.has(channel.channel_name);
+              const channelName = channel.channel_name || channel.name || 'Unknown Channel';
+              const isAdding = addingChannels.has(channelName);
+              const isAdded = addedChannels.has(channelName);
               const priority = calculateOverallPriority(channel);
               const recommendedAction = getRecommendedAction(channel);
               const badges = renderChannelBadges(channel);
               
               return (
                 <div 
-                  key={channel.channel_name}
+                  key={channelName}
                   className={`
                     bg-white/5 rounded-lg p-6 border transition-all duration-300
                     ${priority === 'highest' ? 'border-yellow-400/30 bg-yellow-500/5' : 
@@ -476,15 +515,15 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
                   <div className="flex items-start justify-between">
                     <div className="flex items-start space-x-4 flex-1">
                       <Avatar className="w-12 h-12">
-                        <AvatarImage src={`https://img.youtube.com/vi/${extractChannelId(channel.channel_url)}/default.jpg`} />
+                        <AvatarImage src={`https://img.youtube.com/vi/${extractChannelId(channel)}/default.jpg`} />
                         <AvatarFallback className="bg-red-500/20 text-red-300">
-                          {channel.channel_name.charAt(0)}
+                          {channelName.charAt(0)}
                         </AvatarFallback>
                       </Avatar>
                       
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center space-x-2 mb-2">
-                          <h4 className="text-lg font-semibold text-white truncate">{channel.channel_name}</h4>
+                          <h4 className="text-lg font-semibold text-white truncate">{channelName}</h4>
                           {badges.map((badge, index) => {
                             const IconComponent = badge.icon;
                             return (
@@ -496,7 +535,7 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
                           })}
                         </div>
                         
-                        <p className="text-gray-300 text-sm mb-3 line-clamp-2">{channel.content_focus}</p>
+                        <p className="text-gray-300 text-sm mb-3 line-clamp-2">{channel.content_focus || channel.description || 'Content creator'}</p>
                         
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs text-gray-400 mb-3">
                           <div className="flex items-center">
@@ -515,7 +554,7 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
                           </div>
                         </div>
                         
-                        <p className="text-sm text-gray-300 italic">{channel.reason_for_suggestion}</p>
+                        <p className="text-sm text-gray-300 italic">{channel.reason_for_suggestion || channel.reason || 'Relevant to your niche'}</p>
                         
                         {channel.trending_topics && channel.trending_topics.length > 0 && (
                           <div className="mt-2">
@@ -537,7 +576,7 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => window.open(channel.channel_url, '_blank')}
+                          onClick={() => window.open(channel.channel_url || `https://www.youtube.com/channel/${channel.channelId}`, '_blank')}
                           className="bg-white/5 border-white/20 text-white hover:bg-white/10"
                         >
                           <ExternalLink className="w-4 h-4" />
