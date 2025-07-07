@@ -119,9 +119,12 @@ const ChannelListItem = ({ channel, onToggle, onRemove }: ChannelListItemProps) 
             </AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
-            <h3 className="text-white font-medium text-sm leading-tight break-words">
-              {channel.channel_name}
-            </h3>
+            <div className="flex items-center gap-2">
+              <Youtube className="w-4 h-4 text-red-500 flex-shrink-0" />
+              <h3 className="text-white font-medium text-sm leading-tight break-words">
+                {channel.channel_name}
+              </h3>
+            </div>
             <div className="flex items-center gap-1 text-xs text-gray-400 mt-1">
               <Calendar className="w-3 h-3" />
               {new Date(channel.created_at).toLocaleDateString()}
