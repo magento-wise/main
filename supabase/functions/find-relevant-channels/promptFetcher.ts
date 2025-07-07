@@ -13,12 +13,13 @@ export const fetchYouTubeChannelSuggestionPrompt = async (): Promise<{ content: 
   try {
     console.log('🔍 Fetching YouTube Channel Suggestion Prompt from database...');
     
-    const { data: ownerConfig, error } = await supabase
+    const { data: ownerConfigArray, error } = await supabase
       .from('owner_config')
       .select('global_settings')
       .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .limit(1);
+
+    const ownerConfig = ownerConfigArray?.[0];
 
     if (error) {
       console.error('❌ Error fetching owner config:', error);
