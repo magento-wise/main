@@ -37,7 +37,7 @@ const ForgotPasswordForm = ({ onBackToSignIn }: ForgotPasswordFormProps) => {
       console.error('Password reset error:', error);
       toast({
         title: "Error sending reset email",
-        description: error.message,
+        description: "Please try again or contact support@authorityrank.app",
         variant: "destructive"
       });
     } finally {
