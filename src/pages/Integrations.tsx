@@ -70,7 +70,7 @@ const Integrations = () => {
           </div>
         </header>
 
-          <main className="flex-1 p-6">
+        <main className="flex-1 p-6">
             <div className="grid grid-cols-1 gap-6">
               {/* WordPress Connection - Using Working DevTools Components */}
               <div className="space-y-6">
@@ -183,8 +183,7 @@ const Integrations = () => {
                 </Card>
               </div>
             </div>
-          </main>
-        </div>
+        </main>
       </div>
     </div>
   );

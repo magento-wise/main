@@ -22,7 +22,7 @@ const Support = () => {
         </header>
 
         <main className="flex-1 p-6">
-            <div className="max-w-6xl mx-auto">
+          <div className="max-w-6xl mx-auto">
               <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                 <TabsList className="grid w-full grid-cols-2 mb-6 bg-white/10">
                   <TabsTrigger 
@@ -75,9 +75,8 @@ const Support = () => {
                   </Card>
                 </TabsContent>
               </Tabs>
-            </div>
-          </main>
-        </div>
+          </div>
+        </main>
       </div>
     </div>
   );
