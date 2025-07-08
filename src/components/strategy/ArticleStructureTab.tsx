@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -60,6 +60,9 @@ const ArticleStructureTab: React.FC<ArticleStructureTabProps> = ({
   articleStructure,
   onArticleStructureChange
 }) => {
+  const [animatingSection, setAnimatingSection] = useState<string | null>(null);
+  const [removingSection, setRemovingSection] = useState<string | null>(null);
+  const [returningSection, setReturningSection] = useState<string | null>(null);
   const moveSection = (id: string, direction: 'up' | 'down') => {
     const sections = [...articleStructure.sections];
     const index = sections.findIndex(s => s.id === id);
@@ -103,6 +106,9 @@ const ArticleStructureTab: React.FC<ArticleStructureTabProps> = ({
       return;
     }
     
+    // Set animation state
+    setAnimatingSection(id);
+    
     const newSectionData: ArticleSection = {
       ...newSection,
       id,
@@ -111,10 +117,16 @@ const ArticleStructureTab: React.FC<ArticleStructureTabProps> = ({
       order: articleStructure.sections.length + 1
     };
 
+    // Add section immediately
     onArticleStructureChange({
       ...articleStructure,
       sections: [...articleStructure.sections, newSectionData]
     });
+
+    // Clear animation after delay
+    setTimeout(() => {
+      setAnimatingSection(null);
+    }, 300);
   };
 
   // Filter out sections that are already added
@@ -124,14 +136,31 @@ const ArticleStructureTab: React.FC<ArticleStructureTabProps> = ({
   );
 
   const removeSection = (id: string) => {
-    const filteredSections = articleStructure.sections
-      .filter(section => section.id !== id)
-      .map((section, idx) => ({ ...section, order: idx + 1 }));
+    // Set removing animation state
+    setRemovingSection(id);
+    
+    // Remove after animation delay
+    setTimeout(() => {
+      const sectionToReturn = articleStructure.sections.find(section => section.id === id);
+      const filteredSections = articleStructure.sections
+        .filter(section => section.id !== id)
+        .map((section, idx) => ({ ...section, order: idx + 1 }));
 
-    onArticleStructureChange({
-      ...articleStructure,
-      sections: filteredSections
-    });
+      onArticleStructureChange({
+        ...articleStructure,
+        sections: filteredSections
+      });
+
+      // Show returning animation if section found
+      if (sectionToReturn) {
+        setReturningSection(id);
+        setTimeout(() => {
+          setReturningSection(null);
+        }, 300);
+      }
+      
+      setRemovingSection(null);
+    }, 200);
   };
 
   const applyTemplate = (template: typeof quickTemplates[0]) => {
@@ -230,8 +259,12 @@ const ArticleStructureTab: React.FC<ArticleStructureTabProps> = ({
                   {articleStructure.sections.map((section, index) => (
                     <div 
                       key={section.id}
-                      className={`p-4 bg-white/5 rounded-lg border border-white/10 ${
+                      className={`p-4 bg-white/5 rounded-lg border border-white/10 transition-all duration-300 ${
                         !section.enabled ? 'opacity-50' : ''
+                      } ${
+                        animatingSection === section.id ? 'animate-fade-in animate-scale-in' : ''
+                      } ${
+                        removingSection === section.id ? 'animate-fade-out animate-scale-out' : ''
                       }`}
                     >
                       <div className="flex items-center justify-between">
@@ -317,20 +350,25 @@ const ArticleStructureTab: React.FC<ArticleStructureTabProps> = ({
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {availableSections.length > 0 ? (
-                    availableSections.map((section) => (
-                      <Button
-                        key={section.title}
-                        variant="outline"
-                        className="w-full justify-start text-left text-white border-white/20 hover:bg-white/10"
-                        onClick={() => addSection(section)}
-                      >
-                        <Plus className="w-4 h-4 mr-2" />
-                        <div>
-                          <div className="font-medium">{section.title}</div>
-                          <div className="text-xs text-gray-400">{section.description}</div>
-                        </div>
-                      </Button>
-                    ))
+                    availableSections.map((section) => {
+                      const sectionId = section.title.toLowerCase().replace(/\s+/g, '-');
+                      return (
+                        <Button
+                          key={section.title}
+                          variant="outline"
+                          className={`w-full justify-start text-left text-white border-white/20 hover:bg-white/10 transition-all duration-200 ${
+                            returningSection === sectionId ? 'animate-fade-in animate-scale-in' : ''
+                          }`}
+                          onClick={() => addSection(section)}
+                        >
+                          <Plus className="w-4 h-4 mr-2" />
+                          <div>
+                            <div className="font-medium">{section.title}</div>
+                            <div className="text-xs text-gray-400">{section.description}</div>
+                          </div>
+                        </Button>
+                      );
+                    })
                   ) : (
                     <div className="text-center py-6">
                       <div className="text-gray-400 text-sm mb-2">All sections have been added</div>
