@@ -1,9 +1,60 @@
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { logAuditAction, validateOwnerAccess } from '@/utils/securityUtils';
 
 export const useUserData = () => {
+  const queryClient = useQueryClient();
+
+  // Set up real-time subscriptions to invalidate cache when users change
+  useEffect(() => {
+    console.log('Setting up real-time subscriptions for user data...');
+
+    // Subscribe to profiles table changes
+    const profilesChannel = supabase
+      .channel('profiles-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*', // Listen to all events (INSERT, UPDATE, DELETE)
+          schema: 'public',
+          table: 'profiles'
+        },
+        (payload) => {
+          console.log('Profiles table changed:', payload);
+          // Invalidate the user data cache to trigger a refetch
+          queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+        }
+      )
+      .subscribe();
+
+    // Subscribe to customers table changes
+    const customersChannel = supabase
+      .channel('customers-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*', // Listen to all events (INSERT, UPDATE, DELETE)
+          schema: 'public',
+          table: 'customers'
+        },
+        (payload) => {
+          console.log('Customers table changed:', payload);
+          // Invalidate the user data cache to trigger a refetch
+          queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+        }
+      )
+      .subscribe();
+
+    // Cleanup subscriptions on unmount
+    return () => {
+      console.log('Cleaning up real-time subscriptions...');
+      supabase.removeChannel(profilesChannel);
+      supabase.removeChannel(customersChannel);
+    };
+  }, [queryClient]);
+
   return useQuery({
     queryKey: ['admin-users'],
     queryFn: async () => {
@@ -114,7 +165,7 @@ export const useUserData = () => {
       // Sort by creation date (newest first)
       return allUsers.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
     },
-    staleTime: 10 * 1000, // 10 seconds - very short to see updates quickly
+    staleTime: 30 * 1000, // 30 seconds - increased since we have real-time updates
     retry: 2,
   });
 };
