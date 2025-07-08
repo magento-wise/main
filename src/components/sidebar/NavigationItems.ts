@@ -161,6 +161,13 @@ export const ownerOnlyItems = [
 
 export const developerItems = [
   {
+    title: 'YouTube Video Dashboard',
+    url: '/youtube-video-dashboard',
+    icon: Youtube,
+    description: 'Enhanced YouTube video management dashboard for authority-building articles',
+    badge: 'NEW'
+  },
+  {
     title: 'OnBoarding',
     url: '/onboarding',
     icon: BookOpen,

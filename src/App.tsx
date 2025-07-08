@@ -50,6 +50,7 @@ import TokensUsage from "./pages/TokensUsage";
 import PreviewLimitsAdmin from "./pages/PreviewLimitsAdmin";
 import BannerPrompt from "./pages/BannerPrompt";
 import ChannelRecommendationsNew from "./pages/ChannelRecommendationsNew";
+import YouTubeVideoDashboard from "./pages/YouTubeVideoDashboard";
 
 const queryClient = new QueryClient();
 
@@ -113,6 +114,7 @@ const App = () => (
               <Route path="/admin/preview-limits" element={<PreviewLimitsAdmin />} />
               <Route path="/banner-prompt" element={<BannerPrompt />} />
               <Route path="/channel-recommendations-new" element={<ChannelRecommendationsNew />} />
+              <Route path="/youtube-video-dashboard" element={<YouTubeVideoDashboard />} />
               <Route path="*" element={<NotFound />} />
                     </Routes>
                   </div>
