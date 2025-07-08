@@ -7,6 +7,7 @@ import { Plus, Trash2, Settings, Loader2, ExternalLink } from 'lucide-react';
 import ConnectIntegrationModal from './ConnectIntegrationModal';
 import { toast } from '@/hooks/use-toast';
 import { getApiKeyValidator } from '@/utils/apiValidation';
+import { supabase } from '@/integrations/supabase/client';
 
 interface Integration {
   id: string;
@@ -41,16 +42,47 @@ const IntegrationsSection = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [validatingIntegrationId, setValidatingIntegrationId] = useState<string | null>(null);
 
-  const handleAddIntegration = (integration: { name: string; type: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'xai' | 'youtube' | 'resend'; apiKey: string }) => {
-    const newIntegration: Integration = {
-      id: Date.now().toString(),
-      name: integration.name,
-      type: integration.type,
-      status: 'connected',
-      apiKey: integration.apiKey
-    };
-    
-    setIntegrations(prev => [...prev, newIntegration]);
+  const handleAddIntegration = async (integration: { name: string; type: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'xai' | 'youtube' | 'resend'; apiKey: string }) => {
+    try {
+      // Save to database
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('No authenticated user');
+
+      const { error } = await supabase
+        .from('user_api_keys')
+        .insert({
+          user_id: user.id,
+          api_provider: integration.type,
+          api_key: integration.apiKey,
+          api_name: integration.name,
+          is_active: true
+        });
+
+      if (error) throw error;
+
+      // Update local state
+      const newIntegration: Integration = {
+        id: Date.now().toString(),
+        name: integration.name,
+        type: integration.type,
+        status: 'connected',
+        apiKey: integration.apiKey
+      };
+      
+      setIntegrations(prev => [...prev, newIntegration]);
+      
+      toast({
+        title: "Integration Added",
+        description: `${integration.name} has been saved to your account.`
+      });
+    } catch (error) {
+      console.error('Failed to save integration:', error);
+      toast({
+        title: "Save Failed",
+        description: "Failed to save the integration to your account.",
+        variant: "destructive"
+      });
+    }
   };
 
   const validateIntegration = async (integrationId: string) => {
