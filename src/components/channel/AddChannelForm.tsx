@@ -285,7 +285,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
                   </div>}
               </div>
               
-              <Button type="submit" disabled={!hasValidInput || loading} className="bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 px-6 py-2 min-w-[120px] text-slate-50 bg-[#ac40be]">
+              <Button type="submit" disabled={!hasValidInput || loading} className="bg-gradient-to-r from-red-400 to-red-500 hover:from-red-500 hover:to-red-600 px-6 py-2 min-w-[120px] text-white">
                 {loading ? <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     Adding...
