@@ -24,12 +24,16 @@ import {
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useOnboarding } from '@/hooks/useOnboarding';
+import { useNavigate } from 'react-router-dom';
 import AuthorityBadge from '@/components/youtube/AuthorityBadge';
 import ChannelTypeIndicator from '@/components/youtube/ChannelTypeIndicator';
 import RelevanceIndicator from '@/components/youtube/RelevanceIndicator';
 
 const SmartYouTubeRecommendations = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const { completeStep } = useOnboarding();
   const [websiteUrl, setWebsiteUrl] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [channels, setChannels] = useState([]);
@@ -219,10 +223,19 @@ const SmartYouTubeRecommendations = () => {
 
       setChannels(data.channels || []);
       
+      // Complete the onboarding step for website analysis
+      await completeStep('website');
+      
       toast({
         title: "Analysis Complete",
-        description: `Found ${data.channels?.length || 0} relevant channels`,
+        description: `Found ${data.channels?.length || 0} relevant channels. Redirecting to dashboard...`,
       });
+
+      // Redirect to dashboard after successful analysis
+      setTimeout(() => {
+        navigate('/dashboard');
+      }, 2000);
+      
     } catch (error) {
       console.error('Analysis failed:', error);
       toast({
