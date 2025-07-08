@@ -263,8 +263,11 @@ const Dashboard = () => {
       <div className="max-w-7xl mx-auto space-y-6">
         
         {/* Achievement Celebration Hero Section */}
-        <Card className="bg-gradient-to-r from-yellow-400/20 to-orange-500/20 backdrop-blur-md border-yellow-500/30 shadow-2xl shadow-yellow-500/20">
-          <CardContent className="p-8">
+        <Card className="bg-gradient-to-r from-yellow-400/10 to-orange-500/10 backdrop-blur-md border-yellow-500/30 shadow-2xl shadow-yellow-500/20 relative overflow-hidden">
+          {/* Background decoration */}
+          <div className="absolute inset-0 bg-gradient-to-r from-yellow-400/5 to-orange-500/5"></div>
+          
+          <CardContent className="p-8 relative z-10">
             <div className="flex items-center justify-between mb-6">
               <div>
                 <h1 className="text-4xl font-bold text-white mb-2 flex items-center gap-3">
@@ -274,79 +277,99 @@ const Dashboard = () => {
                 <p className="text-xl text-yellow-100">{getMotivationalMessage()}</p>
               </div>
               <div className="text-right">
-                <Badge className="bg-yellow-500/20 text-yellow-300 text-lg px-4 py-2 mb-2">
+                <Badge className="bg-yellow-500/20 text-yellow-300 text-lg px-4 py-2 mb-2 border border-yellow-500/30">
                   🏆 {getAuthorityLevelName(authorityLevel)}
                 </Badge>
                 <p className="text-yellow-200">Level {authorityLevel}/100</p>
               </div>
             </div>
             
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-white font-medium">Authority Level Progress</span>
-                <span className="text-yellow-300 font-bold">{authorityLevel}/100</span>
-              </div>
-              <Progress value={authorityLevel} className="h-4 bg-black/20" />
-              <div className="flex justify-between text-sm">
-                {authorityLevel > 0 ? (
-                  <>
-                    <span className="text-yellow-200">📈 Based on {stats.totalArticles} published articles</span>
-                    <span className="text-yellow-200">🎯 Next Goal: {100 - authorityLevel} points to go!</span>
-                  </>
-                ) : (
-                  <span className="text-yellow-200">🚀 Publish your first article to start building authority!</span>
-                )}
-              </div>
-            </div>
+            {/* Elevated Progress Section */}
+            <Card className="bg-white/10 backdrop-blur-sm border-white/20 shadow-xl">
+              <CardContent className="p-6">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-white font-medium text-lg">Authority Level Progress</span>
+                    <span className="text-yellow-300 font-bold text-xl">{authorityLevel}/100</span>
+                  </div>
+                  <Progress 
+                    value={authorityLevel} 
+                    className="h-4 bg-black/20 transition-all duration-500 ease-in-out" 
+                  />
+                  <div className="flex justify-between text-sm">
+                    {authorityLevel > 0 ? (
+                      <>
+                        <span className="text-white/90">📈 Based on {stats.totalArticles} published articles</span>
+                        <span className="text-white/90">🎯 Next Goal: {100 - authorityLevel} points to go!</span>
+                      </>
+                    ) : (
+                      <span className="text-white/90">🚀 Publish your first article to start building authority!</span>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </CardContent>
         </Card>
 
-        {/* Dopamine-Triggering Stats Grid */}
+        {/* Enhanced KPI Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <Card className="bg-green-500/10 backdrop-blur-md border-green-500/30 hover:bg-green-500/20 transition-all duration-300">
+          <Card className="bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-md border-green-500/30 hover:bg-slate-800/80 transition-all duration-300 shadow-xl hover:shadow-green-500/20">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-white">Articles Published</CardTitle>
-              <FileText className="h-6 w-6 text-green-400" />
+              <div className="flex items-center gap-2">
+                <span className="text-2xl">📄</span>
+                <FileText className="h-6 w-6 text-green-400" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-green-400">{stats.totalArticles}</div>
-              <p className="text-xs text-green-200 flex items-center gap-1">
+              <div className="text-3xl font-bold text-white mb-1">{stats.totalArticles}</div>
+              <p className="text-xs text-green-300 flex items-center gap-1">
                 <TrendingUp className="w-3 h-3" />
                 +{stats.articlesThisMonth} this month
               </p>
             </CardContent>
           </Card>
 
-          <Card className="bg-blue-500/10 backdrop-blur-md border-blue-500/30 hover:bg-blue-500/20 transition-all duration-300">
+          <Card className="bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-md border-blue-500/30 hover:bg-slate-800/80 transition-all duration-300 shadow-xl hover:shadow-blue-500/20">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-white">Money Saved</CardTitle>
-              <DollarSign className="h-6 w-6 text-blue-400" />
+              <div className="flex items-center gap-2">
+                <span className="text-2xl">💰</span>
+                <DollarSign className="h-6 w-6 text-blue-400" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-blue-400">${stats.moneySaved.toLocaleString()}</div>
-              <p className="text-xs text-blue-200">vs hiring writers</p>
+              <div className="text-3xl font-bold text-white mb-1">${stats.moneySaved.toLocaleString()}</div>
+              <p className="text-xs text-blue-300">vs hiring writers</p>
             </CardContent>
           </Card>
 
-          <Card className="bg-purple-500/10 backdrop-blur-md border-purple-500/30 hover:bg-purple-500/20 transition-all duration-300">
+          <Card className="bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-md border-purple-500/30 hover:bg-slate-800/80 transition-all duration-300 shadow-xl hover:shadow-purple-500/20">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-white">Hours Saved</CardTitle>
-              <Timer className="h-6 w-6 text-purple-400" />
+              <div className="flex items-center gap-2">
+                <span className="text-2xl">⏱️</span>
+                <Timer className="h-6 w-6 text-purple-400" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-purple-400">{stats.timeSaved}h</div>
-              <p className="text-xs text-purple-200">This month</p>
+              <div className="text-3xl font-bold text-white mb-1">{stats.timeSaved}h</div>
+              <p className="text-xs text-purple-300">This month</p>
             </CardContent>
           </Card>
 
-          <Card className="bg-yellow-500/10 backdrop-blur-md border-yellow-500/30 hover:bg-yellow-500/20 transition-all duration-300">
+          <Card className="bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-md border-yellow-500/30 hover:bg-slate-800/80 transition-all duration-300 shadow-xl hover:shadow-yellow-500/20">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-white">Success Rate</CardTitle>
-              <Target className="h-6 w-6 text-yellow-400" />
+              <div className="flex items-center gap-2">
+                <span className="text-2xl">🎯</span>
+                <Target className="h-6 w-6 text-yellow-400" />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-yellow-400">{stats.successRate}%</div>
-              <p className="text-xs text-yellow-200 flex items-center gap-1">
+              <div className="text-3xl font-bold text-white mb-1">{stats.successRate}%</div>
+              <p className="text-xs text-yellow-300 flex items-center gap-1">
                 <TrendingUp className="w-3 h-3" />
                 +12% improvement
               </p>
@@ -354,9 +377,12 @@ const Dashboard = () => {
           </Card>
         </div>
 
-        {/* Action Section */}
-        <Card className="bg-gradient-to-r from-purple-500/20 to-blue-500/20 backdrop-blur-md border-purple-500/30 shadow-2xl shadow-purple-500/20">
-          <CardContent className="p-6">
+        {/* Enhanced Action Section */}
+        <Card className="bg-gradient-to-r from-purple-500/10 to-blue-500/10 backdrop-blur-md border-purple-500/30 shadow-2xl shadow-purple-500/20 relative overflow-hidden">
+          {/* Background decoration */}
+          <div className="absolute inset-0 bg-gradient-to-r from-purple-500/5 to-blue-500/5"></div>
+          
+          <CardContent className="p-8 relative z-10">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-2xl font-bold text-white mb-2 flex items-center gap-2">
@@ -364,7 +390,7 @@ const Dashboard = () => {
                   Ready to Create More Content?
                 </h2>
                 <div className="space-y-2">
-                  <p className="text-xl text-purple-200 font-bold">
+                  <p className="text-xl text-white font-bold">
                     📝 Keep building your authority with fresh articles
                   </p>
                   <p className="text-purple-200">🎯 Your audience is waiting for your insights!</p>
@@ -373,7 +399,7 @@ const Dashboard = () => {
               <div className="text-center">
                 <Button 
                   onClick={() => navigate('/content-studio')}
-                  className="bg-purple-500 hover:bg-purple-600 text-white text-lg px-8 py-4 shadow-2xl shadow-purple-500/30"
+                  className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white text-lg px-8 py-4 shadow-2xl shadow-purple-500/30 transition-all duration-300 hover:scale-105"
                 >
                   <Rocket className="w-5 h-5 mr-2" />
                   Generate New Articles
