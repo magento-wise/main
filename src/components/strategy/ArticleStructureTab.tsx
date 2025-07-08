@@ -96,6 +96,13 @@ const ArticleStructureTab: React.FC<ArticleStructureTabProps> = ({
 
   const addSection = (newSection: { title: string; description: string }) => {
     const id = newSection.title.toLowerCase().replace(/\s+/g, '-');
+    
+    // Check if section already exists
+    const sectionExists = articleStructure.sections.some(section => section.id === id);
+    if (sectionExists) {
+      return;
+    }
+    
     const newSectionData: ArticleSection = {
       ...newSection,
       id,
@@ -109,6 +116,12 @@ const ArticleStructureTab: React.FC<ArticleStructureTabProps> = ({
       sections: [...articleStructure.sections, newSectionData]
     });
   };
+
+  // Filter out sections that are already added
+  const usedSectionIds = articleStructure.sections.map(s => s.id);
+  const availableSections = additionalSections.filter(
+    section => !usedSectionIds.includes(section.title.toLowerCase().replace(/\s+/g, '-'))
+  );
 
   const removeSection = (id: string) => {
     const filteredSections = articleStructure.sections
@@ -303,20 +316,29 @@ const ArticleStructureTab: React.FC<ArticleStructureTabProps> = ({
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  {additionalSections.map((section) => (
-                    <Button
-                      key={section.title}
-                      variant="outline"
-                      className="w-full justify-start text-left text-white border-white/20 hover:bg-white/10"
-                      onClick={() => addSection(section)}
-                    >
-                      <Plus className="w-4 h-4 mr-2" />
-                      <div>
-                        <div className="font-medium">{section.title}</div>
-                        <div className="text-xs text-gray-400">{section.description}</div>
-                      </div>
-                    </Button>
-                  ))}
+                  {availableSections.length > 0 ? (
+                    availableSections.map((section) => (
+                      <Button
+                        key={section.title}
+                        variant="outline"
+                        className="w-full justify-start text-left text-white border-white/20 hover:bg-white/10"
+                        onClick={() => addSection(section)}
+                      >
+                        <Plus className="w-4 h-4 mr-2" />
+                        <div>
+                          <div className="font-medium">{section.title}</div>
+                          <div className="text-xs text-gray-400">{section.description}</div>
+                        </div>
+                      </Button>
+                    ))
+                  ) : (
+                    <div className="text-center py-6">
+                      <div className="text-gray-400 text-sm mb-2">All sections have been added</div>
+                      <Badge variant="secondary" className="bg-green-600/20 text-green-400">
+                        Complete
+                      </Badge>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>
