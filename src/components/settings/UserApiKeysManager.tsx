@@ -29,7 +29,8 @@ const API_PROVIDERS = [
   { value: 'youtube', label: 'YouTube Data API', description: 'For accessing YouTube channel data' },
   { value: 'eleven_labs', label: 'ElevenLabs', description: 'For text-to-speech generation' },
   { value: 'huggingface', label: 'Hugging Face', description: 'For AI model access' },
-  { value: 'perplexity', label: 'Perplexity', description: 'For real-time web search and analysis' }
+  { value: 'perplexity', label: 'Perplexity', description: 'For real-time web search and analysis' },
+  { value: 'resend', label: 'Resend', description: 'For reliable email delivery and automation' }
 ];
 
 export const UserApiKeysManager = () => {
