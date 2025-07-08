@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import { SidebarProvider } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 import { toast } from '@/hooks/use-toast';
 import { AlertCircle, CheckCircle, Loader2, Code, Database, Link as LinkIcon, Globe, Edit, Shield, Youtube, Sparkles } from 'lucide-react';
@@ -157,15 +157,12 @@ const DevTools = () => {
           
           <div className="flex-1 flex flex-col">
             <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
-              <div className="flex items-center gap-4">
-                <SidebarTrigger className="text-white hover:bg-white/10" />
-                <div>
-                  <h1 className="text-2xl font-bold text-white flex items-center">
-                    <Code className="w-6 h-6 mr-2" />
-                    Developer Tools
-                  </h1>
-                  <p className="text-sm text-gray-300">Security checks, connection testing & system development</p>
-                </div>
+              <div>
+                <h1 className="text-2xl font-bold text-white flex items-center">
+                  <Code className="w-6 h-6 mr-2" />
+                  Developer Tools
+                </h1>
+                <p className="text-sm text-gray-300">Security checks, connection testing & system development</p>
               </div>
             </header>
 

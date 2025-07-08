@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import { SidebarProvider } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -302,12 +302,9 @@ const PublishingPlan = () => {
         
         <div className="flex-1 flex flex-col">
           <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
-            <div className="flex items-center gap-4">
-              <SidebarTrigger className="text-white hover:bg-white/10" />
-              <div>
-                <h1 className="text-2xl font-bold text-white">Choose Your Monthly Publishing Plan</h1>
-                <p className="text-sm text-gray-300">Select how many posts you want published per month</p>
-              </div>
+            <div>
+              <h1 className="text-2xl font-bold text-white">Choose Your Monthly Publishing Plan</h1>
+              <p className="text-sm text-gray-300">Select how many posts you want published per month</p>
             </div>
           </header>
 

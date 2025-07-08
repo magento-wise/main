@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import { SidebarProvider } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 import EnhancedBannerSettingsManager from '@/components/banner/EnhancedBannerSettingsManager';
 
@@ -31,12 +31,9 @@ const BannerSettings = () => {
         
         <div className="flex-1 flex flex-col">
           <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
-            <div className="flex items-center gap-4">
-              <SidebarTrigger className="text-white hover:bg-white/10" />
-              <div>
-                <h1 className="text-2xl font-bold text-white">AI Banner Settings</h1>
-                <p className="text-sm text-gray-300">Configure all your banner generation preferences in one place</p>
-              </div>
+            <div>
+              <h1 className="text-2xl font-bold text-white">AI Banner Settings</h1>
+              <p className="text-sm text-gray-300">Configure all your banner generation preferences in one place</p>
             </div>
           </header>
 

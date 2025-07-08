@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import { SidebarProvider } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 import UnifiedArticlePipelineDashboard from '@/components/articles/UnifiedArticlePipelineDashboard';
 
@@ -32,12 +32,9 @@ const UnifiedArticlePipeline = () => {
         <div className="flex-1 flex flex-col">
           {/* Header with glass effect over blue background */}
           <header className="h-16 border-b border-white/20 bg-white/10 backdrop-blur-md flex items-center justify-between px-6">
-            <div className="flex items-center gap-4">
-              <SidebarTrigger className="text-white hover:bg-white/10" />
-              <div>
-                <h1 className="text-2xl font-bold text-white">Article Production Pipeline</h1>
-                <p className="text-sm text-white/80">Complete workflow from preview generation to publishing</p>
-              </div>
+            <div>
+              <h1 className="text-2xl font-bold text-white">Article Production Pipeline</h1>
+              <p className="text-sm text-white/80">Complete workflow from preview generation to publishing</p>
             </div>
           </header>
 

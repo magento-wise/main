@@ -1,6 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import { SidebarProvider } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 import { Share2, BarChart3, Calendar, Zap } from 'lucide-react';
 import DeveloperOnlyFeature from '@/components/social/DeveloperOnlyFeature';
@@ -14,12 +14,9 @@ const SocialMedia = () => {
         
         <div className="flex-1 flex flex-col">
           <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
-            <div className="flex items-center gap-4">
-              <SidebarTrigger className="text-white hover:bg-white/10" />
-              <div>
-                <h1 className="text-2xl font-bold text-white">Social Media Hub</h1>
-                <p className="text-sm text-gray-300">Distribute your content across all platforms</p>
-              </div>
+            <div>
+              <h1 className="text-2xl font-bold text-white">Social Media Hub</h1>
+              <p className="text-sm text-gray-300">Distribute your content across all platforms</p>
             </div>
             <div className="flex gap-3">
               <Button variant="outline" className="bg-white/5 border-white/20 text-white hover:bg-white/10">
