@@ -161,7 +161,7 @@ const Dashboard = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6 flex items-center justify-center">
+      <div className="bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6 flex items-center justify-center min-h-[calc(100vh-2rem)]">
         <div className="text-white text-center">
           <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white mx-auto mb-4"></div>
           <p className="text-xl">Loading your dashboard...</p>
@@ -172,7 +172,7 @@ const Dashboard = () => {
 
   if (!hasData) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6">
+      <div className="bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6 min-h-[calc(100vh-2rem)]">
         <div className="max-w-7xl mx-auto space-y-6">
           {/* Welcome Section for New Users */}
           <Card className="bg-gradient-to-r from-blue-500/20 to-purple-500/20 backdrop-blur-md border-blue-500/30 shadow-2xl shadow-blue-500/20">
@@ -259,7 +259,7 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6">
+    <div className="bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6 min-h-[calc(100vh-2rem)]">
       <div className="max-w-7xl mx-auto space-y-6">
         
         {/* Achievement Celebration Hero Section */}
