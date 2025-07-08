@@ -97,6 +97,7 @@ const ContentStudio = () => {
   const [channelFilter, setChannelFilter] = useState('all');
   const [isLoading, setIsLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
+  const [approvedPreviewsCount, setApprovedPreviewsCount] = useState(0);
 
   useEffect(() => {
     const getCustomerId = async () => {
@@ -119,8 +120,27 @@ const ContentStudio = () => {
   useEffect(() => {
     if (customerId) {
       loadArticles();
+      loadApprovedPreviewsCount();
     }
   }, [customerId]);
+
+  const loadApprovedPreviewsCount = async () => {
+    if (!user?.id) return;
+    
+    try {
+      const { count, error } = await supabase
+        .from('article_previews')
+        .select('*', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('status', 'approved');
+
+      if (!error) {
+        setApprovedPreviewsCount(count || 0);
+      }
+    } catch (error) {
+      console.error('Error loading approved previews count:', error);
+    }
+  };
 
   const loadArticles = async () => {
     try {
@@ -176,10 +196,73 @@ const ContentStudio = () => {
   };
 
   const generateNewArticles = async () => {
-    toast({
-      title: "Generating Articles",
-      description: "Starting article generation process...",
-    });
+    try {
+      // Check for approved previews first
+      const { data: approvedPreviews, error: previewError } = await supabase
+        .from('article_previews')
+        .select('*')
+        .eq('user_id', user?.id)
+        .eq('status', 'approved');
+
+      if (previewError) {
+        toast({
+          title: "Error",
+          description: "Failed to load approved previews",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      if (!approvedPreviews || approvedPreviews.length === 0) {
+        toast({
+          title: "No Previews Ready",
+          description: "Approve some article previews first to generate full articles.",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      toast({
+        title: "Generating Articles",
+        description: `Processing ${approvedPreviews.length} approved previews into full articles...`,
+      });
+
+      // Call the generate-articles edge function
+      const { data, error } = await supabase.functions.invoke('generate-articles', {
+        body: { 
+          user_id: user?.id,
+          customer_id: customerId,
+          preview_ids: approvedPreviews.map(p => p.id)
+        }
+      });
+
+      if (error) {
+        console.error('Article generation error:', error);
+        toast({
+          title: "Generation Failed",
+          description: error.message || "Failed to generate articles. Please try again.",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      toast({
+        title: "Articles Generated!",
+        description: `Successfully generated ${approvedPreviews.length} articles. Check the pipeline for review.`,
+      });
+
+      // Refresh the articles list and approved previews count
+      loadArticles();
+      loadApprovedPreviewsCount();
+
+    } catch (error) {
+      console.error('Error generating articles:', error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred while generating articles.",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleBulkApprove = async () => {
@@ -370,9 +453,13 @@ const ContentStudio = () => {
                 Quick Actions
               </h3>
               <div className="flex gap-3">
-                <Button onClick={generateNewArticles} className="bg-purple-600 hover:bg-purple-700">
+                <Button 
+                  onClick={generateNewArticles} 
+                  className="bg-purple-600 hover:bg-purple-700"
+                  disabled={approvedPreviewsCount === 0}
+                >
                   <Plus className="w-4 h-4 mr-2" />
-                  Generate Articles
+                  Generate Articles {approvedPreviewsCount > 0 && `(${approvedPreviewsCount})`}
                 </Button>
                 <Button onClick={() => setActiveTab('review')} variant="outline" className="border-white/20 text-white hover:bg-white/10">
                   <Eye className="w-4 h-4 mr-2" />
