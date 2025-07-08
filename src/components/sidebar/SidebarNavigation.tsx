@@ -10,7 +10,7 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { Badge } from '@/components/ui/badge';
-import { navigationItems, ownerOnlyItems, developerItems, promptsCenterItems, apiIntegrationsItems } from './NavigationItems';
+import { navigationItems, ownerOnlyItems, developerItems, promptsCenterItems, apiIntegrationsItems, backupItems } from './NavigationItems';
 import { useAuth } from '@/hooks/useAuth';
 
 export function SidebarNavigation() {
@@ -162,6 +162,34 @@ export function SidebarNavigation() {
           </SidebarGroup>
         </>
       )}
+
+      {/* Backup Section - Available to all users as the last section */}
+      <SidebarGroup>
+        <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
+          BACKUP
+        </SidebarGroupLabel>
+        <SidebarGroupContent>
+          <SidebarMenu>
+            {backupItems.map((item) => (
+              <SidebarMenuItem key={item.title}>
+                <SidebarMenuButton 
+                  asChild 
+                  isActive={location.pathname === item.url}
+                  tooltip={item.title}
+                  className={location.pathname === item.url ? "bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700" : ""}
+                >
+                  <Link to={item.url}>
+                    <item.icon className="w-5 h-5 shrink-0" />
+                    <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
+                      {item.title}
+                    </span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarGroupContent>
+      </SidebarGroup>
     </SidebarContent>
   );
 }

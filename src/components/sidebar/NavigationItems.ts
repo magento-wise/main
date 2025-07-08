@@ -273,3 +273,12 @@ export const promptsCenterItems = [
 export const apiIntegrationsItems = [
   // Removed AI Tool APIs from here as it's now under developer items
 ];
+
+export const backupItems = [
+  {
+    title: 'Backup',
+    url: '/backup',
+    icon: Archive,
+    description: 'System backup and restore functionality'
+  },
+];
