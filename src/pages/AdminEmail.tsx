@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -14,10 +14,58 @@ import {
   TrendingUp,
   Filter,
   Search,
-  Plus
+  Plus,
+  Edit,
+  Eye,
+  TestTube
 } from 'lucide-react';
+import { useEmailStats, useEmailTemplates, useEmailActivity, useEmailConfig } from '@/hooks/useEmailData';
+import EmailTemplateModal from '@/components/admin/EmailTemplateModal';
+import { formatDistanceToNow } from 'date-fns';
 
 const AdminEmail = () => {
+  const [selectedTemplate, setSelectedTemplate] = useState<any>(null);
+  const [isTemplateModalOpen, setIsTemplateModalOpen] = useState(false);
+
+  const { data: emailStats, isLoading: statsLoading } = useEmailStats();
+  const { data: templates, isLoading: templatesLoading } = useEmailTemplates();
+  const { data: activity, isLoading: activityLoading } = useEmailActivity();
+  const { data: config, isLoading: configLoading } = useEmailConfig();
+
+  const calculatePercentageChange = (current: number, previous: number) => {
+    if (previous === 0) return 0;
+    return ((current - previous) / previous) * 100;
+  };
+
+  const maskEmail = (email: string) => {
+    const [username, domain] = email.split('@');
+    const maskedUsername = username.slice(0, 2) + '*'.repeat(Math.max(0, username.length - 2));
+    return `${maskedUsername}@${domain}`;
+  };
+
+  const handleEditTemplate = (template: any) => {
+    setSelectedTemplate(template);
+    setIsTemplateModalOpen(true);
+  };
+
+  const getConfigValue = (key: string) => {
+    return config?.find(c => c.setting_key === key)?.setting_value || '';
+  };
+
+  const getStatusBadgeVariant = (status: string) => {
+    switch (status) {
+      case 'active':
+      case 'delivered':
+      case 'opened':
+        return 'default';
+      case 'draft':
+      case 'sent':
+        return 'secondary';
+      default:
+        return 'secondary';
+    }
+  };
+
   return (
     <div className="bg-gradient-to-br from-slate-900 via-purple-900 to-indigo-900 min-h-screen p-6">
       <div className="max-w-7xl mx-auto space-y-6">
@@ -48,11 +96,15 @@ const AdminEmail = () => {
               <Mail className="h-4 w-4 text-blue-400" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-white">12,543</div>
-              <div className="flex items-center text-xs text-green-400">
-                <TrendingUp className="w-3 h-3 mr-1" />
-                +12.3% from last month
+              <div className="text-2xl font-bold text-white">
+                {statsLoading ? "..." : emailStats?.current.total_sent.toLocaleString() || "0"}
               </div>
+              {emailStats && (
+                <div className="flex items-center text-xs text-green-400">
+                  <TrendingUp className="w-3 h-3 mr-1" />
+                  +{calculatePercentageChange(emailStats.current.total_sent, emailStats.previous.total_sent).toFixed(1)}% from last period
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -62,11 +114,15 @@ const AdminEmail = () => {
               <BarChart3 className="h-4 w-4 text-green-400" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-white">68.2%</div>
-              <div className="flex items-center text-xs text-green-400">
-                <TrendingUp className="w-3 h-3 mr-1" />
-                +2.1% from last month
+              <div className="text-2xl font-bold text-white">
+                {statsLoading ? "..." : `${emailStats?.current.open_rate || 0}%`}
               </div>
+              {emailStats && (
+                <div className="flex items-center text-xs text-green-400">
+                  <TrendingUp className="w-3 h-3 mr-1" />
+                  +{calculatePercentageChange(emailStats.current.open_rate, emailStats.previous.open_rate).toFixed(1)}% from last period
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -76,11 +132,15 @@ const AdminEmail = () => {
               <Users className="h-4 w-4 text-purple-400" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-white">24.7%</div>
-              <div className="flex items-center text-xs text-green-400">
-                <TrendingUp className="w-3 h-3 mr-1" />
-                +1.8% from last month
+              <div className="text-2xl font-bold text-white">
+                {statsLoading ? "..." : `${emailStats?.current.click_rate || 0}%`}
               </div>
+              {emailStats && (
+                <div className="flex items-center text-xs text-green-400">
+                  <TrendingUp className="w-3 h-3 mr-1" />
+                  +{calculatePercentageChange(emailStats.current.click_rate, emailStats.previous.click_rate).toFixed(1)}% from last period
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -90,11 +150,15 @@ const AdminEmail = () => {
               <AlertCircle className="h-4 w-4 text-red-400" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-white">2.1%</div>
-              <div className="flex items-center text-xs text-green-400">
-                <TrendingUp className="w-3 h-3 mr-1" />
-                -0.3% from last month
+              <div className="text-2xl font-bold text-white">
+                {statsLoading ? "..." : `${emailStats?.current.bounce_rate || 0}%`}
               </div>
+              {emailStats && (
+                <div className="flex items-center text-xs text-green-400">
+                  <TrendingUp className="w-3 h-3 mr-1" />
+                  {calculatePercentageChange(emailStats.current.bounce_rate, emailStats.previous.bounce_rate).toFixed(1)}% from last period
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -113,22 +177,52 @@ const AdminEmail = () => {
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                {[
-                  { name: 'Welcome Email', status: 'active', lastUsed: '2 hours ago' },
-                  { name: 'Password Reset', status: 'active', lastUsed: '1 day ago' },
-                  { name: 'Article Notification', status: 'active', lastUsed: '3 hours ago' },
-                  { name: 'Weekly Newsletter', status: 'draft', lastUsed: '5 days ago' },
-                ].map((template, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 bg-slate-700/50 rounded-lg">
-                    <div>
-                      <p className="text-white font-medium">{template.name}</p>
-                      <p className="text-sm text-slate-400">Last used: {template.lastUsed}</p>
+                {templatesLoading ? (
+                  <div className="text-slate-400">Loading templates...</div>
+                ) : (
+                  templates?.map((template) => (
+                    <div key={template.id} className="flex items-center justify-between p-3 bg-slate-700/50 rounded-lg">
+                      <div className="flex-1">
+                        <p className="text-white font-medium">{template.template_name}</p>
+                        <p className="text-sm text-slate-400">
+                          Last used: {template.last_used_at 
+                            ? formatDistanceToNow(new Date(template.last_used_at), { addSuffix: true })
+                            : 'Never'
+                          }
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant={getStatusBadgeVariant(template.status)}>
+                          {template.status}
+                        </Badge>
+                        <div className="flex gap-1">
+                          <Button 
+                            size="sm" 
+                            variant="ghost" 
+                            className="h-8 w-8 p-0 text-slate-400 hover:text-white"
+                            onClick={() => handleEditTemplate(template)}
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="ghost" 
+                            className="h-8 w-8 p-0 text-slate-400 hover:text-white"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="ghost" 
+                            className="h-8 w-8 p-0 text-slate-400 hover:text-white"
+                          >
+                            <TestTube className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
                     </div>
-                    <Badge variant={template.status === 'active' ? 'default' : 'secondary'}>
-                      {template.status}
-                    </Badge>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </CardContent>
           </Card>
@@ -145,25 +239,29 @@ const AdminEmail = () => {
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                {[
-                  { action: 'Password reset sent', email: 'user@example.com', time: '5 minutes ago', status: 'delivered' },
-                  { action: 'Welcome email sent', email: 'newuser@example.com', time: '12 minutes ago', status: 'delivered' },
-                  { action: 'Article notification sent', email: 'subscriber@example.com', time: '1 hour ago', status: 'opened' },
-                  { action: 'Newsletter sent', email: 'all subscribers', time: '2 hours ago', status: 'in progress' },
-                ].map((activity, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 bg-slate-700/50 rounded-lg">
-                    <div>
-                      <p className="text-white font-medium">{activity.action}</p>
-                      <p className="text-sm text-slate-400">To: {activity.email}</p>
+                {activityLoading ? (
+                  <div className="text-slate-400">Loading activity...</div>
+                ) : (
+                  activity?.slice(0, 6).map((item) => (
+                    <div key={item.id} className="flex items-center justify-between p-3 bg-slate-700/50 rounded-lg">
+                      <div>
+                        <p className="text-white font-medium">{item.event_type} email</p>
+                        <p className="text-sm text-slate-400">To: {maskEmail(item.recipient_email)}</p>
+                        {item.subject_line && (
+                          <p className="text-xs text-slate-500 truncate max-w-[200px]">{item.subject_line}</p>
+                        )}
+                      </div>
+                      <div className="text-right">
+                        <Badge variant={getStatusBadgeVariant(item.status)}>
+                          {item.status}
+                        </Badge>
+                        <p className="text-xs text-slate-400 mt-1">
+                          {formatDistanceToNow(new Date(item.created_at), { addSuffix: true })}
+                        </p>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <Badge variant={activity.status === 'delivered' ? 'default' : 'secondary'}>
-                        {activity.status}
-                      </Badge>
-                      <p className="text-xs text-slate-400 mt-1">{activity.time}</p>
-                    </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </CardContent>
           </Card>
@@ -187,7 +285,9 @@ const AdminEmail = () => {
                   <CheckCircle className="w-4 h-4 text-green-400" />
                   <h3 className="text-white font-medium">SMTP Service</h3>
                 </div>
-                <p className="text-sm text-slate-400">Resend (support@authorityrank.app)</p>
+                <p className="text-sm text-slate-400">
+                  {configLoading ? "Loading..." : `${getConfigValue('smtp_service')} (${getConfigValue('sender_email')})`}
+                </p>
                 <Badge className="mt-2 bg-green-500/20 text-green-400">Active</Badge>
               </div>
 
@@ -206,7 +306,9 @@ const AdminEmail = () => {
                   <h3 className="text-white font-medium">Edge Function</h3>
                 </div>
                 <p className="text-sm text-slate-400">send-auth-email function</p>
-                <Badge className="mt-2 bg-green-500/20 text-green-400">Deployed</Badge>
+                <Badge className="mt-2 bg-green-500/20 text-green-400">
+                  {configLoading ? "Loading..." : getConfigValue('edge_function_status')}
+                </Badge>
               </div>
             </div>
           </CardContent>
@@ -241,6 +343,16 @@ const AdminEmail = () => {
             </div>
           </CardContent>
         </Card>
+
+        {/* Template Modal */}
+        <EmailTemplateModal
+          template={selectedTemplate}
+          isOpen={isTemplateModalOpen}
+          onClose={() => {
+            setIsTemplateModalOpen(false);
+            setSelectedTemplate(null);
+          }}
+        />
 
       </div>
     </div>

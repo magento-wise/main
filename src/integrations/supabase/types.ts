@@ -814,6 +814,161 @@ export type Database = {
         }
         Relationships: []
       }
+      email_activity_log: {
+        Row: {
+          created_at: string
+          event_type: string
+          id: string
+          metadata: Json | null
+          recipient_email: string
+          status: string
+          subject_line: string | null
+          template_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          event_type: string
+          id?: string
+          metadata?: Json | null
+          recipient_email: string
+          status?: string
+          subject_line?: string | null
+          template_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_type?: string
+          id?: string
+          metadata?: Json | null
+          recipient_email?: string
+          status?: string
+          subject_line?: string | null
+          template_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_activity_log_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "email_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_configuration: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          setting_key: string
+          setting_value: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          setting_key: string
+          setting_value: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          setting_key?: string
+          setting_value?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      email_statistics: {
+        Row: {
+          bounce_rate: number | null
+          click_rate: number | null
+          created_at: string
+          id: string
+          open_rate: number | null
+          stat_date: string
+          total_bounced: number | null
+          total_clicked: number | null
+          total_delivered: number | null
+          total_opened: number | null
+          total_sent: number | null
+          updated_at: string
+        }
+        Insert: {
+          bounce_rate?: number | null
+          click_rate?: number | null
+          created_at?: string
+          id?: string
+          open_rate?: number | null
+          stat_date?: string
+          total_bounced?: number | null
+          total_clicked?: number | null
+          total_delivered?: number | null
+          total_opened?: number | null
+          total_sent?: number | null
+          updated_at?: string
+        }
+        Update: {
+          bounce_rate?: number | null
+          click_rate?: number | null
+          created_at?: string
+          id?: string
+          open_rate?: number | null
+          stat_date?: string
+          total_bounced?: number | null
+          total_clicked?: number | null
+          total_delivered?: number | null
+          total_opened?: number | null
+          total_sent?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      email_templates: {
+        Row: {
+          body_content: string
+          created_at: string
+          created_by: string | null
+          id: string
+          last_used_at: string | null
+          metadata: Json | null
+          status: string
+          subject_line: string
+          template_name: string
+          template_type: string
+          updated_at: string
+        }
+        Insert: {
+          body_content: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          last_used_at?: string | null
+          metadata?: Json | null
+          status?: string
+          subject_line: string
+          template_name: string
+          template_type: string
+          updated_at?: string
+        }
+        Update: {
+          body_content?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          last_used_at?: string | null
+          metadata?: Json | null
+          status?: string
+          subject_line?: string
+          template_name?: string
+          template_type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       limit_templates: {
         Row: {
           cooldown_minutes: number | null
