@@ -41,24 +41,6 @@ export const navigationItems = [
     description: 'Real-time article processing pipeline with database discovery'
   },
   {
-    title: 'Articles',
-    url: '/articles',
-    icon: FileText,
-    description: 'Manage and review articles'
-  },
-  {
-    title: 'Article Preview',
-    url: '/article-preview',
-    icon: Eye,
-    description: 'Review and approve article previews'
-  },
-  {
-    title: 'Article Preview - N',
-    url: '/article-preview-n',
-    icon: Eye,
-    description: 'Review and approve article previews (New Version)'
-  },
-  {
     title: 'Content Strategy',
     url: '/strategy',
     icon: Target,
@@ -275,6 +257,24 @@ export const apiIntegrationsItems = [
 ];
 
 export const backupItems = [
+  {
+    title: 'Articles',
+    url: '/articles',
+    icon: FileText,
+    description: 'Manage and review articles'
+  },
+  {
+    title: 'Article Preview',
+    url: '/article-preview',
+    icon: Eye,
+    description: 'Review and approve article previews'
+  },
+  {
+    title: 'Article Preview - N',
+    url: '/article-preview-n',
+    icon: Eye,
+    description: 'Review and approve article previews (New Version)'
+  },
   {
     title: 'Backup',
     url: '/backup',
