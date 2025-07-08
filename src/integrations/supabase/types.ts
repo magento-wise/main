@@ -379,6 +379,48 @@ export type Database = {
         }
         Relationships: []
       }
+      banner_generation_prompts: {
+        Row: {
+          base_prompt_template: string
+          created_at: string
+          custom_instructions: string | null
+          customer_id: string
+          id: string
+          is_active: boolean
+          prompt_name: string
+          style_preferences: Json | null
+          technical_specifications: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          base_prompt_template: string
+          created_at?: string
+          custom_instructions?: string | null
+          customer_id: string
+          id?: string
+          is_active?: boolean
+          prompt_name?: string
+          style_preferences?: Json | null
+          technical_specifications?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          base_prompt_template?: string
+          created_at?: string
+          custom_instructions?: string | null
+          customer_id?: string
+          id?: string
+          is_active?: boolean
+          prompt_name?: string
+          style_preferences?: Json | null
+          technical_specifications?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       client_monthly_usage: {
         Row: {
           alert_100_sent: boolean | null
@@ -790,6 +832,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      platform_default_prompts: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          metadata: Json | null
+          prompt_content: string
+          prompt_name: string
+          prompt_type: string
+          updated_at: string
+          version: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          metadata?: Json | null
+          prompt_content: string
+          prompt_name: string
+          prompt_type: string
+          updated_at?: string
+          version?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          metadata?: Json | null
+          prompt_content?: string
+          prompt_name?: string
+          prompt_type?: string
+          updated_at?: string
+          version?: string
+        }
+        Relationships: []
       }
       processing_events: {
         Row: {
@@ -1545,6 +1626,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_prompt_overrides: {
+        Row: {
+          created_at: string
+          custom_prompt_content: string
+          customer_id: string
+          id: string
+          is_active: boolean
+          metadata: Json | null
+          prompt_name: string
+          prompt_type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          custom_prompt_content: string
+          customer_id: string
+          id?: string
+          is_active?: boolean
+          metadata?: Json | null
+          prompt_name: string
+          prompt_type: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          custom_prompt_content?: string
+          customer_id?: string
+          id?: string
+          is_active?: boolean
+          metadata?: Json | null
+          prompt_name?: string
+          prompt_type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       user_wp_credentials: {
         Row: {

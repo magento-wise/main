@@ -28,18 +28,74 @@ serve(async (req) => {
       )
     }
 
-    // Get OpenAI API key from environment
-    const openaiApiKey = Deno.env.get('OPENAI_API_KEY')
-    if (!openaiApiKey) {
-      console.error('OpenAI API key not configured')
-      return new Response(
-        JSON.stringify({ error: 'OpenAI API key not configured. Please add OPENAI_API_KEY secret.' }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
-      )
+    // Initialize Supabase client early to access user data
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    const supabase = createClient(supabaseUrl, supabaseKey)
+
+    // Try to get OpenAI API key from user's personal API keys first
+    let openaiApiKey = '';
+    
+    console.log('🔑 Attempting to fetch user API key for user:', userId);
+    const { data: userApiKeys, error: apiKeyError } = await supabase
+      .from('user_api_keys')
+      .select('api_key, api_provider')
+      .eq('user_id', userId)
+      .eq('api_provider', 'openai')
+      .eq('is_active', true)
+      .single();
+
+    if (!apiKeyError && userApiKeys?.api_key) {
+      openaiApiKey = userApiKeys.api_key;
+      console.log('🔑 Using user\'s stored OpenAI API key');
+    } else {
+      // Fallback to system API key
+      openaiApiKey = Deno.env.get('OPENAI_API_KEY') || '';
+      console.log('🔑 Using system OpenAI API key as fallback');
     }
 
+    if (!openaiApiKey) {
+      console.error('❌ No OpenAI API key found');
+      return new Response(
+        JSON.stringify({ error: 'OpenAI API key not configured. Please add your API key in AI Tool APIs settings or contact support.' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
+      );
+    }
+
+    // Try to get user's custom banner prompt from database
+    let finalPrompt = prompt;
+    
+    console.log('🎨 Attempting to fetch user banner prompt for user:', userId);
+    const { data: bannerPromptData, error: promptError } = await supabase
+      .from('banner_generation_prompts')
+      .select('base_prompt_template, custom_instructions, technical_specifications')
+      .eq('user_id', userId)
+      .eq('is_active', true)
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .single();
+
+    if (!promptError && bannerPromptData) {
+      console.log('🎨 Using user\'s stored banner prompt template');
+      // Replace template variables with actual content
+      let enhancedPrompt = bannerPromptData.base_prompt_template;
+      
+      // Add custom instructions if available
+      if (bannerPromptData.custom_instructions) {
+        enhancedPrompt += ` ${bannerPromptData.custom_instructions}`;
+      }
+      
+      // Add technical specifications
+      if (bannerPromptData.technical_specifications) {
+        enhancedPrompt += ` ${bannerPromptData.technical_specifications}`;
+      }
+      
+      finalPrompt = enhancedPrompt;
+    } else {
+      console.log('🎨 Using provided prompt (no custom template found)');
+    }
     // Clean and validate prompt for DALL-E
-    const cleanPrompt = prompt.length > 1000 ? prompt.substring(0, 1000) : prompt
+    const cleanPrompt = finalPrompt.length > 1000 ? finalPrompt.substring(0, 1000) : finalPrompt
     console.log('Generating banner with DALL-E using cleaned prompt:', cleanPrompt.substring(0, 100) + '...')
 
     // Generate image using DALL-E API with better error handling
