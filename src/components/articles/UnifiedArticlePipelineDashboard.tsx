@@ -472,7 +472,10 @@ Make the content valuable, engaging, actionable, and optimized for search engine
             </div>
             <p className="text-white/70 text-sm mb-4">Get article ideas based on your strategy</p>
             <Button 
-              onClick={generateArticlePreviews}
+              onClick={() => {
+                console.log('Generate Articles button clicked - generatingPreviews:', generatingPreviews);
+                generateArticlePreviews();
+              }}
               disabled={generatingPreviews}
               className="bg-white/90 text-blue-900 hover:bg-white w-full"
             >
