@@ -152,7 +152,7 @@ export const ownerOnlyItems = [
     description: 'Article processing pipeline (backup version)'
   },
   {
-    title: 'Channel Recommendations',
+    title: 'Channel Recommendations_Bak',
     url: '/smart-youtube-recommendations',
     icon: Youtube,
     description: 'Enhanced AI-powered YouTube channel discovery with advanced filtering'
