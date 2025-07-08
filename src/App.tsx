@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
 import OnboardingProvider from "./components/onboarding/OnboardingProvider";
-import { AuthProvider } from "./hooks/useAuth";
+import { AuthProvider, useAuth } from "./hooks/useAuth";
 import DebugInfo from "./components/debug/DebugInfo";
 import AppSidebar from "./components/AppSidebar";
 import Index from "./pages/Index";
@@ -54,24 +54,36 @@ import YouTubeVideoDashboard from "./pages/YouTubeVideoDashboard";
 
 const queryClient = new QueryClient();
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <AuthProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <DebugInfo />
-        <BrowserRouter>
-          <OnboardingProvider>
-            <SidebarProvider>
-              <div className="flex min-h-screen w-full">
-                <AppSidebar />
-                <SidebarInset className="flex-1">
-                  <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
-                    <SidebarTrigger className="-ml-1" />
-                  </header>
-                  <div className="flex-1 overflow-auto">
-                    <Routes>
+const AppContent = () => {
+  const { user } = useAuth();
+
+  // Pages that don't need sidebar even when authenticated
+  const publicPages = ['/', '/auth'];
+  
+  if (!user) {
+    // Not authenticated - render without sidebar
+    return (
+      <div className="min-h-screen w-full">
+        <Routes>
+          <Route path="/" element={<Index />} />
+          <Route path="/auth" element={<Auth />} />
+          <Route path="*" element={<Auth />} />
+        </Routes>
+      </div>
+    );
+  }
+
+  // Authenticated - render with sidebar
+  return (
+    <SidebarProvider>
+      <div className="flex min-h-screen w-full">
+        <AppSidebar />
+        <SidebarInset className="flex-1">
+          <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
+            <SidebarTrigger className="-ml-1" />
+          </header>
+          <div className="flex-1 overflow-auto">
+            <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/dashboard" element={<Dashboard />} />
@@ -116,11 +128,24 @@ const App = () => (
               <Route path="/channel-recommendations-new" element={<ChannelRecommendationsNew />} />
               <Route path="/youtube-video-dashboard" element={<YouTubeVideoDashboard />} />
               <Route path="*" element={<NotFound />} />
-                    </Routes>
-                  </div>
-                </SidebarInset>
-              </div>
-            </SidebarProvider>
+            </Routes>
+          </div>
+        </SidebarInset>
+      </div>
+    </SidebarProvider>
+  );
+};
+
+const App = () => (
+  <QueryClientProvider client={queryClient}>
+    <AuthProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <DebugInfo />
+        <BrowserRouter>
+          <OnboardingProvider>
+            <AppContent />
           </OnboardingProvider>
         </BrowserRouter>
       </TooltipProvider>
