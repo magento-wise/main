@@ -9,10 +9,10 @@ interface RevenueChartProps {
 
 const RevenueChart: React.FC<RevenueChartProps> = ({ revenueData }) => {
   return (
-    <Card className="bg-white/5 backdrop-blur-md border-white/10">
+    <Card className="bg-slate-800/90 backdrop-blur-md border-slate-700/50 shadow-lg">
       <CardHeader>
         <CardTitle className="text-white">📈 Revenue & Client Growth</CardTitle>
-        <CardDescription className="text-gray-300">Historical growth data</CardDescription>
+        <CardDescription className="text-slate-300">Historical growth data</CardDescription>
       </CardHeader>
       <CardContent>
         {revenueData && revenueData.length > 0 ? (
@@ -34,7 +34,7 @@ const RevenueChart: React.FC<RevenueChartProps> = ({ revenueData }) => {
             </LineChart>
           </ResponsiveContainer>
         ) : (
-          <div className="flex items-center justify-center h-[300px] text-gray-400">
+          <div className="flex items-center justify-center h-[300px] text-slate-400">
             No revenue data available yet
           </div>
         )}
