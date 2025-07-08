@@ -187,8 +187,8 @@ const Dashboard = () => {
   if (loading) {
     return (
       <div className="bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6 flex items-center justify-center min-h-[calc(100vh-2rem)]">
-        <div className="text-white text-center">
-          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white mx-auto mb-4"></div>
+        <div className="text-foreground text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-foreground mx-auto mb-4"></div>
           <p className="text-xl">Loading your dashboard...</p>
         </div>
       </div>
@@ -206,7 +206,7 @@ const Dashboard = () => {
                 <div className="w-16 h-16 bg-blue-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
                   <Rocket className="w-8 h-8 text-blue-400" />
                 </div>
-                <h1 className="text-4xl font-bold text-white mb-4">
+                <h1 className="text-4xl font-bold text-foreground mb-4">
                   Welcome to AuthorityRank, {userName}!
                 </h1>
                 <p className="text-xl text-blue-100 mb-6">
@@ -241,7 +241,7 @@ const Dashboard = () => {
           {/* Getting Started Steps */}
           <Card className="bg-slate-800/90 backdrop-blur-md border-slate-700/50">
             <CardHeader>
-              <CardTitle className="text-white text-2xl">🚀 Getting Started</CardTitle>
+              <CardTitle className="text-foreground text-2xl">🚀 Getting Started</CardTitle>
               <CardDescription className="text-slate-300">
                 Follow these steps to start generating authority-building content
               </CardDescription>
@@ -253,7 +253,7 @@ const Dashboard = () => {
                     <span className="text-blue-300 font-bold">1</span>
                   </div>
                   <div>
-                    <h3 className="text-white font-medium">Connect Your YouTube Channels</h3>
+                    <h3 className="text-foreground font-medium">Connect Your YouTube Channels</h3>
                     <p className="text-slate-300 text-sm">Add channels you want to monitor for content ideas</p>
                   </div>
                 </div>
@@ -262,7 +262,7 @@ const Dashboard = () => {
                     <span className="text-purple-300 font-bold">2</span>
                   </div>
                   <div>
-                    <h3 className="text-white font-medium">Set Up Your Content Strategy</h3>
+                    <h3 className="text-foreground font-medium">Set Up Your Content Strategy</h3>
                     <p className="text-slate-300 text-sm">Define your audience, goals, and content preferences</p>
                   </div>
                 </div>
@@ -271,7 +271,7 @@ const Dashboard = () => {
                     <span className="text-green-300 font-bold">3</span>
                   </div>
                   <div>
-                    <h3 className="text-white font-medium">Generate Your First Articles</h3>
+                    <h3 className="text-foreground font-medium">Generate Your First Articles</h3>
                     <p className="text-slate-300 text-sm">Start creating authority-building content automatically</p>
                   </div>
                 </div>
@@ -295,7 +295,7 @@ const Dashboard = () => {
           <CardContent className="p-8 relative z-10">
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h1 className="text-4xl font-bold text-white mb-2 flex items-center gap-3">
+                <h1 className="text-4xl font-bold text-foreground mb-2 flex items-center gap-3">
                   {stats.totalArticles > 0 ? '🎉 Amazing Progress' : '🚀 Getting Started'}, {userName}!
                   <Trophy className="w-8 h-8 text-yellow-400 animate-pulse" />
                 </h1>
@@ -314,7 +314,7 @@ const Dashboard = () => {
               <CardContent className="p-6">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-white font-medium text-lg">Authority Level Progress</span>
+                    <span className="text-foreground font-medium text-lg">Authority Level Progress</span>
                     <span className="text-yellow-300 font-bold text-xl">{authorityLevel}/100</span>
                   </div>
                   <Progress 
@@ -324,11 +324,11 @@ const Dashboard = () => {
                   <div className="flex justify-between text-sm">
                     {authorityLevel > 0 ? (
                       <>
-                        <span className="text-white/90">📈 Based on {stats.totalArticles} published articles</span>
-                        <span className="text-white/90">🎯 Next Goal: {100 - authorityLevel} points to go!</span>
+                        <span className="text-foreground/90">📈 Based on {stats.totalArticles} published articles</span>
+                        <span className="text-foreground/90">🎯 Next Goal: {100 - authorityLevel} points to go!</span>
                       </>
                     ) : (
-                      <span className="text-white/90">🚀 Publish your first article to start building authority!</span>
+                      <span className="text-foreground/90">🚀 Publish your first article to start building authority!</span>
                     )}
                   </div>
                 </div>
@@ -341,14 +341,14 @@ const Dashboard = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <Card className="bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-md border-green-500/30 hover:bg-slate-800/80 transition-all duration-300 shadow-xl hover:shadow-green-500/20">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-white">Articles Published</CardTitle>
+              <CardTitle className="text-sm font-medium text-foreground">Articles Published</CardTitle>
               <div className="flex items-center gap-2">
                 <span className="text-2xl">📄</span>
                 <FileText className="h-6 w-6 text-green-400" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-white mb-1">{stats.totalArticles}</div>
+              <div className="text-3xl font-bold text-foreground mb-1">{stats.totalArticles}</div>
               <p className="text-xs text-green-300 flex items-center gap-1">
                 <TrendingUp className="w-3 h-3" />
                 +{stats.articlesThisMonth} this month
@@ -358,42 +358,42 @@ const Dashboard = () => {
 
           <Card className="bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-md border-blue-500/30 hover:bg-slate-800/80 transition-all duration-300 shadow-xl hover:shadow-blue-500/20">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-white">Money Saved</CardTitle>
+              <CardTitle className="text-sm font-medium text-foreground">Money Saved</CardTitle>
               <div className="flex items-center gap-2">
                 <span className="text-2xl">💰</span>
                 <DollarSign className="h-6 w-6 text-blue-400" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-white mb-1">${stats.moneySaved.toLocaleString()}</div>
+              <div className="text-3xl font-bold text-foreground mb-1">${stats.moneySaved.toLocaleString()}</div>
               <p className="text-xs text-blue-300">vs hiring writers</p>
             </CardContent>
           </Card>
 
           <Card className="bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-md border-purple-500/30 hover:bg-slate-800/80 transition-all duration-300 shadow-xl hover:shadow-purple-500/20">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-white">Hours Saved</CardTitle>
+              <CardTitle className="text-sm font-medium text-foreground">Hours Saved</CardTitle>
               <div className="flex items-center gap-2">
                 <span className="text-2xl">⏱️</span>
                 <Timer className="h-6 w-6 text-purple-400" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-white mb-1">{stats.timeSaved}h</div>
+              <div className="text-3xl font-bold text-foreground mb-1">{stats.timeSaved}h</div>
               <p className="text-xs text-purple-300">This month</p>
             </CardContent>
           </Card>
 
           <Card className="bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-md border-yellow-500/30 hover:bg-slate-800/80 transition-all duration-300 shadow-xl hover:shadow-yellow-500/20">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-white">Success Rate</CardTitle>
+              <CardTitle className="text-sm font-medium text-foreground">Success Rate</CardTitle>
               <div className="flex items-center gap-2">
                 <span className="text-2xl">🎯</span>
                 <Target className="h-6 w-6 text-yellow-400" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-white mb-1">{stats.successRate}%</div>
+              <div className="text-3xl font-bold text-foreground mb-1">{stats.successRate}%</div>
               <p className="text-xs text-yellow-300 flex items-center gap-1">
                 <TrendingUp className="w-3 h-3" />
                 +12% improvement
@@ -410,12 +410,12 @@ const Dashboard = () => {
           <CardContent className="p-8 relative z-10">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-2xl font-bold text-white mb-2 flex items-center gap-2">
+                <h2 className="text-2xl font-bold text-foreground mb-2 flex items-center gap-2">
                   <Zap className="w-6 h-6 text-purple-400" />
                   Ready to Create More Content?
                 </h2>
                 <div className="space-y-2">
-                  <p className="text-xl text-white font-bold">
+                  <p className="text-xl text-foreground font-bold">
                     📝 Keep building your authority with fresh articles
                   </p>
                   <p className="text-purple-200">🎯 Your audience is waiting for your insights!</p>
@@ -439,7 +439,7 @@ const Dashboard = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card className="bg-green-500/10 backdrop-blur-md border-green-500/30">
               <CardHeader>
-                <CardTitle className="text-white flex items-center gap-2">
+                <CardTitle className="text-foreground flex items-center gap-2">
                   <DollarSign className="w-5 h-5 text-green-400" />
                   Money & Time You've Saved
                 </CardTitle>
@@ -447,11 +447,11 @@ const Dashboard = () => {
               <CardContent>
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
-                    <span className="text-white">Total Saved:</span>
+                    <span className="text-foreground">Total Saved:</span>
                     <span className="text-2xl font-bold text-green-400">${stats.moneySaved.toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-white">Time Saved:</span>
+                    <span className="text-foreground">Time Saved:</span>
                     <span className="text-2xl font-bold text-green-400">{stats.timeSaved}h</span>
                   </div>
                   <div className="bg-green-500/20 p-4 rounded-lg">
@@ -464,7 +464,7 @@ const Dashboard = () => {
 
             <Card className="bg-blue-500/10 backdrop-blur-md border-blue-500/30">
               <CardHeader>
-                <CardTitle className="text-white flex items-center gap-2">
+                <CardTitle className="text-foreground flex items-center gap-2">
                   <BarChart3 className="w-5 h-5 text-blue-400" />
                   Your Content Performance
                 </CardTitle>
@@ -472,11 +472,11 @@ const Dashboard = () => {
               <CardContent>
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
-                    <span className="text-white">Total Articles:</span>
+                    <span className="text-foreground">Total Articles:</span>
                     <span className="text-2xl font-bold text-blue-400">{stats.totalArticles}</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-white">Success Rate:</span>
+                    <span className="text-foreground">Success Rate:</span>
                     <span className="text-2xl font-bold text-blue-400">{stats.successRate}%</span>
                   </div>
                   <div className="bg-blue-500/20 p-3 rounded-lg">
@@ -493,7 +493,7 @@ const Dashboard = () => {
         {/* Next Steps */}
         <Card className="bg-gradient-to-r from-purple-500/20 to-pink-500/20 backdrop-blur-md border-purple-500/30 shadow-2xl shadow-purple-500/20">
           <CardHeader>
-            <CardTitle className="text-white flex items-center gap-2">
+            <CardTitle className="text-foreground flex items-center gap-2">
               <Sparkles className="w-6 h-6 text-purple-400" />
               Next Steps to Grow Your Authority
             </CardTitle>
@@ -505,25 +505,25 @@ const Dashboard = () => {
                   <div className="w-8 h-8 bg-purple-500/20 rounded-full flex items-center justify-center">
                     <Play className="w-4 h-4 text-purple-300" />
                   </div>
-                  <span className="text-white">Generate more articles from your channels</span>
+                  <span className="text-foreground">Generate more articles from your channels</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 bg-yellow-500/20 rounded-full flex items-center justify-center">
                     <Eye className="w-4 h-4 text-yellow-300" />
                   </div>
-                  <span className="text-white">Review and approve article previews</span>
+                  <span className="text-foreground">Review and approve article previews</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 bg-green-500/20 rounded-full flex items-center justify-center">
                     <Settings className="w-4 h-4 text-green-300" />
                   </div>
-                  <span className="text-white">Fine-tune your content strategy</span>
+                  <span className="text-foreground">Fine-tune your content strategy</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 bg-blue-500/20 rounded-full flex items-center justify-center">
                     <Users className="w-4 h-4 text-blue-300" />
                   </div>
-                  <span className="text-white">Connect more YouTube channels</span>
+                  <span className="text-foreground">Connect more YouTube channels</span>
                 </div>
               </div>
               <div className="flex flex-col justify-center">
