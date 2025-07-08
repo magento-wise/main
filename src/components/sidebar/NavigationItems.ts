@@ -217,7 +217,7 @@ export const developerItems = [
     description: 'Test website analysis and YouTube channel suggestions'
   },
   {
-    title: 'Channel Recommendations New',
+    title: 'Channel Recommendations',
     url: '/channel-recommendations-new',
     icon: Youtube,
     description: 'New AI-powered channel recommendations without fallback data',
