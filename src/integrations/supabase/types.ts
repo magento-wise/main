@@ -379,6 +379,60 @@ export type Database = {
         }
         Relationships: []
       }
+      banner_analytics: {
+        Row: {
+          ai_service_used: string | null
+          article_title: string | null
+          banner_id: string | null
+          cost_usd: number | null
+          created_at: string
+          customer_id: string
+          error_message: string | null
+          generation_type: string
+          id: string
+          processing_time_seconds: number | null
+          quality_score: number | null
+          settings_used: Json | null
+          success: boolean
+          user_id: string
+          user_rating: number | null
+        }
+        Insert: {
+          ai_service_used?: string | null
+          article_title?: string | null
+          banner_id?: string | null
+          cost_usd?: number | null
+          created_at?: string
+          customer_id: string
+          error_message?: string | null
+          generation_type?: string
+          id?: string
+          processing_time_seconds?: number | null
+          quality_score?: number | null
+          settings_used?: Json | null
+          success?: boolean
+          user_id: string
+          user_rating?: number | null
+        }
+        Update: {
+          ai_service_used?: string | null
+          article_title?: string | null
+          banner_id?: string | null
+          cost_usd?: number | null
+          created_at?: string
+          customer_id?: string
+          error_message?: string | null
+          generation_type?: string
+          id?: string
+          processing_time_seconds?: number | null
+          quality_score?: number | null
+          settings_used?: Json | null
+          success?: boolean
+          user_id?: string
+          user_rating?: number | null
+        }
+        Relationships: []
+      }
       banner_generation_prompts: {
         Row: {
           base_prompt_template: string
@@ -417,6 +471,45 @@ export type Database = {
           style_preferences?: Json | null
           technical_specifications?: string | null
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      banner_test_results: {
+        Row: {
+          approved: boolean | null
+          banner_prompt: string | null
+          banner_url: string | null
+          created_at: string
+          customer_id: string
+          id: string
+          settings_snapshot: Json
+          test_title: string
+          user_feedback: string | null
+          user_id: string
+        }
+        Insert: {
+          approved?: boolean | null
+          banner_prompt?: string | null
+          banner_url?: string | null
+          created_at?: string
+          customer_id: string
+          id?: string
+          settings_snapshot?: Json
+          test_title: string
+          user_feedback?: string | null
+          user_id: string
+        }
+        Update: {
+          approved?: boolean | null
+          banner_prompt?: string | null
+          banner_url?: string | null
+          created_at?: string
+          customer_id?: string
+          id?: string
+          settings_snapshot?: Json
+          test_title?: string
+          user_feedback?: string | null
           user_id?: string
         }
         Relationships: []
@@ -631,6 +724,39 @@ export type Database = {
           wordpress_url?: string | null
           wordpress_username?: string | null
           youtube_api_key?: string | null
+        }
+        Relationships: []
+      }
+      daily_banner_previews: {
+        Row: {
+          created_at: string
+          customer_id: string
+          date: string
+          id: string
+          last_preview_at: string | null
+          previews_used: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          customer_id: string
+          date?: string
+          id?: string
+          last_preview_at?: string | null
+          previews_used?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string
+          date?: string
+          id?: string
+          last_preview_at?: string | null
+          previews_used?: number
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -1851,6 +1977,15 @@ export type Database = {
         }
         Returns: number
       }
+      check_daily_preview_limit: {
+        Args: { p_user_id: string }
+        Returns: {
+          can_preview: boolean
+          previews_used: number
+          previews_limit: number
+          reset_time: string
+        }[]
+      }
       check_user_generation_limits: {
         Args: { p_user_id: string }
         Returns: Record<string, unknown>
@@ -1874,6 +2009,10 @@ export type Database = {
           banners_generated: number
           articles_generated: number
         }[]
+      }
+      increment_preview_usage: {
+        Args: { p_user_id: string; p_customer_id: string }
+        Returns: boolean
       }
       log_audit_action: {
         Args: {
