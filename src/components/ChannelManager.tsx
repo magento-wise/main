@@ -1,12 +1,10 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
-import { Loader2, RefreshCw } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Loader2 } from 'lucide-react';
 import AddChannelForm from './channel/AddChannelForm';
 import ChannelList from './channel/ChannelList';
 import SuggestedChannels from './channel/SuggestedChannels';
-import { useChannelAvatarExtraction } from '@/hooks/useChannelAvatarExtraction';
 
 interface YouTubeChannel {
   id: string;
@@ -33,12 +31,61 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
   const [channels, setChannels] = useState<YouTubeChannel[]>([]);
   const [loading, setLoading] = useState(true);
   const [businessUrl, setBusinessUrl] = useState<string>();
-  const { batchExtractAvatars, isExtracting } = useChannelAvatarExtraction();
 
   useEffect(() => {
     loadChannels();
     loadCustomerInfo();
   }, [customerId]);
+
+  // Background avatar extraction check
+  useEffect(() => {
+    if (channels.length > 0) {
+      performBackgroundAvatarCheck();
+    }
+  }, [channels]);
+
+  const performBackgroundAvatarCheck = async () => {
+    const channelsWithoutAvatars = channels.filter(ch => !ch.avatar_url);
+    
+    if (channelsWithoutAvatars.length === 0) {
+      return; // No action needed
+    }
+
+    // Run silent background extraction
+    console.log(`🔄 Background: Extracting avatars for ${channelsWithoutAvatars.length} channels`);
+    
+    try {
+      await batchExtractAvatarsSilent(channelsWithoutAvatars);
+      // Silently refresh channels after extraction
+      setTimeout(() => {
+        loadChannels();
+      }, 2000);
+    } catch (error) {
+      console.error('Background avatar extraction failed:', error);
+      // Fail silently - don't show error to user
+    }
+  };
+
+  const batchExtractAvatarsSilent = async (channels: YouTubeChannel[]) => {
+    for (const channel of channels) {
+      try {
+        const { data, error } = await supabase.functions.invoke('extract-channel-avatar', {
+          body: { channelId: channel.channel_id, customerId: channel.customer_id }
+        });
+
+        if (error) {
+          console.error(`Background avatar extraction failed for ${channel.channel_name}:`, error);
+        } else {
+          console.log(`✅ Background: Avatar extracted for ${channel.channel_name}`);
+        }
+        
+        // Add delay to respect rate limits
+        await new Promise(resolve => setTimeout(resolve, 1500));
+      } catch (error) {
+        console.error(`Background avatar extraction error for ${channel.channel_name}:`, error);
+      }
+    }
+  };
 
   const loadChannels = async () => {
     try {
@@ -142,21 +189,6 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
     }
   };
 
-  const handleBatchExtractAvatars = async () => {
-    const channelsWithoutAvatars = channels.filter(ch => !ch.avatar_url);
-    
-    if (channelsWithoutAvatars.length === 0) {
-      toast({
-        title: "No channels to process",
-        description: "All channels already have avatars extracted",
-      });
-      return;
-    }
-
-    await batchExtractAvatars(channelsWithoutAvatars);
-    loadChannels(); // Refresh to show updated avatars
-  };
-
   if (loading) {
     return (
       <div className="flex items-center justify-center p-8">
@@ -164,8 +196,6 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
       </div>
     );
   }
-
-  const channelsWithoutAvatars = channels.filter(ch => !ch.avatar_url).length;
 
   return (
     <div className="space-y-6">
@@ -178,41 +208,6 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
         businessUrl={businessUrl}
         onChannelAdd={handleSuggestedChannelAdd}
       />
-      
-      {channelsWithoutAvatars > 0 && (
-        <div className="bg-orange-500/10 backdrop-blur-md border border-orange-500/30 rounded-lg p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-orange-300 font-medium flex items-center gap-2">
-                ⚠️ Missing Channel Avatars
-              </h3>
-              <p className="text-orange-200 text-sm">
-                {channelsWithoutAvatars} channels need avatar extraction from YouTube
-              </p>
-              <p className="text-orange-200/80 text-xs mt-1">
-                Click here to automatically extract all channel avatars
-              </p>
-            </div>
-            <Button
-              onClick={handleBatchExtractAvatars}
-              disabled={isExtracting}
-              className="bg-orange-500 hover:bg-orange-600 text-white font-medium"
-            >
-              {isExtracting ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Extracting Avatars...
-                </>
-              ) : (
-                <>
-                  <RefreshCw className="w-4 h-4 mr-2" />
-                  Extract Avatars Now
-                </>
-              )}
-            </Button>
-          </div>
-        </div>
-      )}
       
       <ChannelList 
         channels={channels}
