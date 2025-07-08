@@ -2,13 +2,13 @@
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Bot, Brain, Sparkles, Zap, Stars, ExternalLink } from 'lucide-react';
+import { Bot, Brain, Sparkles, Zap, Stars, ExternalLink, Mail } from 'lucide-react';
 import AddIntegrationForm from './AddIntegrationForm';
 
 interface ConnectIntegrationModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onIntegrationAdded: (integration: { name: string; type: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'xai'; apiKey: string }) => void;
+  onIntegrationAdded: (integration: { name: string; type: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'xai' | 'resend'; apiKey: string }) => void;
 }
 
 interface IntegrationType {
@@ -54,6 +54,13 @@ const integrationTypes: IntegrationType[] = [
     icon: Stars,
     description: 'Integrate xAI Grok for real-time AI assistance',
     apiKeyUrl: 'https://console.x.ai/team/api-keys'
+  },
+  {
+    id: 'resend',
+    name: 'Resend',
+    icon: Mail,
+    description: 'Connect Resend for reliable email delivery and automation',
+    apiKeyUrl: 'https://resend.com/api-keys'
   }
 ];
 

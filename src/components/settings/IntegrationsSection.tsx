@@ -11,7 +11,7 @@ import { getApiKeyValidator } from '@/utils/apiValidation';
 interface Integration {
   id: string;
   name: string;
-  type: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'xai' | 'youtube';
+  type: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'xai' | 'youtube' | 'resend';
   status: 'connected' | 'disconnected' | 'error';
   apiKey: string;
 }
@@ -23,7 +23,8 @@ const getApiKeyUrl = (type: string) => {
     gemini: 'https://aistudio.google.com/app/apikey',
     deepseek: 'https://platform.deepseek.com/api_keys',
     xai: 'https://console.x.ai/team/api-keys',
-    youtube: 'https://console.cloud.google.com/apis/credentials'
+    youtube: 'https://console.cloud.google.com/apis/credentials',
+    resend: 'https://resend.com/api-keys'
   };
   return urls[type] || urls.openai;
 };
@@ -34,12 +35,13 @@ const IntegrationsSection = () => {
     { id: '2', name: 'Anthropic Claude', type: 'anthropic', status: 'disconnected', apiKey: '' },
     { id: '3', name: 'Google Gemini', type: 'gemini', status: 'disconnected', apiKey: '' },
     { id: '4', name: 'YouTube Data API', type: 'youtube', status: 'disconnected', apiKey: '' },
+    { id: '5', name: 'Resend Email', type: 'resend', status: 'disconnected', apiKey: '' },
   ]);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [validatingIntegrationId, setValidatingIntegrationId] = useState<string | null>(null);
 
-  const handleAddIntegration = (integration: { name: string; type: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'xai' | 'youtube'; apiKey: string }) => {
+  const handleAddIntegration = (integration: { name: string; type: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'xai' | 'youtube' | 'resend'; apiKey: string }) => {
     const newIntegration: Integration = {
       id: Date.now().toString(),
       name: integration.name,

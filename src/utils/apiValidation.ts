@@ -52,6 +52,29 @@ export const validateXAIApiKey = async (apiKey: string): Promise<boolean> => {
   return true;
 };
 
+export const validateResendApiKey = async (apiKey: string): Promise<boolean> => {
+  try {
+    // Basic format validation - Resend API keys start with 're_'
+    if (!apiKey.startsWith('re_') || apiKey.length < 20) {
+      return false;
+    }
+
+    // Test the API key by making a simple request to get domains
+    const response = await fetch('https://api.resend.com/domains', {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    return response.ok;
+  } catch (error) {
+    console.error('Error validating Resend API key:', error);
+    return false;
+  }
+};
+
 export const getApiKeyValidator = (type: string) => {
   switch (type) {
     case 'openai':
@@ -66,6 +89,8 @@ export const getApiKeyValidator = (type: string) => {
       return validateDeepSeekApiKey;
     case 'xai':
       return validateXAIApiKey;
+    case 'resend':
+      return validateResendApiKey;
     default:
       return null;
   }
