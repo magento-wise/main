@@ -100,13 +100,18 @@ export const useOnboarding = () => {
     try {
       const { data: customer } = await supabase
         .from('customers')
-        .select('strategy_settings, wordpress_url')
+        .select('strategy_settings, wordpress_url, welcome_popup_seen')
         .eq('user_id', user?.id)
-        .single();
+        .maybeSingle();
 
-      // For now, we'll show onboarding if the user doesn't have strategy settings
-      // You can adjust this logic based on your needs
-      if (customer && (!customer.strategy_settings || Object.keys(customer.strategy_settings).length === 0)) {
+      // Don't show onboarding if user has already seen the welcome popup
+      if (customer?.welcome_popup_seen) {
+        setIsOnboarding(false);
+        return;
+      }
+
+      // Show onboarding for new users or users who haven't completed setup
+      if (!customer || !customer.strategy_settings || Object.keys(customer.strategy_settings).length === 0) {
         setIsOnboarding(true);
         
         // Check which steps are completed
@@ -123,7 +128,7 @@ export const useOnboarding = () => {
       }
     } catch (error) {
       console.error('Error checking onboarding status:', error);
-      // If there's an error (like user not found), show onboarding
+      // If there's an error (like user not found), show onboarding for new users
       setIsOnboarding(true);
       
       // Set up default steps for new users
@@ -173,8 +178,18 @@ export const useOnboarding = () => {
 
   const completeOnboarding = async () => {
     try {
-      // For now, we'll just hide the onboarding overlay
-      // You can add a custom field to track onboarding completion later
+      // Mark welcome popup as seen in the database
+      if (user) {
+        const { error } = await supabase
+          .from('customers')
+          .update({ welcome_popup_seen: true })
+          .eq('user_id', user.id);
+
+        if (error) {
+          console.error('Error marking welcome popup as seen:', error);
+        }
+      }
+      
       setIsOnboarding(false);
     } catch (error) {
       console.error('Error completing onboarding:', error);

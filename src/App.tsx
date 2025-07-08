@@ -6,8 +6,6 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
 import OnboardingProvider from "./components/onboarding/OnboardingProvider";
 import { AuthProvider, useAuth } from "./hooks/useAuth";
-import WelcomePopup from "./components/WelcomePopup";
-import { useWelcomePopup } from "./hooks/useWelcomePopup";
 import DebugInfo from "./components/debug/DebugInfo";
 import AppSidebar from "./components/AppSidebar";
 import Index from "./pages/Index";
@@ -58,7 +56,6 @@ const queryClient = new QueryClient();
 
 const AppContent = () => {
   const { user } = useAuth();
-  const { showWelcomePopup, isLoading, markWelcomePopupAsSeen, closeWelcomePopup } = useWelcomePopup();
 
   // Pages that don't need sidebar even when authenticated
   const publicPages = ['/', '/auth'];
@@ -76,15 +73,9 @@ const AppContent = () => {
     );
   }
 
-  // Authenticated - render with sidebar and welcome popup
+  // Authenticated - render with sidebar
   return (
-    <>
-      <WelcomePopup
-        isOpen={showWelcomePopup}
-        onComplete={markWelcomePopupAsSeen}
-        onClose={closeWelcomePopup}
-      />
-      <SidebarProvider>
+    <SidebarProvider>
       <div className="flex min-h-screen w-full">
         <AppSidebar />
         <SidebarInset className="flex-1">
@@ -142,7 +133,6 @@ const AppContent = () => {
         </SidebarInset>
       </div>
     </SidebarProvider>
-    </>
   );
 };
 
