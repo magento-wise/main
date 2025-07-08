@@ -36,7 +36,14 @@ import {
   ChevronRight,
   Activity,
   Globe,
-  Youtube
+  Youtube,
+  Lightbulb,
+  Cog,
+  CheckCircle2,
+  Send,
+  Sparkles,
+  List,
+  Grid3X3
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -89,6 +96,7 @@ const ContentStudio = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [channelFilter, setChannelFilter] = useState('all');
   const [isLoading, setIsLoading] = useState(true);
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
 
   useEffect(() => {
     const getCustomerId = async () => {
@@ -296,37 +304,43 @@ const ContentStudio = () => {
           <CardContent>
             <div className="flex items-center justify-between text-white">
               <div className="flex items-center gap-2">
-                <div className="bg-purple-500 px-3 py-1 rounded-full text-sm font-medium">
-                  📝 Ideas: {pipelineStats.ideas}
+                <div className="bg-purple-500 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2">
+                  <Lightbulb className="w-4 h-4" />
+                  Ideas: {pipelineStats.ideas}
                 </div>
                 <ArrowRight className="w-4 h-4 text-gray-400" />
               </div>
               <div className="flex items-center gap-2">
-                <div className="bg-orange-500 px-3 py-1 rounded-full text-sm font-medium">
-                  ⏳ Generating: {pipelineStats.generating}
+                <div className="bg-orange-500 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2">
+                  <Cog className="w-4 h-4" />
+                  Generating: {pipelineStats.generating}
                 </div>
                 <ArrowRight className="w-4 h-4 text-gray-400" />
               </div>
               <div className="flex items-center gap-2">
-                <div className="bg-yellow-500 px-3 py-1 rounded-full text-sm font-medium">
-                  👀 Review: {pipelineStats.review}
+                <div className="bg-yellow-500 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2">
+                  <Eye className="w-4 h-4" />
+                  Review: {pipelineStats.review}
                 </div>
                 <ArrowRight className="w-4 h-4 text-gray-400" />
               </div>
               <div className="flex items-center gap-2">
-                <div className="bg-blue-500 px-3 py-1 rounded-full text-sm font-medium">
-                  ✅ Approved: {pipelineStats.approved}
+                <div className="bg-blue-500 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4" />
+                  Approved: {pipelineStats.approved}
                 </div>
                 <ArrowRight className="w-4 h-4 text-gray-400" />
               </div>
               <div className="flex items-center gap-2">
-                <div className="bg-indigo-500 px-3 py-1 rounded-full text-sm font-medium">
-                  📤 Publishing: {pipelineStats.publishing}
+                <div className="bg-indigo-500 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2">
+                  <Send className="w-4 h-4" />
+                  Publishing: {pipelineStats.publishing}
                 </div>
                 <ArrowRight className="w-4 h-4 text-gray-400" />
               </div>
-              <div className="bg-green-500 px-3 py-1 rounded-full text-sm font-medium">
-                ✨ Published: {pipelineStats.published}
+              <div className="bg-green-500 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2">
+                <Sparkles className="w-4 h-4" />
+                Published: {pipelineStats.published}
               </div>
             </div>
           </CardContent>
@@ -397,24 +411,48 @@ const ContentStudio = () => {
                   ))}
                 </SelectContent>
               </Select>
+              
+              {/* View Mode Toggle */}
+              <div className="flex bg-white/10 rounded-lg p-1 border border-white/20">
+                <Button
+                  size="sm"
+                  variant={viewMode === 'list' ? 'default' : 'ghost'}
+                  onClick={() => setViewMode('list')}
+                  className={`px-3 py-1.5 ${viewMode === 'list' ? 'bg-white/20 text-white shadow-sm' : 'text-white/70 hover:text-white hover:bg-white/10'}`}
+                >
+                  <List className="w-4 h-4" />
+                </Button>
+                <Button
+                  size="sm"
+                  variant={viewMode === 'grid' ? 'default' : 'ghost'}
+                  onClick={() => setViewMode('grid')}
+                  className={`px-3 py-1.5 ${viewMode === 'grid' ? 'bg-white/20 text-white shadow-sm' : 'text-white/70 hover:text-white hover:bg-white/10'}`}
+                >
+                  <Grid3X3 className="w-4 h-4" />
+                </Button>
+              </div>
             </div>
           </CardContent>
         </Card>
 
         {/* Main Content Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="bg-white/10 border-white/20">
-            <TabsTrigger value="review" className="data-[state=active]:bg-white/20 data-[state=active]:text-white text-white/70">
-              📋 Review Queue ({pipelineStats.review})
+            <TabsList className="bg-white/10 border-white/20">
+            <TabsTrigger value="review" className="data-[state=active]:bg-white/20 data-[state=active]:text-white text-white/70 flex items-center gap-2">
+              <Eye className="w-4 h-4" />
+              Review Queue ({pipelineStats.review})
             </TabsTrigger>
-            <TabsTrigger value="approved" className="data-[state=active]:bg-white/20 data-[state=active]:text-white text-white/70">
-              ✅ Approved ({pipelineStats.approved})
+            <TabsTrigger value="approved" className="data-[state=active]:bg-white/20 data-[state=active]:text-white text-white/70 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4" />
+              Approved ({pipelineStats.approved})
             </TabsTrigger>
-            <TabsTrigger value="published" className="data-[state=active]:bg-white/20 data-[state=active]:text-white text-white/70">
-              📤 Published ({pipelineStats.published})
+            <TabsTrigger value="published" className="data-[state=active]:bg-white/20 data-[state=active]:text-white text-white/70 flex items-center gap-2">
+              <Sparkles className="w-4 h-4" />
+              Published ({pipelineStats.published})
             </TabsTrigger>
-            <TabsTrigger value="analytics" className="data-[state=active]:bg-white/20 data-[state=active]:text-white text-white/70">
-              📊 Analytics
+            <TabsTrigger value="analytics" className="data-[state=active]:bg-white/20 data-[state=active]:text-white text-white/70 flex items-center gap-2">
+              <BarChart3 className="w-4 h-4" />
+              Analytics
             </TabsTrigger>
           </TabsList>
 
@@ -450,11 +488,11 @@ const ContentStudio = () => {
           )}
 
           <TabsContent value="review" className="space-y-4">
-            <div className="grid gap-4">
+            <div className={viewMode === 'grid' ? 'grid gap-4' : 'space-y-3'}>
               {getArticlesByTab('review').map((article) => (
-                <Card key={article.id} className="bg-white/10 backdrop-blur-md border-white/20 hover:bg-white/15 transition-all">
-                  <CardContent className="p-6">
-                    <div className="flex items-start gap-4">
+                <Card key={article.id} className={`bg-white/10 backdrop-blur-md border-white/20 hover:bg-white/15 transition-all ${viewMode === 'list' ? 'p-3' : ''}`}>
+                  <CardContent className={viewMode === 'grid' ? 'p-6' : 'p-4'}>
+                    <div className={`flex items-start gap-4 ${viewMode === 'list' ? 'items-center' : ''}`}>
                       <Checkbox 
                         checked={selectedArticles.has(article.id)}
                         onCheckedChange={(checked) => {
@@ -470,8 +508,8 @@ const ContentStudio = () => {
                       />
                       
                       <div className="flex-1">
-                        <h3 className="text-lg font-semibold text-white mb-2">{article.title}</h3>
-                        <div className="flex items-center gap-4 text-sm text-blue-200 mb-3">
+                        <h3 className={`font-semibold text-white mb-2 ${viewMode === 'list' ? 'text-base' : 'text-lg'}`}>{article.title}</h3>
+                        <div className={`flex items-center gap-4 text-sm text-blue-200 mb-3 ${viewMode === 'list' ? 'mb-2' : ''}`}>
                           <span className="flex items-center gap-1">
                             <Youtube className="w-4 h-4" />
                             {article.channel_name}
@@ -485,9 +523,11 @@ const ContentStudio = () => {
                           </Badge>
                         </div>
                         
-                        <p className="text-white/80 mb-4 line-clamp-2">{article.excerpt}</p>
+                        {viewMode === 'grid' && (
+                          <p className="text-white/80 mb-4 line-clamp-2">{article.excerpt}</p>
+                        )}
                         
-                        <div className="flex items-center justify-between">
+                        <div className={`flex items-center justify-between ${viewMode === 'list' ? 'mt-2' : ''}`}>
                           <div className="flex items-center gap-4">
                             {renderQualityStars(article.quality_score || 85)}
                             <div className="text-sm text-blue-200">
@@ -498,15 +538,15 @@ const ContentStudio = () => {
                           <div className="flex gap-2">
                             <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10">
                               <Eye className="w-4 h-4 mr-1" />
-                              Preview
+                              {viewMode === 'list' ? '' : 'Preview'}
                             </Button>
                             <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10">
                               <Edit className="w-4 h-4 mr-1" />
-                              Edit
+                              {viewMode === 'list' ? '' : 'Edit'}
                             </Button>
                             <Button size="sm" className="bg-green-600 hover:bg-green-700">
                               <CheckCircle className="w-4 h-4 mr-1" />
-                              Approve
+                              {viewMode === 'list' ? '' : 'Approve'}
                             </Button>
                           </div>
                         </div>
@@ -519,11 +559,11 @@ const ContentStudio = () => {
           </TabsContent>
 
           <TabsContent value="approved" className="space-y-4">
-            <div className="grid gap-4">
+            <div className={viewMode === 'grid' ? 'grid gap-4' : 'space-y-3'}>
               {getArticlesByTab('approved').map((article) => (
-                <Card key={article.id} className="bg-white/10 backdrop-blur-md border-white/20 hover:bg-white/15 transition-all">
-                  <CardContent className="p-6">
-                    <div className="flex items-start gap-4">
+                <Card key={article.id} className={`bg-white/10 backdrop-blur-md border-white/20 hover:bg-white/15 transition-all ${viewMode === 'list' ? 'p-3' : ''}`}>
+                  <CardContent className={viewMode === 'grid' ? 'p-6' : 'p-4'}>
+                    <div className={`flex items-start gap-4 ${viewMode === 'list' ? 'items-center' : ''}`}>
                       <Checkbox 
                         checked={selectedArticles.has(article.id)}
                         onCheckedChange={(checked) => {
@@ -539,8 +579,8 @@ const ContentStudio = () => {
                       />
                       
                       <div className="flex-1">
-                        <h3 className="text-lg font-semibold text-white mb-2">{article.title}</h3>
-                        <div className="flex items-center gap-4 text-sm text-blue-200 mb-3">
+                        <h3 className={`font-semibold text-white mb-2 ${viewMode === 'list' ? 'text-base' : 'text-lg'}`}>{article.title}</h3>
+                        <div className={`flex items-center gap-4 text-sm text-blue-200 mb-3 ${viewMode === 'list' ? 'mb-2' : ''}`}>
                           <span className="flex items-center gap-1">
                             <Youtube className="w-4 h-4" />
                             {article.channel_name}
@@ -554,9 +594,11 @@ const ContentStudio = () => {
                           </Badge>
                         </div>
                         
-                        <p className="text-white/80 mb-4 line-clamp-2">{article.excerpt}</p>
+                        {viewMode === 'grid' && (
+                          <p className="text-white/80 mb-4 line-clamp-2">{article.excerpt}</p>
+                        )}
                         
-                        <div className="flex items-center justify-between">
+                        <div className={`flex items-center justify-between ${viewMode === 'list' ? 'mt-2' : ''}`}>
                           <div className="flex items-center gap-4">
                             {renderQualityStars(article.quality_score || 85)}
                             <div className="text-sm text-blue-200">
@@ -567,15 +609,15 @@ const ContentStudio = () => {
                           <div className="flex gap-2">
                             <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10">
                               <Eye className="w-4 h-4 mr-1" />
-                              Preview
+                              {viewMode === 'list' ? '' : 'Preview'}
                             </Button>
                             <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10">
                               <Zap className="w-4 h-4 mr-1" />
-                              Enhance
+                              {viewMode === 'list' ? '' : 'Enhance'}
                             </Button>
                             <Button size="sm" className="bg-blue-600 hover:bg-blue-700">
                               <Upload className="w-4 h-4 mr-1" />
-                              Publish
+                              {viewMode === 'list' ? '' : 'Publish'}
                             </Button>
                           </div>
                         </div>
