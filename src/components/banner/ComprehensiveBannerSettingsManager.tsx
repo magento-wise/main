@@ -1074,7 +1074,7 @@ const ComprehensiveBannerSettingsManager: React.FC = () => {
                   className="bg-white/5 border-white/20 text-white"
                   placeholder="Banner for: {{article_title}}"
                 />
-                <p className="text-xs text-gray-400 mt-1">Use {{article_title}} as placeholder</p>
+                <p className="text-xs text-gray-400 mt-1">Use {`{{article_title}}`} as placeholder</p>
               </div>
             </div>
           </div>
