@@ -122,18 +122,6 @@ export const ownerOnlyItems = [
     description: 'WordPress Publisher - Connect and publish instantly'
   },
   {
-    title: 'System Backup',
-    url: '/backup',
-    icon: Archive,
-    description: 'System backup and restore'
-  },
-  {
-    title: 'Strategy Backup',
-    url: '/strategy-backup',
-    icon: Database,
-    description: 'Content strategy backup version'
-  },
-  {
     title: 'Publishing Pipeline bak',
     url: '/admin/publishing-pipeline-bak',
     icon: Workflow,
@@ -222,6 +210,42 @@ export const developerItems = [
     url: '/admin',
     icon: Settings,
     description: 'Admin dashboard'
+  },
+  {
+    title: 'System Backup',
+    url: '/backup',
+    icon: Archive,
+    description: 'System backup and restore'
+  },
+  {
+    title: 'Strategy Backup',
+    url: '/strategy-backup',
+    icon: Database,
+    description: 'Content strategy backup version'
+  },
+  {
+    title: 'Articles',
+    url: '/articles',
+    icon: FileText,
+    description: 'Manage and review articles'
+  },
+  {
+    title: 'Article Preview',
+    url: '/article-preview',
+    icon: Eye,
+    description: 'Review and approve article previews'
+  },
+  {
+    title: 'Article Preview - N',
+    url: '/article-preview-n',
+    icon: Eye,
+    description: 'Review and approve article previews (New Version)'
+  },
+  {
+    title: 'Channel Recommendations_Bak',
+    url: '/channel-recommendations',
+    icon: Youtube,
+    description: 'Enhanced AI-powered YouTube channel discovery with advanced filtering'
   },
 ];
 
