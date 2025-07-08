@@ -89,6 +89,9 @@ const UnifiedArticlePipelineDashboard = () => {
   const [generatingPreviews, setGeneratingPreviews] = useState(false);
   const [generatingArticles, setGeneratingArticles] = useState<Set<string>>(new Set());
   const [publishingArticles, setPublishingArticles] = useState<Set<string>>(new Set());
+  const [hasActiveChannels, setHasActiveChannels] = useState(false);
+  const [hasContentStrategy, setHasContentStrategy] = useState(false);
+  const [validationLoading, setValidationLoading] = useState(true);
 
   // Get customer ID
   useEffect(() => {
@@ -214,6 +217,25 @@ const UnifiedArticlePipelineDashboard = () => {
   };
 
   const generateArticlePreviews = async () => {
+    // Check prerequisites before starting
+    if (!hasActiveChannels) {
+      toast({
+        title: "Setup Required",
+        description: "Please add and activate YouTube channels first. Go to Channel Manager to add channels.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (!hasContentStrategy) {
+      toast({
+        title: "Setup Required", 
+        description: "Please set up your content strategy first. Go to Content Strategy to configure your preferences.",
+        variant: "destructive"
+      });
+      return;
+    }
+
     setGeneratingPreviews(true);
     try {
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
@@ -243,6 +265,16 @@ const UnifiedArticlePipelineDashboard = () => {
     } finally {
       setGeneratingPreviews(false);
     }
+  };
+
+  const isGenerateButtonDisabled = generatingPreviews || validationLoading || !hasActiveChannels || !hasContentStrategy;
+
+  const getGenerateButtonTooltip = () => {
+    if (validationLoading) return "Checking prerequisites...";
+    if (!hasActiveChannels) return "Please add and activate YouTube channels first";
+    if (!hasContentStrategy) return "Please set up your content strategy first";
+    if (generatingPreviews) return "Generating articles...";
+    return "Generate article previews from your YouTube channels";
   };
 
   const generateFullArticle = async (preview: ArticlePreview) => {
@@ -473,21 +505,37 @@ Make the content valuable, engaging, actionable, and optimized for search engine
             <p className="text-white/70 text-sm mb-4">Get article ideas based on your strategy</p>
             <Button 
               onClick={() => {
-                console.log('Generate Articles button clicked - generatingPreviews:', generatingPreviews);
+                console.log('Generate Articles button clicked - disabled:', isGenerateButtonDisabled);
                 generateArticlePreviews();
               }}
-              disabled={generatingPreviews}
-              className="bg-white/90 text-blue-900 hover:bg-white w-full"
+              disabled={isGenerateButtonDisabled}
+              className="bg-white/90 text-blue-900 hover:bg-white w-full disabled:opacity-50 disabled:cursor-not-allowed"
+              title={getGenerateButtonTooltip()}
             >
               {generatingPreviews ? (
                 <>
                   <Clock className="w-4 h-4 mr-2 animate-spin" />
                   Generating...
                 </>
+              ) : validationLoading ? (
+                <>
+                  <Clock className="w-4 h-4 mr-2 animate-spin" />
+                  Checking...
+                </>
               ) : (
                 'Generate Articles Preview'
               )}
             </Button>
+            {(!hasActiveChannels || !hasContentStrategy) && !validationLoading && (
+              <div className="mt-2 text-xs text-amber-300 space-y-1">
+                {!hasActiveChannels && (
+                  <p>⚠️ No active YouTube channels found</p>
+                )}
+                {!hasContentStrategy && (
+                  <p>⚠️ Content strategy not configured</p>
+                )}
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -764,13 +812,19 @@ Make the content valuable, engaging, actionable, and optimized for search engine
               </p>
               <Button 
                 onClick={generateArticlePreviews}
-                disabled={generatingPreviews}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-8"
+                disabled={isGenerateButtonDisabled}
+                className="bg-blue-600 hover:bg-blue-700 text-white px-8 disabled:opacity-50 disabled:cursor-not-allowed"
+                title={getGenerateButtonTooltip()}
               >
                 {generatingPreviews ? (
                   <>
                     <Clock className="w-4 h-4 mr-2 animate-spin" />
                     Generating Previews...
+                  </>
+                ) : validationLoading ? (
+                  <>
+                    <Clock className="w-4 h-4 mr-2 animate-spin" />
+                    Checking Setup...
                   </>
                 ) : (
                   <>
@@ -779,6 +833,16 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                   </>
                 )}
               </Button>
+              {(!hasActiveChannels || !hasContentStrategy) && !validationLoading && (
+                <div className="mt-4 text-sm text-amber-300 space-y-2">
+                  {!hasActiveChannels && (
+                    <p>⚠️ No active YouTube channels found. <a href="/channels" className="underline hover:text-amber-200">Add channels here</a></p>
+                  )}
+                  {!hasContentStrategy && (
+                    <p>⚠️ Content strategy not configured. <a href="/strategy" className="underline hover:text-amber-200">Set up strategy here</a></p>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
