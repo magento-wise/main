@@ -24,7 +24,8 @@ import {
   Workflow,
   CheckCircle,
   Users,
-  BookOpen
+  BookOpen,
+  Mail
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -96,6 +97,12 @@ export const ownerOnlyItems = [
     url: '/onboarding',
     icon: BookOpen,
     description: 'Trigger the welcome onboarding popup for new users'
+  },
+  {
+    title: 'Email',
+    url: '/admin/email',
+    icon: Mail,
+    description: 'Email management and configuration'
   },
   {
     title: 'System Monitor',

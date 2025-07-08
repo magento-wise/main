@@ -19,6 +19,7 @@ import ArticlePreview from "./pages/ArticlePreview";
 import ArticlePreviewNew from "./pages/ArticlePreviewNew";
 import ArticlePreviewN from "./pages/ArticlePreviewN";
 import ApprovedArticles from "./pages/admin/ApprovedArticlesBackup";
+import AdminEmail from "./pages/AdminEmail";
 
 import Analytics from "./pages/Analytics";
 import Strategy from "./pages/Strategy";
@@ -109,6 +110,7 @@ const AppContent = () => {
               <Route path="/system-monitor" element={<SystemMonitor />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/admin/users" element={<Users />} />
+              <Route path="/admin/email" element={<AdminEmail />} />
               <Route path="/admin/wp-publisher" element={<WPPublisher />} />
               <Route path="/admin/analytics" element={<Analytics />} />
               <Route path="/admin/publishing-pipeline-bak" element={<ArticlePipeline />} />
