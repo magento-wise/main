@@ -35,6 +35,12 @@ export const navigationItems = [
     description: 'Main dashboard overview'
   },
   {
+    title: 'Content Studio',
+    url: '/content-studio',
+    icon: FileText,
+    description: 'Unified article management dashboard from generation to publishing'
+  },
+  {
     title: 'Pipeline Dashboard',
     url: '/pipeline-dashboard',
     icon: GitBranch,

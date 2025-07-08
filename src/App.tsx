@@ -8,6 +8,7 @@ import OnboardingProvider from "./components/onboarding/OnboardingProvider";
 import { AuthProvider, useAuth } from "./hooks/useAuth";
 import DebugInfo from "./components/debug/DebugInfo";
 import AppSidebar from "./components/AppSidebar";
+import ContentStudio from "./pages/ContentStudio";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -86,6 +87,7 @@ const AppContent = () => {
               <Route path="/" element={<Index />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/content-studio" element={<ContentStudio />} />
               <Route path="/onboarding" element={<OnBoarding />} />
               <Route path="/articles" element={<Articles />} />
               <Route path="/article-pipeline" element={<UnifiedArticlePipeline />} />
