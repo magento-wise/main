@@ -9,6 +9,7 @@ import { Youtube, Trash2, ExternalLink, Users, Video, History, Clock, CheckCircl
 import { toast } from '@/hooks/use-toast';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 interface YouTubeChannel {
   id: string;
   channel_url: string;
@@ -36,6 +37,7 @@ const ChannelCard = ({
   onToggle,
   onRemove
 }: ChannelCardProps) => {
+  const { user } = useAuth();
   const [selectedTimeRange, setSelectedTimeRange] = useState('6months');
   const [isProcessing, setIsProcessing] = useState(false);
   const [processedCount, setProcessedCount] = useState(0);
@@ -43,10 +45,11 @@ const ChannelCard = ({
   const [estimatedVideos, setEstimatedVideos] = useState(0);
   const [processingProgress, setProcessingProgress] = useState(0);
 
-  // Load processed videos count
+  // Load processed videos count and user preferences
   useEffect(() => {
     loadProcessedVideosCount();
-  }, [channel.id]);
+    loadUserPreferences();
+  }, [channel.id, user?.id]);
 
   const loadProcessedVideosCount = async () => {
     try {
@@ -61,6 +64,50 @@ const ChannelCard = ({
     } catch (error) {
       console.error('Error loading processed videos count:', error);
     }
+  };
+
+  const loadUserPreferences = async () => {
+    if (!user?.id) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('channel_preferences')
+        .select('historical_processing_time_range')
+        .eq('user_id', user.id)
+        .eq('channel_id', channel.channel_id)
+        .single();
+
+      if (data && !error) {
+        setSelectedTimeRange(data.historical_processing_time_range);
+      }
+    } catch (error) {
+      console.error('Error loading user preferences:', error);
+    }
+  };
+
+  const saveUserPreferences = async (timeRange: string) => {
+    if (!user?.id) return;
+
+    try {
+      const { error } = await supabase
+        .from('channel_preferences')
+        .upsert({
+          user_id: user.id,
+          channel_id: channel.channel_id,
+          historical_processing_time_range: timeRange
+        });
+
+      if (error) {
+        console.error('Error saving user preferences:', error);
+      }
+    } catch (error) {
+      console.error('Error saving user preferences:', error);
+    }
+  };
+
+  const handleTimeRangeChange = (newTimeRange: string) => {
+    setSelectedTimeRange(newTimeRange);
+    saveUserPreferences(newTimeRange);
   };
 
   const getTimeRangeLabel = (range: string) => {
@@ -338,7 +385,7 @@ const ChannelCard = ({
           </div>
 
           <div className="space-y-2">
-            <Select value={selectedTimeRange} onValueChange={setSelectedTimeRange}>
+            <Select value={selectedTimeRange} onValueChange={handleTimeRangeChange}>
               <SelectTrigger className="bg-white/5 border-white/10 text-white">
                 <SelectValue placeholder="Select time range" />
               </SelectTrigger>

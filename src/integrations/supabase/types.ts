@@ -514,6 +514,33 @@ export type Database = {
         }
         Relationships: []
       }
+      channel_preferences: {
+        Row: {
+          channel_id: string
+          created_at: string
+          historical_processing_time_range: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          channel_id: string
+          created_at?: string
+          historical_processing_time_range?: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          channel_id?: string
+          created_at?: string
+          historical_processing_time_range?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       client_monthly_usage: {
         Row: {
           alert_100_sent: boolean | null
