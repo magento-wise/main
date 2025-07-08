@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
-import AppSidebar from '@/components/AppSidebar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import ArticlePreviewManager from '@/components/articles/ArticlePreviewManager';
 import ArticleBannerPreview from '@/components/articles/ArticleBannerPreview';
@@ -826,22 +824,14 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
   }
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-        <AppSidebar />
-        
-        <div className="flex-1 flex flex-col">
-          <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
-            <div className="flex items-center gap-4">
-              <SidebarTrigger className="text-white hover:bg-white/10" />
-              <div>
-                <h1 className="text-2xl font-bold text-white">Article Preview - N</h1>
-                <p className="text-sm text-gray-300">Review and manage article generation pipeline (New Version)</p>
-              </div>
-            </div>
-          </header>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+      <div className="p-6">
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold text-white">Article Preview - N</h1>
+          <p className="text-sm text-gray-300">Review and manage article generation pipeline (New Version)</p>
+        </div>
 
-          <main className="flex-1 p-6">
+          <main className="flex-1">
             <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
               <TabsList className="grid w-full grid-cols-3 bg-white/10 mb-6">
                 <TabsTrigger value="pending" className="text-white data-[state=active]:bg-white data-[state=active]:text-black">
@@ -1850,7 +1840,6 @@ ENHANCED CONTENT: [Enhanced content with improved language, flow, and SEO optimi
           </main>
         </div>
       </div>
-    </SidebarProvider>
   );
 };
 
