@@ -55,52 +55,79 @@ const Dashboard = () => {
     monthlyViews: 0,
     successRate: 0,
     timeSaved: 0,
-    publishingStreak: 47,
-    moneySaved: 4500,
-    articlesThisMonth: 22,
-    keywordsRanking: 23
+    publishingStreak: 0,
+    moneySaved: 0,
+    articlesThisMonth: 0,
+    keywordsRanking: 0
   });
   const [customerId, setCustomerId] = useState<string>('');
-  const [authorityLevel, setAuthorityLevel] = useState(87);
+  const [authorityLevel, setAuthorityLevel] = useState(0);
   const [userName, setUserName] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [hasData, setHasData] = useState(false);
 
   useEffect(() => {
     const getUserData = async () => {
       if (user) {
-        // Get customer ID and basic stats
-        const { data: customer } = await supabase
-          .from('customers')
-          .select('id, full_name')
-          .eq('user_id', user.id)
-          .single();
-        
-        if (customer) {
-          setCustomerId(customer.id);
-          setUserName(customer.full_name || user.email?.split('@')[0] || 'User');
+        setLoading(true);
+        try {
+          // Get customer ID and basic stats
+          const { data: customer } = await supabase
+            .from('customers')
+            .select('id, full_name')
+            .eq('user_id', user.id)
+            .single();
           
-          // Get real article stats
-          const { data: articles } = await supabase
-            .from('articles')
-            .select('status, created_at, published_at')
-            .eq('customer_id', customer.id);
-          
-          if (articles) {
-            const published = articles.filter(a => a.status === 'published');
-            const thisMonth = articles.filter(a => 
-              new Date(a.created_at).getMonth() === new Date().getMonth()
-            );
+          if (customer) {
+            setCustomerId(customer.id);
+            setUserName(customer.full_name || user.email?.split('@')[0] || 'User');
             
-            setStats({
-              totalArticles: articles.length,
-              monthlyViews: 12847, // Mock data
-              successRate: articles.length > 0 ? Math.round((published.length / articles.length) * 100) : 0,
-              timeSaved: Math.round(articles.length * 2.5), // 2.5 hours per article
-              publishingStreak: 47, // Mock data
-              moneySaved: published.length * 25, // $25 per article saved
-              articlesThisMonth: thisMonth.length,
-              keywordsRanking: Math.min(published.length, 50) // Mock calculation
-            });
+            // Get real article stats
+            const { data: articles } = await supabase
+              .from('articles')
+              .select('status, created_at, published_at')
+              .eq('customer_id', customer.id);
+
+            // Get published articles count for streak calculation
+            const { data: publishedArticles } = await supabase
+              .from('articles')
+              .select('published_at')
+              .eq('customer_id', customer.id)
+              .eq('status', 'published')
+              .order('published_at', { ascending: false });
+            
+            if (articles && articles.length > 0) {
+              const published = articles.filter(a => a.status === 'published');
+              const thisMonth = articles.filter(a => 
+                new Date(a.created_at).getMonth() === new Date().getMonth()
+              );
+              
+              // Calculate actual authority level based on published articles
+              const authorityScore = Math.min(Math.round((published.length / 10) * 100), 100);
+              
+              setStats({
+                totalArticles: articles.length,
+                monthlyViews: 0, // Remove mock data
+                successRate: Math.round((published.length / articles.length) * 100),
+                timeSaved: Math.round(articles.length * 2.5), // 2.5 hours per article
+                publishingStreak: 0, // Remove mock data
+                moneySaved: published.length * 25, // $25 per article saved
+                articlesThisMonth: thisMonth.length,
+                keywordsRanking: 0 // Remove mock data
+              });
+              
+              setAuthorityLevel(authorityScore);
+              setHasData(true);
+            } else {
+              // No articles exist - show empty state
+              setHasData(false);
+            }
           }
+        } catch (error) {
+          console.error('Error fetching user data:', error);
+          setHasData(false);
+        } finally {
+          setLoading(false);
         }
       }
     };
@@ -109,6 +136,7 @@ const Dashboard = () => {
   }, [user]);
 
   const getAuthorityLevelName = (level: number) => {
+    if (level === 0) return 'GETTING STARTED';
     if (level >= 90) return 'INDUSTRY AUTHORITY';
     if (level >= 80) return 'EXPERT';
     if (level >= 70) return 'ADVANCED';
@@ -117,6 +145,10 @@ const Dashboard = () => {
   };
 
   const getMotivationalMessage = () => {
+    if (!hasData) {
+      return "Ready to start building your authority? Let's create your first article!";
+    }
+    
     const messages = [
       "You're building real authority in your industry!",
       "Your consistent effort is paying off brilliantly!",
@@ -126,6 +158,105 @@ const Dashboard = () => {
     ];
     return messages[Math.floor(Math.random() * messages.length)];
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6 flex items-center justify-center">
+        <div className="text-white text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white mx-auto mb-4"></div>
+          <p className="text-xl">Loading your dashboard...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!hasData) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6">
+        <div className="max-w-7xl mx-auto space-y-6">
+          {/* Welcome Section for New Users */}
+          <Card className="bg-gradient-to-r from-blue-500/20 to-purple-500/20 backdrop-blur-md border-blue-500/30 shadow-2xl shadow-blue-500/20">
+            <CardContent className="p-8 text-center">
+              <div className="space-y-4">
+                <div className="w-16 h-16 bg-blue-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Rocket className="w-8 h-8 text-blue-400" />
+                </div>
+                <h1 className="text-4xl font-bold text-white mb-4">
+                  Welcome to AuthorityRank, {userName}!
+                </h1>
+                <p className="text-xl text-blue-100 mb-6">
+                  Ready to start building your authority? Let's create your first article!
+                </p>
+                <div className="space-y-4">
+                  <p className="text-blue-200">
+                    🚀 Your authority journey starts here. Connect your YouTube channels and let's begin!
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                    <Button 
+                      onClick={() => navigate('/channels')}
+                      className="bg-blue-600 hover:bg-blue-700 text-white text-lg px-8 py-4"
+                    >
+                      <Users className="w-5 h-5 mr-2" />
+                      Connect YouTube Channels
+                    </Button>
+                    <Button 
+                      onClick={() => navigate('/strategy')}
+                      variant="outline"
+                      className="border-blue-400/50 text-blue-300 hover:bg-blue-500/20 text-lg px-8 py-4"
+                    >
+                      <Target className="w-5 h-5 mr-2" />
+                      Set Up Content Strategy
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Getting Started Steps */}
+          <Card className="bg-slate-800/90 backdrop-blur-md border-slate-700/50">
+            <CardHeader>
+              <CardTitle className="text-white text-2xl">🚀 Getting Started</CardTitle>
+              <CardDescription className="text-slate-300">
+                Follow these steps to start generating authority-building content
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="flex items-center gap-4 p-4 bg-slate-700/30 rounded-lg">
+                  <div className="w-8 h-8 bg-blue-500/20 rounded-full flex items-center justify-center">
+                    <span className="text-blue-300 font-bold">1</span>
+                  </div>
+                  <div>
+                    <h3 className="text-white font-medium">Connect Your YouTube Channels</h3>
+                    <p className="text-slate-300 text-sm">Add channels you want to monitor for content ideas</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-4 p-4 bg-slate-700/30 rounded-lg">
+                  <div className="w-8 h-8 bg-purple-500/20 rounded-full flex items-center justify-center">
+                    <span className="text-purple-300 font-bold">2</span>
+                  </div>
+                  <div>
+                    <h3 className="text-white font-medium">Set Up Your Content Strategy</h3>
+                    <p className="text-slate-300 text-sm">Define your audience, goals, and content preferences</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-4 p-4 bg-slate-700/30 rounded-lg">
+                  <div className="w-8 h-8 bg-green-500/20 rounded-full flex items-center justify-center">
+                    <span className="text-green-300 font-bold">3</span>
+                  </div>
+                  <div>
+                    <h3 className="text-white font-medium">Generate Your First Articles</h3>
+                    <p className="text-slate-300 text-sm">Start creating authority-building content automatically</p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6">
@@ -137,7 +268,7 @@ const Dashboard = () => {
             <div className="flex items-center justify-between mb-6">
               <div>
                 <h1 className="text-4xl font-bold text-white mb-2 flex items-center gap-3">
-                  🎉 Amazing Progress, {userName}!
+                  {stats.totalArticles > 0 ? '🎉 Amazing Progress' : '🚀 Getting Started'}, {userName}!
                   <Trophy className="w-8 h-8 text-yellow-400 animate-pulse" />
                 </h1>
                 <p className="text-xl text-yellow-100">{getMotivationalMessage()}</p>
@@ -157,8 +288,14 @@ const Dashboard = () => {
               </div>
               <Progress value={authorityLevel} className="h-4 bg-black/20" />
               <div className="flex justify-between text-sm">
-                <span className="text-yellow-200">🚀 This Month: +15 points (Your best month yet!)</span>
-                <span className="text-yellow-200">🎯 Next Goal: Only {100 - authorityLevel} points to Industry Authority!</span>
+                {authorityLevel > 0 ? (
+                  <>
+                    <span className="text-yellow-200">📈 Based on {stats.totalArticles} published articles</span>
+                    <span className="text-yellow-200">🎯 Next Goal: {100 - authorityLevel} points to go!</span>
+                  </>
+                ) : (
+                  <span className="text-yellow-200">🚀 Publish your first article to start building authority!</span>
+                )}
               </div>
             </div>
           </CardContent>
@@ -217,100 +354,97 @@ const Dashboard = () => {
           </Card>
         </div>
 
-        {/* Streak & Momentum Section */}
-        <Card className="bg-gradient-to-r from-red-500/20 to-orange-500/20 backdrop-blur-md border-red-500/30 shadow-2xl shadow-red-500/20">
+        {/* Action Section */}
+        <Card className="bg-gradient-to-r from-purple-500/20 to-blue-500/20 backdrop-blur-md border-purple-500/30 shadow-2xl shadow-purple-500/20">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-2xl font-bold text-white mb-2 flex items-center gap-2">
-                  <Flame className="w-6 h-6 text-red-400 animate-pulse" />
-                  You're On Fire! Keep The Momentum Going
+                  <Zap className="w-6 h-6 text-purple-400" />
+                  Ready to Create More Content?
                 </h2>
                 <div className="space-y-2">
-                  <p className="text-xl text-red-200 font-bold">
-                    🔥 {stats.publishingStreak}-Day Publishing Streak 🔥🔥🔥
+                  <p className="text-xl text-purple-200 font-bold">
+                    📝 Keep building your authority with fresh articles
                   </p>
-                  <p className="text-red-200">📈 This is your LONGEST streak ever!</p>
-                  <p className="text-red-200">🎯 Publish 1 more article today to reach {stats.publishingStreak + 1} days!</p>
+                  <p className="text-purple-200">🎯 Your audience is waiting for your insights!</p>
                 </div>
               </div>
               <div className="text-center">
                 <Button 
                   onClick={() => navigate('/content-studio')}
-                  className="bg-red-500 hover:bg-red-600 text-white text-lg px-8 py-4 shadow-2xl shadow-red-500/30"
+                  className="bg-purple-500 hover:bg-purple-600 text-white text-lg px-8 py-4 shadow-2xl shadow-purple-500/30"
                 >
                   <Rocket className="w-5 h-5 mr-2" />
-                  Publish Now - Keep The Streak Alive!
+                  Generate New Articles
                 </Button>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* ROI & Time Savings Showcase */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card className="bg-green-500/10 backdrop-blur-md border-green-500/30">
-            <CardHeader>
-              <CardTitle className="text-white flex items-center gap-2">
-                <DollarSign className="w-5 h-5 text-green-400" />
-                Money & Time You've Saved
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="flex justify-between items-center">
-                  <span className="text-white">This Month:</span>
-                  <span className="text-2xl font-bold text-green-400">${stats.moneySaved.toLocaleString()}</span>
+        {/* Real ROI & Time Savings */}
+        {stats.moneySaved > 0 && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card className="bg-green-500/10 backdrop-blur-md border-green-500/30">
+              <CardHeader>
+                <CardTitle className="text-white flex items-center gap-2">
+                  <DollarSign className="w-5 h-5 text-green-400" />
+                  Money & Time You've Saved
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-white">Total Saved:</span>
+                    <span className="text-2xl font-bold text-green-400">${stats.moneySaved.toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-white">Time Saved:</span>
+                    <span className="text-2xl font-bold text-green-400">{stats.timeSaved}h</span>
+                  </div>
+                  <div className="bg-green-500/20 p-4 rounded-lg">
+                    <p className="text-green-200 text-sm">💡 Based on ${stats.totalArticles} articles published</p>
+                    <p className="text-green-300 font-bold">$25 per article vs. hiring writers</p>
+                  </div>
                 </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-white">This Year:</span>
-                  <span className="text-2xl font-bold text-green-400">${(stats.moneySaved * 12).toLocaleString()}</span>
-                </div>
-                <div className="bg-green-500/20 p-4 rounded-lg">
-                  <p className="text-green-200 text-sm">💡 ROI Calculator: Every $1 spent = $23 in value</p>
-                  <p className="text-green-300 font-bold">That's 2,300% return on investment!</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
 
-          <Card className="bg-blue-500/10 backdrop-blur-md border-blue-500/30">
-            <CardHeader>
-              <CardTitle className="text-white flex items-center gap-2">
-                <Crown className="w-5 h-5 text-blue-400" />
-                Your Industry Standing
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <Badge className="bg-yellow-500/20 text-yellow-300">🥇 Top 5%</Badge>
-                  <span className="text-white">in B2B Marketing Authority</span>
+            <Card className="bg-blue-500/10 backdrop-blur-md border-blue-500/30">
+              <CardHeader>
+                <CardTitle className="text-white flex items-center gap-2">
+                  <BarChart3 className="w-5 h-5 text-blue-400" />
+                  Your Content Performance
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-white">Total Articles:</span>
+                    <span className="text-2xl font-bold text-blue-400">{stats.totalArticles}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-white">Success Rate:</span>
+                    <span className="text-2xl font-bold text-blue-400">{stats.successRate}%</span>
+                  </div>
+                  <div className="bg-blue-500/20 p-3 rounded-lg">
+                    <p className="text-blue-200 text-sm">
+                      📈 {stats.articlesThisMonth} articles published this month
+                    </p>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Badge className="bg-green-500/20 text-green-300">📈 94%</Badge>
-                  <span className="text-white">Outperforming competitors</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Badge className="bg-purple-500/20 text-purple-300">🎯 340%</Badge>
-                  <span className="text-white">Above industry avg shares</span>
-                </div>
-                <div className="bg-blue-500/20 p-3 rounded-lg">
-                  <p className="text-blue-200 text-sm italic">
-                    💬 "{userName}'s content is always top-notch" - Recent LinkedIn comment
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
-        {/* Today's Wins & Opportunities */}
+        {/* Next Steps */}
         <Card className="bg-gradient-to-r from-purple-500/20 to-pink-500/20 backdrop-blur-md border-purple-500/30 shadow-2xl shadow-purple-500/20">
           <CardHeader>
             <CardTitle className="text-white flex items-center gap-2">
               <Sparkles className="w-6 h-6 text-purple-400" />
-              Today's Opportunities to Grow Your Authority
+              Next Steps to Grow Your Authority
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -318,27 +452,27 @@ const Dashboard = () => {
               <div className="space-y-4">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 bg-purple-500/20 rounded-full flex items-center justify-center">
-                    <span className="text-purple-300 font-bold">3</span>
+                    <Play className="w-4 h-4 text-purple-300" />
                   </div>
-                  <span className="text-white">New trending videos found in your niche</span>
+                  <span className="text-white">Generate more articles from your channels</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 bg-yellow-500/20 rounded-full flex items-center justify-center">
-                    <span className="text-yellow-300 font-bold">29</span>
+                    <Eye className="w-4 h-4 text-yellow-300" />
                   </div>
-                  <span className="text-white">Article previews ready for your review</span>
+                  <span className="text-white">Review and approve article previews</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 bg-green-500/20 rounded-full flex items-center justify-center">
-                    <span className="text-green-300 font-bold">5</span>
+                    <Settings className="w-4 h-4 text-green-300" />
                   </div>
-                  <span className="text-white">Articles needed to hit your weekly goal</span>
+                  <span className="text-white">Fine-tune your content strategy</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 bg-blue-500/20 rounded-full flex items-center justify-center">
-                    <span className="text-blue-300 font-bold">2</span>
+                    <Users className="w-4 h-4 text-blue-300" />
                   </div>
-                  <span className="text-white">High-performing articles ready to republish</span>
+                  <span className="text-white">Connect more YouTube channels</span>
                 </div>
               </div>
               <div className="flex flex-col justify-center">
@@ -347,7 +481,7 @@ const Dashboard = () => {
                   className="bg-purple-600 hover:bg-purple-700 text-white text-xl px-8 py-6 shadow-2xl shadow-purple-500/30 mb-4"
                 >
                   <Zap className="w-5 h-5 mr-2" />
-                  Start Your Day Strong - Generate Articles Now!
+                  Generate Articles Now
                 </Button>
                 <Button 
                   onClick={() => navigate('/article-preview')}
@@ -355,7 +489,7 @@ const Dashboard = () => {
                   className="border-purple-400/50 text-purple-300 hover:bg-purple-500/20 py-3"
                 >
                   <Eye className="w-4 h-4 mr-2" />
-                  Review Pending Articles
+                  Review Articles
                 </Button>
               </div>
             </div>
