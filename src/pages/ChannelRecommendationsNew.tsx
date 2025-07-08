@@ -457,12 +457,12 @@ const SmartYouTubeRecommendations = () => {
                       <SelectTrigger className="bg-purple-700 border-purple-600 text-white">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Subscribers</SelectItem>
-                        <SelectItem value="1m+">1M+ Subscribers</SelectItem>
-                        <SelectItem value="500k+">500K+ Subscribers</SelectItem>
-                        <SelectItem value="100k+">100K+ Subscribers</SelectItem>
-                        <SelectItem value="50k+">50K+ Subscribers</SelectItem>
+                      <SelectContent className="bg-purple-800 border-purple-600">
+                        <SelectItem value="all" className="text-white hover:bg-purple-700 focus:bg-purple-700">All Subscribers</SelectItem>
+                        <SelectItem value="1m+" className="text-white hover:bg-purple-700 focus:bg-purple-700">1M+ Subscribers</SelectItem>
+                        <SelectItem value="500k+" className="text-white hover:bg-purple-700 focus:bg-purple-700">500K+ Subscribers</SelectItem>
+                        <SelectItem value="100k+" className="text-white hover:bg-purple-700 focus:bg-purple-700">100K+ Subscribers</SelectItem>
+                        <SelectItem value="50k+" className="text-white hover:bg-purple-700 focus:bg-purple-700">50K+ Subscribers</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -475,12 +475,12 @@ const SmartYouTubeRecommendations = () => {
                       <SelectTrigger className="bg-purple-700 border-purple-600 text-white">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Videos</SelectItem>
-                        <SelectItem value="1000+">1000+ Videos</SelectItem>
-                        <SelectItem value="500+">500+ Videos</SelectItem>
-                        <SelectItem value="200+">200+ Videos</SelectItem>
-                        <SelectItem value="100+">100+ Videos</SelectItem>
+                      <SelectContent className="bg-purple-800 border-purple-600">
+                        <SelectItem value="all" className="text-white hover:bg-purple-700 focus:bg-purple-700">All Videos</SelectItem>
+                        <SelectItem value="1000+" className="text-white hover:bg-purple-700 focus:bg-purple-700">1000+ Videos</SelectItem>
+                        <SelectItem value="500+" className="text-white hover:bg-purple-700 focus:bg-purple-700">500+ Videos</SelectItem>
+                        <SelectItem value="200+" className="text-white hover:bg-purple-700 focus:bg-purple-700">200+ Videos</SelectItem>
+                        <SelectItem value="100+" className="text-white hover:bg-purple-700 focus:bg-purple-700">100+ Videos</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -493,10 +493,10 @@ const SmartYouTubeRecommendations = () => {
                       <SelectTrigger className="bg-purple-700 border-purple-600 text-white">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Quality</SelectItem>
-                        <SelectItem value="very-high">Very High Quality</SelectItem>
-                        <SelectItem value="high">High Quality+</SelectItem>
+                      <SelectContent className="bg-purple-800 border-purple-600">
+                        <SelectItem value="all" className="text-white hover:bg-purple-700 focus:bg-purple-700">All Quality</SelectItem>
+                        <SelectItem value="very-high" className="text-white hover:bg-purple-700 focus:bg-purple-700">Very High Quality</SelectItem>
+                        <SelectItem value="high" className="text-white hover:bg-purple-700 focus:bg-purple-700">High Quality+</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -509,11 +509,11 @@ const SmartYouTubeRecommendations = () => {
                       <SelectTrigger className="bg-purple-700 border-purple-600 text-white">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Authority</SelectItem>
-                        <SelectItem value="90+">90+ Authority</SelectItem>
-                        <SelectItem value="80+">80+ Authority</SelectItem>
-                        <SelectItem value="70+">70+ Authority</SelectItem>
+                      <SelectContent className="bg-purple-800 border-purple-600">
+                        <SelectItem value="all" className="text-white hover:bg-purple-700 focus:bg-purple-700">All Authority</SelectItem>
+                        <SelectItem value="90+" className="text-white hover:bg-purple-700 focus:bg-purple-700">90+ Authority</SelectItem>
+                        <SelectItem value="80+" className="text-white hover:bg-purple-700 focus:bg-purple-700">80+ Authority</SelectItem>
+                        <SelectItem value="70+" className="text-white hover:bg-purple-700 focus:bg-purple-700">70+ Authority</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -526,11 +526,11 @@ const SmartYouTubeRecommendations = () => {
                       <SelectTrigger className="bg-purple-700 border-purple-600 text-white">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All Relevance</SelectItem>
-                        <SelectItem value="95+">95%+ Match</SelectItem>
-                        <SelectItem value="90+">90%+ Match</SelectItem>
-                        <SelectItem value="85+">85%+ Match</SelectItem>
+                      <SelectContent className="bg-purple-800 border-purple-600">
+                        <SelectItem value="all" className="text-white hover:bg-purple-700 focus:bg-purple-700">All Relevance</SelectItem>
+                        <SelectItem value="95+" className="text-white hover:bg-purple-700 focus:bg-purple-700">95%+ Match</SelectItem>
+                        <SelectItem value="90+" className="text-white hover:bg-purple-700 focus:bg-purple-700">90%+ Match</SelectItem>
+                        <SelectItem value="85+" className="text-white hover:bg-purple-700 focus:bg-purple-700">85%+ Match</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -542,12 +542,12 @@ const SmartYouTubeRecommendations = () => {
                       <SelectTrigger className="bg-purple-700 border-purple-600 text-white">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="relevance">Best Match</SelectItem>
-                        <SelectItem value="authority">Authority Score</SelectItem>
-                        <SelectItem value="subscribers">Subscriber Count</SelectItem>
-                        <SelectItem value="videos">Video Count</SelectItem>
-                        <SelectItem value="activity">Recent Activity</SelectItem>
+                      <SelectContent className="bg-purple-800 border-purple-600">
+                        <SelectItem value="relevance" className="text-white hover:bg-purple-700 focus:bg-purple-700">Best Match</SelectItem>
+                        <SelectItem value="authority" className="text-white hover:bg-purple-700 focus:bg-purple-700">Authority Score</SelectItem>
+                        <SelectItem value="subscribers" className="text-white hover:bg-purple-700 focus:bg-purple-700">Subscriber Count</SelectItem>
+                        <SelectItem value="videos" className="text-white hover:bg-purple-700 focus:bg-purple-700">Video Count</SelectItem>
+                        <SelectItem value="activity" className="text-white hover:bg-purple-700 focus:bg-purple-700">Recent Activity</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
