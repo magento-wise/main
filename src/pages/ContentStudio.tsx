@@ -81,14 +81,14 @@ const ContentStudio = () => {
   const [customerId, setCustomerId] = useState<string>('');
   const [articles, setArticles] = useState<Article[]>([]);
   const [pipelineStats, setPipelineStats] = useState<PipelineStats>({
-    ideas: 12,
-    generating: 3,
-    review: 29,
-    approved: 14,
-    publishing: 2,
-    published: 847,
-    successRate: 94,
-    avgProcessingTime: '4.2 min'
+    ideas: 0,
+    generating: 0,
+    review: 0,
+    approved: 0,
+    publishing: 0,
+    published: 0,
+    successRate: 0,
+    avgProcessingTime: '0 min'
   });
   const [activeTab, setActiveTab] = useState('review');
   const [selectedArticles, setSelectedArticles] = useState<Set<string>>(new Set());
@@ -133,26 +133,33 @@ const ContentStudio = () => {
 
       if (error) throw error;
 
-      // Mock quality scores for demonstration
+      // Use real data from database
       const articlesWithScores = (data || []).map(article => ({
         ...article,
         status: (article.status as 'pending' | 'approved' | 'published' | 'rejected') || 'pending',
-        quality_score: 85 + Math.floor(Math.random() * 15), // 85-100
-        seo_score: 75 + Math.floor(Math.random() * 25) // 75-100
+        // These fields don't exist in DB yet, so we'll show N/A
+        quality_score: null,
+        seo_score: null
       }));
 
       setArticles(articlesWithScores);
       
-      // Update pipeline stats based on real data
+      // Calculate real pipeline stats from actual data
+      const totalArticles = articlesWithScores.length;
+      const pendingCount = articlesWithScores.filter(a => a.status === 'pending').length;
+      const approvedCount = articlesWithScores.filter(a => a.status === 'approved').length;
+      const publishedCount = articlesWithScores.filter(a => a.status === 'published').length;
+      const successRate = totalArticles > 0 ? Math.round((publishedCount / totalArticles) * 100) : 0;
+      
       const stats = {
-        ideas: 12,
-        generating: 3,
-        review: articlesWithScores.filter(a => a.status === 'pending').length,
-        approved: articlesWithScores.filter(a => a.status === 'approved').length,
-        publishing: 2,
-        published: articlesWithScores.filter(a => a.status === 'published').length,
-        successRate: 94,
-        avgProcessingTime: '4.2 min'
+        ideas: 0, // This would need tracking in your workflow
+        generating: 0, // This would need real-time generation tracking  
+        review: pendingCount,
+        approved: approvedCount,
+        publishing: 0, // This would need real-time publishing tracking
+        published: publishedCount,
+        successRate: successRate,
+        avgProcessingTime: totalArticles > 0 ? 'N/A' : '0 min' // Would need processing time tracking
       };
       setPipelineStats(stats);
 
@@ -233,7 +240,15 @@ const ContentStudio = () => {
     }
   };
 
-  const renderQualityStars = (score: number) => {
+  const renderQualityStars = (score: number | null) => {
+    if (!score) {
+      return (
+        <div className="flex items-center gap-1">
+          <span className="text-xs text-white/70">Quality score not available</span>
+        </div>
+      );
+    }
+    
     const stars = Math.floor(score / 20);
     return (
       <div className="flex items-center gap-1">
@@ -529,9 +544,9 @@ const ContentStudio = () => {
                         
                         <div className={`flex items-center justify-between ${viewMode === 'list' ? 'mt-2' : ''}`}>
                           <div className="flex items-center gap-4">
-                            {renderQualityStars(article.quality_score || 85)}
+                            {renderQualityStars(article.quality_score)}
                             <div className="text-sm text-blue-200">
-                              SEO Score: <span className="text-white font-medium">{article.seo_score || 87}%</span>
+                              SEO Score: <span className="text-white font-medium">{article.seo_score ? `${article.seo_score}%` : 'N/A'}</span>
                             </div>
                           </div>
                           
@@ -600,9 +615,9 @@ const ContentStudio = () => {
                         
                         <div className={`flex items-center justify-between ${viewMode === 'list' ? 'mt-2' : ''}`}>
                           <div className="flex items-center gap-4">
-                            {renderQualityStars(article.quality_score || 85)}
+                            {renderQualityStars(article.quality_score)}
                             <div className="text-sm text-blue-200">
-                              SEO Score: <span className="text-white font-medium">{article.seo_score || 87}%</span>
+                              SEO Score: <span className="text-white font-medium">{article.seo_score ? `${article.seo_score}%` : 'N/A'}</span>
                             </div>
                           </div>
                           
@@ -660,9 +675,9 @@ const ContentStudio = () => {
                         
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-4">
-                            {renderQualityStars(article.quality_score || 85)}
+                            {renderQualityStars(article.quality_score)}
                             <div className="text-sm text-blue-200">
-                              SEO Score: <span className="text-white font-medium">{article.seo_score || 87}%</span>
+                              SEO Score: <span className="text-white font-medium">{article.seo_score ? `${article.seo_score}%` : 'N/A'}</span>
                             </div>
                           </div>
                           
@@ -707,8 +722,10 @@ const ContentStudio = () => {
               </Card>
               <Card className="bg-white/10 backdrop-blur-md border-white/20">
                 <CardContent className="p-6 text-center">
-                  <div className="text-3xl font-bold text-purple-400 mb-2">94.2%</div>
-                  <div className="text-white/70">Quality Score</div>
+                  <div className="text-3xl font-bold text-purple-400 mb-2">
+                    {pipelineStats.published > 0 ? `${pipelineStats.successRate}%` : 'N/A'}
+                  </div>
+                  <div className="text-white/70">Success Rate</div>
                 </CardContent>
               </Card>
             </div>
