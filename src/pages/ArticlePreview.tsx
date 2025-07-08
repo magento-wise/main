@@ -1034,7 +1034,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                           <CollapsibleTrigger className="flex items-center gap-2 text-slate-300 mt-3 hover:text-white">
                             <Filter className="w-4 h-4" />
                             Advanced Filters
-                            <ChevronDown className="w-4 h-4" />
+                            <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${showAdvancedFilters ? 'rotate-180' : ''}`} />
                           </CollapsibleTrigger>
                           <CollapsibleContent className="mt-3 grid grid-cols-4 gap-4">
                             <Select value={channelFilter} onValueChange={setChannelFilter}>
