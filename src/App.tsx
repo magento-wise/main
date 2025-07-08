@@ -117,7 +117,7 @@ const AppContent = () => {
               <Route path="/dev-tools" element={<DevTools />} />
               <Route path="/dev-tools/onboarding" element={<OnBoarding />} />
               <Route path="/dev-tools/website-analysis" element={<WebsiteAnalysis />} />
-              <Route path="/smart-youtube-recommendations" element={<SmartYouTubeRecommendations />} />
+              <Route path="/channel-recommendations" element={<ChannelRecommendationsNew />} />
               <Route path="/prompt-center" element={<PromptCenter />} />
               <Route path="/prompt-hierarchy" element={<PromptHierarchy />} />
               <Route path="/welcome" element={<Welcome />} />

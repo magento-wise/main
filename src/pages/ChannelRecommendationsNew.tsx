@@ -223,6 +223,27 @@ const SmartYouTubeRecommendations = () => {
 
       setChannels(data.channels || []);
       
+      // Save website analysis data to customer record
+      try {
+        const { error: updateError } = await supabase
+          .from('customers')
+          .update({
+            website_analysis_data: {
+              url: websiteUrl,
+              channels_found: data.channels?.length || 0,
+              analysis_date: new Date().toISOString(),
+              channels: data.channels || []
+            }
+          })
+          .eq('user_id', user?.id);
+        
+        if (updateError) {
+          console.error('Failed to save analysis data:', updateError);
+        }
+      } catch (saveError) {
+        console.error('Error saving analysis:', saveError);
+      }
+      
       // Complete the onboarding step for website analysis
       await completeStep('website');
       
@@ -796,11 +817,50 @@ const SmartYouTubeRecommendations = () => {
                       size="sm" 
                       className="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 
                                  text-white font-medium transition-all duration-200 hover:scale-105 hover:shadow-lg"
-                      onClick={() => {
-                        toast({
-                          title: "Channel Added",
-                          description: `${channel.name} has been added to your sources`,
-                        });
+                      onClick={async () => {
+                        // Add channel to database
+                        try {
+                          const { data: customer } = await supabase
+                            .from('customers')
+                            .select('id')
+                            .eq('user_id', user?.id)
+                            .single();
+
+                          if (customer) {
+                            const { error } = await supabase
+                              .from('youtube_channels')
+                              .insert({
+                                customer_id: customer.id,
+                                channel_name: channel.name,
+                                channel_id: channel.channelId || '',
+                                channel_url: channel.channel_url || `https://www.youtube.com/channel/${channel.channelId}`,
+                                subscriber_count: parseSubscriberCount(channel.subscriber_count) || 0,
+                                active_status: true,
+                                monitoring_enabled: true
+                              });
+
+                            if (error) {
+                              console.error('Error adding channel:', error);
+                              toast({
+                                title: "Error",
+                                description: "Failed to add channel to database",
+                                variant: "destructive"
+                              });
+                            } else {
+                              toast({
+                                title: "Channel Added",
+                                description: `${channel.name} has been added to your sources`,
+                              });
+                            }
+                          }
+                        } catch (error) {
+                          console.error('Error adding channel:', error);
+                          toast({
+                            title: "Error",
+                            description: "Failed to add channel",
+                            variant: "destructive"
+                          });
+                        }
                       }}
                     >
                       <Plus className="w-4 h-4 mr-2" />
@@ -875,12 +935,58 @@ const SmartYouTubeRecommendations = () => {
                     size="sm"
                     className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 
                                text-white font-medium transition-all duration-200 hover:scale-105 hover:shadow-lg"
-                    onClick={() => {
-                      toast({
-                        title: "Channels Added",
-                        description: `${selectedChannels.size} channels have been added to your sources`,
-                      });
-                      setSelectedChannels(new Set());
+                    onClick={async () => {
+                      // Add all selected channels to database
+                      try {
+                        const { data: customer } = await supabase
+                          .from('customers')
+                          .select('id')
+                          .eq('user_id', user?.id)
+                          .single();
+
+                        if (customer) {
+                          const selectedChannelsList = filteredAndSortedChannels.filter(ch => 
+                            selectedChannels.has(ch.name)
+                          );
+
+                          // Insert all selected channels
+                          const channelsToInsert = selectedChannelsList.map(channel => ({
+                            customer_id: customer.id,
+                            channel_name: channel.name,
+                            channel_id: channel.channelId || '',
+                            channel_url: channel.channel_url || `https://www.youtube.com/channel/${channel.channelId}`,
+                            subscriber_count: parseSubscriberCount(channel.subscriber_count) || 0,
+                            active_status: true,
+                            monitoring_enabled: true
+                          }));
+
+                          const { error } = await supabase
+                            .from('youtube_channels')
+                            .insert(channelsToInsert);
+
+                          if (error) {
+                            console.error('Error adding channels:', error);
+                            toast({
+                              title: "Error",
+                              description: "Failed to add some channels to database",
+                              variant: "destructive"
+                            });
+                          } else {
+                            toast({
+                              title: "Channels Added",
+                              description: `${selectedChannels.size} channels have been added to your sources`,
+                            });
+                            setSelectedChannels(new Set());
+                          }
+                        }
+                      } catch (error) {
+                        console.error('Error adding channels:', error);
+                        toast({
+                          title: "Error",
+                          description: "Failed to add channels",
+                          variant: "destructive"
+                        });
+                      }
                     }}
                   >
                     <Plus className="w-4 h-4 mr-2" />

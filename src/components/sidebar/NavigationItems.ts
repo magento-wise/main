@@ -153,7 +153,7 @@ export const ownerOnlyItems = [
   },
   {
     title: 'Channel Recommendations_Bak',
-    url: '/smart-youtube-recommendations',
+    url: '/channel-recommendations',
     icon: Youtube,
     description: 'Enhanced AI-powered YouTube channel discovery with advanced filtering'
   },
