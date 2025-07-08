@@ -74,7 +74,7 @@ const Dashboard = () => {
           // Get customer ID and basic stats
           const { data: customer } = await supabase
             .from('customers')
-            .select('id, full_name')
+            .select('id, full_name, strategy_settings')
             .eq('user_id', user.id)
             .single();
           
@@ -82,21 +82,46 @@ const Dashboard = () => {
             setCustomerId(customer.id);
             setUserName(customer.full_name || user.email?.split('@')[0] || 'User');
             
-            // Get real article stats
-            const { data: articles } = await supabase
-              .from('articles')
-              .select('status, created_at, published_at')
-              .eq('customer_id', customer.id);
+            // Check if user has completed setup (YouTube channels OR strategy OR articles/previews)
+            const [
+              { data: articles },
+              { data: publishedArticles },
+              { data: youtubeChannels },
+              { data: articlePreviews }
+            ] = await Promise.all([
+              supabase
+                .from('articles')
+                .select('status, created_at, published_at')
+                .eq('customer_id', customer.id),
+              supabase
+                .from('articles')
+                .select('published_at')
+                .eq('customer_id', customer.id)
+                .eq('status', 'published')
+                .order('published_at', { ascending: false }),
+              supabase
+                .from('youtube_channels')
+                .select('id')
+                .eq('customer_id', customer.id),
+              supabase
+                .from('article_previews')
+                .select('id')
+                .eq('user_id', user.id)
+            ]);
 
-            // Get published articles count for streak calculation
-            const { data: publishedArticles } = await supabase
-              .from('articles')
-              .select('published_at')
-              .eq('customer_id', customer.id)
-              .eq('status', 'published')
-              .order('published_at', { ascending: false });
+            // User has completed setup if they have:
+            // - Articles (any status) OR
+            // - YouTube channels connected OR  
+            // - Article previews OR
+            // - Strategy settings configured
+            const hasArticles = articles && articles.length > 0;
+            const hasYouTubeChannels = youtubeChannels && youtubeChannels.length > 0;
+            const hasPreviews = articlePreviews && articlePreviews.length > 0;
+            const hasStrategy = customer.strategy_settings && Object.keys(customer.strategy_settings).length > 0;
             
-            if (articles && articles.length > 0) {
+            const setupComplete = hasArticles || hasYouTubeChannels || hasPreviews || hasStrategy;
+            
+            if (setupComplete) {
               const published = articles.filter(a => a.status === 'published');
               const thisMonth = articles.filter(a => 
                 new Date(a.created_at).getMonth() === new Date().getMonth()
