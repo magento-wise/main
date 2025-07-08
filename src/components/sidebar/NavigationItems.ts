@@ -139,18 +139,6 @@ export const ownerOnlyItems = [
     icon: Workflow,
     description: 'Article processing pipeline (backup version)'
   },
-  {
-    title: 'Channel Recommendations_Bak',
-    url: '/channel-recommendations',
-    icon: Youtube,
-    description: 'Enhanced AI-powered YouTube channel discovery with advanced filtering'
-  },
-  {
-    title: 'Channel Suggestions-bak',
-    url: '/dev-tools/website-analysis',
-    icon: Youtube,
-    description: 'Smart AI-powered YouTube channel recommendations (backup)'
-  },
 ];
 
 export const developerItems = [
@@ -280,6 +268,18 @@ export const backupItems = [
     url: '/article-preview-n',
     icon: Eye,
     description: 'Review and approve article previews (New Version)'
+  },
+  {
+    title: 'Channel Recommendations_Bak',
+    url: '/channel-recommendations',
+    icon: Youtube,
+    description: 'Enhanced AI-powered YouTube channel discovery with advanced filtering'
+  },
+  {
+    title: 'Channel Suggestions-bak',
+    url: '/dev-tools/website-analysis',
+    icon: Youtube,
+    description: 'Smart AI-powered YouTube channel recommendations (backup)'
   },
   {
     title: 'Backup',
