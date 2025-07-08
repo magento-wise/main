@@ -573,6 +573,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
           website_analysis_data: Json | null
+          welcome_popup_seen: boolean
           wordpress_default_category: string | null
           wordpress_password: string | null
           wordpress_url: string | null
@@ -598,6 +599,7 @@ export type Database = {
           updated_at?: string | null
           user_id: string
           website_analysis_data?: Json | null
+          welcome_popup_seen?: boolean
           wordpress_default_category?: string | null
           wordpress_password?: string | null
           wordpress_url?: string | null
@@ -623,6 +625,7 @@ export type Database = {
           updated_at?: string | null
           user_id?: string
           website_analysis_data?: Json | null
+          welcome_popup_seen?: boolean
           wordpress_default_category?: string | null
           wordpress_password?: string | null
           wordpress_url?: string | null
