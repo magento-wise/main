@@ -9,11 +9,12 @@ import ContentQueueManager from '@/components/admin/ContentQueueManager';
 import SystemAnalytics from '@/components/admin/SystemAnalytics';
 import AnalyticsDashboard from '@/components/admin/AnalyticsDashboard';
 import NotificationCenter from '@/components/admin/NotificationCenter';
+import ValidationAudit from '@/components/admin/ValidationAudit';
 
 import TestArticleGeneration from '@/components/admin/TestArticleGeneration';
 import PlatformDefaultsManager from '@/components/prompt-center/PlatformDefaultsManager';
 import { useAuth } from '@/hooks/useAuth';
-import { Shield, Users, BarChart3, Settings, Youtube, Calendar, Bell, Cog, TestTube } from 'lucide-react';
+import { Shield, Users, BarChart3, Settings, Youtube, Calendar, Bell, Cog, TestTube, CheckCircle } from 'lucide-react';
 
 const Admin = () => {
   const { user } = useAuth();
@@ -49,7 +50,7 @@ const Admin = () => {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-9 bg-white/10 backdrop-blur-md">
+          <TabsList className="grid w-full grid-cols-10 bg-white/10 backdrop-blur-md">
             <TabsTrigger value="overview" className="data-[state=active]:bg-white/20">
               <BarChart3 className="w-4 h-4 mr-2" />
               Overview
@@ -77,6 +78,10 @@ const Admin = () => {
             <TabsTrigger value="notifications" className="data-[state=active]:bg-white/20">
               <Bell className="w-4 h-4 mr-2" />
               Alerts
+            </TabsTrigger>
+            <TabsTrigger value="validation" className="data-[state=active]:bg-white/20">
+              <CheckCircle className="w-4 h-4 mr-2" />
+              Validation
             </TabsTrigger>
             <TabsTrigger value="prompts" className="data-[state=active]:bg-white/20">
               <Settings className="w-4 h-4 mr-2" />
@@ -114,6 +119,10 @@ const Admin = () => {
 
           <TabsContent value="notifications">
             <NotificationCenter />
+          </TabsContent>
+
+          <TabsContent value="validation">
+            <ValidationAudit />
           </TabsContent>
 
           <TabsContent value="prompts">
