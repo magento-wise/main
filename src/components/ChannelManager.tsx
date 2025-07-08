@@ -18,6 +18,8 @@ interface YouTubeChannel {
   channel_title?: string;
   video_count?: number;
   avatar_extracted_at?: string;
+  processed_videos_count?: number;
+  last_processed_at?: string;
   customer_id: string;
 }
 

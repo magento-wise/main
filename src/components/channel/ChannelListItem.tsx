@@ -17,6 +17,9 @@ interface YouTubeChannel {
   avatar_url?: string;
   channel_title?: string;
   avatar_extracted_at?: string;
+  processed_videos_count?: number;
+  last_processed_at?: string;
+  customer_id: string;
 }
 interface ChannelListItemProps {
   channel: YouTubeChannel;

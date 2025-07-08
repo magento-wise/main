@@ -2,8 +2,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Youtube, Trash2, ExternalLink, Users, Video } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Progress } from '@/components/ui/progress';
+import { Separator } from '@/components/ui/separator';
+import { Youtube, Trash2, ExternalLink, Users, Video, History, Clock, CheckCircle, AlertTriangle, Loader2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
+import { useState, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
 interface YouTubeChannel {
   id: string;
   channel_url: string;
@@ -17,6 +22,9 @@ interface YouTubeChannel {
   avatar_url?: string;
   channel_title?: string;
   avatar_extracted_at?: string;
+  processed_videos_count?: number;
+  last_processed_at?: string;
+  customer_id: string;
 }
 interface ChannelCardProps {
   channel: YouTubeChannel;
@@ -28,6 +36,148 @@ const ChannelCard = ({
   onToggle,
   onRemove
 }: ChannelCardProps) => {
+  const [selectedTimeRange, setSelectedTimeRange] = useState('6months');
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [processedCount, setProcessedCount] = useState(0);
+  const [videoCount, setVideoCount] = useState(0);
+  const [estimatedVideos, setEstimatedVideos] = useState(0);
+  const [processingProgress, setProcessingProgress] = useState(0);
+
+  // Load processed videos count
+  useEffect(() => {
+    loadProcessedVideosCount();
+  }, [channel.id]);
+
+  const loadProcessedVideosCount = async () => {
+    try {
+      const { count, error } = await supabase
+        .from('article_previews')
+        .select('*', { count: 'exact', head: true })
+        .eq('channel_name', channel.channel_name);
+
+      if (!error) {
+        setProcessedCount(count || 0);
+      }
+    } catch (error) {
+      console.error('Error loading processed videos count:', error);
+    }
+  };
+
+  const getTimeRangeLabel = (range: string) => {
+    switch (range) {
+      case '1week': return 'Last Week';
+      case '1month': return 'Last Month';
+      case '3months': return 'Last 3 Months';
+      case '6months': return 'Last 6 Months';
+      case '1year': return 'Last Year';
+      case 'all': return 'All Time';
+      default: return 'Last 6 Months';
+    }
+  };
+
+  const getTimeRangeDays = (range: string) => {
+    switch (range) {
+      case '1week': return 7;
+      case '1month': return 30;
+      case '3months': return 90;
+      case '6months': return 180;
+      case '1year': return 365;
+      case 'all': return 0; // 0 means all time
+      default: return 180;
+    }
+  };
+
+  const handleProcessHistoricalVideos = async () => {
+    if (estimatedVideos === 0) {
+      toast({
+        title: "No Videos to Process",
+        description: "No new videos found in the selected time range.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const days = getTimeRangeDays(selectedTimeRange);
+    const timeRangeLabel = getTimeRangeLabel(selectedTimeRange);
+
+    // Confirmation dialog
+    const confirmed = window.confirm(
+      `Process ${estimatedVideos} videos from ${timeRangeLabel}?\n\nThis will create ${estimatedVideos} article previews for your review.\nEstimated processing time: ${Math.ceil(estimatedVideos / 10)} minutes`
+    );
+
+    if (!confirmed) return;
+
+    setIsProcessing(true);
+    setProcessingProgress(0);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('process-historical-videos', {
+        body: {
+          channel_id: channel.channel_id,
+          customer_id: channel.customer_id,
+          time_range_days: days,
+          channel_name: channel.channel_name
+        }
+      });
+
+      if (error) {
+        console.error('Historical processing error:', error);
+        toast({
+          title: "Processing Failed",
+          description: error.message || "Failed to process historical videos. Please try again.",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      toast({
+        title: "Processing Complete!",
+        description: `Successfully created ${data.processed_count} article previews from ${channel.channel_name}`,
+      });
+
+      // Refresh the processed count
+      loadProcessedVideosCount();
+
+    } catch (error) {
+      console.error('Error processing historical videos:', error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred while processing videos.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsProcessing(false);
+      setProcessingProgress(0);
+    }
+  };
+
+  // Update estimated videos when time range changes
+  useEffect(() => {
+    const updateEstimatedVideos = () => {
+      if (!channel.video_count) {
+        setEstimatedVideos(0);
+        return;
+      }
+
+      const totalVideos = channel.video_count;
+      const days = getTimeRangeDays(selectedTimeRange);
+      
+      let estimated = 0;
+      if (days === 0) {
+        // All time
+        estimated = Math.max(0, totalVideos - processedCount);
+      } else {
+        // Estimate based on time range (assuming even distribution)
+        const channelAgeInDays = Math.max(365, 1000); // Assume at least 1 year old
+        const videosPerDay = totalVideos / channelAgeInDays;
+        estimated = Math.min(Math.round(videosPerDay * days), totalVideos - processedCount);
+      }
+
+      setEstimatedVideos(Math.max(0, estimated));
+    };
+
+    updateEstimatedVideos();
+  }, [selectedTimeRange, channel.video_count, processedCount]);
   const handleToggle = async (checked: boolean) => {
     try {
       const {
@@ -144,7 +294,7 @@ const ChannelCard = ({
           {channel.video_count && <div className="flex items-center justify-between text-sm">
               <div className="flex items-center space-x-2 text-gray-300">
                 <Video className="w-4 h-4" />
-                <span>Videos:</span>
+                <span>Total Videos:</span>
               </div>
               <span className="text-white font-medium">
                 {formatNumber(channel.video_count)}
@@ -152,8 +302,15 @@ const ChannelCard = ({
             </div>}
           
           <div className="flex items-center justify-between text-sm">
-            <span className="text-gray-300">Articles Generated</span>
-            <span className="text-white font-medium">{channel.articles_generated}</span>
+            <span className="text-gray-300">Already Processed:</span>
+            <span className="text-white font-medium">{processedCount}</span>
+          </div>
+
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-gray-300">Remaining:</span>
+            <span className="text-white font-medium">
+              {channel.video_count ? Math.max(0, channel.video_count - processedCount) : 'Unknown'}
+            </span>
           </div>
           
           <div className="flex items-center justify-between text-sm">
@@ -161,6 +318,82 @@ const ChannelCard = ({
             <span className={`px-2 py-1 rounded text-xs ${channel.active_status ? 'bg-green-500/20 text-green-400' : 'bg-gray-500/20 text-black'}`}>
               {channel.active_status ? 'Active' : 'Paused'}
             </span>
+          </div>
+        </div>
+
+        <Separator className="bg-white/10" />
+
+        {/* Monitoring Status */}
+        <div className="flex items-center gap-2 text-sm">
+          <CheckCircle className="w-4 h-4 text-green-400" />
+          <span className="text-gray-300">Monitoring:</span>
+          <span className="text-green-400">✅ New videos (automatic)</span>
+        </div>
+
+        {/* Historical Processing Section */}
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 text-sm">
+            <History className="w-4 h-4 text-blue-400" />
+            <span className="text-white font-medium">Historical Processing:</span>
+          </div>
+
+          <div className="space-y-2">
+            <Select value={selectedTimeRange} onValueChange={setSelectedTimeRange}>
+              <SelectTrigger className="bg-white/5 border-white/10 text-white">
+                <SelectValue placeholder="Select time range" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="1week">Last Week</SelectItem>
+                <SelectItem value="1month">Last Month</SelectItem>
+                <SelectItem value="3months">Last 3 Months</SelectItem>
+                <SelectItem value="6months">Last 6 Months</SelectItem>
+                <SelectItem value="1year">Last Year</SelectItem>
+                <SelectItem value="all">All Time</SelectItem>
+              </SelectContent>
+            </Select>
+
+            {estimatedVideos > 0 && (
+              <div className="text-xs text-blue-300 flex items-center gap-1">
+                <AlertTriangle className="w-3 h-3" />
+                <span>This will process {estimatedVideos} videos from {getTimeRangeLabel(selectedTimeRange)}</span>
+              </div>
+            )}
+
+            {estimatedVideos > 500 && (
+              <div className="text-xs text-yellow-300 flex items-center gap-1">
+                <AlertTriangle className="w-3 h-3" />
+                <span>⚠️ Large batch ({estimatedVideos}+ videos). This may take several hours.</span>
+              </div>
+            )}
+
+            {isProcessing && (
+              <div className="space-y-2">
+                <Progress value={processingProgress} className="h-2" />
+                <div className="text-xs text-blue-300 flex items-center gap-1">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  <span>Processing videos... ({Math.round(processingProgress)}%)</span>
+                </div>
+              </div>
+            )}
+
+            <Button
+              onClick={handleProcessHistoricalVideos}
+              disabled={isProcessing || estimatedVideos === 0}
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+              size="sm"
+            >
+              {isProcessing ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                <>
+                  <History className="w-4 h-4 mr-2" />
+                  {estimatedVideos > 0 ? `Process ${estimatedVideos} Videos` : 'No New Videos'}
+                </>
+              )}
+            </Button>
           </div>
         </div>
         
