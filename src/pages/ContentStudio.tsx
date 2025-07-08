@@ -590,7 +590,7 @@ const ContentStudio = () => {
           )}
 
           <TabsContent value="review" className="space-y-4">
-            <div className={viewMode === 'grid' ? 'grid gap-4' : 'space-y-3'}>
+            <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-3'}>
               {getArticlesByTab('review').map((article) => (
                 <Card key={article.id} className={`bg-white/10 backdrop-blur-md border-white/20 hover:bg-white/15 transition-all ${viewMode === 'list' ? 'p-3' : ''}`}>
                   <CardContent className={viewMode === 'grid' ? 'p-6' : 'p-4'}>
@@ -661,7 +661,7 @@ const ContentStudio = () => {
           </TabsContent>
 
           <TabsContent value="approved" className="space-y-4">
-            <div className={viewMode === 'grid' ? 'grid gap-4' : 'space-y-3'}>
+            <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-3'}>
               {getArticlesByTab('approved').map((article) => (
                 <Card key={article.id} className={`bg-white/10 backdrop-blur-md border-white/20 hover:bg-white/15 transition-all ${viewMode === 'list' ? 'p-3' : ''}`}>
                   <CardContent className={viewMode === 'grid' ? 'p-6' : 'p-4'}>
