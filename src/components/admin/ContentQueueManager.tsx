@@ -1,17 +1,18 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Clock, FileText, AlertCircle, Play, Pause, RefreshCw } from 'lucide-react';
 
 const ContentQueueManager = () => {
   const [selectedStatus, setSelectedStatus] = useState('all');
+  const queryClient = useQueryClient();
 
   // Fetch content queue with customer data
-  const { data: contentQueue, isLoading } = useQuery({
+  const { data: contentQueue, isLoading, refetch } = useQuery({
     queryKey: ['contentQueue'],
     queryFn: async () => {
       const { data: queueData, error } = await supabase
@@ -30,7 +31,7 @@ const ContentQueueManager = () => {
 
       const { data: customersData } = await supabase
         .from('customers')
-        .select('id, full_name, strategy_settings')
+        .select('id, full_name, strategy_settings, plan')
         .in('id', customerIds);
 
       // Merge queue data with customer data
@@ -41,12 +42,39 @@ const ContentQueueManager = () => {
         return {
           ...item,
           customer_name: customer?.full_name || 'Unknown',
-          plan_tier: strategySettings.plan_tier || 'Basic'
+          plan_tier: customer?.plan || strategySettings.plan_tier || 'Basic'
         };
       });
     },
-    refetchInterval: 30000 // Refresh every 30 seconds
+    refetchInterval: 15000 // Refresh every 15 seconds for real-time monitoring
   });
+
+  // Setup real-time subscription for content_queue changes
+  useEffect(() => {
+    const channel = supabase
+      .channel('content-queue-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'content_queue'
+        },
+        () => {
+          // Invalidate and refetch when data changes
+          queryClient.invalidateQueries({ queryKey: ['contentQueue'] });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [queryClient]);
+
+  const handleRefresh = async () => {
+    await refetch();
+  };
 
   const getStatusBadgeColor = (status: string) => {
     const colors = {
@@ -80,11 +108,13 @@ const ContentQueueManager = () => {
         </div>
         <div className="flex space-x-2">
           <Button
+            onClick={handleRefresh}
             variant="outline"
-            className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+            className="admin-button-secondary"
+            disabled={isLoading}
           >
-            <RefreshCw className="w-4 h-4 mr-2" />
-            Refresh
+            <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
+            {isLoading ? 'Refreshing...' : 'Refresh'}
           </Button>
         </div>
       </div>
