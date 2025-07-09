@@ -11,6 +11,7 @@ import { toast } from '@/hooks/use-toast';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { ProcessingConfirmModal } from './ProcessingConfirmModal';
 interface ProcessingStatus {
   lastRange: string;
   lastProcessedAt: string;
@@ -80,6 +81,11 @@ const ChannelCard = ({
   );
   const [processingHistory, setProcessingHistory] = useState<ProcessingHistoryItem[]>([]);
   const [timeRangeOptions, setTimeRangeOptions] = useState<TimeRangeOption[]>([]);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [pendingProcessing, setPendingProcessing] = useState<{
+    videoCount: number;
+    timeRangeLabel: string;
+  } | null>(null);
 
   // Load processed videos count, user preferences, and processing history
   useEffect(() => {
@@ -286,21 +292,23 @@ const ChannelCard = ({
     const days = getTimeRangeDays(selectedTimeRange);
     const timeRangeLabel = getTimeRangeLabel(selectedTimeRange);
 
-    // Check if processing large batch
-    if (estimatedVideos > 10) {
-      const confirmed = window.confirm(
-        `Process ${estimatedVideos} videos from ${timeRangeLabel}?\n\nThis will create ${estimatedVideos} article previews for your review.\nEstimated processing time: ${Math.ceil(estimatedVideos / 5)} minutes\n\nNote: Large batches are processed in smaller chunks to ensure reliability.`
-      );
-      if (!confirmed) return;
-    } else {
-      const confirmed = window.confirm(
-        `Process ${estimatedVideos} videos from ${timeRangeLabel}?\n\nThis will create ${estimatedVideos} article previews for your review.`
-      );
-      if (!confirmed) return;
-    }
+    // Show confirmation modal
+    setPendingProcessing({
+      videoCount: estimatedVideos,
+      timeRangeLabel
+    });
+    setShowConfirmModal(true);
+  };
 
+  const handleConfirmProcessing = async () => {
+    if (!pendingProcessing) return;
+    
+    setShowConfirmModal(false);
     setIsProcessing(true);
     setProcessingProgress(0);
+
+    const days = getTimeRangeDays(selectedTimeRange);
+    const timeRangeLabel = getTimeRangeLabel(selectedTimeRange);
 
     try {
       // For large batches, process in smaller chunks
@@ -324,6 +332,11 @@ const ChannelCard = ({
       setIsProcessing(false);
       setProcessingProgress(0);
     }
+  };
+
+  const handleCancelProcessing = () => {
+    setShowConfirmModal(false);
+    setPendingProcessing(null);
   };
 
   const processSingleBatch = async (days: number, timeRangeLabel: string) => {
@@ -833,6 +846,14 @@ const ChannelCard = ({
           </Button>
         </div>
       </CardContent>
+
+      <ProcessingConfirmModal
+        isOpen={showConfirmModal}
+        onClose={handleCancelProcessing}
+        onConfirm={handleConfirmProcessing}
+        videoCount={pendingProcessing?.videoCount || 0}
+        timeRangeLabel={pendingProcessing?.timeRangeLabel || ''}
+      />
     </Card>;
 };
 export default ChannelCard;
