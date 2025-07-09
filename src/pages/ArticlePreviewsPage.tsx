@@ -22,8 +22,11 @@ import {
   Edit3,
   Trash2,
   PlayCircle,
-  User
+  User,
+  Calendar,
+  Send
 } from 'lucide-react';
+import { PublishingControls } from '@/components/publishing/PublishingControls';
 
 interface ArticlePreview {
   id: string;
@@ -62,6 +65,7 @@ const ArticlePreviewsPage = () => {
   const { user, loading: authLoading } = useAuth();
   const [previews, setPreviews] = useState<ArticlePreview[]>([]);
   const [fullArticles, setFullArticles] = useState<FullArticle[]>([]);
+  const [publishingQueueArticles, setPublishingQueueArticles] = useState<FullArticle[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState('');
@@ -125,6 +129,20 @@ const ArticlePreviewsPage = () => {
 
         if (articleError) throw articleError;
         setFullArticles((articleData || []).map(article => ({
+          ...article,
+          updated_at: (article as any).updated_at || article.created_at
+        })));
+
+        // Load publishing queue articles
+        const { data: publishingData, error: publishingError } = await supabase
+          .from('articles')
+          .select('*')
+          .eq('customer_id', customerData.id)
+          .eq('status', 'ready_to_publish')
+          .order('created_at', { ascending: false });
+
+        if (publishingError) throw publishingError;
+        setPublishingQueueArticles((publishingData || []).map(article => ({
           ...article,
           updated_at: (article as any).updated_at || article.created_at
         })));
@@ -541,6 +559,7 @@ const ArticlePreviewsPage = () => {
   const rejectedPreviews = filterItems(previews.filter(p => p.status === 'rejected'));
   const fullArticlesAwaitingReview = filterItems(fullArticles.filter(a => a.status === 'awaiting_full_article_review'));
   const finalApprovalArticles = filterItems(fullArticles.filter(a => a.status === 'ready_to_publish'));
+  const publishingQueueFiltered = filterItems(publishingQueueArticles);
 
   return (
     <SidebarProvider>
@@ -653,6 +672,34 @@ const ArticlePreviewsPage = () => {
                 "Final Approval",
                 finalApprovalArticles,
                 <PlayCircle className="w-5 h-5 text-cyan-400" />
+              )}
+              
+              {/* Publishing Queue Section */}
+              {publishingQueueFiltered.length > 0 && (
+                <Card className="bg-white/5 border-white/10">
+                  <CardHeader>
+                    <CardTitle className="text-white flex items-center gap-2">
+                      <Send className="w-5 h-5 text-blue-400" />
+                      Publishing Queue
+                      <Badge variant="secondary" className="ml-2">
+                        {publishingQueueFiltered.length}
+                      </Badge>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid gap-4 mb-6">
+                      {publishingQueueFiltered.map(article => renderFullArticleCard(article))}
+                    </div>
+                    
+                    {/* Publishing Controls */}
+                    <div className="border-t border-white/10 pt-6">
+                      <PublishingControls
+                        userId={user.id}
+                        onPublishingModeChange={loadData}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
               )}
             </div>
           </main>
