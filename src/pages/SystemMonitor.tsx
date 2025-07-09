@@ -2,8 +2,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { SidebarProvider } from '@/components/ui/sidebar';
-import AppSidebar from '@/components/AppSidebar';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
@@ -228,72 +226,66 @@ const SystemMonitor = () => {
   };
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-        <AppSidebar />
-        
-        <div className="flex-1 flex flex-col">
-            <SystemMonitorHeader
-              isRefreshing={isRefreshing}
-              isTriggering={isTriggering}
-              onRefreshAll={handleRefreshAll}
-              onTriggerYouTube={triggerYouTubeMonitoring}
-              onTriggerArticles={triggerArticleGeneration}
-            />
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+      <SystemMonitorHeader
+        isRefreshing={isRefreshing}
+        isTriggering={isTriggering}
+        onRefreshAll={handleRefreshAll}
+        onTriggerYouTube={triggerYouTubeMonitoring}
+        onTriggerArticles={triggerArticleGeneration}
+      />
 
-            <main className="flex-1 p-6">
-              <div className="max-w-7xl mx-auto space-y-6">
-                {/* Owner-only WordPress Reset Section */}
-                <OwnerControls isOwner={isOwner} />
+      <main className="flex-1 p-6">
+        <div className="max-w-7xl mx-auto space-y-6">
+          {/* Owner-only WordPress Reset Section */}
+          <OwnerControls isOwner={isOwner} />
 
-                {/* Stats Overview */}
-                <StatsOverview 
-                  queueData={queueData}
-                  channelsCount={channelsData?.length || 0}
-                />
+          {/* Stats Overview */}
+          <StatsOverview 
+            queueData={queueData}
+            channelsCount={channelsData?.length || 0}
+          />
 
-                {/* Main Content */}
-                <Tabs defaultValue="queue" className="space-y-6">
-                  <TabsList className="grid w-full grid-cols-4 bg-white/10">
-                    <TabsTrigger value="queue" className="text-white data-[state=active]:bg-purple-600">
-                      Content Queue ({queueData?.length || 0})
-                    </TabsTrigger>
-                    <TabsTrigger value="articles" className="text-white data-[state=active]:bg-purple-600">
-                      Recent Articles
-                    </TabsTrigger>
-                    <TabsTrigger value="channels" className="text-white data-[state=active]:bg-purple-600">
-                      YouTube Channels
-                    </TabsTrigger>
-                    <TabsTrigger value="settings" className="text-white data-[state=active]:bg-purple-600">
-                      Settings
-                    </TabsTrigger>
-                  </TabsList>
+          {/* Main Content */}
+          <Tabs defaultValue="queue" className="space-y-6">
+            <TabsList className="grid w-full grid-cols-4 bg-white/10">
+              <TabsTrigger value="queue" className="text-white data-[state=active]:bg-purple-600">
+                Content Queue ({queueData?.length || 0})
+              </TabsTrigger>
+              <TabsTrigger value="articles" className="text-white data-[state=active]:bg-purple-600">
+                Recent Articles
+              </TabsTrigger>
+              <TabsTrigger value="channels" className="text-white data-[state=active]:bg-purple-600">
+                YouTube Channels
+              </TabsTrigger>
+              <TabsTrigger value="settings" className="text-white data-[state=active]:bg-purple-600">
+                Settings
+              </TabsTrigger>
+            </TabsList>
 
-                  <TabsContent value="queue">
-                    <QueueTab 
-                      queueData={queueData} 
-                      queueLoading={queueLoading}
-                      onRefresh={refetchQueue}
-                    />
-                  </TabsContent>
+            <TabsContent value="queue">
+              <QueueTab 
+                queueData={queueData} 
+                queueLoading={queueLoading}
+                onRefresh={refetchQueue}
+              />
+            </TabsContent>
 
-                  <TabsContent value="articles">
-                    <ArticlesTab articlesData={articlesData} articlesLoading={articlesLoading} />
-                  </TabsContent>
+            <TabsContent value="articles">
+              <ArticlesTab articlesData={articlesData} articlesLoading={articlesLoading} />
+            </TabsContent>
 
-                  <TabsContent value="channels">
-                    <ChannelsTab channelsData={channelsData} channelsLoading={channelsLoading} />
-                  </TabsContent>
+            <TabsContent value="channels">
+              <ChannelsTab channelsData={channelsData} channelsLoading={channelsLoading} />
+            </TabsContent>
 
-                  <TabsContent value="settings">
-                    <SettingsTab />
-                  </TabsContent>
-                </Tabs>
-          </div>
-        </main>
-      </div>
+            <TabsContent value="settings">
+              <SettingsTab />
+            </TabsContent>
+          </Tabs>
+        </div>
+      </main>
     </div>
-    </SidebarProvider>
   );
 };
 

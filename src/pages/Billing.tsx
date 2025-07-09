@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { SidebarProvider } from '@/components/ui/sidebar';
-import AppSidebar from '@/components/AppSidebar';
+import { DollarSign, CreditCard, Calendar, Download, Settings, Check, Star } from 'lucide-react';
 import ApplePayButton from '@/components/billing/ApplePayButton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { DollarSign, CreditCard, Calendar, Download, Settings, Check, Star } from 'lucide-react';
 
 const Billing = () => {
   const { user, loading } = useAuth();
@@ -78,7 +76,7 @@ const Billing = () => {
   }
 
   return (
-    <SidebarProvider>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
       <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
         <AppSidebar />
         
