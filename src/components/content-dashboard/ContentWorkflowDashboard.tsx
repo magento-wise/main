@@ -44,7 +44,7 @@ const ContentWorkflowDashboard = () => {
     return acc;
   }, {} as Record<string, WorkflowItem[]>);
 
-  // Stage configuration
+  // Stage configuration with exact order and mapping as requested
   const stageConfig = {
     processing_queue: {
       title: 'Processing Queue',
@@ -52,7 +52,8 @@ const ContentWorkflowDashboard = () => {
       color: 'blue',
       bgClass: 'bg-blue-500/10 border-blue-500/20',
       textClass: 'text-blue-400',
-      description: 'Videos being processed from YouTube'
+      description: 'Videos being processed from YouTube',
+      emoji: '⏳'
     },
     awaiting_review: {
       title: 'Awaiting Review',
@@ -60,23 +61,26 @@ const ContentWorkflowDashboard = () => {
       color: 'orange',
       bgClass: 'bg-orange-500/10 border-orange-500/20',
       textClass: 'text-orange-400',
-      description: 'Article previews ready for approval'
+      description: 'Article previews ready for approval',
+      emoji: '👁️'
     },
     banner_approval: {
-      title: 'Banner Generation',
+      title: 'Banner Approval',
       icon: Image,
       color: 'purple',
       bgClass: 'bg-purple-500/10 border-purple-500/20',
       textClass: 'text-purple-400',
-      description: 'Featured images being generated'
+      description: 'Featured images awaiting approval',
+      emoji: '🖼️'
     },
     full_generation: {
-      title: 'Article Generation',
+      title: 'Full Article Generation',
       icon: FileText,
       color: 'indigo',
       bgClass: 'bg-indigo-500/10 border-indigo-500/20',
       textClass: 'text-indigo-400',
-      description: 'Full articles being generated'
+      description: 'Full articles being generated',
+      emoji: '📝'
     },
     final_approval: {
       title: 'Final Approval',
@@ -84,7 +88,8 @@ const ContentWorkflowDashboard = () => {
       color: 'yellow',
       bgClass: 'bg-yellow-500/10 border-yellow-500/20',
       textClass: 'text-yellow-400',
-      description: 'Articles awaiting final approval'
+      description: 'Articles awaiting final approval',
+      emoji: '✅'
     },
     publishing_queue: {
       title: 'Publishing Queue',
@@ -92,15 +97,17 @@ const ContentWorkflowDashboard = () => {
       color: 'cyan',
       bgClass: 'bg-cyan-500/10 border-cyan-500/20',
       textClass: 'text-cyan-400',
-      description: 'Articles queued for publishing'
+      description: 'Articles queued for publishing',
+      emoji: '📤'
     },
     published: {
-      title: 'Published',
+      title: 'Recently Published',
       icon: Check,
       color: 'green',
       bgClass: 'bg-green-500/10 border-green-500/20',
       textClass: 'text-green-400',
-      description: 'Successfully published articles'
+      description: 'Successfully published articles',
+      emoji: '🌐'
     }
   };
 
@@ -318,65 +325,78 @@ const ContentWorkflowDashboard = () => {
       </div>
 
       {/* Workflow Stages */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
         {Object.entries(stageConfig).map(([stageKey, config]) => {
-          const stageItems = groupedItems[stageKey] || [];
+          const stageItems = (groupedItems[stageKey] || []).slice(0, 3); // Show only 1-3 most recent items
+          const totalItems = groupedItems[stageKey]?.length || 0;
           const IconComponent = config.icon;
           
           return (
             <Card key={stageKey} className={`${config.bgClass} h-fit`}>
               <CardHeader className="pb-4">
                 <CardTitle className={`${config.textClass} flex items-center gap-2`}>
+                  <span className="text-lg">{config.emoji}</span>
                   <IconComponent className="w-5 h-5" />
                   {config.title}
                   <Badge className={`ml-auto ${config.textClass} bg-transparent border-current`}>
-                    {stageItems.length}
+                    {totalItems}
                   </Badge>
                 </CardTitle>
                 <p className="text-xs text-white/60">{config.description}</p>
               </CardHeader>
               
-              <CardContent className="space-y-3 max-h-96 overflow-y-auto">
+              <CardContent className="space-y-3">
                 {stageItems.length === 0 ? (
                   <div className="text-center py-8 text-white/40">
-                    <IconComponent className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                    <span className="text-2xl block mb-2">{config.emoji}</span>
                     <p className="text-sm">No items in {config.title.toLowerCase()}</p>
                   </div>
                 ) : (
-                  stageItems.map((item) => (
-                    <Card key={item.id} className="bg-white/5 border-white/10 hover:bg-white/10 transition-all">
-                      <CardContent className="p-4">
-                        <div className="space-y-3">
-                          <div>
-                            <h4 className="text-white font-medium text-sm line-clamp-2 mb-1">
-                              {item.title}
-                            </h4>
-                            <div className="flex items-center gap-2 text-xs text-white/60">
-                              {item.channel_name && (
-                                <>
-                                  <span>{item.channel_name}</span>
-                                  <ChevronRight className="w-3 h-3" />
-                                </>
-                              )}
-                              <Clock className="w-3 h-3" />
-                              <span>{item.time_in_stage}</span>
+                  <>
+                    {stageItems.map((item, index) => (
+                      <Card key={item.id} className="bg-white/5 border-white/10 hover:bg-white/10 transition-all">
+                        <CardContent className="p-4">
+                          <div className="space-y-2">
+                            <div>
+                              <h4 className="text-white font-medium text-sm line-clamp-2 mb-1">
+                                {item.title}
+                              </h4>
+                              <div className="flex items-center gap-2 text-xs text-white/60">
+                                {item.channel_name && (
+                                  <>
+                                    <span>{item.channel_name}</span>
+                                    <ChevronRight className="w-3 h-3" />
+                                  </>
+                                )}
+                                <Clock className="w-3 h-3" />
+                                <span>{item.time_in_stage}</span>
+                              </div>
                             </div>
-                          </div>
-                          
-                          <div className="flex items-center justify-between">
-                            {getStatusBadge(item.status, item.stage)}
-                            {renderActionButton(item)}
-                          </div>
-                          
-                          {item.error_message && (
-                            <div className="bg-red-500/20 border border-red-500/20 rounded p-2">
-                              <p className="text-red-400 text-xs">{item.error_message}</p>
+                            
+                            <div className="flex items-center justify-between">
+                              {getStatusBadge(item.status, item.stage)}
+                              {renderActionButton(item)}
                             </div>
-                          )}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))
+                            
+                            {item.error_message && (
+                              <div className="bg-red-500/20 border border-red-500/20 rounded p-2">
+                                <p className="text-red-400 text-xs">{item.error_message}</p>
+                              </div>
+                            )}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                    
+                    {/* Show "and X more" if there are more items */}
+                    {totalItems > 3 && (
+                      <div className="text-center py-2">
+                        <span className="text-xs text-white/60">
+                          and {totalItems - 3} more item{totalItems - 3 !== 1 ? 's' : ''}
+                        </span>
+                      </div>
+                    )}
+                  </>
                 )}
               </CardContent>
             </Card>

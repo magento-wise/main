@@ -98,6 +98,7 @@ const AppContent = () => {
               <Route path="/content-studio" element={<ContentStudio />} />
               <Route path="/onboarding" element={<OnBoarding />} />
               <Route path="/articles" element={<Articles />} />
+              <Route path="/content-dashboard" element={<UnifiedArticlePipeline />} />
               <Route path="/article-pipeline" element={<UnifiedArticlePipeline />} />
               <Route path="/article-preview" element={<ArticlePreview />} />
               <Route path="/article-preview-new" element={<ArticlePreviewNew />} />
