@@ -128,7 +128,7 @@ const ChannelListItem = ({
             </div>
             <div className="flex items-center gap-1 text-xs text-gray-400 mt-1">
               <Calendar className="w-3 h-3" />
-              {new Date(channel.created_at).toLocaleDateString()}
+              {channel.created_at ? new Date(channel.created_at).toLocaleDateString() : 'Unknown'}
             </div>
           </div>
         </div>

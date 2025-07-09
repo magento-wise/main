@@ -22,8 +22,8 @@ export const DuplicateProcessingModal = ({
   lastProcessedAt,
   videosProcessedLast
 }: DuplicateProcessingModalProps) => {
-  const processedDate = new Date(lastProcessedAt);
-  const relativeTime = formatDistanceToNow(processedDate, { addSuffix: true });
+  const processedDate = lastProcessedAt ? new Date(lastProcessedAt) : new Date();
+  const relativeTime = processedDate && !isNaN(processedDate.getTime()) ? formatDistanceToNow(processedDate, { addSuffix: true }) : 'Unknown';
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>

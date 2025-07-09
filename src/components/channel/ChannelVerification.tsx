@@ -119,7 +119,7 @@ const ChannelVerification = () => {
       // Step 5: Check channel health if it exists in database
       if (existingChannel) {
         const lastChecked = existingChannel.last_checked_at ? new Date(existingChannel.last_checked_at) : null;
-        const hoursSinceLastCheck = lastChecked ? (Date.now() - lastChecked.getTime()) / (1000 * 60 * 60) : null;
+        const hoursSinceLastCheck = lastChecked && !isNaN(lastChecked.getTime()) ? (Date.now() - lastChecked.getTime()) / (1000 * 60 * 60) : null;
 
         if (!existingChannel.active_status) {
           verificationResults.push({

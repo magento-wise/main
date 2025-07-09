@@ -185,9 +185,11 @@ const ChannelCard = ({
   const getCurrentProcessingStatus = () => {
     if (!processingHistory.length) return null;
     
-    const sortedHistory = processingHistory.sort((a, b) => 
-      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-    );
+    const sortedHistory = processingHistory.sort((a, b) => {
+      const dateA = a.created_at ? new Date(a.created_at) : new Date(0);
+      const dateB = b.created_at ? new Date(b.created_at) : new Date(0);
+      return dateB.getTime() - dateA.getTime();
+    });
     
     const lastProcessed = sortedHistory.find(h => h.status === 'completed');
     const currentProcessing = sortedHistory.find(h => h.status === 'processing');
@@ -833,7 +835,7 @@ const ChannelCard = ({
                     </div>
                     <div className="flex items-center gap-2 text-xs text-green-300">
                       <Clock className="w-3 h-3" />
-                      <span>🕓 Last processed: {new Date(processingStatus.lastProcessedAt).toLocaleDateString()}</span>
+                      <span>🕓 Last processed: {processingStatus.lastProcessedAt ? new Date(processingStatus.lastProcessedAt).toLocaleDateString() : 'Unknown'}</span>
                     </div>
                     <Button
                       onClick={() => setProcessingStatus(null)}
@@ -858,7 +860,7 @@ const ChannelCard = ({
                     )}
                     <div className="flex items-center gap-2 text-xs text-red-300">
                       <Clock className="w-3 h-3" />
-                      <span>🕓 Attempted: {new Date(processingStatus.lastProcessedAt).toLocaleDateString()}</span>
+                      <span>🕓 Attempted: {processingStatus.lastProcessedAt ? new Date(processingStatus.lastProcessedAt).toLocaleDateString() : 'Unknown'}</span>
                     </div>
                     <Button
                       onClick={() => setProcessingStatus(null)}
