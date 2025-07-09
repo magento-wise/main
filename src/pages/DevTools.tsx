@@ -151,18 +151,14 @@ const DevTools = () => {
 
   return (
     <DeveloperOnlyFeature>
-      <SidebarProvider>
-        <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-          <AppSidebar />
-          
-          <div className="flex-1 flex flex-col">
-            <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
-              <div>
-                <h1 className="text-2xl font-bold text-white flex items-center">
-                  <Code className="w-6 h-6 mr-2" />
-                  Developer Tools
-                </h1>
-                <p className="text-sm text-gray-300">Security checks, connection testing & system development</p>
+      <div className="flex-1 flex flex-col">
+        <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
+          <div>
+            <h1 className="text-2xl font-bold text-white flex items-center">
+              <Code className="w-6 h-6 mr-2" />
+              Developer Tools
+            </h1>
+            <p className="text-sm text-gray-300">Security checks, connection testing & system development</p>
               </div>
             </header>
 
@@ -346,8 +342,6 @@ const DevTools = () => {
             </Card>
             </main>
           </div>
-        </div>
-      </SidebarProvider>
     </DeveloperOnlyFeature>
   );
 };

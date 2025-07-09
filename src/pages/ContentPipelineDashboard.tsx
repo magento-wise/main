@@ -26,26 +26,20 @@ const ContentPipelineDashboard = () => {
 
   return (
     <SecurityGuard requireOwner={true} redirectTo="/dashboard">
-      <SidebarProvider>
-        <div className="min-h-screen flex w-full bg-gradient-to-br from-blue-800 to-blue-900">
-          <AppSidebar />
-          
-          <div className="flex-1 flex flex-col">
-            {/* Header with glass effect */}
-            <header className="h-16 border-b border-white/20 bg-white/10 backdrop-blur-md flex items-center justify-between px-6">
+      <div className="flex-1 flex flex-col">
+        {/* Header with glass effect */}
+        <header className="h-16 border-b border-white/20 bg-white/10 backdrop-blur-md flex items-center justify-between px-6">
               <div>
                 <h1 className="text-2xl font-bold text-white">📊 Master Content Pipeline</h1>
                 <p className="text-sm text-white/80">Complete visibility from YouTube to WordPress</p>
               </div>
             </header>
 
-            {/* Main content area */}
-            <main className="flex-1 overflow-auto p-6">
-              <ContentPipelineOverview />
-            </main>
-          </div>
-        </div>
-      </SidebarProvider>
+        {/* Main content area */}
+        <main className="flex-1 overflow-auto p-6">
+          <ContentPipelineOverview />
+        </main>
+      </div>
     </SecurityGuard>
   );
 };

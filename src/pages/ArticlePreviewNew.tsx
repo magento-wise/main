@@ -712,12 +712,8 @@ Make the content valuable, engaging, actionable, and optimized for search engine
   const publishedCount = publishedArticles.length;
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-blue-800 to-blue-900">
-        <AppSidebar />
-        
-        <div className="flex-1 flex flex-col">
-          <header className="h-16 border-b border-white/20 bg-white/10 backdrop-blur-md flex items-center justify-between px-6">
+    <div className="flex-1 flex flex-col">
+      <header className="h-16 border-b border-white/20 bg-white/10 backdrop-blur-md flex items-center justify-between px-6">
             <div className="flex items-center gap-4">
               <SidebarTrigger className="text-white hover:bg-white/10" />
               <div>
@@ -1385,8 +1381,6 @@ Make the content valuable, engaging, actionable, and optimized for search engine
             </Tabs>
           </main>
         </div>
-      </div>
-    </SidebarProvider>
   );
 };
 

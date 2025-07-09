@@ -6,14 +6,7 @@ import PipelineDashboard from '@/components/pipeline/PipelineDashboard';
 
 const PipelineDashboardPage = () => {
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full">
-        <AppSidebar />
-        <SidebarInset>
-          <PipelineDashboard />
-        </SidebarInset>
-      </div>
-    </SidebarProvider>
+    <PipelineDashboard />
   );
 };
 
