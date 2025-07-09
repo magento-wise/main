@@ -52,7 +52,8 @@ async function filterValidContent(videos: any[], youtubeApiKey: string) {
     .in('setting_key', [
       'youtube_min_duration_seconds',
       'youtube_shorts_max_duration_seconds',
-      'youtube_max_duration_seconds'
+      'youtube_max_duration_seconds',
+      'youtube_exclude_shorts'
     ]);
 
   if (settingsError) {
@@ -64,7 +65,8 @@ async function filterValidContent(videos: any[], youtubeApiKey: string) {
   const settings = {
     minDuration: 240, // 4 minutes default
     shortsMaxDuration: 60, // 1 minute default  
-    maxDuration: 7200 // 2 hours default
+    maxDuration: 7200, // 2 hours default
+    excludeShorts: false // don't exclude shorts by default
   };
 
   settingsData?.forEach(setting => {
@@ -78,13 +80,17 @@ async function filterValidContent(videos: any[], youtubeApiKey: string) {
       case 'youtube_max_duration_seconds':
         settings.maxDuration = parseInt(String(setting.setting_value));
         break;
+      case 'youtube_exclude_shorts':
+        settings.excludeShorts = String(setting.setting_value) === 'true';
+        break;
     }
   });
 
   console.log(`📋 Filtering criteria:`, {
     minDuration: `${Math.floor(settings.minDuration / 60)}m`,
     shortsMaxDuration: `${settings.shortsMaxDuration}s`,
-    maxDuration: `${Math.floor(settings.maxDuration / 60)}m`
+    maxDuration: `${Math.floor(settings.maxDuration / 60)}m`,
+    excludeShorts: settings.excludeShorts
   });
   
   // Get video IDs for batch processing
@@ -116,7 +122,15 @@ async function filterValidContent(videos: any[], youtubeApiKey: string) {
         const durationDisplay = `${durationMinutes}:${durationSeconds.toString().padStart(2, '0')}`;
         
         // Content validation using configurable duration settings
-        if (durationInSeconds >= settings.minDuration) {
+        if (settings.excludeShorts && durationInSeconds < settings.shortsMaxDuration) {
+          // Exclude YouTube Shorts entirely if the setting is enabled
+          rejectedVideos.push({
+            title: video.snippet.title,
+            duration: durationDisplay,
+            reason: `YouTube Shorts are excluded from processing (exclude shorts setting enabled)`
+          });
+          console.log(`🚫 REJECTED: YouTube Short "${video.snippet.title}" (${durationDisplay}) - Shorts excluded from processing`);
+        } else if (durationInSeconds >= settings.minDuration) {
           // Check maximum duration limit (if configured)
           if (settings.maxDuration > 0 && durationInSeconds > settings.maxDuration) {
             rejectedVideos.push({
@@ -129,7 +143,7 @@ async function filterValidContent(videos: any[], youtubeApiKey: string) {
             filteredVideos.push(video);
             console.log(`✅ APPROVED: "${video.snippet.title}" (${durationDisplay}) - Meets duration requirements`);
           }
-        } else if (durationInSeconds < settings.shortsMaxDuration) {
+        } else if (!settings.excludeShorts && durationInSeconds < settings.shortsMaxDuration) {
           rejectedVideos.push({
             title: video.snippet.title,
             duration: durationDisplay,

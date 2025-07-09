@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { Clock, Save, RotateCcw, AlertCircle } from 'lucide-react';
@@ -12,6 +13,7 @@ interface DurationSettings {
   youtube_min_duration_seconds: number;
   youtube_shorts_max_duration_seconds: number;
   youtube_max_duration_seconds: number;
+  youtube_exclude_shorts: boolean;
 }
 
 const YouTubeDurationSettings = () => {
@@ -21,12 +23,14 @@ const YouTubeDurationSettings = () => {
   const [settings, setSettings] = useState<DurationSettings>({
     youtube_min_duration_seconds: 240,
     youtube_shorts_max_duration_seconds: 60,
-    youtube_max_duration_seconds: 7200
+    youtube_max_duration_seconds: 7200,
+    youtube_exclude_shorts: false
   });
   const [originalSettings, setOriginalSettings] = useState<DurationSettings>({
     youtube_min_duration_seconds: 240,
     youtube_shorts_max_duration_seconds: 60,
-    youtube_max_duration_seconds: 7200
+    youtube_max_duration_seconds: 7200,
+    youtube_exclude_shorts: false
   });
 
   useEffect(() => {
@@ -42,14 +46,19 @@ const YouTubeDurationSettings = () => {
         .in('setting_key', [
           'youtube_min_duration_seconds',
           'youtube_shorts_max_duration_seconds',
-          'youtube_max_duration_seconds'
+          'youtube_max_duration_seconds',
+          'youtube_exclude_shorts'
         ]);
 
       if (error) throw error;
 
       const settingsMap: any = {};
       data?.forEach(item => {
-        settingsMap[item.setting_key] = parseInt(String(item.setting_value));
+        if (item.setting_key === 'youtube_exclude_shorts') {
+          settingsMap[item.setting_key] = String(item.setting_value) === 'true';
+        } else {
+          settingsMap[item.setting_key] = parseInt(String(item.setting_value));
+        }
       });
 
       setSettings(settingsMap);
@@ -106,6 +115,12 @@ const YouTubeDurationSettings = () => {
         {
           setting_key: 'youtube_max_duration_seconds',
           setting_value: settings.youtube_max_duration_seconds.toString(),
+          updated_at: new Date().toISOString(),
+          updated_by: (await supabase.auth.getUser()).data.user?.id
+        },
+        {
+          setting_key: 'youtube_exclude_shorts',
+          setting_value: settings.youtube_exclude_shorts.toString(),
           updated_at: new Date().toISOString(),
           updated_by: (await supabase.auth.getUser()).data.user?.id
         }
@@ -190,6 +205,28 @@ const YouTubeDurationSettings = () => {
             Changes to these settings will apply to newly processed videos. Videos already in the queue will use the previous settings.
           </AlertDescription> 
         </Alert>
+
+        {/* Exclude Shorts Toggle */}
+        <div className="bg-white/5 rounded-lg p-4 mb-6">
+          <div className="flex items-center justify-between">
+            <div className="space-y-1">
+              <Label className="text-white text-sm font-medium">
+                Exclude YouTube Shorts
+              </Label>
+              <p className="text-xs text-gray-400">
+                When enabled, all YouTube Shorts (videos under {formatDuration(settings.youtube_shorts_max_duration_seconds)}) will be automatically excluded from article processing
+              </p>
+            </div>
+            <Switch
+              checked={settings.youtube_exclude_shorts}
+              onCheckedChange={(checked) => setSettings(prev => ({
+                ...prev,
+                youtube_exclude_shorts: checked
+              }))}
+              className="data-[state=checked]:bg-blue-600"
+            />
+          </div>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           
@@ -279,18 +316,33 @@ const YouTubeDurationSettings = () => {
         <div className="bg-white/5 rounded-lg p-4">
           <h4 className="text-white font-medium mb-3">Current Processing Logic:</h4>
           <div className="space-y-2 text-sm">
-            <div className="flex items-center text-red-300">
-              <span className="w-3 h-3 bg-red-500 rounded-full mr-2"></span>
-              Videos under {formatDuration(settings.youtube_shorts_max_duration_seconds)} → Rejected as YouTube Shorts
-            </div>
-            <div className="flex items-center text-orange-300">
-              <span className="w-3 h-3 bg-orange-500 rounded-full mr-2"></span>
-              Videos {formatDuration(settings.youtube_shorts_max_duration_seconds)} - {formatDuration(settings.youtube_min_duration_seconds - 1)} → Rejected (too short for quality articles)
-            </div>
-            <div className="flex items-center text-green-300">
-              <span className="w-3 h-3 bg-green-500 rounded-full mr-2"></span>
-              Videos {formatDuration(settings.youtube_min_duration_seconds)}+ → Accepted for processing
-            </div>
+            {settings.youtube_exclude_shorts ? (
+              <>
+                <div className="flex items-center text-red-300">
+                  <span className="w-3 h-3 bg-red-500 rounded-full mr-2"></span>
+                  Videos under {formatDuration(settings.youtube_shorts_max_duration_seconds)} → Rejected as YouTube Shorts (excluded)
+                </div>
+                <div className="flex items-center text-orange-300">
+                  <span className="w-3 h-3 bg-orange-500 rounded-full mr-2"></span>
+                  Videos {formatDuration(settings.youtube_shorts_max_duration_seconds)} - {formatDuration(settings.youtube_min_duration_seconds - 1)} → Rejected (too short for quality articles)
+                </div>
+                <div className="flex items-center text-green-300">
+                  <span className="w-3 h-3 bg-green-500 rounded-full mr-2"></span>
+                  Videos {formatDuration(settings.youtube_min_duration_seconds)}+ → Accepted for processing
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center text-orange-300">
+                  <span className="w-3 h-3 bg-orange-500 rounded-full mr-2"></span>
+                  Videos under {formatDuration(settings.youtube_min_duration_seconds)} → Rejected (too short for quality articles)
+                </div>
+                <div className="flex items-center text-green-300">
+                  <span className="w-3 h-3 bg-green-500 rounded-full mr-2"></span>
+                  Videos {formatDuration(settings.youtube_min_duration_seconds)}+ → Accepted for processing
+                </div>
+              </>
+            )}
           </div>
         </div>
 
