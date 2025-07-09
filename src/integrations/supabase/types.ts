@@ -2282,6 +2282,45 @@ export type Database = {
           },
         ]
       }
+      user_privileges: {
+        Row: {
+          created_at: string | null
+          expires_at: string | null
+          granted_at: string | null
+          granted_by: string | null
+          id: string
+          is_active: boolean | null
+          notes: string | null
+          privilege: Database["public"]["Enums"]["user_privilege"]
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          expires_at?: string | null
+          granted_at?: string | null
+          granted_by?: string | null
+          id?: string
+          is_active?: boolean | null
+          notes?: string | null
+          privilege: Database["public"]["Enums"]["user_privilege"]
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          expires_at?: string | null
+          granted_at?: string | null
+          granted_by?: string | null
+          id?: string
+          is_active?: boolean | null
+          notes?: string | null
+          privilege?: Database["public"]["Enums"]["user_privilege"]
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_prompt_overrides: {
         Row: {
           created_at: string
@@ -2524,6 +2563,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      get_user_privileges: {
+        Args: { p_user_id: string }
+        Returns: {
+          privilege_name: string
+          granted_at: string
+          expires_at: string
+        }[]
+      }
       get_user_token_stats: {
         Args: { p_user_id: string }
         Returns: {
@@ -2558,11 +2605,33 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      user_has_privilege: {
+        Args: {
+          p_user_id: string
+          p_privilege: Database["public"]["Enums"]["user_privilege"]
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       customer_plan: "free" | "premium" | "ltd"
       platform_type: "google_business_profile" | "facebook" | "yelp"
       review_rating: "ONE" | "TWO" | "THREE" | "FOUR" | "FIVE"
+      user_privilege:
+        | "admin_full_access"
+        | "view_all_users"
+        | "manage_users"
+        | "delete_users"
+        | "view_content"
+        | "manage_content"
+        | "delete_content"
+        | "view_analytics"
+        | "manage_system_settings"
+        | "manage_api_keys"
+        | "view_audit_logs"
+        | "manage_developers"
+        | "view_financial_data"
+        | "manage_notifications"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2693,6 +2762,22 @@ export const Constants = {
       customer_plan: ["free", "premium", "ltd"],
       platform_type: ["google_business_profile", "facebook", "yelp"],
       review_rating: ["ONE", "TWO", "THREE", "FOUR", "FIVE"],
+      user_privilege: [
+        "admin_full_access",
+        "view_all_users",
+        "manage_users",
+        "delete_users",
+        "view_content",
+        "manage_content",
+        "delete_content",
+        "view_analytics",
+        "manage_system_settings",
+        "manage_api_keys",
+        "view_audit_logs",
+        "manage_developers",
+        "view_financial_data",
+        "manage_notifications",
+      ],
     },
   },
 } as const

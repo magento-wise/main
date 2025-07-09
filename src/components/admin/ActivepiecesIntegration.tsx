@@ -129,7 +129,7 @@ const ActivepiecesIntegration = () => {
     saveConfigMutation.mutate({ apiKey, workspaceId });
   };
 
-  const isConfigured = ownerConfig?.activepieces_workspace_id;
+  const isConfigured = false; // Feature temporarily disabled
 
   if (isLoading) {
     return (

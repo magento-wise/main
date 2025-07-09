@@ -16,6 +16,7 @@ import PlatformDefaultsManager from '@/components/prompt-center/PlatformDefaults
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import PrivilegeManagement from '@/components/admin/PrivilegeManagement';
 import { Shield, Users, BarChart3, Settings, Youtube, Calendar, Bell, Cog, TestTube, CheckCircle } from 'lucide-react';
 
 const Admin = () => {
@@ -77,7 +78,7 @@ const Admin = () => {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-10 bg-white/10 backdrop-blur-md">
+          <TabsList className="grid w-full grid-cols-11 bg-white/10 backdrop-blur-md">
             <TabsTrigger value="overview" className="data-[state=active]:bg-white/20">
               <BarChart3 className="w-4 h-4 mr-2" />
               Overview
@@ -117,6 +118,10 @@ const Admin = () => {
             <TabsTrigger value="test" className="data-[state=active]:bg-white/20">
               <TestTube className="w-4 h-4 mr-2" />
               Test
+            </TabsTrigger>
+            <TabsTrigger value="privileges" className="data-[state=active]:bg-white/20">
+              <Shield className="w-4 h-4 mr-2" />
+              Privileges
             </TabsTrigger>
           </TabsList>
 
@@ -158,6 +163,10 @@ const Admin = () => {
 
           <TabsContent value="test">
             <TestArticleGeneration />
+          </TabsContent>
+          
+          <TabsContent value="privileges">
+            <PrivilegeManagement />
           </TabsContent>
         </Tabs>
       </div>

@@ -37,7 +37,6 @@ const SystemConfiguration = () => {
   });
 
   const [configData, setConfigData] = useState({
-    activepieces_workspace_id: '',
     claude_api_key: '',
     openai_api_key: '',
     system_status: 'active',
@@ -47,7 +46,6 @@ const SystemConfiguration = () => {
   React.useEffect(() => {
     if (ownerConfig) {
       setConfigData({
-        activepieces_workspace_id: ownerConfig.activepieces_workspace_id || '',
         claude_api_key: ownerConfig.claude_api_key || '',
         openai_api_key: ownerConfig.openai_api_key || '',
         system_status: ownerConfig.system_status || 'active',
@@ -198,16 +196,18 @@ const SystemConfiguration = () => {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-6">
               <div>
-                <Label htmlFor="activepieces_workspace_id" className="text-white">ActivePieces Workspace ID</Label>
+                <Label htmlFor="workspace-id" className="text-white">Activepieces Workspace ID</Label>
                 <Input
-                  id="activepieces_workspace_id"
-                  value={configData.activepieces_workspace_id}
-                  onChange={(e) => handleInputChange('activepieces_workspace_id', e.target.value)}
-                  className="bg-white/10 border-white/20 text-white"
+                  id="workspace-id"
+                  value=""
+                  onChange={() => {}}
                   placeholder="Enter workspace ID"
+                  className="bg-slate-800 border-slate-600 text-white mt-2"
+                  disabled
                 />
+                <p className="text-sm text-gray-400 mt-1">Feature temporarily disabled</p>
               </div>
             </div>
             
