@@ -4,12 +4,12 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Eye, CheckCircle, X, MessageSquare, ExternalLink, Trash2, Sparkles } from 'lucide-react';
+import { Eye, CheckCircle, X, MessageSquare, ExternalLink, Trash2 } from 'lucide-react';
 import { ArticlePreview, ArticlePreviewService } from '@/services/ArticlePreviewService';
 import { BulkActionsBar } from './BulkActionsBar';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-import { useArticleBannerGeneration } from '@/hooks/useArticleBannerGeneration';
+// useArticleBannerGeneration removed - banner generation moved to publishing stage
 
 interface ArticlePreviewTableProps {
   previews: ArticlePreview[];
@@ -27,12 +27,7 @@ export const ArticlePreviewTable = ({
   const [selectedPreviews, setSelectedPreviews] = useState<string[]>([]);
   const [bulkProcessing, setBulkProcessing] = useState(false);
 
-  const { generateBannerForArticle, generatingArticles } = useArticleBannerGeneration({
-    onSuccess: (articleId, bannerUrl) => {
-      console.log('Banner generated successfully for article:', articleId);
-      // Optionally refresh the data or show additional UI feedback
-    }
-  });
+  // Banner generation removed - now handled in publishing stage
 
   const handleStatusUpdate = async (preview: ArticlePreview, status: 'approved' | 'rejected', feedback?: string) => {
     if (!preview.id) return;
@@ -373,41 +368,19 @@ export const ArticlePreviewTable = ({
                     )}
                     
                     {preview.status === 'approved' && !preview.article_id && (
-                      <>
-                        <Button
-                          size="sm"
-                          onClick={() => onGenerateFullArticle(preview)}
-                          className="bg-blue-600 hover:bg-blue-700 text-white"
-                        >
-                          Generate Article
-                        </Button>
-                        <Button
-                          size="sm"
-                          onClick={() => generateBannerForArticle(preview.id!, preview.suggested_title)}
-                          disabled={generatingArticles.has(preview.id!)}
-                          className="bg-purple-600 hover:bg-purple-700 text-white"
-                        >
-                          <Sparkles className="w-3 h-3 mr-1" />
-                          {generatingArticles.has(preview.id!) ? 'Generating...' : 'Generate Banner'}
-                        </Button>
-                      </>
+                      <Button
+                        size="sm"
+                        onClick={() => onGenerateFullArticle(preview)}
+                        className="bg-blue-600 hover:bg-blue-700 text-white"
+                      >
+                        Generate Article
+                      </Button>
                     )}
                     
                     {preview.article_id && (
-                      <>
-                        <Badge variant="outline" className="text-green-400 border-green-400">
-                          Article Generated
-                        </Badge>
-                        <Button
-                          size="sm"
-                          onClick={() => generateBannerForArticle(preview.article_id!, preview.suggested_title)}
-                          disabled={generatingArticles.has(preview.article_id!)}
-                          className="bg-purple-600 hover:bg-purple-700 text-white"
-                        >
-                          <Sparkles className="w-3 h-3 mr-1" />
-                          {generatingArticles.has(preview.article_id!) ? 'Generating...' : 'Generate Banner'}
-                        </Button>
-                      </>
+                      <Badge variant="outline" className="text-green-400 border-green-400">
+                        Article Generated
+                      </Badge>
                     )}
                   </div>
                 </div>

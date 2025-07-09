@@ -18,7 +18,7 @@ import {
 import { ArticlePreview, ArticlePreviewService } from '@/services/ArticlePreviewService';
 import { toast } from '@/hooks/use-toast';
 import { getTextDirectionClass, getTextDirection } from '@/utils/textDirection';
-import ArticleBannerPreview from './ArticleBannerPreview';
+// ArticleBannerPreview removed - banner generation moved to publishing stage
 
 interface ArticlePreviewCardProps {
   preview: ArticlePreview;
@@ -253,24 +253,7 @@ export const ArticlePreviewCard = ({
           </div>
         )}
 
-        {/* Banner Generation Section - Only for Approved Previews */}
-        {preview.status === 'approved' && (
-          <div className="border-t border-white/10 pt-4">
-            <ArticleBannerPreview
-              articleId={preview.id}
-              articleTitle={preview.suggested_title}
-              articleSummary={preview.summary}
-              channelName={preview.channel_name}
-              onBannerGenerated={(bannerUrl) => {
-                console.log('Banner generated for preview:', bannerUrl);
-                toast({
-                  title: "Banner Generated",
-                  description: "Article banner has been created successfully",
-                });
-              }}
-            />
-          </div>
-        )}
+        {/* Banner generation removed - now handled in publishing stage */}
 
         {/* Feedback Section for Pending */}
         {preview.status === 'pending' && (
