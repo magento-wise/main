@@ -20,6 +20,9 @@ const GoogleSignInButton = ({ disabled }: GoogleSignInButtonProps) => {
       const redirectUrl = `${window.location.origin}/`;
       console.log('Google OAuth redirect URL:', redirectUrl);
 
+      // Check if we're in an iframe (preview mode)
+      const isInIframe = window !== window.top;
+      
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
@@ -27,7 +30,9 @@ const GoogleSignInButton = ({ disabled }: GoogleSignInButtonProps) => {
           queryParams: {
             access_type: 'offline',
             prompt: 'select_account',
-          }
+          },
+          // Open in new window if in iframe to avoid X-Frame-Options issues
+          skipBrowserRedirect: isInIframe
         }
       });
 
@@ -36,7 +41,17 @@ const GoogleSignInButton = ({ disabled }: GoogleSignInButtonProps) => {
         throw error;
       }
       
-      console.log('Google OAuth initiated successfully:', data);
+      // If in iframe, open the OAuth URL in a new window
+      if (isInIframe && data?.url) {
+        console.log('Opening Google OAuth in new window (preview mode)');
+        window.open(data.url, 'google-oauth', 'width=500,height=600,scrollbars=yes,resizable=yes');
+        toast({
+          title: "Google OAuth opened",
+          description: "Complete the sign-in in the new window, then refresh this page",
+        });
+      } else {
+        console.log('Google OAuth initiated successfully:', data);
+      }
       
     } catch (error: any) {
       console.error('Google sign in error:', error);
