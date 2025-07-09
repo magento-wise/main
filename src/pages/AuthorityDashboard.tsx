@@ -8,7 +8,8 @@ import { useNavigate } from 'react-router-dom';
 import { 
   FileText, DollarSign, Timer, TrendingUp, CheckCircle2,
   Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play, Edit,
-  User, ExternalLink, MoreVertical, Image as ImageIcon
+  User, ExternalLink, MoreVertical, Image as ImageIcon, List, Grid3X3,
+  Calendar, Star, Trash2
 } from 'lucide-react';
 import { useRealtimeData } from '@/hooks/useRealtimeData';
 import { toast } from '@/hooks/use-toast';
@@ -119,6 +120,7 @@ const AuthorityDashboard = () => {
   const [userName, setUserName] = useState('');
   const [loading, setLoading] = useState(true);
   const [activeStage, setActiveStage] = useState<StageType>('processing');
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
 
   // Real-time data hook
   const { 
@@ -368,6 +370,34 @@ const AuthorityDashboard = () => {
               {stages.find(s => s.id === activeStage)?.title} ({getArticleCountByStage(activeStage)})
             </h2>
             <div className="flex gap-2">
+              <div className="flex bg-white/10 rounded-lg p-1">
+                <Button 
+                  onClick={() => setViewMode('list')}
+                  variant={viewMode === 'list' ? 'default' : 'ghost'}
+                  size="sm"
+                  className={`
+                    ${viewMode === 'list' 
+                      ? 'bg-white/20 text-white' 
+                      : 'text-white/70 hover:text-white hover:bg-white/10'
+                    }
+                  `}
+                >
+                  <List className="w-4 h-4" />
+                </Button>
+                <Button 
+                  onClick={() => setViewMode('grid')}
+                  variant={viewMode === 'grid' ? 'default' : 'ghost'}
+                  size="sm"
+                  className={`
+                    ${viewMode === 'grid' 
+                      ? 'bg-white/20 text-white' 
+                      : 'text-white/70 hover:text-white hover:bg-white/10'
+                    }
+                  `}
+                >
+                  <Grid3X3 className="w-4 h-4" />
+                </Button>
+              </div>
               <Button 
                 onClick={() => navigate('/article-preview')}
                 variant="outline"
@@ -380,7 +410,7 @@ const AuthorityDashboard = () => {
             </div>
           </div>
           
-          <div className="grid grid-cols-1 gap-4">
+          <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
             {getArticlesByStage(activeStage).map((item, index) => {
               const stageConfig = stages.find(s => s.id === activeStage);
               
@@ -407,8 +437,33 @@ const AuthorityDashboard = () => {
                   }-500/30 transition-all duration-200`}
                 >
                   <CardContent className="p-6">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
+                    <div className={`${viewMode === 'list' ? 'grid grid-cols-1 lg:grid-cols-12 gap-4' : 'space-y-4'} items-start`}>
+                      
+                      {/* YouTube Thumbnail */}
+                      {item.video_id && (
+                        <div className={`${viewMode === 'list' ? 'lg:col-span-2' : 'w-full'} relative`}>
+                          <div className="relative aspect-video rounded-lg overflow-hidden bg-gray-800">
+                            <img
+                              src={`https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`}
+                              alt={item.video_title || item.suggested_title || item.title}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                // Fallback to a placeholder if thumbnail fails to load
+                                e.currentTarget.src = 'https://images.unsplash.com/photo-1721322800607-8c38375eef04?w=480&h=360&fit=crop';
+                              }}
+                            />
+                            {/* Play button overlay */}
+                            <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                                <Play className="w-6 h-6 text-white ml-1" />
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      
+                      {/* Content */}
+                      <div className={`${viewMode === 'list' && item.video_id ? 'lg:col-span-10' : 'flex-1'}`}>
                         <div className="flex items-center gap-3 mb-3">
                           <div className={`w-2 h-2 rounded-full ${
                             activeStage === 'processing' ? 'bg-slate-400' :
@@ -445,7 +500,7 @@ const AuthorityDashboard = () => {
                           </span>
                         </div>
                         
-                        <h4 className="text-white font-semibold text-lg mb-2 line-clamp-2">
+                        <h4 className={`text-white font-semibold ${viewMode === 'grid' ? 'text-lg' : 'text-xl'} mb-2 line-clamp-2`}>
                           {activeStage === 'processing' 
                             ? item.video_title || 'Processing...'
                             : activeStage === 'review' 
@@ -453,15 +508,15 @@ const AuthorityDashboard = () => {
                             : item.title}
                         </h4>
                         
-                        <p className="text-slate-300 text-sm mb-3 line-clamp-2">
+                        <p className={`text-slate-300 text-sm mb-3 ${viewMode === 'grid' ? 'line-clamp-2' : 'line-clamp-3'}`}>
                           {activeStage === 'processing' 
-                            ? item.transcript?.substring(0, 150) + '...' || 'Processing video content...'
+                            ? item.transcript?.substring(0, 200) + '...' || 'Processing video content...'
                             : activeStage === 'review' 
                             ? item.summary
-                            : item.excerpt || item.content?.substring(0, 150) + '...' || 'No description available'}
+                            : item.excerpt || item.content?.substring(0, 200) + '...' || 'No description available'}
                         </p>
                         
-                        <div className="flex items-center gap-4 text-xs text-slate-400 mb-4">
+                        <div className={`flex items-center gap-4 text-xs text-slate-400 mb-4 ${viewMode === 'grid' ? 'flex-wrap' : ''}`}>
                           <div className="flex items-center gap-1">
                             <User className="w-3 h-3" />
                             <span>{item.channel_name || 'Unknown Channel'}</span>
@@ -495,7 +550,7 @@ const AuthorityDashboard = () => {
                           )}
                         </div>
                         
-                        <div className="flex gap-2">
+                        <div className={`flex gap-2 ${viewMode === 'grid' ? 'flex-col' : 'flex-row'}`}>
                           <Button 
                             onClick={() => {
                               if (activeStage === 'review') {
@@ -508,7 +563,7 @@ const AuthorityDashboard = () => {
                                 navigate(`/articles/${item.id}`);
                               }
                             }}
-                            className={`flex-1 ${
+                            className={`${viewMode === 'grid' ? 'w-full' : 'flex-1'} ${
                               activeStage === 'processing' ? 'bg-slate-600 hover:bg-slate-700' :
                               activeStage === 'review' ? 'bg-blue-600 hover:bg-blue-700' :
                               activeStage === 'generation' ? 'bg-amber-600 hover:bg-amber-700' :
@@ -558,29 +613,31 @@ const AuthorityDashboard = () => {
                             ) : 'View'}
                           </Button>
                           
-                          <Button 
-                            variant="outline" 
-                            size="sm" 
-                            className="border-slate-600 text-white hover:bg-slate-700"
-                            onClick={() => navigate(`/articles/${item.id}`)}
-                          >
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                          
-                          <Button 
-                            variant="outline" 
-                            size="sm" 
-                            className="border-slate-600 text-white hover:bg-slate-700"
-                            onClick={() => {
-                              // Open more options menu
-                              toast({
-                                title: "More Options",
-                                description: "Additional actions for this article",
-                              });
-                            }}
-                          >
-                            <MoreVertical className="w-4 h-4" />
-                          </Button>
+                          <div className={`flex gap-2 ${viewMode === 'grid' ? 'w-full' : ''}`}>
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className={`border-slate-600 text-white hover:bg-slate-700 ${viewMode === 'grid' ? 'flex-1' : ''}`}
+                              onClick={() => navigate(`/articles/${item.id}`)}
+                            >
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className={`border-slate-600 text-white hover:bg-slate-700 ${viewMode === 'grid' ? 'flex-1' : ''}`}
+                              onClick={() => {
+                                // Open more options menu
+                                toast({
+                                  title: "More Options",
+                                  description: "Additional actions for this article",
+                                });
+                              }}
+                            >
+                              <MoreVertical className="w-4 h-4" />
+                            </Button>
+                          </div>
                         </div>
                       </div>
                     </div>
