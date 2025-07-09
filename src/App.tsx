@@ -20,6 +20,7 @@ import Articles from "./pages/Articles";
 import ArticlePreview from "./pages/ArticlePreview";
 import ArticlePreviewNew from "./pages/ArticlePreviewNew";
 import ArticlePreviewN from "./pages/ArticlePreviewN";
+import ArticlePreviewsPage from "./pages/ArticlePreviewsPage";
 import ApprovedArticles from "./pages/admin/ApprovedArticlesBackup";
 import AdminEmail from "./pages/AdminEmail";
 
@@ -104,6 +105,7 @@ const AppContent = () => {
               <Route path="/article-preview" element={<ArticlePreview />} />
               <Route path="/article-preview-new" element={<ArticlePreviewNew />} />
               <Route path="/article-preview-n" element={<ArticlePreviewN />} />
+              <Route path="/article-previews" element={<ArticlePreviewsPage />} />
               <Route path="/approved-articles" element={<ApprovedArticles />} />
               
               <Route path="/strategy" element={<Strategy />} />

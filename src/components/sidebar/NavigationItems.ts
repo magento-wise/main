@@ -62,6 +62,12 @@ export const navigationItems = [
     description: 'Configure AI banner generation settings'
   },
   {
+    title: 'Article Previews',
+    url: '/article-previews',
+    icon: Eye,
+    description: 'Enhanced article preview workflow with bulk actions and full article review'
+  },
+  {
     title: 'Channel Manager',
     url: '/channels',
     icon: Youtube,
