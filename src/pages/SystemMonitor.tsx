@@ -228,12 +228,11 @@ const SystemMonitor = () => {
   };
 
   return (
-    <SecurityGuard requireOwner={true} redirectTo="/dashboard">
-      <SidebarProvider>
-        <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-          <AppSidebar />
-          
-          <div className="flex-1 flex flex-col">
+    <SidebarProvider>
+      <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+        <AppSidebar />
+        
+        <div className="flex-1 flex flex-col">
             <SystemMonitorHeader
               isRefreshing={isRefreshing}
               isTriggering={isTriggering}
@@ -293,12 +292,11 @@ const SystemMonitor = () => {
                     <SettingsTab />
                   </TabsContent>
                 </Tabs>
-              </div>
-            </main>
           </div>
-        </div>
-      </SidebarProvider>
-    </SecurityGuard>
+        </main>
+      </div>
+    </div>
+    </SidebarProvider>
   );
 };
 
