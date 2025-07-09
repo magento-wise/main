@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import { 
   FileText, DollarSign, Timer, TrendingUp, CheckCircle2,
-  Inbox, Search, Eye, Zap, Sparkles, Clock
+  Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play
 } from 'lucide-react';
 import { useRealtimeData } from '@/hooks/useRealtimeData';
 
@@ -195,13 +195,14 @@ const AuthorityDashboard = () => {
           </Card>
         </div>
 
-        {/* Content Pipeline */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Content Pipeline - All 7 Stages */}
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
+          {/* Stage 1: Processing Queue */}
           <Card className="bg-white/10 backdrop-blur-md border-white/20">
             <CardHeader>
               <CardTitle className="text-white flex items-center gap-2">
-                <Inbox className="w-5 h-5" />
-                Processing Queue
+                <Play className="w-5 h-5 text-blue-400" />
+                📥 Processing Queue
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -219,11 +220,12 @@ const AuthorityDashboard = () => {
             </CardContent>
           </Card>
 
+          {/* Stage 2: Awaiting Review */}
           <Card className="bg-white/10 backdrop-blur-md border-white/20">
             <CardHeader>
               <CardTitle className="text-white flex items-center gap-2">
-                <Eye className="w-5 h-5" />
-                Awaiting Review
+                <Eye className="w-5 h-5 text-orange-400" />
+                👁️ Awaiting Review
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -242,11 +244,104 @@ const AuthorityDashboard = () => {
             </CardContent>
           </Card>
 
+          {/* Stage 3: Full Article Generation */}
           <Card className="bg-white/10 backdrop-blur-md border-white/20">
             <CardHeader>
               <CardTitle className="text-white flex items-center gap-2">
-                <CheckCircle2 className="w-5 h-5" />
-                Recently Published
+                <FileText className="w-5 h-5 text-indigo-400" />
+                📝 Full Article Generation
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {articles.filter(a => a.status === 'generating_full_article').slice(0, 3).map((item) => (
+                  <div key={item.id} className="p-3 bg-indigo-500/10 rounded-lg">
+                    <p className="text-sm text-white font-medium">{item.title}</p>
+                    <p className="text-xs text-indigo-300">Generating article...</p>
+                  </div>
+                ))}
+                {articles.filter(a => a.status === 'generating_full_article').length === 0 && (
+                  <p className="text-center text-white/60 py-4">No articles generating</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Stage 4: Awaiting Banner Approval */}
+          <Card className="bg-white/10 backdrop-blur-md border-white/20">
+            <CardHeader>
+              <CardTitle className="text-white flex items-center gap-2">
+                <Image className="w-5 h-5 text-purple-400" />
+                🎨 Awaiting Banner Approval
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {articles.filter(a => a.status === 'preview_approved').slice(0, 3).map((item) => (
+                  <div key={item.id} className="p-3 bg-purple-500/10 rounded-lg">
+                    <p className="text-sm text-white font-medium">{item.title}</p>
+                    <p className="text-xs text-purple-300">Banner needs approval</p>
+                  </div>
+                ))}
+                {articles.filter(a => a.status === 'preview_approved').length === 0 && (
+                  <p className="text-center text-white/60 py-4">No banners pending</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Stage 5: Awaiting Final Approval */}
+          <Card className="bg-white/10 backdrop-blur-md border-white/20">
+            <CardHeader>
+              <CardTitle className="text-white flex items-center gap-2">
+                <CheckCircle2 className="w-5 h-5 text-yellow-400" />
+                ✅ Awaiting Final Approval
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {articles.filter(a => a.status === 'awaiting_final_approval').slice(0, 3).map((item) => (
+                  <div key={item.id} className="p-3 bg-yellow-500/10 rounded-lg">
+                    <p className="text-sm text-white font-medium">{item.title}</p>
+                    <p className="text-xs text-yellow-300">Ready for final approval</p>
+                  </div>
+                ))}
+                {articles.filter(a => a.status === 'awaiting_final_approval').length === 0 && (
+                  <p className="text-center text-white/60 py-4">No articles pending approval</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Stage 6: Publishing Queue */}
+          <Card className="bg-white/10 backdrop-blur-md border-white/20">
+            <CardHeader>
+              <CardTitle className="text-white flex items-center gap-2">
+                <Send className="w-5 h-5 text-cyan-400" />
+                ⏳ Publishing Queue
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {articles.filter(a => a.status === 'ready_to_publish').slice(0, 3).map((item) => (
+                  <div key={item.id} className="p-3 bg-cyan-500/10 rounded-lg">
+                    <p className="text-sm text-white font-medium">{item.title}</p>
+                    <p className="text-xs text-cyan-300">Queued for publishing</p>
+                  </div>
+                ))}
+                {articles.filter(a => a.status === 'ready_to_publish').length === 0 && (
+                  <p className="text-center text-white/60 py-4">No articles queued</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Stage 7: Recently Published */}
+          <Card className="bg-white/10 backdrop-blur-md border-white/20">
+            <CardHeader>
+              <CardTitle className="text-white flex items-center gap-2">
+                <CheckCircle2 className="w-5 h-5 text-green-400" />
+                🌍 Recently Published
               </CardTitle>
             </CardHeader>
             <CardContent>
