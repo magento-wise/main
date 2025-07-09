@@ -7,6 +7,7 @@ import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/s
 import OnboardingProvider from "./components/onboarding/OnboardingProvider";
 import { AuthProvider, useAuth } from "./hooks/useAuth";
 import DebugInfo from "./components/debug/DebugInfo";
+import SecurityGuard from "./components/security/SecurityGuard";
 import AppSidebar from "./components/AppSidebar";
 import ContentStudio from "./pages/ContentStudio";
 import Index from "./pages/Index";
@@ -114,12 +115,46 @@ const AppContent = () => {
               <Route path="/setup" element={<Setup />} />
               <Route path="/system-monitor" element={<SystemMonitor />} />
               <Route path="/admin" element={<Admin />} />
-              <Route path="/admin/users" element={<Users />} />
-              <Route path="/admin/users/:userId/workflow" element={<UserWorkflowMonitor />} />
-              <Route path="/admin/email" element={<AdminEmail />} />
-              <Route path="/admin/wp-publisher" element={<WPPublisher />} />
-              <Route path="/admin/analytics" element={<Analytics />} />
-              <Route path="/admin/publishing-pipeline-bak" element={<ArticlePipeline />} />
+              <Route path="/admin/users" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <Users />
+                </SecurityGuard>
+              } />
+              <Route path="/admin/users/:userId/workflow" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <UserWorkflowMonitor />
+                </SecurityGuard>
+              } />
+              <Route path="/admin/email" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <AdminEmail />
+                </SecurityGuard>
+              } />
+              <Route path="/admin/wp-publisher" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <WPPublisher />
+                </SecurityGuard>
+              } />
+              <Route path="/admin/analytics" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <Analytics />
+                </SecurityGuard>
+              } />
+              <Route path="/admin/publishing-pipeline-bak" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <ArticlePipeline />
+                </SecurityGuard>
+              } />
+              <Route path="/admin/tokens-usage" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <TokensUsage />
+                </SecurityGuard>
+              } />
+              <Route path="/admin/preview-limits" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <PreviewLimitsAdmin />
+                </SecurityGuard>
+              } />
               <Route path="/backup" element={<Backup />} />
               <Route path="/strategy-backup" element={<StrategyBackup />} />
               <Route path="/pipeline-dashboard" element={<PipelineDashboard />} />
@@ -133,8 +168,6 @@ const AppContent = () => {
               <Route path="/prompt-hierarchy" element={<PromptHierarchy />} />
               <Route path="/welcome" element={<Welcome />} />
               <Route path="/cur" element={<Cur />} />
-              <Route path="/admin/tokens-usage" element={<TokensUsage />} />
-              <Route path="/admin/preview-limits" element={<PreviewLimitsAdmin />} />
               <Route path="/banner-prompt" element={<BannerPrompt />} />
               <Route path="/channel-recommendations-new" element={<ChannelRecommendationsNew />} />
               <Route path="/youtube-video-dashboard" element={<YouTubeVideoDashboard />} />
