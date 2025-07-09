@@ -104,7 +104,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     return (
       <Card 
         key={item.id}
-        className="bg-slate-800/60 backdrop-blur-sm border-slate-700/50 hover:bg-slate-800/80 transition-all duration-300 cursor-pointer group"
+        className="bg-white/10 backdrop-blur-sm border-white/20 hover:bg-white/20 transition-all duration-300 cursor-pointer group"
         onClick={() => {
           if (stage === 'review') {
             onNavigate('/article-preview');
@@ -116,11 +116,11 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
         <CardContent className="p-4">
           <div className="space-y-3">
             <div className="flex items-start justify-between">
-              <h4 className="text-sm font-medium text-foreground line-clamp-2 group-hover:text-blue-300 transition-colors">
+              <h4 className="text-base font-semibold text-white line-clamp-2 group-hover:text-blue-300 transition-colors">
                 {title || 'Processing...'}
               </h4>
               {stage === 'review' && potentialXP > 0 && (
-                <Badge className="bg-yellow-500/20 text-yellow-300 text-xs shrink-0 ml-2">
+                <Badge className="bg-yellow-500/20 text-yellow-300 text-sm shrink-0 ml-2 font-bold">
                   +{potentialXP} XP
                 </Badge>
               )}
@@ -129,20 +129,20 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
             {/* Gamification elements */}
             <div className="space-y-2">
               {stage === 'review' && (
-                <div className="space-y-1">
-                  <p className="text-xs text-green-300 flex items-center gap-1">
-                    <Star className="w-3 h-3" />
+                <div className="space-y-2">
+                  <p className="text-sm text-green-300 flex items-center gap-2 font-medium">
+                    <Star className="w-4 h-4" />
                     ⭐ +50 XP if approved by 17:00
                   </p>
                   {isHighQuality && (
-                    <p className="text-xs text-purple-300 flex items-center gap-1">
-                      <Trophy className="w-3 h-3" />
+                    <p className="text-sm text-purple-300 flex items-center gap-2 font-medium">
+                      <Trophy className="w-4 h-4" />
                       🎯 Quality Score: {qualityScore.toFixed(0)}% (Higher than your avg!)
                     </p>
                   )}
                   {currentStreak >= 7 && (
-                    <p className="text-xs text-red-300 flex items-center gap-1">
-                      <Flame className="w-3 h-3" />
+                    <p className="text-sm text-red-300 flex items-center gap-2 font-medium">
+                      <Flame className="w-4 h-4" />
                       🔥 Streak bonus: +20 XP
                     </p>
                   )}
@@ -150,34 +150,34 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
               )}
               
               {stage === 'generation' && (
-                <div className="space-y-1">
-                  <p className="text-xs text-cyan-300 flex items-center gap-1">
-                    <Zap className="w-3 h-3" />
+                <div className="space-y-2">
+                  <p className="text-sm text-cyan-300 flex items-center gap-2 font-medium">
+                    <Zap className="w-4 h-4" />
                     ⚡ AI creating your content...
                   </p>
-                  <Progress value={65 + (index * 10)} className="h-2" />
+                  <Progress value={65 + (index * 10)} className="h-3" />
                 </div>
               )}
               
               {stage === 'complete' && (
                 <div className="flex items-center justify-between">
-                  <p className="text-xs text-green-300 flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" />
+                  <p className="text-sm text-green-300 flex items-center gap-2 font-medium">
+                    <CheckCircle2 className="w-4 h-4" />
                     Published • +50 XP earned
                   </p>
-                  <Button size="sm" variant="ghost" className="h-6 px-2 text-xs">
-                    <ArrowRight className="w-3 h-3" />
+                  <Button size="sm" variant="ghost" className="h-8 px-3 text-sm">
+                    <ArrowRight className="w-4 h-4" />
                   </Button>
                 </div>
               )}
             </div>
             
-            <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>{timeAgo}</span>
+            <div className="flex items-center justify-between text-sm text-white/70">
+              <span className="font-medium">{timeAgo}</span>
               {stage === 'review' && (
-                <div className="flex items-center gap-1">
-                  <Timer className="w-3 h-3" />
-                  <span>2h left for bonus</span>
+                <div className="flex items-center gap-2">
+                  <Timer className="w-4 h-4" />
+                  <span className="font-medium">2h left for bonus</span>
                 </div>
               )}
             </div>
@@ -190,18 +190,18 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-foreground flex items-center gap-3">
+        <h2 className="text-3xl font-bold text-white flex items-center gap-3">
           🚀 Gamified Content Pipeline
-          <Badge className="bg-blue-500/20 text-blue-300">
+          <Badge className="bg-blue-500/20 text-blue-300 text-lg px-4 py-2">
             Real-time
           </Badge>
         </h2>
         <Button 
           onClick={() => onNavigate('/pipeline-dashboard')}
           variant="outline"
-          className="border-blue-400/50 text-blue-300 hover:bg-blue-500/20"
+          className="border-blue-400/50 text-blue-300 hover:bg-blue-500/20 text-lg py-3 px-6"
         >
-          <PlayCircle className="w-4 h-4 mr-2" />
+          <PlayCircle className="w-5 h-5 mr-2" />
           Full Pipeline View
         </Button>
       </div>
@@ -214,13 +214,13 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
             <div key={stageKey} className="space-y-3">
               {/* Stage Header */}
               <Card className={`${stage.color} border transition-all duration-300 hover:shadow-lg`}>
-                <CardHeader className="p-4">
-                  <CardTitle className="text-sm font-semibold text-foreground flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <StageIcon className="w-4 h-4" />
+                <CardHeader className="p-5">
+                  <CardTitle className="text-base font-bold text-white flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <StageIcon className="w-5 h-5" />
                       {stage.name}
                     </div>
-                    <Badge variant="secondary" className="text-xs">
+                    <Badge variant="secondary" className="text-sm px-3 py-1 bg-blue-500/20 text-blue-200">
                       {stage.items.length}
                     </Badge>
                   </CardTitle>
@@ -232,9 +232,9 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                 {stage.items.length > 0 ? (
                   stage.items.map((item, index) => renderPipelineCard(item, stageKey, index))
                 ) : (
-                  <Card className="bg-slate-800/30 backdrop-blur-sm border-slate-700/30 border-dashed">
-                    <CardContent className="p-4 text-center">
-                      <p className="text-xs text-slate-400">No items</p>
+                  <Card className="bg-white/5 backdrop-blur-sm border-white/20 border-dashed">
+                    <CardContent className="p-5 text-center">
+                      <p className="text-sm text-white/60 font-medium">No items</p>
                     </CardContent>
                   </Card>
                 )}
@@ -244,10 +244,10 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
               {stageKey === 'review' && stage.items.length > 0 && (
                 <Button 
                   onClick={() => onNavigate('/article-preview')}
-                  size="sm" 
-                  className="w-full bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-700 hover:to-red-700 text-white"
+                  size="default" 
+                  className="w-full bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-700 hover:to-red-700 text-white font-semibold text-base py-3"
                 >
-                  <Eye className="w-3 h-3 mr-2" />
+                  <Eye className="w-4 h-4 mr-2" />
                   Review All (+{stage.items.length * 50} XP)
                 </Button>
               )}
@@ -257,24 +257,24 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       </div>
 
       {/* Pipeline Summary */}
-      <Card className="bg-gradient-to-r from-slate-800/60 to-slate-900/60 backdrop-blur-md border-slate-700/50">
-        <CardContent className="p-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+      <Card className="bg-white/10 backdrop-blur-md border-white/20">
+        <CardContent className="p-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             <div className="text-center">
-              <div className="text-2xl font-bold text-blue-400">{contentQueue.length}</div>
-              <div className="text-sm text-slate-300">Videos Processing</div>
+              <div className="text-3xl font-bold text-blue-400 mb-2">{contentQueue.length}</div>
+              <div className="text-base text-white font-medium">Videos Processing</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-orange-400">{articlePreviews.filter(p => p.status === 'pending').length}</div>
-              <div className="text-sm text-slate-300">Awaiting Review</div>
+              <div className="text-3xl font-bold text-orange-400 mb-2">{articlePreviews.filter(p => p.status === 'pending').length}</div>
+              <div className="text-base text-white font-medium">Awaiting Review</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-green-400">{articles.filter(a => a.status === 'published').length}</div>
-              <div className="text-sm text-slate-300">Published Today</div>
+              <div className="text-3xl font-bold text-green-400 mb-2">{articles.filter(a => a.status === 'published').length}</div>
+              <div className="text-base text-white font-medium">Published Today</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-yellow-400">{articlePreviews.filter(p => p.status === 'pending').length * 50}</div>
-              <div className="text-sm text-slate-300">XP Available</div>
+              <div className="text-3xl font-bold text-yellow-400 mb-2">{articlePreviews.filter(p => p.status === 'pending').length * 50}</div>
+              <div className="text-base text-white font-medium">XP Available</div>
             </div>
           </div>
         </CardContent>

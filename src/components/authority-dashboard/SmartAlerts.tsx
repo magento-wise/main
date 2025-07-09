@@ -111,18 +111,18 @@ export const SmartAlerts: React.FC<SmartAlertsProps> = ({ stats, pendingCount })
   }
 
   return (
-    <Card className="bg-gradient-to-r from-slate-800/50 to-slate-900/50 backdrop-blur-md border-slate-700/50 shadow-lg">
-      <CardContent className="p-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <Card className="bg-white/10 backdrop-blur-md border-white/20 shadow-lg">
+      <CardContent className="p-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {alerts.slice(0, 3).map((alert, index) => {
             const Icon = alert.icon;
             return (
               <div 
                 key={index}
-                className={`flex items-center gap-3 p-3 rounded-lg border ${alert.bgColor} ${alert.borderColor} transition-all duration-300 hover:scale-105`}
+                className={`flex items-center gap-4 p-4 rounded-lg border ${alert.bgColor} ${alert.borderColor} transition-all duration-300 hover:scale-105`}
               >
-                <Icon className={`w-5 h-5 ${alert.color} flex-shrink-0`} />
-                <p className="text-sm text-foreground/90 font-medium">
+                <Icon className={`w-6 h-6 ${alert.color} flex-shrink-0`} />
+                <p className="text-base text-white font-semibold leading-snug">
                   {alert.text}
                 </p>
               </div>
@@ -131,8 +131,8 @@ export const SmartAlerts: React.FC<SmartAlertsProps> = ({ stats, pendingCount })
         </div>
         
         {alerts.length > 3 && (
-          <div className="mt-3 text-center">
-            <Badge variant="secondary" className="text-xs">
+          <div className="mt-4 text-center">
+            <Badge variant="secondary" className="text-sm px-3 py-1 bg-blue-500/20 text-blue-200 border border-blue-500/30">
               +{alerts.length - 3} more insights available
             </Badge>
           </div>
