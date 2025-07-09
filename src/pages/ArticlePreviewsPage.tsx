@@ -71,6 +71,7 @@ const ArticlePreviewsPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const [refreshInterval, setRefreshInterval] = useState<NodeJS.Timeout | null>(null);
+  const [activeStage, setActiveStage] = useState<string>('pending');
 
   // Status mapping as requested
   const statusMapping = {
@@ -80,6 +81,64 @@ const ArticlePreviewsPage = () => {
     awaiting_full_article_review: "Full article generated, waiting for user preview",
     ready_to_publish: "User approved full article",
     editing_required: "User requested edits"
+  };
+
+  // Stage color mapping
+  const stageColors = {
+    pending: { 
+      bg: 'bg-gradient-to-br from-orange-800/5 to-amber-900/5', 
+      border: 'border-orange-400', 
+      text: 'text-orange-400',
+      card: 'border-orange-400/50 bg-orange-500/10',
+      active: 'bg-orange-500/20 border-orange-500'
+    },
+    approved: { 
+      bg: 'bg-gradient-to-br from-green-800/5 to-emerald-900/5', 
+      border: 'border-green-400', 
+      text: 'text-green-400',
+      card: 'border-green-400/50 bg-green-500/10',
+      active: 'bg-green-500/20 border-green-500'
+    },
+    rejected: { 
+      bg: 'bg-gradient-to-br from-red-800/5 to-rose-900/5', 
+      border: 'border-red-400', 
+      text: 'text-red-400',
+      card: 'border-red-400/50 bg-red-500/10',
+      active: 'bg-red-500/20 border-red-500'
+    },
+    awaiting: { 
+      bg: 'bg-gradient-to-br from-purple-800/5 to-indigo-900/5', 
+      border: 'border-purple-400', 
+      text: 'text-purple-400',
+      card: 'border-purple-400/50 bg-purple-500/10',
+      active: 'bg-purple-500/20 border-purple-500'
+    },
+    ready: { 
+      bg: 'bg-gradient-to-br from-cyan-800/5 to-blue-900/5', 
+      border: 'border-cyan-400', 
+      text: 'text-cyan-400',
+      card: 'border-cyan-400/50 bg-cyan-500/10',
+      active: 'bg-cyan-500/20 border-cyan-500'
+    },
+    publishing: { 
+      bg: 'bg-gradient-to-br from-blue-800/5 to-indigo-900/5', 
+      border: 'border-blue-400', 
+      text: 'text-blue-400',
+      card: 'border-blue-400/50 bg-blue-500/10',
+      active: 'bg-blue-500/20 border-blue-500'
+    }
+  };
+
+  const getSearchPlaceholder = () => {
+    const placeholders = {
+      pending: "Search pending articles...",
+      approved: "Search approved articles...",
+      rejected: "Search rejected articles...",
+      awaiting: "Search awaiting articles...",
+      ready: "Search ready articles...",
+      publishing: "Search publishing articles..."
+    };
+    return placeholders[activeStage] || "Search articles...";
   };
 
   useEffect(() => {
@@ -369,8 +428,8 @@ const ArticlePreviewsPage = () => {
     );
   };
 
-  const renderPreviewCard = (preview: ArticlePreview) => (
-    <Card key={preview.id} className="bg-white/5 border-white/10">
+  const renderPreviewCard = (preview: ArticlePreview, stage?: string) => (
+    <Card key={preview.id} className={`bg-white/5 border-white/10 transition-all duration-200 ${stage ? stageColors[stage]?.card : ''}`}>
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
           <div className="flex items-start gap-3">
@@ -436,8 +495,8 @@ const ArticlePreviewsPage = () => {
     </Card>
   );
 
-  const renderFullArticleCard = (article: FullArticle) => (
-    <Card key={article.id} className="bg-white/5 border-white/10">
+  const renderFullArticleCard = (article: FullArticle, stage?: string) => (
+    <Card key={article.id} className={`bg-white/5 border-white/10 transition-all duration-200 ${stage ? stageColors[stage]?.card : ''}`}>
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
           <div className="flex items-start gap-3">
@@ -495,13 +554,13 @@ const ArticlePreviewsPage = () => {
     </Card>
   );
 
-  const renderSection = (title: string, items: any[], icon: React.ReactNode) => {
+  const renderSection = (title: string, items: any[], icon: React.ReactNode, stage?: string) => {
     const filteredItems = filterItems(items);
     const sectionSelectedCount = filteredItems.filter(item => selectedItems.has(item.id)).length;
     const allSelected = filteredItems.length > 0 && sectionSelectedCount === filteredItems.length;
 
     return (
-      <Card className="bg-white/5 border-white/10">
+      <Card className={`bg-white/5 border-white/10 ${stage ? stageColors[stage]?.card : ''}`}>
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle className="text-white flex items-center gap-2">
@@ -528,7 +587,7 @@ const ArticlePreviewsPage = () => {
           ) : (
             <div className="grid gap-4">
               {filteredItems.map(item => 
-                item.suggested_title ? renderPreviewCard(item) : renderFullArticleCard(item)
+                item.suggested_title ? renderPreviewCard(item, stage) : renderFullArticleCard(item, stage)
               )}
             </div>
           )}
@@ -563,7 +622,7 @@ const ArticlePreviewsPage = () => {
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen bg-gradient-to-br from-blue-800 to-blue-900 flex w-full">
+      <div className={`min-h-screen flex w-full transition-all duration-300 ${stageColors[activeStage]?.bg || 'bg-gradient-to-br from-blue-800 to-blue-900'}`}>
         <AppSidebar />
         <div className="flex-1 flex flex-col">
           {/* Header */}
@@ -593,13 +652,54 @@ const ArticlePreviewsPage = () => {
 
           {/* Main Content */}
           <main className="flex-1 p-6 space-y-6">
+            {/* Stage Filter Boxes */}
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+              {[
+                { key: 'pending', label: 'Pending Review', count: pendingPreviews.length, icon: Eye },
+                { key: 'approved', label: 'Approved', count: approvedPreviews.length, icon: CheckCircle2 },
+                { key: 'rejected', label: 'Rejected', count: rejectedPreviews.length, icon: XCircle },
+                { key: 'awaiting', label: 'Awaiting Review', count: fullArticlesAwaitingReview.length, icon: FileText },
+                { key: 'ready', label: 'Final Approval', count: finalApprovalArticles.length, icon: PlayCircle },
+                { key: 'publishing', label: 'Publishing Queue', count: publishingQueueFiltered.length, icon: Send }
+              ].map((stage) => {
+                const IconComponent = stage.icon;
+                const isActive = activeStage === stage.key;
+                const colors = stageColors[stage.key];
+                return (
+                  <Card 
+                    key={stage.key}
+                    className={`cursor-pointer transition-all duration-200 hover:scale-105 ${
+                      isActive 
+                        ? `${colors.active} shadow-lg` 
+                        : 'bg-white/5 border-white/10 hover:bg-white/10'
+                    }`}
+                    onClick={() => setActiveStage(stage.key)}
+                  >
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-3">
+                        <IconComponent className={`w-5 h-5 ${isActive ? colors.text : 'text-white/60'}`} />
+                        <div>
+                          <p className={`text-sm font-medium ${isActive ? colors.text : 'text-white/80'}`}>
+                            {stage.label}
+                          </p>
+                          <p className={`text-2xl font-bold ${isActive ? colors.text : 'text-white'}`}>
+                            {stage.count}
+                          </p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+
             {/* Search and Bulk Actions */}
             <div className="flex items-center justify-between gap-4">
               <div className="flex-1 max-w-md">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white/60 w-4 h-4" />
                   <Input
-                    placeholder="Search articles..."
+                    placeholder={getSearchPlaceholder()}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-10 bg-white/5 border-white/20 text-white placeholder-white/60"
@@ -642,41 +742,45 @@ const ArticlePreviewsPage = () => {
               )}
             </div>
 
-            {/* Sections */}
-            <div className="space-y-6">
-              {renderSection(
+            {/* Active Stage Content */}
+            <div className="opacity-100 transition-opacity duration-200">
+              {activeStage === 'pending' && renderSection(
                 "Pending Review",
                 pendingPreviews,
-                <Eye className="w-5 h-5 text-orange-400" />
+                <Eye className="w-5 h-5 text-orange-400" />,
+                'pending'
               )}
               
-              {renderSection(
+              {activeStage === 'approved' && renderSection(
                 "Approved Previews", 
                 approvedPreviews,
-                <CheckCircle2 className="w-5 h-5 text-green-400" />
+                <CheckCircle2 className="w-5 h-5 text-green-400" />,
+                'approved'
               )}
               
-              {renderSection(
+              {activeStage === 'rejected' && renderSection(
                 "Rejected",
                 rejectedPreviews,
-                <XCircle className="w-5 h-5 text-red-400" />
+                <XCircle className="w-5 h-5 text-red-400" />,
+                'rejected'
               )}
               
-              {renderSection(
+              {activeStage === 'awaiting' && renderSection(
                 "Full Article – Waiting for Preview",
                 fullArticlesAwaitingReview,
-                <FileText className="w-5 h-5 text-purple-400" />
+                <FileText className="w-5 h-5 text-purple-400" />,
+                'awaiting'
               )}
               
-              {renderSection(
+              {activeStage === 'ready' && renderSection(
                 "Final Approval",
                 finalApprovalArticles,
-                <PlayCircle className="w-5 h-5 text-cyan-400" />
+                <PlayCircle className="w-5 h-5 text-cyan-400" />,
+                'ready'
               )}
               
-              {/* Publishing Queue Section */}
-              {publishingQueueFiltered.length > 0 && (
-                <Card className="bg-white/5 border-white/10">
+              {activeStage === 'publishing' && publishingQueueFiltered.length > 0 && (
+                <Card className={`bg-white/5 border-white/10 ${stageColors.publishing.card}`}>
                   <CardHeader>
                     <CardTitle className="text-white flex items-center gap-2">
                       <Send className="w-5 h-5 text-blue-400" />
@@ -688,10 +792,9 @@ const ArticlePreviewsPage = () => {
                   </CardHeader>
                   <CardContent>
                     <div className="grid gap-4 mb-6">
-                      {publishingQueueFiltered.map(article => renderFullArticleCard(article))}
+                      {publishingQueueFiltered.map(article => renderFullArticleCard(article, 'publishing'))}
                     </div>
                     
-                    {/* Publishing Controls */}
                     <div className="border-t border-white/10 pt-6">
                       <PublishingControls
                         userId={user.id}
