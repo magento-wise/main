@@ -34,11 +34,11 @@ const Channels = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
-      <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">Channel Manager</h1>
-          <p className="text-gray-300">Manage your YouTube channels and publishing settings</p>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 px-4 py-6 lg:px-6 xl:px-8">
+      <div className="max-w-[1440px] mx-auto w-full">
+        <div className="mb-8 lg:mb-10">
+          <h1 className="text-4xl lg:text-5xl font-bold text-white mb-3">Channel Manager</h1>
+          <p className="text-lg lg:text-xl text-gray-300">Manage your YouTube channels and publishing settings</p>
         </div>
         
         <ChannelManager customerId={customer.id} onStatsUpdate={handleUpdate} />

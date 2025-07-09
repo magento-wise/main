@@ -212,19 +212,19 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
   const hasValidInput = channelId.trim().length > 0;
   return <Card className="bg-white/5 backdrop-blur-md border-white/10">
       <CardHeader>
-        <CardTitle className="text-white flex items-center">
-          <Plus className="w-5 h-5 mr-2" />
+        <CardTitle className="text-white text-2xl lg:text-3xl flex items-center">
+          <Plus className="w-6 h-6 lg:w-7 lg:h-7 mr-3" />
           Add YouTube Channel
         </CardTitle>
-        <CardDescription className="text-gray-300">
+        <CardDescription className="text-gray-300 text-lg lg:text-xl">
           Enter a YouTube channel URL or ID. The channel will be automatically validated and added to your content sources.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
+      <CardContent className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="space-y-3">
             <div className="flex items-center gap-2">
-              <Label htmlFor="channel-id" className="text-white">
+              <Label htmlFor="channel-id" className="text-white text-lg lg:text-xl font-medium">
                 YouTube Channel ID or URL
               </Label>
               <TooltipProvider>
@@ -256,9 +256,9 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
               </TooltipProvider>
             </div>
             
-            <div className="flex gap-2">
-              <div className="flex-1 space-y-2">
-                <Input id="channel-id" type="text" placeholder="https://youtube.com/@channelname or UCxxxxxxxxxxxxxxxxxx" value={channelId} onChange={e => handleChannelIdChange(e.target.value)} className="bg-white/10 border-white/20 text-white placeholder-gray-400" disabled={loading} />
+            <div className="flex gap-3">
+              <div className="flex-1 space-y-3">
+                <Input id="channel-id" type="text" placeholder="https://youtube.com/@channelname or UCxxxxxxxxxxxxxxxxxx" value={channelId} onChange={e => handleChannelIdChange(e.target.value)} className="bg-white/10 border-white/20 text-white placeholder-gray-400 h-12 text-lg" disabled={loading} />
                 
                 {/* Real-time format validation */}
                 {channelId && !validation.isValid && <div className="flex items-start space-x-2 p-2 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
@@ -285,22 +285,22 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
                   </div>}
               </div>
               
-              <Button type="submit" disabled={!hasValidInput || loading} className="bg-gradient-to-r from-red-400 to-red-500 hover:from-red-500 hover:to-red-600 px-6 py-2 min-w-[120px] text-white">
+              <Button type="submit" disabled={!hasValidInput || loading} className="bg-gradient-to-r from-red-400 to-red-500 hover:from-red-500 hover:to-red-600 px-8 py-3 h-12 min-w-[140px] text-white text-lg font-medium">
                 {loading ? <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
                     Adding...
                   </> : <>
-                    <Youtube className="w-4 h-4 mr-2" />
+                    <Youtube className="w-5 h-5 mr-2" />
                     Add Channel
                   </>}
               </Button>
             </div>
             
-            <div className="space-y-1">
-              <p className="text-xs text-gray-400">
+            <div className="space-y-2">
+              <p className="text-sm lg:text-base text-gray-400">
                 You can enter a Channel ID (24 characters starting with "UC") or any YouTube channel URL like @channelname or /channel/UC...
               </p>
-              <p className="text-xs text-green-400">
+              <p className="text-sm lg:text-base text-green-400">
                 ✓ Click "Add Channel" and we'll automatically validate and add it for you
               </p>
             </div>
