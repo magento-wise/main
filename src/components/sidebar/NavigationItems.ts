@@ -206,13 +206,7 @@ export const developerItems = [
     title: 'Users',
     url: '/admin/users',
     icon: Users,
-    description: 'User management and administration'
-  },
-  {
-    title: 'User Workflow Monitor',
-    url: '/admin/users',
-    icon: Monitor,
-    description: 'Monitor individual user workflow processing status'
+    description: 'User management and workflow monitoring'
   },
   {
     title: 'Tokens Usage',
