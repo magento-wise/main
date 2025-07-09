@@ -6,6 +6,7 @@ import ProcessingQueueCard from './youtube/ProcessingQueueCard';
 import MonitoringControlsCard from './youtube/MonitoringControlsCard';
 import SystemStatisticsCard from './youtube/SystemStatisticsCard';
 import ChannelHealthCheck from './youtube/ChannelHealthCheck';
+import YouTubeDurationSettings from './youtube/YouTubeDurationSettings';
 
 const YouTubeSystem = () => {
   const [refreshTrigger, setRefreshTrigger] = React.useState(0);
@@ -16,6 +17,9 @@ const YouTubeSystem = () => {
 
   return (
     <div className="space-y-6">
+      {/* YouTube Duration Settings - New Section */}
+      <YouTubeDurationSettings />
+
       {/* YouTube Monitoring Controls - New Section */}
       <YouTubeMonitoringControls key={refreshTrigger} />
 

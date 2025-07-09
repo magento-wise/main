@@ -44,7 +44,48 @@ async function fetchChannelVideos(channelId: string, youtubeApiKey: string) {
 
 async function filterValidContent(videos: any[], youtubeApiKey: string) {
   console.log(`🔍 Applying content validation to ${videos.length} videos`);
-  console.log(`📋 Filtering criteria: Minimum 4 minutes duration, regular videos only`);
+  
+  // Get YouTube duration settings from database
+  const { data: settingsData, error: settingsError } = await supabase
+    .from('system_controls')
+    .select('setting_key, setting_value')
+    .in('setting_key', [
+      'youtube_min_duration_seconds',
+      'youtube_shorts_max_duration_seconds',
+      'youtube_max_duration_seconds'
+    ]);
+
+  if (settingsError) {
+    console.error('Error fetching duration settings:', settingsError);
+    console.log('⚠️ Using default duration settings due to database error');
+  }
+
+  // Parse settings with defaults
+  const settings = {
+    minDuration: 240, // 4 minutes default
+    shortsMaxDuration: 60, // 1 minute default  
+    maxDuration: 7200 // 2 hours default
+  };
+
+  settingsData?.forEach(setting => {
+    switch (setting.setting_key) {
+      case 'youtube_min_duration_seconds':
+        settings.minDuration = parseInt(String(setting.setting_value));
+        break;
+      case 'youtube_shorts_max_duration_seconds':
+        settings.shortsMaxDuration = parseInt(String(setting.setting_value));
+        break;
+      case 'youtube_max_duration_seconds':
+        settings.maxDuration = parseInt(String(setting.setting_value));
+        break;
+    }
+  });
+
+  console.log(`📋 Filtering criteria:`, {
+    minDuration: `${Math.floor(settings.minDuration / 60)}m`,
+    shortsMaxDuration: `${settings.shortsMaxDuration}s`,
+    maxDuration: `${Math.floor(settings.maxDuration / 60)}m`
+  });
   
   // Get video IDs for batch processing
   const videoIds = videos.map(video => video.id.videoId).join(',');
@@ -74,29 +115,34 @@ async function filterValidContent(videos: any[], youtubeApiKey: string) {
         const durationSeconds = durationInSeconds % 60;
         const durationDisplay = `${durationMinutes}:${durationSeconds.toString().padStart(2, '0')}`;
         
-        // Content validation: 4-minute minimum for quality article generation
-        if (durationInSeconds >= 240) { // 4 minutes minimum
-          if (durationInSeconds <= 1800) { // 30 minutes maximum for optimal results
-            filteredVideos.push(video);
-            console.log(`✅ APPROVED: "${video.snippet.title}" (${durationDisplay}) - Optimal length for article generation`);
+        // Content validation using configurable duration settings
+        if (durationInSeconds >= settings.minDuration) {
+          // Check maximum duration limit (if configured)
+          if (settings.maxDuration > 0 && durationInSeconds > settings.maxDuration) {
+            rejectedVideos.push({
+              title: video.snippet.title,
+              duration: durationDisplay,
+              reason: `Video exceeds maximum duration limit of ${Math.floor(settings.maxDuration / 60)} minutes`
+            });
+            console.log(`🚫 REJECTED: "${video.snippet.title}" (${durationDisplay}) - Exceeds maximum duration limit`);
           } else {
             filteredVideos.push(video);
-            console.log(`✅ APPROVED: "${video.snippet.title}" (${durationDisplay}) - Long format video accepted`);
+            console.log(`✅ APPROVED: "${video.snippet.title}" (${durationDisplay}) - Meets duration requirements`);
           }
-        } else if (durationInSeconds < 60) {
+        } else if (durationInSeconds < settings.shortsMaxDuration) {
           rejectedVideos.push({
             title: video.snippet.title,
             duration: durationDisplay,
-            reason: 'YouTube Shorts cannot be converted to articles - please select a regular video'
+            reason: `YouTube Shorts cannot be converted to articles - please select a regular video (under ${settings.shortsMaxDuration}s detected)`
           });
           console.log(`🚫 REJECTED: YouTube Short "${video.snippet.title}" (${durationDisplay}) - Shorts not suitable for articles`);
         } else {
           rejectedVideos.push({
             title: video.snippet.title,
             duration: durationDisplay,
-            reason: 'Video must be at least 4 minutes long for quality article generation'
+            reason: `Video must be at least ${Math.floor(settings.minDuration / 60)} minutes long for quality article generation`
           });
-          console.log(`🚫 REJECTED: "${video.snippet.title}" (${durationDisplay}) - Below 4-minute minimum requirement`);
+          console.log(`🚫 REJECTED: "${video.snippet.title}" (${durationDisplay}) - Below ${Math.floor(settings.minDuration / 60)}-minute minimum requirement`);
         }
       } else {
         // If we can't get details, include the video to be safe
@@ -114,7 +160,7 @@ async function filterValidContent(videos: any[], youtubeApiKey: string) {
       rejectedVideos.forEach(rejected => {
         console.log(`    - "${rejected.title}" (${rejected.duration}): ${rejected.reason}`);
       });
-      console.log(`  💡 Tip: Optimal video length for best results is 4-30 minutes`);
+      console.log(`  💡 Tip: Optimal video length for best results is ${Math.floor(settings.minDuration / 60)}+ minutes`);
     }
     
     return filteredVideos;
