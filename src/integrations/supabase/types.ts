@@ -1218,7 +1218,6 @@ export type Database = {
       }
       owner_config: {
         Row: {
-          activepieces_workspace_id: string | null
           claude_api_key: string | null
           created_at: string | null
           global_settings: Json | null
@@ -1229,7 +1228,6 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
-          activepieces_workspace_id?: string | null
           claude_api_key?: string | null
           created_at?: string | null
           global_settings?: Json | null
@@ -1240,7 +1238,6 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
-          activepieces_workspace_id?: string | null
           claude_api_key?: string | null
           created_at?: string | null
           global_settings?: Json | null
