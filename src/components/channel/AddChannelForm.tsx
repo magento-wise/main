@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,6 +14,7 @@ import { useChannelAvatarExtraction } from '@/hooks/useChannelAvatarExtraction';
 interface AddChannelFormProps {
   customerId: string;
   onChannelAdded: () => void;
+  hasExistingChannels?: boolean;
 }
 interface ChannelValidationResult {
   success: boolean;
@@ -32,11 +34,13 @@ interface ChannelValidationResult {
 }
 const AddChannelForm: React.FC<AddChannelFormProps> = ({
   customerId,
-  onChannelAdded
+  onChannelAdded,
+  hasExistingChannels = false
 }) => {
   const [channelId, setChannelId] = useState('');
   const [loading, setLoading] = useState(false);
   const [lastValidationResult, setLastValidationResult] = useState<ChannelValidationResult | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const {
     extractChannelAvatar
   } = useChannelAvatarExtraction();
@@ -186,6 +190,7 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       // Reset form
       setChannelId('');
       setLastValidationResult(null);
+      setIsModalOpen(false); // Close modal on success
       onChannelAdded();
     } catch (error: any) {
       console.error('Error adding channel:', error);
@@ -210,105 +215,182 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
     isValid: false
   };
   const hasValidInput = channelId.trim().length > 0;
-  return <Card className="bg-white/5 backdrop-blur-md border-white/10">
-      <CardHeader>
-        <CardTitle className="text-white text-2xl lg:text-3xl flex items-center">
-          <Plus className="w-6 h-6 lg:w-7 lg:h-7 mr-3" />
-          Add YouTube Channel
-        </CardTitle>
-        <CardDescription className="text-gray-300 text-lg lg:text-xl">
-          Enter a YouTube channel URL or ID. The channel will be automatically validated and added to your content sources.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Label htmlFor="channel-id" className="text-white text-lg lg:text-xl font-medium">
-                YouTube Channel ID or URL
-              </Label>
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button variant="ghost" size="sm" className="h-auto p-1 text-gray-400 hover:text-white">
-                      <HelpCircle className="w-4 h-4" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent className="w-80 bg-white border border-gray-200 shadow-lg">
-                    <div className="space-y-3">
-                      <h4 className="font-medium text-gray-900">How to find YouTube Channel URLs</h4>
-                      <div className="space-y-2 text-sm text-gray-600">
-                        <p><strong>Supported formats:</strong></p>
-                        <ul className="list-disc list-inside space-y-1 pl-2">
-                          <li>https://youtube.com/@channelname</li>
-                          <li>https://youtube.com/channel/UCxxxxxxxxxx</li>
-                          <li>https://youtube.com/c/channelname</li>
-                          <li>https://youtube.com/user/username</li>
-                          <li>Direct Channel ID: UCxxxxxxxxxx</li>
-                        </ul>
-                        <p className="text-xs text-gray-500 mt-2">
-                          Simply paste any YouTube channel URL and we'll extract the channel information automatically.
-                        </p>
-                      </div>
-                    </div>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            </div>
-            
-            <div className="flex gap-3">
-              <div className="flex-1 space-y-3">
-                <Input id="channel-id" type="text" placeholder="https://youtube.com/@channelname or UCxxxxxxxxxxxxxxxxxx" value={channelId} onChange={e => handleChannelIdChange(e.target.value)} className="bg-white/10 border-white/20 text-white placeholder-gray-400 h-12 text-lg" disabled={loading} />
-                
-                {/* Real-time format validation */}
-                {channelId && !validation.isValid && <div className="flex items-start space-x-2 p-2 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
-                    <HelpCircle className="w-4 h-4 text-yellow-400 mt-0.5 flex-shrink-0" />
-                    <div className="text-xs text-yellow-400">
-                      <p>Please enter a valid YouTube channel URL or ID</p>
-                      <p className="mt-1">Example: https://youtube.com/@channelname</p>
-                    </div>
-                  </div>}
-                
-                {/* Last validation result display */}
-                {lastValidationResult && <div className={`flex items-start space-x-2 p-3 rounded-lg border ${lastValidationResult.valid ? 'bg-green-500/10 border-green-500/20 text-green-400' : 'bg-red-500/10 border-red-500/20 text-red-400'}`}>
-                    {lastValidationResult.valid ? <CheckCircle className="w-4 h-4 mt-0.5 flex-shrink-0" /> : <XCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />}
-                    <div className="flex-1">
-                      <p className="text-sm font-medium">
-                        {lastValidationResult.valid ? 'Channel Validated' : 'Validation Failed'}
-                      </p>
-                      {lastValidationResult.valid && lastValidationResult.channelData ? <div className="text-xs mt-1 space-y-1">
-                          <p><strong>Channel:</strong> {lastValidationResult.channelData.title}</p>
-                          <p><strong>Subscribers:</strong> {lastValidationResult.channelData.subscriberCount.toLocaleString()}</p>
-                          <p><strong>Videos:</strong> {lastValidationResult.channelData.videoCount.toLocaleString()}</p>
-                        </div> : <p className="text-xs mt-1">{lastValidationResult.error || lastValidationResult.message}</p>}
-                    </div>
-                  </div>}
-              </div>
-              
-              <Button type="submit" disabled={!hasValidInput || loading} className="bg-gradient-to-r from-red-400 to-red-500 hover:from-red-500 hover:to-red-600 px-8 py-3 h-12 min-w-[140px] text-white text-lg font-medium">
-                {loading ? <>
-                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                    Adding...
-                  </> : <>
-                    <Youtube className="w-5 h-5 mr-2" />
-                    Add Channel
-                  </>}
-              </Button>
-            </div>
-            
-            <div className="space-y-2">
-              <p className="text-sm lg:text-base text-gray-400">
-                You can enter a Channel ID (24 characters starting with "UC") or any YouTube channel URL like @channelname or /channel/UC...
-              </p>
-              <p className="text-sm lg:text-base text-green-400">
-                ✓ Click "Add Channel" and we'll automatically validate and add it for you
-              </p>
-            </div>
-          </div>
-        </form>
 
-        <ChannelHelp />
-      </CardContent>
-    </Card>;
+  // Create the form content that can be reused in both inline and modal versions
+  const formContent = (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <Label htmlFor="channel-id" className="text-white text-lg lg:text-xl font-medium">
+            YouTube Channel ID or URL
+          </Label>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="sm" className="h-auto p-1 text-gray-400 hover:text-white">
+                  <HelpCircle className="w-4 h-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent className="w-80 bg-white border border-gray-200 shadow-lg">
+                <div className="space-y-3">
+                  <h4 className="font-medium text-gray-900">How to find YouTube Channel URLs</h4>
+                  <div className="space-y-2 text-sm text-gray-600">
+                    <p><strong>Supported formats:</strong></p>
+                    <ul className="list-disc list-inside space-y-1 pl-2">
+                      <li>https://youtube.com/@channelname</li>
+                      <li>https://youtube.com/channel/UCxxxxxxxxxx</li>
+                      <li>https://youtube.com/c/channelname</li>
+                      <li>https://youtube.com/user/username</li>
+                      <li>Direct Channel ID: UCxxxxxxxxxx</li>
+                    </ul>
+                    <p className="text-xs text-gray-500 mt-2">
+                      Simply paste any YouTube channel URL and we'll extract the channel information automatically.
+                    </p>
+                  </div>
+                </div>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
+        
+        <div className="flex gap-3">
+          <div className="flex-1 space-y-3">
+            <Input 
+              id="channel-id" 
+              type="text" 
+              placeholder="https://youtube.com/@channelname or UCxxxxxxxxxxxxxxxxxx" 
+              value={channelId} 
+              onChange={e => handleChannelIdChange(e.target.value)} 
+              className="bg-white/10 border-white/20 text-white placeholder-gray-400 h-12 text-lg" 
+              disabled={loading} 
+            />
+            
+            {/* Real-time format validation */}
+            {channelId && !validation.isValid && (
+              <div className="flex items-start space-x-2 p-2 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
+                <HelpCircle className="w-4 h-4 text-yellow-400 mt-0.5 flex-shrink-0" />
+                <div className="text-xs text-yellow-400">
+                  <p>Please enter a valid YouTube channel URL or ID</p>
+                  <p className="mt-1">Example: https://youtube.com/@channelname</p>
+                </div>
+              </div>
+            )}
+            
+            {/* Last validation result display */}
+            {lastValidationResult && (
+              <div className={`flex items-start space-x-2 p-3 rounded-lg border ${
+                lastValidationResult.valid 
+                  ? 'bg-green-500/10 border-green-500/20 text-green-400' 
+                  : 'bg-red-500/10 border-red-500/20 text-red-400'
+              }`}>
+                {lastValidationResult.valid ? (
+                  <CheckCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                ) : (
+                  <XCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                )}
+                <div className="flex-1">
+                  <p className="text-sm font-medium">
+                    {lastValidationResult.valid ? 'Channel Validated' : 'Validation Failed'}
+                  </p>
+                  {lastValidationResult.valid && lastValidationResult.channelData ? (
+                    <div className="text-xs mt-1 space-y-1">
+                      <p><strong>Channel:</strong> {lastValidationResult.channelData.title}</p>
+                      <p><strong>Subscribers:</strong> {lastValidationResult.channelData.subscriberCount.toLocaleString()}</p>
+                      <p><strong>Videos:</strong> {lastValidationResult.channelData.videoCount.toLocaleString()}</p>
+                    </div>
+                  ) : (
+                    <p className="text-xs mt-1">{lastValidationResult.error || lastValidationResult.message}</p>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+          
+          <Button 
+            type="submit" 
+            disabled={!hasValidInput || loading} 
+            className="bg-gradient-to-r from-red-400 to-red-500 hover:from-red-500 hover:to-red-600 px-8 py-3 h-12 min-w-[140px] text-white text-lg font-medium"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                Adding...
+              </>
+            ) : (
+              <>
+                <Youtube className="w-5 h-5 mr-2" />
+                Add Channel
+              </>
+            )}
+          </Button>
+        </div>
+        
+        <div className="space-y-2">
+          <p className="text-sm lg:text-base text-gray-400">
+            You can enter a Channel ID (24 characters starting with "UC") or any YouTube channel URL like @channelname or /channel/UC...
+          </p>
+          <p className="text-sm lg:text-base text-green-400">
+            ✓ Click "Add Channel" and we'll automatically validate and add it for you
+          </p>
+        </div>
+      </div>
+    </form>
+  );
+
+  // If user has existing channels, show compact button with modal
+  if (hasExistingChannels) {
+    return (
+      <div className="animate-fade-in">
+        <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+          <DialogTrigger asChild>
+            <Button 
+              className="bg-gradient-to-r from-red-400 to-red-500 hover:from-red-500 hover:to-red-600 text-white text-lg font-medium px-8 py-4 h-14 w-full md:w-auto hover-scale"
+            >
+              <Plus className="w-6 h-6 mr-3" />
+              Add New Channel
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="bg-slate-900 border-white/10 max-w-2xl">
+            <DialogHeader>
+              <DialogTitle className="text-white text-2xl lg:text-3xl flex items-center">
+                <Plus className="w-6 h-6 lg:w-7 lg:h-7 mr-3" />
+                Add YouTube Channel
+              </DialogTitle>
+              <DialogDescription className="text-gray-300 text-lg">
+                Enter a YouTube channel URL or ID. The channel will be automatically validated and added to your content sources.
+              </DialogDescription>
+            </DialogHeader>
+            
+            <div className="space-y-6 mt-6">
+              {formContent}
+              <ChannelHelp />
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+    );
+  }
+
+  // For new users (no existing channels), show the full inline form
+  return (
+    <div className="animate-fade-in">
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white text-2xl lg:text-3xl flex items-center">
+            <Plus className="w-6 h-6 lg:w-7 lg:h-7 mr-3" />
+            Add Your First YouTube Channel
+          </CardTitle>
+          <CardDescription className="text-gray-300 text-lg lg:text-xl">
+            Get started by adding your first YouTube channel. We'll automatically monitor it for new content and generate articles for you.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {formContent}
+          <ChannelHelp />
+        </CardContent>
+      </Card>
+    </div>
+  );
 };
+
 export default AddChannelForm;

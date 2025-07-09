@@ -148,7 +148,8 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
     <div className="space-y-6">
       <AddChannelForm 
         customerId={customerId} 
-        onChannelAdded={handleChannelAdded} 
+        onChannelAdded={handleChannelAdded}
+        hasExistingChannels={channels.length > 0}
       />
       
       <ChannelList 
