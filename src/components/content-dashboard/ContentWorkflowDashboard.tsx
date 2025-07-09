@@ -335,6 +335,8 @@ const ContentWorkflowDashboard = () => {
           const totalItems = groupedItems[stageKey]?.length || 0;
           const IconComponent = config.icon;
           
+          console.log('🎯 Debug: Rendering stage:', stageKey, 'with', totalItems, 'items');
+          
           return (
             <Card key={stageKey} className={`${config.bgClass} h-fit`}>
               <CardHeader className="pb-4">

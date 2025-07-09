@@ -122,6 +122,9 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
 
       if (articlesError) throw articlesError;
 
+      console.log('📊 Debug: Raw articles data:', articles);
+      console.log('📊 Debug: Articles count:', articles?.length || 0);
+
       // Transform data to workflow items - only using articles table
       const workflowItems: WorkflowItem[] = [];
 
@@ -132,6 +135,14 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
 
         // Map status directly to stage as per user specifications
         stage = statusToStageMap[status] || 'processing_queue';
+
+        console.log('📊 Debug: Article processing:', {
+          id: article.id,
+          title: article.title,
+          rawStatus: article.status,
+          mappedStage: stage,
+          finalStatus: status
+        });
 
         workflowItems.push({
           id: article.id,
@@ -157,6 +168,13 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
         published: workflowItems.filter(item => item.stage === 'published').length,
         total: workflowItems.length
       };
+
+      console.log('📊 Debug: Final stats:', newStats);
+      console.log('📊 Debug: StatusToStageMap:', statusToStageMap);
+      console.log('📊 Debug: Workflow items by stage:', workflowItems.reduce((acc, item) => {
+        acc[item.stage] = (acc[item.stage] || 0) + 1;
+        return acc;
+      }, {} as Record<string, number>));
 
       setItems(workflowItems);
       setStats(newStats);
