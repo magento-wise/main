@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { CheckCircle, Clock, AlertTriangle, AlertCircle, Eye, RotateCcw, BarChart3, ChevronDown, ChevronUp } from 'lucide-react';
+import StageDetailModal from './StageDetailModal';
 
 interface StageData {
   id: string;
@@ -11,6 +12,7 @@ interface StageData {
   successRate?: number;
   lastActivity?: string;
   details: Record<string, any>;
+  count?: number;
 }
 
 interface WorkflowStageCardProps {
@@ -122,27 +124,40 @@ const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
           {/* Actions */}
           <div className="p-4 pt-0">
             <div className="flex space-x-2">
-              <Button 
-                size="sm" 
-                className="admin-button-secondary text-xs px-2 py-1 h-7 flex-1"
+              <StageDetailModal 
+                stage={data}
+                onRefresh={() => console.log('Refreshing stage:', data.id)}
+                onRetry={() => console.log('Retrying stage:', data.id)}
               >
-                <Eye className="w-3 h-3 mr-1" />
-                View
-              </Button>
+                <Button 
+                  size="sm" 
+                  className="admin-button-secondary text-xs px-2 py-1 h-7 flex-1"
+                >
+                  <Eye className="w-3 h-3 mr-1" />
+                  View Details
+                </Button>
+              </StageDetailModal>
               <Button 
                 size="sm" 
                 className="admin-button-secondary text-xs px-2 py-1 h-7 flex-1"
+                onClick={() => console.log('Retrying stage:', data.id)}
               >
                 <RotateCcw className="w-3 h-3 mr-1" />
                 Retry
               </Button>
-              <Button 
-                size="sm" 
-                className="admin-button-secondary text-xs px-2 py-1 h-7 flex-1"
+              <StageDetailModal 
+                stage={data}
+                onRefresh={() => console.log('Refreshing stage:', data.id)}
+                onRetry={() => console.log('Retrying stage:', data.id)}
               >
-                <BarChart3 className="w-3 h-3 mr-1" />
-                Stats
-              </Button>
+                <Button 
+                  size="sm" 
+                  className="admin-button-secondary text-xs px-2 py-1 h-7 flex-1"
+                >
+                  <BarChart3 className="w-3 h-3 mr-1" />
+                  Stats
+                </Button>
+              </StageDetailModal>
             </div>
           </div>
         </div>

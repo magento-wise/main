@@ -10,6 +10,7 @@ interface StageData {
   successRate?: number;
   lastActivity?: string;
   details: Record<string, any>;
+  count?: number;
 }
 
 interface ChannelDiscoveryStageProps {
@@ -30,6 +31,7 @@ const ChannelDiscoveryStage: React.FC<ChannelDiscoveryStageProps> = ({ data }) =
   const metrics = [
     { label: 'Duration', value: data.duration || 'N/A', key: 'duration' },
     { label: 'Success Rate', value: `${data.successRate || 0}%`, key: 'successRate' },
+    { label: 'Total Channels', value: `${data.count || 0}`, key: 'count' },
     { label: 'Channels Found', value: `${data.details.channelsFound || 0}`, key: 'channelsFound' },
     { label: 'API Status', value: data.details.apiStatus || 'Unknown', key: 'apiStatus' }
   ];

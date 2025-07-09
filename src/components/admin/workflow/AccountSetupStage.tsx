@@ -10,6 +10,7 @@ interface StageData {
   successRate?: number;
   lastActivity?: string;
   details: Record<string, any>;
+  count?: number;
 }
 
 interface AccountSetupStageProps {
@@ -30,6 +31,7 @@ const AccountSetupStage: React.FC<AccountSetupStageProps> = ({ data }) => {
   const metrics = [
     { label: 'Duration', value: data.duration || 'N/A', key: 'duration' },
     { label: 'Success Rate', value: `${data.successRate || 0}%`, key: 'successRate' },
+    { label: 'Setup Tasks', value: `${data.count || 0}`, key: 'count' },
     { label: 'Website URL', value: data.details.websiteUrl || 'Not set', key: 'websiteUrl' },
     { label: 'Industry', value: data.details.industryDetected || 'Unknown', key: 'industry' }
   ];
