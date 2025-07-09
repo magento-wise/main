@@ -38,7 +38,7 @@ const ChannelCard = ({
   onRemove
 }: ChannelCardProps) => {
   const { user } = useAuth();
-  const [selectedTimeRange, setSelectedTimeRange] = useState('6months');
+  const [selectedTimeRange, setSelectedTimeRange] = useState('1month');
   const [isProcessing, setIsProcessing] = useState(false);
   const [processedCount, setProcessedCount] = useState(0);
   const [videoCount, setVideoCount] = useState(0);
