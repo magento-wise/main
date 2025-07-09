@@ -10,7 +10,7 @@ import { useAuth } from '@/hooks/useAuth';
 import SecurityGuard from '@/components/security/SecurityGuard';
 
 // Import the new components
-import { YouTubeApiKeyManager } from '@/components/admin/youtube/YouTubeApiKeyManager';
+
 import { StatsOverview } from '@/components/system-monitor/StatsOverview';
 import { QueueTab } from '@/components/system-monitor/QueueTab';
 import { ArticlesTab } from '@/components/system-monitor/ArticlesTab';
@@ -243,9 +243,6 @@ const SystemMonitor = () => {
 
             <main className="flex-1 p-6">
               <div className="max-w-7xl mx-auto space-y-6">
-                {/* YouTube API Key Setup */}
-                <YouTubeApiKeyManager />
-
                 {/* Owner-only WordPress Reset Section */}
                 <OwnerControls isOwner={isOwner} />
 
