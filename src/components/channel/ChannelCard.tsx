@@ -5,11 +5,19 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
-import { Youtube, Trash2, ExternalLink, Users, Video, History, Clock, CheckCircle, AlertTriangle, Loader2 } from 'lucide-react';
+import { Youtube, Trash2, ExternalLink, Users, Video, History, Clock, CheckCircle, AlertTriangle, Loader2, RefreshCcw, XCircle } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+interface ProcessingStatus {
+  lastRange: string;
+  lastProcessedAt: string;
+  videosProcessed: number;
+  status: 'completed' | 'failed' | 'processing' | 'idle';
+  errorMessage?: string;
+}
+
 interface YouTubeChannel {
   id: string;
   channel_url: string;
@@ -26,6 +34,7 @@ interface YouTubeChannel {
   processed_videos_count?: number;
   last_processed_at?: string;
   customer_id: string;
+  processing_status?: ProcessingStatus;
 }
 interface ChannelCardProps {
   channel: YouTubeChannel;
@@ -44,6 +53,9 @@ const ChannelCard = ({
   const [videoCount, setVideoCount] = useState(0);
   const [estimatedVideos, setEstimatedVideos] = useState(0);
   const [processingProgress, setProcessingProgress] = useState(0);
+  const [processingStatus, setProcessingStatus] = useState<ProcessingStatus | null>(
+    channel.processing_status || null
+  );
 
   // Load processed videos count and user preferences
   useEffect(() => {
@@ -108,6 +120,11 @@ const ChannelCard = ({
   const handleTimeRangeChange = (newTimeRange: string) => {
     setSelectedTimeRange(newTimeRange);
     saveUserPreferences(newTimeRange);
+    
+    // Reset processing status if user changes time range
+    if (processingStatus && processingStatus.lastRange !== getTimeRangeLabel(newTimeRange)) {
+      setProcessingStatus(null);
+    }
   };
 
   const getTimeRangeLabel = (range: string) => {
@@ -201,8 +218,25 @@ const ChannelCard = ({
 
     if (error) {
       console.error('Historical processing error:', error);
+      // Update processing status with error
+      setProcessingStatus({
+        lastRange: timeRangeLabel,
+        lastProcessedAt: new Date().toISOString(),
+        videosProcessed: 0,
+        status: 'failed',
+        errorMessage: error.message
+      });
       throw new Error(error.message || "Failed to process historical videos. Please try again.");
     }
+
+    // Update processing status with success
+    const newStatus: ProcessingStatus = {
+      lastRange: timeRangeLabel,
+      lastProcessedAt: new Date().toISOString(),
+      videosProcessed: data.processed_count || 0,
+      status: 'completed'
+    };
+    setProcessingStatus(newStatus);
 
     toast({
       title: "Processing Complete!",
@@ -269,6 +303,15 @@ const ChannelCard = ({
     }
 
     setProcessingProgress(100);
+    
+    // Update processing status with batch completion
+    const newStatus: ProcessingStatus = {
+      lastRange: timeRangeLabel,
+      lastProcessedAt: new Date().toISOString(),
+      videosProcessed: totalProcessed,
+      status: 'completed'
+    };
+    setProcessingStatus(newStatus);
     
     toast({
       title: "Batch Processing Complete!",
@@ -501,27 +544,82 @@ const ChannelCard = ({
               </div>
             )}
 
-            <Button
-              onClick={handleProcessHistoricalVideos}
-              disabled={isProcessing || estimatedVideos === 0}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white"
-              size="sm"
-            >
-              {isProcessing ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  {estimatedVideos > 10 ? 'Batch Processing...' : 'Processing...'}
-                </>
-              ) : (
-                <>
-                  <History className="w-4 h-4 mr-2" />
-                  {estimatedVideos > 0 ? 
-                    `Process ${estimatedVideos} Videos${estimatedVideos > 10 ? ' (Batched)' : ''}` : 
-                    'No New Videos'
-                  }
-                </>
-              )}
-            </Button>
+            {/* Processing Status Display (when completed/failed) */}
+            {processingStatus && processingStatus.status !== 'processing' && !isProcessing && (
+              <div className="space-y-2">
+                {processingStatus.status === 'completed' ? (
+                  <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-3 space-y-2">
+                    <div className="flex items-center gap-2 text-sm text-green-400">
+                      <CheckCircle className="w-4 h-4" />
+                      <span>✅ Processed {processingStatus.videosProcessed} videos from {processingStatus.lastRange}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-green-300">
+                      <Clock className="w-3 h-3" />
+                      <span>🕓 Last processed: {new Date(processingStatus.lastProcessedAt).toLocaleDateString()}</span>
+                    </div>
+                    <Button
+                      onClick={() => setProcessingStatus(null)}
+                      variant="outline"
+                      size="sm"
+                      className="w-full mt-2 bg-green-500/10 border-green-500/30 text-green-400 hover:bg-green-500/20"
+                    >
+                      <RefreshCcw className="w-3 h-3 mr-2" />
+                      🔄 Reprocess
+                    </Button>
+                  </div>
+                ) : processingStatus.status === 'failed' ? (
+                  <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-3 space-y-2">
+                    <div className="flex items-center gap-2 text-sm text-red-400">
+                      <XCircle className="w-4 h-4" />
+                      <span>❌ Processing failed for {processingStatus.lastRange}</span>
+                    </div>
+                    {processingStatus.errorMessage && (
+                      <div className="text-xs text-red-300">
+                        Error: {processingStatus.errorMessage}
+                      </div>
+                    )}
+                    <div className="flex items-center gap-2 text-xs text-red-300">
+                      <Clock className="w-3 h-3" />
+                      <span>🕓 Attempted: {new Date(processingStatus.lastProcessedAt).toLocaleDateString()}</span>
+                    </div>
+                    <Button
+                      onClick={() => setProcessingStatus(null)}
+                      variant="outline"
+                      size="sm"
+                      className="w-full mt-2 bg-red-500/10 border-red-500/30 text-red-400 hover:bg-red-500/20"
+                    >
+                      <RefreshCcw className="w-3 h-3 mr-2" />
+                      🔄 Retry Processing
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+            )}
+
+            {/* Processing Button (when not completed or is actively processing) */}
+            {(!processingStatus || processingStatus.status === 'processing' || isProcessing) && (
+              <Button
+                onClick={handleProcessHistoricalVideos}
+                disabled={isProcessing || estimatedVideos === 0}
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                size="sm"
+              >
+                {isProcessing ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    {estimatedVideos > 10 ? 'Batch Processing...' : 'Processing...'}
+                  </>
+                ) : (
+                  <>
+                    <History className="w-4 h-4 mr-2" />
+                    {estimatedVideos > 0 ? 
+                      `Process ${estimatedVideos} Videos${estimatedVideos > 10 ? ' (Batched)' : ''}` : 
+                      'No New Videos'
+                    }
+                  </>
+                )}
+              </Button>
+            )}
           </div>
         </div>
         
