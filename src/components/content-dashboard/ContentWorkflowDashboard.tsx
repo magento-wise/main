@@ -1,0 +1,390 @@
+import React, { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Progress } from '@/components/ui/progress';
+import { useContentWorkflowData, WorkflowItem } from '@/hooks/useContentWorkflowData';
+import { 
+  Clock, 
+  Eye, 
+  Zap, 
+  CheckCircle, 
+  RefreshCw,
+  Search,
+  Play,
+  Image,
+  FileText,
+  Send,
+  Check,
+  AlertTriangle,
+  Loader,
+  Calendar,
+  ExternalLink,
+  ChevronRight
+} from 'lucide-react';
+import { toast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
+
+const ContentWorkflowDashboard = () => {
+  const { items, stats, loading, error, lastUpdated, refresh } = useContentWorkflowData();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [processingActions, setProcessingActions] = useState<Set<string>>(new Set());
+
+  // Filter items based on search
+  const filteredItems = items.filter(item =>
+    item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    item.channel_name?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  // Group items by stage
+  const groupedItems = filteredItems.reduce((acc, item) => {
+    if (!acc[item.stage]) acc[item.stage] = [];
+    acc[item.stage].push(item);
+    return acc;
+  }, {} as Record<string, WorkflowItem[]>);
+
+  // Stage configuration
+  const stageConfig = {
+    processing_queue: {
+      title: 'Processing Queue',
+      icon: Play,
+      color: 'blue',
+      bgClass: 'bg-blue-500/10 border-blue-500/20',
+      textClass: 'text-blue-400',
+      description: 'Videos being processed from YouTube'
+    },
+    awaiting_review: {
+      title: 'Awaiting Review',
+      icon: Eye,
+      color: 'orange',
+      bgClass: 'bg-orange-500/10 border-orange-500/20',
+      textClass: 'text-orange-400',
+      description: 'Article previews ready for approval'
+    },
+    banner_approval: {
+      title: 'Banner Generation',
+      icon: Image,
+      color: 'purple',
+      bgClass: 'bg-purple-500/10 border-purple-500/20',
+      textClass: 'text-purple-400',
+      description: 'Featured images being generated'
+    },
+    full_generation: {
+      title: 'Article Generation',
+      icon: FileText,
+      color: 'indigo',
+      bgClass: 'bg-indigo-500/10 border-indigo-500/20',
+      textClass: 'text-indigo-400',
+      description: 'Full articles being generated'
+    },
+    final_approval: {
+      title: 'Final Approval',
+      icon: CheckCircle,
+      color: 'yellow',
+      bgClass: 'bg-yellow-500/10 border-yellow-500/20',
+      textClass: 'text-yellow-400',
+      description: 'Articles awaiting final approval'
+    },
+    publishing_queue: {
+      title: 'Publishing Queue',
+      icon: Send,
+      color: 'cyan',
+      bgClass: 'bg-cyan-500/10 border-cyan-500/20',
+      textClass: 'text-cyan-400',
+      description: 'Articles queued for publishing'
+    },
+    published: {
+      title: 'Published',
+      icon: Check,
+      color: 'green',
+      bgClass: 'bg-green-500/10 border-green-500/20',
+      textClass: 'text-green-400',
+      description: 'Successfully published articles'
+    }
+  };
+
+  const handleApprovePreview = async (itemId: string) => {
+    setProcessingActions(prev => new Set(prev).add(itemId));
+    
+    try {
+      const { error } = await supabase
+        .from('article_previews')
+        .update({ 
+          status: 'approved',
+          approved_at: new Date().toISOString()
+        })
+        .eq('id', itemId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Preview Approved",
+        description: "Article preview has been approved and moved to generation queue."
+      });
+      
+      refresh();
+    } catch (error) {
+      console.error('Error approving preview:', error);
+      toast({
+        title: "Error",
+        description: "Failed to approve preview",
+        variant: "destructive"
+      });
+    } finally {
+      setProcessingActions(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(itemId);
+        return newSet;
+      });
+    }
+  };
+
+  const handleFinalApproval = async (itemId: string) => {
+    setProcessingActions(prev => new Set(prev).add(itemId));
+    
+    try {
+      const { error } = await supabase
+        .from('articles')
+        .update({ 
+          final_approval_at: new Date().toISOString()
+        })
+        .eq('id', itemId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Article Approved",
+        description: "Article has been approved and queued for publishing."
+      });
+      
+      refresh();
+    } catch (error) {
+      console.error('Error approving article:', error);
+      toast({
+        title: "Error",
+        description: "Failed to approve article",
+        variant: "destructive"
+      });
+    } finally {
+      setProcessingActions(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(itemId);
+        return newSet;
+      });
+    }
+  };
+
+  const getStatusBadge = (status: string, stage: string) => {
+    const statusConfig = {
+      pending: { label: 'Pending', class: 'bg-gray-500/20 text-gray-400' },
+      processing: { label: 'Processing', class: 'bg-blue-500/20 text-blue-400 animate-pulse' },
+      pending_review: { label: 'Needs Review', class: 'bg-orange-500/20 text-orange-400' },
+      generating: { label: 'Generating', class: 'bg-purple-500/20 text-purple-400 animate-pulse' },
+      awaiting_approval: { label: 'Awaiting Approval', class: 'bg-yellow-500/20 text-yellow-400' },
+      published: { label: 'Published', class: 'bg-green-500/20 text-green-400' }
+    };
+
+    const config = statusConfig[status] || statusConfig.pending;
+    return (
+      <Badge className={config.class}>
+        {config.label}
+      </Badge>
+    );
+  };
+
+  const renderActionButton = (item: WorkflowItem) => {
+    const isProcessing = processingActions.has(item.id);
+
+    switch (item.stage) {
+      case 'awaiting_review':
+        return (
+          <Button
+            size="sm"
+            onClick={() => handleApprovePreview(item.id)}
+            disabled={isProcessing}
+            className="bg-green-600 hover:bg-green-700 text-white"
+          >
+            {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+            Approve
+          </Button>
+        );
+      case 'final_approval':
+        return (
+          <Button
+            size="sm"
+            onClick={() => handleFinalApproval(item.id)}
+            disabled={isProcessing}
+            className="bg-blue-600 hover:bg-blue-700 text-white"
+          >
+            {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            Publish
+          </Button>
+        );
+      case 'published':
+        return (
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-white/20 text-white hover:bg-white/10"
+            onClick={() => window.open(item.video_url, '_blank')}
+          >
+            <ExternalLink className="w-4 h-4" />
+            View
+          </Button>
+        );
+      default:
+        return null;
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <RefreshCw className="w-6 h-6 animate-spin text-blue-400 mr-2" />
+        <span className="text-white">Loading workflow data...</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card className="bg-red-500/20 border-red-500/20 p-6 text-center">
+        <AlertTriangle className="w-12 h-12 text-red-400 mx-auto mb-4" />
+        <p className="text-red-400 mb-4">{error}</p>
+        <Button onClick={refresh} variant="outline" className="border-red-500/20 text-red-400">
+          Retry
+        </Button>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="text-center">
+        <h1 className="text-4xl font-bold text-white mb-2">Content Production Workflow</h1>
+        <p className="text-white/80 text-lg">Real-time view of your complete content pipeline</p>
+        
+        {/* Progress Overview */}
+        <div className="mt-6 max-w-6xl mx-auto">
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4 mb-6">
+            {Object.entries(stageConfig).map(([stageKey, config]) => {
+              const count = stats[stageKey as keyof typeof stats];
+              const IconComponent = config.icon;
+              
+              return (
+                <Card key={stageKey} className={`${config.bgClass} text-center`}>
+                  <CardContent className="p-4">
+                    <IconComponent className={`w-6 h-6 mx-auto mb-2 ${config.textClass}`} />
+                    <div className={`text-2xl font-bold ${config.textClass}`}>{count}</div>
+                    <div className="text-xs text-white/60">{config.title}</div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+          
+          {/* Total Progress */}
+          <div className="text-sm text-white/60 mb-2">
+            Total Items: {stats.total} | Last Updated: {lastUpdated.toLocaleTimeString()}
+          </div>
+          <Progress 
+            value={stats.total > 0 ? (stats.published / stats.total) * 100 : 0} 
+            className="h-2 bg-white/20" 
+          />
+        </div>
+      </div>
+
+      {/* Search and Controls */}
+      <div className="flex flex-col sm:flex-row gap-4 max-w-4xl mx-auto">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+          <Input
+            placeholder="Search articles, channels..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10 bg-white/5 border-white/20 text-white placeholder-gray-400"
+          />
+        </div>
+        <Button
+          onClick={refresh}
+          variant="outline"
+          className="border-white/20 text-white hover:bg-white/10"
+        >
+          <RefreshCw className="w-4 h-4 mr-2" />
+          Refresh
+        </Button>
+      </div>
+
+      {/* Workflow Stages */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+        {Object.entries(stageConfig).map(([stageKey, config]) => {
+          const stageItems = groupedItems[stageKey] || [];
+          const IconComponent = config.icon;
+          
+          return (
+            <Card key={stageKey} className={`${config.bgClass} h-fit`}>
+              <CardHeader className="pb-4">
+                <CardTitle className={`${config.textClass} flex items-center gap-2`}>
+                  <IconComponent className="w-5 h-5" />
+                  {config.title}
+                  <Badge className={`ml-auto ${config.textClass} bg-transparent border-current`}>
+                    {stageItems.length}
+                  </Badge>
+                </CardTitle>
+                <p className="text-xs text-white/60">{config.description}</p>
+              </CardHeader>
+              
+              <CardContent className="space-y-3 max-h-96 overflow-y-auto">
+                {stageItems.length === 0 ? (
+                  <div className="text-center py-8 text-white/40">
+                    <IconComponent className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                    <p className="text-sm">No items in {config.title.toLowerCase()}</p>
+                  </div>
+                ) : (
+                  stageItems.map((item) => (
+                    <Card key={item.id} className="bg-white/5 border-white/10 hover:bg-white/10 transition-all">
+                      <CardContent className="p-4">
+                        <div className="space-y-3">
+                          <div>
+                            <h4 className="text-white font-medium text-sm line-clamp-2 mb-1">
+                              {item.title}
+                            </h4>
+                            <div className="flex items-center gap-2 text-xs text-white/60">
+                              {item.channel_name && (
+                                <>
+                                  <span>{item.channel_name}</span>
+                                  <ChevronRight className="w-3 h-3" />
+                                </>
+                              )}
+                              <Clock className="w-3 h-3" />
+                              <span>{item.time_in_stage}</span>
+                            </div>
+                          </div>
+                          
+                          <div className="flex items-center justify-between">
+                            {getStatusBadge(item.status, item.stage)}
+                            {renderActionButton(item)}
+                          </div>
+                          
+                          {item.error_message && (
+                            <div className="bg-red-500/20 border border-red-500/20 rounded p-2">
+                              <p className="text-red-400 text-xs">{item.error_message}</p>
+                            </div>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+export default ContentWorkflowDashboard;
