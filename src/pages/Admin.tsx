@@ -14,14 +14,41 @@ import ValidationAudit from '@/components/admin/ValidationAudit';
 import TestArticleGeneration from '@/components/admin/TestArticleGeneration';
 import PlatformDefaultsManager from '@/components/prompt-center/PlatformDefaultsManager';
 import { useAuth } from '@/hooks/useAuth';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 import { Shield, Users, BarChart3, Settings, Youtube, Calendar, Bell, Cog, TestTube, CheckCircle } from 'lucide-react';
 
 const Admin = () => {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('overview');
 
-  // Check if current user is the owner - consistent with SidebarNavigation
-  const isOwner = user?.email === 'yacov@ygl.co.il';
+  // Check if current user is the owner using owner_config table
+  const { data: ownerConfig, isLoading: ownerLoading } = useQuery({
+    queryKey: ['ownerConfig', user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      const { data, error } = await supabase
+        .from('owner_config')
+        .select('*')
+        .eq('owner_user_id', user.id)
+        .maybeSingle();
+      
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user
+  });
+
+  const isOwner = !!ownerConfig;
+
+  // Show loading while checking owner status
+  if (ownerLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+        <div className="text-white text-lg">Loading...</div>
+      </div>
+    );
+  }
 
   if (!isOwner) {
     return (
