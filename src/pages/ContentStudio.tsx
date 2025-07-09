@@ -47,6 +47,7 @@ import {
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { PublishingControls } from '@/components/publishing/PublishingControls';
 
 interface Article {
   id: string;
@@ -177,7 +178,7 @@ const ContentStudio = () => {
         generating: 0, // This would need real-time generation tracking  
         review: pendingCount,
         approved: approvedCount,
-        publishing: 0, // This would need real-time publishing tracking
+        publishing: approvedCount, // Ready to publish articles are approved ones
         published: publishedCount,
         successRate: successRate,
         avgProcessingTime: totalArticles > 0 ? 'N/A' : '0 min' // Would need processing time tracking
@@ -335,7 +336,7 @@ const ContentStudio = () => {
       case 'approved':
         return filteredArticles.filter(a => a.status === 'approved');
       case 'publishing':
-        return []; // Would need to implement publishing tracking
+        return filteredArticles.filter(a => a.status === 'approved'); // Ready to publish are approved articles
       case 'published':
         return filteredArticles.filter(a => a.status === 'published');
       default:
@@ -349,6 +350,39 @@ const ContentStudio = () => {
 
   const renderPipelineStatusContent = () => {
     if (!selectedPipelineStatus) return null;
+
+    // Special handling for publishing status
+    if (selectedPipelineStatus === 'publishing') {
+      return (
+        <Card className="bg-white/10 backdrop-blur-md border-white/20 mt-6">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-white flex items-center gap-2">
+                <Send className="w-5 h-5" />
+                Publishing Queue & Settings
+              </CardTitle>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => setSelectedPipelineStatus(null)}
+                className="border-white/20 text-white hover:bg-white/10"
+              >
+                Close
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <PublishingControls 
+              userId={user?.id || ''} 
+              onPublishingModeChange={(mode) => {
+                // Handle publishing mode changes if needed
+                console.log('Publishing mode changed to:', mode);
+              }}
+            />
+          </CardContent>
+        </Card>
+      );
+    }
 
     const statusArticles = getArticlesByPipelineStatus(selectedPipelineStatus);
     const statusLabels = {

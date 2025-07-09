@@ -345,6 +345,7 @@ export type Database = {
           publish_frequency: string | null
           published_at: string | null
           queued_for_generation_at: string | null
+          scheduled_publish_at: string | null
           scheduled_publish_date: string | null
           source_channel_id: string | null
           status: string | null
@@ -370,6 +371,7 @@ export type Database = {
           publish_frequency?: string | null
           published_at?: string | null
           queued_for_generation_at?: string | null
+          scheduled_publish_at?: string | null
           scheduled_publish_date?: string | null
           source_channel_id?: string | null
           status?: string | null
@@ -395,6 +397,7 @@ export type Database = {
           publish_frequency?: string | null
           published_at?: string | null
           queued_for_generation_at?: string | null
+          scheduled_publish_at?: string | null
           scheduled_publish_date?: string | null
           source_channel_id?: string | null
           status?: string | null
@@ -761,8 +764,11 @@ export type Database = {
           email: string
           full_name: string
           id: string
+          next_publish_date: string | null
           plan: Database["public"]["Enums"]["customer_plan"]
+          publishing_interval_days: number | null
           publishing_mode: string | null
+          publishing_time: string | null
           strategy_settings: Json | null
           updated_at: string | null
           user_id: string
@@ -787,8 +793,11 @@ export type Database = {
           email: string
           full_name: string
           id?: string
+          next_publish_date?: string | null
           plan?: Database["public"]["Enums"]["customer_plan"]
+          publishing_interval_days?: number | null
           publishing_mode?: string | null
+          publishing_time?: string | null
           strategy_settings?: Json | null
           updated_at?: string | null
           user_id: string
@@ -813,8 +822,11 @@ export type Database = {
           email?: string
           full_name?: string
           id?: string
+          next_publish_date?: string | null
           plan?: Database["public"]["Enums"]["customer_plan"]
+          publishing_interval_days?: number | null
           publishing_mode?: string | null
+          publishing_time?: string | null
           strategy_settings?: Json | null
           updated_at?: string | null
           user_id?: string
@@ -2541,6 +2553,10 @@ export type Database = {
           p_customer_id?: string
         }
         Returns: number
+      }
+      calculate_next_publish_date: {
+        Args: { customer_id: string; reference_date?: string }
+        Returns: string
       }
       check_daily_preview_limit: {
         Args: { p_user_id: string }
