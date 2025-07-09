@@ -59,15 +59,15 @@ const UserWorkflowMonitor = () => {
   if (isLoading) {
     return (
       <SidebarProvider>
-        <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+        <div className="admin-dark-layout min-h-screen flex w-full">
           <AppSidebar />
           <main className="flex-1">
-            <header className="h-16 border-b border-white/10 bg-black/20 backdrop-blur-md flex items-center px-6">
+            <header className="h-16 border-b border-[hsl(var(--admin-border))] bg-[hsl(var(--admin-surface))] flex items-center px-6">
               <SidebarTrigger />
-              <div className="text-white ml-4">Loading workflow monitor...</div>
+              <div className="text-[hsl(var(--admin-text-primary))] ml-4">Loading workflow monitor...</div>
             </header>
             <div className="p-6 flex items-center justify-center">
-              <div className="text-white">Loading user workflow data...</div>
+              <div className="text-[hsl(var(--admin-text-primary))]">Loading user workflow data...</div>
             </div>
           </main>
         </div>
@@ -78,19 +78,19 @@ const UserWorkflowMonitor = () => {
   if (error || !workflowData) {
     return (
       <SidebarProvider>
-        <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+        <div className="admin-dark-layout min-h-screen flex w-full">
           <AppSidebar />
           <main className="flex-1">
-            <header className="h-16 border-b border-white/10 bg-black/20 backdrop-blur-md flex items-center px-6">
+            <header className="h-16 border-b border-[hsl(var(--admin-border))] bg-[hsl(var(--admin-surface))] flex items-center px-6">
               <SidebarTrigger />
-              <div className="text-white ml-4">Error loading workflow monitor</div>
+              <div className="text-[hsl(var(--admin-text-primary))] ml-4">Error loading workflow monitor</div>
             </header>
             <div className="p-6">
-              <Card className="bg-white/5 backdrop-blur-md border-white/10">
-                <CardContent className="p-6">
-                  <div className="text-red-400">Error loading workflow data: {error?.message}</div>
-                </CardContent>
-              </Card>
+              <div className="admin-card p-6">
+                <div className="admin-status-error text-center px-4 py-2 rounded">
+                  Error loading workflow data: {error?.message}
+                </div>
+              </div>
             </div>
           </main>
         </div>
@@ -102,26 +102,27 @@ const UserWorkflowMonitor = () => {
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+      <div className="admin-dark-layout min-h-screen flex w-full">
         <AppSidebar />
         <main className="flex-1">
-          <header className="h-16 border-b border-white/10 bg-black/20 backdrop-blur-md flex items-center px-6">
+          {/* Header */}
+          <header className="h-16 border-b border-[hsl(var(--admin-border))] bg-[hsl(var(--admin-surface))] flex items-center px-6">
             <SidebarTrigger />
             <div className="flex items-center space-x-4 ml-4">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => navigate('/admin/users')}
-                className="text-white hover:bg-white/10"
+                className="admin-button-secondary text-sm px-3 py-1.5"
               >
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 Back to Users
               </Button>
-              <Separator orientation="vertical" className="h-8 bg-white/20" />
-              <div className="text-white">
-                <span className="text-sm text-gray-300">Admin → Users → </span>
+              <div className="h-6 w-px bg-[hsl(var(--admin-border))]" />
+              <div className="text-[hsl(var(--admin-text-primary))]">
+                <span className="text-sm text-[hsl(var(--admin-text-muted))]">Admin → Users → </span>
                 <span className="font-semibold">{workflowData.user.name}</span>
-                <span className="text-sm text-gray-300"> → Workflow Monitor</span>
+                <span className="text-sm text-[hsl(var(--admin-text-muted))]"> → Workflow Monitor</span>
               </div>
             </div>
           </header>
@@ -131,22 +132,28 @@ const UserWorkflowMonitor = () => {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h1 className="text-2xl font-bold text-white">
-                    User Workflow Monitor - {workflowData.user.name}
+                  <h1 className="text-xl font-bold text-[hsl(var(--admin-text-primary))]">
+                    User Workflow Monitor
                   </h1>
-                  <p className="text-gray-300">
-                    Real-time processing status and system health for this user
+                  <p className="text-sm text-[hsl(var(--admin-text-secondary))]">
+                    Real-time processing status and system health for {workflowData.user.name}
                   </p>
                 </div>
                 <div className="flex items-center space-x-4">
-                  <Badge variant="outline" className={`${systemStatus.color} text-white border-white/20`}>
+                  <Badge 
+                    className={`px-3 py-1 rounded-full text-xs font-medium ${
+                      systemStatus.status === 'Healthy' ? 'admin-status-healthy' :
+                      systemStatus.status === 'Warning' ? 'admin-status-warning' :
+                      systemStatus.status === 'Critical' ? 'admin-status-error' :
+                      'admin-status-inactive'
+                    }`}
+                  >
                     {systemStatus.status}
                   </Badge>
                   <Button
-                    variant="outline"
                     size="sm"
                     onClick={handleManualRefresh}
-                    className="text-white border-white/20 hover:bg-white/10"
+                    className="admin-button-primary text-sm px-3 py-1.5"
                   >
                     <RefreshCw className="w-4 h-4 mr-2" />
                     Refresh
@@ -155,49 +162,47 @@ const UserWorkflowMonitor = () => {
               </div>
               
               {/* User Info Card */}
-              <Card className="bg-white/5 backdrop-blur-md border-white/10">
-                <CardContent className="p-4">
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div className="flex items-center space-x-2">
-                      <User className="w-4 h-4 text-blue-400" />
-                      <div>
-                        <p className="text-xs text-gray-400">User ID</p>
-                        <p className="text-sm text-white font-mono">{workflowData.user.id}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Mail className="w-4 h-4 text-green-400" />
-                      <div>
-                        <p className="text-xs text-gray-400">Email</p>
-                        <p className="text-sm text-white">{workflowData.user.email}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Calendar className="w-4 h-4 text-purple-400" />
-                      <div>
-                        <p className="text-xs text-gray-400">Registered</p>
-                        <p className="text-sm text-white">
-                          {format(new Date(workflowData.user.registrationDate), 'MMM dd, yyyy')}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Activity className="w-4 h-4 text-orange-400" />
-                      <div>
-                        <p className="text-xs text-gray-400">Last Updated</p>
-                        <p className="text-sm text-white">
-                          {format(lastUpdated, 'HH:mm:ss')}
-                        </p>
-                      </div>
+              <div className="admin-card p-4">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div className="flex items-center space-x-3">
+                    <User className="w-4 h-4 text-[hsl(var(--admin-accent))]" />
+                    <div>
+                      <p className="text-xs text-[hsl(var(--admin-text-muted))]">User ID</p>
+                      <p className="text-sm text-[hsl(var(--admin-text-primary))] font-mono">{workflowData.user.id}</p>
                     </div>
                   </div>
-                </CardContent>
-              </Card>
+                  <div className="flex items-center space-x-3">
+                    <Mail className="w-4 h-4 text-[hsl(var(--admin-accent))]" />
+                    <div>
+                      <p className="text-xs text-[hsl(var(--admin-text-muted))]">Email</p>
+                      <p className="text-sm text-[hsl(var(--admin-text-primary))]">{workflowData.user.email}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-3">
+                    <Calendar className="w-4 h-4 text-[hsl(var(--admin-accent))]" />
+                    <div>
+                      <p className="text-xs text-[hsl(var(--admin-text-muted))]">Registered</p>
+                      <p className="text-sm text-[hsl(var(--admin-text-primary))]">
+                        {format(new Date(workflowData.user.registrationDate), 'MMM dd, yyyy')}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-3">
+                    <Activity className="w-4 h-4 text-[hsl(var(--admin-accent))]" />
+                    <div>
+                      <p className="text-xs text-[hsl(var(--admin-text-muted))]">Last Updated</p>
+                      <p className="text-sm text-[hsl(var(--admin-text-primary))]">
+                        {format(lastUpdated, 'HH:mm:ss')}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* Pipeline Stages */}
             <div className="space-y-4">
-              <h2 className="text-xl font-semibold text-white">Pipeline Overview</h2>
+              <h2 className="text-lg font-semibold text-[hsl(var(--admin-text-primary))]">Pipeline Overview</h2>
               
               <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
                 <AccountSetupStage data={workflowData.stages[0]} />
@@ -211,14 +216,14 @@ const UserWorkflowMonitor = () => {
             </div>
 
             {/* Auto-refresh Toggle */}
-            <div className="flex items-center justify-between text-sm text-gray-400">
+            <div className="flex items-center justify-between text-sm text-[hsl(var(--admin-text-muted))]">
               <p>Last updated: {format(lastUpdated, 'HH:mm:ss')}</p>
               <div className="flex items-center space-x-2">
                 <Clock className="w-4 h-4" />
                 <button
                   onClick={() => setAutoRefresh(!autoRefresh)}
-                  className={`px-3 py-1 rounded text-xs ${
-                    autoRefresh ? 'bg-green-500/20 text-green-400' : 'bg-gray-500/20 text-gray-400'
+                  className={`px-3 py-1 rounded text-xs transition-all ${
+                    autoRefresh ? 'admin-status-healthy' : 'admin-status-inactive'
                   }`}
                 >
                   Auto-refresh {autoRefresh ? 'ON' : 'OFF'}
