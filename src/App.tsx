@@ -53,6 +53,7 @@ import PreviewLimitsAdmin from "./pages/PreviewLimitsAdmin";
 import BannerPrompt from "./pages/BannerPrompt";
 import ChannelRecommendationsNew from "./pages/ChannelRecommendationsNew";
 import YouTubeVideoDashboard from "./pages/YouTubeVideoDashboard";
+import AbuseProtection from "./pages/AbuseProtection";
 
 const queryClient = new QueryClient();
 
@@ -131,6 +132,7 @@ const AppContent = () => {
               <Route path="/banner-prompt" element={<BannerPrompt />} />
               <Route path="/channel-recommendations-new" element={<ChannelRecommendationsNew />} />
               <Route path="/youtube-video-dashboard" element={<YouTubeVideoDashboard />} />
+              <Route path="/abuse-protection" element={<AbuseProtection />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </div>

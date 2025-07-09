@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      abuse_logs: {
+        Row: {
+          abuse_type: string
+          created_at: string
+          details: Json
+          id: string
+          ip_address: unknown | null
+          resolved: boolean
+          resolved_at: string | null
+          resolved_by: string | null
+          severity: string
+          user_id: string | null
+        }
+        Insert: {
+          abuse_type: string
+          created_at?: string
+          details?: Json
+          id?: string
+          ip_address?: unknown | null
+          resolved?: boolean
+          resolved_at?: string | null
+          resolved_by?: string | null
+          severity?: string
+          user_id?: string | null
+        }
+        Update: {
+          abuse_type?: string
+          created_at?: string
+          details?: Json
+          id?: string
+          ip_address?: unknown | null
+          resolved?: boolean
+          resolved_at?: string | null
+          resolved_by?: string | null
+          severity?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       admin_action_logs: {
         Row: {
           action_details: Json | null
@@ -814,6 +853,36 @@ export type Database = {
         }
         Relationships: []
       }
+      domain_ownership: {
+        Row: {
+          created_at: string
+          domain_url: string
+          id: string
+          primary_user_id: string
+          updated_at: string
+          verification_status: string
+          verified_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          domain_url: string
+          id?: string
+          primary_user_id: string
+          updated_at?: string
+          verification_status?: string
+          verified_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          domain_url?: string
+          id?: string
+          primary_user_id?: string
+          updated_at?: string
+          verification_status?: string
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
       email_activity_log: {
         Row: {
           created_at: string
@@ -1266,6 +1335,42 @@ export type Database = {
         }
         Relationships: []
       }
+      protection_rules: {
+        Row: {
+          created_at: string
+          description: string | null
+          enforcement: string
+          id: string
+          parameters: Json
+          priority: string
+          rule_name: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          enforcement: string
+          id?: string
+          parameters?: Json
+          priority?: string
+          rule_name: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          enforcement?: string
+          id?: string
+          parameters?: Json
+          priority?: string
+          rule_name?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       published_posts: {
         Row: {
           client_id: string | null
@@ -1535,6 +1640,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      system_alerts: {
+        Row: {
+          alert_type: string
+          created_at: string
+          id: string
+          message: string
+          metadata: Json
+          read: boolean
+          resolved: boolean
+          resolved_at: string | null
+          severity: string
+          title: string
+        }
+        Insert: {
+          alert_type: string
+          created_at?: string
+          id?: string
+          message: string
+          metadata?: Json
+          read?: boolean
+          resolved?: boolean
+          resolved_at?: string | null
+          severity?: string
+          title: string
+        }
+        Update: {
+          alert_type?: string
+          created_at?: string
+          id?: string
+          message?: string
+          metadata?: Json
+          read?: boolean
+          resolved?: boolean
+          resolved_at?: string | null
+          severity?: string
+          title?: string
+        }
+        Relationships: []
       }
       system_config: {
         Row: {
@@ -1842,6 +1986,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_fingerprints: {
+        Row: {
+          created_at: string
+          fingerprint_hash: string
+          id: string
+          ip_address: unknown | null
+          language: string | null
+          screen_resolution: string | null
+          timezone: string | null
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          fingerprint_hash: string
+          id?: string
+          ip_address?: unknown | null
+          language?: string | null
+          screen_resolution?: string | null
+          timezone?: string | null
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          fingerprint_hash?: string
+          id?: string
+          ip_address?: unknown | null
+          language?: string | null
+          screen_resolution?: string | null
+          timezone?: string | null
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       user_generation_stats: {
         Row: {

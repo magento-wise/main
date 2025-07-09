@@ -25,7 +25,8 @@ import {
   CheckCircle,
   Users,
   BookOpen,
-  Mail
+  Mail,
+  Shield
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -217,6 +218,12 @@ export const developerItems = [
     url: '/admin',
     icon: Settings,
     description: 'Admin dashboard'
+  },
+  {
+    title: 'Abuse Protection',
+    url: '/abuse-protection',
+    icon: Shield,
+    description: 'System protection and abuse monitoring'
   },
   {
     title: 'System Backup',
