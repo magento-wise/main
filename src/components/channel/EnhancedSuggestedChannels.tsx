@@ -25,9 +25,6 @@ interface EnhancedSuggestedChannel {
   reason?: string;
   engagement_quality?: string;
   top_keywords?: string[];
-  authority_score?: number;
-  relevance_score?: number;
-  relevanceScore?: number;
   content_quality?: 'Very High' | 'High' | 'Good';
   last_upload?: string;
   trending_topics?: string[];
@@ -92,29 +89,32 @@ const getActivityScore = (channel: EnhancedSuggestedChannel): number => {
 };
 
 const calculateOverallPriority = (channel: EnhancedSuggestedChannel): 'highest' | 'high' | 'medium' | 'standard' => {
-  const relevanceScore = channel.relevance_score || 0;
-  const authorityScore = channel.authority_score || 0;
   const engagementScore = getEngagementScore(channel);
+  const qualityScore = getQualityScore(channel);
+  const activityScore = getActivityScore(channel);
   
-  const score = (relevanceScore * 0.4) + (authorityScore * 0.3) + (engagementScore * 0.3);
+  const score = (engagementScore * 0.4) + (qualityScore * 0.3) + (activityScore * 0.3);
   
-  if (score >= 90) return 'highest';
-  if (score >= 80) return 'high';
-  if (score >= 70) return 'medium';
+  if (score >= 85) return 'highest';
+  if (score >= 75) return 'high';
+  if (score >= 65) return 'medium';
   return 'standard';
 };
 
 const getRecommendedAction = (channel: EnhancedSuggestedChannel): 'must_add' | 'highly_recommended' | 'consider' => {
-  const relevanceScore = channel.relevance_score || 0;
-  const authorityScore = channel.authority_score || 0;
+  const engagementScore = getEngagementScore(channel);
+  const qualityScore = getQualityScore(channel);
+  const activityScore = getActivityScore(channel);
   
-  if (relevanceScore >= 95 && authorityScore >= 90) {
+  const overallScore = (engagementScore * 0.4) + (qualityScore * 0.3) + (activityScore * 0.3);
+  
+  if (overallScore >= 85) {
     return 'must_add';
-  }
-  if (relevanceScore >= 90 || authorityScore >= 85) {
+  } else if (overallScore >= 65) {
     return 'highly_recommended';
+  } else {
+    return 'consider';
   }
-  return 'consider';
 };
 
 const extractChannelId = (channel: EnhancedSuggestedChannel): string => {
@@ -138,16 +138,10 @@ const sortingOptions = {
   relevance: {
     label: 'Best Match',
     algorithm: (a: EnhancedSuggestedChannel, b: EnhancedSuggestedChannel) => {
-      const scoreA = (a.relevance_score * 0.4) + (a.authority_score * 0.25) + 
-                    (getEngagementScore(a) * 0.2) + (getQualityScore(a) * 0.15);
-      const scoreB = (b.relevance_score * 0.4) + (b.authority_score * 0.25) + 
-                    (getEngagementScore(b) * 0.2) + (getQualityScore(b) * 0.15);
+      const scoreA = (getEngagementScore(a) * 0.4) + (getQualityScore(a) * 0.3) + (getActivityScore(a) * 0.3);
+      const scoreB = (getEngagementScore(b) * 0.4) + (getQualityScore(b) * 0.3) + (getActivityScore(b) * 0.3);
       return scoreB - scoreA;
     }
-  },
-  authority: {
-    label: 'Authority Score',
-    algorithm: (a: EnhancedSuggestedChannel, b: EnhancedSuggestedChannel) => b.authority_score - a.authority_score
   },
   subscribers: {
     label: 'Subscriber Count',
@@ -175,18 +169,6 @@ const filterOptions = {
     '500k+': { label: '500K+ Subscribers', filter: (channel: EnhancedSuggestedChannel) => parseSubscriberCount(channel.subscriber_count) >= 500000 },
     '100k+': { label: '100K+ Subscribers', filter: (channel: EnhancedSuggestedChannel) => parseSubscriberCount(channel.subscriber_count) >= 100000 },
     '50k+': { label: '50K+ Subscribers', filter: (channel: EnhancedSuggestedChannel) => parseSubscriberCount(channel.subscriber_count) >= 50000 }
-  },
-  authority_score: {
-    all: { label: 'All Authority', filter: () => true },
-    '90+': { label: '90+ Authority', filter: (channel: EnhancedSuggestedChannel) => channel.authority_score >= 90 },
-    '80+': { label: '80+ Authority', filter: (channel: EnhancedSuggestedChannel) => channel.authority_score >= 80 },
-    '70+': { label: '70+ Authority', filter: (channel: EnhancedSuggestedChannel) => channel.authority_score >= 70 }
-  },
-  relevance_score: {
-    all: { label: 'All Relevance', filter: () => true },
-    '95+': { label: '95%+ Match', filter: (channel: EnhancedSuggestedChannel) => channel.relevance_score >= 95 },
-    '90+': { label: '90%+ Match', filter: (channel: EnhancedSuggestedChannel) => channel.relevance_score >= 90 },
-    '85+': { label: '85%+ Match', filter: (channel: EnhancedSuggestedChannel) => channel.relevance_score >= 85 }
   },
   content_quality: {
     all: { label: 'All Quality', filter: () => true },
@@ -416,13 +398,6 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
   const renderChannelBadges = (channel: EnhancedSuggestedChannel) => {
     const badges = [];
     
-    if ((channel.authority_score || 0) >= 90) {
-      badges.push({ type: 'authority', label: 'Expert Authority', color: 'bg-yellow-500/20 text-yellow-300', icon: Crown });
-    }
-    
-    if ((channel.relevance_score || 0) >= 95) {
-      badges.push({ type: 'relevance', label: 'Perfect Match', color: 'bg-green-500/20 text-green-300', icon: Star });
-    }
     
     if (channel.last_upload && channel.last_upload.includes('day')) {
       badges.push({ type: 'activity', label: 'Very Active', color: 'bg-blue-500/20 text-blue-300', icon: Zap });
@@ -503,18 +478,6 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
             </Select>
           </div>
 
-          <div className="flex items-center space-x-2">
-            <Select value={filters.authority_score} onValueChange={(value) => setFilters(prev => ({ ...prev, authority_score: value }))}>
-              <SelectTrigger className="w-40 bg-white/5 border-white/20 text-white">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(filterOptions.authority_score).map(([key, option]) => (
-                  <SelectItem key={key} value={key}>{option.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
         </div>
 
         {/* Quick Actions */}
@@ -602,12 +565,6 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
                           <div className="flex items-center">
                             <Video className="w-3 h-3 mr-1" />
                             {channel.total_videos || '0'} videos
-                          </div>
-                          <div>
-                            <span className="font-medium text-blue-300">Authority:</span> {channel.authority_score || 0}%
-                          </div>
-                          <div>
-                            <span className="font-medium text-green-300">Match:</span> {channel.relevance_score || 0}%
                           </div>
                         </div>
                         
