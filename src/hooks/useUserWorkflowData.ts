@@ -5,22 +5,30 @@ interface StageData {
   id: string;
   name: string;
   status: 'healthy' | 'warning' | 'error' | 'inactive';
+  count: number;
   duration?: string;
   successRate?: number;
   lastActivity?: string;
   details: Record<string, any>;
-  metrics?: Record<string, any>;
+  metrics?: {
+    total: number;
+    processed: number;
+    failed: number;
+    avgProcessingTime?: number;
+  };
 }
 
 interface UserWorkflowData {
   user: {
     id: string;
+    name: string;
     email: string;
-    full_name: string;
-    created_at: string;
-    company?: string;
-    plan?: string;
-    wordpress_url?: string;
+    registrationDate: string;
+    subscriptionTier: string;
+    totalArticles: number;
+    successRate: number;
+    lastActivity: string;
+    registeredDays: number;
   };
   stages: StageData[];
 }
@@ -29,21 +37,21 @@ export const useUserWorkflowData = (userId: string) => {
   return useQuery({
     queryKey: ['user-workflow-data', userId],
     queryFn: async (): Promise<UserWorkflowData> => {
-      // Get user data
       const { data: userData, error: userError } = await supabase
         .from('customers')
         .select('*')
         .eq('user_id', userId)
-        .single();
+        .maybeSingle();
 
       if (userError) throw userError;
+      if (!userData) throw new Error('Customer not found');
 
       // Get profile data
       const { data: profileData } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', userId)
-        .single();
+        .maybeSingle();
 
       // Get YouTube channels
       const { data: channelsData } = await supabase
@@ -75,6 +83,15 @@ export const useUserWorkflowData = (userId: string) => {
         .select('*')
         .eq('client_id', userData.id);
 
+      // Calculate user metrics
+      const registrationDate = new Date(userData.created_at);
+      const now = new Date();
+      const registeredDays = Math.floor((now.getTime() - registrationDate.getTime()) / (1000 * 60 * 60 * 24));
+      
+      const totalArticles = (articlesData?.length || 0) + (publishedData?.length || 0);
+      const successfulArticles = publishedData?.length || 0;
+      const successRate = totalArticles > 0 ? Math.round((successfulArticles / totalArticles) * 100) : 0;
+
       // Calculate stage statuses
       const stages: StageData[] = [
         // Stage 1: Account Setup
@@ -82,6 +99,7 @@ export const useUserWorkflowData = (userId: string) => {
           id: 'account-setup',
           name: 'Account Setup',
           status: userData.website_analysis_data ? 'healthy' : 'warning',
+          count: userData.website_analysis_data ? 1 : 0,
           duration: '5m',
           successRate: 95,
           lastActivity: userData.updated_at,
@@ -98,6 +116,7 @@ export const useUserWorkflowData = (userId: string) => {
           id: 'channel-discovery',
           name: 'Channel Discovery',
           status: channelsData && channelsData.length > 0 ? 'healthy' : 'warning',
+          count: channelsData?.length || 0,
           duration: '2h 15m',
           successRate: 94,
           lastActivity: channelsData?.[0]?.created_at,
@@ -113,6 +132,7 @@ export const useUserWorkflowData = (userId: string) => {
           id: 'content-monitoring',
           name: 'Content Monitoring',
           status: channelsData && channelsData.some(c => c.monitoring_enabled) ? 'healthy' : 'inactive',
+          count: queueData?.length || 0,
           duration: '24h',
           successRate: 98,
           lastActivity: channelsData?.find(c => c.last_video_processed)?.last_video_processed,
@@ -128,6 +148,7 @@ export const useUserWorkflowData = (userId: string) => {
           id: 'content-generation',
           name: 'Content Generation',
           status: previewsData && previewsData.length > 0 ? 'healthy' : 'inactive',
+          count: queueData?.filter(q => q.status === 'processing').length || 0,
           duration: '45m',
           successRate: 87,
           lastActivity: previewsData?.[0]?.created_at,
@@ -144,6 +165,7 @@ export const useUserWorkflowData = (userId: string) => {
           id: 'user-review',
           name: 'User Review',
           status: previewsData && previewsData.some(p => p.status === 'pending') ? 'warning' : 'healthy',
+          count: previewsData?.filter(p => p.status === 'pending').length || 0,
           duration: '2d',
           successRate: 78,
           lastActivity: previewsData?.find(p => p.approved_at)?.approved_at,
@@ -164,6 +186,7 @@ export const useUserWorkflowData = (userId: string) => {
           id: 'publishing',
           name: 'Publishing',
           status: publishedData && publishedData.length > 0 ? 'healthy' : 'inactive',
+          count: articlesData?.filter(a => a.status === 'approved').length || 0,
           duration: '10m',
           successRate: 92,
           lastActivity: publishedData?.[0]?.published_at,
@@ -180,11 +203,12 @@ export const useUserWorkflowData = (userId: string) => {
           id: 'performance-metrics',
           name: 'Performance Metrics',
           status: 'healthy',
+          count: totalArticles,
           duration: '30d',
-          successRate: 89,
+          successRate: successRate,
           lastActivity: new Date().toISOString(),
           details: {
-            pipelineHealthScore: 89,
+            pipelineHealthScore: Math.round((successRate + 85) / 2),
             articlesThisWeek: articlesData?.filter(a => {
               const created = new Date(a.created_at);
               const weekAgo = new Date();
@@ -206,12 +230,14 @@ export const useUserWorkflowData = (userId: string) => {
       return {
         user: {
           id: userId,
+          name: userData.full_name,
           email: userData.email,
-          full_name: userData.full_name,
-          created_at: userData.created_at,
-          company: userData.company,
-          plan: userData.plan,
-          wordpress_url: userData.wordpress_url
+          registrationDate: userData.created_at,
+          subscriptionTier: userData.plan || 'Free',
+          totalArticles,
+          successRate,
+          lastActivity: userData.updated_at || 'Never',
+          registeredDays
         },
         stages
       };

@@ -120,7 +120,7 @@ const UserWorkflowMonitor = () => {
               <Separator orientation="vertical" className="h-8 bg-white/20" />
               <div className="text-white">
                 <span className="text-sm text-gray-300">Admin → Users → </span>
-                <span className="font-semibold">{workflowData.user.full_name}</span>
+                <span className="font-semibold">{workflowData.user.name}</span>
                 <span className="text-sm text-gray-300"> → Workflow Monitor</span>
               </div>
             </div>
@@ -132,7 +132,7 @@ const UserWorkflowMonitor = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <h1 className="text-2xl font-bold text-white">
-                    User Workflow Monitor - {workflowData.user.full_name}
+                    User Workflow Monitor - {workflowData.user.name}
                   </h1>
                   <p className="text-gray-300">
                     Real-time processing status and system health for this user
@@ -177,7 +177,7 @@ const UserWorkflowMonitor = () => {
                       <div>
                         <p className="text-xs text-gray-400">Registered</p>
                         <p className="text-sm text-white">
-                          {format(new Date(workflowData.user.created_at), 'MMM dd, yyyy')}
+                          {format(new Date(workflowData.user.registrationDate), 'MMM dd, yyyy')}
                         </p>
                       </div>
                     </div>
