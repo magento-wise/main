@@ -1038,6 +1038,57 @@ export type Database = {
         }
         Relationships: []
       }
+      historical_processing_log: {
+        Row: {
+          channel_id: string
+          channel_name: string
+          created_at: string
+          customer_id: string
+          error_message: string | null
+          id: string
+          processing_completed_at: string | null
+          processing_started_at: string
+          status: string
+          time_range: string
+          time_range_label: string
+          updated_at: string
+          user_id: string
+          videos_processed: number
+        }
+        Insert: {
+          channel_id: string
+          channel_name: string
+          created_at?: string
+          customer_id: string
+          error_message?: string | null
+          id?: string
+          processing_completed_at?: string | null
+          processing_started_at?: string
+          status?: string
+          time_range: string
+          time_range_label: string
+          updated_at?: string
+          user_id: string
+          videos_processed?: number
+        }
+        Update: {
+          channel_id?: string
+          channel_name?: string
+          created_at?: string
+          customer_id?: string
+          error_message?: string | null
+          id?: string
+          processing_completed_at?: string | null
+          processing_started_at?: string
+          status?: string
+          time_range?: string
+          time_range_label?: string
+          updated_at?: string
+          user_id?: string
+          videos_processed?: number
+        }
+        Relationships: []
+      }
       limit_templates: {
         Row: {
           cooldown_minutes: number | null

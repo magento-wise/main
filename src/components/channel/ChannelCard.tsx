@@ -5,7 +5,8 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
-import { Youtube, Trash2, ExternalLink, Users, Video, History, Clock, CheckCircle, AlertTriangle, Loader2, RefreshCcw, XCircle } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Youtube, Trash2, ExternalLink, Users, Video, History, Clock, CheckCircle, AlertTriangle, Loader2, RefreshCcw, XCircle, Lightbulb, Zap } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
@@ -16,6 +17,27 @@ interface ProcessingStatus {
   videosProcessed: number;
   status: 'completed' | 'failed' | 'processing' | 'idle';
   errorMessage?: string;
+}
+
+interface ProcessingHistoryItem {
+  id: string;
+  time_range: string;
+  time_range_label: string;
+  videos_processed: number;
+  status: 'completed' | 'failed' | 'processing';
+  processing_completed_at?: string;
+  error_message?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+interface TimeRangeOption {
+  value: string;
+  label: string;
+  days: number;
+  isProcessed: boolean;
+  videosProcessed?: number;
+  lastProcessedAt?: string;
 }
 
 interface YouTubeChannel {
@@ -56,11 +78,14 @@ const ChannelCard = ({
   const [processingStatus, setProcessingStatus] = useState<ProcessingStatus | null>(
     channel.processing_status || null
   );
+  const [processingHistory, setProcessingHistory] = useState<ProcessingHistoryItem[]>([]);
+  const [timeRangeOptions, setTimeRangeOptions] = useState<TimeRangeOption[]>([]);
 
-  // Load processed videos count and user preferences
+  // Load processed videos count, user preferences, and processing history
   useEffect(() => {
     loadProcessedVideosCount();
     loadUserPreferences();
+    loadProcessingHistory();
   }, [channel.id, user?.id]);
 
   const loadProcessedVideosCount = async () => {
@@ -95,6 +120,103 @@ const ChannelCard = ({
     } catch (error) {
       console.error('Error loading user preferences:', error);
     }
+  };
+
+  const loadProcessingHistory = async () => {
+    if (!user?.id) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('historical_processing_log')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('channel_id', channel.channel_id)
+        .order('created_at', { ascending: false });
+
+      if (data && !error) {
+        const typedData = data.map(item => ({
+          ...item,
+          status: item.status as 'completed' | 'failed' | 'processing'
+        }));
+        setProcessingHistory(typedData);
+        updateTimeRangeOptions(typedData);
+      }
+    } catch (error) {
+      console.error('Error loading processing history:', error);
+    }
+  };
+
+  const updateTimeRangeOptions = (history: ProcessingHistoryItem[]) => {
+    const baseOptions = [
+      { value: '1week', label: 'Last Week', days: 7 },
+      { value: '1month', label: 'Last Month', days: 30 },
+      { value: '3months', label: 'Last 3 Months', days: 90 },
+      { value: '6months', label: 'Last 6 Months', days: 180 },
+      { value: '1year', label: 'Last Year', days: 365 },
+      { value: 'all', label: 'All Time', days: 0 }
+    ];
+
+    const optionsWithStatus = baseOptions.map(option => {
+      const historyItem = history.find(h => h.time_range === option.value && h.status === 'completed');
+      return {
+        ...option,
+        isProcessed: !!historyItem,
+        videosProcessed: historyItem?.videos_processed,
+        lastProcessedAt: historyItem?.processing_completed_at
+      };
+    });
+
+    setTimeRangeOptions(optionsWithStatus);
+  };
+
+  const getCurrentProcessingStatus = () => {
+    if (!processingHistory.length) return null;
+    
+    const sortedHistory = processingHistory.sort((a, b) => 
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+    
+    const lastProcessed = sortedHistory.find(h => h.status === 'completed');
+    const currentProcessing = sortedHistory.find(h => h.status === 'processing');
+    
+    if (currentProcessing) {
+      return {
+        type: 'processing',
+        label: `Processing: ${currentProcessing.time_range_label}...`,
+        timeRange: currentProcessing.time_range_label
+      };
+    }
+    
+    if (lastProcessed) {
+      return {
+        type: 'completed',
+        label: `Already Processed: ${lastProcessed.time_range_label}`,
+        timeRange: lastProcessed.time_range_label,
+        videosProcessed: lastProcessed.videos_processed,
+        processedAt: lastProcessed.processing_completed_at
+      };
+    }
+    
+    return {
+      type: 'never',
+      label: 'Never Processed',
+      timeRange: null
+    };
+  };
+
+  const getSuggestedNextRange = () => {
+    if (!timeRangeOptions.length) return null;
+    
+    const processedRanges = timeRangeOptions.filter(opt => opt.isProcessed);
+    if (!processedRanges.length) return timeRangeOptions[0]; // Suggest first if none processed
+    
+    // Find the largest processed range and suggest the next logical step
+    const largestProcessed = processedRanges.reduce((largest, current) => 
+      current.days > largest.days ? current : largest
+    );
+    
+    const nextRangeIndex = timeRangeOptions.findIndex(opt => opt.value === largestProcessed.value) + 1;
+    return nextRangeIndex < timeRangeOptions.length ? timeRangeOptions[nextRangeIndex] : null;
   };
 
   const saveUserPreferences = async (timeRange: string) => {
@@ -512,18 +634,88 @@ const ChannelCard = ({
             <span className="text-white font-medium">Historical Processing:</span>
           </div>
 
+          {/* Status Indicator */}
+          {(() => {
+            const status = getCurrentProcessingStatus();
+            if (status) {
+              return (
+                <Badge 
+                  variant="secondary" 
+                  className={`text-xs px-2 py-1 ${
+                    status.type === 'completed' ? 'bg-green-500/10 text-green-400 border-green-500/20' :
+                    status.type === 'processing' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' :
+                    'bg-gray-500/10 text-gray-400 border-gray-500/20'
+                  }`}
+                >
+                  {status.type === 'completed' && <CheckCircle className="w-3 h-3 mr-1" />}
+                  {status.type === 'processing' && <Loader2 className="w-3 h-3 mr-1 animate-spin" />}
+                  {status.type === 'never' && <Clock className="w-3 h-3 mr-1" />}
+                  {status.label}
+                </Badge>
+              );
+            }
+            return null;
+          })()}
+
           <div className="space-y-2">
             <Select value={selectedTimeRange} onValueChange={handleTimeRangeChange}>
               <SelectTrigger className="bg-white/5 border-white/10 text-white">
                 <SelectValue placeholder="Select time range" />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="1week">Last Week</SelectItem>
-                <SelectItem value="1month">Last Month</SelectItem>
-                <SelectItem value="3months">Last 3 Months</SelectItem>
-                <SelectItem value="6months">Last 6 Months</SelectItem>
-                <SelectItem value="1year">Last Year</SelectItem>
-                <SelectItem value="all">All Time</SelectItem>
+              <SelectContent className="bg-gray-900 border-white/10">
+                {timeRangeOptions.length > 0 ? timeRangeOptions.map((option) => (
+                  <SelectItem 
+                    key={option.value} 
+                    value={option.value}
+                    className={`${
+                      option.isProcessed 
+                        ? 'text-green-400 hover:bg-green-500/10' 
+                        : 'text-white hover:bg-white/10'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 w-full">
+                      {option.isProcessed ? (
+                        <CheckCircle className="w-3 h-3 text-green-400" />
+                      ) : (
+                        <div className="w-3 h-3 border border-gray-400 rounded-sm" />
+                      )}
+                      <span>{option.label}</span>
+                      {option.isProcessed && (
+                        <span className="text-xs text-gray-400 ml-auto">
+                          ({option.videosProcessed} videos)
+                        </span>
+                      )}
+                    </div>
+                  </SelectItem>
+                )) : (
+                  <>
+                    <SelectItem value="1week">Last Week</SelectItem>
+                    <SelectItem value="1month">Last Month</SelectItem>
+                    <SelectItem value="3months">Last 3 Months</SelectItem>
+                    <SelectItem value="6months">Last 6 Months</SelectItem>
+                    <SelectItem value="1year">Last Year</SelectItem>
+                    <SelectItem value="all">All Time</SelectItem>
+                  </>
+                )}
+                
+                {/* Suggested Next Range */}
+                {(() => {
+                  const suggested = getSuggestedNextRange();
+                  if (suggested && !suggested.isProcessed) {
+                    return (
+                      <div className="p-2 mx-1 mt-1 bg-purple-500/10 border border-purple-500/20 rounded">
+                        <div className="flex items-center gap-2 text-xs text-purple-300">
+                          <Lightbulb className="w-3 h-3" />
+                          <span>💡 Suggested: {suggested.label}</span>
+                          <span className="text-gray-400">
+                            (~{Math.round(estimatedVideos)} videos)
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  }
+                  return null;
+                })()}
               </SelectContent>
             </Select>
 
