@@ -98,6 +98,7 @@ const ContentStudio = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
   const [approvedPreviewsCount, setApprovedPreviewsCount] = useState(0);
+  const [selectedPipelineStatus, setSelectedPipelineStatus] = useState<string | null>(null);
 
   useEffect(() => {
     const getCustomerId = async () => {
@@ -323,6 +324,128 @@ const ContentStudio = () => {
     }
   };
 
+  const getArticlesByPipelineStatus = (status: string) => {
+    switch (status) {
+      case 'ideas':
+        return []; // Would need to implement ideas tracking
+      case 'generating':
+        return []; // Would need to implement generating tracking
+      case 'review':
+        return filteredArticles.filter(a => a.status === 'pending');
+      case 'approved':
+        return filteredArticles.filter(a => a.status === 'approved');
+      case 'publishing':
+        return []; // Would need to implement publishing tracking
+      case 'published':
+        return filteredArticles.filter(a => a.status === 'published');
+      default:
+        return [];
+    }
+  };
+
+  const handlePipelineStatusClick = (status: string) => {
+    setSelectedPipelineStatus(status);
+  };
+
+  const renderPipelineStatusContent = () => {
+    if (!selectedPipelineStatus) return null;
+
+    const statusArticles = getArticlesByPipelineStatus(selectedPipelineStatus);
+    const statusLabels = {
+      ideas: 'Ideas',
+      generating: 'Generating',
+      review: 'Review',
+      approved: 'Approved',
+      publishing: 'Publishing',
+      published: 'Published'
+    };
+
+    return (
+      <Card className="bg-white/10 backdrop-blur-md border-white/20 mt-6">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-white flex items-center gap-2">
+              <CheckCircle2 className="w-5 h-5" />
+              {statusLabels[selectedPipelineStatus as keyof typeof statusLabels]} Articles ({statusArticles.length})
+            </CardTitle>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => setSelectedPipelineStatus(null)}
+              className="border-white/20 text-white hover:bg-white/10"
+            >
+              Close
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {statusArticles.length > 0 ? (
+              statusArticles.map((article) => (
+                <Card key={article.id} className="bg-white/10 backdrop-blur-md border-white/20 hover:bg-white/15 transition-all">
+                  <CardContent className="p-6">
+                    <div className="flex items-start gap-4">
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-white mb-2 text-lg">{article.title}</h3>
+                        <div className="flex items-center gap-4 text-sm text-blue-200 mb-3">
+                          <span className="flex items-center gap-1">
+                            <Youtube className="w-4 h-4" />
+                            {article.channel_name}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Calendar className="w-4 h-4" />
+                            {new Date(article.created_at).toLocaleDateString()}
+                          </span>
+                          <Badge variant="outline" className={`border-${selectedPipelineStatus === 'approved' ? 'green' : selectedPipelineStatus === 'published' ? 'blue' : 'yellow'}-500/50 text-${selectedPipelineStatus === 'approved' ? 'green' : selectedPipelineStatus === 'published' ? 'blue' : 'yellow'}-400`}>
+                            {article.status}
+                          </Badge>
+                        </div>
+                        
+                        <p className="text-white/80 mb-4 line-clamp-2">{article.excerpt}</p>
+                        
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-4">
+                            {renderQualityStars(article.quality_score)}
+                            <div className="text-sm text-blue-200">
+                              SEO Score: <span className="text-white font-medium">{article.seo_score ? `${article.seo_score}%` : 'N/A'}</span>
+                            </div>
+                          </div>
+                          
+                          <div className="flex gap-2">
+                            <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10">
+                              <Eye className="w-4 h-4 mr-1" />
+                              Preview
+                            </Button>
+                            {selectedPipelineStatus === 'approved' && (
+                              <Button size="sm" className="bg-blue-600 hover:bg-blue-700">
+                                <Upload className="w-4 h-4 mr-1" />
+                                Publish
+                              </Button>
+                            )}
+                            {selectedPipelineStatus === 'review' && (
+                              <Button size="sm" className="bg-green-600 hover:bg-green-700">
+                                <CheckCircle className="w-4 h-4 mr-1" />
+                                Approve
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            ) : (
+              <div className="col-span-full text-center py-8">
+                <p className="text-white/70">No articles found for this status.</p>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  };
+
   const renderQualityStars = (score: number | null) => {
     if (!score) {
       return (
@@ -402,47 +525,68 @@ const ContentStudio = () => {
           <CardContent>
             <div className="flex items-center justify-between text-white">
               <div className="flex items-center gap-2">
-                <div className="bg-purple-500 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2">
+                <div 
+                  className="bg-purple-500 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2 cursor-pointer hover:bg-purple-600 transition-colors"
+                  onClick={() => handlePipelineStatusClick('ideas')}
+                >
                   <Lightbulb className="w-4 h-4" />
                   Ideas: {pipelineStats.ideas}
                 </div>
                 <ArrowRight className="w-4 h-4 text-gray-400" />
               </div>
               <div className="flex items-center gap-2">
-                <div className="bg-orange-500 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2">
+                <div 
+                  className="bg-orange-500 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2 cursor-pointer hover:bg-orange-600 transition-colors"
+                  onClick={() => handlePipelineStatusClick('generating')}
+                >
                   <Cog className="w-4 h-4" />
                   Generating: {pipelineStats.generating}
                 </div>
                 <ArrowRight className="w-4 h-4 text-gray-400" />
               </div>
               <div className="flex items-center gap-2">
-                <div className="bg-yellow-500 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2">
+                <div 
+                  className="bg-yellow-500 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2 cursor-pointer hover:bg-yellow-600 transition-colors"
+                  onClick={() => handlePipelineStatusClick('review')}
+                >
                   <Eye className="w-4 h-4" />
                   Review: {pipelineStats.review}
                 </div>
                 <ArrowRight className="w-4 h-4 text-gray-400" />
               </div>
               <div className="flex items-center gap-2">
-                <div className="bg-blue-500 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2">
+                <div 
+                  className="bg-blue-500 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2 cursor-pointer hover:bg-blue-600 transition-colors"
+                  onClick={() => handlePipelineStatusClick('approved')}
+                >
                   <CheckCircle2 className="w-4 h-4" />
                   Approved: {pipelineStats.approved}
                 </div>
                 <ArrowRight className="w-4 h-4 text-gray-400" />
               </div>
               <div className="flex items-center gap-2">
-                <div className="bg-indigo-500 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2">
+                <div 
+                  className="bg-indigo-500 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2 cursor-pointer hover:bg-indigo-600 transition-colors"
+                  onClick={() => handlePipelineStatusClick('publishing')}
+                >
                   <Send className="w-4 h-4" />
                   Publishing: {pipelineStats.publishing}
                 </div>
                 <ArrowRight className="w-4 h-4 text-gray-400" />
               </div>
-              <div className="bg-green-500 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2">
+              <div 
+                className="bg-green-500 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-2 cursor-pointer hover:bg-green-600 transition-colors"
+                onClick={() => handlePipelineStatusClick('published')}
+              >
                 <Sparkles className="w-4 h-4" />
                 Published: {pipelineStats.published}
               </div>
             </div>
           </CardContent>
         </Card>
+
+        {/* Pipeline Status Content */}
+        {renderPipelineStatusContent()}
 
         {/* Quick Actions Center */}
         <Card className="bg-white/10 backdrop-blur-md border-white/20">
