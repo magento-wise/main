@@ -37,9 +37,9 @@ const ChannelList = ({ channels, onChannelToggle, onChannelRemove }: ChannelList
     return (
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
         <CardContent className="text-center py-8">
-          <Youtube className="w-16 h-16 lg:w-20 lg:h-20 text-gray-400 mx-auto mb-6" />
-          <h3 className="text-white text-xl lg:text-2xl font-medium mb-3">No channels added yet</h3>
-          <p className="text-gray-300 text-lg lg:text-xl mb-4">
+          <Youtube className="w-12 h-12 lg:w-16 lg:h-16 text-gray-400 mx-auto mb-6" />
+          <h3 className="text-white text-lg lg:text-xl font-medium mb-3">No channels added yet</h3>
+          <p className="text-gray-300 text-base lg:text-lg mb-4">
             Add your first YouTube channel to start generating content automatically
           </p>
         </CardContent>
@@ -51,11 +51,11 @@ const ChannelList = ({ channels, onChannelToggle, onChannelRemove }: ChannelList
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-3xl lg:text-4xl font-bold text-white mb-3 flex items-center">
-            <Youtube className="w-7 h-7 lg:w-8 lg:h-8 mr-3 text-red-500" />
+          <h2 className="text-xl lg:text-2xl font-bold text-white mb-3 flex items-center">
+            <Youtube className="w-5 h-5 lg:w-6 lg:h-6 mr-3 text-red-500" />
             Approved YouTube Channels for Your Content
           </h2>
-          <p className="text-lg lg:text-xl text-gray-300">
+          <p className="text-base lg:text-lg text-gray-300">
             Manage your active YouTube channels and their content generation settings
           </p>
         </div>
