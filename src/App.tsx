@@ -74,7 +74,7 @@ const AppContent = () => {
     return (
       <div className="min-h-screen w-full">
         <Routes>
-          <Route path="/" element={<Index />} />
+          <Route path="/" element={<Auth />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="*" element={<Auth />} />
         </Routes>
@@ -93,7 +93,7 @@ const AppContent = () => {
           </header>
           <div className="flex-1 overflow-auto">
             <Routes>
-              <Route path="/" element={<Index />} />
+              <Route path="/" element={<AuthorityDashboard />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/dashboard" element={<AuthorityDashboard />} />
               <Route path="/dashboard-old" element={<Dashboard />} />
