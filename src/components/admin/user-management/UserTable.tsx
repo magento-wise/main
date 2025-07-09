@@ -3,15 +3,16 @@ import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Users, Mail, Calendar, CheckCircle, Building, Trash2 } from 'lucide-react';
+import { Users, Mail, Calendar, CheckCircle, Building, Trash2, Activity } from 'lucide-react';
 
 interface UserTableProps {
   users: any[];
   onViewUser: (user: any) => void;
+  onViewWorkflow: (user: any) => void;
   onDeleteUser: (user: any) => void;
 }
 
-const UserTable: React.FC<UserTableProps> = ({ users, onViewUser, onDeleteUser }) => {
+const UserTable: React.FC<UserTableProps> = ({ users, onViewUser, onViewWorkflow, onDeleteUser }) => {
   console.log('UserTable render - users count:', users?.length || 0);
 
   const getBadgeColor = (type: string) => {
@@ -129,26 +130,35 @@ const UserTable: React.FC<UserTableProps> = ({ users, onViewUser, onDeleteUser }
                       </span>
                     </div>
                   </td>
-                  <td className="py-3 px-4">
-                    <div className="flex space-x-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="bg-white/10 border-white/20 text-white hover:bg-white/20"
-                        onClick={() => window.open('https://supabase.com/dashboard/project/34d8a2b9-3de9-4b29-818e-992520375927/auth/users', '_blank')}
-                      >
-                        View Details
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20"
-                        onClick={() => onDeleteUser(user)}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </td>
+                   <td className="py-3 px-4">
+                     <div className="flex space-x-2">
+                       <Button
+                         size="sm"
+                         variant="outline"
+                         className="bg-blue-500/10 border-blue-500/20 text-blue-400 hover:bg-blue-500/20"
+                         onClick={() => onViewWorkflow(user)}
+                       >
+                         <Activity className="w-4 h-4 mr-1" />
+                         Workflow
+                       </Button>
+                       <Button
+                         size="sm"
+                         variant="outline"
+                         className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+                         onClick={() => window.open('https://supabase.com/dashboard/project/34d8a2b9-3de9-4b29-818e-992520375927/auth/users', '_blank')}
+                       >
+                         View Details
+                       </Button>
+                       <Button
+                         size="sm"
+                         variant="outline"
+                         className="bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500/20"
+                         onClick={() => onDeleteUser(user)}
+                       >
+                         <Trash2 className="w-4 h-4" />
+                       </Button>
+                     </div>
+                   </td>
                 </tr>
               )) : (
                 <tr>

@@ -1,10 +1,12 @@
 
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import { logAuditAction } from '@/utils/securityUtils';
 import { supabase } from '@/integrations/supabase/client';
 
 export const useUserActions = (refetch: () => Promise<any>) => {
+  const navigate = useNavigate();
   const { toast } = useToast();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -41,6 +43,20 @@ export const useUserActions = (refetch: () => Promise<any>) => {
       title: "User Details",
       description: `Viewing details for ${user.email || user.full_name}`,
     });
+  };
+
+  const handleViewWorkflow = async (user: any) => {
+    // Log workflow view attempt
+    await logAuditAction(
+      'USER_WORKFLOW_VIEW',
+      'profiles',
+      user.id,
+      undefined,
+      { userEmail: user.email, timestamp: new Date().toISOString() }
+    );
+    
+    // Navigate to workflow monitor
+    navigate(`/admin/users/${user.id}/workflow`);
   };
 
   const handleDeleteUser = async (user: any) => {
@@ -101,6 +117,7 @@ export const useUserActions = (refetch: () => Promise<any>) => {
     isRefreshing,
     handleSyncUsers,
     handleViewUser,
+    handleViewWorkflow,
     handleDeleteUser
   };
 };
