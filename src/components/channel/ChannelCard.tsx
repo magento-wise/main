@@ -12,6 +12,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { ProcessingConfirmModal } from './ProcessingConfirmModal';
+import { DuplicateProcessingModal } from './DuplicateProcessingModal';
 interface ProcessingStatus {
   lastRange: string;
   lastProcessedAt: string;
@@ -82,9 +83,15 @@ const ChannelCard = ({
   const [processingHistory, setProcessingHistory] = useState<ProcessingHistoryItem[]>([]);
   const [timeRangeOptions, setTimeRangeOptions] = useState<TimeRangeOption[]>([]);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [showDuplicateModal, setShowDuplicateModal] = useState(false);
   const [pendingProcessing, setPendingProcessing] = useState<{
     videoCount: number;
     timeRangeLabel: string;
+  } | null>(null);
+  const [duplicateProcessingInfo, setDuplicateProcessingInfo] = useState<{
+    timeRangeLabel: string;
+    lastProcessedAt: string;
+    videosProcessed: number;
   } | null>(null);
 
   // Load processed videos count, user preferences, and processing history
@@ -279,6 +286,32 @@ const ChannelCard = ({
     }
   };
 
+  const checkForDuplicateProcessing = async (timeRange: string) => {
+    if (!user?.id) return null;
+
+    try {
+      const { data, error } = await supabase
+        .from('historical_processing_log')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('channel_id', channel.channel_id)
+        .eq('time_range', timeRange)
+        .eq('status', 'completed')
+        .order('processing_completed_at', { ascending: false })
+        .limit(1);
+
+      if (error) {
+        console.error('Error checking for duplicate processing:', error);
+        return null;
+      }
+
+      return data && data.length > 0 ? data[0] : null;
+    } catch (error) {
+      console.error('Error checking for duplicate processing:', error);
+      return null;
+    }
+  };
+
   const handleProcessHistoricalVideos = async () => {
     if (estimatedVideos === 0) {
       toast({
@@ -291,6 +324,19 @@ const ChannelCard = ({
 
     const days = getTimeRangeDays(selectedTimeRange);
     const timeRangeLabel = getTimeRangeLabel(selectedTimeRange);
+
+    // Check for duplicate processing first
+    const existingProcessing = await checkForDuplicateProcessing(selectedTimeRange);
+    if (existingProcessing) {
+      // Show duplicate processing modal
+      setDuplicateProcessingInfo({
+        timeRangeLabel,
+        lastProcessedAt: existingProcessing.processing_completed_at || existingProcessing.created_at,
+        videosProcessed: existingProcessing.videos_processed
+      });
+      setShowDuplicateModal(true);
+      return;
+    }
 
     // Show confirmation modal
     setPendingProcessing({
@@ -873,6 +919,24 @@ const ChannelCard = ({
         onConfirm={handleConfirmProcessing}
         videoCount={pendingProcessing?.videoCount || 0}
         timeRangeLabel={pendingProcessing?.timeRangeLabel || ''}
+      />
+
+      <DuplicateProcessingModal
+        isOpen={showDuplicateModal}
+        onClose={() => setShowDuplicateModal(false)}
+        onConfirm={() => {
+          setShowDuplicateModal(false);
+          // Proceed with normal processing flow
+          setPendingProcessing({
+            videoCount: estimatedVideos,
+            timeRangeLabel: duplicateProcessingInfo?.timeRangeLabel || getTimeRangeLabel(selectedTimeRange)
+          });
+          setShowConfirmModal(true);
+        }}
+        timeRangeLabel={duplicateProcessingInfo?.timeRangeLabel || ''}
+        channelName={channel.channel_name}
+        lastProcessedAt={duplicateProcessingInfo?.lastProcessedAt || ''}
+        videosProcessedLast={duplicateProcessingInfo?.videosProcessed || 0}
       />
     </Card>;
 };
