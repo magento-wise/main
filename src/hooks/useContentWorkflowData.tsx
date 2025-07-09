@@ -38,9 +38,9 @@ interface ContentWorkflowData {
 // Status mapping from database to workflow stages - updated to match user specifications
 const statusToStageMap: Record<string, string> = {
   'processing': 'processing_queue',
-  'awaiting_preview': 'awaiting_review',
-  'preview_approved': 'banner_approval',
+  'awaiting_preview': 'awaiting_review', 
   'generating_full_article': 'full_generation',
+  'preview_approved': 'banner_approval',
   'awaiting_final_approval': 'final_approval',
   'ready_to_publish': 'publishing_queue',
   'published': 'published'
