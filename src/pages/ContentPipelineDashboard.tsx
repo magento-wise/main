@@ -3,7 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 import SecurityGuard from '@/components/security/SecurityGuard';
-import ContentPipelineOverview from '@/components/pipeline/ContentPipelineOverview';
+import ContentWorkflowDashboard from '@/components/content-dashboard/ContentWorkflowDashboard';
 
 const ContentPipelineDashboard = () => {
   const { user, loading } = useAuth();
@@ -25,7 +25,7 @@ const ContentPipelineDashboard = () => {
   }
 
   return (
-    <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+    <div className="min-h-screen bg-gradient-to-br from-blue-800 to-blue-900">
       <div className="flex-1 flex flex-col">
         {/* Header with glass effect */}
         <header className="h-16 border-b border-white/20 bg-white/10 backdrop-blur-md flex items-center justify-between px-6">
@@ -37,10 +37,10 @@ const ContentPipelineDashboard = () => {
 
         {/* Main content area */}
         <main className="flex-1 overflow-auto p-6">
-          <ContentPipelineOverview />
+          <ContentWorkflowDashboard />
         </main>
       </div>
-    </SecurityGuard>
+    </div>
   );
 };
 
