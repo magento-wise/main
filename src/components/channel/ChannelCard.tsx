@@ -340,6 +340,14 @@ const ChannelCard = ({
   };
 
   const processSingleBatch = async (days: number, timeRangeLabel: string) => {
+    console.log('🔄 Starting single batch processing:', {
+      channel_id: channel.channel_id,
+      customer_id: channel.customer_id,
+      time_range_days: days,
+      channel_name: channel.channel_name,
+      estimatedVideos: estimatedVideos
+    });
+
     const { data, error } = await supabase.functions.invoke('process-historical-videos', {
       body: {
         channel_id: channel.channel_id,
@@ -350,6 +358,8 @@ const ChannelCard = ({
         max_videos_per_batch: 10
       }
     });
+
+    console.log('📊 Process response:', { data, error });
 
     if (error) {
       console.error('Historical processing error:', error);
@@ -373,10 +383,20 @@ const ChannelCard = ({
     };
     setProcessingStatus(newStatus);
 
-    toast({
-      title: "Processing Complete!",
-      description: `Successfully created ${data.processed_count} article previews from ${channel.channel_name}`,
-    });
+    console.log('✅ Processing completed:', data);
+    
+    if (data.processed_count === 0) {
+      toast({
+        title: "No Videos Found",
+        description: `No new videos found in ${timeRangeLabel} for ${channel.channel_name}. Videos may already be processed or channel may not have videos in this timeframe.`,
+        variant: "destructive"
+      });
+    } else {
+      toast({
+        title: "Processing Complete!",
+        description: `Successfully created ${data.processed_count} article previews from ${channel.channel_name}`,
+      });
+    }
   };
 
   const processInBatches = async (days: number, timeRangeLabel: string) => {
