@@ -43,8 +43,14 @@ export const useUserWorkflowData = (userId: string) => {
         .eq('user_id', userId)
         .maybeSingle();
 
-      if (userError) throw userError;
-      if (!userData) throw new Error('Customer not found');
+      if (userError) {
+        console.error('Customer query error:', userError);
+        throw userError;
+      }
+      if (!userData) {
+        console.error('No customer found for user_id:', userId);
+        throw new Error('Customer not found');
+      }
 
       // Get profile data
       const { data: profileData } = await supabase
