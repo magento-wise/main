@@ -53,7 +53,7 @@ export const ChannelsTab = ({ channelsData, channelsLoading }: ChannelsTabProps)
                   Articles Generated: {channel.articles_generated || 0}
                 </p>
                 <p className="text-gray-400 text-sm">
-                  Last Checked: {new Date(channel.last_checked_at).toLocaleString()}
+                  Last Checked: {channel.last_checked_at ? new Date(channel.last_checked_at).toLocaleString() : 'Never'}
                 </p>
               </div>
             ))}

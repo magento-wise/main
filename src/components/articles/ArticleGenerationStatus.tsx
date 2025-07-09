@@ -69,7 +69,11 @@ const ArticleGenerationStatus: React.FC<ArticleGenerationStatusProps> = ({
   };
 
   const formatLastChecked = (dateString: string) => {
+    if (!dateString) return 'Never';
+    
     const date = new Date(dateString);
+    if (isNaN(date.getTime())) return 'Invalid date';
+    
     const now = new Date();
     const diffMs = now.getTime() - date.getTime();
     const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
