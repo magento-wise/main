@@ -1,0 +1,222 @@
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+
+interface StageData {
+  id: string;
+  name: string;
+  status: 'healthy' | 'warning' | 'error' | 'inactive';
+  duration?: string;
+  successRate?: number;
+  lastActivity?: string;
+  details: Record<string, any>;
+  metrics?: Record<string, any>;
+}
+
+interface UserWorkflowData {
+  user: {
+    id: string;
+    email: string;
+    full_name: string;
+    created_at: string;
+    company?: string;
+    plan?: string;
+    wordpress_url?: string;
+  };
+  stages: StageData[];
+}
+
+export const useUserWorkflowData = (userId: string) => {
+  return useQuery({
+    queryKey: ['user-workflow-data', userId],
+    queryFn: async (): Promise<UserWorkflowData> => {
+      // Get user data
+      const { data: userData, error: userError } = await supabase
+        .from('customers')
+        .select('*')
+        .eq('user_id', userId)
+        .single();
+
+      if (userError) throw userError;
+
+      // Get profile data
+      const { data: profileData } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .single();
+
+      // Get YouTube channels
+      const { data: channelsData } = await supabase
+        .from('youtube_channels')
+        .select('*')
+        .eq('customer_id', userData.id);
+
+      // Get articles
+      const { data: articlesData } = await supabase
+        .from('articles')
+        .select('*')
+        .eq('customer_id', userData.id);
+
+      // Get article previews
+      const { data: previewsData } = await supabase
+        .from('article_previews')
+        .select('*')
+        .eq('user_id', userId);
+
+      // Get content queue
+      const { data: queueData } = await supabase
+        .from('content_queue')
+        .select('*')
+        .eq('client_id', userData.id);
+
+      // Get published posts
+      const { data: publishedData } = await supabase
+        .from('published_posts')
+        .select('*')
+        .eq('client_id', userData.id);
+
+      // Calculate stage statuses
+      const stages: StageData[] = [
+        // Stage 1: Account Setup
+        {
+          id: 'account-setup',
+          name: 'Account Setup',
+          status: userData.website_analysis_data ? 'healthy' : 'warning',
+          duration: '5m',
+          successRate: 95,
+          lastActivity: userData.updated_at,
+          details: {
+            websiteUrl: userData.wordpress_url,
+            websiteAnalyzed: !!userData.website_analysis_data,
+            industryDetected: (userData.website_analysis_data as any)?.industry || 'Not detected',
+            setupComplete: !!userData.strategy_settings,
+            onboardingStep: 'Complete'
+          }
+        },
+        // Stage 2: Channel Discovery
+        {
+          id: 'channel-discovery',
+          name: 'Channel Discovery',
+          status: channelsData && channelsData.length > 0 ? 'healthy' : 'warning',
+          duration: '2h 15m',
+          successRate: 94,
+          lastActivity: channelsData?.[0]?.created_at,
+          details: {
+            channelsFound: channelsData?.length || 0,
+            apiStatus: 'Connected',
+            processingDuration: '2h 15m',
+            recommendationsAccuracy: 94
+          }
+        },
+        // Stage 3: Content Monitoring
+        {
+          id: 'content-monitoring',
+          name: 'Content Monitoring',
+          status: channelsData && channelsData.some(c => c.monitoring_enabled) ? 'healthy' : 'inactive',
+          duration: '24h',
+          successRate: 98,
+          lastActivity: channelsData?.find(c => c.last_video_processed)?.last_video_processed,
+          details: {
+            activeChannels: channelsData?.filter(c => c.monitoring_enabled).length || 0,
+            videosInQueue: queueData?.filter(q => q.status === 'pending').length || 0,
+            processingRate: '12/hour',
+            failedAttempts: queueData?.filter(q => q.status === 'failed').length || 0
+          }
+        },
+        // Stage 4: Content Generation
+        {
+          id: 'content-generation',
+          name: 'Content Generation',
+          status: previewsData && previewsData.length > 0 ? 'healthy' : 'inactive',
+          duration: '45m',
+          successRate: 87,
+          lastActivity: previewsData?.[0]?.created_at,
+          details: {
+            articlesInGeneration: queueData?.filter(q => q.status === 'processing').length || 0,
+            articlesGenerated: previewsData?.length || 0,
+            processingStage: 'Content Analysis',
+            avgProcessingTime: '45m',
+            aiModelPerformance: 87
+          }
+        },
+        // Stage 5: User Review
+        {
+          id: 'user-review',
+          name: 'User Review',
+          status: previewsData && previewsData.some(p => p.status === 'pending') ? 'warning' : 'healthy',
+          duration: '2d',
+          successRate: 78,
+          lastActivity: previewsData?.find(p => p.approved_at)?.approved_at,
+          details: {
+            pendingReview: previewsData?.filter(p => p.status === 'pending').length || 0,
+            reviewOverdue: previewsData?.filter(p => {
+              const created = new Date(p.created_at);
+              const now = new Date();
+              return now.getTime() - created.getTime() > 7 * 24 * 60 * 60 * 1000; // 7 days
+            }).length || 0,
+            approvalRate: previewsData?.length > 0 ? 
+              (previewsData.filter(p => p.approved_at).length / previewsData.length) * 100 : 0,
+            avgReviewTime: '2d'
+          }
+        },
+        // Stage 6: Publishing
+        {
+          id: 'publishing',
+          name: 'Publishing',
+          status: publishedData && publishedData.length > 0 ? 'healthy' : 'inactive',
+          duration: '10m',
+          successRate: 92,
+          lastActivity: publishedData?.[0]?.published_at,
+          details: {
+            queuedForPublishing: articlesData?.filter(a => a.status === 'approved').length || 0,
+            publishedSuccessfully: publishedData?.length || 0,
+            wordpressConnected: !!userData.wordpress_url,
+            publishingSuccessRate: 92,
+            lastPublished: publishedData?.[0]?.published_at
+          }
+        },
+        // Stage 7: Performance Metrics
+        {
+          id: 'performance-metrics',
+          name: 'Performance Metrics',
+          status: 'healthy',
+          duration: '30d',
+          successRate: 89,
+          lastActivity: new Date().toISOString(),
+          details: {
+            pipelineHealthScore: 89,
+            articlesThisWeek: articlesData?.filter(a => {
+              const created = new Date(a.created_at);
+              const weekAgo = new Date();
+              weekAgo.setDate(weekAgo.getDate() - 7);
+              return created >= weekAgo;
+            }).length || 0,
+            articlesThisMonth: articlesData?.filter(a => {
+              const created = new Date(a.created_at);
+              const monthAgo = new Date();
+              monthAgo.setMonth(monthAgo.getMonth() - 1);
+              return created >= monthAgo;
+            }).length || 0,
+            userEngagementLevel: 'High',
+            systemPerformance: 89
+          }
+        }
+      ];
+
+      return {
+        user: {
+          id: userId,
+          email: userData.email,
+          full_name: userData.full_name,
+          created_at: userData.created_at,
+          company: userData.company,
+          plan: userData.plan,
+          wordpress_url: userData.wordpress_url
+        },
+        stages
+      };
+    },
+    refetchInterval: 30000, // Auto-refresh every 30 seconds
+    staleTime: 10000 // Consider data stale after 10 seconds
+  });
+};

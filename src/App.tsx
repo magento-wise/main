@@ -56,6 +56,7 @@ import BannerPrompt from "./pages/BannerPrompt";
 import ChannelRecommendationsNew from "./pages/ChannelRecommendationsNew";
 import YouTubeVideoDashboard from "./pages/YouTubeVideoDashboard";
 import AbuseProtection from "./pages/AbuseProtection";
+import UserWorkflowMonitor from "./pages/admin/UserWorkflowMonitor";
 
 const queryClient = new QueryClient();
 
@@ -114,6 +115,7 @@ const AppContent = () => {
               <Route path="/system-monitor" element={<SystemMonitor />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/admin/users" element={<Users />} />
+              <Route path="/admin/users/:userId/workflow" element={<UserWorkflowMonitor />} />
               <Route path="/admin/email" element={<AdminEmail />} />
               <Route path="/admin/wp-publisher" element={<WPPublisher />} />
               <Route path="/admin/analytics" element={<Analytics />} />
