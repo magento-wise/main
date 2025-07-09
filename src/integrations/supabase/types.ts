@@ -1682,33 +1682,51 @@ export type Database = {
       }
       system_config: {
         Row: {
+          base_batch_delay_ms: number | null
+          base_video_delay_ms: number | null
           created_at: string | null
           default_content_priority: number | null
           enable_auto_monitoring: boolean | null
+          enable_manual_delay_override: boolean | null
+          extra_delay_per_5_videos_ms: number | null
           id: string
           last_global_check: string | null
+          load_based_delay_cap_ms: number | null
           max_concurrent_processing: number | null
           monitoring_interval_hours: number | null
+          progressive_batch_delay_ms: number | null
           updated_at: string | null
         }
         Insert: {
+          base_batch_delay_ms?: number | null
+          base_video_delay_ms?: number | null
           created_at?: string | null
           default_content_priority?: number | null
           enable_auto_monitoring?: boolean | null
+          enable_manual_delay_override?: boolean | null
+          extra_delay_per_5_videos_ms?: number | null
           id?: string
           last_global_check?: string | null
+          load_based_delay_cap_ms?: number | null
           max_concurrent_processing?: number | null
           monitoring_interval_hours?: number | null
+          progressive_batch_delay_ms?: number | null
           updated_at?: string | null
         }
         Update: {
+          base_batch_delay_ms?: number | null
+          base_video_delay_ms?: number | null
           created_at?: string | null
           default_content_priority?: number | null
           enable_auto_monitoring?: boolean | null
+          enable_manual_delay_override?: boolean | null
+          extra_delay_per_5_videos_ms?: number | null
           id?: string
           last_global_check?: string | null
+          load_based_delay_cap_ms?: number | null
           max_concurrent_processing?: number | null
           monitoring_interval_hours?: number | null
+          progressive_batch_delay_ms?: number | null
           updated_at?: string | null
         }
         Relationships: []
