@@ -97,11 +97,17 @@ const ArticlePreview = () => {
   const navigate = useNavigate();
   
   // Tab management
-  const [activeTab, setActiveTab] = useState('pending');
+  const [activeTab, setActiveTab] = useState('processing-queue');
   
-  // Approved articles state (from ApprovedArticles page)
+  // All stages state management
   const [customerId, setCustomerId] = useState<string>('');
+  const [processingQueueArticles, setProcessingQueueArticles] = useState<any[]>([]);
+  const [pendingReviewArticles, setPendingReviewArticles] = useState<any[]>([]);
   const [approvedArticles, setApprovedArticles] = useState<ApprovedArticle[]>([]);
+  const [awaitingFinalApprovalArticles, setAwaitingFinalApprovalArticles] = useState<GeneratedArticle[]>([]);
+  const [publishingQueueArticles, setPublishingQueueArticles] = useState<GeneratedArticle[]>([]);
+  const [recentlyPublishedArticles, setRecentlyPublishedArticles] = useState<GeneratedArticle[]>([]);
+  const [rejectedArticles, setRejectedArticles] = useState<any[]>([]);
   const [generatedArticles, setGeneratedArticles] = useState<GeneratedArticle[]>([]);
   const [publishedArticles, setPublishedArticles] = useState<GeneratedArticle[]>([]);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
@@ -133,7 +139,8 @@ const ArticlePreview = () => {
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
     const tabParam = searchParams.get('tab');
-    if (tabParam && (tabParam === 'pending' || tabParam === 'approved' || tabParam === 'publish-pending')) {
+    const validTabs = ['processing-queue', 'pending', 'approved', 'awaiting-final-approval', 'publishing-queue', 'recently-published', 'rejected'];
+    if (tabParam && validTabs.includes(tabParam)) {
       setActiveTab(tabParam);
     }
   }, [location.search]);
@@ -165,58 +172,80 @@ const ArticlePreview = () => {
   }, [user]);
 
   useEffect(() => {
-    if (customerId && activeTab === 'approved') {
-      loadApprovedArticles();
+    if (customerId) {
+      loadAllStagesData();
     }
-  }, [customerId, refreshTrigger, activeTab]);
+  }, [customerId, refreshTrigger]);
 
-  const loadApprovedArticles = async () => {
+  const loadAllStagesData = async () => {
     try {
-      // Load approved previews
+      // Load all article previews
       const { data: previews, error: previewsError } = await supabase
         .from('article_previews')
         .select('*')
-        .eq('status', 'approved')
-        .order('approved_at', { ascending: false });
+        .eq('user_id', user?.id)
+        .order('created_at', { ascending: false });
 
       if (previewsError) throw previewsError;
 
-      // Map previews to our interface with enhanced data
-      const mappedPreviews: ApprovedArticle[] = (previews || []).map(preview => ({
+      // Separate previews by status
+      const pending = previews?.filter(p => p.status === 'pending') || [];
+      const approved = previews?.filter(p => p.status === 'approved') || [];
+      const rejected = previews?.filter(p => p.status === 'rejected') || [];
+
+      // Load content queue (processing queue)
+      const { data: contentQueue, error: queueError } = await supabase
+        .from('content_queue')
+        .select('*')
+        .eq('client_id', customerId)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false });
+
+      if (queueError) throw queueError;
+
+      // Load all articles
+      const { data: articles, error: articlesError } = await supabase
+        .from('articles')
+        .select('*')
+        .eq('customer_id', customerId)
+        .order('created_at', { ascending: false });
+
+      if (articlesError) throw articlesError;
+
+      // Separate articles by workflow stage
+      const awaitingFinalApproval = articles?.filter(a => a.workflow_stage === 'awaiting_final_approval') || [];
+      const publishingQueue = articles?.filter(a => a.workflow_stage === 'queued_for_publishing') || [];
+      const recentlyPublished = articles?.filter(a => a.status === 'published').slice(0, 20) || []; // Latest 20 published
+      const generatedPending = articles?.filter(a => a.status === 'pending' && a.workflow_stage !== 'awaiting_final_approval') || [];
+
+      // Map approved previews to interface
+      const mappedApproved: ApprovedArticle[] = approved.map(preview => ({
         ...preview,
         status: preview.article_id ? 'generated' : 'approved',
-        word_count_target: 800 + Math.floor(Math.random() * 400), // 800-1200 words
-        seo_score: 85 + Math.floor(Math.random() * 15), // 85-100
-        readability_score: 75 + Math.floor(Math.random() * 25), // 75-100
+        word_count_target: 800 + Math.floor(Math.random() * 400),
+        seo_score: 85 + Math.floor(Math.random() * 15),
+        readability_score: 75 + Math.floor(Math.random() * 25),
         generation_progress: 0,
         current_phase: '',
         estimated_completion: ''
       }));
 
-      setApprovedArticles(mappedPreviews);
-
-      // Load generated articles
-      const { data: articles, error: articlesError } = await supabase
-        .from('articles')
-        .select('*')
-        .eq('customer_id', customerId)
-        .in('status', ['pending', 'published'])
-        .order('created_at', { ascending: false });
-
-      if (articlesError) throw articlesError;
-
-      // Separate by status
-      const pending = articles?.filter(a => a.status === 'pending') || [];
-      const published = articles?.filter(a => a.status === 'published') || [];
-
-      setGeneratedArticles(pending);
-      setPublishedArticles(published);
+      // Update all state
+      setProcessingQueueArticles(contentQueue || []);
+      setPendingReviewArticles(pending);
+      setApprovedArticles(mappedApproved);
+      setAwaitingFinalApprovalArticles(awaitingFinalApproval);
+      setPublishingQueueArticles(publishingQueue);
+      setRecentlyPublishedArticles(recentlyPublished);
+      setRejectedArticles(rejected);
+      setGeneratedArticles(generatedPending);
+      setPublishedArticles(recentlyPublished);
 
     } catch (error) {
-      console.error('Error loading approved articles:', error);
+      console.error('Error loading stages data:', error);
       toast({
         title: "Error",
-        description: "Failed to load approved articles",
+        description: "Failed to load pipeline data",
         variant: "destructive"
       });
     }
@@ -809,7 +838,25 @@ Make the content valuable, engaging, actionable, and optimized for search engine
           <main className="flex-1 overflow-auto">
             <Tabs value={activeTab} onValueChange={handleTabChange} className="h-full">
               <div className="border-b border-white/20 bg-white/10 backdrop-blur-md p-4">
-                <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 lg:grid-cols-6 gap-4">
+                  {/* Processing Queue Tab */}
+                  <div 
+                    onClick={() => handleTabChange('processing-queue')}
+                    className={`cursor-pointer transition-all duration-200 rounded-lg p-6 border ${
+                      activeTab === 'processing-queue' 
+                        ? 'bg-purple-500/20 border-purple-500/40 shadow-lg transform scale-105' 
+                        : 'bg-purple-500/10 border-purple-500/20 hover:bg-purple-500/15 hover:border-purple-500/30'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-purple-400 text-sm font-medium">Processing Queue</p>
+                        <p className="text-white text-3xl font-bold">{processingQueueArticles.length}</p>
+                      </div>
+                      <Activity className="w-8 h-8 text-purple-400" />
+                    </div>
+                  </div>
+
                   {/* Pending Review Tab */}
                   <div 
                     onClick={() => handleTabChange('pending')}
@@ -822,7 +869,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-yellow-400 text-sm font-medium">Pending Review</p>
-                        <p className="text-white text-3xl font-bold">0</p>
+                        <p className="text-white text-3xl font-bold">{pendingReviewArticles.length}</p>
                       </div>
                       <Clock className="w-8 h-8 text-yellow-400" />
                     </div>
@@ -846,56 +893,130 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                     </div>
                   </div>
 
-                  {/* Publish Pending Tab */}
+                  {/* Awaiting Final Approval Tab */}
                   <div 
-                    onClick={() => handleTabChange('publish-pending')}
+                    onClick={() => handleTabChange('awaiting-final-approval')}
                     className={`cursor-pointer transition-all duration-200 rounded-lg p-6 border ${
-                      activeTab === 'publish-pending' 
+                      activeTab === 'awaiting-final-approval' 
+                        ? 'bg-orange-500/20 border-orange-500/40 shadow-lg transform scale-105' 
+                        : 'bg-orange-500/10 border-orange-500/20 hover:bg-orange-500/15 hover:border-orange-500/30'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-orange-400 text-sm font-medium">Awaiting Final Approval</p>
+                        <p className="text-white text-3xl font-bold">{awaitingFinalApprovalArticles.length}</p>
+                      </div>
+                      <Eye className="w-8 h-8 text-orange-400" />
+                    </div>
+                  </div>
+
+                  {/* Publishing Queue Tab */}
+                  <div 
+                    onClick={() => handleTabChange('publishing-queue')}
+                    className={`cursor-pointer transition-all duration-200 rounded-lg p-6 border ${
+                      activeTab === 'publishing-queue' 
                         ? 'bg-blue-500/20 border-blue-500/40 shadow-lg transform scale-105' 
                         : 'bg-blue-500/10 border-blue-500/20 hover:bg-blue-500/15 hover:border-blue-500/30'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-blue-400 text-sm font-medium">Publish Pending</p>
-                        <p className="text-white text-3xl font-bold">{generatedArticles.length}</p>
+                        <p className="text-blue-400 text-sm font-medium">Publishing Queue</p>
+                        <p className="text-white text-3xl font-bold">{publishingQueueArticles.length}</p>
                       </div>
                       <Upload className="w-8 h-8 text-blue-400" />
                     </div>
                   </div>
 
-                  {/* Rejected Tab */}
+                  {/* Recently Published Tab */}
                   <div 
-                    onClick={() => handleTabChange('rejected')}
-                    className={`cursor-pointer transition-all duration-200 rounded-lg p-6 border relative ${
-                      activeTab === 'rejected' 
-                        ? 'bg-red-500/20 border-red-500/40 shadow-lg transform scale-105' 
-                        : 'bg-red-500/10 border-red-500/20 hover:bg-red-500/15 hover:border-red-500/30'
+                    onClick={() => handleTabChange('recently-published')}
+                    className={`cursor-pointer transition-all duration-200 rounded-lg p-6 border ${
+                      activeTab === 'recently-published' 
+                        ? 'bg-emerald-500/20 border-emerald-500/40 shadow-lg transform scale-105' 
+                        : 'bg-emerald-500/10 border-emerald-500/20 hover:bg-emerald-500/15 hover:border-emerald-500/30'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="text-red-400 text-sm font-medium">Rejected</p>
-                        <p className="text-white text-3xl font-bold">0</p>
+                        <p className="text-emerald-400 text-sm font-medium">Recently Published</p>
+                        <p className="text-white text-3xl font-bold">{recentlyPublishedArticles.length}</p>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline" className="text-red-400 border-red-400 text-xs px-2 py-1">
-                          Saved Tokens
-                        </Badge>
-                        <X className="w-8 h-8 text-red-400" />
-                      </div>
+                      <CheckCircle className="w-8 h-8 text-emerald-400" />
                     </div>
                   </div>
                 </div>
 
                 {/* Hidden Tabs for functionality */}
                 <TabsList className="hidden">
+                  <TabsTrigger value="processing-queue">Processing Queue</TabsTrigger>
                   <TabsTrigger value="pending">Pending Review</TabsTrigger>
                   <TabsTrigger value="approved">Approved Pipeline</TabsTrigger>
-                  <TabsTrigger value="publish-pending">Publish Pending</TabsTrigger>
+                  <TabsTrigger value="awaiting-final-approval">Awaiting Final Approval</TabsTrigger>
+                  <TabsTrigger value="publishing-queue">Publishing Queue</TabsTrigger>
+                  <TabsTrigger value="recently-published">Recently Published</TabsTrigger>
                   <TabsTrigger value="rejected">Rejected</TabsTrigger>
                 </TabsList>
               </div>
+
+              <TabsContent value="processing-queue" className="min-h-full p-6 m-0">
+                <div className="bg-slate-900/95 backdrop-blur-md rounded-lg min-h-full">
+                  <div className="p-6">
+                    <div className="space-y-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h2 className="text-2xl font-bold text-white">Processing Queue</h2>
+                          <p className="text-sm text-white/80">Newly detected videos waiting for transcript extraction and summary generation</p>
+                        </div>
+                        <Badge variant="outline" className="text-purple-400 border-purple-400">
+                          {processingQueueArticles.length} items
+                        </Badge>
+                      </div>
+
+                      {/* Processing Queue Items */}
+                      {processingQueueArticles.length > 0 ? (
+                        <div className="space-y-4">
+                          {processingQueueArticles.map((item) => (
+                            <Card key={item.id} className="bg-white/5 backdrop-blur-md border-white/10">
+                              <CardContent className="p-6">
+                                <div className="flex items-start justify-between">
+                                  <div className="flex-1">
+                                    <div className="flex items-center gap-3 mb-3">
+                                      <Badge variant="outline" className="text-purple-400 border-purple-400">
+                                        Processing
+                                      </Badge>
+                                      <span className="text-xs text-white/60">
+                                        Queued {new Date(item.created_at).toLocaleDateString()}
+                                      </span>
+                                    </div>
+                                    <h4 className="text-white font-semibold text-lg mb-2">{item.video_title || 'Processing Video'}</h4>
+                                    <p className="text-white/70 text-sm mb-3">{item.topic || 'Extracting transcript and generating summary...'}</p>
+                                    <div className="flex items-center gap-4 text-xs text-white/60">
+                                      <span>Channel: {item.channel || 'Unknown'}</span>
+                                      <span>Status: {item.status || 'Pending'}</span>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <Clock className="w-4 h-4 text-purple-400 animate-pulse" />
+                                    <span className="text-purple-400 text-sm">Processing</span>
+                                  </div>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center py-12">
+                          <Activity className="w-16 h-16 mx-auto mb-4 text-purple-400/50" />
+                          <h3 className="text-white text-xl font-medium mb-2">No Items in Processing Queue</h3>
+                          <p className="text-white/60">New videos will appear here when they're being processed.</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </TabsContent>
 
               <TabsContent value="pending" className="min-h-full p-6 m-0">
                 <div className="bg-slate-900/95 backdrop-blur-md rounded-lg min-h-full">
@@ -1660,6 +1781,210 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                           </div>
                         )}
                       </div>
+                    </div>
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="awaiting-final-approval" className="min-h-full p-6 m-0">
+                <div className="bg-slate-900/95 backdrop-blur-md rounded-lg min-h-full">
+                  <div className="p-6">
+                    <div className="space-y-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h2 className="text-2xl font-bold text-white">Awaiting Final Approval</h2>
+                          <p className="text-sm text-white/80">Full articles ready for final review before publishing</p>
+                        </div>
+                        <Badge variant="outline" className="text-orange-400 border-orange-400">
+                          {awaitingFinalApprovalArticles.length} articles
+                        </Badge>
+                      </div>
+
+                      {/* Awaiting Final Approval Items */}
+                      {awaitingFinalApprovalArticles.length > 0 ? (
+                        <div className="space-y-4">
+                          {awaitingFinalApprovalArticles.map((article) => (
+                            <Card key={article.id} className="bg-white/5 backdrop-blur-md border-white/10">
+                              <CardContent className="p-6">
+                                <div className="flex items-start justify-between">
+                                  <div className="flex-1">
+                                    <div className="flex items-center gap-3 mb-3">
+                                      <Badge variant="outline" className="text-orange-400 border-orange-400">
+                                        Awaiting Final Approval
+                                      </Badge>
+                                      <span className="text-xs text-white/60">
+                                        Generated {new Date(article.created_at).toLocaleDateString()}
+                                      </span>
+                                    </div>
+                                    <h4 className="text-white font-semibold text-lg mb-2">{article.title}</h4>
+                                    <p className="text-white/70 text-sm mb-3">{article.excerpt}</p>
+                                    <div className="flex items-center gap-4 text-xs text-white/60">
+                                      <span>Channel: {article.channel_name}</span>
+                                      <span>Words: ~{Math.floor(article.content?.length / 5) || 0}</span>
+                                    </div>
+                                  </div>
+                                  <div className="flex flex-col gap-2">
+                                    <Button
+                                      className="bg-green-600 hover:bg-green-700"
+                                      size="sm"
+                                    >
+                                      <CheckCircle className="w-4 h-4 mr-1" />
+                                      Approve
+                                    </Button>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="border-white/20 text-white hover:bg-white/10"
+                                    >
+                                      <Eye className="w-4 h-4 mr-1" />
+                                      Review
+                                    </Button>
+                                  </div>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center py-12">
+                          <Eye className="w-16 h-16 mx-auto mb-4 text-orange-400/50" />
+                          <h3 className="text-white text-xl font-medium mb-2">No Articles Awaiting Final Approval</h3>
+                          <p className="text-white/60">Generated articles will appear here for final review.</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="publishing-queue" className="min-h-full p-6 m-0">
+                <div className="bg-slate-900/95 backdrop-blur-md rounded-lg min-h-full">
+                  <div className="p-6">
+                    <div className="space-y-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h2 className="text-2xl font-bold text-white">Publishing Queue</h2>
+                          <p className="text-sm text-white/80">Articles approved and queued for publishing to WordPress or other CMS</p>
+                        </div>
+                        <Badge variant="outline" className="text-blue-400 border-blue-400">
+                          {publishingQueueArticles.length} articles
+                        </Badge>
+                      </div>
+
+                      {/* Publishing Queue Items */}
+                      {publishingQueueArticles.length > 0 ? (
+                        <div className="space-y-4">
+                          {publishingQueueArticles.map((article) => (
+                            <Card key={article.id} className="bg-white/5 backdrop-blur-md border-white/10">
+                              <CardContent className="p-6">
+                                <div className="flex items-start justify-between">
+                                  <div className="flex-1">
+                                    <div className="flex items-center gap-3 mb-3">
+                                      <Badge variant="outline" className="text-blue-400 border-blue-400">
+                                        Queued for Publishing
+                                      </Badge>
+                                      <span className="text-xs text-white/60">
+                                        Queued {new Date(article.created_at).toLocaleDateString()}
+                                      </span>
+                                    </div>
+                                    <h4 className="text-white font-semibold text-lg mb-2">{article.title}</h4>
+                                    <p className="text-white/70 text-sm mb-3">{article.excerpt}</p>
+                                    <div className="flex items-center gap-4 text-xs text-white/60">
+                                      <span>Channel: {article.channel_name}</span>
+                                      <span>Words: ~{Math.floor(article.content?.length / 5) || 0}</span>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <Clock className="w-4 h-4 text-blue-400 animate-pulse" />
+                                    <span className="text-blue-400 text-sm">Publishing Soon</span>
+                                  </div>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center py-12">
+                          <Upload className="w-16 h-16 mx-auto mb-4 text-blue-400/50" />
+                          <h3 className="text-white text-xl font-medium mb-2">No Articles in Publishing Queue</h3>
+                          <p className="text-white/60">Approved articles will appear here when queued for publishing.</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="recently-published" className="min-h-full p-6 m-0">
+                <div className="bg-slate-900/95 backdrop-blur-md rounded-lg min-h-full">
+                  <div className="p-6">
+                    <div className="space-y-6">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h2 className="text-2xl font-bold text-white">Recently Published</h2>
+                          <p className="text-sm text-white/80">Articles that have been successfully published and are live</p>
+                        </div>
+                        <Badge variant="outline" className="text-emerald-400 border-emerald-400">
+                          {recentlyPublishedArticles.length} articles
+                        </Badge>
+                      </div>
+
+                      {/* Recently Published Items */}
+                      {recentlyPublishedArticles.length > 0 ? (
+                        <div className="space-y-4">
+                          {recentlyPublishedArticles.map((article) => (
+                            <Card key={article.id} className="bg-white/5 backdrop-blur-md border-white/10">
+                              <CardContent className="p-6">
+                                <div className="flex items-start justify-between">
+                                  <div className="flex-1">
+                                    <div className="flex items-center gap-3 mb-3">
+                                      <Badge variant="outline" className="text-emerald-400 border-emerald-400">
+                                        Published
+                                      </Badge>
+                                      <span className="text-xs text-white/60">
+                                        Published {new Date(article.published_at || article.created_at).toLocaleDateString()}
+                                      </span>
+                                    </div>
+                                    <h4 className="text-white font-semibold text-lg mb-2">{article.title}</h4>
+                                    <p className="text-white/70 text-sm mb-3">{article.excerpt}</p>
+                                    <div className="flex items-center gap-4 text-xs text-white/60">
+                                      <span>Channel: {article.channel_name}</span>
+                                      <span>Words: ~{Math.floor(article.content?.length / 5) || 0}</span>
+                                      {article.wordpress_post_id && (
+                                        <span>WP ID: {article.wordpress_post_id}</span>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <div className="flex flex-col gap-2">
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="border-white/20 text-white hover:bg-white/10"
+                                    >
+                                      <ExternalLink className="w-4 h-4 mr-1" />
+                                      View Live
+                                    </Button>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      className="border-white/20 text-white hover:bg-white/10"
+                                    >
+                                      <Activity className="w-4 h-4 mr-1" />
+                                      Analytics
+                                    </Button>
+                                  </div>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="text-center py-12">
+                          <CheckCircle className="w-16 h-16 mx-auto mb-4 text-emerald-400/50" />
+                          <h3 className="text-white text-xl font-medium mb-2">No Recently Published Articles</h3>
+                          <p className="text-white/60">Published articles will appear here once they go live.</p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
