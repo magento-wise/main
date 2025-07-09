@@ -1,0 +1,130 @@
+import { useState, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+
+interface RealtimeData {
+  articles: any[] | null;
+  articlePreviews: any[] | null;
+  contentQueue: any[] | null;
+  loading: boolean;
+  error: string | null;
+}
+
+export const useRealtimeData = (customerId: string): RealtimeData => {
+  const [articles, setArticles] = useState<any[] | null>(null);
+  const [articlePreviews, setArticlePreviews] = useState<any[] | null>(null);
+  const [contentQueue, setContentQueue] = useState<any[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!customerId) return;
+
+    const fetchInitialData = async () => {
+      try {
+        setLoading(true);
+        
+        // Fetch articles
+        const { data: articlesData, error: articlesError } = await supabase
+          .from('articles')
+          .select('*')
+          .eq('customer_id', customerId)
+          .order('created_at', { ascending: false });
+
+        if (articlesError) throw articlesError;
+
+        // Fetch article previews
+        const { data: previewsData, error: previewsError } = await supabase
+          .from('article_previews')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (previewsError) throw previewsError;
+
+        // Fetch content queue
+        const { data: queueData, error: queueError } = await supabase
+          .from('content_queue')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (queueError) throw queueError;
+
+        setArticles(articlesData || []);
+        setArticlePreviews(previewsData || []);
+        setContentQueue(queueData || []);
+        setError(null);
+      } catch (err) {
+        console.error('Error fetching realtime data:', err);
+        setError(err instanceof Error ? err.message : 'Unknown error');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchInitialData();
+
+    // Set up real-time subscriptions
+    const articlesChannel = supabase
+      .channel('articles-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'articles',
+          filter: `customer_id=eq.${customerId}`
+        },
+        (payload) => {
+          console.log('Articles change:', payload);
+          fetchInitialData(); // Refetch data on changes
+        }
+      )
+      .subscribe();
+
+    const previewsChannel = supabase
+      .channel('previews-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'article_previews'
+        },
+        (payload) => {
+          console.log('Previews change:', payload);
+          fetchInitialData(); // Refetch data on changes
+        }
+      )
+      .subscribe();
+
+    const queueChannel = supabase
+      .channel('queue-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'content_queue'
+        },
+        (payload) => {
+          console.log('Queue change:', payload);
+          fetchInitialData(); // Refetch data on changes
+        }
+      )
+      .subscribe();
+
+    // Cleanup subscriptions on unmount
+    return () => {
+      supabase.removeChannel(articlesChannel);
+      supabase.removeChannel(previewsChannel);
+      supabase.removeChannel(queueChannel);
+    };
+  }, [customerId]);
+
+  return {
+    articles,
+    articlePreviews,
+    contentQueue,
+    loading,
+    error
+  };
+};

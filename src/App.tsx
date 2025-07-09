@@ -12,6 +12,7 @@ import ContentStudio from "./pages/ContentStudio";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
+import AuthorityDashboard from "./pages/AuthorityDashboard";
 import OnBoarding from "./pages/OnBoarding";
 import Users from "./pages/Users";
 import Articles from "./pages/Articles";
@@ -90,7 +91,8 @@ const AppContent = () => {
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/auth" element={<Auth />} />
-              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/dashboard" element={<AuthorityDashboard />} />
+              <Route path="/dashboard-old" element={<Dashboard />} />
               <Route path="/content-studio" element={<ContentStudio />} />
               <Route path="/onboarding" element={<OnBoarding />} />
               <Route path="/articles" element={<Articles />} />

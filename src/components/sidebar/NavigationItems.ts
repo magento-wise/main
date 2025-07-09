@@ -32,10 +32,10 @@ import {
 
 export const navigationItems = [
   {
-    title: 'Dashboard',
+    title: 'Authority Dashboard',
     url: '/dashboard',
     icon: Home,
-    description: 'Main dashboard overview'
+    description: 'Real-time gamified content dashboard with live progress tracking'
   },
   {
     title: 'Content Studio',
@@ -261,6 +261,12 @@ export const developerItems = [
     url: '/article-preview-n',
     icon: Eye,
     description: 'Review and approve article previews (New Version)'
+  },
+  {
+    title: 'Dashboard (Old)',
+    url: '/dashboard-old',
+    icon: Home,
+    description: 'Legacy dashboard version (backup)'
   },
   {
     title: 'Channel Recommendations_Bak',
