@@ -32,9 +32,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useOnboarding } from '@/hooks/useOnboarding';
 import { useNavigate } from 'react-router-dom';
-import AuthorityBadge from '@/components/youtube/AuthorityBadge';
-import ChannelTypeIndicator from '@/components/youtube/ChannelTypeIndicator';
-import RelevanceIndicator from '@/components/youtube/RelevanceIndicator';
 
 const SmartYouTubeRecommendations = () => {
   const { user } = useAuth();
@@ -928,29 +925,19 @@ const SmartYouTubeRecommendations = () => {
                         </div>
                       </div>
 
-                      {/* Visual Indicators Row */}
+                      {/* Channel Type Indicators */}
                       <div className="flex items-center gap-2 mb-3 flex-wrap">
-                        <ChannelTypeIndicator 
-                          channelType={channel.channel_type} 
-                          score={channel.relevanceScore || 0} 
-                        />
+                        {channel.channel_type?.includes('Official') && (
+                          <Badge className="bg-blue-500/20 text-blue-300 text-xs">
+                            Official Channel
+                          </Badge>
+                        )}
                         {channel.trending_topics?.length > 0 && (
                           <div className="flex items-center gap-1 px-2 py-1 bg-red-600/20 border border-red-500/50 rounded-full">
                             <TrendingUp className="w-3 h-3 text-red-400" />
                             <span className="text-red-300 text-xs font-medium">Trending</span>
                           </div>
                         )}
-                      </div>
-
-                      {/* Authority and Relevance Scores */}
-                      <div className="flex items-center gap-6 mb-4">
-                        <div className="flex items-center gap-3">
-                          <AuthorityBadge score={channel.authority_score || 0} />
-                        </div>
-                        
-                        <div className="flex items-center gap-3">
-                          <RelevanceIndicator score={channel.relevanceScore || 0} />
-                        </div>
                       </div>
                     </div>
                   </div>

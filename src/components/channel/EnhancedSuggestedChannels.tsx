@@ -205,8 +205,7 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
   const [sortBy, setSortBy] = useState<keyof typeof sortingOptions>('relevance');
   const [filters, setFilters] = useState({
     subscribers: 'all',
-    authority_score: 'all',
-    relevance_score: 'all',
+    channel_type: 'all',
     content_quality: 'all'
   });
 
@@ -283,8 +282,6 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
         reason_for_suggestion: channel.reason || channel.reason_for_suggestion || 'Relevant to your niche',
         engagement_quality: channel.engagement_quality || 'Good',
         top_keywords: channel.top_keywords || [],
-        authority_score: channel.authority_score || 75,
-        relevance_score: channel.relevanceScore || channel.relevance_score || 80,
         content_quality: channel.content_quality || 'Good' as 'Good',
         last_upload: channel.last_upload || '1 week ago',
         trending_topics: channel.trending_topics || [],

@@ -4,15 +4,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
 import { useNavigate } from 'react-router-dom';
 import { 
-  Trophy, Flame, Star, Zap, Target, Timer, DollarSign, FileText,
-  TrendingUp, Award, Crown, Sparkles, Rocket, CheckCircle2
+  FileText, DollarSign, Timer, TrendingUp, CheckCircle2,
+  Inbox, Search, Eye, Zap, Sparkles, Clock
 } from 'lucide-react';
-import { GamificationPanel } from '@/components/authority-dashboard/GamificationPanel';
-import { SmartAlerts } from '@/components/authority-dashboard/SmartAlerts';
-import { ContentPipeline } from '@/components/authority-dashboard/ContentPipeline';
 import { useRealtimeData } from '@/hooks/useRealtimeData';
 
 interface UserStats {
@@ -22,11 +18,6 @@ interface UserStats {
   moneySaved: number;
   timeSaved: number;
   successRate: number;
-  authorityLevel: number;
-  currentXP: number;
-  nextLevelXP: number;
-  streak: number;
-  achievements: string[];
   thisMonthCount: number;
   weeklyImprovement: number;
 }
@@ -41,11 +32,6 @@ const AuthorityDashboard = () => {
     moneySaved: 0,
     timeSaved: 0,
     successRate: 0,
-    authorityLevel: 0,
-    currentXP: 0,
-    nextLevelXP: 1000,
-    streak: 0,
-    achievements: [],
     thisMonthCount: 0,
     weeklyImprovement: 0
   });
@@ -61,25 +47,12 @@ const AuthorityDashboard = () => {
     loading: realtimeLoading 
   } = useRealtimeData(customerId);
 
-  // XP Calculation Logic
-  const calculateXP = (article: any) => {
-    let xp = 50; // base approval XP
-    if (article.quality_score && article.quality_score > 90) xp += 100; // quality bonus
-    if (article.approved_within_deadline) xp += 25; // speed bonus
-    if (stats.streak >= 7) xp += 20; // streak bonus
-    return xp;
-  };
-
   // Calculate user stats from real data
   const calculateUserStats = (articles: any[], previews: any[]) => {
     const approved = articles.filter(a => a.status === 'published');
     const thisMonth = articles.filter(a => 
       new Date(a.created_at).getMonth() === new Date().getMonth()
     );
-    
-    const totalXP = approved.length * 50 + (approved.length * 0.1) * 100; // Base + quality bonuses
-    const authorityLevel = Math.min(100, Math.floor(approved.length / 5)); // Level up every 5 articles
-    const nextLevelXP = ((Math.floor(authorityLevel / 10) + 1) * 1000);
     
     return {
       totalArticles: articles.length,
@@ -88,15 +61,6 @@ const AuthorityDashboard = () => {
       moneySaved: approved.length * 25,
       timeSaved: Math.round(articles.length * 2.5),
       successRate: articles.length > 0 ? Math.round((approved.length / articles.length) * 100) : 0,
-      authorityLevel,
-      currentXP: totalXP % nextLevelXP,
-      nextLevelXP,
-      streak: 5, // Calculate from daily activity
-      achievements: [
-        ...(approved.length >= 10 ? ['Quality Master'] : []),
-        ...(thisMonth.length >= 20 ? ['Speed Demon'] : []),
-        ...(approved.length >= 100 ? ['Authority Expert'] : [])
-      ],
       thisMonthCount: thisMonth.length,
       weeklyImprovement: 15 // Calculate from recent performance
     };
@@ -141,7 +105,7 @@ const AuthorityDashboard = () => {
       <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-16 w-16 border-4 border-blue-400 border-t-transparent mx-auto mb-4"></div>
-          <p className="text-xl text-white font-semibold">Loading Authority Dashboard...</p>
+          <p className="text-xl text-white font-semibold">Loading Dashboard...</p>
         </div>
       </div>
     );
@@ -151,28 +115,155 @@ const AuthorityDashboard = () => {
     <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900 p-6">
       <div className="max-w-[1440px] mx-auto space-y-6">
         
-        {/* Top Section: Enhanced Gamification Panel (25% of screen) */}
-        <GamificationPanel 
-          userName={userName}
-          stats={stats}
-          onNavigate={navigate}
-        />
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-4xl font-bold text-white mb-2">Content Dashboard</h1>
+            <p className="text-xl text-blue-100">Welcome back, {userName}</p>
+          </div>
+          <div className="flex gap-4">
+            <Button 
+              onClick={() => navigate('/article-preview')}
+              className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold"
+            >
+              <Eye className="w-5 h-5 mr-2" />
+              Review Articles
+            </Button>
+            <Button 
+              onClick={() => navigate('/channels')}
+              variant="outline"
+              className="border-blue-400/50 text-blue-300 hover:bg-blue-500/20"
+            >
+              <Zap className="w-5 h-5 mr-2" />
+              Manage Channels
+            </Button>
+          </div>
+        </div>
 
-        {/* Middle Section: Smart Alerts & Micro-Gamification (10% of screen) */}
-        <SmartAlerts 
-          stats={stats}
-          pendingCount={stats.pendingArticles}
-        />
+        {/* Stats Overview */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <Card className="bg-white/10 backdrop-blur-md border-white/20">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-blue-200">Total Articles</p>
+                  <p className="text-3xl font-bold text-white">{stats.totalArticles}</p>
+                </div>
+                <FileText className="w-8 h-8 text-blue-400" />
+              </div>
+              <p className="text-sm text-green-300 mt-2">+{stats.thisMonthCount} this month</p>
+            </CardContent>
+          </Card>
 
-        {/* Bottom Section: Gamified Content Pipeline (65% of screen) */}
-        <ContentPipeline 
-          articles={articles || []}
-          articlePreviews={articlePreviews || []}
-          contentQueue={contentQueue || []}
-          onNavigate={navigate}
-          calculateXP={calculateXP}
-          currentStreak={stats.streak}
-        />
+          <Card className="bg-white/10 backdrop-blur-md border-white/20">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-blue-200">Published</p>
+                  <p className="text-3xl font-bold text-white">{stats.approvedArticles}</p>
+                </div>
+                <CheckCircle2 className="w-8 h-8 text-green-400" />
+              </div>
+              <p className="text-sm text-green-300 mt-2">{stats.successRate}% success rate</p>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white/10 backdrop-blur-md border-white/20">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-blue-200">Cost Savings</p>
+                  <p className="text-3xl font-bold text-white">${stats.moneySaved.toLocaleString()}</p>
+                </div>
+                <DollarSign className="w-8 h-8 text-green-400" />
+              </div>
+              <p className="text-sm text-green-300 mt-2">+{stats.weeklyImprovement}% vs last week</p>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white/10 backdrop-blur-md border-white/20">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-blue-200">Time Saved</p>
+                  <p className="text-3xl font-bold text-white">{stats.timeSaved}h</p>
+                </div>
+                <Timer className="w-8 h-8 text-purple-400" />
+              </div>
+              <p className="text-sm text-purple-300 mt-2">{Math.round(stats.timeSaved / 8)} work days</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Content Pipeline */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <Card className="bg-white/10 backdrop-blur-md border-white/20">
+            <CardHeader>
+              <CardTitle className="text-white flex items-center gap-2">
+                <Inbox className="w-5 h-5" />
+                Processing Queue
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {contentQueue.slice(0, 3).map((item) => (
+                  <div key={item.id} className="p-3 bg-blue-500/10 rounded-lg">
+                    <p className="text-sm text-white font-medium">{item.video_title || 'Processing...'}</p>
+                    <p className="text-xs text-blue-300">Status: {item.status}</p>
+                  </div>
+                ))}
+                {contentQueue.length === 0 && (
+                  <p className="text-center text-white/60 py-4">No items in queue</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white/10 backdrop-blur-md border-white/20">
+            <CardHeader>
+              <CardTitle className="text-white flex items-center gap-2">
+                <Eye className="w-5 h-5" />
+                Awaiting Review
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {articlePreviews.filter(p => p.status === 'pending').slice(0, 3).map((item) => (
+                  <div key={item.id} className="p-3 bg-orange-500/10 rounded-lg cursor-pointer hover:bg-orange-500/20" 
+                       onClick={() => navigate('/article-preview')}>
+                    <p className="text-sm text-white font-medium">{item.suggested_title}</p>
+                    <p className="text-xs text-orange-300">Ready for review</p>
+                  </div>
+                ))}
+                {articlePreviews.filter(p => p.status === 'pending').length === 0 && (
+                  <p className="text-center text-white/60 py-4">No articles pending</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white/10 backdrop-blur-md border-white/20">
+            <CardHeader>
+              <CardTitle className="text-white flex items-center gap-2">
+                <CheckCircle2 className="w-5 h-5" />
+                Recently Published
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {articles.filter(a => a.status === 'published').slice(0, 3).map((item) => (
+                  <div key={item.id} className="p-3 bg-green-500/10 rounded-lg">
+                    <p className="text-sm text-white font-medium">{item.title}</p>
+                    <p className="text-xs text-green-300">Published</p>
+                  </div>
+                ))}
+                {articles.filter(a => a.status === 'published').length === 0 && (
+                  <p className="text-center text-white/60 py-4">No published articles</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
 
       </div>
     </div>
