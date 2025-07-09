@@ -7,9 +7,11 @@ import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import { 
   FileText, DollarSign, Timer, TrendingUp, CheckCircle2,
-  Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play, Edit
+  Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play, Edit,
+  User, ExternalLink, MoreVertical, Image as ImageIcon
 } from 'lucide-react';
 import { useRealtimeData } from '@/hooks/useRealtimeData';
+import { toast } from '@/hooks/use-toast';
 
 interface UserStats {
   totalArticles: number;
@@ -378,49 +380,223 @@ const AuthorityDashboard = () => {
             </div>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {getArticlesByStage(activeStage).map((item, index) => (
-              <Card key={item.id || index} className="bg-white/5 border-white/10 hover:bg-white/10 transition-colors">
-                <CardContent className="p-4">
-                  <div className="space-y-2">
-                    <h3 className="text-sm font-medium text-white line-clamp-2">
-                      {activeStage === 'processing' 
-                        ? item.video_title || 'Processing...'
-                        : activeStage === 'review' 
-                        ? item.suggested_title 
-                        : item.title}
-                    </h3>
-                    <div className="flex items-center justify-between">
-                      <Badge 
-                        variant="outline" 
-                        className="text-xs border-white/30 text-white/70"
-                      >
-                        {activeStage === 'processing' 
-                          ? item.status || 'Processing'
-                          : activeStage === 'review' 
-                          ? 'Ready for review'
-                          : item.status || 'In progress'}
-                      </Badge>
-                      <span className="text-xs text-white/50">
-                        {new Date(item.created_at).toLocaleDateString()}
-                      </span>
+          <div className="grid grid-cols-1 gap-4">
+            {getArticlesByStage(activeStage).map((item, index) => {
+              const stageConfig = stages.find(s => s.id === activeStage);
+              
+              return (
+                <Card 
+                  key={item.id || index} 
+                  className={`bg-slate-800/90 ${
+                    activeStage === 'processing' ? 'border-slate-500/50 shadow-lg shadow-slate-500/20' :
+                    activeStage === 'review' ? 'border-blue-500/50 shadow-lg shadow-blue-500/20' :
+                    activeStage === 'generation' ? 'border-amber-500/50 shadow-lg shadow-amber-500/20' :
+                    activeStage === 'banner' ? 'border-purple-500/50 shadow-lg shadow-purple-500/20' :
+                    activeStage === 'final' ? 'border-green-500/50 shadow-lg shadow-green-500/20' :
+                    activeStage === 'queue' ? 'border-indigo-500/50 shadow-lg shadow-indigo-500/20' :
+                    activeStage === 'published' ? 'border-emerald-500/50 shadow-lg shadow-emerald-500/20' :
+                    'border-white/10'
+                  } group hover:shadow-lg hover:shadow-${
+                    activeStage === 'processing' ? 'slate' :
+                    activeStage === 'review' ? 'blue' :
+                    activeStage === 'generation' ? 'amber' :
+                    activeStage === 'banner' ? 'purple' :
+                    activeStage === 'final' ? 'green' :
+                    activeStage === 'queue' ? 'indigo' :
+                    activeStage === 'published' ? 'emerald' : 'white'
+                  }-500/30 transition-all duration-200`}
+                >
+                  <CardContent className="p-6">
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-3 mb-3">
+                          <div className={`w-2 h-2 rounded-full ${
+                            activeStage === 'processing' ? 'bg-slate-400' :
+                            activeStage === 'review' ? 'bg-blue-400' :
+                            activeStage === 'generation' ? 'bg-amber-400 animate-pulse' :
+                            activeStage === 'banner' ? 'bg-purple-400' :
+                            activeStage === 'final' ? 'bg-green-400' :
+                            activeStage === 'queue' ? 'bg-indigo-400' :
+                            activeStage === 'published' ? 'bg-emerald-400' : 'bg-gray-400'
+                          }`} />
+                          <Badge 
+                            variant="outline" 
+                            className={`${
+                              activeStage === 'processing' ? 'text-slate-400 border-slate-600 bg-slate-900/30' :
+                              activeStage === 'review' ? 'text-blue-400 border-blue-600 bg-blue-900/30' :
+                              activeStage === 'generation' ? 'text-amber-400 border-amber-600 bg-amber-900/30' :
+                              activeStage === 'banner' ? 'text-purple-400 border-purple-600 bg-purple-900/30' :
+                              activeStage === 'final' ? 'text-green-400 border-green-600 bg-green-900/30' :
+                              activeStage === 'queue' ? 'text-indigo-400 border-indigo-600 bg-indigo-900/30' :
+                              activeStage === 'published' ? 'text-emerald-400 border-emerald-600 bg-emerald-900/30' :
+                              'text-gray-400 border-gray-600 bg-gray-900/30'
+                            }`}
+                          >
+                            {activeStage === 'processing' ? 'Processing' :
+                             activeStage === 'review' ? 'Ready for Review' :
+                             activeStage === 'generation' ? 'Generating' :
+                             activeStage === 'banner' ? 'Banner Approval' :
+                             activeStage === 'final' ? 'Final Review' :
+                             activeStage === 'queue' ? 'Publishing Queue' :
+                             activeStage === 'published' ? 'Published' : 'Active'}
+                          </Badge>
+                          <span className="text-xs text-slate-400">
+                            {new Date(item.created_at).toLocaleDateString()}
+                          </span>
+                        </div>
+                        
+                        <h4 className="text-white font-semibold text-lg mb-2 line-clamp-2">
+                          {activeStage === 'processing' 
+                            ? item.video_title || 'Processing...'
+                            : activeStage === 'review' 
+                            ? item.suggested_title 
+                            : item.title}
+                        </h4>
+                        
+                        <p className="text-slate-300 text-sm mb-3 line-clamp-2">
+                          {activeStage === 'processing' 
+                            ? item.transcript?.substring(0, 150) + '...' || 'Processing video content...'
+                            : activeStage === 'review' 
+                            ? item.summary
+                            : item.excerpt || item.content?.substring(0, 150) + '...' || 'No description available'}
+                        </p>
+                        
+                        <div className="flex items-center gap-4 text-xs text-slate-400 mb-4">
+                          <div className="flex items-center gap-1">
+                            <User className="w-3 h-3" />
+                            <span>{item.channel_name || 'Unknown Channel'}</span>
+                          </div>
+                          
+                          {activeStage === 'processing' && (
+                            <div className="flex items-center gap-1">
+                              <Clock className="w-3 h-3" />
+                              <span>Processing...</span>
+                            </div>
+                          )}
+                          
+                          {activeStage === 'review' && (
+                            <div className="flex items-center gap-1">
+                              <TrendingUp className="w-3 h-3" />
+                              <span>Strategic Value: {item.strategic_value}</span>
+                            </div>
+                          )}
+                          
+                          {(activeStage === 'generation' || activeStage === 'banner' || activeStage === 'final' || activeStage === 'queue' || activeStage === 'published') && (
+                            <>
+                              <div className="flex items-center gap-1">
+                                <FileText className="w-3 h-3" />
+                                <span>~{Math.floor((item.content?.length || 0) / 5) || 800} words</span>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <Clock className="w-3 h-3" />
+                                <span>~{Math.ceil((item.content?.length || 4000) / 1000)} min read</span>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                        
+                        <div className="flex gap-2">
+                          <Button 
+                            onClick={() => {
+                              if (activeStage === 'review') {
+                                navigate('/article-preview');
+                              } else if (activeStage === 'published') {
+                                // Open published article
+                                window.open(item.wordpress_url || '#', '_blank');
+                              } else {
+                                // Navigate to detailed view
+                                navigate(`/articles/${item.id}`);
+                              }
+                            }}
+                            className={`flex-1 ${
+                              activeStage === 'processing' ? 'bg-slate-600 hover:bg-slate-700' :
+                              activeStage === 'review' ? 'bg-blue-600 hover:bg-blue-700' :
+                              activeStage === 'generation' ? 'bg-amber-600 hover:bg-amber-700' :
+                              activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' :
+                              activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' :
+                              activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' :
+                              activeStage === 'published' ? 'bg-emerald-600 hover:bg-emerald-700' :
+                              'bg-gray-600 hover:bg-gray-700'
+                            }`}
+                            size="sm"
+                          >
+                            {activeStage === 'processing' ? (
+                              <>
+                                <Play className="w-4 h-4 mr-2" />
+                                View Queue
+                              </>
+                            ) : activeStage === 'review' ? (
+                              <>
+                                <Eye className="w-4 h-4 mr-2" />
+                                Review
+                              </>
+                            ) : activeStage === 'generation' ? (
+                              <>
+                                <Zap className="w-4 h-4 mr-2" />
+                                Monitor
+                              </>
+                            ) : activeStage === 'banner' ? (
+                              <>
+                                <ImageIcon className="w-4 h-4 mr-2" />
+                                Review Banner
+                              </>
+                            ) : activeStage === 'final' ? (
+                              <>
+                                <CheckCircle2 className="w-4 h-4 mr-2" />
+                                Approve
+                              </>
+                            ) : activeStage === 'queue' ? (
+                              <>
+                                <Send className="w-4 h-4 mr-2" />
+                                Publish
+                              </>
+                            ) : activeStage === 'published' ? (
+                              <>
+                                <ExternalLink className="w-4 h-4 mr-2" />
+                                View Live
+                              </>
+                            ) : 'View'}
+                          </Button>
+                          
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="border-slate-600 text-white hover:bg-slate-700"
+                            onClick={() => navigate(`/articles/${item.id}`)}
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                          
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="border-slate-600 text-white hover:bg-slate-700"
+                            onClick={() => {
+                              // Open more options menu
+                              toast({
+                                title: "More Options",
+                                description: "Additional actions for this article",
+                              });
+                            }}
+                          >
+                            <MoreVertical className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
                     </div>
-                    {activeStage === 'review' && (
-                      <p className="text-xs text-white/60 line-clamp-2">
-                        {item.summary}
-                      </p>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                  </CardContent>
+                </Card>
+              );
+            })}
             
             {getArticlesByStage(activeStage).length === 0 && (
-              <div className="col-span-full text-center py-8">
-                <div className="text-white/40 mb-2">
-                  <FileText className="w-12 h-12 mx-auto mb-2" />
-                  <p className="text-lg">No articles in this stage</p>
-                  <p className="text-sm">Articles will appear here when they reach this stage</p>
+              <div className="text-center py-12">
+                <div className="text-white/40 mb-4">
+                  {React.createElement(stages.find(s => s.id === activeStage)?.icon || FileText, {
+                    className: "w-16 h-16 mx-auto mb-4"
+                  })}
+                  <p className="text-xl mb-2">No articles in this stage</p>
+                  <p className="text-sm text-white/60">Articles will appear here when they reach the "{stages.find(s => s.id === activeStage)?.title}" stage</p>
                 </div>
               </div>
             )}
