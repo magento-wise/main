@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle, Clock, AlertTriangle, AlertCircle, Eye, RotateCcw, BarChart3 } from 'lucide-react';
+import { CheckCircle, Clock, AlertTriangle, AlertCircle, Eye, RotateCcw, BarChart3, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface StageData {
   id: string;
@@ -32,20 +32,7 @@ const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
   metrics,
   details
 }) => {
-  const getStatusIcon = () => {
-    switch (data.status) {
-      case 'healthy':
-        return <CheckCircle className="w-4 h-4 text-[hsl(var(--admin-accent))]" />;
-      case 'warning':
-        return <AlertTriangle className="w-4 h-4 text-yellow-400" />;
-      case 'error':
-        return <AlertCircle className="w-4 h-4 text-red-400" />;
-      case 'inactive':
-        return <Clock className="w-4 h-4 text-[hsl(var(--admin-text-muted))]" />;
-      default:
-        return <Clock className="w-4 h-4 text-[hsl(var(--admin-text-muted))]" />;
-    }
-  };
+  const [isExpanded, setIsExpanded] = useState(true);
 
   const getStatusBadgeClass = () => {
     switch (data.status) {
@@ -62,8 +49,12 @@ const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
     }
   };
 
+  const toggleExpanded = () => {
+    setIsExpanded(!isExpanded);
+  };
+
   return (
-    <div className="admin-card h-full flex flex-col">
+    <div className="admin-card h-fit">
       {/* Header */}
       <div className="p-4 border-b border-[hsl(var(--admin-border))]">
         <div className="flex items-center justify-between mb-2">
@@ -71,73 +62,91 @@ const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
             {icon}
             <span className="ml-2">Stage {stageNumber}: {title}</span>
           </h3>
-          <Badge className={`text-xs px-2 py-1 ${getStatusBadgeClass()}`}>
-            {data.status}
-          </Badge>
+          <div className="flex items-center space-x-2">
+            <Badge className={`text-xs px-2 py-1 ${getStatusBadgeClass()}`}>
+              {data.status}
+            </Badge>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={toggleExpanded}
+              className="h-6 w-6 p-0 hover:bg-[hsl(var(--admin-surface-hover))]"
+            >
+              {isExpanded ? (
+                <ChevronUp className="w-4 h-4 text-[hsl(var(--admin-text-muted))]" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-[hsl(var(--admin-text-muted))]" />
+              )}
+            </Button>
+          </div>
         </div>
         
         {/* Status */}
         <div className="flex items-center space-x-2">
-          {getStatusIcon()}
           <span className="text-sm text-[hsl(var(--admin-text-secondary))]">{statusText}</span>
         </div>
       </div>
 
-      {/* Content */}
-      <div className="p-4 flex-1 space-y-4">
-        {/* Key Metrics */}
-        <div className="grid grid-cols-2 gap-3 text-xs">
-          {metrics.map((metric) => (
-            <div key={metric.key}>
-              <p className="text-[hsl(var(--admin-text-muted))]">{metric.label}</p>
-              <p className="text-[hsl(var(--admin-text-primary))] font-semibold">{metric.value}</p>
+      {/* Collapsible Content */}
+      {isExpanded && (
+        <div className="animate-fade-in">
+          {/* Content */}
+          <div className="p-4 space-y-4">
+            {/* Key Metrics */}
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              {metrics.map((metric) => (
+                <div key={metric.key}>
+                  <p className="text-[hsl(var(--admin-text-muted))]">{metric.label}</p>
+                  <p className="text-[hsl(var(--admin-text-primary))] font-semibold">{metric.value}</p>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
 
-        {/* Details */}
-        <div className="space-y-2">
-          {details.map((detail) => (
-            <div key={detail.key} className="flex items-center justify-between text-xs">
-              <span className="text-[hsl(var(--admin-text-muted))]">{detail.label}</span>
-              {typeof detail.value === 'boolean' ? (
-                <span className={`font-semibold ${detail.value ? 'text-[hsl(var(--admin-accent))]' : 'text-red-400'}`}>
-                  {detail.value ? '✓' : '✗'}
-                </span>
-              ) : (
-                <span className="text-[hsl(var(--admin-text-primary))] font-semibold">{detail.value}</span>
-              )}
+            {/* Details */}
+            <div className="space-y-2">
+              {details.map((detail) => (
+                <div key={detail.key} className="flex items-center justify-between text-xs">
+                  <span className="text-[hsl(var(--admin-text-muted))]">{detail.label}</span>
+                  {typeof detail.value === 'boolean' ? (
+                    <span className={`font-semibold ${detail.value ? 'text-[hsl(var(--admin-accent))]' : 'text-red-400'}`}>
+                      {detail.value ? '✓' : '✗'}
+                    </span>
+                  ) : (
+                    <span className="text-[hsl(var(--admin-text-primary))] font-semibold">{detail.value}</span>
+                  )}
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </div>
+          </div>
 
-      {/* Actions */}
-      <div className="p-4 pt-0">
-        <div className="flex space-x-2">
-          <Button 
-            size="sm" 
-            className="admin-button-secondary text-xs px-2 py-1 h-7 flex-1"
-          >
-            <Eye className="w-3 h-3 mr-1" />
-            View
-          </Button>
-          <Button 
-            size="sm" 
-            className="admin-button-secondary text-xs px-2 py-1 h-7 flex-1"
-          >
-            <RotateCcw className="w-3 h-3 mr-1" />
-            Retry
-          </Button>
-          <Button 
-            size="sm" 
-            className="admin-button-secondary text-xs px-2 py-1 h-7 flex-1"
-          >
-            <BarChart3 className="w-3 h-3 mr-1" />
-            Stats
-          </Button>
+          {/* Actions */}
+          <div className="p-4 pt-0">
+            <div className="flex space-x-2">
+              <Button 
+                size="sm" 
+                className="admin-button-secondary text-xs px-2 py-1 h-7 flex-1"
+              >
+                <Eye className="w-3 h-3 mr-1" />
+                View
+              </Button>
+              <Button 
+                size="sm" 
+                className="admin-button-secondary text-xs px-2 py-1 h-7 flex-1"
+              >
+                <RotateCcw className="w-3 h-3 mr-1" />
+                Retry
+              </Button>
+              <Button 
+                size="sm" 
+                className="admin-button-secondary text-xs px-2 py-1 h-7 flex-1"
+              >
+                <BarChart3 className="w-3 h-3 mr-1" />
+                Stats
+              </Button>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };
