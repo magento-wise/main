@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import { 
   FileText, DollarSign, Timer, TrendingUp, CheckCircle2,
-  Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play
+  Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play, Edit
 } from 'lucide-react';
 import { useRealtimeData } from '@/hooks/useRealtimeData';
 
@@ -21,6 +21,84 @@ interface UserStats {
   thisMonthCount: number;
   weeklyImprovement: number;
 }
+
+type StageType = 'processing' | 'review' | 'generation' | 'banner' | 'final' | 'queue' | 'published';
+
+interface Stage {
+  id: StageType;
+  title: string;
+  description: string;
+  icon: React.ElementType;
+  bgColor: string;
+  borderColor: string;
+  textColor: string;
+}
+
+const stages: Stage[] = [
+  {
+    id: 'processing',
+    title: 'Processing Queue',
+    description: 'Draft & Development',
+    icon: Edit,
+    bgColor: 'bg-slate-50',
+    borderColor: 'border-slate-400',
+    textColor: 'text-slate-600'
+  },
+  {
+    id: 'review',
+    title: 'Awaiting Review',
+    description: 'Quality Check',
+    icon: Eye,
+    bgColor: 'bg-blue-50',
+    borderColor: 'border-blue-400',
+    textColor: 'text-blue-600'
+  },
+  {
+    id: 'generation',
+    title: 'Full Article Generation',
+    description: 'Content Creation',
+    icon: FileText,
+    bgColor: 'bg-amber-50',
+    borderColor: 'border-amber-400',
+    textColor: 'text-amber-600'
+  },
+  {
+    id: 'banner',
+    title: 'Awaiting Banner Approval',
+    description: 'Visual Assets',
+    icon: Image,
+    bgColor: 'bg-purple-50',
+    borderColor: 'border-purple-400',
+    textColor: 'text-purple-600'
+  },
+  {
+    id: 'final',
+    title: 'Awaiting Final Approval',
+    description: 'Final Review',
+    icon: CheckCircle2,
+    bgColor: 'bg-green-50',
+    borderColor: 'border-green-400',
+    textColor: 'text-green-600'
+  },
+  {
+    id: 'queue',
+    title: 'Publishing Queue',
+    description: 'Ready to Publish',
+    icon: Send,
+    bgColor: 'bg-indigo-50',
+    borderColor: 'border-indigo-400',
+    textColor: 'text-indigo-600'
+  },
+  {
+    id: 'published',
+    title: 'Recently Published',
+    description: 'Live Content',
+    icon: CheckCircle2,
+    bgColor: 'bg-emerald-50',
+    borderColor: 'border-emerald-400',
+    textColor: 'text-emerald-600'
+  }
+];
 
 const AuthorityDashboard = () => {
   const { user } = useAuth();
@@ -38,6 +116,7 @@ const AuthorityDashboard = () => {
   const [customerId, setCustomerId] = useState<string>('');
   const [userName, setUserName] = useState('');
   const [loading, setLoading] = useState(true);
+  const [activeStage, setActiveStage] = useState<StageType>('processing');
 
   // Real-time data hook
   const { 
@@ -99,6 +178,50 @@ const AuthorityDashboard = () => {
       setStats(newStats);
     }
   }, [articles, articlePreviews]);
+
+  // Helper function to get articles by stage
+  const getArticlesByStage = (stage: StageType) => {
+    switch (stage) {
+      case 'processing':
+        return contentQueue.slice(0, 3);
+      case 'review':
+        return articlePreviews.filter(p => p.status === 'pending').slice(0, 3);
+      case 'generation':
+        return articles.filter(a => a.status === 'generating_full_article').slice(0, 3);
+      case 'banner':
+        return articles.filter(a => a.status === 'preview_approved').slice(0, 3);
+      case 'final':
+        return articles.filter(a => a.status === 'awaiting_final_approval').slice(0, 3);
+      case 'queue':
+        return articles.filter(a => a.status === 'ready_to_publish').slice(0, 3);
+      case 'published':
+        return articles.filter(a => a.status === 'published').slice(0, 3);
+      default:
+        return [];
+    }
+  };
+
+  // Helper function to get article count by stage
+  const getArticleCountByStage = (stage: StageType) => {
+    switch (stage) {
+      case 'processing':
+        return contentQueue.length;
+      case 'review':
+        return articlePreviews.filter(p => p.status === 'pending').length;
+      case 'generation':
+        return articles.filter(a => a.status === 'generating_full_article').length;
+      case 'banner':
+        return articles.filter(a => a.status === 'preview_approved').length;
+      case 'final':
+        return articles.filter(a => a.status === 'awaiting_final_approval').length;
+      case 'queue':
+        return articles.filter(a => a.status === 'ready_to_publish').length;
+      case 'published':
+        return articles.filter(a => a.status === 'published').length;
+      default:
+        return 0;
+    }
+  };
 
   if (loading || realtimeLoading) {
     return (
@@ -195,169 +318,113 @@ const AuthorityDashboard = () => {
           </Card>
         </div>
 
-        {/* Content Pipeline - All 7 Stages */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
-          {/* Stage 1: Processing Queue */}
-          <Card className="bg-white/10 backdrop-blur-md border-white/20">
-            <CardHeader>
-              <CardTitle className="text-white flex items-center gap-2">
-                <Play className="w-5 h-5 text-blue-400" />
-                📥 Processing Queue
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                {contentQueue.slice(0, 3).map((item) => (
-                  <div key={item.id} className="p-3 bg-blue-500/10 rounded-lg">
-                    <p className="text-sm text-white font-medium">{item.video_title || 'Processing...'}</p>
-                    <p className="text-xs text-blue-300">Status: {item.status}</p>
+        {/* Section 2: Stage Navigation */}
+        <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-6">
+          <h2 className="text-xl font-semibold text-white mb-4">Content Pipeline</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-4">
+            {stages.map((stage) => {
+              const Icon = stage.icon;
+              const count = getArticleCountByStage(stage.id);
+              const isActive = activeStage === stage.id;
+              
+              return (
+                <button
+                  key={stage.id}
+                  onClick={() => setActiveStage(stage.id)}
+                  className={`
+                    p-4 rounded-lg border-2 transition-all duration-200 text-left
+                    ${isActive 
+                      ? `${stage.bgColor} ${stage.borderColor} border-b-4` 
+                      : 'bg-white border-gray-200 hover:bg-gray-50'
+                    }
+                  `}
+                >
+                  <div className="flex items-center gap-2 mb-2">
+                    <Icon className={`w-4 h-4 ${isActive ? stage.textColor : 'text-gray-600'}`} />
+                    <span className={`font-medium text-sm ${isActive ? stage.textColor : 'text-gray-700'}`}>
+                      {stage.title}
+                    </span>
+                    {count > 0 && (
+                      <span className={`text-xs px-2 py-1 rounded-full ${isActive ? 'bg-white/20' : 'bg-gray-100'}`}>
+                        {count}
+                      </span>
+                    )}
                   </div>
-                ))}
-                {contentQueue.length === 0 && (
-                  <p className="text-center text-white/60 py-4">No items in queue</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+                  <p className="text-xs text-gray-500 italic">
+                    {stage.description}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-          {/* Stage 2: Awaiting Review */}
-          <Card className="bg-white/10 backdrop-blur-md border-white/20">
-            <CardHeader>
-              <CardTitle className="text-white flex items-center gap-2">
-                <Eye className="w-5 h-5 text-orange-400" />
-                👁️ Awaiting Review
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                {articlePreviews.filter(p => p.status === 'pending').slice(0, 3).map((item) => (
-                  <div key={item.id} className="p-3 bg-orange-500/10 rounded-lg cursor-pointer hover:bg-orange-500/20" 
-                       onClick={() => navigate('/article-preview')}>
-                    <p className="text-sm text-white font-medium">{item.suggested_title}</p>
-                    <p className="text-xs text-orange-300">Ready for review</p>
+        {/* Section 3: Content Display */}
+        <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-semibold text-white">
+              {stages.find(s => s.id === activeStage)?.title} ({getArticleCountByStage(activeStage)})
+            </h2>
+            <div className="flex gap-2">
+              <Button 
+                onClick={() => navigate('/article-preview')}
+                variant="outline"
+                className="border-white/30 text-white hover:bg-white/10"
+                size="sm"
+              >
+                <Eye className="w-4 h-4 mr-2" />
+                View All
+              </Button>
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {getArticlesByStage(activeStage).map((item, index) => (
+              <Card key={item.id || index} className="bg-white/5 border-white/10 hover:bg-white/10 transition-colors">
+                <CardContent className="p-4">
+                  <div className="space-y-2">
+                    <h3 className="text-sm font-medium text-white line-clamp-2">
+                      {activeStage === 'processing' 
+                        ? item.video_title || 'Processing...'
+                        : activeStage === 'review' 
+                        ? item.suggested_title 
+                        : item.title}
+                    </h3>
+                    <div className="flex items-center justify-between">
+                      <Badge 
+                        variant="outline" 
+                        className="text-xs border-white/30 text-white/70"
+                      >
+                        {activeStage === 'processing' 
+                          ? item.status || 'Processing'
+                          : activeStage === 'review' 
+                          ? 'Ready for review'
+                          : item.status || 'In progress'}
+                      </Badge>
+                      <span className="text-xs text-white/50">
+                        {new Date(item.created_at).toLocaleDateString()}
+                      </span>
+                    </div>
+                    {activeStage === 'review' && (
+                      <p className="text-xs text-white/60 line-clamp-2">
+                        {item.summary}
+                      </p>
+                    )}
                   </div>
-                ))}
-                {articlePreviews.filter(p => p.status === 'pending').length === 0 && (
-                  <p className="text-center text-white/60 py-4">No articles pending</p>
-                )}
+                </CardContent>
+              </Card>
+            ))}
+            
+            {getArticlesByStage(activeStage).length === 0 && (
+              <div className="col-span-full text-center py-8">
+                <div className="text-white/40 mb-2">
+                  <FileText className="w-12 h-12 mx-auto mb-2" />
+                  <p className="text-lg">No articles in this stage</p>
+                  <p className="text-sm">Articles will appear here when they reach this stage</p>
+                </div>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Stage 3: Full Article Generation */}
-          <Card className="bg-white/10 backdrop-blur-md border-white/20">
-            <CardHeader>
-              <CardTitle className="text-white flex items-center gap-2">
-                <FileText className="w-5 h-5 text-indigo-400" />
-                📝 Full Article Generation
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                {articles.filter(a => a.status === 'generating_full_article').slice(0, 3).map((item) => (
-                  <div key={item.id} className="p-3 bg-indigo-500/10 rounded-lg">
-                    <p className="text-sm text-white font-medium">{item.title}</p>
-                    <p className="text-xs text-indigo-300">Generating article...</p>
-                  </div>
-                ))}
-                {articles.filter(a => a.status === 'generating_full_article').length === 0 && (
-                  <p className="text-center text-white/60 py-4">No articles generating</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Stage 4: Awaiting Banner Approval */}
-          <Card className="bg-white/10 backdrop-blur-md border-white/20">
-            <CardHeader>
-              <CardTitle className="text-white flex items-center gap-2">
-                <Image className="w-5 h-5 text-purple-400" />
-                🎨 Awaiting Banner Approval
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                {articles.filter(a => a.status === 'preview_approved').slice(0, 3).map((item) => (
-                  <div key={item.id} className="p-3 bg-purple-500/10 rounded-lg">
-                    <p className="text-sm text-white font-medium">{item.title}</p>
-                    <p className="text-xs text-purple-300">Banner needs approval</p>
-                  </div>
-                ))}
-                {articles.filter(a => a.status === 'preview_approved').length === 0 && (
-                  <p className="text-center text-white/60 py-4">No banners pending</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Stage 5: Awaiting Final Approval */}
-          <Card className="bg-white/10 backdrop-blur-md border-white/20">
-            <CardHeader>
-              <CardTitle className="text-white flex items-center gap-2">
-                <CheckCircle2 className="w-5 h-5 text-yellow-400" />
-                ✅ Awaiting Final Approval
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                {articles.filter(a => a.status === 'awaiting_final_approval').slice(0, 3).map((item) => (
-                  <div key={item.id} className="p-3 bg-yellow-500/10 rounded-lg">
-                    <p className="text-sm text-white font-medium">{item.title}</p>
-                    <p className="text-xs text-yellow-300">Ready for final approval</p>
-                  </div>
-                ))}
-                {articles.filter(a => a.status === 'awaiting_final_approval').length === 0 && (
-                  <p className="text-center text-white/60 py-4">No articles pending approval</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Stage 6: Publishing Queue */}
-          <Card className="bg-white/10 backdrop-blur-md border-white/20">
-            <CardHeader>
-              <CardTitle className="text-white flex items-center gap-2">
-                <Send className="w-5 h-5 text-cyan-400" />
-                ⏳ Publishing Queue
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                {articles.filter(a => a.status === 'ready_to_publish').slice(0, 3).map((item) => (
-                  <div key={item.id} className="p-3 bg-cyan-500/10 rounded-lg">
-                    <p className="text-sm text-white font-medium">{item.title}</p>
-                    <p className="text-xs text-cyan-300">Queued for publishing</p>
-                  </div>
-                ))}
-                {articles.filter(a => a.status === 'ready_to_publish').length === 0 && (
-                  <p className="text-center text-white/60 py-4">No articles queued</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Stage 7: Recently Published */}
-          <Card className="bg-white/10 backdrop-blur-md border-white/20">
-            <CardHeader>
-              <CardTitle className="text-white flex items-center gap-2">
-                <CheckCircle2 className="w-5 h-5 text-green-400" />
-                🌍 Recently Published
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                {articles.filter(a => a.status === 'published').slice(0, 3).map((item) => (
-                  <div key={item.id} className="p-3 bg-green-500/10 rounded-lg">
-                    <p className="text-sm text-white font-medium">{item.title}</p>
-                    <p className="text-xs text-green-300">Published</p>
-                  </div>
-                ))}
-                {articles.filter(a => a.status === 'published').length === 0 && (
-                  <p className="text-center text-white/60 py-4">No published articles</p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+            )}
+          </div>
         </div>
 
       </div>
