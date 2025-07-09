@@ -260,7 +260,9 @@ export type Database = {
           channel_name: string | null
           client_feedback: string | null
           created_at: string
+          generation_article_id: string | null
           id: string
+          moved_to_generation_at: string | null
           status: string
           strategic_fit: string | null
           strategic_value: string
@@ -279,7 +281,9 @@ export type Database = {
           channel_name?: string | null
           client_feedback?: string | null
           created_at?: string
+          generation_article_id?: string | null
           id?: string
+          moved_to_generation_at?: string | null
           status?: string
           strategic_fit?: string | null
           strategic_value: string
@@ -298,7 +302,9 @@ export type Database = {
           channel_name?: string | null
           client_feedback?: string | null
           created_at?: string
+          generation_article_id?: string | null
           id?: string
+          moved_to_generation_at?: string | null
           status?: string
           strategic_fit?: string | null
           strategic_value?: string
@@ -311,11 +317,20 @@ export type Database = {
           video_title?: string | null
           video_url?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "article_previews_generation_article_id_fkey"
+            columns: ["generation_article_id"]
+            isOneToOne: false
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       articles: {
         Row: {
           analytics_data: Json | null
+          auto_publish_enabled: boolean | null
           channel_name: string | null
           content: string | null
           created_at: string | null
@@ -324,16 +339,23 @@ export type Database = {
           enhanced_by: string | null
           excerpt: string | null
           featured_image_url: string | null
+          final_approval_at: string | null
+          full_article_generated_at: string | null
           id: string
+          publish_frequency: string | null
           published_at: string | null
+          queued_for_generation_at: string | null
+          scheduled_publish_date: string | null
           source_channel_id: string | null
           status: string | null
           title: string
           video_id: string | null
           wordpress_post_id: number | null
+          workflow_stage: string | null
         }
         Insert: {
           analytics_data?: Json | null
+          auto_publish_enabled?: boolean | null
           channel_name?: string | null
           content?: string | null
           created_at?: string | null
@@ -342,16 +364,23 @@ export type Database = {
           enhanced_by?: string | null
           excerpt?: string | null
           featured_image_url?: string | null
+          final_approval_at?: string | null
+          full_article_generated_at?: string | null
           id?: string
+          publish_frequency?: string | null
           published_at?: string | null
+          queued_for_generation_at?: string | null
+          scheduled_publish_date?: string | null
           source_channel_id?: string | null
           status?: string | null
           title: string
           video_id?: string | null
           wordpress_post_id?: number | null
+          workflow_stage?: string | null
         }
         Update: {
           analytics_data?: Json | null
+          auto_publish_enabled?: boolean | null
           channel_name?: string | null
           content?: string | null
           created_at?: string | null
@@ -360,13 +389,19 @@ export type Database = {
           enhanced_by?: string | null
           excerpt?: string | null
           featured_image_url?: string | null
+          final_approval_at?: string | null
+          full_article_generated_at?: string | null
           id?: string
+          publish_frequency?: string | null
           published_at?: string | null
+          queued_for_generation_at?: string | null
+          scheduled_publish_date?: string | null
           source_channel_id?: string | null
           status?: string | null
           title?: string
           video_id?: string | null
           wordpress_post_id?: number | null
+          workflow_stage?: string | null
         }
         Relationships: [
           {
@@ -1468,6 +1503,72 @@ export type Database = {
             columns: ["content_queue_id"]
             isOneToOne: false
             referencedRelation: "content_queue"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      publishing_queue: {
+        Row: {
+          article_id: string
+          created_at: string | null
+          customer_id: string
+          error_message: string | null
+          id: string
+          priority: number | null
+          publish_method: string
+          published_at: string | null
+          retry_count: number | null
+          scheduled_date: string
+          status: string | null
+          updated_at: string | null
+          user_id: string
+          wordpress_settings: Json | null
+        }
+        Insert: {
+          article_id: string
+          created_at?: string | null
+          customer_id: string
+          error_message?: string | null
+          id?: string
+          priority?: number | null
+          publish_method?: string
+          published_at?: string | null
+          retry_count?: number | null
+          scheduled_date: string
+          status?: string | null
+          updated_at?: string | null
+          user_id: string
+          wordpress_settings?: Json | null
+        }
+        Update: {
+          article_id?: string
+          created_at?: string | null
+          customer_id?: string
+          error_message?: string | null
+          id?: string
+          priority?: number | null
+          publish_method?: string
+          published_at?: string | null
+          retry_count?: number | null
+          scheduled_date?: string
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string
+          wordpress_settings?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "publishing_queue_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "publishing_queue_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
         ]
