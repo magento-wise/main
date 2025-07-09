@@ -43,6 +43,7 @@ import PromptCenter from "./pages/PromptCenter";
 import AIToolAPIs from "./pages/AIToolAPIs";
 import WPPublisher from "./pages/WPPublisher";
 import WebsiteAnalysis from "./pages/WebsiteAnalysis";
+import WebsiteAnalysisProgressFlow from "./pages/WebsiteAnalysisProgressFlow";
 import SmartYouTubeRecommendations from "./pages/SmartYouTubeRecommendations";
 import Welcome from "./pages/Welcome";
 import NotFound from "./pages/NotFound";
@@ -122,6 +123,7 @@ const AppContent = () => {
               <Route path="/dev-tools" element={<DevTools />} />
               <Route path="/dev-tools/onboarding" element={<OnBoarding />} />
               <Route path="/dev-tools/website-analysis" element={<WebsiteAnalysis />} />
+              <Route path="/dev-tools/analysis-progress-flow" element={<WebsiteAnalysisProgressFlow />} />
               <Route path="/channel-recommendations" element={<ChannelRecommendationsNew />} />
               <Route path="/prompt-center" element={<PromptCenter />} />
               <Route path="/prompt-hierarchy" element={<PromptHierarchy />} />

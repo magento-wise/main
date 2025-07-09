@@ -26,7 +26,8 @@ import {
   Users,
   BookOpen,
   Mail,
-  Shield
+  Shield,
+  TrendingUp
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -187,6 +188,12 @@ export const developerItems = [
     url: '/dev-tools/website-analysis',
     icon: BarChart3,
     description: 'Test website analysis and YouTube channel suggestions'
+  },
+  {
+    title: 'Analysis Progress Flow',
+    url: '/dev-tools/analysis-progress-flow',
+    icon: TrendingUp,
+    description: 'Demo of website analysis progress visualization'
   },
   {
     title: 'Channel Recommendations',
