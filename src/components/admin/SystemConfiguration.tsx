@@ -37,7 +37,6 @@ const SystemConfiguration = () => {
   });
 
   const [configData, setConfigData] = useState({
-    activepieces_api_key: '',
     activepieces_workspace_id: '',
     claude_api_key: '',
     openai_api_key: '',
@@ -48,7 +47,6 @@ const SystemConfiguration = () => {
   React.useEffect(() => {
     if (ownerConfig) {
       setConfigData({
-        activepieces_api_key: ownerConfig.activepieces_api_key || '',
         activepieces_workspace_id: ownerConfig.activepieces_workspace_id || '',
         claude_api_key: ownerConfig.claude_api_key || '',
         openai_api_key: ownerConfig.openai_api_key || '',
@@ -201,17 +199,6 @@ const SystemConfiguration = () => {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="activepieces_api_key" className="text-white">ActivePieces API Key</Label>
-                <Input
-                  id="activepieces_api_key"
-                  type="password"
-                  value={configData.activepieces_api_key}
-                  onChange={(e) => handleInputChange('activepieces_api_key', e.target.value)}
-                  className="bg-white/10 border-white/20 text-white"
-                  placeholder="Enter ActivePieces API key"
-                />
-              </div>
               <div>
                 <Label htmlFor="activepieces_workspace_id" className="text-white">ActivePieces Workspace ID</Label>
                 <Input

@@ -85,7 +85,7 @@ export const useContentWorkflowData = () => {
       const customerId = customerData.id;
       const allItems: WorkflowItem[] = [];
 
-      // 1. Processing Queue
+      // 1. Processing Queue - status: "processing"
       const { data: queueItems } = await supabase
         .from('content_queue')
         .select('*')
@@ -97,7 +97,7 @@ export const useContentWorkflowData = () => {
           allItems.push({
             id: item.id,
             title: item.video_title || item.topic || 'Processing Video',
-            status: item.status || 'pending',
+            status: 'processing',
             stage: 'processing_queue',
             created_at: item.created_at,
             updated_at: item.processing_started_at,
@@ -111,7 +111,7 @@ export const useContentWorkflowData = () => {
         });
       }
 
-      // 2. Awaiting Review (Article Previews)
+      // 2. Awaiting Review - status: "preview_ready"
       const { data: previewItems } = await supabase
         .from('article_previews')
         .select('*')
@@ -123,7 +123,7 @@ export const useContentWorkflowData = () => {
           allItems.push({
             id: item.id,
             title: item.suggested_title,
-            status: 'pending_review',
+            status: 'preview_ready',
             stage: 'awaiting_review',
             created_at: item.created_at,
             updated_at: item.updated_at,
@@ -135,7 +135,7 @@ export const useContentWorkflowData = () => {
         });
       }
 
-      // 3. Banner Approval (Article Banners in generation)
+      // 3. Banner Approval - status: "awaiting_banner"
       const { data: bannerItems } = await supabase
         .from('article_banners')
         .select('*, articles(title)')
@@ -147,7 +147,7 @@ export const useContentWorkflowData = () => {
           allItems.push({
             id: item.id,
             title: item.articles?.title || 'Banner Generation',
-            status: item.generation_status || 'pending',
+            status: 'awaiting_banner',
             stage: 'banner_approval',
             created_at: item.created_at,
             updated_at: item.updated_at,
@@ -157,7 +157,7 @@ export const useContentWorkflowData = () => {
         });
       }
 
-      // 4. Full Article Generation
+      // 4. Full Article Generation - status: "banner_approved"
       const { data: generationItems } = await supabase
         .from('articles')
         .select('*')
@@ -169,7 +169,7 @@ export const useContentWorkflowData = () => {
           allItems.push({
             id: item.id,
             title: item.title,
-            status: 'generating',
+            status: 'banner_approved',
             stage: 'full_generation',
             created_at: item.created_at,
             updated_at: item.queued_for_generation_at,
@@ -180,7 +180,7 @@ export const useContentWorkflowData = () => {
         });
       }
 
-      // 5. Final Approval
+      // 5. Final Approval - status: "article_ready"
       const { data: approvalItems } = await supabase
         .from('articles')
         .select('*')
@@ -192,7 +192,7 @@ export const useContentWorkflowData = () => {
           allItems.push({
             id: item.id,
             title: item.title,
-            status: 'awaiting_approval',
+            status: 'article_ready',
             stage: 'final_approval',
             created_at: item.created_at,
             updated_at: item.full_article_generated_at,
@@ -203,7 +203,7 @@ export const useContentWorkflowData = () => {
         });
       }
 
-      // 6. Publishing Queue
+      // 6. Publishing Queue - status: "ready_to_publish"
       const { data: publishingItems } = await supabase
         .from('publishing_queue')
         .select('*, articles(title, channel_name, video_id)')
@@ -215,7 +215,7 @@ export const useContentWorkflowData = () => {
           allItems.push({
             id: item.id,
             title: item.articles?.title || 'Article Publishing',
-            status: item.status || 'pending',
+            status: 'ready_to_publish',
             stage: 'publishing_queue',
             created_at: item.created_at,
             updated_at: item.updated_at,
@@ -227,7 +227,7 @@ export const useContentWorkflowData = () => {
         });
       }
 
-      // 7. Published Articles
+      // 7. Published Articles - status: "published"
       const { data: publishedItems } = await supabase
         .from('articles')
         .select('*')
@@ -283,6 +283,17 @@ export const useContentWorkflowData = () => {
   // Initial load
   useEffect(() => {
     fetchWorkflowData();
+  }, [user]);
+
+  // Set up 15-second auto-refresh interval
+  useEffect(() => {
+    if (!user) return;
+
+    const interval = setInterval(() => {
+      fetchWorkflowData();
+    }, 15000); // 15 seconds
+
+    return () => clearInterval(interval);
   }, [user]);
 
   // Set up real-time subscriptions

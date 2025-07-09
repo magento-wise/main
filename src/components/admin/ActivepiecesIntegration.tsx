@@ -72,7 +72,6 @@ const ActivepiecesIntegration = () => {
       const { error } = await supabase
         .from('owner_config')
         .update({
-          activepieces_api_key: apiKey,
           activepieces_workspace_id: workspaceId,
           updated_at: new Date().toISOString()
         })
@@ -130,7 +129,7 @@ const ActivepiecesIntegration = () => {
     saveConfigMutation.mutate({ apiKey, workspaceId });
   };
 
-  const isConfigured = ownerConfig?.activepieces_api_key && ownerConfig?.activepieces_workspace_id;
+  const isConfigured = ownerConfig?.activepieces_workspace_id;
 
   if (isLoading) {
     return (
