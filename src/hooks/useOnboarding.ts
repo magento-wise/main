@@ -178,11 +178,14 @@ export const useOnboarding = () => {
 
   const completeOnboarding = async () => {
     try {
-      // Mark welcome popup as seen in the database
+      // Mark welcome popup as seen and activate automation in the database
       if (user) {
         const { error } = await supabase
           .from('customers')
-          .update({ welcome_popup_seen: true })
+          .update({ 
+            welcome_popup_seen: true,
+            automation_status: 'active'
+          })
           .eq('user_id', user.id);
 
         if (error) {

@@ -188,16 +188,17 @@ const OnboardingOverlay = () => {
               <div className="flex gap-4 justify-center">
                 <Button
                   onClick={() => {
-                    console.log('Button clicked - navigating to smart youtube recommendations');
-                    navigate('/smart-youtube-recommendations');
-                    // Also close the onboarding after navigation
+                    console.log('Button clicked - completing onboarding and navigating to dashboard');
+                    // Complete onboarding (this will activate automation)
+                    skipOnboarding();
+                    // Navigate to dashboard after onboarding completion
                     setTimeout(() => {
-                      skipOnboarding();
+                      navigate('/dashboard');
                     }, 100);
                   }}
                   className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 text-lg rounded-xl"
                 >
-                  Start My Free Website Analysis
+                  Go to Dashboard
                 </Button>
                 <Button
                   variant="outline"
