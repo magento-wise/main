@@ -147,40 +147,29 @@ const ChannelCard = ({
     const days = getTimeRangeDays(selectedTimeRange);
     const timeRangeLabel = getTimeRangeLabel(selectedTimeRange);
 
-    // Confirmation dialog
-    const confirmed = window.confirm(
-      `Process ${estimatedVideos} videos from ${timeRangeLabel}?\n\nThis will create ${estimatedVideos} article previews for your review.\nEstimated processing time: ${Math.ceil(estimatedVideos / 10)} minutes`
-    );
-
-    if (!confirmed) return;
+    // Check if processing large batch
+    if (estimatedVideos > 10) {
+      const confirmed = window.confirm(
+        `Process ${estimatedVideos} videos from ${timeRangeLabel}?\n\nThis will create ${estimatedVideos} article previews for your review.\nEstimated processing time: ${Math.ceil(estimatedVideos / 5)} minutes\n\nNote: Large batches are processed in smaller chunks to ensure reliability.`
+      );
+      if (!confirmed) return;
+    } else {
+      const confirmed = window.confirm(
+        `Process ${estimatedVideos} videos from ${timeRangeLabel}?\n\nThis will create ${estimatedVideos} article previews for your review.`
+      );
+      if (!confirmed) return;
+    }
 
     setIsProcessing(true);
     setProcessingProgress(0);
 
     try {
-      const { data, error } = await supabase.functions.invoke('process-historical-videos', {
-        body: {
-          channel_id: channel.channel_id,
-          customer_id: channel.customer_id,
-          time_range_days: days,
-          channel_name: channel.channel_name
-        }
-      });
-
-      if (error) {
-        console.error('Historical processing error:', error);
-        toast({
-          title: "Processing Failed",
-          description: error.message || "Failed to process historical videos. Please try again.",
-          variant: "destructive"
-        });
-        return;
+      // For large batches, process in smaller chunks
+      if (estimatedVideos > 10) {
+        await processInBatches(days, timeRangeLabel);
+      } else {
+        await processSingleBatch(days, timeRangeLabel);
       }
-
-      toast({
-        title: "Processing Complete!",
-        description: `Successfully created ${data.processed_count} article previews from ${channel.channel_name}`,
-      });
 
       // Refresh the processed count
       loadProcessedVideosCount();
@@ -188,14 +177,103 @@ const ChannelCard = ({
     } catch (error) {
       console.error('Error processing historical videos:', error);
       toast({
-        title: "Error",
-        description: "An unexpected error occurred while processing videos.",
+        title: "Processing Error",
+        description: "An error occurred while processing videos. Some videos may have been processed successfully.",
         variant: "destructive"
       });
     } finally {
       setIsProcessing(false);
       setProcessingProgress(0);
     }
+  };
+
+  const processSingleBatch = async (days: number, timeRangeLabel: string) => {
+    const { data, error } = await supabase.functions.invoke('process-historical-videos', {
+      body: {
+        channel_id: channel.channel_id,
+        customer_id: channel.customer_id,
+        time_range_days: days,
+        channel_name: channel.channel_name,
+        batch_mode: true,
+        max_videos_per_batch: 10
+      }
+    });
+
+    if (error) {
+      console.error('Historical processing error:', error);
+      throw new Error(error.message || "Failed to process historical videos. Please try again.");
+    }
+
+    toast({
+      title: "Processing Complete!",
+      description: `Successfully created ${data.processed_count} article previews from ${channel.channel_name}`,
+    });
+  };
+
+  const processInBatches = async (days: number, timeRangeLabel: string) => {
+    const batchSize = 8; // Process 8 videos per batch to avoid timeouts
+    let totalProcessed = 0;
+    let batchNumber = 1;
+    let hasMoreVideos = true;
+    let startDate = new Date();
+    
+    if (days > 0) {
+      startDate.setDate(startDate.getDate() - days);
+    }
+
+    while (hasMoreVideos && batchNumber <= 10) { // Limit to 10 batches max
+      try {
+        setProcessingProgress(Math.min((batchNumber - 1) * 10, 90));
+        
+        console.log(`Processing batch ${batchNumber} for channel ${channel.channel_name}`);
+        
+        const { data, error } = await supabase.functions.invoke('process-historical-videos', {
+          body: {
+            channel_id: channel.channel_id,
+            customer_id: channel.customer_id,
+            time_range_days: days,
+            channel_name: channel.channel_name,
+            batch_mode: true,
+            max_videos_per_batch: batchSize,
+            batch_number: batchNumber
+          }
+        });
+
+        if (error) {
+          console.error(`Batch ${batchNumber} processing error:`, error);
+          // Continue with next batch instead of failing completely
+          if (batchNumber === 1) {
+            throw new Error(error.message || "Failed to process videos");
+          }
+          hasMoreVideos = false;
+          break;
+        }
+
+        totalProcessed += data.processed_count || 0;
+        hasMoreVideos = (data.processed_count || 0) >= batchSize;
+        
+        // Add delay between batches to avoid overwhelming the system
+        if (hasMoreVideos) {
+          await new Promise(resolve => setTimeout(resolve, 2000));
+        }
+        
+        batchNumber++;
+        
+      } catch (error) {
+        console.error(`Error in batch ${batchNumber}:`, error);
+        if (batchNumber === 1) {
+          throw error; // Fail if first batch fails
+        }
+        break; // Stop processing but don't fail completely
+      }
+    }
+
+    setProcessingProgress(100);
+    
+    toast({
+      title: "Batch Processing Complete!",
+      description: `Successfully processed ${totalProcessed} videos from ${channel.channel_name} in ${batchNumber - 1} batches`,
+    });
   };
 
   // Update estimated videos when time range changes
@@ -432,12 +510,15 @@ const ChannelCard = ({
               {isProcessing ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Processing...
+                  {estimatedVideos > 10 ? 'Batch Processing...' : 'Processing...'}
                 </>
               ) : (
                 <>
                   <History className="w-4 h-4 mr-2" />
-                  {estimatedVideos > 0 ? `Process ${estimatedVideos} Videos` : 'No New Videos'}
+                  {estimatedVideos > 0 ? 
+                    `Process ${estimatedVideos} Videos${estimatedVideos > 10 ? ' (Batched)' : ''}` : 
+                    'No New Videos'
+                  }
                 </>
               )}
             </Button>

@@ -40,13 +40,21 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    const { channel_id, customer_id, time_range_days, channel_name } = await req.json();
+    const { 
+      channel_id, 
+      customer_id, 
+      time_range_days, 
+      channel_name,
+      batch_mode = false,
+      max_videos_per_batch = 10,
+      batch_number = 1
+    } = await req.json();
 
     if (!channel_id || !customer_id || !channel_name) {
       throw new Error('Missing required parameters');
     }
 
-    console.log(`Processing historical videos for channel: ${channel_name} (${channel_id})`);
+    console.log(`Processing historical videos for channel: ${channel_name} (${channel_id}), batch: ${batch_number}, mode: ${batch_mode ? 'batch' : 'full'}`);
 
     const youtubeApiKey = Deno.env.get('YOUTUBE_API_KEY');
     if (!youtubeApiKey) {
@@ -74,9 +82,12 @@ serve(async (req) => {
       publishedAfter = `&publishedAfter=${cutoffDate.toISOString()}`;
     }
 
+    // Adjust maxResults based on batch mode
+    const maxResults = batch_mode ? Math.min(max_videos_per_batch * 2, 50) : 50;
+
     // Fetch videos from YouTube API
     const videosResponse = await fetch(
-      `https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channel_id}&type=video&order=date&maxResults=50${publishedAfter}&key=${youtubeApiKey}`
+      `https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channel_id}&type=video&order=date&maxResults=${maxResults}${publishedAfter}&key=${youtubeApiKey}`
     );
 
     if (!videosResponse.ok) {
@@ -100,10 +111,13 @@ serve(async (req) => {
       );
     }
 
-    console.log(`Processing ${newVideos.length} new videos`);
+    // In batch mode, limit the number of videos to process
+    const videosToProcess = batch_mode ? newVideos.slice(0, max_videos_per_batch) : newVideos;
+    
+    console.log(`Processing ${videosToProcess.length} new videos (batch ${batch_number})`);
 
-    // Get detailed video information
-    const videoIds = newVideos.map((video: any) => video.id.videoId).join(',');
+    // Get detailed video information for the videos we're going to process
+    const videoIds = videosToProcess.map((video: any) => video.id.videoId).join(',');
     const detailsResponse = await fetch(
       `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${videoIds}&key=${youtubeApiKey}`
     );
@@ -115,20 +129,22 @@ serve(async (req) => {
     const detailsData = await detailsResponse.json();
     const videoDetails = detailsData.items || [];
 
-    // Get customer strategy settings
+    // Get customer strategy settings and user_id
     const { data: customer } = await supabaseClient
       .from('customers')
-      .select('strategy_settings, brand_settings')
+      .select('strategy_settings, brand_settings, user_id')
       .eq('id', customer_id)
       .single();
 
     const strategyContext = customer?.strategy_settings 
       ? JSON.stringify(customer.strategy_settings) 
       : 'Focus on creating valuable, authoritative content';
+    
+    const actualUserId = customer?.user_id;
 
     const processedPreviews = [];
 
-    // Process each video
+    // Process each video (limited by batch size)
     for (const video of videoDetails) {
       try {
         console.log(`Generating preview for: ${video.snippet.title}`);
@@ -213,7 +229,7 @@ Generate only the JSON response, no other text.
         const { data: preview, error: previewError } = await supabaseClient
           .from('article_previews')
           .insert({
-            user_id: customer_id, // Note: this should be the actual user_id, not customer_id
+            user_id: actualUserId,
             video_id: video.id,
             channel_name: channel_name,
             video_title: video.snippet.title,
@@ -250,9 +266,10 @@ Generate only the JSON response, no other text.
       .from('youtube_channels')
       .update({ 
         last_processed_at: new Date().toISOString(),
-        processed_videos_count: (channel.processed_videos_count || 0) + processedPreviews.length
+        processed_videos_count: (processedPreviews.length)
       })
-      .eq('id', channel_id);
+      .eq('channel_id', channel_id)
+      .eq('customer_id', customer_id);
 
     return new Response(
       JSON.stringify({ 
