@@ -1,8 +1,6 @@
 
 import React from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import { SidebarProvider } from '@/components/ui/sidebar';
-import AppSidebar from '@/components/AppSidebar';
 import EnhancedBannerSettingsManager from '@/components/banner/EnhancedBannerSettingsManager';
 
 const BannerSettings = () => {
@@ -25,24 +23,18 @@ const BannerSettings = () => {
   }
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-        <AppSidebar />
-        
-        <div className="flex-1 flex flex-col">
-          <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
-            <div>
-              <h1 className="text-2xl font-bold text-white">AI Banner Settings</h1>
-              <p className="text-sm text-gray-300">Configure all your banner generation preferences in one place</p>
-            </div>
-          </header>
-
-          <main className="flex-1 p-6 overflow-auto">
-            <EnhancedBannerSettingsManager />
-          </main>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+      <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
+        <div>
+          <h1 className="text-2xl font-bold text-white">AI Banner Settings</h1>
+          <p className="text-sm text-gray-300">Configure all your banner generation preferences in one place</p>
         </div>
-      </div>
-    </SidebarProvider>
+      </header>
+
+      <main className="flex-1 p-6 overflow-auto">
+        <EnhancedBannerSettingsManager />
+      </main>
+    </div>
   );
 };
 

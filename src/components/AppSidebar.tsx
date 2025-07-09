@@ -18,7 +18,7 @@ const AppSidebar = () => {
   };
 
   return (
-    <Sidebar className="bg-sidebar border-sidebar-border" collapsible="none">
+    <Sidebar className="bg-sidebar border-sidebar-border">
       <SidebarHeader user={user} />
       <SidebarNavigation />
       <SidebarFooter user={user} onSignOut={handleSignOut} />
