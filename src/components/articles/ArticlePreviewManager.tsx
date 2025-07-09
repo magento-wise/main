@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Eye, Zap, Clock, CheckCircle, AlertCircle, RefreshCw, Grid3X3, List, Search, Trash2, Square, CheckSquare, Pause } from 'lucide-react';
+import { Eye, Zap, Clock, CheckCircle, AlertCircle, RefreshCw, Grid3X3, List, Search, Trash2, Square, CheckSquare, Pause, Edit, Rocket, BookOpen, FileText } from 'lucide-react';
 import { ArticlePreviewTable } from './ArticlePreviewTable';
 import { ArticlePreviewCard } from './ArticlePreviewCard';
 import { ArticlePreviewListItem } from './ArticlePreviewListItem';
@@ -22,7 +22,7 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
   const [previews, setPreviews] = useState<ArticlePreview[]>([]);
   const [loading, setLoading] = useState(true);
   const [generatingPreviews, setGeneratingPreviews] = useState(false);
-  const [activeTab, setActiveTab] = useState('pending');
+  const [activeTab, setActiveTab] = useState('processing');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPreviews, setSelectedPreviews] = useState<string[]>([]);
@@ -58,7 +58,7 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
       // Type cast the status field to ensure it matches our interface
       const typedPreviews: ArticlePreview[] = (data || []).map(preview => ({
         ...preview,
-        status: preview.status as 'pending' | 'approved' | 'rejected'
+        status: preview.status as 'processing' | 'pending' | 'approved' | 'publishing' | 'published' | 'rejected'
       }));
       
       setPreviews(typedPreviews);
@@ -321,8 +321,11 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
 
   const getCurrentTabPreviews = () => {
     switch (activeTab) {
+      case 'processing': return processingPreviews;
       case 'pending': return pendingPreviews;
       case 'approved': return approvedPreviews;
+      case 'publishing': return publishingPreviews;
+      case 'published': return publishedPreviews;
       case 'rejected': return rejectedPreviews;
       default: return [];
     }
@@ -471,8 +474,11 @@ Make the content valuable, engaging, and actionable for readers.`;
     );
   };
 
+  const processingPreviews = filterPreviews(previews.filter(p => p.status === 'processing'));
   const pendingPreviews = filterPreviews(previews.filter(p => p.status === 'pending'));
   const approvedPreviews = filterPreviews(previews.filter(p => p.status === 'approved'));
+  const publishingPreviews = filterPreviews(previews.filter(p => p.status === 'publishing'));
+  const publishedPreviews = filterPreviews(previews.filter(p => p.status === 'published'));
   const rejectedPreviews = filterPreviews(previews.filter(p => p.status === 'rejected'));
 
   if (loading) {
@@ -537,7 +543,23 @@ Make the content valuable, engaging, and actionable for readers.`;
       </div>
 
       {/* Statistics Cards - Now Clickable Tabs */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-6 gap-4">
+        <div 
+          onClick={() => setActiveTab('processing')}
+          className={`cursor-pointer transition-all duration-200 rounded-lg p-4 border ${
+            activeTab === 'processing' 
+              ? 'bg-slate-500/20 border-slate-500/40 shadow-lg transform scale-105' 
+              : 'bg-slate-500/10 border-slate-500/20 hover:bg-slate-500/15 hover:border-slate-500/30'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-slate-400 text-sm font-medium">Processing Queue</p>
+              <p className="text-white text-2xl font-bold">{processingPreviews.length}</p>
+            </div>
+            <FileText className="w-8 h-8 text-slate-400" />
+          </div>
+        </div>
         <div 
           onClick={() => setActiveTab('pending')}
           className={`cursor-pointer transition-all duration-200 rounded-lg p-4 border ${
@@ -568,6 +590,38 @@ Make the content valuable, engaging, and actionable for readers.`;
               <p className="text-white text-2xl font-bold">{approvedPreviews.length}</p>
             </div>
             <CheckCircle className="w-8 h-8 text-green-400" />
+          </div>
+        </div>
+        <div 
+          onClick={() => setActiveTab('publishing')}
+          className={`cursor-pointer transition-all duration-200 rounded-lg p-4 border ${
+            activeTab === 'publishing' 
+              ? 'bg-indigo-500/20 border-indigo-500/40 shadow-lg transform scale-105' 
+              : 'bg-indigo-500/10 border-indigo-500/20 hover:bg-indigo-500/15 hover:border-indigo-500/30'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-indigo-400 text-sm font-medium">Publishing Queue</p>
+              <p className="text-white text-2xl font-bold">{publishingPreviews.length}</p>
+            </div>
+            <Rocket className="w-8 h-8 text-indigo-400" />
+          </div>
+        </div>
+        <div 
+          onClick={() => setActiveTab('published')}
+          className={`cursor-pointer transition-all duration-200 rounded-lg p-4 border ${
+            activeTab === 'published' 
+              ? 'bg-emerald-500/20 border-emerald-500/40 shadow-lg transform scale-105' 
+              : 'bg-emerald-500/10 border-emerald-500/20 hover:bg-emerald-500/15 hover:border-emerald-500/30'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-emerald-400 text-sm font-medium">Recently Published</p>
+              <p className="text-white text-2xl font-bold">{publishedPreviews.length}</p>
+            </div>
+            <BookOpen className="w-8 h-8 text-emerald-400" />
           </div>
         </div>
         <div 
@@ -707,6 +761,47 @@ Make the content valuable, engaging, and actionable for readers.`;
           ) : (
             <div className="mt-6">
               {/* Content based on active tab */}
+              {activeTab === 'processing' && (
+                <div className="space-y-4">
+                  {processingPreviews.length === 0 ? (
+                    <div className="text-center py-8 text-gray-400">
+                      <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                      <p>No processing previews</p>
+                    </div>
+                   ) : viewMode === 'list' ? (
+                     <div className="space-y-3">
+                       {processingPreviews.map((preview) => (
+                         <div key={preview.id} className="flex items-center gap-3">
+                           <Checkbox
+                             checked={selectedPreviews.includes(preview.id)}
+                             onCheckedChange={() => handleSelectPreview(preview.id)}
+                             className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
+                           />
+                           <div className="flex-1">
+                             <ArticlePreviewListItem
+                               preview={preview}
+                               onPreviewUpdate={loadPreviews}
+                               onGenerateFullArticle={handleGenerateFullArticle}
+                             />
+                           </div>
+                         </div>
+                       ))}
+                     </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {processingPreviews.map((preview) => (
+                        <ArticlePreviewCard
+                          key={preview.id}
+                          preview={preview}
+                          onPreviewUpdate={loadPreviews}
+                          onGenerateFullArticle={handleGenerateFullArticle}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {activeTab === 'pending' && (
                 <div className="space-y-4">
                   {/* Generate Previews Button - Only shown in Pending Review tab */}
@@ -830,6 +925,88 @@ Make the content valuable, engaging, and actionable for readers.`;
                          </div>
                        ))}
                      </div>
+                  )}
+                </div>
+              )}
+
+              {activeTab === 'publishing' && (
+                <div className="space-y-4">
+                  {publishingPreviews.length === 0 ? (
+                    <div className="text-center py-8 text-gray-400">
+                      <Rocket className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                      <p>No publishing previews</p>
+                    </div>
+                   ) : viewMode === 'list' ? (
+                     <div className="space-y-3">
+                       {publishingPreviews.map((preview) => (
+                         <div key={preview.id} className="flex items-center gap-3">
+                           <Checkbox
+                             checked={selectedPreviews.includes(preview.id)}
+                             onCheckedChange={() => handleSelectPreview(preview.id)}
+                             className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
+                           />
+                           <div className="flex-1">
+                             <ArticlePreviewListItem
+                               preview={preview}
+                               onPreviewUpdate={loadPreviews}
+                               onGenerateFullArticle={handleGenerateFullArticle}
+                             />
+                           </div>
+                         </div>
+                       ))}
+                     </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {publishingPreviews.map((preview) => (
+                        <ArticlePreviewCard
+                          key={preview.id}
+                          preview={preview}
+                          onPreviewUpdate={loadPreviews}
+                          onGenerateFullArticle={handleGenerateFullArticle}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {activeTab === 'published' && (
+                <div className="space-y-4">
+                  {publishedPreviews.length === 0 ? (
+                    <div className="text-center py-8 text-gray-400">
+                      <BookOpen className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                      <p>No published previews</p>
+                    </div>
+                   ) : viewMode === 'list' ? (
+                     <div className="space-y-3">
+                       {publishedPreviews.map((preview) => (
+                         <div key={preview.id} className="flex items-center gap-3">
+                           <Checkbox
+                             checked={selectedPreviews.includes(preview.id)}
+                             onCheckedChange={() => handleSelectPreview(preview.id)}
+                             className="border-white/40 data-[state=checked]:bg-blue-600 data-[state=checked]:border-blue-600"
+                           />
+                           <div className="flex-1">
+                             <ArticlePreviewListItem
+                               preview={preview}
+                               onPreviewUpdate={loadPreviews}
+                               onGenerateFullArticle={handleGenerateFullArticle}
+                             />
+                           </div>
+                         </div>
+                       ))}
+                     </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {publishedPreviews.map((preview) => (
+                        <ArticlePreviewCard
+                          key={preview.id}
+                          preview={preview}
+                          onPreviewUpdate={loadPreviews}
+                          onGenerateFullArticle={handleGenerateFullArticle}
+                        />
+                      ))}
+                    </div>
                   )}
                 </div>
               )}

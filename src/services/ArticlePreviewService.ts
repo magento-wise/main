@@ -12,7 +12,7 @@ export interface ArticlePreview {
   summary: string;
   strategic_value: string;
   strategic_fit?: string;
-  status: 'pending' | 'approved' | 'rejected';
+  status: 'processing' | 'pending' | 'approved' | 'publishing' | 'published' | 'rejected';
   client_feedback?: string;
   created_at?: string;
   updated_at?: string;
@@ -22,11 +22,11 @@ export interface ArticlePreview {
 }
 
 // Type guard function to safely cast database results
-function validatePreviewStatus(status: string): 'pending' | 'approved' | 'rejected' {
-  if (status === 'pending' || status === 'approved' || status === 'rejected') {
-    return status;
+function validatePreviewStatus(status: string): 'processing' | 'pending' | 'approved' | 'publishing' | 'published' | 'rejected' {
+  if (status === 'processing' || status === 'pending' || status === 'approved' || status === 'publishing' || status === 'published' || status === 'rejected') {
+    return status as 'processing' | 'pending' | 'approved' | 'publishing' | 'published' | 'rejected';
   }
-  return 'pending'; // Default fallback
+  return 'processing'; // Default fallback
 }
 
 function mapDatabaseToPreview(dbResult: any): ArticlePreview {
