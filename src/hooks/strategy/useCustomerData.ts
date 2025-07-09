@@ -38,10 +38,7 @@ export const useCustomerData = (user: any, authLoading: boolean) => {
           audience_challenges: customer.audience_challenges || [],
           audience_aspirations: customer.audience_aspirations || '',
           website_analysis_data: customer.website_analysis_data || {},
-          strategy_settings: customer.strategy_settings ? {
-            ...defaultSettings,
-            ...(customer.strategy_settings as any)
-          } : defaultSettings
+          strategy_settings: customer.strategy_settings || defaultSettings
         } as Customer;
       }
 
@@ -56,10 +53,7 @@ export const useCustomerData = (user: any, authLoading: boolean) => {
           audience_challenges: customer.audience_challenges || [],
           audience_aspirations: customer.audience_aspirations || '',
           website_analysis_data: customer.website_analysis_data || {},
-          strategy_settings: customer.strategy_settings ? {
-            ...defaultSettings,
-            ...(customer.strategy_settings as any)
-          } : defaultSettings
+          strategy_settings: customer.strategy_settings || defaultSettings
         } as Customer;
       }
 
@@ -110,10 +104,7 @@ export const useCustomerData = (user: any, authLoading: boolean) => {
               audience_challenges: retryCustomer.audience_challenges || [],
               audience_aspirations: retryCustomer.audience_aspirations || '',
               website_analysis_data: retryCustomer.website_analysis_data || {},
-              strategy_settings: retryCustomer.strategy_settings ? {
-                ...defaultSettings,
-                ...(retryCustomer.strategy_settings as any)
-              } : defaultSettings
+              strategy_settings: retryCustomer.strategy_settings || defaultSettings
             } as Customer;
           }
         }

@@ -44,6 +44,9 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
 
       if (data?.strategy_settings) {
         const strategyData = data.strategy_settings as Record<string, any>;
+        console.log('Raw strategy data from DB:', strategyData);
+        console.log('Language from DB:', strategyData.language);
+        
         const loadedSettings: StrategySettings = {
           ...defaultSettings,
           ...strategyData,
@@ -61,7 +64,7 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
               : []
           },
           messageStyle: Array.isArray(strategyData.messageStyle) ? strategyData.messageStyle : ['authoritative'],
-          language: strategyData.language && strategyData.language !== '' ? strategyData.language : defaultSettings.language,
+          language: strategyData.language || defaultSettings.language,
           customPrompt: strategyData.customPrompt || '',
           articleStructure: {
             sections: Array.isArray(strategyData.articleStructure?.sections) 
@@ -72,9 +75,9 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
           }
         };
         
-        console.log('Loaded strategy settings:', loadedSettings);
+        console.log('Final loaded settings with language:', loadedSettings.language);
         setSettings(loadedSettings);
-        setSavedTabs(new Set(['goals', 'psychology', 'demographics', 'structure', 'visual']));
+        setSavedTabs(new Set());
       } else {
         console.log('No strategy settings found, using defaults');
         setSettings(defaultSettings);
@@ -124,7 +127,8 @@ export const useStrategySettings = (customer: Customer, onUpdate: () => void) =>
       }
 
       console.log('Strategy settings auto-saved successfully with language:', settingsForDb.language);
-      setSavedTabs(new Set(['goals', 'psychology', 'demographics', 'structure', 'visual']));
+      // Don't mark all tabs as saved during auto-save - only manual save should do that
+      // setSavedTabs(new Set(['goals', 'psychology', 'demographics', 'structure', 'visual']));
     } catch (error) {
       console.error('Auto-save failed:', error);
     }

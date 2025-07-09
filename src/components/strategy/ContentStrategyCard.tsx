@@ -35,7 +35,8 @@ const ContentStrategyCard = ({
   autoSaveStatus = 'idle'
 }: ContentStrategyCardProps) => {
   const hasUnsavedChanges = !savedTabs.has('goals') || !savedTabs.has('psychology') || 
-                           !savedTabs.has('demographics') || !savedTabs.has('structure');
+                           !savedTabs.has('demographics') || !savedTabs.has('structure') || 
+                           !savedTabs.has('visual');
 
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10">
