@@ -252,8 +252,15 @@ Generate only the JSON response, no other text.
         processedPreviews.push(preview);
         console.log(`Successfully created preview for: ${previewData.suggested_title}`);
 
-        // Add delay to respect API rate limits
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        // Intelligent delay to respect API rate limits and prevent system overload
+        // Longer delay for larger batches and more videos processed
+        const baseDelay = 1500; // Base 1.5 seconds
+        const batchSizeMultiplier = Math.max(1, Math.floor(videosToProcess.length / 5)); // Extra delay for larger batches
+        const videoDelay = baseDelay + (batchSizeMultiplier * 500); // Additional 500ms per 5 videos
+        
+        await new Promise(resolve => setTimeout(resolve, videoDelay));
+        
+        console.log(`Applied ${videoDelay}ms delay after processing video ${video.id}`);
 
       } catch (error) {
         console.error(`Error processing video ${video.id}:`, error);

@@ -286,9 +286,16 @@ const ChannelCard = ({
         totalProcessed += data.processed_count || 0;
         hasMoreVideos = (data.processed_count || 0) >= batchSize;
         
-        // Add delay between batches to avoid overwhelming the system
+        // Intelligent delay between batches to prevent system overload and API rate limits
         if (hasMoreVideos) {
-          await new Promise(resolve => setTimeout(resolve, 2000));
+          // Progressive delay: longer delays for later batches and larger processing loads
+          const baseDelay = 3000; // Base 3 seconds between batches
+          const progressiveDelay = (batchNumber - 1) * 1000; // +1s for each subsequent batch
+          const loadBasedDelay = Math.min(2000, totalProcessed * 100); // +100ms per processed video, max 2s
+          const totalDelay = baseDelay + progressiveDelay + loadBasedDelay;
+          
+          console.log(`🕒 Applying ${totalDelay}ms delay before batch ${batchNumber} (processed: ${totalProcessed} videos)`);
+          await new Promise(resolve => setTimeout(resolve, totalDelay));
         }
         
         batchNumber++;
