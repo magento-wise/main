@@ -44,12 +44,6 @@ export const navigationItems = [
     description: 'Unified article management dashboard from generation to publishing'
   },
   {
-    title: 'Pipeline Dashboard',
-    url: '/pipeline-dashboard',
-    icon: GitBranch,
-    description: 'Real-time article processing pipeline with database discovery'
-  },
-  {
     title: 'Content Strategy',
     url: '/strategy',
     icon: Target,
