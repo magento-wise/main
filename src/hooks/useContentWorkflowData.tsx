@@ -35,14 +35,13 @@ interface ContentWorkflowData {
   refresh: () => void;
 }
 
-// Status mapping from database to workflow stages
+// Status mapping from database to workflow stages - updated to match user specifications
 const statusToStageMap: Record<string, string> = {
   'processing': 'processing_queue',
-  'pending': 'processing_queue',
-  'preview_ready': 'awaiting_review',
-  'awaiting_banner': 'banner_approval',
-  'banner_approved': 'full_generation',
-  'article_ready': 'final_approval',
+  'awaiting_preview': 'awaiting_review',
+  'preview_approved': 'banner_approval',
+  'generating_full_article': 'full_generation',
+  'awaiting_final_approval': 'final_approval',
   'ready_to_publish': 'publishing_queue',
   'published': 'published'
 };
@@ -101,7 +100,7 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
         throw new Error('Customer not found');
       }
 
-      // Fetch articles data
+      // Fetch articles data - focusing on articles table with proper status filtering
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
         .select(`
@@ -123,25 +122,7 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
 
       if (articlesError) throw articlesError;
 
-      // Fetch article previews data
-      const { data: previews, error: previewsError } = await supabase
-        .from('article_previews')
-        .select(`
-          id,
-          suggested_title,
-          status,
-          channel_name,
-          video_url,
-          created_at,
-          updated_at,
-          video_id
-        `)
-        .eq('user_id', user.id)
-        .order('updated_at', { ascending: false });
-
-      if (previewsError) throw previewsError;
-
-      // Transform data to workflow items
+      // Transform data to workflow items - only using articles table
       const workflowItems: WorkflowItem[] = [];
 
       // Process articles
@@ -149,27 +130,8 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
         let stage = 'processing_queue';
         let status = article.status || 'processing';
 
-        // Determine stage based on workflow_stage and status
-        if (article.workflow_stage) {
-          switch (article.workflow_stage) {
-            case 'queued_for_generation':
-              stage = 'full_generation';
-              break;
-            case 'awaiting_final_approval':
-              stage = 'final_approval';
-              break;
-            case 'queued_for_publishing':
-              stage = 'publishing_queue';
-              break;
-            case 'published':
-              stage = 'published';
-              break;
-            default:
-              stage = statusToStageMap[status] || 'processing_queue';
-          }
-        } else {
-          stage = statusToStageMap[status] || 'processing_queue';
-        }
+        // Map status directly to stage as per user specifications
+        stage = statusToStageMap[status] || 'processing_queue';
 
         workflowItems.push({
           id: article.id,
@@ -181,30 +143,6 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
           created_at: article.created_at,
           updated_at: article.updated_at,
           time_in_stage: calculateTimeInStage(article.created_at, article.updated_at)
-        });
-      });
-
-      // Process article previews
-      previews?.forEach(preview => {
-        let stage = 'awaiting_review';
-        let status = preview.status || 'pending';
-
-        if (preview.status === 'approved') {
-          stage = 'full_generation';
-        } else if (preview.status === 'pending') {
-          stage = 'awaiting_review';
-        }
-
-        workflowItems.push({
-          id: preview.id,
-          title: preview.suggested_title,
-          stage,
-          status,
-          channel_name: preview.channel_name,
-          video_url: preview.video_url,
-          created_at: preview.created_at,
-          updated_at: preview.updated_at,
-          time_in_stage: calculateTimeInStage(preview.created_at, preview.updated_at)
         });
       });
 

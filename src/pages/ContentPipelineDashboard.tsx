@@ -29,10 +29,10 @@ const ContentPipelineDashboard = () => {
       <div className="flex-1 flex flex-col">
         {/* Header with glass effect */}
         <header className="h-16 border-b border-white/20 bg-white/10 backdrop-blur-md flex items-center justify-between px-6">
-              <div>
-                <h1 className="text-2xl font-bold text-white">📊 Master Content Pipeline</h1>
-                <p className="text-sm text-white/80">Complete visibility from YouTube to WordPress</p>
-              </div>
+          <div>
+            <h1 className="text-2xl font-bold text-white">📊 Content Dashboard</h1>
+            <p className="text-sm text-white/80">Real-time view of all pipeline stages</p>
+          </div>
             </header>
 
         {/* Main content area */}

@@ -53,10 +53,10 @@ const ContentWorkflowDashboard = () => {
       bgClass: 'bg-blue-500/10 border-blue-500/20',
       textClass: 'text-blue-400',
       description: 'Videos being processed from YouTube',
-      emoji: '⏳'
+      emoji: '📥'
     },
     awaiting_review: {
-      title: 'Awaiting Review',
+      title: 'Awaiting Preview Review',
       icon: Eye,
       color: 'orange',
       bgClass: 'bg-orange-500/10 border-orange-500/20',
@@ -65,13 +65,13 @@ const ContentWorkflowDashboard = () => {
       emoji: '👁️'
     },
     banner_approval: {
-      title: 'Banner Approval',
+      title: 'Awaiting Banner Approval',
       icon: Image,
       color: 'purple',
       bgClass: 'bg-purple-500/10 border-purple-500/20',
       textClass: 'text-purple-400',
       description: 'Featured images awaiting approval',
-      emoji: '🖼️'
+      emoji: '🎨'
     },
     full_generation: {
       title: 'Full Article Generation',
@@ -83,7 +83,7 @@ const ContentWorkflowDashboard = () => {
       emoji: '📝'
     },
     final_approval: {
-      title: 'Final Approval',
+      title: 'Awaiting Final Approval',
       icon: CheckCircle,
       color: 'yellow',
       bgClass: 'bg-yellow-500/10 border-yellow-500/20',
@@ -98,7 +98,7 @@ const ContentWorkflowDashboard = () => {
       bgClass: 'bg-cyan-500/10 border-cyan-500/20',
       textClass: 'text-cyan-400',
       description: 'Articles queued for publishing',
-      emoji: '📤'
+      emoji: '⏳'
     },
     published: {
       title: 'Recently Published',
@@ -107,7 +107,7 @@ const ContentWorkflowDashboard = () => {
       bgClass: 'bg-green-500/10 border-green-500/20',
       textClass: 'text-green-400',
       description: 'Successfully published articles',
-      emoji: '🌐'
+      emoji: '🌍'
     }
   };
 
@@ -116,9 +116,9 @@ const ContentWorkflowDashboard = () => {
     
     try {
       const { error } = await supabase
-        .from('article_previews')
+        .from('articles')
         .update({ 
-          status: 'approved',
+          status: 'preview_approved',
           approved_at: new Date().toISOString()
         })
         .eq('id', itemId);
@@ -127,7 +127,7 @@ const ContentWorkflowDashboard = () => {
 
       toast({
         title: "Preview Approved",
-        description: "Article preview has been approved and moved to generation queue."
+        description: "Article preview has been approved and moved to banner approval."
       });
       
       refresh();
@@ -154,6 +154,7 @@ const ContentWorkflowDashboard = () => {
       const { error } = await supabase
         .from('articles')
         .update({ 
+          status: 'ready_to_publish',
           final_approval_at: new Date().toISOString()
         })
         .eq('id', itemId);
@@ -185,10 +186,10 @@ const ContentWorkflowDashboard = () => {
   const getStatusBadge = (status: string, stage: string) => {
     const statusConfig = {
       processing: { label: 'Processing', class: 'bg-blue-500/20 text-blue-400 animate-pulse' },
-      preview_ready: { label: 'Preview Ready', class: 'bg-orange-500/20 text-orange-400' },
-      awaiting_banner: { label: 'Awaiting Banner', class: 'bg-purple-500/20 text-purple-400' },
-      banner_approved: { label: 'Generating Article', class: 'bg-indigo-500/20 text-indigo-400 animate-pulse' },
-      article_ready: { label: 'Ready for Approval', class: 'bg-yellow-500/20 text-yellow-400' },
+      awaiting_preview: { label: 'Awaiting Preview', class: 'bg-orange-500/20 text-orange-400' },
+      preview_approved: { label: 'Banner Approved', class: 'bg-purple-500/20 text-purple-400' },
+      generating_full_article: { label: 'Generating', class: 'bg-indigo-500/20 text-indigo-400 animate-pulse' },
+      awaiting_final_approval: { label: 'Awaiting Approval', class: 'bg-yellow-500/20 text-yellow-400' },
       ready_to_publish: { label: 'Ready to Publish', class: 'bg-cyan-500/20 text-cyan-400' },
       published: { label: 'Published', class: 'bg-green-500/20 text-green-400' }
     };
