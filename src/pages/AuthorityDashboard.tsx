@@ -669,7 +669,12 @@ const AuthorityDashboard = () => {
                         <div className={`flex items-center gap-4 text-xs text-slate-400 mb-4 ${viewMode === 'grid' ? 'flex-wrap' : ''}`}>
                           <div className="flex items-center gap-1">
                             <User className="w-3 h-3" />
-                            <span>{item.channel_name || 'Unknown Channel'}</span>
+                            <button
+                              onClick={() => navigate('/channels')}
+                              className="text-slate-400 hover:text-blue-400 hover:underline transition-colors duration-200 cursor-pointer"
+                            >
+                              {item.channel_name || 'Unknown Channel'}
+                            </button>
                           </div>
                           
                           {activeStage === 'processing' && (
