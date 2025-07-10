@@ -283,6 +283,8 @@ const AuthorityDashboard = () => {
   const [removingChannel, setRemovingChannel] = useState<string | null>(null);
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [animationStep, setAnimationStep] = useState<'idle' | 'initial' | 'transition' | 'complete'>('idle');
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  const [rejectAnimationStep, setRejectAnimationStep] = useState<'idle' | 'initial' | 'fadeOut' | 'complete'>('idle');
   const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -617,6 +619,63 @@ const AuthorityDashboard = () => {
       }, 100);
     }
   };
+
+  // Handle rejection with animation sequence
+  const handleRejectWithAnimation = async (item: any) => {
+    const itemId = item.id;
+    setRejectingId(itemId);
+    try {
+      // Step 1: Initial shake/scale animation (0.3 seconds)
+      setRejectAnimationStep('initial');
+      
+      // Wait for initial animation
+      await new Promise(resolve => setTimeout(resolve, 300));
+      
+      // Step 2: Fade out and slide animation (0.5 seconds)
+      setRejectAnimationStep('fadeOut');
+      
+      // Wait for fade out animation
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      // Update the database (set status to rejected)
+      const { error } = await supabase
+        .from('article_previews')
+        .update({ 
+          status: 'rejected'
+        })
+        .eq('id', itemId);
+        
+      if (error) throw error;
+      
+      // Show success message
+      toast({
+        title: "Article Rejected",
+        description: "Article removed from queue",
+        variant: "destructive"
+      });
+      
+      // Step 3: Complete animation
+      setRejectAnimationStep('complete');
+      
+      // Wait a bit more then refresh data
+      await new Promise(resolve => setTimeout(resolve, 200));
+      refetch();
+      
+    } catch (error: any) {
+      console.error('Error rejecting article:', error);
+      toast({
+        title: "Error rejecting article", 
+        description: error.message || "Failed to reject article. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      // Reset animation state
+      setTimeout(() => {
+        setRejectingId(null);
+        setRejectAnimationStep('idle');
+      }, 100);
+    }
+  };
   if (loading || realtimeLoading) {
     return <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900 flex items-center justify-center">
         <div className="text-center">
@@ -778,8 +837,8 @@ const AuthorityDashboard = () => {
             ) : (
               getArticlesByStage(activeStage).map((item, index) => {
               const stageConfig = stages.find(s => s.id === activeStage);
-              return <Card key={item.id || index} className={`bg-slate-800/90 relative ${activeStage === 'processing' ? 'border-slate-500/50 shadow-lg shadow-slate-500/20' : activeStage === 'review' ? 'border-blue-500/50 shadow-lg shadow-blue-500/20' : activeStage === 'generation' ? 'border-amber-500/50 shadow-lg shadow-amber-500/20' : activeStage === 'banner' ? 'border-purple-500/50 shadow-lg shadow-purple-500/20' : activeStage === 'final' ? 'border-green-500/50 shadow-lg shadow-green-500/20' : activeStage === 'queue' ? 'border-indigo-500/50 shadow-lg shadow-indigo-500/20' : activeStage === 'published' ? 'border-emerald-500/50 shadow-lg shadow-emerald-500/20' : 'border-white/10'} group hover:shadow-lg hover:shadow-${activeStage === 'processing' ? 'slate' : activeStage === 'review' ? 'blue' : activeStage === 'generation' ? 'amber' : activeStage === 'banner' ? 'purple' : activeStage === 'final' ? 'green' : activeStage === 'queue' ? 'indigo' : activeStage === 'published' ? 'emerald' : 'white'}-500/30 transition-all duration-200 ${approvingId === item.id ? animationStep === 'initial' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'transition' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'complete' ? 'animate-fade-out' : '' : ''} ${approvingId === item.id && animationStep === 'complete' ? 'animate-[slideOut_0.5s_ease-in-out_forwards] opacity-0 translate-x-full' : ''}`} style={{
-                transition: approvingId === item.id && animationStep === 'complete' ? 'all 0.5s ease-in-out' : 'all 0.2s ease-in-out'
+              return <Card key={item.id || index} className={`bg-slate-800/90 relative ${activeStage === 'processing' ? 'border-slate-500/50 shadow-lg shadow-slate-500/20' : activeStage === 'review' ? 'border-blue-500/50 shadow-lg shadow-blue-500/20' : activeStage === 'generation' ? 'border-amber-500/50 shadow-lg shadow-amber-500/20' : activeStage === 'banner' ? 'border-purple-500/50 shadow-lg shadow-purple-500/20' : activeStage === 'final' ? 'border-green-500/50 shadow-lg shadow-green-500/20' : activeStage === 'queue' ? 'border-indigo-500/50 shadow-lg shadow-indigo-500/20' : activeStage === 'published' ? 'border-emerald-500/50 shadow-lg shadow-emerald-500/20' : 'border-white/10'} group hover:shadow-lg hover:shadow-${activeStage === 'processing' ? 'slate' : activeStage === 'review' ? 'blue' : activeStage === 'generation' ? 'amber' : activeStage === 'banner' ? 'purple' : activeStage === 'final' ? 'green' : activeStage === 'queue' ? 'indigo' : activeStage === 'published' ? 'emerald' : 'white'}-500/30 transition-all duration-200 ${approvingId === item.id ? animationStep === 'initial' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'transition' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'complete' ? 'animate-fade-out' : '' : ''} ${approvingId === item.id && animationStep === 'complete' ? 'animate-[slideOut_0.5s_ease-in-out_forwards] opacity-0 translate-x-full' : ''} ${rejectingId === item.id ? rejectAnimationStep === 'initial' ? 'border-red-400 shadow-red-400/50 shadow-lg animate-pulse' : rejectAnimationStep === 'fadeOut' ? 'animate-[fadeOutSlideUp_0.5s_ease-in-out_forwards] opacity-0 -translate-y-4 scale-95' : rejectAnimationStep === 'complete' ? 'hidden' : '' : ''}`} style={{
+                transition: (approvingId === item.id && animationStep === 'complete') || (rejectingId === item.id && rejectAnimationStep === 'fadeOut') ? 'all 0.5s ease-in-out' : 'all 0.2s ease-in-out'
               }}>
                     {/* Channel Management Icon - Top Right Corner */}
                    {item.channel_name && <div className="absolute top-3 right-3 z-10">
@@ -973,18 +1032,14 @@ const AuthorityDashboard = () => {
                                   <Eye className="w-4 h-4" />
                                 </Button>
                                 
-                                <Button onClick={() => {
-                            toast({
-                              title: "Article Rejected",
-                              description: "Article removed from queue",
-                              variant: "destructive"
-                            });
-                          }} disabled={approvingId === item.id} size="sm" style={{
+                                <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" style={{
                             backgroundColor: '#fca5a5',
                             color: '#991b1b',
                             borderRadius: '6px',
-                            padding: '8px 16px'
-                          }} className="transition-all duration-200 hover:bg-red-400">
+                            padding: '8px 16px',
+                            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                            transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
+                          }} className={`transition-all duration-300 hover:bg-red-400 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
                                   <X className="w-4 h-4" />
                                 </Button>
               </div> : activeStage !== 'published' && <div className="grid grid-cols-2 gap-2 mb-2">

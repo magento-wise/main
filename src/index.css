@@ -480,4 +480,20 @@
   .admin-status-inactive {
     background-color: hsl(var(--admin-text-muted));
     color: hsl(var(--admin-bg));
+}
+
+/* Rejection Animation */
+@keyframes fadeOutSlideUp {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
+  50% {
+    opacity: 0.5;
+    transform: translateY(-8px) scale(0.98);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.95);
+  }
+}
