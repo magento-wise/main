@@ -379,16 +379,16 @@ const AuthorityDashboard = () => {
       
       if (error) throw error;
       
-      // Wait for card transition
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      // Show success message and update counters
+      // Show success message during card transition
       toast({
         title: "Article moved to generation queue",
         description: "The article has been successfully approved and is now being processed.",
       });
       
-      // Refresh data to update counters
+      // Wait for card transition
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      // Refresh data to update counters after animation completes
       refetch();
       
     } catch (error: any) {
@@ -544,8 +544,14 @@ const AuthorityDashboard = () => {
         {/* Section 3: Content Display */}
         <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold text-white">
-              {stages.find(s => s.id === activeStage)?.title} ({getArticleCountByStage(activeStage)})
+            <h2 className="text-xl font-semibold text-white flex items-center gap-2">
+              <span>{stages.find(s => s.id === activeStage)?.title}</span>
+              <span 
+                className="transition-all duration-300 ease-in-out transform"
+                key={getArticleCountByStage(activeStage)}
+              >
+                ({getArticleCountByStage(activeStage)})
+              </span>
             </h2>
             <div className="flex gap-2">
               <Button
@@ -632,9 +638,18 @@ const AuthorityDashboard = () => {
                        animationStep === 'transition' ? 'border-green-400 shadow-green-400/50 shadow-lg' :
                        animationStep === 'complete' ? 'animate-fade-out' : ''
                      : ''
-                   }`}
-                 >
-                   {/* Channel Management Icon - Top Right Corner */}
+                    } ${
+                      approvingId === item.id && animationStep === 'complete' 
+                        ? 'animate-[slideOut_0.5s_ease-in-out_forwards] opacity-0 translate-x-full' 
+                        : ''
+                    }`}
+                    style={{
+                      transition: approvingId === item.id && animationStep === 'complete' 
+                        ? 'all 0.5s ease-in-out' 
+                        : 'all 0.2s ease-in-out'
+                    }}
+                  >
+                    {/* Channel Management Icon - Top Right Corner */}
                    {item.channel_name && (
                      <div className="absolute top-3 right-3 z-10">
                        <Tooltip>
