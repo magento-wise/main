@@ -126,8 +126,6 @@ const AuthorityDashboard = () => {
   const { 
     articles, 
     articlePreviews, 
-    contentQueue, 
-    publishingQueue,
     loading: realtimeLoading,
     refetch
   } = useRealtimeData(customerId);
@@ -189,10 +187,8 @@ const AuthorityDashboard = () => {
   const getArticlesByStage = (stage: StageType) => {
     console.log(`Getting articles for stage: ${stage}`);
     console.log('Available data:', { 
-      contentQueue: contentQueue?.length || 0, 
       articlePreviews: articlePreviews?.length || 0, 
-      articles: articles?.length || 0,
-      publishingQueue: publishingQueue?.length || 0
+      articles: articles?.length || 0
     });
     
     switch (stage) {
@@ -223,13 +219,11 @@ const AuthorityDashboard = () => {
           a.workflow_stage === 'awaiting_final_approval'
         ).slice(0, 3) || [];
       case 'queue':
-        // Combine items from publishing_queue and articles ready to publish
-        const queueItems = publishingQueue?.filter(p => p.status === 'pending') || [];
-        const readyArticles = articles?.filter(a => 
+        // Use articles with workflow_stage "queued_for_publishing"
+        return articles?.filter(a => 
           a.status === 'ready_to_publish' || 
           a.workflow_stage === 'queued_for_publishing'
-        ) || [];
-        return [...queueItems, ...readyArticles].slice(0, 3);
+        ).slice(0, 3) || [];
       case 'published':
         return articles?.filter(a => a.status === 'published').slice(0, 3) || [];
       default:
@@ -264,13 +258,11 @@ const AuthorityDashboard = () => {
           a.workflow_stage === 'awaiting_final_approval'
         ).length || 0;
       case 'queue':
-        // Combine counts from publishing_queue and articles ready to publish
-        const queueCount = publishingQueue?.filter(p => p.status === 'pending').length || 0;
-        const readyCount = articles?.filter(a => 
+        // Use articles with workflow_stage "queued_for_publishing"
+        return articles?.filter(a => 
           a.status === 'ready_to_publish' || 
           a.workflow_stage === 'queued_for_publishing'
         ).length || 0;
-        return queueCount + readyCount;
       case 'published':
         return articles?.filter(a => a.status === 'published').length || 0;
       default:

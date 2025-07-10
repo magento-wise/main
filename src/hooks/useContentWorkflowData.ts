@@ -85,28 +85,26 @@ export const useContentWorkflowData = () => {
       const customerId = customerData.id;
       const allItems: WorkflowItem[] = [];
 
-      // 1. Processing Queue - status: "processing"
+      // 1. Processing Queue - Use article_previews with status "processing"
       const { data: queueItems } = await supabase
-        .from('content_queue')
+        .from('article_previews')
         .select('*')
-        .eq('client_id', customerId)
-        .in('status', ['pending', 'processing']);
+        .eq('user_id', user.id)
+        .eq('status', 'processing');
 
       if (queueItems) {
         queueItems.forEach(item => {
           allItems.push({
             id: item.id,
-            title: item.video_title || item.topic || 'Processing Video',
+            title: item.video_title || item.suggested_title || 'Processing Video',
             status: 'processing',
             stage: 'processing_queue',
             created_at: item.created_at,
-            updated_at: item.processing_started_at,
-            channel_name: item.channel,
+            updated_at: item.updated_at,
+            channel_name: item.channel_name,
             video_id: item.video_id,
             video_url: item.video_url,
-            priority: item.priority || 3,
-            time_in_stage: calculateTimeInStage(item.created_at, item.processing_started_at),
-            error_message: item.last_error
+            time_in_stage: calculateTimeInStage(item.created_at, item.updated_at)
           });
         });
       }
@@ -203,26 +201,25 @@ export const useContentWorkflowData = () => {
         });
       }
 
-      // 6. Publishing Queue - status: "ready_to_publish"
+      // 6. Publishing Queue - Use articles with workflow_stage "queued_for_publishing"
       const { data: publishingItems } = await supabase
-        .from('publishing_queue')
-        .select('*, articles(title, channel_name, video_id)')
+        .from('articles')
+        .select('*')
         .eq('customer_id', customerId)
-        .in('status', ['pending', 'processing']);
+        .eq('workflow_stage', 'queued_for_publishing');
 
       if (publishingItems) {
         publishingItems.forEach(item => {
           allItems.push({
             id: item.id,
-            title: item.articles?.title || 'Article Publishing',
+            title: item.title,
             status: 'ready_to_publish',
             stage: 'publishing_queue',
             created_at: item.created_at,
-            updated_at: item.updated_at,
-            channel_name: item.articles?.channel_name,
-            video_id: item.articles?.video_id,
-            time_in_stage: calculateTimeInStage(item.created_at, item.updated_at),
-            error_message: item.error_message
+            updated_at: item.final_approval_at,
+            channel_name: item.channel_name,
+            video_id: item.video_id,
+            time_in_stage: calculateTimeInStage(item.created_at, item.final_approval_at)
           });
         });
       }
@@ -303,10 +300,6 @@ export const useContentWorkflowData = () => {
     const channels = supabase
       .channel('workflow-updates')
       .on('postgres_changes', 
-        { event: '*', schema: 'public', table: 'content_queue' }, 
-        () => fetchWorkflowData()
-      )
-      .on('postgres_changes', 
         { event: '*', schema: 'public', table: 'article_previews' }, 
         () => fetchWorkflowData()
       )
@@ -316,10 +309,6 @@ export const useContentWorkflowData = () => {
       )
       .on('postgres_changes', 
         { event: '*', schema: 'public', table: 'articles' }, 
-        () => fetchWorkflowData()
-      )
-      .on('postgres_changes', 
-        { event: '*', schema: 'public', table: 'publishing_queue' }, 
         () => fetchWorkflowData()
       )
       .subscribe();

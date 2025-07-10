@@ -4,8 +4,6 @@ import { supabase } from '@/integrations/supabase/client';
 interface RealtimeData {
   articles: any[] | null;
   articlePreviews: any[] | null;
-  contentQueue: any[] | null;
-  publishingQueue: any[] | null;
   loading: boolean;
   error: string | null;
   refetch: () => void;
@@ -14,8 +12,6 @@ interface RealtimeData {
 export const useRealtimeData = (customerId: string): RealtimeData => {
   const [articles, setArticles] = useState<any[] | null>(null);
   const [articlePreviews, setArticlePreviews] = useState<any[] | null>(null);
-  const [contentQueue, setContentQueue] = useState<any[] | null>(null);
-  const [publishingQueue, setPublishingQueue] = useState<any[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,27 +38,8 @@ export const useRealtimeData = (customerId: string): RealtimeData => {
 
       if (previewsError) throw previewsError;
 
-      // Fetch content queue
-      const { data: queueData, error: queueError } = await supabase
-        .from('content_queue')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (queueError) throw queueError;
-
-      // Fetch publishing queue
-      const { data: publishingData, error: publishingError } = await supabase
-        .from('publishing_queue')
-        .select('*')
-        .eq('customer_id', customerId)
-        .order('created_at', { ascending: false });
-
-      if (publishingError) throw publishingError;
-
       setArticles(articlesData || []);
       setArticlePreviews(previewsData || []);
-      setContentQueue(queueData || []);
-      setPublishingQueue(publishingData || []);
       setError(null);
     } catch (err) {
       console.error('Error fetching realtime data:', err);
@@ -113,53 +90,16 @@ export const useRealtimeData = (customerId: string): RealtimeData => {
       )
       .subscribe();
 
-    const queueChannel = supabase
-      .channel('queue-changes')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'content_queue'
-        },
-        (payload) => {
-          console.log('Queue change:', payload);
-          fetchInitialData(); // Refetch data on changes
-        }
-      )
-      .subscribe();
-
-    const publishingChannel = supabase
-      .channel('publishing-changes')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'publishing_queue',
-          filter: `customer_id=eq.${customerId}`
-        },
-        (payload) => {
-          console.log('Publishing queue change:', payload);
-          fetchInitialData(); // Refetch data on changes
-        }
-      )
-      .subscribe();
-
     // Cleanup subscriptions on unmount
     return () => {
       supabase.removeChannel(articlesChannel);
       supabase.removeChannel(previewsChannel);
-      supabase.removeChannel(queueChannel);
-      supabase.removeChannel(publishingChannel);
     };
   }, [customerId]);
 
   return {
     articles,
     articlePreviews,
-    contentQueue,
-    publishingQueue,
     loading,
     error,
     refetch
