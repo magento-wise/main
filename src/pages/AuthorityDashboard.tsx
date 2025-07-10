@@ -31,6 +31,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import ArticleGenerationProgress from '@/components/ArticleGenerationProgress';
 
 interface UserStats {
   totalArticles: number;
@@ -378,6 +379,26 @@ const AuthorityDashboard = () => {
         .eq('id', itemId);
       
       if (error) throw error;
+
+      // Trigger automatic article generation
+      console.log('Triggering article generation for preview:', itemId);
+      const { error: generationError } = await supabase.functions.invoke('generate-full-article', {
+        body: {
+          previewId: itemId,
+          userId: user?.id
+        }
+      });
+      
+      if (generationError) {
+        console.error('Error triggering article generation:', generationError);
+        toast({
+          title: "Warning",
+          description: "Article approved but automatic generation failed. You can manually generate it later.",
+          variant: "destructive"
+        });
+      } else {
+        console.log('Article generation triggered successfully');
+      }
       
       // Show success message during card transition
       toast({
@@ -797,6 +818,20 @@ const AuthorityDashboard = () => {
                           )}
                         </div>
                         
+                         {/* Generation Progress for articles being generated */}
+                         {activeStage === 'generation' && item.status === 'generating_full_article' && (
+                           <div className="mb-4">
+                             <ArticleGenerationProgress
+                               articleId={item.id}
+                               customerId={customerId}
+                               onComplete={() => {
+                                 console.log('Article generation completed:', item.id);
+                                 refetch(); // Refresh data when generation completes
+                               }}
+                             />
+                           </div>
+                         )}
+                         
                          <div className={`flex gap-2 ${viewMode === 'grid' ? 'flex-col' : 'flex-row'}`}>
                            {/* Enhanced Approval Workflow for Review Stage */}
                            {activeStage === 'review' ? (
