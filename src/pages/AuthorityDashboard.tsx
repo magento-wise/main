@@ -1059,20 +1059,16 @@ const AuthorityDashboard = () => {
                                      <CheckCircle2 className="w-4 h-4" />
                                    </Button>
                                    
-                                   <Button onClick={() => {
-                                     toast({
-                                       title: "Article Rejected",
-                                       description: "Article removed from queue",
-                                       variant: "destructive"
-                                     });
-                                   }} size="sm" style={{
-                                     backgroundColor: '#fca5a5',
-                                     color: '#991b1b',
-                                     borderRadius: '6px',
-                                     padding: '8px 16px'
-                                   }} className="transition-all duration-200 hover:bg-red-400">
-                                     <X className="w-4 h-4" />
-                                   </Button>
+                                    <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" style={{
+                                      backgroundColor: '#fca5a5',
+                                      color: '#991b1b',
+                                      borderRadius: '6px',
+                                      padding: '8px 16px',
+                                      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                      transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
+                                    }} className={`transition-all duration-300 hover:bg-red-400 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
+                                      <X className="w-4 h-4" />
+                                    </Button>
                                  </> : <Button onClick={() => {
                             navigate(`/dashboard`);
                           }} className={`col-span-2 ${activeStage === 'generation' ? 'bg-amber-600 hover:bg-amber-700' : activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' : activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' : activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-gray-600 hover:bg-gray-700'}`} size="sm" style={{
