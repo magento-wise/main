@@ -56,12 +56,6 @@ export const navigationItems = [
     description: 'Configure AI banner generation settings'
   },
   {
-    title: 'Article Previews',
-    url: '/article-previews',
-    icon: Eye,
-    description: 'Enhanced article preview workflow with bulk actions and full article review'
-  },
-  {
     title: 'Channel Manager',
     url: '/channels',
     icon: Youtube,
@@ -245,18 +239,6 @@ export const developerItems = [
     description: 'Content strategy backup version'
   },
   {
-    title: 'Article Preview',
-    url: '/article-preview',
-    icon: Eye,
-    description: 'Review and approve article previews'
-  },
-  {
-    title: 'Article Preview - N',
-    url: '/article-preview-n',
-    icon: Eye,
-    description: 'Review and approve article previews (New Version)'
-  },
-  {
     title: 'Dashboard (Old)',
     url: '/dashboard-old',
     icon: Home,
@@ -296,18 +278,6 @@ export const apiIntegrationsItems = [
 ];
 
 export const backupItems = [
-  {
-    title: 'Article Preview',
-    url: '/article-preview',
-    icon: Eye,
-    description: 'Review and approve article previews'
-  },
-  {
-    title: 'Article Preview - N',
-    url: '/article-preview-n',
-    icon: Eye,
-    description: 'Review and approve article previews (New Version)'
-  },
   {
     title: 'Channel Recommendations_Bak',
     url: '/channel-recommendations',

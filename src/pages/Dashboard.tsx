@@ -543,7 +543,7 @@ const Dashboard = () => {
                   Generate Articles Now
                 </Button>
                 <Button 
-                  onClick={() => navigate('/article-preview')}
+                  onClick={() => navigate('/dashboard')}
                   variant="outline" 
                   className="border-purple-400/50 text-purple-300 hover:bg-purple-500/20 py-3"
                 >

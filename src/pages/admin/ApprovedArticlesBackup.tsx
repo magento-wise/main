@@ -885,7 +885,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                     Approve some article previews to start the generation pipeline.
                   </p>
                   <Button 
-                    onClick={() => window.location.href = '/article-preview'}
+                    onClick={() => window.location.href = '/dashboard'}
                     className="bg-blue-600 hover:bg-blue-700"
                   >
                     <Eye className="w-4 h-4 mr-2" />

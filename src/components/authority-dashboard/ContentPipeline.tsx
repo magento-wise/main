@@ -107,7 +107,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
         className="bg-white/10 backdrop-blur-sm border-white/20 hover:bg-white/20 transition-all duration-300 cursor-pointer group"
         onClick={() => {
           if (stage === 'review') {
-            onNavigate('/article-preview');
+            onNavigate('/dashboard');
           } else if (stage === 'complete') {
             onNavigate('/dashboard');
           }
@@ -243,7 +243,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
               {/* Stage Actions */}
               {stageKey === 'review' && stage.items.length > 0 && (
                 <Button 
-                  onClick={() => onNavigate('/article-preview')}
+                  onClick={() => onNavigate('/dashboard')}
                   size="default" 
                   className="w-full bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-700 hover:to-red-700 text-white font-semibold text-base py-3"
                 >

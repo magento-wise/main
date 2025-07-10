@@ -636,7 +636,7 @@ const AuthorityDashboard = () => {
             <p className="text-xl text-blue-100">Welcome back, {userName}</p>
           </div>
           <div className="flex gap-4">
-            <Button onClick={() => navigate('/article-preview')} className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold">
+            <Button onClick={() => navigate('/dashboard')} className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold">
               <Eye className="w-5 h-5 mr-2" />
               Review Articles
             </Button>
@@ -743,7 +743,7 @@ const AuthorityDashboard = () => {
                   <Grid3X3 className="w-4 h-4" />
                 </Button>
               </div>
-                <Button onClick={() => navigate('/article-preview')} variant="outline" className="border-white/30 text-white hover:bg-white/10" size="sm">
+                <Button onClick={() => navigate('/dashboard')} variant="outline" className="border-white/30 text-white hover:bg-white/10" size="sm">
                   <Eye className="w-4 h-4 mr-2" />
                   View All
                 </Button>
@@ -964,7 +964,7 @@ const AuthorityDashboard = () => {
                                   <CheckCircle2 className="w-4 h-4" />
                                 </Button>
                                 
-                                <Button onClick={() => navigate('/article-preview')} disabled={approvingId === item.id} size="sm" style={{
+                                <Button onClick={() => navigate('/dashboard')} disabled={approvingId === item.id} size="sm" style={{
                             backgroundColor: '#3b82f6',
                             color: 'white',
                             borderRadius: '6px',
@@ -990,7 +990,7 @@ const AuthorityDashboard = () => {
                               </div> : activeStage !== 'published' && <div className="grid grid-cols-3 gap-2 mb-2">
                                 {/* Top Row: Stage-specific action button spans 3 columns - Hidden for published articles */}
                                 <Button onClick={() => {
-                            navigate(`/article-preview`);
+                            navigate(`/dashboard`);
                           }} className={`col-span-3 ${activeStage === 'processing' ? 'bg-slate-600 hover:bg-slate-700' : activeStage === 'generation' ? 'bg-amber-600 hover:bg-amber-700' : activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' : activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' : activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-gray-600 hover:bg-gray-700'}`} size="sm" style={{
                             borderRadius: '6px',
                             padding: '8px 16px'
@@ -1016,7 +1016,7 @@ const AuthorityDashboard = () => {
                             
                             {/* Bottom Row: Edit and More buttons - Hidden for published articles */}
                             {activeStage !== 'published' && <div className="grid grid-cols-2 gap-2">
-                              <Button onClick={() => navigate(`/article-preview`)} size="sm" className="bg-slate-600 hover:bg-slate-700 text-white transition-all duration-200" style={{
+                              <Button onClick={() => navigate(`/dashboard`)} size="sm" className="bg-slate-600 hover:bg-slate-700 text-white transition-all duration-200" style={{
                             borderRadius: '6px',
                             padding: '8px 16px'
                           }}>
