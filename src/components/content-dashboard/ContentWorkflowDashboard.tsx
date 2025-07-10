@@ -34,6 +34,7 @@ import {
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
+import { ArticlePreviewService } from '@/services/ArticlePreviewService';
 
 const ContentWorkflowDashboard = () => {
   const { items, stats, loading, error, lastUpdated, refresh } = useContentWorkflowData();
@@ -124,19 +125,11 @@ const ContentWorkflowDashboard = () => {
     setProcessingActions(prev => new Set(prev).add(itemId));
     
     try {
-      const { error } = await supabase
-        .from('articles')
-        .update({ 
-          status: 'preview_approved',
-          approved_at: new Date().toISOString()
-        })
-        .eq('id', itemId);
-
-      if (error) throw error;
+      await ArticlePreviewService.updatePreviewStatus(itemId, 'approved');
 
       toast({
         title: "Preview Approved",
-        description: "Article preview has been approved and moved to banner approval."
+        description: "Article preview has been approved and queued for generation."
       });
       
       refresh();
