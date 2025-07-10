@@ -9,7 +9,8 @@ import {
   FileText, DollarSign, Timer, TrendingUp, CheckCircle2,
   Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play, Edit,
   User, ExternalLink, MoreVertical, Image as ImageIcon, List, Grid3X3,
-  Calendar, Star, Trash2, RefreshCw, Settings
+  Calendar, Star, Trash2, RefreshCw, Settings, ChevronDown, ChevronUp,
+  Info
 } from 'lucide-react';
 import { useRealtimeData } from '@/hooks/useRealtimeData';
 import { toast } from '@/hooks/use-toast';
@@ -32,6 +33,17 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import ArticleGenerationProgress from '@/components/ArticleGenerationProgress';
+
+// Utility function to detect RTL languages
+const detectRTL = (text: string): boolean => {
+  const rtlPattern = /[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+  return rtlPattern.test(text);
+};
+
+// Utility function to get text direction based on content
+const getTextDirection = (text: string): 'ltr' | 'rtl' => {
+  return detectRTL(text) ? 'rtl' : 'ltr';
+};
 
 interface UserStats {
   totalArticles: number;
@@ -143,6 +155,20 @@ const AuthorityDashboard = () => {
   const [removingChannel, setRemovingChannel] = useState<string | null>(null);
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [animationStep, setAnimationStep] = useState<'idle' | 'initial' | 'transition' | 'complete'>('idle');
+  const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
+
+  // Toggle function for expanding/collapsing card details
+  const toggleCardExpansion = (cardId: string) => {
+    setExpandedCards(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(cardId)) {
+        newSet.delete(cardId);
+      } else {
+        newSet.add(cardId);
+      }
+      return newSet;
+    });
+  };
 
   // Real-time data hook
   const { 
@@ -756,7 +782,12 @@ const AuthorityDashboard = () => {
                           </span>
                         </div>
                         
-                        <h4 className={`text-white font-semibold ${viewMode === 'grid' ? 'text-lg' : 'text-xl'} mb-2 line-clamp-2`}>
+                        <h4 className={`text-white font-semibold ${viewMode === 'grid' ? 'text-lg' : 'text-xl'} mb-2 line-clamp-2`} 
+                            style={{ direction: getTextDirection(activeStage === 'processing' 
+                              ? item.video_title || 'Processing...'
+                              : activeStage === 'review' 
+                              ? item.suggested_title 
+                              : item.title) }}>
                           {activeStage === 'processing' 
                             ? item.video_title || 'Processing...'
                             : activeStage === 'review' 
@@ -764,13 +795,98 @@ const AuthorityDashboard = () => {
                             : item.title}
                         </h4>
                         
-                        <p className={`text-slate-300 text-sm mb-3 ${viewMode === 'grid' ? 'line-clamp-2' : 'line-clamp-3'}`}>
-                          {activeStage === 'processing' 
-                            ? item.summary || 'Processing video content...'
-                            : activeStage === 'review' 
-                            ? item.summary
-                            : item.excerpt || item.content?.substring(0, 200) + '...' || 'No description available'}
-                        </p>
+                        {/* Original Video Information - Enhanced */}
+                        {activeStage === 'review' && item.video_title && (
+                          <div className="mb-3 p-3 bg-slate-800/50 rounded-lg border border-slate-700/50">
+                            <div className="flex items-center gap-2 mb-2">
+                              <Play className="w-4 h-4 text-slate-400" />
+                              <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Original Video</span>
+                            </div>
+                            <h5 className="text-sm font-medium text-slate-200 mb-1 line-clamp-2"
+                                style={{ direction: getTextDirection(item.video_title) }}>
+                              {item.video_title}
+                            </h5>
+                            <div className="flex items-center gap-3 text-xs text-slate-400">
+                              <span>{item.channel_name}</span>
+                              {item.video_duration && (
+                                <>
+                                  <span>•</span>
+                                  <span>{item.video_duration}</span>
+                                </>
+                              )}
+                              <span>•</span>
+                              <span>{new Date(item.created_at).toLocaleDateString()}</span>
+                            </div>
+                          </div>
+                        )}
+                        
+                        {/* Summary - Enhanced with full content and RTL support */}
+                        <div className="mb-3">
+                          <p className={`text-slate-300 text-sm ${
+                              viewMode === 'grid' 
+                                ? (expandedCards.has(item.id) ? 'line-clamp-none' : 'line-clamp-3') 
+                                : (expandedCards.has(item.id) ? 'line-clamp-none' : 'line-clamp-4')
+                            }`}
+                            style={{ direction: getTextDirection(
+                              activeStage === 'processing' 
+                                ? item.summary || 'Processing video content...'
+                                : activeStage === 'review' 
+                                ? item.summary
+                                : item.excerpt || item.content?.substring(0, 200) + '...' || 'No description available'
+                            ) }}>
+                            {activeStage === 'processing' 
+                              ? item.summary || 'Processing video content...'
+                              : activeStage === 'review' 
+                              ? item.summary
+                              : item.excerpt || item.content?.substring(0, 200) + '...' || 'No description available'}
+                          </p>
+                          
+                          {/* Expand/Collapse toggle for summary */}
+                          {activeStage === 'review' && item.summary && item.summary.length > 150 && (
+                            <button
+                              onClick={() => toggleCardExpansion(item.id)}
+                              className="flex items-center gap-1 mt-2 text-xs text-blue-400 hover:text-blue-300 transition-colors"
+                            >
+                              {expandedCards.has(item.id) ? (
+                                <>
+                                  <ChevronUp className="w-3 h-3" />
+                                  <span>Show Less</span>
+                                </>
+                              ) : (
+                                <>
+                                  <ChevronDown className="w-3 h-3" />
+                                  <span>Show More</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Strategic Information - Enhanced with RTL support */}
+                        {activeStage === 'review' && (item.strategic_fit || item.strategic_value) && (
+                          <div className="mb-4 space-y-2">
+                            {item.strategic_fit && (
+                              <div className="flex items-center gap-2">
+                                <div className="w-2 h-2 rounded-full bg-blue-400"></div>
+                                <span className="text-xs font-medium text-blue-400">Strategic Fit:</span>
+                                <span className="text-sm text-slate-300" 
+                                      style={{ direction: getTextDirection(item.strategic_fit) }}>
+                                  {item.strategic_fit}
+                                </span>
+                              </div>
+                            )}
+                            {item.strategic_value && (
+                              <div className="flex items-center gap-2">
+                                <div className="w-2 h-2 rounded-full bg-green-400"></div>
+                                <span className="text-xs font-medium text-green-400">Strategic Value:</span>
+                                <span className="text-sm text-slate-300"
+                                      style={{ direction: getTextDirection(item.strategic_value) }}>
+                                  {item.strategic_value}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        )}
                         
                         <div className={`flex items-center gap-4 text-xs text-slate-400 mb-4 ${viewMode === 'grid' ? 'flex-wrap' : ''}`}>
                           <div className="flex items-center gap-1">
@@ -800,8 +916,8 @@ const AuthorityDashboard = () => {
                           
                           {activeStage === 'review' && (
                             <div className="flex items-center gap-1">
-                              <TrendingUp className="w-3 h-3" />
-                              <span>Strategic Value: {item.strategic_value}</span>
+                              <Calendar className="w-3 h-3" />
+                              <span>{new Date(item.created_at).toLocaleDateString()}</span>
                             </div>
                           )}
                           
