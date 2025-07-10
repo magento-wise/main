@@ -109,7 +109,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
           if (stage === 'review') {
             onNavigate('/article-preview');
           } else if (stage === 'complete') {
-            onNavigate('/articles');
+            onNavigate('/dashboard');
           }
         }}
       >

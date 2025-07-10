@@ -934,7 +934,7 @@ const AuthorityDashboard = () => {
                               </div> : activeStage !== 'published' && <div className="grid grid-cols-3 gap-2 mb-2">
                                 {/* Top Row: Stage-specific action button spans 3 columns - Hidden for published articles */}
                                 <Button onClick={() => {
-                            navigate(`/articles/${item.id}`);
+                            navigate(`/article-preview`);
                           }} className={`col-span-3 ${activeStage === 'processing' ? 'bg-slate-600 hover:bg-slate-700' : activeStage === 'generation' ? 'bg-amber-600 hover:bg-amber-700' : activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' : activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' : activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-gray-600 hover:bg-gray-700'}`} size="sm" style={{
                             borderRadius: '6px',
                             padding: '8px 16px'
@@ -960,7 +960,7 @@ const AuthorityDashboard = () => {
                             
                             {/* Bottom Row: Edit and More buttons - Hidden for published articles */}
                             {activeStage !== 'published' && <div className="grid grid-cols-2 gap-2">
-                              <Button onClick={() => navigate(`/articles/${item.id}`)} size="sm" className="bg-slate-600 hover:bg-slate-700 text-white transition-all duration-200" style={{
+                              <Button onClick={() => navigate(`/article-preview`)} size="sm" className="bg-slate-600 hover:bg-slate-700 text-white transition-all duration-200" style={{
                             borderRadius: '6px',
                             padding: '8px 16px'
                           }}>

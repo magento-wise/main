@@ -119,8 +119,8 @@ const Index = () => {
           return;
         }
         
-        console.log('User is returning customer, redirecting to articles');
-        navigate('/articles', { replace: true });
+        console.log('User is returning customer, redirecting to dashboard');
+        navigate('/dashboard', { replace: true });
         return;
       }
       
