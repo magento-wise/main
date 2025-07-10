@@ -593,7 +593,12 @@ const ContentWorkflowDashboard = () => {
                               <div className="flex items-center gap-2 text-xs text-white/60">
                                 {item.channel_name && (
                                   <>
-                                    <span>{item.channel_name}</span>
+                                    <button
+                                      onClick={() => handleManageChannel(item.channel_name!)}
+                                      className="text-white/60 hover:text-white hover:underline transition-colors cursor-pointer"
+                                    >
+                                      {item.channel_name}
+                                    </button>
                                     <ChevronRight className="w-3 h-3" />
                                   </>
                                 )}
