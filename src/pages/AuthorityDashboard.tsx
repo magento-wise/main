@@ -714,67 +714,106 @@ const AuthorityDashboard = () => {
                         </div>
                         
                         <div className={`flex gap-2 ${viewMode === 'grid' ? 'flex-col' : 'flex-row'}`}>
-                          <Button 
-                            onClick={() => {
-                              if (activeStage === 'review') {
-                                navigate('/article-preview');
-                              } else if (activeStage === 'published') {
-                                // Open published article
-                                window.open(item.wordpress_url || '#', '_blank');
-                              } else {
-                                // Navigate to detailed view
-                                navigate(`/articles/${item.id}`);
-                              }
-                            }}
-                            className={`${viewMode === 'grid' ? 'w-full' : 'flex-1'} ${
-                              activeStage === 'processing' ? 'bg-slate-600 hover:bg-slate-700' :
-                              activeStage === 'review' ? 'bg-blue-600 hover:bg-blue-700' :
-                              activeStage === 'generation' ? 'bg-amber-600 hover:bg-amber-700' :
-                              activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' :
-                              activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' :
-                              activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' :
-                              activeStage === 'published' ? 'bg-emerald-600 hover:bg-emerald-700' :
-                              'bg-gray-600 hover:bg-gray-700'
-                            }`}
-                            size="sm"
-                          >
-                            {activeStage === 'processing' ? (
-                              <>
-                                <Play className="w-4 h-4 mr-2" />
-                                View Queue
-                              </>
-                            ) : activeStage === 'review' ? (
-                              <>
+                          {/* Enhanced Approval Workflow for Review Stage */}
+                          {activeStage === 'review' ? (
+                            <div className={`flex gap-2 ${viewMode === 'grid' ? 'flex-col' : 'flex-row'} ${viewMode === 'grid' ? 'w-full' : 'flex-1'}`}>
+                              {/* Approve Button */}
+                              <Button 
+                                onClick={() => {
+                                  toast({
+                                    title: "Article Approved",
+                                    description: "Article moved to generation queue",
+                                  });
+                                  // Add approve logic here
+                                }}
+                                className={`${viewMode === 'grid' ? 'flex-1' : ''} bg-green-100 hover:bg-green-200 text-green-800 border border-green-300 transition-colors duration-200`}
+                                size="sm"
+                              >
+                                ✅ Approve
+                              </Button>
+                              
+                              {/* Review Button */}
+                              <Button 
+                                onClick={() => navigate('/article-preview')}
+                                className={`${viewMode === 'grid' ? 'flex-1' : ''} bg-blue-600 hover:bg-blue-700 text-white`}
+                                size="sm"
+                              >
                                 <Eye className="w-4 h-4 mr-2" />
                                 Review
-                              </>
-                            ) : activeStage === 'generation' ? (
-                              <>
-                                <Zap className="w-4 h-4 mr-2" />
-                                Monitor
-                              </>
-                            ) : activeStage === 'banner' ? (
-                              <>
-                                <ImageIcon className="w-4 h-4 mr-2" />
-                                Review Banner
-                              </>
-                            ) : activeStage === 'final' ? (
-                              <>
-                                <CheckCircle2 className="w-4 h-4 mr-2" />
-                                Approve
-                              </>
-                            ) : activeStage === 'queue' ? (
-                              <>
-                                <Send className="w-4 h-4 mr-2" />
-                                Publish
-                              </>
-                            ) : activeStage === 'published' ? (
-                              <>
-                                <ExternalLink className="w-4 h-4 mr-2" />
-                                View Live
-                              </>
-                            ) : 'View'}
-                          </Button>
+                              </Button>
+                              
+                              {/* Reject Button */}
+                              <Button 
+                                onClick={() => {
+                                  toast({
+                                    title: "Article Rejected",
+                                    description: "Article removed from queue",
+                                    variant: "destructive"
+                                  });
+                                  // Add reject logic here
+                                }}
+                                className={`${viewMode === 'grid' ? 'flex-1' : ''} bg-red-100 hover:bg-red-200 text-red-800 border border-red-300 transition-colors duration-200`}
+                                size="sm"
+                              >
+                                🗑️ Reject
+                              </Button>
+                            </div>
+                          ) : (
+                            /* Default Button for Other Stages */
+                            <Button 
+                              onClick={() => {
+                                if (activeStage === 'published') {
+                                  // Open published article
+                                  window.open(item.wordpress_url || '#', '_blank');
+                                } else {
+                                  // Navigate to detailed view
+                                  navigate(`/articles/${item.id}`);
+                                }
+                              }}
+                              className={`${viewMode === 'grid' ? 'w-full' : 'flex-1'} ${
+                                activeStage === 'processing' ? 'bg-slate-600 hover:bg-slate-700' :
+                                activeStage === 'generation' ? 'bg-amber-600 hover:bg-amber-700' :
+                                activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' :
+                                activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' :
+                                activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' :
+                                activeStage === 'published' ? 'bg-emerald-600 hover:bg-emerald-700' :
+                                'bg-gray-600 hover:bg-gray-700'
+                              }`}
+                              size="sm"
+                            >
+                              {activeStage === 'processing' ? (
+                                <>
+                                  <Play className="w-4 h-4 mr-2" />
+                                  View Queue
+                                </>
+                              ) : activeStage === 'generation' ? (
+                                <>
+                                  <Zap className="w-4 h-4 mr-2" />
+                                  Monitor
+                                </>
+                              ) : activeStage === 'banner' ? (
+                                <>
+                                  <ImageIcon className="w-4 h-4 mr-2" />
+                                  Review Banner
+                                </>
+                              ) : activeStage === 'final' ? (
+                                <>
+                                  <CheckCircle2 className="w-4 h-4 mr-2" />
+                                  Approve
+                                </>
+                              ) : activeStage === 'queue' ? (
+                                <>
+                                  <Send className="w-4 h-4 mr-2" />
+                                  Publish
+                                </>
+                              ) : activeStage === 'published' ? (
+                                <>
+                                  <ExternalLink className="w-4 h-4 mr-2" />
+                                  View Live
+                                </>
+                              ) : 'View'}
+                            </Button>
+                          )}
                           
                            <div className={`flex gap-2 ${viewMode === 'grid' ? 'w-full' : ''}`}>
                              <Button 
