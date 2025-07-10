@@ -55,15 +55,6 @@ const ContentWorkflowDashboard = () => {
 
   // Stage configuration with exact order and mapping as requested
   const stageConfig = {
-    processing_queue: {
-      title: 'Processing Queue',
-      icon: Play,
-      color: 'blue',
-      bgClass: 'bg-blue-500/10 border-blue-500/20',
-      textClass: 'text-blue-400',
-      description: 'Newly detected videos waiting for transcript extraction and summary generation',
-      emoji: '📥'
-    },
     awaiting_review: {
       title: 'Awaiting Review',
       icon: Eye,
@@ -333,9 +324,8 @@ const ContentWorkflowDashboard = () => {
               <SelectTrigger className="w-48 bg-white/10 border-white/20 text-white">
                 <SelectValue placeholder="Filter by stage" />
               </SelectTrigger>
-              <SelectContent>
+               <SelectContent>
                 <SelectItem value="all">All Stages</SelectItem>
-                <SelectItem value="processing_queue">Processing Queue</SelectItem>
                 <SelectItem value="awaiting_review">Awaiting Review</SelectItem>
                 <SelectItem value="full_generation">Full Generation</SelectItem>
                 <SelectItem value="banner_approval">Banner Approval</SelectItem>
