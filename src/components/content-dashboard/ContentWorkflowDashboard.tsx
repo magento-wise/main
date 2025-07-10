@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useContentWorkflowData, WorkflowItem } from '@/hooks/useContentWorkflowData';
 import { 
   Clock, 
@@ -22,7 +23,9 @@ import {
   Loader,
   Calendar,
   ExternalLink,
-  ChevronRight
+  ChevronRight,
+  Trash2,
+  Users
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -183,6 +186,41 @@ const ContentWorkflowDashboard = () => {
     }
   };
 
+  const handleRejectPreview = async (itemId: string) => {
+    setProcessingActions(prev => new Set(prev).add(itemId));
+    
+    try {
+      const { error } = await supabase
+        .from('article_previews')
+        .update({ 
+          status: 'rejected'
+        })
+        .eq('id', itemId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Preview Rejected",
+        description: "Article preview has been rejected and removed from the workflow."
+      });
+      
+      refresh();
+    } catch (error) {
+      console.error('Error rejecting preview:', error);
+      toast({
+        title: "Error",
+        description: "Failed to reject preview",
+        variant: "destructive"
+      });
+    } finally {
+      setProcessingActions(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(itemId);
+        return newSet;
+      });
+    }
+  };
+
   const getStatusBadge = (status: string, stage: string) => {
     const statusConfig = {
       processing: { label: 'Processing', class: 'bg-blue-500/20 text-blue-400 animate-pulse' },
@@ -204,21 +242,52 @@ const ContentWorkflowDashboard = () => {
     );
   };
 
-  const renderActionButton = (item: WorkflowItem) => {
+   const renderActionButton = (item: WorkflowItem) => {
     const isProcessing = processingActions.has(item.id);
 
     switch (item.stage) {
       case 'awaiting_review':
         return (
-          <Button
-            size="sm"
-            onClick={() => handleApprovePreview(item.id)}
-            disabled={isProcessing}
-            className="bg-green-600 hover:bg-green-700 text-white"
-          >
-            {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-            Approve
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              onClick={() => handleApprovePreview(item.id)}
+              disabled={isProcessing}
+              className="bg-green-600 hover:bg-green-700 text-white"
+            >
+              {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+              Approve
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  size="sm"
+                  disabled={isProcessing}
+                  className="bg-red-600 hover:bg-red-700 text-white"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Reject
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Reject Article Preview</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Are you sure you want to reject this article preview? This action cannot be undone and the preview will be removed from the workflow.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => handleRejectPreview(item.id)}
+                    className="bg-red-600 hover:bg-red-700"
+                  >
+                    Reject Preview
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
         );
       case 'final_approval':
         return (
@@ -437,6 +506,42 @@ const ContentWorkflowDashboard = () => {
                                 <span>{item.time_in_stage}</span>
                               </div>
                             </div>
+                            
+                            {/* Video Metadata - Only show for awaiting_review stage */}
+                            {item.stage === 'awaiting_review' && (
+                              <div className="bg-white/5 rounded-lg p-3 space-y-2">
+                                <h5 className="text-xs font-medium text-white/80 mb-2">Video Information</h5>
+                                <div className="grid grid-cols-2 gap-2 text-xs">
+                                  {item.video_duration && (
+                                    <div className="flex items-center gap-1 text-white/60">
+                                      <Play className="w-3 h-3" />
+                                      <span>{item.video_duration}</span>
+                                    </div>
+                                  )}
+                                  {item.video_published_at && (
+                                    <div className="flex items-center gap-1 text-white/60">
+                                      <Calendar className="w-3 h-3" />
+                                      <span>{new Date(item.video_published_at).toLocaleDateString()}</span>
+                                    </div>
+                                  )}
+                                  {item.video_views && (
+                                    <div className="flex items-center gap-1 text-white/60">
+                                      <Users className="w-3 h-3" />
+                                      <span>{item.video_views.toLocaleString()}</span>
+                                    </div>
+                                  )}
+                                </div>
+                                {/* Strategic Value */}
+                                {item.strategic_value && (
+                                  <div className="mt-2 pt-2 border-t border-white/10">
+                                    <div className="text-xs text-white/70">
+                                      <span className="font-medium text-white/80">Strategic Value:</span>
+                                      <p className="mt-1 text-white/60 line-clamp-2">{item.strategic_value}</p>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            )}
                             
                             <div className="flex items-center justify-between">
                               {getStatusBadge(item.status, item.stage)}

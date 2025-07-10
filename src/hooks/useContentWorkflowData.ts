@@ -12,6 +12,11 @@ export interface WorkflowItem {
   channel_name?: string;
   video_id?: string;
   video_url?: string;
+  video_duration?: string;
+  video_views?: number;
+  video_published_at?: string;
+  strategic_value?: string;
+  summary?: string;
   progress?: number;
   time_in_stage?: string;
   priority?: number;
@@ -128,6 +133,9 @@ export const useContentWorkflowData = () => {
             channel_name: item.channel_name,
             video_id: item.video_id,
             video_url: item.video_url,
+            video_duration: item.video_duration,
+            strategic_value: item.strategic_value,
+            summary: item.summary,
             time_in_stage: calculateTimeInStage(item.created_at, item.updated_at)
           });
         });
