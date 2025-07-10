@@ -46,7 +46,7 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
     try {
       console.log('Attempting sign up with email:', formData.email.trim());
 
-      const redirectUrl = `${window.location.origin}/articles`;
+      const redirectUrl = `${window.location.origin}/dashboard`;
       console.log('Sign up redirect URL:', redirectUrl);
 
       const { data, error } = await supabase.auth.signUp({
@@ -80,7 +80,7 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
         });
         
         setTimeout(() => {
-          window.location.href = '/articles';
+          window.location.href = '/dashboard';
         }, 1500);
       }
     } catch (error: any) {
@@ -140,7 +140,7 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
         });
         
         setTimeout(() => {
-          window.location.href = '/articles';
+          window.location.href = '/dashboard';
         }, 1000);
       }
     } catch (error: any) {

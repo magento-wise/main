@@ -245,12 +245,6 @@ export const developerItems = [
     description: 'Content strategy backup version'
   },
   {
-    title: 'Articles',
-    url: '/articles',
-    icon: FileText,
-    description: 'Manage and review articles'
-  },
-  {
     title: 'Article Preview',
     url: '/article-preview',
     icon: Eye,
@@ -302,12 +296,6 @@ export const apiIntegrationsItems = [
 ];
 
 export const backupItems = [
-  {
-    title: 'Articles',
-    url: '/articles',
-    icon: FileText,
-    description: 'Manage and review articles'
-  },
   {
     title: 'Article Preview',
     url: '/article-preview',
