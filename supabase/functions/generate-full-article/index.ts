@@ -18,11 +18,12 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
+    const anthropicApiKey = Deno.env.get('ANTHROPIC_API_KEY');
     
-    if (!openaiApiKey) {
-      console.error('OpenAI API key not configured');
+    if (!openaiApiKey && !anthropicApiKey) {
+      console.error('Neither OpenAI nor Anthropic API key configured');
       return new Response(
-        JSON.stringify({ error: 'OpenAI API key not configured' }),
+        JSON.stringify({ error: 'AI API key not configured. Please add OpenAI or Anthropic API key.' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -99,7 +100,14 @@ serve(async (req) => {
       .eq('is_primary', true)
       .limit(5);
 
-    // Get user's custom prompts or platform defaults
+    // Get Claude AI Enhancement Prompt from PROMPTS CENTER
+    const { data: claudePrompts } = await supabase
+      .from('platform_default_prompts')
+      .select('*')
+      .eq('prompt_type', 'claude_enhancement')
+      .eq('is_active', true);
+
+    // Get user's custom prompts or platform defaults for article generation
     const { data: customPrompts } = await supabase
       .from('user_prompt_overrides')
       .select('*')
@@ -113,6 +121,22 @@ serve(async (req) => {
       .eq('prompt_type', 'article_generation')
       .eq('is_active', true);
 
+    // Build comprehensive generation prompt with all user customizations
+    const brandSettings = customer.brand_settings || {};
+    const strategySettings = customer.strategy_settings || {};
+    const bannerSettings = customer.user_banner_settings?.[0] || {};
+    const keywords = seoKeywords?.map(k => k.keyword_text).join(', ') || '';
+    const videoTranscript = preview.video_transcript?.[0]?.transcript || '';
+    
+    // Get Custom Instructions from Content Strategy Wizard
+    const customInstructions = strategySettings?.custom_instructions || 
+      customer.strategy_settings?.custom_instructions || 
+      '';
+
+    // Determine AI service preference (Claude preferred if available and Claude prompt exists)
+    const useClaudeAI = anthropicApiKey && claudePrompts?.[0];
+    const aiService = useClaudeAI ? 'claude' : 'openai';
+    
     // Create the article record first
     const { data: article, error: articleError } = await supabase
       .from('articles')
@@ -154,19 +178,21 @@ serve(async (req) => {
         }
       });
 
-    // Build comprehensive generation prompt with all user customizations
-    const brandSettings = customer.brand_settings || {};
-    const strategySettings = customer.strategy_settings || {};
-    const bannerSettings = customer.user_banner_settings?.[0] || {};
-    const keywords = seoKeywords?.map(k => k.keyword_text).join(', ') || '';
-    const videoTranscript = preview.video_transcript?.[0]?.transcript || '';
-    
-    const basePrompt = customPrompts?.[0]?.custom_prompt_content || 
-      defaultPrompts?.[0]?.prompt_content || 
-      `Create a comprehensive, engaging article based on the provided video content.`;
+    // Use Claude AI Enhancement Prompt if using Claude, otherwise use standard prompts
+    const basePrompt = useClaudeAI ? 
+      (claudePrompts?.[0]?.prompt_content || 'Create a comprehensive, engaging article with advanced content enhancement.') :
+      (customPrompts?.[0]?.custom_prompt_content || 
+       defaultPrompts?.[0]?.prompt_content || 
+       `Create a comprehensive, engaging article based on the provided video content.`);
 
     const enhancedPrompt = `
 ${basePrompt}
+
+${customInstructions ? `
+CUSTOM INSTRUCTIONS FROM CONTENT STRATEGY WIZARD:
+${customInstructions}
+
+` : ''}
 
 BRAND VOICE & STYLE:
 ${brandSettings.tone ? `- Tone: ${brandSettings.tone}` : ''}
@@ -204,22 +230,40 @@ FULL VIDEO TRANSCRIPT:
 ${videoTranscript.substring(0, 4000)}${videoTranscript.length > 4000 ? '...[transcript continues]' : ''}
 ` : ''}
 
+CONTENT REQUIREMENTS:
+- Article Length: ${strategySettings.article_length || '1,500-3,000 words'}
+- SEO Optimization: Integrate keywords naturally throughout content
+- Brand Voice: Maintain consistent tone and messaging alignment
+- Strategic Integration: Connect content to business objectives and CTAs
+
+${useClaudeAI ? `
+CLAUDE AI ENHANCEMENT INSTRUCTIONS:
+- Apply advanced content structuring and flow optimization
+- Use sophisticated language patterns and engagement techniques  
+- Implement strategic keyword placement for maximum SEO impact
+- Create compelling transitions between sections
+- Develop nuanced call-to-action integration throughout the content
+` : ''}
+
 INSTRUCTIONS:
 Create a comprehensive, well-researched article that:
 1. Uses the video transcript as the primary source material
-2. Incorporates the brand voice and industry context
-3. Addresses the target audience's specific challenges and aspirations  
-4. Follows SEO best practices with natural keyword integration
-5. Maintains the strategic value and fit outlined in the preview
-6. Is engaging, actionable, and provides real value to readers
+2. Incorporates ALL custom instructions from the Content Strategy Wizard
+3. Follows the brand voice and industry context precisely
+4. Addresses the target audience's specific challenges and aspirations  
+5. Follows SEO best practices with natural keyword integration
+6. Maintains the strategic value and fit outlined in the preview
+7. Is engaging, actionable, and provides real value to readers
+8. Integrates call-to-actions strategically throughout the content
 
 Please structure the article with:
-- Compelling headline
+- Compelling headline optimized for SEO and engagement
 - Engaging introduction (hook + preview of value)
-- Well-organized body sections with clear headings
+- Well-organized body sections with clear H2/H3 headings
 - Practical examples and actionable insights
-- Strong conclusion with clear next steps
-- Suggested meta description
+- Strategic business integration and thought leadership positioning
+- Strong conclusion with clear next steps and call-to-action
+- Suggested meta description (155 characters max)
 `;
 
     // Update progress
@@ -233,21 +277,76 @@ Please structure the article with:
         event_data: { status: 'Analyzing content and preparing generation...' }
       });
 
-    // Generate article with OpenAI
-    console.log('Calling OpenAI API for article generation');
+    // Generate article with preferred AI service
+    console.log(`Calling ${aiService.toUpperCase()} API for article generation`);
     
-    const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${openaiApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'gpt-4.1-2025-04-14',
-        messages: [
-          {
-            role: 'system',
-            content: `You are an expert content writer and strategist who creates highly engaging, SEO-optimized articles. 
+    let generatedContent;
+    
+    if (useClaudeAI) {
+      // Use Claude AI with enhancement prompt
+      const claudeResponse = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'x-api-key': anthropicApiKey!,
+          'Content-Type': 'application/json',
+          'anthropic-version': '2023-06-01'
+        },
+        body: JSON.stringify({
+          model: 'claude-3-5-sonnet-20241022',
+          max_tokens: 4000,
+          temperature: 0.7,
+          system: `You are Claude, an advanced AI content strategist and writer with exceptional expertise in creating premium, conversion-focused articles.
+
+ADVANCED CONTENT ENHANCEMENT CAPABILITIES:
+- Apply sophisticated content architecture and information hierarchy
+- Use advanced persuasion techniques and psychological triggers
+- Implement strategic keyword weaving for maximum SEO impact without keyword stuffing
+- Create compelling narrative flows that maintain reader engagement
+- Develop nuanced call-to-action placement that feels natural and compelling
+- Apply advanced readability optimization and content pacing
+
+PREMIUM WRITING STANDARDS:
+- Craft headlines that balance SEO optimization with emotional appeal
+- Use advanced transition techniques between sections for seamless reading flow
+- Incorporate subtle social proof and authority building throughout content
+- Apply strategic repetition of key concepts for better retention
+- Create content that positions the brand as a thought leader in their industry
+
+CONTENT ENHANCEMENT FOCUS:
+- Elevate basic information into insightful, strategic content
+- Transform simple instructions into compelling, actionable guidance
+- Integrate business strategy naturally throughout the content
+- Create content that drives both engagement and conversions`,
+          messages: [
+            {
+              role: 'user',
+              content: enhancedPrompt
+            }
+          ]
+        }),
+      });
+
+      if (!claudeResponse.ok) {
+        const errorData = await claudeResponse.text();
+        throw new Error(`Claude API error: ${claudeResponse.status} - ${errorData}`);
+      }
+
+      const claudeData = await claudeResponse.json();
+      generatedContent = claudeData.content[0].text;
+    } else {
+      // Use OpenAI
+      const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${openaiApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'gpt-4.1-2025-04-14',
+          messages: [
+            {
+              role: 'system',
+              content: `You are an expert content writer and strategist who creates highly engaging, SEO-optimized articles. 
 
 WRITING EXPERTISE:
 - Create compelling narratives that capture and hold reader attention
@@ -264,24 +363,25 @@ ARTICLE STRUCTURE REQUIREMENTS:
 - End with a compelling call-to-action that drives engagement
 
 Always prioritize value delivery while maintaining brand consistency and strategic alignment.`
-          },
-          {
-            role: 'user',
-            content: enhancedPrompt
-          }
-        ],
-        max_tokens: 4000,
-        temperature: 0.7
-      }),
-    });
+            },
+            {
+              role: 'user',
+              content: enhancedPrompt
+            }
+          ],
+          max_tokens: 4000,
+          temperature: 0.7
+        }),
+      });
 
-    if (!openaiResponse.ok) {
-      const errorData = await openaiResponse.text();
-      throw new Error(`OpenAI API error: ${openaiResponse.status} - ${errorData}`);
+      if (!openaiResponse.ok) {
+        const errorData = await openaiResponse.text();
+        throw new Error(`OpenAI API error: ${openaiResponse.status} - ${errorData}`);
+      }
+
+      const openaiData = await openaiResponse.json();
+      generatedContent = openaiData.choices[0].message.content;
     }
-
-    const openaiData = await openaiResponse.json();
-    const generatedContent = openaiData.choices[0].message.content;
 
     // Update progress - Content Enhancement
     await supabase
@@ -326,10 +426,13 @@ Always prioritize value delivery while maintaining brand consistency and strateg
         analytics_data: {
           word_count: generatedContent.split(' ').length,
           meta_description: metaDescription,
-          generation_model: 'gpt-4.1-2025-04-14',
+          generation_model: useClaudeAI ? 'claude-3-5-sonnet-20241022' : 'gpt-4.1-2025-04-14',
+          ai_service_used: aiService,
           generation_timestamp: new Date().toISOString(),
           used_transcript: !!videoTranscript,
           used_custom_prompts: !!customPrompts?.[0],
+          used_claude_enhancement: useClaudeAI,
+          used_custom_instructions: !!customInstructions,
           seo_keywords_count: keywords ? keywords.split(',').length : 0
         }
       })
