@@ -3,7 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 import SecurityGuard from '@/components/security/SecurityGuard';
-import ContentWorkflowDashboard from '@/components/content-dashboard/ContentWorkflowDashboard';
+import PipelineDashboard from '@/components/pipeline/PipelineDashboard';
 
 const ContentPipelineDashboard = () => {
   const { user, loading } = useAuth();
@@ -24,24 +24,7 @@ const ContentPipelineDashboard = () => {
     );
   }
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-800 to-blue-900">
-      <div className="flex-1 flex flex-col">
-        {/* Header with glass effect */}
-        <header className="h-16 border-b border-white/20 bg-white/10 backdrop-blur-md flex items-center justify-between px-6">
-          <div>
-            <h1 className="text-2xl font-bold text-white">📊 Content Dashboard</h1>
-            <p className="text-sm text-white/80">Real-time view of all pipeline stages</p>
-          </div>
-            </header>
-
-        {/* Main content area */}
-        <main className="flex-1 overflow-auto p-6">
-          <ContentWorkflowDashboard />
-        </main>
-      </div>
-    </div>
-  );
+  return <PipelineDashboard />;
 };
 
 export default ContentPipelineDashboard;
