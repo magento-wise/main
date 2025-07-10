@@ -99,7 +99,7 @@ const AppContent = () => {
           </header>
           <div className="flex-1 overflow-auto">
             <Routes>
-              <Route path="/" element={<AuthorityDashboard />} />
+              <Route path="/" element={<ContentPipelineDashboard />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/dashboard" element={<ContentPipelineDashboard />} />
               <Route path="/dashboard-old" element={<Dashboard />} />
