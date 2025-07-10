@@ -120,7 +120,7 @@ const AuthorityDashboard = () => {
   const [userName, setUserName] = useState('');
   const [loading, setLoading] = useState(true);
   const [activeStage, setActiveStage] = useState<StageType>('processing');
-  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
 
   // Real-time data hook
   const { 
