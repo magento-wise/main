@@ -1,12 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import { toast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 import { 
   Inbox, Search, Eye, Zap, Sparkles, CheckCircle2, 
   Star, Trophy, Flame, Timer, Target, ArrowRight,
-  Clock, TrendingUp, PlayCircle
+  Clock, TrendingUp, PlayCircle, Check, X
 } from 'lucide-react';
 
 interface Article {
@@ -40,6 +42,7 @@ interface ContentPipelineProps {
   onNavigate: (path: string) => void;
   calculateXP: (article: any) => number;
   currentStreak: number;
+  onRefresh?: () => void;
 }
 
 export const ContentPipeline: React.FC<ContentPipelineProps> = ({
@@ -48,8 +51,71 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
   contentQueue,
   onNavigate,
   calculateXP,
-  currentStreak
+  currentStreak,
+  onRefresh
 }) => {
+  // Animation state
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [animationStep, setAnimationStep] = useState<'initial' | 'transition' | 'complete' | null>(null);
+  const [movingItem, setMovingItem] = useState<any | null>(null);
+
+  // Handle approval with animation
+  const handleApproveWithAnimation = async (item: ArticlePreview) => {
+    const itemId = item.id;
+    setApprovingId(itemId);
+    setMovingItem(item);
+    
+    try {
+      // Step 1: Initial Animation (0.5 seconds) - highlight in review stage
+      setAnimationStep('initial');
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      // Step 2: Stage Transition Animation (1 second) - move to generation stage
+      setAnimationStep('transition');
+      await new Promise(resolve => setTimeout(resolve, 1000));
+
+      // Step 3: Database update
+      const { error } = await supabase
+        .from('article_previews')
+        .update({
+          status: 'approved',
+          approved_at: new Date().toISOString()
+        })
+        .eq('id', itemId);
+
+      if (error) throw error;
+
+      // Step 4: Complete animation
+      setAnimationStep('complete');
+      
+      toast({
+        title: "Article Approved!",
+        description: "Article moved to Full Article Generation stage and will be processed automatically.",
+        variant: "default"
+      });
+
+      // Refresh data to show updated pipeline
+      if (onRefresh) {
+        onRefresh();
+      }
+
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+    } catch (error) {
+      console.error('Error approving article:', error);
+      toast({
+        title: "Error",
+        description: "Failed to approve article. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      // Reset animation state
+      setApprovingId(null);
+      setAnimationStep(null);
+      setMovingItem(null);
+    }
+  };
+
   // Pipeline stage configurations
   const stageConfig = {
     'video_input': {
@@ -71,7 +137,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       items: articlePreviews.filter(preview => preview.status === 'pending')
     },
     'generation': {
-      name: '⚡ Generation',
+      name: '⚡ Full Article Generation',
       color: 'border-cyan-500/30 bg-cyan-500/5',
       icon: Zap,
       items: articlePreviews.filter(preview => preview.status === 'approved')
@@ -101,12 +167,22 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     const qualityScore = item.quality_score || (85 + Math.random() * 15);
     const isHighQuality = qualityScore >= 95;
 
+    // Animation classes
+    const isApproving = approvingId === item.id;
+    const shouldShowInGeneration = animationStep === 'transition' && movingItem?.id === item.id && stage === 'generation';
+    const shouldHideFromReview = animationStep === 'transition' && movingItem?.id === item.id && stage === 'review';
+
     return (
       <Card 
         key={item.id}
-        className="bg-white/10 backdrop-blur-sm border-white/20 hover:bg-white/20 transition-all duration-300 cursor-pointer group"
+        className={`
+          bg-white/10 backdrop-blur-sm border-white/20 hover:bg-white/20 transition-all duration-300 cursor-pointer group
+          ${isApproving && animationStep === 'initial' && stage === 'review' ? 'bg-green-500/30 border-green-400 scale-105 shadow-lg shadow-green-400/50 animate-pulse' : ''}
+          ${shouldHideFromReview ? 'opacity-0 scale-90 transform translate-x-full' : ''}
+          ${shouldShowInGeneration ? 'opacity-100 scale-105 transform animate-bounce bg-cyan-500/30 border-cyan-400 shadow-lg shadow-cyan-400/50' : ''}
+        `}
         onClick={() => {
-          if (stage === 'review') {
+          if (stage === 'review' && !isApproving) {
             onNavigate('/dashboard');
           } else if (stage === 'complete') {
             onNavigate('/dashboard');
@@ -118,6 +194,9 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
             <div className="flex items-start justify-between">
               <h4 className="text-base font-semibold text-white line-clamp-2 group-hover:text-blue-300 transition-colors">
                 {title || 'Processing...'}
+                {shouldShowInGeneration && (
+                  <span className="ml-2 text-green-300 animate-pulse">✅ Approved!</span>
+                )}
               </h4>
               {stage === 'review' && potentialXP > 0 && (
                 <Badge className="bg-yellow-500/20 text-yellow-300 text-sm shrink-0 ml-2 font-bold">
@@ -146,6 +225,49 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                       🔥 Streak bonus: +20 XP
                     </p>
                   )}
+                  
+                  {/* Approval buttons for review stage */}
+                  {isPreview && (
+                    <div className="flex gap-2 mt-3">
+                      <Button
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleApproveWithAnimation(item as ArticlePreview);
+                        }}
+                        disabled={isApproving}
+                        className={`
+                          px-3 py-1 text-xs font-medium transition-all duration-300
+                          ${isApproving ? 'bg-green-600 text-white scale-105' : 'bg-green-500 hover:bg-green-600 text-white'}
+                        `}
+                      >
+                        {isApproving ? (
+                          <>
+                            <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-1" />
+                            Approving...
+                          </>
+                        ) : (
+                          <>
+                            <Check className="w-3 h-3 mr-1" />
+                            Approve
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          // Handle reject logic here if needed
+                        }}
+                        disabled={isApproving}
+                        className="px-3 py-1 text-xs border-red-500 text-red-400 hover:bg-red-500/20"
+                      >
+                        <X className="w-3 h-3 mr-1" />
+                        Reject
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
               
@@ -153,9 +275,9 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                 <div className="space-y-2">
                   <p className="text-sm text-cyan-300 flex items-center gap-2 font-medium">
                     <Zap className="w-4 h-4" />
-                    ⚡ AI creating your content...
+                    {shouldShowInGeneration ? '🎉 Just approved! Generating...' : '⚡ AI creating your content...'}
                   </p>
-                  <Progress value={65 + (index * 10)} className="h-3" />
+                  <Progress value={shouldShowInGeneration ? 15 : 65 + (index * 10)} className="h-3" />
                 </div>
               )}
               
@@ -174,7 +296,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
             
             <div className="flex items-center justify-between text-sm text-white/70">
               <span className="font-medium">{timeAgo}</span>
-              {stage === 'review' && (
+              {stage === 'review' && !isApproving && (
                 <div className="flex items-center gap-2">
                   <Timer className="w-4 h-4" />
                   <span className="font-medium">2h left for bonus</span>
