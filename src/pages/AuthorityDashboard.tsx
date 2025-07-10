@@ -30,7 +30,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import ArticleGenerationProgress from '@/components/ArticleGenerationProgress';
 
 interface UserStats {
@@ -440,7 +440,8 @@ const AuthorityDashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900 p-6">
+    <TooltipProvider>
+      <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900 p-6">
       <div className="max-w-[1440px] mx-auto space-y-6">
         
         {/* Header */}
@@ -836,50 +837,52 @@ const AuthorityDashboard = () => {
                            {/* Enhanced Approval Workflow for Review Stage */}
                            {activeStage === 'review' ? (
                              <div className={`flex gap-2 ${viewMode === 'grid' ? 'flex-col' : 'flex-row'} ${viewMode === 'grid' ? 'w-full' : 'flex-1'}`}>
-                               {/* Approve Button */}
-                               <Button 
-                                 onClick={() => handleApproveWithAnimation(item)}
-                                 disabled={approvingId === item.id}
-                                 className={`${viewMode === 'grid' ? 'flex-1' : ''} transition-all duration-500 ${
-                                   approvingId === item.id && animationStep === 'initial'
-                                     ? 'bg-green-200 text-green-900 border-green-400'
-                                     : 'bg-green-100 hover:bg-green-200 text-green-800 border border-green-300'
-                                 }`}
-                                 size="sm"
-                               >
-                                 {approvingId === item.id && animationStep === 'initial' 
-                                   ? '✅ Approved' 
-                                   : '✅ Approve'
-                                 }
-                               </Button>
-                               
-                               {/* Review Button */}
-                               <Button 
-                                 onClick={() => navigate('/article-preview')}
-                                 disabled={approvingId === item.id}
-                                 className={`${viewMode === 'grid' ? 'flex-1' : ''} bg-blue-600 hover:bg-blue-700 text-white`}
-                                 size="sm"
-                               >
-                                 <Eye className="w-4 h-4 mr-2" />
-                                 Review
-                               </Button>
-                               
-                               {/* Reject Button */}
-                               <Button 
-                                 onClick={() => {
-                                   toast({
-                                     title: "Article Rejected",
-                                     description: "Article removed from queue",
-                                     variant: "destructive"
-                                   });
-                                   // Add reject logic here
-                                 }}
-                                 disabled={approvingId === item.id}
-                                 className={`${viewMode === 'grid' ? 'flex-1' : ''} bg-red-100 hover:bg-red-200 text-red-800 border border-red-300 transition-colors duration-200`}
-                                 size="sm"
-                               >
-                                 🗑️ Reject
-                               </Button>
+                                {/* Approve Button with Enhanced Animation */}
+                                <Button 
+                                  onClick={() => handleApproveWithAnimation(item)}
+                                  disabled={approvingId === item.id}
+                                  className={`${viewMode === 'grid' ? 'flex-1' : ''} px-4 py-2 rounded-md transition-all duration-500 transform ${
+                                    approvingId === item.id && animationStep === 'initial'
+                                      ? 'bg-green-200 text-green-900 border-green-400 scale-105 shadow-lg shadow-green-400/50'
+                                      : 'bg-green-100 hover:bg-green-200 text-green-800 border border-green-300 hover:scale-102'
+                                  }`}
+                                  size="sm"
+                                  style={{
+                                    transition: 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
+                                    transform: approvingId === item.id && animationStep === 'initial' ? 'scale(1.05)' : 'scale(1)'
+                                  }}
+                                >
+                                  {approvingId === item.id && animationStep === 'initial' 
+                                    ? '✅ Approved' 
+                                    : '✅ Approve'
+                                  }
+                                </Button>
+                                
+                                {/* Review Button */}
+                                <Button 
+                                  onClick={() => navigate('/article-preview')}
+                                  disabled={approvingId === item.id}
+                                  className={`${viewMode === 'grid' ? 'flex-1' : ''} px-4 py-2 rounded-md bg-blue-600 hover:bg-blue-700 text-white transition-all duration-200`}
+                                  size="sm"
+                                >
+                                  👁️ Review
+                                </Button>
+                                
+                                {/* Reject Button */}
+                                <Button 
+                                  onClick={() => {
+                                    toast({
+                                      title: "Article Rejected",
+                                      description: "Article removed from queue",
+                                      variant: "destructive"
+                                    });
+                                  }}
+                                  disabled={approvingId === item.id}
+                                  className={`${viewMode === 'grid' ? 'flex-1' : ''} px-4 py-2 rounded-md bg-red-100 hover:bg-red-200 text-red-800 border border-red-300 transition-all duration-200`}
+                                  size="sm"
+                                >
+                                  🗑️ Reject
+                                </Button>
                              </div>
                            ) : (
                              <div className={`flex gap-2 ${viewMode === 'grid' ? 'flex-col' : 'flex-row'} ${viewMode === 'grid' ? 'w-full' : 'flex-1'}`}>
@@ -1054,7 +1057,8 @@ const AuthorityDashboard = () => {
         </div>
 
       </div>
-    </div>
+      </div>
+    </TooltipProvider>
   );
 };
 
