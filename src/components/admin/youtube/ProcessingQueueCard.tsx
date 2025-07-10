@@ -116,6 +116,17 @@ const ProcessingQueueCard = () => {
                   >
                     <div className="flex-1">
                       <div className="flex items-center gap-3">
+                        {/* YouTube Thumbnail */}
+                        {item.video_id && (
+                          <img
+                            src={`https://img.youtube.com/vi/${item.video_id}/mqdefault.jpg`}
+                            alt="YouTube thumbnail"
+                            className="w-16 h-12 rounded object-cover flex-shrink-0"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
+                        )}
                         <Badge className={`px-2 py-1 rounded-full text-xs font-medium ${
                           item.status === 'completed' ? 'bg-green-500/20 text-green-400' :
                           item.status === 'processing' ? 'bg-blue-500/20 text-blue-400' :

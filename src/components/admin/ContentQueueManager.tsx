@@ -220,10 +220,25 @@ const ContentQueueManager = () => {
                       </div>
                     </td>
                     <td className="py-3 px-4">
-                      <div className="text-white">{item.topic || item.video_title}</div>
-                      <div className="text-gray-400 text-sm">
-                        {item.channel && `${item.channel} • `}
-                        {item.video_id}
+                      <div className="flex items-center gap-3">
+                        {/* YouTube Thumbnail */}
+                        {item.video_id && (
+                          <img
+                            src={`https://img.youtube.com/vi/${item.video_id}/mqdefault.jpg`}
+                            alt="YouTube thumbnail"
+                            className="w-16 h-12 rounded object-cover flex-shrink-0"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
+                        )}
+                        <div>
+                          <div className="text-white">{item.topic || item.video_title}</div>
+                          <div className="text-gray-400 text-sm">
+                            {item.channel && `${item.channel} • `}
+                            {item.video_id}
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td className="py-3 px-4">

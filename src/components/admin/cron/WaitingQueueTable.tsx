@@ -36,6 +36,17 @@ const WaitingQueueTable = () => {
             {processingQueue.map((item) => (
               <div key={item.id} className="flex items-center justify-between p-4 bg-white/5 rounded-lg border border-white/10 hover:bg-white/10 transition-colors">
                 <div className="flex items-center space-x-4">
+                  {/* YouTube Thumbnail */}
+                  {item.video_id && (
+                    <img
+                      src={`https://img.youtube.com/vi/${item.video_id}/mqdefault.jpg`}
+                      alt="YouTube thumbnail"
+                      className="w-20 h-15 rounded object-cover flex-shrink-0"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                    />
+                  )}
                   <div className={`w-3 h-3 rounded-full ${
                     item.status === 'completed' ? 'bg-green-400' :
                     item.status === 'processing' ? 'bg-blue-400 animate-pulse' :

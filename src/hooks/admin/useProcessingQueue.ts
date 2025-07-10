@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 export interface ProcessingQueueItem {
   id: string;
   video_title: string;
+  video_id?: string;
   status: string;
   priority: number;
   business_priority_score: number;
@@ -67,6 +68,7 @@ export const useProcessingQueue = () => {
           const queueItem: ProcessingQueueItem = {
             id: item.id,
             video_title: item.video_title || '',
+            video_id: item.video_id || '',
             status: item.status || 'pending',
             priority: item.priority || 3,
             business_priority_score: item.business_priority_score || 50,
