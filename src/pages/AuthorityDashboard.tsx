@@ -14,6 +14,25 @@ import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/comp
 import ArticleGenerationProgress from '@/components/ArticleGenerationProgress';
 import { formatVideoDuration } from '@/utils/timeFormat';
 
+// Utility function to format published date and time  
+const formatPublishedDateTime = (dateString: string | null): string => {
+  if (!dateString) return 'Not published';
+  
+  const date = new Date(dateString);
+  const formattedDate = date.toLocaleDateString('en-US', { 
+    month: 'short', 
+    day: 'numeric', 
+    year: 'numeric' 
+  });
+  const formattedTime = date.toLocaleTimeString('en-US', { 
+    hour: '2-digit', 
+    minute: '2-digit',
+    hour12: false 
+  });
+  
+  return `${formattedDate} at ${formattedTime}`;
+};
+
 // Utility function to detect RTL languages
 const detectRTL = (text: string): boolean => {
   const rtlPattern = /[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
@@ -749,6 +768,13 @@ const AuthorityDashboard = () => {
                                 <span>~{Math.ceil((item.content?.length || 4000) / 1000)} min read</span>
                               </div>
                             </>}
+                          
+                          {activeStage === 'published' && item.published_at && <div className="flex items-center gap-1">
+                              <Calendar className="w-3 h-3" />
+                              <span className="text-emerald-400 font-medium">
+                                Published: {formatPublishedDateTime(item.published_at)}
+                              </span>
+                            </div>}
                         </div>
                         
                          {/* Generation Progress for articles being generated */}
@@ -831,8 +857,8 @@ const AuthorityDashboard = () => {
                                 </Button>
                               </div>}
                             
-                            {/* Bottom Row: Edit and More buttons */}
-                            <div className="grid grid-cols-2 gap-2">
+                            {/* Bottom Row: Edit and More buttons - Hidden for published articles */}
+                            {activeStage !== 'published' && <div className="grid grid-cols-2 gap-2">
                               <Button onClick={() => navigate(`/articles/${item.id}`)} size="sm" className="bg-slate-600 hover:bg-slate-700 text-white transition-all duration-200" style={{
                             borderRadius: '6px',
                             padding: '8px 16px'
@@ -853,7 +879,7 @@ const AuthorityDashboard = () => {
                                     {item.channel_name && <EnhancedChannelRemovalDialog channelName={item.channel_name} onRemove={() => handleRemoveChannel(item.channel_name)} isRemoving={removingChannel === item.channel_name} getAwaitingReviewCount={getChannelAwaitingReviewCount} />}
                                    </DropdownMenuContent>
                                 </DropdownMenu>
-                               </div>
+                               </div>}
                              </div>
                            </div>
                          </div>
