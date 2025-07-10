@@ -43,7 +43,7 @@ const stages: Stage[] = [
     title: 'Processing Queue',
     description: 'Draft & Development',
     icon: Edit,
-    bgColor: 'bg-slate-50',
+    bgColor: 'bg-blue-50', // Light blue (#dbeafe)
     borderColor: 'border-slate-400',
     textColor: 'text-slate-600'
   },
@@ -52,7 +52,7 @@ const stages: Stage[] = [
     title: 'Awaiting Review',
     description: 'Quality Check',
     icon: Eye,
-    bgColor: 'bg-blue-50',
+    bgColor: 'bg-amber-50', // Light amber/yellow (#fef3c7)
     borderColor: 'border-blue-400',
     textColor: 'text-blue-600'
   },
@@ -61,7 +61,7 @@ const stages: Stage[] = [
     title: 'Full Article Generation',
     description: 'Content Creation',
     icon: FileText,
-    bgColor: 'bg-amber-50',
+    bgColor: 'bg-purple-50', // Light purple (#f3e8ff)
     borderColor: 'border-amber-400',
     textColor: 'text-amber-600'
   },
@@ -70,7 +70,7 @@ const stages: Stage[] = [
     title: 'Awaiting Banner Approval',
     description: 'Visual Assets',
     icon: Image,
-    bgColor: 'bg-purple-50',
+    bgColor: 'bg-orange-50', // Light orange (#fed7aa)
     borderColor: 'border-purple-400',
     textColor: 'text-purple-600'
   },
@@ -79,7 +79,7 @@ const stages: Stage[] = [
     title: 'Awaiting Final Approval',
     description: 'Final Review',
     icon: CheckCircle2,
-    bgColor: 'bg-green-50',
+    bgColor: 'bg-green-50', // Light green (#dcfce7)
     borderColor: 'border-green-400',
     textColor: 'text-green-600'
   },
@@ -88,7 +88,7 @@ const stages: Stage[] = [
     title: 'Publishing Queue',
     description: 'Ready to Publish',
     icon: Send,
-    bgColor: 'bg-indigo-50',
+    bgColor: 'bg-indigo-50', // Light indigo (#e0e7ff)
     borderColor: 'border-indigo-400',
     textColor: 'text-indigo-600'
   },
@@ -97,7 +97,7 @@ const stages: Stage[] = [
     title: 'Recently Published',
     description: 'Live Content',
     icon: CheckCircle2,
-    bgColor: 'bg-emerald-50',
+    bgColor: 'bg-teal-50', // Light teal/cyan (#ccfbf1)
     borderColor: 'border-emerald-400',
     textColor: 'text-emerald-600'
   }
