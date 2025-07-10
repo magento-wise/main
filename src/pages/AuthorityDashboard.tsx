@@ -635,57 +635,80 @@ const AuthorityDashboard = () => {
           </div>
         </div>
 
-        {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <Card className="bg-white/10 backdrop-blur-md border-white/20">
-            <CardContent className="p-6">
+        {/* Stats Overview - Pipeline Status Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+          {/* Processing Queue Card */}
+          <Card className="bg-slate-800 backdrop-blur-md border-slate-700 hover:bg-slate-700/80 transition-colors">
+            <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-blue-200">Total Articles</p>
-                  <p className="text-3xl font-bold text-white">{stats.totalArticles}</p>
+                  <p className="text-slate-400 text-xs font-medium">Processing Queue</p>
+                  <p className="text-2xl font-bold text-white">{getArticleCountByStage('processing')}</p>
                 </div>
-                <FileText className="w-8 h-8 text-blue-400" />
+                <div className="h-10 w-10 bg-blue-500/20 rounded-lg flex items-center justify-center">
+                  <Edit className="h-5 w-5 text-blue-400" />
+                </div>
               </div>
-              <p className="text-sm text-green-300 mt-2">+{stats.thisMonthCount} this month</p>
             </CardContent>
           </Card>
 
-          <Card className="bg-white/10 backdrop-blur-md border-white/20">
-            <CardContent className="p-6">
+          {/* Pending Review Card - Most attention-grabbing */}
+          <Card className="bg-amber-800 backdrop-blur-md border-amber-600 hover:bg-amber-700/80 transition-colors">
+            <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-blue-200">Published</p>
-                  <p className="text-3xl font-bold text-white">{stats.approvedArticles}</p>
+                  <p className="text-amber-200 text-xs font-medium">Awaiting Review</p>
+                  <p className="text-2xl font-bold text-white">{getArticleCountByStage('review')}</p>
                 </div>
-                <CheckCircle2 className="w-8 h-8 text-green-400" />
+                <div className="h-10 w-10 bg-yellow-500/30 rounded-lg flex items-center justify-center">
+                  <Clock className="h-5 w-5 text-yellow-400" />
+                </div>
               </div>
-              <p className="text-sm text-green-300 mt-2">{stats.successRate}% success rate</p>
             </CardContent>
           </Card>
 
-          <Card className="bg-white/10 backdrop-blur-md border-white/20">
-            <CardContent className="p-6">
+          {/* Generation Card */}
+          <Card className="bg-green-800 backdrop-blur-md border-green-700 hover:bg-green-700/80 transition-colors">
+            <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-blue-200">Cost Savings</p>
-                  <p className="text-3xl font-bold text-white">${stats.moneySaved.toLocaleString()}</p>
+                  <p className="text-green-200 text-xs font-medium">Generation</p>
+                  <p className="text-2xl font-bold text-white">{getArticleCountByStage('generation')}</p>
                 </div>
-                <DollarSign className="w-8 h-8 text-green-400" />
+                <div className="h-10 w-10 bg-green-500/30 rounded-lg flex items-center justify-center">
+                  <Zap className="h-5 w-5 text-green-400" />
+                </div>
               </div>
-              <p className="text-sm text-green-300 mt-2">+{stats.weeklyImprovement}% vs last week</p>
             </CardContent>
           </Card>
 
-          <Card className="bg-white/10 backdrop-blur-md border-white/20">
-            <CardContent className="p-6">
+          {/* Publishing Queue Card */}
+          <Card className="bg-purple-800 backdrop-blur-md border-purple-700 hover:bg-purple-700/80 transition-colors">
+            <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-blue-200">Time Saved</p>
-                  <p className="text-3xl font-bold text-white">{stats.timeSaved}h</p>
+                  <p className="text-purple-200 text-xs font-medium">Publishing Queue</p>
+                  <p className="text-2xl font-bold text-white">{getArticleCountByStage('queue')}</p>
                 </div>
-                <Timer className="w-8 h-8 text-purple-400" />
+                <div className="h-10 w-10 bg-purple-500/30 rounded-lg flex items-center justify-center">
+                  <Send className="h-5 w-5 text-purple-400" />
+                </div>
               </div>
-              <p className="text-sm text-purple-300 mt-2">{Math.round(stats.timeSaved / 8)} work days</p>
+            </CardContent>
+          </Card>
+
+          {/* Recently Published Card */}
+          <Card className="bg-teal-800 backdrop-blur-md border-teal-700 hover:bg-teal-700/80 transition-colors">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-teal-200 text-xs font-medium">Published</p>
+                  <p className="text-2xl font-bold text-white">{getArticleCountByStage('published')}</p>
+                </div>
+                <div className="h-10 w-10 bg-teal-500/30 rounded-lg flex items-center justify-center">
+                  <CheckCircle2 className="h-5 w-5 text-teal-400" />
+                </div>
+              </div>
             </CardContent>
           </Card>
         </div>
