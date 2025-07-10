@@ -17,9 +17,6 @@ import AuthorityDashboard from "./pages/AuthorityDashboard";
 import OnBoarding from "./pages/OnBoarding";
 import Users from "./pages/Users";
 import Articles from "./pages/Articles";
-import ArticlePreview from "./pages/ArticlePreview";
-import ArticlePreviewNew from "./pages/ArticlePreviewNew";
-import ArticlePreviewN from "./pages/ArticlePreviewN";
 import ArticlePreviewsPage from "./pages/ArticlePreviewsPage";
 import ApprovedArticles from "./pages/admin/ApprovedArticlesBackup";
 import AdminEmail from "./pages/AdminEmail";
@@ -103,9 +100,9 @@ const AppContent = () => {
               <Route path="/content-dashboard" element={<ContentPipelineDashboard />} />
               <Route path="/dashboard/content" element={<ContentPipelineDashboard />} />
               <Route path="/article-pipeline" element={<UnifiedArticlePipeline />} />
-              <Route path="/article-preview" element={<ArticlePreview />} />
-              <Route path="/article-preview-new" element={<ArticlePreviewNew />} />
-              <Route path="/article-preview-n" element={<ArticlePreviewN />} />
+              <Route path="/article-preview" element={<ArticlePreviewsPage />} />
+              <Route path="/article-preview-new" element={<ArticlePreviewsPage />} />
+              <Route path="/article-preview-n" element={<ArticlePreviewsPage />} />
               <Route path="/article-previews" element={<ArticlePreviewsPage />} />
               <Route path="/approved-articles" element={<ApprovedArticles />} />
               
