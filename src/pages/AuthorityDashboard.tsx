@@ -5,32 +5,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
-import { 
-  FileText, DollarSign, Timer, TrendingUp, CheckCircle2,
-  Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play, Edit,
-  User, ExternalLink, MoreVertical, Image as ImageIcon, List, Grid3X3,
-  Calendar, Star, Trash2, RefreshCw, Settings, ChevronDown, ChevronUp,
-  Info
-} from 'lucide-react';
+import { FileText, DollarSign, Timer, TrendingUp, CheckCircle2, Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play, Edit, User, ExternalLink, MoreVertical, Image as ImageIcon, List, Grid3X3, Calendar, Star, Trash2, RefreshCw, Settings, ChevronDown, ChevronUp, Info } from 'lucide-react';
 import { useRealtimeData } from '@/hooks/useRealtimeData';
 import { toast } from '@/hooks/use-toast';
-import { 
-  DropdownMenu, 
-  DropdownMenuContent, 
-  DropdownMenuItem, 
-  DropdownMenuTrigger 
-} from '@/components/ui/dropdown-menu';
-import { 
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import ArticleGenerationProgress from '@/components/ArticleGenerationProgress';
 
@@ -44,7 +23,6 @@ const detectRTL = (text: string): boolean => {
 const getTextDirection = (text: string): 'ltr' | 'rtl' => {
   return detectRTL(text) ? 'rtl' : 'ltr';
 };
-
 interface UserStats {
   totalArticles: number;
   approvedArticles: number;
@@ -55,9 +33,7 @@ interface UserStats {
   thisMonthCount: number;
   weeklyImprovement: number;
 }
-
 type StageType = 'processing' | 'review' | 'generation' | 'banner' | 'final' | 'queue' | 'published';
-
 interface Stage {
   id: StageType;
   title: string;
@@ -67,72 +43,70 @@ interface Stage {
   borderColor: string;
   textColor: string;
 }
-
-const stages: Stage[] = [
-  {
-    id: 'processing',
-    title: 'Processing Queue',
-    description: 'Draft & Development',
-    icon: Edit,
-    bgColor: 'bg-blue-50', // Light blue (#dbeafe)
-    borderColor: 'border-slate-400',
-    textColor: 'text-slate-600'
-  },
-  {
-    id: 'review',
-    title: 'Awaiting Review',
-    description: 'Quality Check',
-    icon: Eye,
-    bgColor: 'bg-amber-50', // Light amber/yellow (#fef3c7)
-    borderColor: 'border-blue-400',
-    textColor: 'text-blue-600'
-  },
-  {
-    id: 'generation',
-    title: 'Full Article Generation',
-    description: 'Content Creation',
-    icon: FileText,
-    bgColor: 'bg-purple-50', // Light purple (#f3e8ff)
-    borderColor: 'border-amber-400',
-    textColor: 'text-amber-600'
-  },
-  {
-    id: 'banner',
-    title: 'Awaiting Banner Approval',
-    description: 'Visual Assets',
-    icon: Image,
-    bgColor: 'bg-orange-50', // Light orange (#fed7aa)
-    borderColor: 'border-purple-400',
-    textColor: 'text-purple-600'
-  },
-  {
-    id: 'final',
-    title: 'Awaiting Final Approval',
-    description: 'Final Review',
-    icon: CheckCircle2,
-    bgColor: 'bg-green-50', // Light green (#dcfce7)
-    borderColor: 'border-green-400',
-    textColor: 'text-green-600'
-  },
-  {
-    id: 'queue',
-    title: 'Publishing Queue',
-    description: 'Ready to Publish',
-    icon: Send,
-    bgColor: 'bg-indigo-50', // Light indigo (#e0e7ff)
-    borderColor: 'border-indigo-400',
-    textColor: 'text-indigo-600'
-  },
-  {
-    id: 'published',
-    title: 'Recently Published',
-    description: 'Live Content',
-    icon: CheckCircle2,
-    bgColor: 'bg-teal-50', // Light teal/cyan (#ccfbf1)
-    borderColor: 'border-emerald-400',
-    textColor: 'text-emerald-600'
-  }
-];
+const stages: Stage[] = [{
+  id: 'processing',
+  title: 'Processing Queue',
+  description: 'Draft & Development',
+  icon: Edit,
+  bgColor: 'bg-blue-50',
+  // Light blue (#dbeafe)
+  borderColor: 'border-slate-400',
+  textColor: 'text-slate-600'
+}, {
+  id: 'review',
+  title: 'Awaiting Review',
+  description: 'Quality Check',
+  icon: Eye,
+  bgColor: 'bg-amber-50',
+  // Light amber/yellow (#fef3c7)
+  borderColor: 'border-blue-400',
+  textColor: 'text-blue-600'
+}, {
+  id: 'generation',
+  title: 'Full Article Generation',
+  description: 'Content Creation',
+  icon: FileText,
+  bgColor: 'bg-purple-50',
+  // Light purple (#f3e8ff)
+  borderColor: 'border-amber-400',
+  textColor: 'text-amber-600'
+}, {
+  id: 'banner',
+  title: 'Awaiting Banner Approval',
+  description: 'Visual Assets',
+  icon: Image,
+  bgColor: 'bg-orange-50',
+  // Light orange (#fed7aa)
+  borderColor: 'border-purple-400',
+  textColor: 'text-purple-600'
+}, {
+  id: 'final',
+  title: 'Awaiting Final Approval',
+  description: 'Final Review',
+  icon: CheckCircle2,
+  bgColor: 'bg-green-50',
+  // Light green (#dcfce7)
+  borderColor: 'border-green-400',
+  textColor: 'text-green-600'
+}, {
+  id: 'queue',
+  title: 'Publishing Queue',
+  description: 'Ready to Publish',
+  icon: Send,
+  bgColor: 'bg-indigo-50',
+  // Light indigo (#e0e7ff)
+  borderColor: 'border-indigo-400',
+  textColor: 'text-indigo-600'
+}, {
+  id: 'published',
+  title: 'Recently Published',
+  description: 'Live Content',
+  icon: CheckCircle2,
+  bgColor: 'bg-teal-50',
+  // Light teal/cyan (#ccfbf1)
+  borderColor: 'border-emerald-400',
+  textColor: 'text-emerald-600'
+}];
 
 // Enhanced Channel Removal Dialog Component
 interface EnhancedChannelRemovalDialogProps {
@@ -141,7 +115,6 @@ interface EnhancedChannelRemovalDialogProps {
   isRemoving: boolean;
   getAwaitingReviewCount: (channelName: string) => Promise<number>;
 }
-
 const EnhancedChannelRemovalDialog: React.FC<EnhancedChannelRemovalDialogProps> = ({
   channelName,
   onRemove,
@@ -157,19 +130,13 @@ const EnhancedChannelRemovalDialog: React.FC<EnhancedChannelRemovalDialogProps> 
       getAwaitingReviewCount(channelName).then(setAwaitingReviewCount);
     }
   }, [isOpen, channelName, awaitingReviewCount, getAwaitingReviewCount]);
-
   const handleRemove = () => {
     onRemove();
     setIsOpen(false);
   };
-
-  return (
-    <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
+  return <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
       <AlertDialogTrigger asChild>
-        <DropdownMenuItem 
-          className="text-red-400 focus:text-red-300 focus:bg-red-500/20 cursor-pointer"
-          onSelect={(e) => e.preventDefault()}
-        >
+        <DropdownMenuItem className="text-red-400 focus:text-red-300 focus:bg-red-500/20 cursor-pointer" onSelect={e => e.preventDefault()}>
           <Trash2 className="w-4 h-4 mr-2" />
           🗑️ Remove Channel
         </DropdownMenuItem>
@@ -210,27 +177,20 @@ const EnhancedChannelRemovalDialog: React.FC<EnhancedChannelRemovalDialogProps> 
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel 
-            className="bg-slate-700 text-white border-slate-600 hover:bg-slate-600"
-            disabled={isRemoving}
-          >
+          <AlertDialogCancel className="bg-slate-700 text-white border-slate-600 hover:bg-slate-600" disabled={isRemoving}>
             Cancel
           </AlertDialogCancel>
-          <AlertDialogAction 
-            onClick={handleRemove}
-            disabled={isRemoving || awaitingReviewCount === null}
-            className="bg-red-600 hover:bg-red-700 text-white"
-          >
+          <AlertDialogAction onClick={handleRemove} disabled={isRemoving || awaitingReviewCount === null} className="bg-red-600 hover:bg-red-700 text-white">
             {isRemoving ? 'Removing...' : 'Remove Channel & Clear Pending'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
-    </AlertDialog>
-  );
+    </AlertDialog>;
 };
-
 const AuthorityDashboard = () => {
-  const { user } = useAuth();
+  const {
+    user
+  } = useAuth();
   const navigate = useNavigate();
   const [stats, setStats] = useState<UserStats>({
     totalArticles: 0,
@@ -266,9 +226,9 @@ const AuthorityDashboard = () => {
   };
 
   // Real-time data hook
-  const { 
-    articles, 
-    articlePreviews, 
+  const {
+    articles,
+    articlePreviews,
     loading: realtimeLoading,
     refetch
   } = useRealtimeData(customerId);
@@ -276,34 +236,26 @@ const AuthorityDashboard = () => {
   // Calculate user stats from real data
   const calculateUserStats = (articles: any[], previews: any[]) => {
     const approved = articles.filter(a => a.status === 'published');
-    const thisMonth = articles.filter(a => 
-      new Date(a.created_at).getMonth() === new Date().getMonth()
-    );
-    
+    const thisMonth = articles.filter(a => new Date(a.created_at).getMonth() === new Date().getMonth());
     return {
       totalArticles: articles.length,
       approvedArticles: approved.length,
       pendingArticles: previews.filter(p => p.status === 'pending').length,
       moneySaved: approved.length * 25,
       timeSaved: Math.round(articles.length * 2.5),
-      successRate: articles.length > 0 ? Math.round((approved.length / articles.length) * 100) : 0,
+      successRate: articles.length > 0 ? Math.round(approved.length / articles.length * 100) : 0,
       thisMonthCount: thisMonth.length,
       weeklyImprovement: 15 // Calculate from recent performance
     };
   };
-
   useEffect(() => {
     const getUserData = async () => {
       if (!user) return;
-      
       setLoading(true);
       try {
-        const { data: customer } = await supabase
-          .from('customers')
-          .select('id, full_name')
-          .eq('user_id', user.id)
-          .single();
-        
+        const {
+          data: customer
+        } = await supabase.from('customers').select('id, full_name').eq('user_id', user.id).single();
         if (customer) {
           setCustomerId(customer.id);
           setUserName(customer.full_name || user.email?.split('@')[0] || 'User');
@@ -314,7 +266,6 @@ const AuthorityDashboard = () => {
         setLoading(false);
       }
     };
-    
     getUserData();
   }, [user]);
 
@@ -329,44 +280,28 @@ const AuthorityDashboard = () => {
   // Helper function to get articles by stage
   const getArticlesByStage = (stage: StageType) => {
     console.log(`Getting articles for stage: ${stage}`);
-    console.log('Available data:', { 
-      articlePreviews: articlePreviews?.length || 0, 
+    console.log('Available data:', {
+      articlePreviews: articlePreviews?.length || 0,
       articles: articles?.length || 0
     });
-    
     switch (stage) {
       case 'processing':
         // Processing Queue should show article_previews with 'processing' status
-        const processingItems = articlePreviews?.filter(item => 
-          item.status === 'processing' || item.status === 'pending'
-        ).slice(0, 3) || [];
+        const processingItems = articlePreviews?.filter(item => item.status === 'processing' || item.status === 'pending').slice(0, 3) || [];
         console.log('Processing items found:', processingItems.length, processingItems);
         return processingItems;
       case 'review':
         // Review stage shows article_previews that need approval
         return articlePreviews?.filter(p => p.status === 'pending').slice(0, 3) || [];
       case 'generation':
-        return articles?.filter(a => 
-          a.status === 'generating_full_article' || 
-          a.workflow_stage === 'generating_full_article' ||
-          a.status === 'queued'
-        ).slice(0, 3) || [];
+        return articles?.filter(a => a.status === 'generating_full_article' || a.workflow_stage === 'generating_full_article' || a.status === 'queued').slice(0, 3) || [];
       case 'banner':
-        return articles?.filter(a => 
-          a.status === 'awaiting_banner_approval' || 
-          a.workflow_stage === 'awaiting_banner_approval'
-        ).slice(0, 3) || [];
+        return articles?.filter(a => a.status === 'awaiting_banner_approval' || a.workflow_stage === 'awaiting_banner_approval').slice(0, 3) || [];
       case 'final':
-        return articles?.filter(a => 
-          a.status === 'awaiting_final_approval' || 
-          a.workflow_stage === 'awaiting_final_approval'
-        ).slice(0, 3) || [];
+        return articles?.filter(a => a.status === 'awaiting_final_approval' || a.workflow_stage === 'awaiting_final_approval').slice(0, 3) || [];
       case 'queue':
         // Use articles with workflow_stage "queued_for_publishing"
-        return articles?.filter(a => 
-          a.status === 'ready_to_publish' || 
-          a.workflow_stage === 'queued_for_publishing'
-        ).slice(0, 3) || [];
+        return articles?.filter(a => a.status === 'ready_to_publish' || a.workflow_stage === 'queued_for_publishing').slice(0, 3) || [];
       case 'published':
         return articles?.filter(a => a.status === 'published').slice(0, 3) || [];
       default:
@@ -379,33 +314,18 @@ const AuthorityDashboard = () => {
     switch (stage) {
       case 'processing':
         // Processing Queue shows article_previews with 'processing' status
-        return articlePreviews?.filter(item => 
-          item.status === 'processing' || item.status === 'pending'
-        ).length || 0;
+        return articlePreviews?.filter(item => item.status === 'processing' || item.status === 'pending').length || 0;
       case 'review':
         return articlePreviews?.filter(p => p.status === 'pending').length || 0;
       case 'generation':
-        return articles?.filter(a => 
-          a.status === 'generating_full_article' || 
-          a.workflow_stage === 'generating_full_article' ||
-          a.status === 'queued'
-        ).length || 0;
+        return articles?.filter(a => a.status === 'generating_full_article' || a.workflow_stage === 'generating_full_article' || a.status === 'queued').length || 0;
       case 'banner':
-        return articles?.filter(a => 
-          a.status === 'awaiting_banner_approval' || 
-          a.workflow_stage === 'awaiting_banner_approval'
-        ).length || 0;
+        return articles?.filter(a => a.status === 'awaiting_banner_approval' || a.workflow_stage === 'awaiting_banner_approval').length || 0;
       case 'final':
-        return articles?.filter(a => 
-          a.status === 'awaiting_final_approval' || 
-          a.workflow_stage === 'awaiting_final_approval'
-        ).length || 0;
+        return articles?.filter(a => a.status === 'awaiting_final_approval' || a.workflow_stage === 'awaiting_final_approval').length || 0;
       case 'queue':
         // Use articles with workflow_stage "queued_for_publishing"
-        return articles?.filter(a => 
-          a.status === 'ready_to_publish' || 
-          a.workflow_stage === 'queued_for_publishing'
-        ).length || 0;
+        return articles?.filter(a => a.status === 'ready_to_publish' || a.workflow_stage === 'queued_for_publishing').length || 0;
       case 'published':
         return articles?.filter(a => a.status === 'published').length || 0;
       default:
@@ -416,13 +336,10 @@ const AuthorityDashboard = () => {
   // Pre-removal analysis: Count articles in "Awaiting Review" from this channel
   const getChannelAwaitingReviewCount = async (channelName: string) => {
     try {
-      const { data: awaitingReviewArticles, error } = await supabase
-        .from('article_previews')
-        .select('id')
-        .eq('channel_name', channelName)
-        .eq('status', 'pending')
-        .eq('user_id', user?.id);
-
+      const {
+        data: awaitingReviewArticles,
+        error
+      } = await supabase.from('article_previews').select('id').eq('channel_name', channelName).eq('status', 'pending').eq('user_id', user?.id);
       if (error) throw error;
       return awaitingReviewArticles?.length || 0;
     } catch (error) {
@@ -441,66 +358,49 @@ const AuthorityDashboard = () => {
       });
       return;
     }
-
     setRemovingChannel(channelName);
-    
     try {
       // Step 1: Find the channel by name and customer_id
-      const { data: channels, error: findError } = await supabase
-        .from('youtube_channels')
-        .select('id, channel_name')
-        .eq('channel_name', channelName)
-        .eq('customer_id', customerId);
-
+      const {
+        data: channels,
+        error: findError
+      } = await supabase.from('youtube_channels').select('id, channel_name').eq('channel_name', channelName).eq('customer_id', customerId);
       if (findError) throw findError;
-
       if (!channels || channels.length === 0) {
         throw new Error(`Channel "${channelName}" not found in your account`);
       }
-
       const channelId = channels[0].id;
 
       // Step 2: Count and remove ONLY "Awaiting Review" articles from this channel
-      const { data: awaitingReviewArticles, error: countError } = await supabase
-        .from('article_previews')
-        .select('id')
-        .eq('channel_name', channelName)
-        .eq('status', 'pending')
-        .eq('user_id', user?.id);
-
+      const {
+        data: awaitingReviewArticles,
+        error: countError
+      } = await supabase.from('article_previews').select('id').eq('channel_name', channelName).eq('status', 'pending').eq('user_id', user?.id);
       if (countError) throw countError;
-
       const awaitingReviewCount = awaitingReviewArticles?.length || 0;
 
       // Step 3: Remove only "Awaiting Review" articles from this channel
       if (awaitingReviewCount > 0) {
-        const { error: deleteArticlesError } = await supabase
-          .from('article_previews')
-          .delete()
-          .eq('channel_name', channelName)
-          .eq('status', 'pending')
-          .eq('user_id', user?.id);
-
+        const {
+          error: deleteArticlesError
+        } = await supabase.from('article_previews').delete().eq('channel_name', channelName).eq('status', 'pending').eq('user_id', user?.id);
         if (deleteArticlesError) throw deleteArticlesError;
       }
 
       // Step 4: Remove the channel from monitoring
-      const { error: deleteChannelError } = await supabase
-        .from('youtube_channels')
-        .delete()
-        .eq('id', channelId);
-
+      const {
+        error: deleteChannelError
+      } = await supabase.from('youtube_channels').delete().eq('id', channelId);
       if (deleteChannelError) throw deleteChannelError;
 
       // Step 5: Show success message with details
       toast({
         title: "Channel removed successfully",
-        description: `${channelName} removed. ${awaitingReviewCount} pending articles cleared. Approved articles will continue processing.`,
+        description: `${channelName} removed. ${awaitingReviewCount} pending articles cleared. Approved articles will continue processing.`
       });
 
       // Refresh the data
       refetch();
-      
     } catch (error: any) {
       console.error('Error removing channel:', error);
       toast({
@@ -517,44 +417,42 @@ const AuthorityDashboard = () => {
   const handleApproveWithAnimation = async (item: any) => {
     const itemId = item.id;
     setApprovingId(itemId);
-    
     try {
       // Step 1: Initial Animation (0.5 seconds)
       setAnimationStep('initial');
-      
+
       // Wait for initial animation
       await new Promise(resolve => setTimeout(resolve, 500));
-      
+
       // Step 2: Stage Transition Animation (1 second)
       setAnimationStep('transition');
-      
+
       // Wait for transition animation
       await new Promise(resolve => setTimeout(resolve, 1000));
-      
+
       // Step 3: Card Transition (0.5 seconds)
       setAnimationStep('complete');
-      
+
       // Update the database (move to generation)
-      const { error } = await supabase
-        .from('article_previews')
-        .update({ 
-          status: 'approved',
-          approved_at: new Date().toISOString(),
-          moved_to_generation_at: new Date().toISOString()
-        })
-        .eq('id', itemId);
-      
+      const {
+        error
+      } = await supabase.from('article_previews').update({
+        status: 'approved',
+        approved_at: new Date().toISOString(),
+        moved_to_generation_at: new Date().toISOString()
+      }).eq('id', itemId);
       if (error) throw error;
 
       // Trigger automatic article generation
       console.log('Triggering article generation for preview:', itemId);
-      const { error: generationError } = await supabase.functions.invoke('generate-full-article', {
+      const {
+        error: generationError
+      } = await supabase.functions.invoke('generate-full-article', {
         body: {
           previewId: itemId,
           userId: user?.id
         }
       });
-      
       if (generationError) {
         console.error('Error triggering article generation:', generationError);
         toast({
@@ -565,19 +463,18 @@ const AuthorityDashboard = () => {
       } else {
         console.log('Article generation triggered successfully');
       }
-      
+
       // Show success message during card transition
       toast({
         title: "Article moved to generation queue",
-        description: "The article has been successfully approved and is now being processed.",
+        description: "The article has been successfully approved and is now being processed."
       });
-      
+
       // Wait for card transition
       await new Promise(resolve => setTimeout(resolve, 500));
-      
+
       // Refresh data to update counters after animation completes
       refetch();
-      
     } catch (error: any) {
       console.error('Error approving article:', error);
       toast({
@@ -593,20 +490,15 @@ const AuthorityDashboard = () => {
       }, 100);
     }
   };
-
   if (loading || realtimeLoading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900 flex items-center justify-center">
+    return <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-16 w-16 border-4 border-blue-400 border-t-transparent mx-auto mb-4"></div>
           <p className="text-xl text-white font-semibold">Loading Dashboard...</p>
         </div>
-      </div>
-    );
+      </div>;
   }
-
-  return (
-    <TooltipProvider>
+  return <TooltipProvider>
       <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900 p-6">
       <div className="max-w-[1440px] mx-auto space-y-6">
         
@@ -617,18 +509,11 @@ const AuthorityDashboard = () => {
             <p className="text-xl text-blue-100">Welcome back, {userName}</p>
           </div>
           <div className="flex gap-4">
-            <Button 
-              onClick={() => navigate('/article-preview')}
-              className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold"
-            >
+            <Button onClick={() => navigate('/article-preview')} className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold">
               <Eye className="w-5 h-5 mr-2" />
               Review Articles
             </Button>
-            <Button 
-              onClick={() => navigate('/channels')}
-              variant="outline"
-              className="border-blue-400/50 text-blue-300 hover:bg-blue-500/20"
-            >
+            <Button onClick={() => navigate('/channels')} variant="outline" className="border-blue-400/50 text-blue-300 hover:bg-blue-500/20">
               <Zap className="w-5 h-5 mr-2" />
               Manage Channels
             </Button>
@@ -636,118 +521,34 @@ const AuthorityDashboard = () => {
         </div>
 
         {/* Stats Overview - Pipeline Status Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-          {/* Processing Queue Card */}
-          <Card className="bg-slate-800 backdrop-blur-md border-slate-700 hover:bg-slate-700/80 transition-colors">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-slate-400 text-xs font-medium">Processing Queue</p>
-                  <p className="text-2xl font-bold text-white">{getArticleCountByStage('processing')}</p>
-                </div>
-                <div className="h-10 w-10 bg-blue-500/20 rounded-lg flex items-center justify-center">
-                  <Edit className="h-5 w-5 text-blue-400" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Pending Review Card - Most attention-grabbing */}
-          <Card className="bg-amber-800 backdrop-blur-md border-amber-600 hover:bg-amber-700/80 transition-colors">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-amber-200 text-xs font-medium">Awaiting Review</p>
-                  <p className="text-2xl font-bold text-white">{getArticleCountByStage('review')}</p>
-                </div>
-                <div className="h-10 w-10 bg-yellow-500/30 rounded-lg flex items-center justify-center">
-                  <Clock className="h-5 w-5 text-yellow-400" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Generation Card */}
-          <Card className="bg-green-800 backdrop-blur-md border-green-700 hover:bg-green-700/80 transition-colors">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-green-200 text-xs font-medium">Generation</p>
-                  <p className="text-2xl font-bold text-white">{getArticleCountByStage('generation')}</p>
-                </div>
-                <div className="h-10 w-10 bg-green-500/30 rounded-lg flex items-center justify-center">
-                  <Zap className="h-5 w-5 text-green-400" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Publishing Queue Card */}
-          <Card className="bg-purple-800 backdrop-blur-md border-purple-700 hover:bg-purple-700/80 transition-colors">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-purple-200 text-xs font-medium">Publishing Queue</p>
-                  <p className="text-2xl font-bold text-white">{getArticleCountByStage('queue')}</p>
-                </div>
-                <div className="h-10 w-10 bg-purple-500/30 rounded-lg flex items-center justify-center">
-                  <Send className="h-5 w-5 text-purple-400" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Recently Published Card */}
-          <Card className="bg-teal-800 backdrop-blur-md border-teal-700 hover:bg-teal-700/80 transition-colors">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-teal-200 text-xs font-medium">Published</p>
-                  <p className="text-2xl font-bold text-white">{getArticleCountByStage('published')}</p>
-                </div>
-                <div className="h-10 w-10 bg-teal-500/30 rounded-lg flex items-center justify-center">
-                  <CheckCircle2 className="h-5 w-5 text-teal-400" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+        
 
         {/* Section 2: Stage Navigation */}
         <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-6">
           <h2 className="text-xl font-semibold text-white mb-4">Content Pipeline</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-4">
-            {stages.map((stage) => {
+            {stages.map(stage => {
               const Icon = stage.icon;
               const count = getArticleCountByStage(stage.id);
               const isActive = activeStage === stage.id;
-              
-              return (
-                <button
-                  key={stage.id}
-                  onClick={() => setActiveStage(stage.id)}
-                  className={`
+              return <button key={stage.id} onClick={() => setActiveStage(stage.id)} className={`
                     p-4 rounded-lg border-2 transition-all duration-200 text-left
                     ${stage.bgColor} ${stage.borderColor}
                     ${isActive ? 'border-b-4 scale-105' : 'hover:scale-102'}
-                  `}
-                >
+                  `}>
                   <div className="flex items-center gap-2 mb-2">
                     <Icon className={`w-4 h-4 ${stage.textColor}`} />
                     <span className={`font-medium text-sm ${stage.textColor}`}>
                       {stage.title}
                     </span>
-                    {count > 0 && (
-                      <span className={`text-xs px-2 py-1 rounded-full ${isActive ? 'bg-white/30' : 'bg-white/20'} ${stage.textColor}`}>
+                    {count > 0 && <span className={`text-xs px-2 py-1 rounded-full ${isActive ? 'bg-white/30' : 'bg-white/20'} ${stage.textColor}`}>
                         {count}
-                      </span>
-                    )}
+                      </span>}
                   </div>
                   <p className="text-xs text-gray-600 italic">
                     {stage.description}
                   </p>
-                </button>
-              );
+                </button>;
             })}
           </div>
         </div>
@@ -757,62 +558,33 @@ const AuthorityDashboard = () => {
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-semibold text-white flex items-center gap-2">
               <span>{stages.find(s => s.id === activeStage)?.title}</span>
-              <span 
-                className="transition-all duration-300 ease-in-out transform"
-                key={getArticleCountByStage(activeStage)}
-              >
+              <span className="transition-all duration-300 ease-in-out transform" key={getArticleCountByStage(activeStage)}>
                 ({getArticleCountByStage(activeStage)})
               </span>
             </h2>
             <div className="flex gap-2">
-              <Button
-                onClick={() => {
-                  refetch();
-                  toast({
-                    title: "Refreshing Data",
-                    description: "Content dashboard data has been refreshed",
-                  });
-                }}
-                variant="outline"
-                size="sm"
-                className="border-white/30 text-white hover:bg-white/10"
-              >
+              <Button onClick={() => {
+                refetch();
+                toast({
+                  title: "Refreshing Data",
+                  description: "Content dashboard data has been refreshed"
+                });
+              }} variant="outline" size="sm" className="border-white/30 text-white hover:bg-white/10">
                 <RefreshCw className="w-4 h-4" />
               </Button>
               <div className="flex bg-white/10 rounded-lg p-1">
-                <Button 
-                  onClick={() => setViewMode('list')}
-                  variant={viewMode === 'list' ? 'default' : 'ghost'}
-                  size="sm"
-                  className={`
-                    ${viewMode === 'list' 
-                      ? 'bg-white/20 text-white' 
-                      : 'text-white/70 hover:text-white hover:bg-white/10'
-                    }
-                  `}
-                >
+                <Button onClick={() => setViewMode('list')} variant={viewMode === 'list' ? 'default' : 'ghost'} size="sm" className={`
+                    ${viewMode === 'list' ? 'bg-white/20 text-white' : 'text-white/70 hover:text-white hover:bg-white/10'}
+                  `}>
                   <List className="w-4 h-4" />
                 </Button>
-                <Button 
-                  onClick={() => setViewMode('grid')}
-                  variant={viewMode === 'grid' ? 'default' : 'ghost'}
-                  size="sm"
-                  className={`
-                    ${viewMode === 'grid' 
-                      ? 'bg-white/20 text-white' 
-                      : 'text-white/70 hover:text-white hover:bg-white/10'
-                    }
-                  `}
-                >
+                <Button onClick={() => setViewMode('grid')} variant={viewMode === 'grid' ? 'default' : 'ghost'} size="sm" className={`
+                    ${viewMode === 'grid' ? 'bg-white/20 text-white' : 'text-white/70 hover:text-white hover:bg-white/10'}
+                  `}>
                   <Grid3X3 className="w-4 h-4" />
                 </Button>
               </div>
-              <Button 
-                onClick={() => navigate('/article-preview')}
-                variant="outline"
-                className="border-white/30 text-white hover:bg-white/10"
-                size="sm"
-              >
+              <Button onClick={() => navigate('/article-preview')} variant="outline" className="border-white/30 text-white hover:bg-white/10" size="sm">
                 <Eye className="w-4 h-4 mr-2" />
                 View All
               </Button>
@@ -822,55 +594,14 @@ const AuthorityDashboard = () => {
           <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
             {getArticlesByStage(activeStage).map((item, index) => {
               const stageConfig = stages.find(s => s.id === activeStage);
-              
-              return (
-                 <Card 
-                   key={item.id || index} 
-                   className={`bg-slate-800/90 relative ${
-                     activeStage === 'processing' ? 'border-slate-500/50 shadow-lg shadow-slate-500/20' :
-                     activeStage === 'review' ? 'border-blue-500/50 shadow-lg shadow-blue-500/20' :
-                     activeStage === 'generation' ? 'border-amber-500/50 shadow-lg shadow-amber-500/20' :
-                     activeStage === 'banner' ? 'border-purple-500/50 shadow-lg shadow-purple-500/20' :
-                     activeStage === 'final' ? 'border-green-500/50 shadow-lg shadow-green-500/20' :
-                     activeStage === 'queue' ? 'border-indigo-500/50 shadow-lg shadow-indigo-500/20' :
-                     activeStage === 'published' ? 'border-emerald-500/50 shadow-lg shadow-emerald-500/20' :
-                     'border-white/10'
-                   } group hover:shadow-lg hover:shadow-${
-                     activeStage === 'processing' ? 'slate' :
-                     activeStage === 'review' ? 'blue' :
-                     activeStage === 'generation' ? 'amber' :
-                     activeStage === 'banner' ? 'purple' :
-                     activeStage === 'final' ? 'green' :
-                     activeStage === 'queue' ? 'indigo' :
-                     activeStage === 'published' ? 'emerald' : 'white'
-                   }-500/30 transition-all duration-200 ${
-                     approvingId === item.id ? 
-                       animationStep === 'initial' ? 'border-green-400 shadow-green-400/50 shadow-lg' :
-                       animationStep === 'transition' ? 'border-green-400 shadow-green-400/50 shadow-lg' :
-                       animationStep === 'complete' ? 'animate-fade-out' : ''
-                     : ''
-                    } ${
-                      approvingId === item.id && animationStep === 'complete' 
-                        ? 'animate-[slideOut_0.5s_ease-in-out_forwards] opacity-0 translate-x-full' 
-                        : ''
-                    }`}
-                    style={{
-                      transition: approvingId === item.id && animationStep === 'complete' 
-                        ? 'all 0.5s ease-in-out' 
-                        : 'all 0.2s ease-in-out'
-                    }}
-                  >
+              return <Card key={item.id || index} className={`bg-slate-800/90 relative ${activeStage === 'processing' ? 'border-slate-500/50 shadow-lg shadow-slate-500/20' : activeStage === 'review' ? 'border-blue-500/50 shadow-lg shadow-blue-500/20' : activeStage === 'generation' ? 'border-amber-500/50 shadow-lg shadow-amber-500/20' : activeStage === 'banner' ? 'border-purple-500/50 shadow-lg shadow-purple-500/20' : activeStage === 'final' ? 'border-green-500/50 shadow-lg shadow-green-500/20' : activeStage === 'queue' ? 'border-indigo-500/50 shadow-lg shadow-indigo-500/20' : activeStage === 'published' ? 'border-emerald-500/50 shadow-lg shadow-emerald-500/20' : 'border-white/10'} group hover:shadow-lg hover:shadow-${activeStage === 'processing' ? 'slate' : activeStage === 'review' ? 'blue' : activeStage === 'generation' ? 'amber' : activeStage === 'banner' ? 'purple' : activeStage === 'final' ? 'green' : activeStage === 'queue' ? 'indigo' : activeStage === 'published' ? 'emerald' : 'white'}-500/30 transition-all duration-200 ${approvingId === item.id ? animationStep === 'initial' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'transition' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'complete' ? 'animate-fade-out' : '' : ''} ${approvingId === item.id && animationStep === 'complete' ? 'animate-[slideOut_0.5s_ease-in-out_forwards] opacity-0 translate-x-full' : ''}`} style={{
+                transition: approvingId === item.id && animationStep === 'complete' ? 'all 0.5s ease-in-out' : 'all 0.2s ease-in-out'
+              }}>
                     {/* Channel Management Icon - Top Right Corner */}
-                   {item.channel_name && (
-                     <div className="absolute top-3 right-3 z-10">
+                   {item.channel_name && <div className="absolute top-3 right-3 z-10">
                        <Tooltip>
                          <TooltipTrigger asChild>
-                           <Button
-                             variant="ghost"
-                             size="sm"
-                             className="h-8 w-8 p-0 text-slate-400 hover:text-white hover:bg-white/10 opacity-70 hover:opacity-100 transition-all duration-200"
-                             onClick={() => navigate(`/channels?channel=${encodeURIComponent(item.channel_name)}`)}
-                           >
+                           <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-400 hover:text-white hover:bg-white/10 opacity-70 hover:opacity-100 transition-all duration-200" onClick={() => navigate(`/channels?channel=${encodeURIComponent(item.channel_name)}`)}>
                              <Settings className="w-4 h-4" />
                            </Button>
                          </TooltipTrigger>
@@ -878,25 +609,18 @@ const AuthorityDashboard = () => {
                            <p>Manage Channel</p>
                          </TooltipContent>
                        </Tooltip>
-                     </div>
-                   )}
+                     </div>}
                    
                    <CardContent className="p-6">
                     <div className={`${viewMode === 'list' ? 'grid grid-cols-1 lg:grid-cols-12 gap-4' : 'space-y-4'} items-start`}>
                       
                       {/* YouTube Thumbnail */}
-                      {item.video_id && (
-                        <div className={`${viewMode === 'list' ? 'lg:col-span-2' : 'w-full'} relative`}>
+                      {item.video_id && <div className={`${viewMode === 'list' ? 'lg:col-span-2' : 'w-full'} relative`}>
                           <div className="relative aspect-video rounded-lg overflow-hidden bg-gray-800">
-                            <img
-                              src={`https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`}
-                              alt={item.video_title || item.suggested_title || item.title}
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                // Fallback to a placeholder if thumbnail fails to load
-                                e.currentTarget.src = 'https://images.unsplash.com/photo-1721322800607-8c38375eef04?w=480&h=360&fit=crop';
-                              }}
-                            />
+                            <img src={`https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`} alt={item.video_title || item.suggested_title || item.title} className="w-full h-full object-cover" onError={e => {
+                          // Fallback to a placeholder if thumbnail fails to load
+                          e.currentTarget.src = 'https://images.unsplash.com/photo-1721322800607-8c38375eef04?w=480&h=360&fit=crop';
+                        }} />
                             {/* Play button overlay */}
                             <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity">
                               <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
@@ -904,176 +628,117 @@ const AuthorityDashboard = () => {
                               </div>
                             </div>
                           </div>
-                        </div>
-                      )}
+                        </div>}
                       
                       {/* Content */}
                       <div className={`${viewMode === 'list' && item.video_id ? 'lg:col-span-10' : 'flex-1'}`}>
                         <div className="flex items-center gap-3 mb-3">
-                          <div className={`w-2 h-2 rounded-full ${
-                            activeStage === 'processing' ? 'bg-slate-400' :
-                            activeStage === 'review' ? 'bg-blue-400' :
-                            activeStage === 'generation' ? 'bg-amber-400 animate-pulse' :
-                            activeStage === 'banner' ? 'bg-purple-400' :
-                            activeStage === 'final' ? 'bg-green-400' :
-                            activeStage === 'queue' ? 'bg-indigo-400' :
-                            activeStage === 'published' ? 'bg-emerald-400' : 'bg-gray-400'
-                          }`} />
-                          <Badge 
-                            variant="outline" 
-                            className={`${
-                              activeStage === 'processing' ? 'text-slate-400 border-slate-600 bg-slate-900/30' :
-                              activeStage === 'review' ? 'text-blue-400 border-blue-600 bg-blue-900/30' :
-                              activeStage === 'generation' ? 'text-amber-400 border-amber-600 bg-amber-900/30' :
-                              activeStage === 'banner' ? 'text-purple-400 border-purple-600 bg-purple-900/30' :
-                              activeStage === 'final' ? 'text-green-400 border-green-600 bg-green-900/30' :
-                              activeStage === 'queue' ? 'text-indigo-400 border-indigo-600 bg-indigo-900/30' :
-                              activeStage === 'published' ? 'text-emerald-400 border-emerald-600 bg-emerald-900/30' :
-                              'text-gray-400 border-gray-600 bg-gray-900/30'
-                            }`}
-                          >
-                            {activeStage === 'processing' ? 'Processing' :
-                             activeStage === 'review' ? 'Ready for Review' :
-                             activeStage === 'generation' ? 'Generating' :
-                             activeStage === 'banner' ? 'Banner Approval' :
-                             activeStage === 'final' ? 'Final Review' :
-                             activeStage === 'queue' ? 'Publishing Queue' :
-                             activeStage === 'published' ? 'Published' : 'Active'}
+                          <div className={`w-2 h-2 rounded-full ${activeStage === 'processing' ? 'bg-slate-400' : activeStage === 'review' ? 'bg-blue-400' : activeStage === 'generation' ? 'bg-amber-400 animate-pulse' : activeStage === 'banner' ? 'bg-purple-400' : activeStage === 'final' ? 'bg-green-400' : activeStage === 'queue' ? 'bg-indigo-400' : activeStage === 'published' ? 'bg-emerald-400' : 'bg-gray-400'}`} />
+                          <Badge variant="outline" className={`${activeStage === 'processing' ? 'text-slate-400 border-slate-600 bg-slate-900/30' : activeStage === 'review' ? 'text-blue-400 border-blue-600 bg-blue-900/30' : activeStage === 'generation' ? 'text-amber-400 border-amber-600 bg-amber-900/30' : activeStage === 'banner' ? 'text-purple-400 border-purple-600 bg-purple-900/30' : activeStage === 'final' ? 'text-green-400 border-green-600 bg-green-900/30' : activeStage === 'queue' ? 'text-indigo-400 border-indigo-600 bg-indigo-900/30' : activeStage === 'published' ? 'text-emerald-400 border-emerald-600 bg-emerald-900/30' : 'text-gray-400 border-gray-600 bg-gray-900/30'}`}>
+                            {activeStage === 'processing' ? 'Processing' : activeStage === 'review' ? 'Ready for Review' : activeStage === 'generation' ? 'Generating' : activeStage === 'banner' ? 'Banner Approval' : activeStage === 'final' ? 'Final Review' : activeStage === 'queue' ? 'Publishing Queue' : activeStage === 'published' ? 'Published' : 'Active'}
                           </Badge>
                           <span className="text-xs text-slate-400">
                             {new Date(item.created_at).toLocaleDateString()}
                           </span>
                         </div>
                         
-                        <h4 className={`text-white font-semibold ${viewMode === 'grid' ? 'text-lg' : 'text-xl'} mb-2 line-clamp-2`} 
-                            style={{ direction: getTextDirection(
-                              item.suggested_title || item.title || item.video_title || 'Processing...'
-                            ) }}>
+                        <h4 className={`text-white font-semibold ${viewMode === 'grid' ? 'text-lg' : 'text-xl'} mb-2 line-clamp-2`} style={{
+                        direction: getTextDirection(item.suggested_title || item.title || item.video_title || 'Processing...')
+                      }}>
                           {/* Always show the generated/suggested title first, fallback to video title */}
                           {item.suggested_title || item.title || item.video_title || 'Processing...'}
                         </h4>
                         
                         {/* Original Video Information - Enhanced */}
-                        {activeStage === 'review' && item.video_title && (
-                          <div className="mb-3 p-3 bg-slate-800/50 rounded-lg border border-slate-700/50">
+                        {activeStage === 'review' && item.video_title && <div className="mb-3 p-3 bg-slate-800/50 rounded-lg border border-slate-700/50">
                             <div className="flex items-center gap-2 mb-2">
                               <Play className="w-4 h-4 text-slate-400" />
                               <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Original Video</span>
                             </div>
-                            <h5 className="text-sm font-medium text-slate-200 mb-1 line-clamp-2"
-                                style={{ direction: getTextDirection(item.video_title) }}>
+                            <h5 className="text-sm font-medium text-slate-200 mb-1 line-clamp-2" style={{
+                          direction: getTextDirection(item.video_title)
+                        }}>
                               {item.video_title}
                             </h5>
                             <div className="flex items-center gap-3 text-xs text-slate-400">
                               <span>{item.channel_name}</span>
-                              {item.video_duration && (
-                                <>
+                              {item.video_duration && <>
                                   <span>•</span>
-                                  <span>{item.video_duration}</span>
-                                </>
-                              )}
+                                  <span>{formatVideoDuration(item.video_duration)}</span>
+                                </>}
                               <span>•</span>
                               <span>{new Date(item.created_at).toLocaleDateString()}</span>
                             </div>
-                          </div>
-                        )}
+                          </div>}
                         
                         {/* Summary - Enhanced with full content and RTL support */}
                         <div className="mb-3">
-                          <p className={`text-slate-300 text-sm ${
-                              viewMode === 'grid' 
-                                ? (expandedCards.has(item.id) ? 'line-clamp-none' : 'line-clamp-3') 
-                                : (expandedCards.has(item.id) ? 'line-clamp-none' : 'line-clamp-4')
-                            }`}
-                            style={{ direction: getTextDirection(
-                              item.summary || item.excerpt || item.content?.substring(0, 200) + '...' || 'Processing video content...'
-                            ) }}>
+                          <p className={`text-slate-300 text-sm ${viewMode === 'grid' ? expandedCards.has(item.id) ? 'line-clamp-none' : 'line-clamp-3' : expandedCards.has(item.id) ? 'line-clamp-none' : 'line-clamp-4'}`} style={{
+                          direction: getTextDirection(item.summary || item.excerpt || item.content?.substring(0, 200) + '...' || 'Processing video content...')
+                        }}>
                             {/* Always show summary first, then fallback to other content */}
                             {item.summary || item.excerpt || item.content?.substring(0, 200) + '...' || 'Processing video content...'}
                           </p>
                           
                           {/* Expand/Collapse toggle for summary */}
-                          {item.summary && item.summary.length > 150 && (
-                            <button
-                              onClick={() => toggleCardExpansion(item.id)}
-                              className="flex items-center gap-1 mt-2 text-xs text-blue-400 hover:text-blue-300 transition-colors"
-                            >
-                              {expandedCards.has(item.id) ? (
-                                <>
+                          {item.summary && item.summary.length > 150 && <button onClick={() => toggleCardExpansion(item.id)} className="flex items-center gap-1 mt-2 text-xs text-blue-400 hover:text-blue-300 transition-colors">
+                              {expandedCards.has(item.id) ? <>
                                   <ChevronUp className="w-3 h-3" />
                                   <span>Show Less</span>
-                                </>
-                              ) : (
-                                <>
+                                </> : <>
                                   <ChevronDown className="w-3 h-3" />
                                   <span>Show More</span>
-                                </>
-                              )}
-                            </button>
-                          )}
+                                </>}
+                            </button>}
                         </div>
 
                         {/* Strategic Information - Enhanced with RTL support - Show for all stages that have the data */}
-                        {(item.strategic_fit || item.strategic_value) && (
-                          <div className="mb-4 space-y-2">
-                            {item.strategic_fit && (
-                              <div className="flex items-center gap-2">
+                        {(item.strategic_fit || item.strategic_value) && <div className="mb-4 space-y-2">
+                            {item.strategic_fit && <div className="flex items-center gap-2">
                                 <div className="w-2 h-2 rounded-full bg-blue-400"></div>
                                 <span className="text-xs font-medium text-blue-400">Strategic Fit:</span>
-                                <span className="text-sm text-slate-300" 
-                                      style={{ direction: getTextDirection(item.strategic_fit) }}>
+                                <span className="text-sm text-slate-300" style={{
+                            direction: getTextDirection(item.strategic_fit)
+                          }}>
                                   {item.strategic_fit}
                                 </span>
-                              </div>
-                            )}
-                            {item.strategic_value && (
-                              <div className="flex items-center gap-2">
+                              </div>}
+                            {item.strategic_value && <div className="flex items-center gap-2">
                                 <div className="w-2 h-2 rounded-full bg-green-400"></div>
                                 <span className="text-xs font-medium text-green-400">Strategic Value:</span>
-                                <span className="text-sm text-slate-300"
-                                      style={{ direction: getTextDirection(item.strategic_value) }}>
+                                <span className="text-sm text-slate-300" style={{
+                            direction: getTextDirection(item.strategic_value)
+                          }}>
                                   {item.strategic_value}
                                 </span>
-                              </div>
-                            )}
-                          </div>
-                        )}
+                              </div>}
+                          </div>}
                         
                         <div className={`flex items-center gap-4 text-xs text-slate-400 mb-4 ${viewMode === 'grid' ? 'flex-wrap' : ''}`}>
                           <div className="flex items-center gap-1">
                             <User className="w-3 h-3" />
-                            <button
-                              onClick={() => navigate('/channels')}
-                              className="text-slate-400 hover:text-blue-400 hover:underline transition-colors duration-200 cursor-pointer"
-                            >
+                            <button onClick={() => navigate('/channels')} className="text-slate-400 hover:text-blue-400 hover:underline transition-colors duration-200 cursor-pointer">
                               {item.channel_name || 'Unknown Channel'}
                             </button>
                           </div>
                           
-                          {activeStage === 'processing' && (
-                            <>
+                          {activeStage === 'processing' && <>
                               <div className="flex items-center gap-1">
                                 <Clock className="w-3 h-3" />
                                 <span>Processing...</span>
                               </div>
-                              {item.strategic_value && (
-                                <div className="flex items-center gap-1">
+                              {item.strategic_value && <div className="flex items-center gap-1">
                                   <TrendingUp className="w-3 h-3" />
                                   <span>Strategic Value: {item.strategic_value}</span>
-                                </div>
-                              )}
-                            </>
-                          )}
+                                </div>}
+                            </>}
                           
-                          {activeStage === 'review' && (
-                            <div className="flex items-center gap-1">
+                          {activeStage === 'review' && <div className="flex items-center gap-1">
                               <Calendar className="w-3 h-3" />
                               <span>{new Date(item.created_at).toLocaleDateString()}</span>
-                            </div>
-                          )}
+                            </div>}
                           
-                          {(activeStage === 'generation' || activeStage === 'banner' || activeStage === 'final' || activeStage === 'queue' || activeStage === 'published') && (
-                            <>
+                          {(activeStage === 'generation' || activeStage === 'banner' || activeStage === 'final' || activeStage === 'queue' || activeStage === 'published') && <>
                               <div className="flex items-center gap-1">
                                 <FileText className="w-3 h-3" />
                                 <span>~{Math.floor((item.content?.length || 0) / 5) || 800} words</span>
@@ -1082,189 +747,109 @@ const AuthorityDashboard = () => {
                                 <Clock className="w-3 h-3" />
                                 <span>~{Math.ceil((item.content?.length || 4000) / 1000)} min read</span>
                               </div>
-                            </>
-                          )}
+                            </>}
                         </div>
                         
                          {/* Generation Progress for articles being generated */}
-                         {activeStage === 'generation' && item.status === 'generating_full_article' && (
-                           <div className="mb-4">
-                             <ArticleGenerationProgress
-                               articleId={item.id}
-                               customerId={customerId}
-                               onComplete={() => {
-                                 console.log('Article generation completed:', item.id);
-                                 refetch(); // Refresh data when generation completes
-                               }}
-                             />
-                           </div>
-                         )}
+                         {activeStage === 'generation' && item.status === 'generating_full_article' && <div className="mb-4">
+                             <ArticleGenerationProgress articleId={item.id} customerId={customerId} onComplete={() => {
+                          console.log('Article generation completed:', item.id);
+                          refetch(); // Refresh data when generation completes
+                        }} />
+                           </div>}
                          
                           {/* New 2x3 Button Grid Layout */}
                           <div className="w-full">
-                            {activeStage === 'review' ? (
-                              <div className="grid grid-cols-3 gap-2 mb-2">
+                            {activeStage === 'review' ? <div className="grid grid-cols-3 gap-2 mb-2">
                                 {/* Top Row: Approve, Review, Reject */}
-                                <Button 
-                                  onClick={() => handleApproveWithAnimation(item)}
-                                  disabled={approvingId === item.id}
-                                  className={`px-4 py-2 rounded-md transition-all duration-500 transform ${
-                                    approvingId === item.id && animationStep === 'initial'
-                                      ? 'bg-green-300 text-green-900 border-green-400 scale-105 shadow-lg shadow-green-400/50'
-                                      : 'bg-green-300 hover:bg-green-400 text-green-900 hover:scale-102'
-                                  }`}
-                                  size="sm"
-                                  style={{
-                                    backgroundColor: '#86efac',
-                                    color: '#065f46',
-                                    borderRadius: '6px',
-                                    padding: '8px 16px',
-                                    transition: 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
-                                    transform: approvingId === item.id && animationStep === 'initial' ? 'scale(1.05)' : 'scale(1)'
-                                  }}
-                                >
-                                  {approvingId === item.id && animationStep === 'initial' 
-                                    ? '✅ Approved' 
-                                    : '✅ Approve'
-                                  }
+                                <Button onClick={() => handleApproveWithAnimation(item)} disabled={approvingId === item.id} className={`px-4 py-2 rounded-md transition-all duration-500 transform ${approvingId === item.id && animationStep === 'initial' ? 'bg-green-300 text-green-900 border-green-400 scale-105 shadow-lg shadow-green-400/50' : 'bg-green-300 hover:bg-green-400 text-green-900 hover:scale-102'}`} size="sm" style={{
+                            backgroundColor: '#86efac',
+                            color: '#065f46',
+                            borderRadius: '6px',
+                            padding: '8px 16px',
+                            transition: 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
+                            transform: approvingId === item.id && animationStep === 'initial' ? 'scale(1.05)' : 'scale(1)'
+                          }}>
+                                  {approvingId === item.id && animationStep === 'initial' ? '✅ Approved' : '✅ Approve'}
                                 </Button>
                                 
-                                <Button 
-                                  onClick={() => navigate('/article-preview')}
-                                  disabled={approvingId === item.id}
-                                  size="sm"
-                                  style={{
-                                    backgroundColor: '#3b82f6',
-                                    color: 'white',
-                                    borderRadius: '6px',
-                                    padding: '8px 16px'
-                                  }}
-                                  className="transition-all duration-200 hover:bg-blue-600"
-                                >
+                                <Button onClick={() => navigate('/article-preview')} disabled={approvingId === item.id} size="sm" style={{
+                            backgroundColor: '#3b82f6',
+                            color: 'white',
+                            borderRadius: '6px',
+                            padding: '8px 16px'
+                          }} className="transition-all duration-200 hover:bg-blue-600">
                                   👁️ Review
                                 </Button>
                                 
-                                <Button 
-                                  onClick={() => {
-                                    toast({
-                                      title: "Article Rejected",
-                                      description: "Article removed from queue",
-                                      variant: "destructive"
-                                    });
-                                  }}
-                                  disabled={approvingId === item.id}
-                                  size="sm"
-                                  style={{
-                                    backgroundColor: '#fca5a5',
-                                    color: '#991b1b',
-                                    borderRadius: '6px',
-                                    padding: '8px 16px'
-                                  }}
-                                  className="transition-all duration-200 hover:bg-red-400"
-                                >
+                                <Button onClick={() => {
+                            toast({
+                              title: "Article Rejected",
+                              description: "Article removed from queue",
+                              variant: "destructive"
+                            });
+                          }} disabled={approvingId === item.id} size="sm" style={{
+                            backgroundColor: '#fca5a5',
+                            color: '#991b1b',
+                            borderRadius: '6px',
+                            padding: '8px 16px'
+                          }} className="transition-all duration-200 hover:bg-red-400">
                                   🗑️ Reject
                                 </Button>
-                              </div>
-                            ) : (
-                              <div className="grid grid-cols-3 gap-2 mb-2">
+                              </div> : <div className="grid grid-cols-3 gap-2 mb-2">
                                 {/* Top Row: Stage-specific action button spans 3 columns */}
-                                <Button 
-                                  onClick={() => {
-                                    if (activeStage === 'published') {
-                                      window.open(item.wordpress_url || '#', '_blank');
-                                    } else {
-                                      navigate(`/articles/${item.id}`);
-                                    }
-                                  }}
-                                  className={`col-span-3 ${
-                                    activeStage === 'processing' ? 'bg-slate-600 hover:bg-slate-700' :
-                                    activeStage === 'generation' ? 'bg-amber-600 hover:bg-amber-700' :
-                                    activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' :
-                                    activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' :
-                                    activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' :
-                                    activeStage === 'published' ? 'bg-emerald-600 hover:bg-emerald-700' :
-                                    'bg-gray-600 hover:bg-gray-700'
-                                  }`}
-                                  size="sm"
-                                  style={{
-                                    borderRadius: '6px',
-                                    padding: '8px 16px'
-                                  }}
-                                >
-                                  {activeStage === 'processing' ? (
-                                    <>
+                                <Button onClick={() => {
+                            if (activeStage === 'published') {
+                              window.open(item.wordpress_url || '#', '_blank');
+                            } else {
+                              navigate(`/articles/${item.id}`);
+                            }
+                          }} className={`col-span-3 ${activeStage === 'processing' ? 'bg-slate-600 hover:bg-slate-700' : activeStage === 'generation' ? 'bg-amber-600 hover:bg-amber-700' : activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' : activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' : activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' : activeStage === 'published' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-gray-600 hover:bg-gray-700'}`} size="sm" style={{
+                            borderRadius: '6px',
+                            padding: '8px 16px'
+                          }}>
+                                  {activeStage === 'processing' ? <>
                                       <Play className="w-4 h-4 mr-2" />
                                       View Queue
-                                    </>
-                                  ) : activeStage === 'generation' ? (
-                                    <>
+                                    </> : activeStage === 'generation' ? <>
                                       <Zap className="w-4 h-4 mr-2" />
                                       Monitor
-                                    </>
-                                  ) : activeStage === 'banner' ? (
-                                    <>
+                                    </> : activeStage === 'banner' ? <>
                                       <ImageIcon className="w-4 h-4 mr-2" />
                                       Review Banner
-                                    </>
-                                  ) : activeStage === 'final' ? (
-                                    <>
+                                    </> : activeStage === 'final' ? <>
                                       <CheckCircle2 className="w-4 h-4 mr-2" />
                                       Approve
-                                    </>
-                                  ) : activeStage === 'queue' ? (
-                                    <>
+                                    </> : activeStage === 'queue' ? <>
                                       <Send className="w-4 h-4 mr-2" />
                                       Publish
-                                    </>
-                                  ) : activeStage === 'published' ? (
-                                    <>
+                                    </> : activeStage === 'published' ? <>
                                       <ExternalLink className="w-4 h-4 mr-2" />
                                       View Live
-                                    </>
-                                  ) : 'View'}
+                                    </> : 'View'}
                                 </Button>
-                              </div>
-                            )}
+                              </div>}
                             
                             {/* Bottom Row: Edit and More buttons */}
                             <div className="grid grid-cols-2 gap-2">
-                              <Button 
-                                onClick={() => navigate(`/articles/${item.id}`)}
-                                size="sm"
-                                className="bg-slate-600 hover:bg-slate-700 text-white transition-all duration-200"
-                                style={{
-                                  borderRadius: '6px',
-                                  padding: '8px 16px'
-                                }}
-                              >
+                              <Button onClick={() => navigate(`/articles/${item.id}`)} size="sm" className="bg-slate-600 hover:bg-slate-700 text-white transition-all duration-200" style={{
+                            borderRadius: '6px',
+                            padding: '8px 16px'
+                          }}>
                                 ✏️ Edit
                               </Button>
                               
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button 
-                                    size="sm"
-                                    className="bg-slate-600 hover:bg-slate-700 text-white transition-all duration-200"
-                                    style={{
-                                      borderRadius: '6px',
-                                      padding: '8px 16px'
-                                    }}
-                                  >
+                                  <Button size="sm" className="bg-slate-600 hover:bg-slate-700 text-white transition-all duration-200" style={{
+                                borderRadius: '6px',
+                                padding: '8px 16px'
+                              }}>
                                     ⋮ More
                                   </Button>
                                 </DropdownMenuTrigger>
-                                  <DropdownMenuContent 
-                                    align="end" 
-                                    className="w-48 bg-slate-800 border-slate-700"
-                                  >
-                                    {item.channel_name && (
-                                      <EnhancedChannelRemovalDialog 
-                                        channelName={item.channel_name}
-                                        onRemove={() => handleRemoveChannel(item.channel_name)}
-                                        isRemoving={removingChannel === item.channel_name}
-                                        getAwaitingReviewCount={getChannelAwaitingReviewCount}
-                                      />
-                                    )}
+                                  <DropdownMenuContent align="end" className="w-48 bg-slate-800 border-slate-700">
+                                    {item.channel_name && <EnhancedChannelRemovalDialog channelName={item.channel_name} onRemove={() => handleRemoveChannel(item.channel_name)} isRemoving={removingChannel === item.channel_name} getAwaitingReviewCount={getChannelAwaitingReviewCount} />}
                                    </DropdownMenuContent>
                                 </DropdownMenu>
                                </div>
@@ -1273,8 +858,7 @@ const AuthorityDashboard = () => {
                          </div>
                          
                          {/* Animation Overlays */}
-                         {approvingId === item.id && animationStep === 'transition' && (
-                           <>
+                         {approvingId === item.id && animationStep === 'transition' && <>
                              {/* Floating Arrow Animation */}
                              <div className="absolute inset-0 pointer-events-none">
                                <div className="relative w-full h-full">
@@ -1297,31 +881,25 @@ const AuthorityDashboard = () => {
                                  </div>
                                </div>
                              </div>
-                           </>
-                         )}
+                           </>}
                        </CardContent>
-                     </Card>
-              );
+                     </Card>;
             })}
             
-            {getArticlesByStage(activeStage).length === 0 && (
-              <div className="text-center py-12">
+            {getArticlesByStage(activeStage).length === 0 && <div className="text-center py-12">
                 <div className="text-white/40 mb-4">
                   {React.createElement(stages.find(s => s.id === activeStage)?.icon || FileText, {
-                    className: "w-16 h-16 mx-auto mb-4"
-                  })}
+                  className: "w-16 h-16 mx-auto mb-4"
+                })}
                   <p className="text-xl mb-2">No articles in this stage</p>
                   <p className="text-sm text-white/60">Articles will appear here when they reach the "{stages.find(s => s.id === activeStage)?.title}" stage</p>
                 </div>
-              </div>
-            )}
+              </div>}
           </div>
         </div>
 
       </div>
       </div>
-    </TooltipProvider>
-  );
+    </TooltipProvider>;
 };
-
 export default AuthorityDashboard;
