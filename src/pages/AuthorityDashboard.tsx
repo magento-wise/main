@@ -987,18 +987,44 @@ const AuthorityDashboard = () => {
                           }} className="transition-all duration-200 hover:bg-red-400">
                                   <X className="w-4 h-4" />
                                 </Button>
-                              </div> : activeStage !== 'published' && <div className="grid grid-cols-3 gap-2 mb-2">
-                                {/* Top Row: Stage-specific action button spans 3 columns - Hidden for published articles */}
-                                <Button onClick={() => {
+              </div> : activeStage !== 'published' && <div className="grid grid-cols-2 gap-2 mb-2">
+                                 {/* Approve and Reject buttons for processing stage */}
+                                 {activeStage === 'processing' ? <>
+                                   <Button onClick={() => {
+                                     toast({
+                                       title: "Preview Approved",
+                                       description: "Article preview has been approved"
+                                     });
+                                   }} size="sm" style={{
+                                     backgroundColor: '#10b981',
+                                     color: 'white',
+                                     borderRadius: '6px',
+                                     padding: '8px 16px'
+                                   }} className="transition-all duration-200 hover:bg-green-600">
+                                     <CheckCircle2 className="w-4 h-4" />
+                                   </Button>
+                                   
+                                   <Button onClick={() => {
+                                     toast({
+                                       title: "Article Rejected",
+                                       description: "Article removed from queue",
+                                       variant: "destructive"
+                                     });
+                                   }} size="sm" style={{
+                                     backgroundColor: '#fca5a5',
+                                     color: '#991b1b',
+                                     borderRadius: '6px',
+                                     padding: '8px 16px'
+                                   }} className="transition-all duration-200 hover:bg-red-400">
+                                     <X className="w-4 h-4" />
+                                   </Button>
+                                 </> : <Button onClick={() => {
                             navigate(`/dashboard`);
-                          }} className={`col-span-3 ${activeStage === 'processing' ? 'bg-slate-600 hover:bg-slate-700' : activeStage === 'generation' ? 'bg-amber-600 hover:bg-amber-700' : activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' : activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' : activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-gray-600 hover:bg-gray-700'}`} size="sm" style={{
+                          }} className={`col-span-2 ${activeStage === 'generation' ? 'bg-amber-600 hover:bg-amber-700' : activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' : activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' : activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-gray-600 hover:bg-gray-700'}`} size="sm" style={{
                             borderRadius: '6px',
                             padding: '8px 16px'
                           }}>
-                                  {activeStage === 'processing' ? <>
-                                      <Play className="w-4 h-4 mr-2" />
-                                      View Queue
-                                    </> : activeStage === 'generation' ? <>
+                                  {activeStage === 'generation' ? <>
                                       <Zap className="w-4 h-4 mr-2" />
                                       Monitor
                                     </> : activeStage === 'banner' ? <>
@@ -1011,7 +1037,7 @@ const AuthorityDashboard = () => {
                                       <Send className="w-4 h-4 mr-2" />
                                       Publish
                                     </> : 'View'}
-                                </Button>
+                                </Button>}
                               </div>}
                             
                             {/* Bottom Row: Edit and More buttons - Hidden for published articles */}
