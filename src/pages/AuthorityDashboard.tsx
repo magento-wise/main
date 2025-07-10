@@ -782,208 +782,210 @@ const AuthorityDashboard = () => {
                           )}
                         </div>
                         
-                        <div className={`flex gap-2 ${viewMode === 'grid' ? 'flex-col' : 'flex-row'}`}>
-                          {/* Enhanced Approval Workflow for Review Stage */}
-                          {activeStage === 'review' ? (
-                            <div className={`flex gap-2 ${viewMode === 'grid' ? 'flex-col' : 'flex-row'} ${viewMode === 'grid' ? 'w-full' : 'flex-1'}`}>
-                              {/* Approve Button */}
-                              <Button 
-                                onClick={() => handleApproveWithAnimation(item)}
-                                disabled={approvingId === item.id}
-                                className={`${viewMode === 'grid' ? 'flex-1' : ''} transition-all duration-500 ${
-                                  approvingId === item.id && animationStep === 'initial'
-                                    ? 'bg-green-200 text-green-900 border-green-400'
-                                    : 'bg-green-100 hover:bg-green-200 text-green-800 border border-green-300'
-                                }`}
-                                size="sm"
-                              >
-                                {approvingId === item.id && animationStep === 'initial' 
-                                  ? '✅ Approved' 
-                                  : '✅ Approve'
-                                }
-                              </Button>
-                              
-                              {/* Review Button */}
-                              <Button 
-                                onClick={() => navigate('/article-preview')}
-                                className={`${viewMode === 'grid' ? 'flex-1' : ''} bg-blue-600 hover:bg-blue-700 text-white`}
-                                size="sm"
-                              >
-                                <Eye className="w-4 h-4 mr-2" />
-                                Review
-                              </Button>
-                              
-                              {/* Reject Button */}
-                              <Button 
-                                onClick={() => {
-                                  toast({
-                                    title: "Article Rejected",
-                                    description: "Article removed from queue",
-                                    variant: "destructive"
-                                  });
-                                  // Add reject logic here
-                                }}
-                                className={`${viewMode === 'grid' ? 'flex-1' : ''} bg-red-100 hover:bg-red-200 text-red-800 border border-red-300 transition-colors duration-200`}
-                                size="sm"
-                              >
-                                🗑️ Reject
-                              </Button>
-                            </div>
-                          ) : (
-                            /* Default Button for Other Stages */
-                            <Button 
-                              onClick={() => {
-                                if (activeStage === 'published') {
-                                  // Open published article
-                                  window.open(item.wordpress_url || '#', '_blank');
-                                } else {
-                                  // Navigate to detailed view
-                                  navigate(`/articles/${item.id}`);
-                                }
-                              }}
-                              className={`${viewMode === 'grid' ? 'w-full' : 'flex-1'} ${
-                                activeStage === 'processing' ? 'bg-slate-600 hover:bg-slate-700' :
-                                activeStage === 'generation' ? 'bg-amber-600 hover:bg-amber-700' :
-                                activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' :
-                                activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' :
-                                activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' :
-                                activeStage === 'published' ? 'bg-emerald-600 hover:bg-emerald-700' :
-                                'bg-gray-600 hover:bg-gray-700'
-                              }`}
-                              size="sm"
-                            >
-                              {activeStage === 'processing' ? (
-                                <>
-                                  <Play className="w-4 h-4 mr-2" />
-                                  View Queue
-                                </>
-                              ) : activeStage === 'generation' ? (
-                                <>
-                                  <Zap className="w-4 h-4 mr-2" />
-                                  Monitor
-                                </>
-                              ) : activeStage === 'banner' ? (
-                                <>
-                                  <ImageIcon className="w-4 h-4 mr-2" />
-                                  Review Banner
-                                </>
-                              ) : activeStage === 'final' ? (
-                                <>
-                                  <CheckCircle2 className="w-4 h-4 mr-2" />
-                                  Approve
-                                </>
-                              ) : activeStage === 'queue' ? (
-                                <>
-                                  <Send className="w-4 h-4 mr-2" />
-                                  Publish
-                                </>
-                              ) : activeStage === 'published' ? (
-                                <>
-                                  <ExternalLink className="w-4 h-4 mr-2" />
-                                  View Live
-                                </>
-                              ) : 'View'}
-                            </Button>
+                         <div className={`flex gap-2 ${viewMode === 'grid' ? 'flex-col' : 'flex-row'}`}>
+                           {/* Enhanced Approval Workflow for Review Stage */}
+                           {activeStage === 'review' ? (
+                             <div className={`flex gap-2 ${viewMode === 'grid' ? 'flex-col' : 'flex-row'} ${viewMode === 'grid' ? 'w-full' : 'flex-1'}`}>
+                               {/* Approve Button */}
+                               <Button 
+                                 onClick={() => handleApproveWithAnimation(item)}
+                                 disabled={approvingId === item.id}
+                                 className={`${viewMode === 'grid' ? 'flex-1' : ''} transition-all duration-500 ${
+                                   approvingId === item.id && animationStep === 'initial'
+                                     ? 'bg-green-200 text-green-900 border-green-400'
+                                     : 'bg-green-100 hover:bg-green-200 text-green-800 border border-green-300'
+                                 }`}
+                                 size="sm"
+                               >
+                                 {approvingId === item.id && animationStep === 'initial' 
+                                   ? '✅ Approved' 
+                                   : '✅ Approve'
+                                 }
+                               </Button>
+                               
+                               {/* Review Button */}
+                               <Button 
+                                 onClick={() => navigate('/article-preview')}
+                                 disabled={approvingId === item.id}
+                                 className={`${viewMode === 'grid' ? 'flex-1' : ''} bg-blue-600 hover:bg-blue-700 text-white`}
+                                 size="sm"
+                               >
+                                 <Eye className="w-4 h-4 mr-2" />
+                                 Review
+                               </Button>
+                               
+                               {/* Reject Button */}
+                               <Button 
+                                 onClick={() => {
+                                   toast({
+                                     title: "Article Rejected",
+                                     description: "Article removed from queue",
+                                     variant: "destructive"
+                                   });
+                                   // Add reject logic here
+                                 }}
+                                 disabled={approvingId === item.id}
+                                 className={`${viewMode === 'grid' ? 'flex-1' : ''} bg-red-100 hover:bg-red-200 text-red-800 border border-red-300 transition-colors duration-200`}
+                                 size="sm"
+                               >
+                                 🗑️ Reject
+                               </Button>
+                             </div>
+                           ) : (
+                             <div className={`flex gap-2 ${viewMode === 'grid' ? 'flex-col' : 'flex-row'} ${viewMode === 'grid' ? 'w-full' : 'flex-1'}`}>
+                               {/* Default Button for Other Stages */}
+                               <Button 
+                                 onClick={() => {
+                                   if (activeStage === 'published') {
+                                     // Open published article
+                                     window.open(item.wordpress_url || '#', '_blank');
+                                   } else {
+                                     // Navigate to detailed view
+                                     navigate(`/articles/${item.id}`);
+                                   }
+                                 }}
+                                 className={`${viewMode === 'grid' ? 'flex-1' : ''} ${
+                                   activeStage === 'processing' ? 'bg-slate-600 hover:bg-slate-700' :
+                                   activeStage === 'generation' ? 'bg-amber-600 hover:bg-amber-700' :
+                                   activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' :
+                                   activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' :
+                                   activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' :
+                                   activeStage === 'published' ? 'bg-emerald-600 hover:bg-emerald-700' :
+                                   'bg-gray-600 hover:bg-gray-700'
+                                 }`}
+                                 size="sm"
+                               >
+                                 {activeStage === 'processing' ? (
+                                   <>
+                                     <Play className="w-4 h-4 mr-2" />
+                                     View Queue
+                                   </>
+                                 ) : activeStage === 'generation' ? (
+                                   <>
+                                     <Zap className="w-4 h-4 mr-2" />
+                                     Monitor
+                                   </>
+                                 ) : activeStage === 'banner' ? (
+                                   <>
+                                     <ImageIcon className="w-4 h-4 mr-2" />
+                                     Review Banner
+                                   </>
+                                 ) : activeStage === 'final' ? (
+                                   <>
+                                     <CheckCircle2 className="w-4 h-4 mr-2" />
+                                     Approve
+                                   </>
+                                 ) : activeStage === 'queue' ? (
+                                   <>
+                                     <Send className="w-4 h-4 mr-2" />
+                                     Publish
+                                   </>
+                                 ) : activeStage === 'published' ? (
+                                   <>
+                                     <ExternalLink className="w-4 h-4 mr-2" />
+                                     View Live
+                                   </>
+                                 ) : 'View'}
+                               </Button>
+                               
+                               {/* Edit Button */}
+                               <Button 
+                                 variant="outline" 
+                                 size="sm" 
+                                 className={`border-slate-600 text-white hover:bg-slate-700 ${viewMode === 'grid' ? 'flex-1' : ''}`}
+                                 onClick={() => navigate(`/articles/${item.id}`)}
+                               >
+                                 <Edit className="w-4 h-4" />
+                               </Button>
+                               
+                               {/* More Options Dropdown with Channel Removal */}
+                               <DropdownMenu>
+                                 <DropdownMenuTrigger asChild>
+                                   <Button 
+                                     variant="outline" 
+                                     size="sm" 
+                                     className={`border-slate-600 text-white hover:bg-slate-700 ${viewMode === 'grid' ? 'flex-1' : ''}`}
+                                   >
+                                     <MoreVertical className="w-4 h-4" />
+                                   </Button>
+                                 </DropdownMenuTrigger>
+                                 <DropdownMenuContent 
+                                   align="end" 
+                                   className="w-48 bg-slate-800 border-slate-700"
+                                 >
+                                   {item.channel_name && (
+                                     <AlertDialog>
+                                       <AlertDialogTrigger asChild>
+                                         <DropdownMenuItem 
+                                           className="text-red-400 focus:text-red-300 focus:bg-red-500/20 cursor-pointer"
+                                           onSelect={(e) => e.preventDefault()}
+                                         >
+                                           <Trash2 className="w-4 h-4 mr-2" />
+                                           🗑️ Remove Channel
+                                         </DropdownMenuItem>
+                                       </AlertDialogTrigger>
+                                       <AlertDialogContent className="bg-slate-800 border-slate-700">
+                                         <AlertDialogHeader>
+                                           <AlertDialogTitle className="text-white">
+                                             Remove {item.channel_name}?
+                                           </AlertDialogTitle>
+                                           <AlertDialogDescription className="text-slate-300">
+                                             This will stop monitoring this channel and affect future content discovery. 
+                                             This action cannot be undone.
+                                           </AlertDialogDescription>
+                                         </AlertDialogHeader>
+                                         <AlertDialogFooter>
+                                           <AlertDialogCancel className="bg-slate-700 text-white border-slate-600 hover:bg-slate-600">
+                                             Cancel
+                                           </AlertDialogCancel>
+                                           <AlertDialogAction 
+                                             onClick={() => handleRemoveChannel(item.channel_name)}
+                                             disabled={removingChannel === item.channel_name}
+                                             className="bg-red-600 hover:bg-red-700 text-white"
+                                           >
+                                             {removingChannel === item.channel_name ? 'Removing...' : 'Remove Channel'}
+                                           </AlertDialogAction>
+                                         </AlertDialogFooter>
+                                       </AlertDialogContent>
+                                     </AlertDialog>
+                                   )}
+                                 </DropdownMenuContent>
+                               </DropdownMenu>
                              </div>
                            )}
-                           
-                           {/* Animation Overlays */}
-                           {approvingId === item.id && animationStep === 'transition' && (
-                             <>
-                               {/* Floating Arrow Animation */}
-                               <div className="absolute inset-0 pointer-events-none">
-                                 <div className="relative w-full h-full">
-                                   <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
-                                     <div className="animate-bounce">
-                                       <div className="flex items-center text-green-400">
-                                         <div className="w-8 h-0.5 bg-green-400 rounded-full animate-pulse"></div>
-                                         <div className="ml-1 w-0 h-0 border-l-[6px] border-l-green-400 border-t-[3px] border-t-transparent border-b-[3px] border-b-transparent"></div>
-                                       </div>
-                                     </div>
-                                   </div>
+                         </div>
+                       </div>
+                     </div>
+                     
+                     {/* Animation Overlays */}
+                     {approvingId === item.id && animationStep === 'transition' && (
+                       <>
+                         {/* Floating Arrow Animation */}
+                         <div className="absolute inset-0 pointer-events-none">
+                           <div className="relative w-full h-full">
+                             <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+                               <div className="animate-bounce">
+                                 <div className="flex items-center text-green-400">
+                                   <div className="w-8 h-0.5 bg-green-400 rounded-full animate-pulse"></div>
+                                   <div className="ml-1 w-0 h-0 border-l-[6px] border-l-green-400 border-t-[3px] border-t-transparent border-b-[3px] border-b-transparent"></div>
                                  </div>
                                </div>
-                               
-                               {/* Text Overlay */}
-                               <div className="absolute inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center pointer-events-none">
-                                 <div className="text-center">
-                                   <div className="bg-green-100 text-green-800 px-4 py-2 rounded-lg shadow-lg">
-                                     <span className="font-medium">Moving to Article Generation...</span>
-                                   </div>
-                                 </div>
-                               </div>
-                             </>
-                           )}
-                           
-                            <div className={`flex gap-2 ${viewMode === 'grid' ? 'w-full' : ''}`}>
-                             <Button 
-                               variant="outline" 
-                               size="sm" 
-                               className={`border-slate-600 text-white hover:bg-slate-700 ${viewMode === 'grid' ? 'flex-1' : ''}`}
-                               onClick={() => navigate(`/articles/${item.id}`)}
-                             >
-                               <Edit className="w-4 h-4" />
-                             </Button>
-                             
-                             {/* More Options Dropdown with Channel Removal */}
-                             <DropdownMenu>
-                               <DropdownMenuTrigger asChild>
-                                 <Button 
-                                   variant="outline" 
-                                   size="sm" 
-                                   className={`border-slate-600 text-white hover:bg-slate-700 ${viewMode === 'grid' ? 'flex-1' : ''}`}
-                                 >
-                                   <MoreVertical className="w-4 h-4" />
-                                 </Button>
-                               </DropdownMenuTrigger>
-                               <DropdownMenuContent 
-                                 align="end" 
-                                 className="w-48 bg-slate-800 border-slate-700"
-                               >
-                                 {item.channel_name && (
-                                   <AlertDialog>
-                                     <AlertDialogTrigger asChild>
-                                       <DropdownMenuItem 
-                                         className="text-red-400 focus:text-red-300 focus:bg-red-500/20 cursor-pointer"
-                                         onSelect={(e) => e.preventDefault()}
-                                       >
-                                         <Trash2 className="w-4 h-4 mr-2" />
-                                         🗑️ Remove Channel
-                                       </DropdownMenuItem>
-                                     </AlertDialogTrigger>
-                                     <AlertDialogContent className="bg-slate-800 border-slate-700">
-                                       <AlertDialogHeader>
-                                         <AlertDialogTitle className="text-white">
-                                           Remove {item.channel_name}?
-                                         </AlertDialogTitle>
-                                         <AlertDialogDescription className="text-slate-300">
-                                           This will stop monitoring this channel and affect future content discovery. 
-                                           This action cannot be undone.
-                                         </AlertDialogDescription>
-                                       </AlertDialogHeader>
-                                       <AlertDialogFooter>
-                                         <AlertDialogCancel className="bg-slate-700 text-white border-slate-600 hover:bg-slate-600">
-                                           Cancel
-                                         </AlertDialogCancel>
-                                         <AlertDialogAction 
-                                           onClick={() => handleRemoveChannel(item.channel_name)}
-                                           disabled={removingChannel === item.channel_name}
-                                           className="bg-red-600 hover:bg-red-700 text-white"
-                                         >
-                                           {removingChannel === item.channel_name ? 'Removing...' : 'Remove Channel'}
-                                         </AlertDialogAction>
-                                       </AlertDialogFooter>
-                                     </AlertDialogContent>
-                                   </AlertDialog>
-                                 )}
-                               </DropdownMenuContent>
-                             </DropdownMenu>
+                             </div>
                            </div>
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                         </div>
+                         
+                         {/* Text Overlay */}
+                         <div className="absolute inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center pointer-events-none">
+                           <div className="text-center">
+                             <div className="bg-green-100 text-green-800 px-4 py-2 rounded-lg shadow-lg">
+                               <span className="font-medium">Moving to Article Generation...</span>
+                             </div>
+                           </div>
+                         </div>
+                       </>
+                     )}
+                   </CardContent>
+                 </Card>
               );
             })}
             
