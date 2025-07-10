@@ -102,6 +102,8 @@ const DEFAULT_CLAUDE_PROMPT = `You are a master content enhancement specialist w
 - Include specific examples and implementation steps
 - **Language**: Write the entire response in {{language}}
 
+**LANGUAGE NORMALIZATION NOTE**: The {{language}} variable automatically handles case-insensitive language detection. Supported languages include: English, Hebrew (עברית), Spanish (español), French (français), German (deutsch), Italian (italiano), Portuguese (português), Russian (русский), Chinese (中文), Japanese (日本語), Korean (한국어), Arabic (العربية).
+
 **CRITICAL**: The enhanced content must feel uniquely crafted for {{customer.company || 'the company'}} and their {{customer.strategy_settings.targetAudience || 'target audience'}}, addressing their specific challenges while maintaining the original article's valuable insights.
 
 Format response as:
