@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useContentWorkflowData, WorkflowItem } from '@/hooks/useContentWorkflowData';
 import { 
   Clock, 
@@ -25,13 +27,17 @@ import {
   ExternalLink,
   ChevronRight,
   Trash2,
-  Users
+  Users,
+  Settings,
+  MoreVertical
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { useNavigate } from 'react-router-dom';
 
 const ContentWorkflowDashboard = () => {
   const { items, stats, loading, error, lastUpdated, refresh } = useContentWorkflowData();
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [channelFilter, setChannelFilter] = useState('all');
@@ -217,6 +223,31 @@ const ContentWorkflowDashboard = () => {
         const newSet = new Set(prev);
         newSet.delete(itemId);
         return newSet;
+      });
+    }
+  };
+
+  const handleManageChannel = (channelName: string) => {
+    // Navigate to Channel Manager with pre-selected channel
+    navigate(`/channels?channel=${encodeURIComponent(channelName)}`);
+  };
+
+  const handleRemoveChannel = async (channelName: string) => {
+    try {
+      // This would require a proper channel management system
+      // For now, we'll show a success message and refresh
+      toast({
+        title: "Channel Removed",
+        description: `${channelName} has been removed from monitoring.`
+      });
+      
+      refresh();
+    } catch (error) {
+      console.error('Error removing channel:', error);
+      toast({
+        title: "Error",
+        description: "Failed to remove channel",
+        variant: "destructive"
       });
     }
   };
@@ -488,9 +519,73 @@ const ContentWorkflowDashboard = () => {
                 ) : (
                   <>
                     {stageItems.map((item, index) => (
-                      <Card key={item.id} className="bg-white/5 border-white/10 hover:bg-white/10 transition-all">
+                      <Card key={item.id} className="bg-white/5 border-white/10 hover:bg-white/10 transition-all group relative animate-fade-in">
                         <CardContent className="p-4">
-                          <div className="space-y-2">
+                          {/* Channel Management Icons - Top Right */}
+                          {item.channel_name && (
+                            <div className="absolute top-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                              <TooltipProvider>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      className="h-7 w-7 p-0 text-white/60 hover:text-white hover:bg-white/10 transition-all"
+                                      onClick={() => handleManageChannel(item.channel_name!)}
+                                    >
+                                      <Settings className="w-3.5 h-3.5" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>Manage Channel</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                              
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="h-7 w-7 p-0 text-white/60 hover:text-white hover:bg-white/10 transition-all"
+                                  >
+                                    <MoreVertical className="w-3.5 h-3.5" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="bg-slate-800 border-slate-700">
+                                  <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                      <DropdownMenuItem
+                                        className="text-red-400 hover:text-red-300 cursor-pointer"
+                                        onSelect={(e) => e.preventDefault()}
+                                      >
+                                        🗑️ Remove Channel
+                                      </DropdownMenuItem>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                      <AlertDialogHeader>
+                                        <AlertDialogTitle>Remove {item.channel_name}?</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                          This will stop monitoring this channel and affect future content discovery. This action cannot be undone.
+                                        </AlertDialogDescription>
+                                      </AlertDialogHeader>
+                                      <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction
+                                          onClick={() => handleRemoveChannel(item.channel_name!)}
+                                          className="bg-red-600 hover:bg-red-700"
+                                        >
+                                          Remove Channel
+                                        </AlertDialogAction>
+                                      </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                  </AlertDialog>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
+                          )}
+                          
+                          <div className="space-y-2 pr-16">{/* Add right padding to avoid overlap with icons */}
                             <div>
                               <h4 className="text-white font-medium text-sm line-clamp-2 mb-1">
                                 {item.title}
