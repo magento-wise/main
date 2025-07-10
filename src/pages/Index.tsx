@@ -1,6 +1,6 @@
 
 import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -65,7 +65,14 @@ const Index = () => {
     enabled: !!user && !ownerLoading && !ownerConfig
   });
 
+  const location = useLocation();
+  
   useEffect(() => {
+    // Only redirect if we're actually on the index page (/ or /dashboard)
+    if (location.pathname !== '/' && location.pathname !== '/dashboard') {
+      return;
+    }
+
     console.log('Index useEffect: user=', user?.email, 'loading=', loading, 'ownerLoading=', ownerLoading, 'customerLoading=', customerLoading);
     
     // Don't redirect while still loading authentication state
@@ -123,7 +130,7 @@ const Index = () => {
     } else {
       console.log('No user, showing homepage');
     }
-  }, [user, loading, ownerLoading, customerLoading, ownerConfig, customerData, navigate]);
+  }, [user, loading, ownerLoading, customerLoading, ownerConfig, customerData, navigate, location]);
 
   // Show loading state while checking authentication or user roles
   if (loading || (user && (ownerLoading || customerLoading))) {
