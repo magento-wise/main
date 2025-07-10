@@ -1,13 +1,48 @@
 
 import { VideoData, CustomerData } from './types.ts';
 
+// Normalize language names to proper case for consistent handling
+function normalizeLanguage(language: string): string {
+  const normalizedLang = language.toLowerCase().trim();
+  
+  const languageMap: { [key: string]: string } = {
+    'english': 'English',
+    'hebrew': 'Hebrew',
+    'spanish': 'Spanish', 
+    'french': 'French',
+    'german': 'German',
+    'italian': 'Italian',
+    'portuguese': 'Portuguese',
+    'russian': 'Russian',
+    'chinese': 'Chinese',
+    'japanese': 'Japanese',
+    'korean': 'Korean',
+    'arabic': 'Arabic',
+    'עברית': 'Hebrew', // Native Hebrew name
+    'español': 'Spanish', // Native Spanish name
+    'français': 'French', // Native French name
+    'deutsch': 'German', // Native German name
+    'italiano': 'Italian', // Native Italian name
+    'português': 'Portuguese', // Native Portuguese name
+    'русский': 'Russian', // Native Russian name
+    '中文': 'Chinese', // Native Chinese name
+    '日本語': 'Japanese', // Native Japanese name
+    '한국어': 'Korean', // Native Korean name
+    'العربية': 'Arabic' // Native Arabic name
+  };
+  
+  return languageMap[normalizedLang] || language; // Return original if not found in map
+}
+
 export async function generateArticlePreview(
   videoData: VideoData,
   customer: CustomerData,
   supabase: any
 ): Promise<{ suggested_title: string; summary: string; strategic_value: string; strategic_fit: string }> {
   const strategySettings = customer.strategy_settings || {};
-  const language = strategySettings.language || 'English';
+  const rawLanguage = strategySettings.language || 'English';
+  // Normalize language to proper case for better prompt handling
+  const language = normalizeLanguage(rawLanguage);
   
   console.log(`🎯 Generating preview for video: ${videoData.title}`);
   
@@ -152,7 +187,9 @@ export async function generateFullArticle(
   previewData?: any
 ): Promise<{ title: string; content: string; excerpt: string }> {
   const strategySettings = customer.strategy_settings || {};
-  const language = strategySettings.language || 'English';
+  const rawLanguage = strategySettings.language || 'English';
+  // Normalize language to proper case for better prompt handling
+  const language = normalizeLanguage(rawLanguage);
   
   console.log(`📝 Starting full article generation for: ${videoData.title}`);
   console.log(`📊 Video stats: ${videoData.views || 0} views, ${videoData.duration || 'unknown'} duration`);

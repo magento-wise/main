@@ -1,6 +1,39 @@
 
 import { CustomerData } from './types.ts';
 
+// Normalize language names to proper case for consistent handling
+function normalizeLanguage(language: string): string {
+  const normalizedLang = language.toLowerCase().trim();
+  
+  const languageMap: { [key: string]: string } = {
+    'english': 'English',
+    'hebrew': 'Hebrew',
+    'spanish': 'Spanish', 
+    'french': 'French',
+    'german': 'German',
+    'italian': 'Italian',
+    'portuguese': 'Portuguese',
+    'russian': 'Russian',
+    'chinese': 'Chinese',
+    'japanese': 'Japanese',
+    'korean': 'Korean',
+    'arabic': 'Arabic',
+    'עברית': 'Hebrew', // Native Hebrew name
+    'español': 'Spanish', // Native Spanish name
+    'français': 'French', // Native French name
+    'deutsch': 'German', // Native German name
+    'italiano': 'Italian', // Native Italian name
+    'português': 'Portuguese', // Native Portuguese name
+    'русский': 'Russian', // Native Russian name
+    '中文': 'Chinese', // Native Chinese name
+    '日本語': 'Japanese', // Native Japanese name
+    '한국어': 'Korean', // Native Korean name
+    'العربية': 'Arabic' // Native Arabic name
+  };
+  
+  return languageMap[normalizedLang] || language; // Return original if not found in map
+}
+
 export async function shouldEnhanceArticle(customerId: string): Promise<boolean> {
   // Enhancement is now enabled for ALL customers
   return true;
@@ -17,7 +50,9 @@ export async function enhanceArticleWithClaude(
     console.log(`🎨 Starting Claude enhancement for article ${articleId}`);
     
     const strategySettings = customer.strategy_settings || {};
-    const language = strategySettings.language || 'English';
+    const rawLanguage = strategySettings.language || 'English';
+    // Normalize language to proper case for better prompt handling
+    const language = normalizeLanguage(rawLanguage);
     
     const enhancementPrompt = `You are enhancing an AI-generated article to premium quality. 
 

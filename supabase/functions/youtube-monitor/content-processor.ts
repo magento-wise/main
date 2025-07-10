@@ -1,4 +1,37 @@
 
+// Normalize language names to proper case for consistent handling
+function normalizeLanguage(language: string): string {
+  const normalizedLang = language.toLowerCase().trim();
+  
+  const languageMap: { [key: string]: string } = {
+    'english': 'English',
+    'hebrew': 'Hebrew',
+    'spanish': 'Spanish', 
+    'french': 'French',
+    'german': 'German',
+    'italian': 'Italian',
+    'portuguese': 'Portuguese',
+    'russian': 'Russian',
+    'chinese': 'Chinese',
+    'japanese': 'Japanese',
+    'korean': 'Korean',
+    'arabic': 'Arabic',
+    'עברית': 'Hebrew', // Native Hebrew name
+    'español': 'Spanish', // Native Spanish name
+    'français': 'French', // Native French name
+    'deutsch': 'German', // Native German name
+    'italiano': 'Italian', // Native Italian name
+    'português': 'Portuguese', // Native Portuguese name
+    'русский': 'Russian', // Native Russian name
+    '中文': 'Chinese', // Native Chinese name
+    '日本語': 'Japanese', // Native Japanese name
+    '한국어': 'Korean', // Native Korean name
+    'العربية': 'Arabic' // Native Arabic name
+  };
+  
+  return languageMap[normalizedLang] || language; // Return original if not found in map
+}
+
 export class ContentProcessor {
   private supabase: any
 
@@ -87,7 +120,7 @@ export class ContentProcessor {
   }
 
   private getSystemPrompt(strategySettings: any): string {
-    const language = strategySettings?.language || 'English'
+    const language = normalizeLanguage(strategySettings?.language || 'English')
     const contentGoal = strategySettings?.contentGoal || 'informative'
     const communicationStyle = strategySettings?.communicationStyle || 'professional'
     
@@ -110,7 +143,7 @@ Always structure your response with clear sections, compelling headlines, and pr
   }
 
   private buildComprehensivePrompt(title: string, content: string, strategySettings: any, metadata: any): string {
-    const language = strategySettings?.language || 'English'
+    const language = normalizeLanguage(strategySettings?.language || 'English')
     const contentGoal = strategySettings?.contentGoal || 'informative'
     const messageStyle = strategySettings?.messageStyle || ['Professional']
     const contentLength = strategySettings?.contentLength || 'medium'
