@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useContentWorkflowData, WorkflowItem } from '@/hooks/useContentWorkflowData';
 import { 
   Clock, 
@@ -29,13 +30,21 @@ import { supabase } from '@/integrations/supabase/client';
 const ContentWorkflowDashboard = () => {
   const { items, stats, loading, error, lastUpdated, refresh } = useContentWorkflowData();
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [channelFilter, setChannelFilter] = useState('all');
+  const [stageFilter, setStageFilter] = useState('all');
   const [processingActions, setProcessingActions] = useState<Set<string>>(new Set());
 
-  // Filter items based on search
-  const filteredItems = items.filter(item =>
-    item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    item.channel_name?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Filter items based on search and filters
+  const filteredItems = items.filter(item => {
+    const matchesSearch = item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         item.channel_name?.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesStatus = statusFilter === 'all' || item.status === statusFilter;
+    const matchesChannel = channelFilter === 'all' || item.channel_name === channelFilter;
+    const matchesStage = stageFilter === 'all' || item.stage === stageFilter;
+    
+    return matchesSearch && matchesStatus && matchesChannel && matchesStage;
+  });
 
   // Group items by stage
   const groupedItems = filteredItems.reduce((acc, item) => {
@@ -307,26 +316,73 @@ const ContentWorkflowDashboard = () => {
         </div>
       </div>
 
-      {/* Search and Controls */}
-      <div className="flex flex-col sm:flex-row gap-4 max-w-4xl mx-auto">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-          <Input
-            placeholder="Search articles, channels..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 bg-white/5 border-white/20 text-white placeholder-gray-400"
-          />
-        </div>
-        <Button
-          onClick={refresh}
-          variant="outline"
-          className="border-white/20 text-white hover:bg-white/10"
-        >
-          <RefreshCw className="w-4 h-4 mr-2" />
-          Refresh
-        </Button>
-      </div>
+      {/* Search and Filters */}
+      <Card className="bg-white/10 backdrop-blur-md border-white/20 max-w-7xl mx-auto">
+        <CardContent className="p-4">
+          <div className="flex flex-col lg:flex-row gap-4 items-center">
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <Input
+                placeholder="Search by title, channel, keywords..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10 bg-white/10 border-white/20 text-white placeholder-gray-300"
+              />
+            </div>
+            <Select value={stageFilter} onValueChange={setStageFilter}>
+              <SelectTrigger className="w-48 bg-white/10 border-white/20 text-white">
+                <SelectValue placeholder="Filter by stage" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Stages</SelectItem>
+                <SelectItem value="processing_queue">Processing Queue</SelectItem>
+                <SelectItem value="awaiting_review">Awaiting Review</SelectItem>
+                <SelectItem value="full_generation">Full Generation</SelectItem>
+                <SelectItem value="banner_approval">Banner Approval</SelectItem>
+                <SelectItem value="final_approval">Final Approval</SelectItem>
+                <SelectItem value="publishing_queue">Publishing Queue</SelectItem>
+                <SelectItem value="published">Published</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-48 bg-white/10 border-white/20 text-white">
+                <SelectValue placeholder="Filter by status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="processing">Processing</SelectItem>
+                <SelectItem value="awaiting_preview">Awaiting Preview</SelectItem>
+                <SelectItem value="generating_full_article">Generating Article</SelectItem>
+                <SelectItem value="preview_approved">Preview Approved</SelectItem>
+                <SelectItem value="awaiting_final_approval">Awaiting Final Approval</SelectItem>
+                <SelectItem value="ready_to_publish">Ready to Publish</SelectItem>
+                <SelectItem value="published">Published</SelectItem>
+                <SelectItem value="approved">Approved</SelectItem>
+                <SelectItem value="rejected">Rejected</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={channelFilter} onValueChange={setChannelFilter}>
+              <SelectTrigger className="w-48 bg-white/10 border-white/20 text-white">
+                <SelectValue placeholder="Filter by channel" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Channels</SelectItem>
+                {Array.from(new Set(items.map(item => item.channel_name).filter(Boolean))).map(channel => (
+                  <SelectItem key={channel} value={channel!}>{channel}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              onClick={refresh}
+              variant="outline"
+              className="border-white/20 text-white hover:bg-white/10"
+            >
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Refresh
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Workflow Stages */}
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
