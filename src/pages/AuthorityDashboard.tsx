@@ -337,24 +337,22 @@ const AuthorityDashboard = () => {
                   onClick={() => setActiveStage(stage.id)}
                   className={`
                     p-4 rounded-lg border-2 transition-all duration-200 text-left
-                    ${isActive 
-                      ? `${stage.bgColor} ${stage.borderColor} border-b-4` 
-                      : 'bg-white border-gray-200 hover:bg-gray-50'
-                    }
+                    ${stage.bgColor} ${stage.borderColor}
+                    ${isActive ? 'border-b-4 scale-105' : 'hover:scale-102'}
                   `}
                 >
                   <div className="flex items-center gap-2 mb-2">
-                    <Icon className={`w-4 h-4 ${isActive ? stage.textColor : 'text-gray-600'}`} />
-                    <span className={`font-medium text-sm ${isActive ? stage.textColor : 'text-gray-700'}`}>
+                    <Icon className={`w-4 h-4 ${stage.textColor}`} />
+                    <span className={`font-medium text-sm ${stage.textColor}`}>
                       {stage.title}
                     </span>
                     {count > 0 && (
-                      <span className={`text-xs px-2 py-1 rounded-full ${isActive ? 'bg-white/20' : 'bg-gray-100'}`}>
+                      <span className={`text-xs px-2 py-1 rounded-full ${isActive ? 'bg-white/30' : 'bg-white/20'} ${stage.textColor}`}>
                         {count}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-gray-500 italic">
+                  <p className="text-xs text-gray-600 italic">
                     {stage.description}
                   </p>
                 </button>
