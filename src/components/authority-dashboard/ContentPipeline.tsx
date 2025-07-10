@@ -54,27 +54,52 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
   currentStreak,
   onRefresh
 }) => {
-  // Animation state
+  // Enhanced Animation state for all stage transitions
   const [approvingId, setApprovingId] = useState<string | null>(null);
-  const [animationStep, setAnimationStep] = useState<'initial' | 'transition' | 'complete' | null>(null);
+  const [animationStep, setAnimationStep] = useState<
+    'initial' | 'stage1' | 'stage2' | 'stage3' | 'stage4' | 'stage5' | 'complete' | null
+  >(null);
   const [movingItem, setMovingItem] = useState<any | null>(null);
+  const [animationProgress, setAnimationProgress] = useState(0);
+  const [stageTransition, setStageTransition] = useState<{
+    from: string;
+    to: string;
+    item: any;
+  } | null>(null);
 
-  // Handle approval with animation
+  // Handle approval with enhanced movie-like animation
   const handleApproveWithAnimation = async (item: ArticlePreview) => {
     const itemId = item.id;
     setApprovingId(itemId);
     setMovingItem(item);
+    setStageTransition({ from: 'review', to: 'generation', item });
     
     try {
-      // Step 1: Initial Animation (0.5 seconds) - highlight in review stage
+      // Stage 1: Initial highlight animation (0.5s)
       setAnimationStep('initial');
+      setAnimationProgress(0);
       await new Promise(resolve => setTimeout(resolve, 500));
 
-      // Step 2: Stage Transition Animation (1 second) - move to generation stage
-      setAnimationStep('transition');
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Stage 2: Begin transition with glow effect (0.5s)
+      setAnimationStep('stage1');
+      setAnimationProgress(20);
+      await new Promise(resolve => setTimeout(resolve, 500));
 
-      // Step 3: Database update
+      // Stage 3: Mid-transition with scaling (0.5s)
+      setAnimationStep('stage2');
+      setAnimationProgress(40);
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      // Stage 4: Moving across stages (0.5s)
+      setAnimationStep('stage3');
+      setAnimationProgress(60);
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      // Stage 5: Arriving at destination (0.5s)
+      setAnimationStep('stage4');
+      setAnimationProgress(80);
+
+      // Database update
       const { error } = await supabase
         .from('article_previews')
         .update({
@@ -85,21 +110,27 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
       if (error) throw error;
 
-      // Step 4: Complete animation
-      setAnimationStep('complete');
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      // Stage 6: Final celebration animation
+      setAnimationStep('stage5');
+      setAnimationProgress(100);
       
       toast({
-        title: "Article Approved!",
-        description: "Article moved to Full Article Generation stage and will be processed automatically.",
+        title: "🎉 Article Approved!",
+        description: "Moving through pipeline with cinematic transition!",
         variant: "default"
       });
 
+      // Complete the animation
+      setAnimationStep('complete');
+      
       // Refresh data to show updated pipeline
       if (onRefresh) {
         onRefresh();
       }
 
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await new Promise(resolve => setTimeout(resolve, 1000));
       
     } catch (error) {
       console.error('Error approving article:', error);
@@ -113,6 +144,8 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       setApprovingId(null);
       setAnimationStep(null);
       setMovingItem(null);
+      setAnimationProgress(0);
+      setStageTransition(null);
     }
   };
 
@@ -167,19 +200,76 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     const qualityScore = item.quality_score || (85 + Math.random() * 15);
     const isHighQuality = qualityScore >= 95;
 
-    // Animation classes
+    // Enhanced animation classes for cinematic effects
     const isApproving = approvingId === item.id;
-    const shouldShowInGeneration = animationStep === 'transition' && movingItem?.id === item.id && stage === 'generation';
-    const shouldHideFromReview = animationStep === 'transition' && movingItem?.id === item.id && stage === 'review';
+    const isMovingItem = movingItem?.id === item.id;
+    const isInTransition = stageTransition && isMovingItem;
+    
+    // Multi-stage animation classes
+    const getAnimationClasses = () => {
+      if (!isApproving || !isMovingItem) return '';
+      
+      const baseClasses = 'transition-all duration-500 ease-in-out transform-gpu';
+      
+      switch (animationStep) {
+        case 'initial':
+          if (stage === 'review') {
+            return `${baseClasses} bg-gradient-to-r from-green-500/40 to-emerald-500/40 border-green-400 scale-105 shadow-2xl shadow-green-400/60 animate-pulse`;
+          }
+          break;
+          
+        case 'stage1':
+          if (stage === 'review') {
+            return `${baseClasses} bg-gradient-to-r from-green-500/50 to-cyan-500/50 border-cyan-400 scale-110 shadow-2xl shadow-cyan-400/80 animate-pulse brightness-125`;
+          }
+          break;
+          
+        case 'stage2':
+          if (stage === 'review') {
+            return `${baseClasses} opacity-75 scale-95 blur-sm rotate-1 translate-x-4 shadow-xl`;
+          }
+          break;
+          
+        case 'stage3':
+          if (stage === 'review') {
+            return `${baseClasses} opacity-50 scale-75 blur-md rotate-2 translate-x-12 translate-y-4`;
+          }
+          if (stage === 'generation') {
+            return `${baseClasses} opacity-75 scale-95 blur-sm -rotate-1 -translate-x-4 bg-cyan-500/20 border-cyan-300`;
+          }
+          break;
+          
+        case 'stage4':
+          if (stage === 'review') {
+            return `${baseClasses} opacity-0 scale-50 blur-lg rotate-3 translate-x-20 translate-y-8`;
+          }
+          if (stage === 'generation') {
+            return `${baseClasses} opacity-100 scale-105 blur-none rotate-0 translate-x-0 translate-y-0 bg-gradient-to-r from-cyan-500/40 to-blue-500/40 border-cyan-400 shadow-xl shadow-cyan-400/60`;
+          }
+          break;
+          
+        case 'stage5':
+          if (stage === 'generation') {
+            return `${baseClasses} bg-gradient-to-r from-cyan-500/50 to-purple-500/50 border-purple-400 scale-110 shadow-2xl shadow-purple-400/80 animate-bounce brightness-125`;
+          }
+          break;
+          
+        case 'complete':
+          if (stage === 'generation') {
+            return `${baseClasses} bg-gradient-to-r from-green-500/30 to-cyan-500/30 border-green-400 scale-105 shadow-lg shadow-green-400/50`;
+          }
+          break;
+      }
+      
+      return baseClasses;
+    };
 
     return (
       <Card 
         key={item.id}
         className={`
-          bg-white/10 backdrop-blur-sm border-white/20 hover:bg-white/20 transition-all duration-300 cursor-pointer group
-          ${isApproving && animationStep === 'initial' && stage === 'review' ? 'bg-green-500/30 border-green-400 scale-105 shadow-lg shadow-green-400/50 animate-pulse' : ''}
-          ${shouldHideFromReview ? 'opacity-0 scale-90 transform translate-x-full' : ''}
-          ${shouldShowInGeneration ? 'opacity-100 scale-105 transform animate-bounce bg-cyan-500/30 border-cyan-400 shadow-lg shadow-cyan-400/50' : ''}
+          bg-white/10 backdrop-blur-sm border-white/20 hover:bg-white/20 transition-all duration-300 cursor-pointer group relative overflow-hidden
+          ${getAnimationClasses()}
         `}
         onClick={() => {
           if (stage === 'review' && !isApproving) {
@@ -189,13 +279,35 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
           }
         }}
       >
-        <CardContent className="p-4">
+        {/* Animated background gradient for moving items */}
+        {isInTransition && animationStep && ['stage1', 'stage2', 'stage3', 'stage4', 'stage5'].includes(animationStep) && (
+          <div className="absolute inset-0 animate-pulse">
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-[shimmer_1.5s_ease-in-out_infinite] transform -skew-x-12"></div>
+          </div>
+        )}
+        
+        {/* Progress indicator for animations */}
+        {isApproving && animationProgress > 0 && (
+          <div className="absolute top-0 left-0 h-1 bg-gradient-to-r from-green-400 to-cyan-400 transition-all duration-500 ease-out" 
+               style={{ width: `${animationProgress}%` }}>
+            <div className="absolute right-0 top-0 w-4 h-1 bg-white/60 animate-pulse"></div>
+          </div>
+        )}
+
+        <CardContent className="p-4 relative z-10">
           <div className="space-y-3">
             <div className="flex items-start justify-between">
               <h4 className="text-base font-semibold text-white line-clamp-2 group-hover:text-blue-300 transition-colors">
                 {title || 'Processing...'}
-                {shouldShowInGeneration && (
-                  <span className="ml-2 text-green-300 animate-pulse">✅ Approved!</span>
+                {isInTransition && animationStep === 'stage5' && (
+                  <span className="ml-2 text-green-300 animate-bounce font-bold">
+                    🎉✨ Moving to Generation!
+                  </span>
+                )}
+                {isInTransition && animationStep === 'complete' && (
+                  <span className="ml-2 text-purple-300 animate-pulse font-bold">
+                    ✅ Ready for AI Processing!
+                  </span>
                 )}
               </h4>
               {stage === 'review' && potentialXP > 0 && (
@@ -238,13 +350,19 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                         disabled={isApproving}
                         className={`
                           px-3 py-1 text-xs font-medium transition-all duration-300
-                          ${isApproving ? 'bg-green-600 text-white scale-105' : 'bg-green-500 hover:bg-green-600 text-white'}
+                          ${isApproving ? 'bg-gradient-to-r from-green-600 to-cyan-600 text-white scale-105 shadow-lg' : 'bg-green-500 hover:bg-green-600 text-white'}
                         `}
                       >
                         {isApproving ? (
                           <>
                             <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-1" />
-                            Approving...
+                            {animationStep === 'initial' && 'Highlighting...'}
+                            {animationStep === 'stage1' && 'Preparing...'}
+                            {animationStep === 'stage2' && 'Moving...'}
+                            {animationStep === 'stage3' && 'Transitioning...'}
+                            {animationStep === 'stage4' && 'Arriving...'}
+                            {animationStep === 'stage5' && 'Celebrating...'}
+                            {animationStep === 'complete' && 'Complete!'}
                           </>
                         ) : (
                           <>
@@ -275,9 +393,20 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                 <div className="space-y-2">
                   <p className="text-sm text-cyan-300 flex items-center gap-2 font-medium">
                     <Zap className="w-4 h-4" />
-                    {shouldShowInGeneration ? '🎉 Just approved! Generating...' : '⚡ AI creating your content...'}
+                    {isInTransition && animationStep === 'stage4' ? '🎉 Just approved! Starting generation...' : 
+                     isInTransition && animationStep === 'stage5' ? '✨ Cinematic transition complete!' :
+                     isInTransition && animationStep === 'complete' ? '🚀 AI processing started!' :
+                     '⚡ AI creating your content...'}
                   </p>
-                  <Progress value={shouldShowInGeneration ? 15 : 65 + (index * 10)} className="h-3" />
+                  <Progress 
+                    value={
+                      isInTransition && animationStep === 'stage4' ? 25 :
+                      isInTransition && animationStep === 'stage5' ? 50 :
+                      isInTransition && animationStep === 'complete' ? 75 :
+                      65 + (index * 10)
+                    } 
+                    className="h-3" 
+                  />
                 </div>
               )}
               
