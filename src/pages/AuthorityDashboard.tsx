@@ -197,12 +197,14 @@ const AuthorityDashboard = () => {
     
     switch (stage) {
       case 'processing':
-        const processingItems = contentQueue?.filter(item => 
+        // Processing Queue should show article_previews with 'processing' status
+        const processingItems = articlePreviews?.filter(item => 
           item.status === 'processing' || item.status === 'pending'
         ).slice(0, 3) || [];
         console.log('Processing items found:', processingItems.length, processingItems);
         return processingItems;
       case 'review':
+        // Review stage shows article_previews that need approval
         return articlePreviews?.filter(p => p.status === 'pending').slice(0, 3) || [];
       case 'generation':
         return articles?.filter(a => 
@@ -239,7 +241,8 @@ const AuthorityDashboard = () => {
   const getArticleCountByStage = (stage: StageType) => {
     switch (stage) {
       case 'processing':
-        return contentQueue?.filter(item => 
+        // Processing Queue shows article_previews with 'processing' status
+        return articlePreviews?.filter(item => 
           item.status === 'processing' || item.status === 'pending'
         ).length || 0;
       case 'review':
@@ -570,7 +573,7 @@ const AuthorityDashboard = () => {
                         
                         <p className={`text-slate-300 text-sm mb-3 ${viewMode === 'grid' ? 'line-clamp-2' : 'line-clamp-3'}`}>
                           {activeStage === 'processing' 
-                            ? item.transcript?.substring(0, 200) + '...' || 'Processing video content...'
+                            ? item.summary || 'Processing video content...'
                             : activeStage === 'review' 
                             ? item.summary
                             : item.excerpt || item.content?.substring(0, 200) + '...' || 'No description available'}
@@ -583,10 +586,18 @@ const AuthorityDashboard = () => {
                           </div>
                           
                           {activeStage === 'processing' && (
-                            <div className="flex items-center gap-1">
-                              <Clock className="w-3 h-3" />
-                              <span>Processing...</span>
-                            </div>
+                            <>
+                              <div className="flex items-center gap-1">
+                                <Clock className="w-3 h-3" />
+                                <span>Processing...</span>
+                              </div>
+                              {item.strategic_value && (
+                                <div className="flex items-center gap-1">
+                                  <TrendingUp className="w-3 h-3" />
+                                  <span>Strategic Value: {item.strategic_value}</span>
+                                </div>
+                              )}
+                            </>
                           )}
                           
                           {activeStage === 'review' && (
