@@ -63,13 +63,72 @@ interface Stage {
   borderColor: string;
   textColor: string;
 }
+// Stage color mapping with dynamic backgrounds
+const stageColors = {
+  processing: { 
+    bg: 'bg-gradient-to-br from-slate-800/5 to-slate-900/5', 
+    border: 'border-slate-400', 
+    text: 'text-slate-400',
+    card: 'border-slate-400/50 bg-slate-500/10',
+    active: 'bg-slate-500/20 border-slate-500',
+    mainBg: 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900'
+  },
+  review: { 
+    bg: 'bg-gradient-to-br from-orange-800/5 to-amber-900/5', 
+    border: 'border-orange-400', 
+    text: 'text-orange-400',
+    card: 'border-orange-400/50 bg-orange-500/10',
+    active: 'bg-orange-500/20 border-orange-500',
+    mainBg: 'bg-gradient-to-br from-orange-900 via-orange-800 to-amber-900'
+  },
+  generation: { 
+    bg: 'bg-gradient-to-br from-purple-800/5 to-indigo-900/5', 
+    border: 'border-purple-400', 
+    text: 'text-purple-400',
+    card: 'border-purple-400/50 bg-purple-500/10',
+    active: 'bg-purple-500/20 border-purple-500',
+    mainBg: 'bg-gradient-to-br from-purple-900 via-purple-800 to-indigo-900'
+  },
+  banner: { 
+    bg: 'bg-gradient-to-br from-pink-800/5 to-rose-900/5', 
+    border: 'border-pink-400', 
+    text: 'text-pink-400',
+    card: 'border-pink-400/50 bg-pink-500/10',
+    active: 'bg-pink-500/20 border-pink-500',
+    mainBg: 'bg-gradient-to-br from-pink-900 via-pink-800 to-rose-900'
+  },
+  final: { 
+    bg: 'bg-gradient-to-br from-green-800/5 to-emerald-900/5', 
+    border: 'border-green-400', 
+    text: 'text-green-400',
+    card: 'border-green-400/50 bg-green-500/10',
+    active: 'bg-green-500/20 border-green-500',
+    mainBg: 'bg-gradient-to-br from-green-900 via-green-800 to-emerald-900'
+  },
+  queue: { 
+    bg: 'bg-gradient-to-br from-blue-800/5 to-indigo-900/5', 
+    border: 'border-blue-400', 
+    text: 'text-blue-400',
+    card: 'border-blue-400/50 bg-blue-500/10',
+    active: 'bg-blue-500/20 border-blue-500',
+    mainBg: 'bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900'
+  },
+  published: { 
+    bg: 'bg-gradient-to-br from-teal-800/5 to-cyan-900/5', 
+    border: 'border-teal-400', 
+    text: 'text-teal-400',
+    card: 'border-teal-400/50 bg-teal-500/10',
+    active: 'bg-teal-500/20 border-teal-500',
+    mainBg: 'bg-gradient-to-br from-teal-900 via-teal-800 to-cyan-900'
+  }
+};
+
 const stages: Stage[] = [{
   id: 'processing',
   title: 'Processing Queue',
   description: 'Draft & Development',
   icon: Edit,
-  bgColor: 'bg-blue-50',
-  // Light blue (#dbeafe)
+  bgColor: 'bg-slate-50',
   borderColor: 'border-slate-400',
   textColor: 'text-slate-600'
 }, {
@@ -77,35 +136,31 @@ const stages: Stage[] = [{
   title: 'Awaiting Review',
   description: 'Quality Check',
   icon: Eye,
-  bgColor: 'bg-amber-50',
-  // Light amber/yellow (#fef3c7)
-  borderColor: 'border-blue-400',
-  textColor: 'text-blue-600'
+  bgColor: 'bg-orange-50',
+  borderColor: 'border-orange-400',
+  textColor: 'text-orange-600'
 }, {
   id: 'generation',
   title: 'Full Article Generation',
   description: 'Content Creation',
   icon: FileText,
   bgColor: 'bg-purple-50',
-  // Light purple (#f3e8ff)
-  borderColor: 'border-amber-400',
-  textColor: 'text-amber-600'
+  borderColor: 'border-purple-400',
+  textColor: 'text-purple-600'
 }, {
   id: 'banner',
   title: 'Awaiting Banner Approval',
   description: 'Visual Assets',
   icon: Image,
-  bgColor: 'bg-orange-50',
-  // Light orange (#fed7aa)
-  borderColor: 'border-purple-400',
-  textColor: 'text-purple-600'
+  bgColor: 'bg-pink-50',
+  borderColor: 'border-pink-400',
+  textColor: 'text-pink-600'
 }, {
   id: 'final',
   title: 'Awaiting Final Approval',
   description: 'Final Review',
   icon: CheckCircle2,
   bgColor: 'bg-green-50',
-  // Light green (#dcfce7)
   borderColor: 'border-green-400',
   textColor: 'text-green-600'
 }, {
@@ -113,19 +168,17 @@ const stages: Stage[] = [{
   title: 'Publishing Queue',
   description: 'Ready to Publish',
   icon: Send,
-  bgColor: 'bg-indigo-50',
-  // Light indigo (#e0e7ff)
-  borderColor: 'border-indigo-400',
-  textColor: 'text-indigo-600'
+  bgColor: 'bg-blue-50',
+  borderColor: 'border-blue-400',
+  textColor: 'text-blue-600'
 }, {
   id: 'published',
   title: 'Recently Published',
   description: 'Live Content',
   icon: CheckCircle2,
   bgColor: 'bg-teal-50',
-  // Light teal/cyan (#ccfbf1)
-  borderColor: 'border-emerald-400',
-  textColor: 'text-emerald-600'
+  borderColor: 'border-teal-400',
+  textColor: 'text-teal-600'
 }];
 
 // Enhanced Channel Removal Dialog Component
@@ -573,7 +626,7 @@ const AuthorityDashboard = () => {
       </div>;
   }
   return <TooltipProvider>
-      <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900 p-6">
+      <div className={`min-h-screen transition-all duration-300 p-6 ${stageColors[activeStage]?.mainBg || 'bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900'}`}>
       <div className="max-w-[1440px] mx-auto space-y-6">
         
         {/* Header */}
@@ -605,21 +658,24 @@ const AuthorityDashboard = () => {
               const Icon = stage.icon;
               const count = getArticleCountByStage(stage.id);
               const isActive = activeStage === stage.id;
+              const colors = stageColors[stage.id];
               return <button key={stage.id} onClick={() => setActiveStage(stage.id)} className={`
-                    p-4 rounded-lg border-2 transition-all duration-200 text-left
-                    ${stage.bgColor} ${stage.borderColor}
-                    ${isActive ? 'border-b-4 scale-105' : 'hover:scale-102'}
+                    p-4 rounded-lg border-2 transition-all duration-200 text-left hover:scale-102
+                    ${isActive 
+                      ? `${colors.active} shadow-lg scale-105` 
+                      : 'bg-white/5 border-white/20 hover:bg-white/10'
+                    }
                   `}>
                   <div className="flex items-center gap-2 mb-2">
-                    <Icon className={`w-4 h-4 ${stage.textColor}`} />
-                    <span className={`font-medium text-sm ${stage.textColor}`}>
+                    <Icon className={`w-4 h-4 ${isActive ? colors.text : 'text-white/60'}`} />
+                    <span className={`font-medium text-sm ${isActive ? colors.text : 'text-white/80'}`}>
                       {stage.title}
                     </span>
-                    {count > 0 && <span className={`text-xs px-2 py-1 rounded-full ${isActive ? 'bg-white/30' : 'bg-white/20'} ${stage.textColor}`}>
+                    {count > 0 && <span className={`text-xs px-2 py-1 rounded-full ${isActive ? 'bg-white/30' : 'bg-white/20'} ${isActive ? colors.text : 'text-white'}`}>
                         {count}
                       </span>}
                   </div>
-                  <p className="text-xs text-gray-600 italic">
+                  <p className={`text-xs italic ${isActive ? colors.text : 'text-white/60'}`}>
                     {stage.description}
                   </p>
                 </button>;
