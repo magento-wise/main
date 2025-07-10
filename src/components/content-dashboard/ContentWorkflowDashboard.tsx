@@ -307,6 +307,19 @@ const ContentWorkflowDashboard = () => {
         </div>
       </div>
 
+      {/* Search Window */}
+      <div className="max-w-4xl mx-auto">
+        <div className="relative">
+          <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/40 w-5 h-5" />
+          <Input
+            placeholder="Search article previews (title, summary, video, channel)..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-12 pr-4 py-3 bg-white/10 backdrop-blur-md border-white/20 text-white placeholder-white/60 text-base rounded-lg focus:bg-white/15 focus:border-white/30 transition-all"
+          />
+        </div>
+      </div>
+
       {/* Search and Filters */}
       <Card className="bg-white/10 backdrop-blur-md border-white/20 max-w-7xl mx-auto">
         <CardContent className="p-4">
