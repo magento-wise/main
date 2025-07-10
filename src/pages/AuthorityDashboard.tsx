@@ -9,10 +9,28 @@ import {
   FileText, DollarSign, Timer, TrendingUp, CheckCircle2,
   Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play, Edit,
   User, ExternalLink, MoreVertical, Image as ImageIcon, List, Grid3X3,
-  Calendar, Star, Trash2, RefreshCw
+  Calendar, Star, Trash2, RefreshCw, Settings
 } from 'lucide-react';
 import { useRealtimeData } from '@/hooks/useRealtimeData';
 import { toast } from '@/hooks/use-toast';
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger 
+} from '@/components/ui/dropdown-menu';
+import { 
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface UserStats {
   totalArticles: number;
@@ -121,6 +139,7 @@ const AuthorityDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [activeStage, setActiveStage] = useState<StageType>('processing');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
+  const [removingChannel, setRemovingChannel] = useState<string | null>(null);
 
   // Real-time data hook
   const { 
@@ -267,6 +286,61 @@ const AuthorityDashboard = () => {
         return articles?.filter(a => a.status === 'published').length || 0;
       default:
         return 0;
+    }
+  };
+
+  // Handle channel removal
+  const handleRemoveChannel = async (channelName: string) => {
+    if (!channelName) {
+      toast({
+        title: "Error",
+        description: "Channel name is required to remove channel",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setRemovingChannel(channelName);
+    
+    try {
+      // Find the channel by name and customer_id
+      const { data: channels, error: findError } = await supabase
+        .from('youtube_channels')
+        .select('id')
+        .eq('channel_name', channelName)
+        .eq('customer_id', customerId);
+
+      if (findError) throw findError;
+
+      if (!channels || channels.length === 0) {
+        throw new Error('Channel not found');
+      }
+
+      // Remove the channel
+      const { error: deleteError } = await supabase
+        .from('youtube_channels')
+        .delete()
+        .eq('id', channels[0].id);
+
+      if (deleteError) throw deleteError;
+
+      toast({
+        title: "Channel Removed",
+        description: `${channelName} has been removed successfully. Content monitoring for this channel has been stopped.`,
+      });
+
+      // Refresh the data
+      refetch();
+      
+    } catch (error: any) {
+      console.error('Error removing channel:', error);
+      toast({
+        title: "Error removing channel",
+        description: error.message || "Failed to remove channel. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setRemovingChannel(null);
     }
   };
 
@@ -470,28 +544,49 @@ const AuthorityDashboard = () => {
               const stageConfig = stages.find(s => s.id === activeStage);
               
               return (
-                <Card 
-                  key={item.id || index} 
-                  className={`bg-slate-800/90 ${
-                    activeStage === 'processing' ? 'border-slate-500/50 shadow-lg shadow-slate-500/20' :
-                    activeStage === 'review' ? 'border-blue-500/50 shadow-lg shadow-blue-500/20' :
-                    activeStage === 'generation' ? 'border-amber-500/50 shadow-lg shadow-amber-500/20' :
-                    activeStage === 'banner' ? 'border-purple-500/50 shadow-lg shadow-purple-500/20' :
-                    activeStage === 'final' ? 'border-green-500/50 shadow-lg shadow-green-500/20' :
-                    activeStage === 'queue' ? 'border-indigo-500/50 shadow-lg shadow-indigo-500/20' :
-                    activeStage === 'published' ? 'border-emerald-500/50 shadow-lg shadow-emerald-500/20' :
-                    'border-white/10'
-                  } group hover:shadow-lg hover:shadow-${
-                    activeStage === 'processing' ? 'slate' :
-                    activeStage === 'review' ? 'blue' :
-                    activeStage === 'generation' ? 'amber' :
-                    activeStage === 'banner' ? 'purple' :
-                    activeStage === 'final' ? 'green' :
-                    activeStage === 'queue' ? 'indigo' :
-                    activeStage === 'published' ? 'emerald' : 'white'
-                  }-500/30 transition-all duration-200`}
-                >
-                  <CardContent className="p-6">
+                 <Card 
+                   key={item.id || index} 
+                   className={`bg-slate-800/90 relative ${
+                     activeStage === 'processing' ? 'border-slate-500/50 shadow-lg shadow-slate-500/20' :
+                     activeStage === 'review' ? 'border-blue-500/50 shadow-lg shadow-blue-500/20' :
+                     activeStage === 'generation' ? 'border-amber-500/50 shadow-lg shadow-amber-500/20' :
+                     activeStage === 'banner' ? 'border-purple-500/50 shadow-lg shadow-purple-500/20' :
+                     activeStage === 'final' ? 'border-green-500/50 shadow-lg shadow-green-500/20' :
+                     activeStage === 'queue' ? 'border-indigo-500/50 shadow-lg shadow-indigo-500/20' :
+                     activeStage === 'published' ? 'border-emerald-500/50 shadow-lg shadow-emerald-500/20' :
+                     'border-white/10'
+                   } group hover:shadow-lg hover:shadow-${
+                     activeStage === 'processing' ? 'slate' :
+                     activeStage === 'review' ? 'blue' :
+                     activeStage === 'generation' ? 'amber' :
+                     activeStage === 'banner' ? 'purple' :
+                     activeStage === 'final' ? 'green' :
+                     activeStage === 'queue' ? 'indigo' :
+                     activeStage === 'published' ? 'emerald' : 'white'
+                   }-500/30 transition-all duration-200`}
+                 >
+                   {/* Channel Management Icon - Top Right Corner */}
+                   {item.channel_name && (
+                     <div className="absolute top-3 right-3 z-10">
+                       <Tooltip>
+                         <TooltipTrigger asChild>
+                           <Button
+                             variant="ghost"
+                             size="sm"
+                             className="h-8 w-8 p-0 text-slate-400 hover:text-white hover:bg-white/10 opacity-70 hover:opacity-100 transition-all duration-200"
+                             onClick={() => navigate(`/channels?channel=${encodeURIComponent(item.channel_name)}`)}
+                           >
+                             <Settings className="w-4 h-4" />
+                           </Button>
+                         </TooltipTrigger>
+                         <TooltipContent>
+                           <p>Manage Channel</p>
+                         </TooltipContent>
+                       </Tooltip>
+                     </div>
+                   )}
+                   
+                   <CardContent className="p-6">
                     <div className={`${viewMode === 'list' ? 'grid grid-cols-1 lg:grid-cols-12 gap-4' : 'space-y-4'} items-start`}>
                       
                       {/* YouTube Thumbnail */}
@@ -676,31 +771,70 @@ const AuthorityDashboard = () => {
                             ) : 'View'}
                           </Button>
                           
-                          <div className={`flex gap-2 ${viewMode === 'grid' ? 'w-full' : ''}`}>
-                            <Button 
-                              variant="outline" 
-                              size="sm" 
-                              className={`border-slate-600 text-white hover:bg-slate-700 ${viewMode === 'grid' ? 'flex-1' : ''}`}
-                              onClick={() => navigate(`/articles/${item.id}`)}
-                            >
-                              <Edit className="w-4 h-4" />
-                            </Button>
-                            
-                            <Button 
-                              variant="outline" 
-                              size="sm" 
-                              className={`border-slate-600 text-white hover:bg-slate-700 ${viewMode === 'grid' ? 'flex-1' : ''}`}
-                              onClick={() => {
-                                // Open more options menu
-                                toast({
-                                  title: "More Options",
-                                  description: "Additional actions for this article",
-                                });
-                              }}
-                            >
-                              <MoreVertical className="w-4 h-4" />
-                            </Button>
-                          </div>
+                           <div className={`flex gap-2 ${viewMode === 'grid' ? 'w-full' : ''}`}>
+                             <Button 
+                               variant="outline" 
+                               size="sm" 
+                               className={`border-slate-600 text-white hover:bg-slate-700 ${viewMode === 'grid' ? 'flex-1' : ''}`}
+                               onClick={() => navigate(`/articles/${item.id}`)}
+                             >
+                               <Edit className="w-4 h-4" />
+                             </Button>
+                             
+                             {/* More Options Dropdown with Channel Removal */}
+                             <DropdownMenu>
+                               <DropdownMenuTrigger asChild>
+                                 <Button 
+                                   variant="outline" 
+                                   size="sm" 
+                                   className={`border-slate-600 text-white hover:bg-slate-700 ${viewMode === 'grid' ? 'flex-1' : ''}`}
+                                 >
+                                   <MoreVertical className="w-4 h-4" />
+                                 </Button>
+                               </DropdownMenuTrigger>
+                               <DropdownMenuContent 
+                                 align="end" 
+                                 className="w-48 bg-slate-800 border-slate-700"
+                               >
+                                 {item.channel_name && (
+                                   <AlertDialog>
+                                     <AlertDialogTrigger asChild>
+                                       <DropdownMenuItem 
+                                         className="text-red-400 focus:text-red-300 focus:bg-red-500/20 cursor-pointer"
+                                         onSelect={(e) => e.preventDefault()}
+                                       >
+                                         <Trash2 className="w-4 h-4 mr-2" />
+                                         🗑️ Remove Channel
+                                       </DropdownMenuItem>
+                                     </AlertDialogTrigger>
+                                     <AlertDialogContent className="bg-slate-800 border-slate-700">
+                                       <AlertDialogHeader>
+                                         <AlertDialogTitle className="text-white">
+                                           Remove {item.channel_name}?
+                                         </AlertDialogTitle>
+                                         <AlertDialogDescription className="text-slate-300">
+                                           This will stop monitoring this channel and affect future content discovery. 
+                                           This action cannot be undone.
+                                         </AlertDialogDescription>
+                                       </AlertDialogHeader>
+                                       <AlertDialogFooter>
+                                         <AlertDialogCancel className="bg-slate-700 text-white border-slate-600 hover:bg-slate-600">
+                                           Cancel
+                                         </AlertDialogCancel>
+                                         <AlertDialogAction 
+                                           onClick={() => handleRemoveChannel(item.channel_name)}
+                                           disabled={removingChannel === item.channel_name}
+                                           className="bg-red-600 hover:bg-red-700 text-white"
+                                         >
+                                           {removingChannel === item.channel_name ? 'Removing...' : 'Remove Channel'}
+                                         </AlertDialogAction>
+                                       </AlertDialogFooter>
+                                     </AlertDialogContent>
+                                   </AlertDialog>
+                                 )}
+                               </DropdownMenuContent>
+                             </DropdownMenu>
+                           </div>
                         </div>
                       </div>
                     </div>
