@@ -337,70 +337,78 @@ const Dashboard = () => {
           </CardContent>
         </Card>
 
-        {/* Enhanced KPI Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <Card className="bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-md border-green-500/30 hover:bg-slate-800/80 transition-all duration-300 shadow-xl hover:shadow-green-500/20">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-foreground">Articles Published</CardTitle>
-              <div className="flex items-center gap-2">
-                <span className="text-2xl">📄</span>
-                <FileText className="h-6 w-6 text-green-400" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-foreground mb-1">{stats.totalArticles}</div>
-              <p className="text-xs text-green-300 flex items-center gap-1">
-                <TrendingUp className="w-3 h-3" />
-                +{stats.articlesThisMonth} this month
-              </p>
-            </CardContent>
-          </Card>
+        {/* Enhanced KPI Stats Grid - Only show when there's meaningful data */}
+        {(stats.totalArticles > 0 || hasData) && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {stats.totalArticles > 0 && (
+              <Card className="bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-md border-green-500/30 hover:bg-slate-800/80 transition-all duration-300 shadow-xl hover:shadow-green-500/20">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-foreground">Articles Published</CardTitle>
+                  <div className="flex items-center gap-2">
+                    <span className="text-2xl">📄</span>
+                    <FileText className="h-6 w-6 text-green-400" />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-3xl font-bold text-foreground mb-1">{stats.totalArticles}</div>
+                  <p className="text-xs text-green-300 flex items-center gap-1">
+                    <TrendingUp className="w-3 h-3" />
+                    +{stats.articlesThisMonth} this month
+                  </p>
+                </CardContent>
+              </Card>
+            )}
 
-          <Card className="bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-md border-blue-500/30 hover:bg-slate-800/80 transition-all duration-300 shadow-xl hover:shadow-blue-500/20">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-foreground">Money Saved</CardTitle>
-              <div className="flex items-center gap-2">
-                <span className="text-2xl">💰</span>
-                <DollarSign className="h-6 w-6 text-blue-400" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-foreground mb-1">${stats.moneySaved.toLocaleString()}</div>
-              <p className="text-xs text-blue-300">vs hiring writers</p>
-            </CardContent>
-          </Card>
+            {stats.moneySaved > 0 && (
+              <Card className="bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-md border-blue-500/30 hover:bg-slate-800/80 transition-all duration-300 shadow-xl hover:shadow-blue-500/20">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-foreground">Money Saved</CardTitle>
+                  <div className="flex items-center gap-2">
+                    <span className="text-2xl">💰</span>
+                    <DollarSign className="h-6 w-6 text-blue-400" />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-3xl font-bold text-foreground mb-1">${stats.moneySaved.toLocaleString()}</div>
+                  <p className="text-xs text-blue-300">vs hiring writers</p>
+                </CardContent>
+              </Card>
+            )}
 
-          <Card className="bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-md border-purple-500/30 hover:bg-slate-800/80 transition-all duration-300 shadow-xl hover:shadow-purple-500/20">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-foreground">Hours Saved</CardTitle>
-              <div className="flex items-center gap-2">
-                <span className="text-2xl">⏱️</span>
-                <Timer className="h-6 w-6 text-purple-400" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-foreground mb-1">{stats.timeSaved}h</div>
-              <p className="text-xs text-purple-300">This month</p>
-            </CardContent>
-          </Card>
+            {stats.timeSaved > 0 && (
+              <Card className="bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-md border-purple-500/30 hover:bg-slate-800/80 transition-all duration-300 shadow-xl hover:shadow-purple-500/20">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-foreground">Hours Saved</CardTitle>
+                  <div className="flex items-center gap-2">
+                    <span className="text-2xl">⏱️</span>
+                    <Timer className="h-6 w-6 text-purple-400" />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-3xl font-bold text-foreground mb-1">{stats.timeSaved}h</div>
+                  <p className="text-xs text-purple-300">This month</p>
+                </CardContent>
+              </Card>
+            )}
 
-          <Card className="bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-md border-yellow-500/30 hover:bg-slate-800/80 transition-all duration-300 shadow-xl hover:shadow-yellow-500/20">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-foreground">Success Rate</CardTitle>
-              <div className="flex items-center gap-2">
-                <span className="text-2xl">🎯</span>
-                <Target className="h-6 w-6 text-yellow-400" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-foreground mb-1">{stats.successRate}%</div>
-              <p className="text-xs text-yellow-300 flex items-center gap-1">
-                <TrendingUp className="w-3 h-3" />
-                +12% improvement
-              </p>
-            </CardContent>
-          </Card>
-        </div>
+            <Card className="bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-md border-yellow-500/30 hover:bg-slate-800/80 transition-all duration-300 shadow-xl hover:shadow-yellow-500/20">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-foreground">Success Rate</CardTitle>
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl">🎯</span>
+                  <Target className="h-6 w-6 text-yellow-400" />
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-foreground mb-1">{stats.successRate}%</div>
+                <p className="text-xs text-yellow-300 flex items-center gap-1">
+                  <TrendingUp className="w-3 h-3" />
+                  +12% improvement
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
         {/* Enhanced Action Section */}
         <Card className="bg-gradient-to-r from-purple-500/10 to-blue-500/10 backdrop-blur-md border-purple-500/30 shadow-2xl shadow-purple-500/20 relative overflow-hidden">
