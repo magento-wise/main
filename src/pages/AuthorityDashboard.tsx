@@ -140,6 +140,8 @@ const AuthorityDashboard = () => {
   const [activeStage, setActiveStage] = useState<StageType>('processing');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
   const [removingChannel, setRemovingChannel] = useState<string | null>(null);
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [animationStep, setAnimationStep] = useState<'idle' | 'initial' | 'transition' | 'complete'>('idle');
 
   // Real-time data hook
   const { 
@@ -341,6 +343,67 @@ const AuthorityDashboard = () => {
       });
     } finally {
       setRemovingChannel(null);
+    }
+  };
+
+  // Handle approval with animation sequence
+  const handleApproveWithAnimation = async (item: any) => {
+    const itemId = item.id;
+    setApprovingId(itemId);
+    
+    try {
+      // Step 1: Initial Animation (0.5 seconds)
+      setAnimationStep('initial');
+      
+      // Wait for initial animation
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      // Step 2: Stage Transition Animation (1 second)
+      setAnimationStep('transition');
+      
+      // Wait for transition animation
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // Step 3: Card Transition (0.5 seconds)
+      setAnimationStep('complete');
+      
+      // Update the database (move to generation)
+      const { error } = await supabase
+        .from('article_previews')
+        .update({ 
+          status: 'approved',
+          approved_at: new Date().toISOString(),
+          moved_to_generation_at: new Date().toISOString()
+        })
+        .eq('id', itemId);
+      
+      if (error) throw error;
+      
+      // Wait for card transition
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      // Show success message and update counters
+      toast({
+        title: "Article moved to generation queue",
+        description: "The article has been successfully approved and is now being processed.",
+      });
+      
+      // Refresh data to update counters
+      refetch();
+      
+    } catch (error: any) {
+      console.error('Error approving article:', error);
+      toast({
+        title: "Error approving article",
+        description: error.message || "Failed to approve article. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      // Reset animation state
+      setTimeout(() => {
+        setApprovingId(null);
+        setAnimationStep('idle');
+      }, 100);
     }
   };
 
@@ -563,7 +626,13 @@ const AuthorityDashboard = () => {
                      activeStage === 'final' ? 'green' :
                      activeStage === 'queue' ? 'indigo' :
                      activeStage === 'published' ? 'emerald' : 'white'
-                   }-500/30 transition-all duration-200`}
+                   }-500/30 transition-all duration-200 ${
+                     approvingId === item.id ? 
+                       animationStep === 'initial' ? 'border-green-400 shadow-green-400/50 shadow-lg' :
+                       animationStep === 'transition' ? 'border-green-400 shadow-green-400/50 shadow-lg' :
+                       animationStep === 'complete' ? 'animate-fade-out' : ''
+                     : ''
+                   }`}
                  >
                    {/* Channel Management Icon - Top Right Corner */}
                    {item.channel_name && (
@@ -719,17 +788,19 @@ const AuthorityDashboard = () => {
                             <div className={`flex gap-2 ${viewMode === 'grid' ? 'flex-col' : 'flex-row'} ${viewMode === 'grid' ? 'w-full' : 'flex-1'}`}>
                               {/* Approve Button */}
                               <Button 
-                                onClick={() => {
-                                  toast({
-                                    title: "Article Approved",
-                                    description: "Article moved to generation queue",
-                                  });
-                                  // Add approve logic here
-                                }}
-                                className={`${viewMode === 'grid' ? 'flex-1' : ''} bg-green-100 hover:bg-green-200 text-green-800 border border-green-300 transition-colors duration-200`}
+                                onClick={() => handleApproveWithAnimation(item)}
+                                disabled={approvingId === item.id}
+                                className={`${viewMode === 'grid' ? 'flex-1' : ''} transition-all duration-500 ${
+                                  approvingId === item.id && animationStep === 'initial'
+                                    ? 'bg-green-200 text-green-900 border-green-400'
+                                    : 'bg-green-100 hover:bg-green-200 text-green-800 border border-green-300'
+                                }`}
                                 size="sm"
                               >
-                                ✅ Approve
+                                {approvingId === item.id && animationStep === 'initial' 
+                                  ? '✅ Approved' 
+                                  : '✅ Approve'
+                                }
                               </Button>
                               
                               {/* Review Button */}
@@ -813,9 +884,38 @@ const AuthorityDashboard = () => {
                                 </>
                               ) : 'View'}
                             </Button>
-                          )}
-                          
-                           <div className={`flex gap-2 ${viewMode === 'grid' ? 'w-full' : ''}`}>
+                             </div>
+                           )}
+                           
+                           {/* Animation Overlays */}
+                           {approvingId === item.id && animationStep === 'transition' && (
+                             <>
+                               {/* Floating Arrow Animation */}
+                               <div className="absolute inset-0 pointer-events-none">
+                                 <div className="relative w-full h-full">
+                                   <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+                                     <div className="animate-bounce">
+                                       <div className="flex items-center text-green-400">
+                                         <div className="w-8 h-0.5 bg-green-400 rounded-full animate-pulse"></div>
+                                         <div className="ml-1 w-0 h-0 border-l-[6px] border-l-green-400 border-t-[3px] border-t-transparent border-b-[3px] border-b-transparent"></div>
+                                       </div>
+                                     </div>
+                                   </div>
+                                 </div>
+                               </div>
+                               
+                               {/* Text Overlay */}
+                               <div className="absolute inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center pointer-events-none">
+                                 <div className="text-center">
+                                   <div className="bg-green-100 text-green-800 px-4 py-2 rounded-lg shadow-lg">
+                                     <span className="font-medium">Moving to Article Generation...</span>
+                                   </div>
+                                 </div>
+                               </div>
+                             </>
+                           )}
+                           
+                            <div className={`flex gap-2 ${viewMode === 'grid' ? 'w-full' : ''}`}>
                              <Button 
                                variant="outline" 
                                size="sm" 
