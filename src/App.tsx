@@ -37,7 +37,7 @@ import StrategyBackup from "./pages/StrategyBackup";
 import PipelineDashboard from "./pages/PipelineDashboard";
 import ContentPipelineDashboard from "./pages/ContentPipelineDashboard";
 import ArticlePipeline from "./pages/ArticlePipeline";
-import UnifiedArticlePipeline from "./pages/UnifiedArticlePipeline";
+
 import SocialMedia from "./pages/SocialMedia";
 import DevTools from "./pages/DevTools";
 import PromptCenter from "./pages/PromptCenter";
@@ -108,7 +108,6 @@ const AppContent = () => {
               
               <Route path="/content-dashboard" element={<ContentPipelineDashboard />} />
               <Route path="/dashboard/content" element={<ContentPipelineDashboard />} />
-              <Route path="/article-pipeline" element={<UnifiedArticlePipeline />} />
               
               <Route path="/strategy" element={<Strategy />} />
               <Route path="/banner-settings" element={<BannerSettings />} />

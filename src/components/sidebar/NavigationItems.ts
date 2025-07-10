@@ -147,12 +147,6 @@ export const developerItems = [
     description: 'Show onboarding flow for new users'
   },
   {
-    title: 'Article Pipeline',
-    url: '/article-pipeline', 
-    icon: Workflow,
-    description: 'Unified article production pipeline dashboard'
-  },
-  {
     title: 'Social Media Hub',
     url: '/social-media',
     icon: Share2,
