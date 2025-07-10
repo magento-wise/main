@@ -687,11 +687,11 @@ const AuthorityDashboard = () => {
                   <Grid3X3 className="w-4 h-4" />
                 </Button>
               </div>
-              <Button onClick={() => navigate('/article-preview')} variant="outline" className="border-white/30 text-white hover:bg-white/10" size="sm">
-                <Eye className="w-4 h-4 mr-2" />
-                View All
-              </Button>
-            </div>
+                <Button onClick={() => navigate('/article-preview')} variant="outline" className="border-white/30 text-white hover:bg-white/10" size="sm">
+                  <Eye className="w-4 h-4 mr-2" />
+                  View All
+                </Button>
+                               </div>
           </div>
           
           <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
@@ -896,7 +896,7 @@ const AuthorityDashboard = () => {
                           {/* New 2x3 Button Grid Layout */}
                           <div className="w-full">
                             {activeStage === 'review' ? <div className="grid grid-cols-3 gap-2 mb-2">
-                                {/* Top Row: Approve, Review, Reject */}
+                                {/* Icon buttons: Approve, Review, Reject */}
                                 <Button onClick={() => handleApproveWithAnimation(item)} disabled={approvingId === item.id} className={`px-4 py-2 rounded-md transition-all duration-500 transform ${approvingId === item.id && animationStep === 'initial' ? 'bg-green-300 text-green-900 border-green-400 scale-105 shadow-lg shadow-green-400/50' : 'bg-green-300 hover:bg-green-400 text-green-900 hover:scale-102'}`} size="sm" style={{
                             backgroundColor: '#86efac',
                             color: '#065f46',
@@ -905,7 +905,7 @@ const AuthorityDashboard = () => {
                             transition: 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
                             transform: approvingId === item.id && animationStep === 'initial' ? 'scale(1.05)' : 'scale(1)'
                           }}>
-                                  {approvingId === item.id && animationStep === 'initial' ? '✅ Approved' : '✅ Approve'}
+                                  <CheckCircle2 className="w-4 h-4" />
                                 </Button>
                                 
                                 <Button onClick={() => navigate('/article-preview')} disabled={approvingId === item.id} size="sm" style={{
@@ -914,7 +914,7 @@ const AuthorityDashboard = () => {
                             borderRadius: '6px',
                             padding: '8px 16px'
                           }} className="transition-all duration-200 hover:bg-blue-600">
-                                  👁️ Review
+                                  <Eye className="w-4 h-4" />
                                 </Button>
                                 
                                 <Button onClick={() => {
@@ -929,7 +929,7 @@ const AuthorityDashboard = () => {
                             borderRadius: '6px',
                             padding: '8px 16px'
                           }} className="transition-all duration-200 hover:bg-red-400">
-                                  🗑️ Reject
+                                  <X className="w-4 h-4" />
                                 </Button>
                               </div> : activeStage !== 'published' && <div className="grid grid-cols-3 gap-2 mb-2">
                                 {/* Top Row: Stage-specific action button spans 3 columns - Hidden for published articles */}
