@@ -61,10 +61,19 @@ import UserWorkflowMonitor from "./pages/admin/UserWorkflowMonitor";
 const queryClient = new QueryClient();
 
 const AppContent = () => {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
 
   // Pages that don't need sidebar even when authenticated
   const publicPages = ['/', '/auth'];
+  
+  // Show loading while checking authentication
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+        <div className="text-white text-lg">Loading...</div>
+      </div>
+    );
+  }
   
   if (!user) {
     // Not authenticated - render without sidebar
