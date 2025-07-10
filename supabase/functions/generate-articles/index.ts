@@ -18,7 +18,7 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    const { user_id, customer_id, preview_ids } = await req.json();
+    const { user_id, customer_id, preview_ids, prompt, maxTokens, temperature, language, isFullArticle, videoData } = await req.json();
 
     if (!user_id || !customer_id || !preview_ids || preview_ids.length === 0) {
       throw new Error('Missing required parameters');
@@ -67,8 +67,8 @@ serve(async (req) => {
       try {
         console.log(`Generating article for preview: ${preview.suggested_title}`);
 
-        // Create content generation prompt
-        const contentPrompt = `
+        // Use the provided prompt if available (for full article generation) or create content generation prompt
+        const contentPrompt = prompt || `
 You are an expert content writer. Generate a comprehensive, high-quality article based on the following preview:
 
 Title: ${preview.suggested_title}
@@ -84,6 +84,7 @@ Requirements:
 - Write for SEO optimization
 - Make it valuable for the target audience
 - Include practical insights and actionable advice
+${language ? `- Write everything in ${language}` : ''}
 
 Content Strategy Context:
 ${customer?.strategy_settings ? JSON.stringify(customer.strategy_settings) : 'Focus on creating valuable, authoritative content'}
@@ -110,8 +111,8 @@ Generate only the article content without any preamble or explanations.
                 content: contentPrompt
               }
             ],
-            temperature: 0.7,
-            max_tokens: 3000,
+            temperature: temperature || 0.7,
+            max_tokens: maxTokens || 3000,
           }),
         });
 
