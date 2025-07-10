@@ -823,15 +823,11 @@ const AuthorityDashboard = () => {
                           }} className="transition-all duration-200 hover:bg-red-400">
                                   🗑️ Reject
                                 </Button>
-                              </div> : <div className="grid grid-cols-3 gap-2 mb-2">
-                                {/* Top Row: Stage-specific action button spans 3 columns */}
+                              </div> : activeStage !== 'published' && <div className="grid grid-cols-3 gap-2 mb-2">
+                                {/* Top Row: Stage-specific action button spans 3 columns - Hidden for published articles */}
                                 <Button onClick={() => {
-                            if (activeStage === 'published') {
-                              window.open(item.wordpress_url || '#', '_blank');
-                            } else {
-                              navigate(`/articles/${item.id}`);
-                            }
-                          }} className={`col-span-3 ${activeStage === 'processing' ? 'bg-slate-600 hover:bg-slate-700' : activeStage === 'generation' ? 'bg-amber-600 hover:bg-amber-700' : activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' : activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' : activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' : activeStage === 'published' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-gray-600 hover:bg-gray-700'}`} size="sm" style={{
+                            navigate(`/articles/${item.id}`);
+                          }} className={`col-span-3 ${activeStage === 'processing' ? 'bg-slate-600 hover:bg-slate-700' : activeStage === 'generation' ? 'bg-amber-600 hover:bg-amber-700' : activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' : activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' : activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-gray-600 hover:bg-gray-700'}`} size="sm" style={{
                             borderRadius: '6px',
                             padding: '8px 16px'
                           }}>
@@ -850,9 +846,6 @@ const AuthorityDashboard = () => {
                                     </> : activeStage === 'queue' ? <>
                                       <Send className="w-4 h-4 mr-2" />
                                       Publish
-                                    </> : activeStage === 'published' ? <>
-                                      <ExternalLink className="w-4 h-4 mr-2" />
-                                      View Live
                                     </> : 'View'}
                                 </Button>
                               </div>}
