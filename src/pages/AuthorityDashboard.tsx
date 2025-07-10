@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
-import { FileText, DollarSign, Timer, TrendingUp, CheckCircle2, Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play, Edit, User, ExternalLink, MoreVertical, Image as ImageIcon, List, Grid3X3, Calendar, Star, Trash2, RefreshCw, Settings, ChevronDown, ChevronUp, Info } from 'lucide-react';
+import { FileText, DollarSign, Timer, TrendingUp, CheckCircle2, Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play, Edit, User, ExternalLink, MoreVertical, Image as ImageIcon, List, Grid3X3, Calendar, Star, Trash2, RefreshCw, Settings, ChevronDown, ChevronUp, Info, X } from 'lucide-react';
 import { useRealtimeData } from '@/hooks/useRealtimeData';
 import { toast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -231,6 +231,7 @@ const AuthorityDashboard = () => {
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [animationStep, setAnimationStep] = useState<'idle' | 'initial' | 'transition' | 'complete'>('idle');
   const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
+  const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Toggle function for expanding/collapsing card details
   const toggleCardExpansion = (cardId: string) => {
@@ -297,60 +298,113 @@ const AuthorityDashboard = () => {
     }
   }, [articles, articlePreviews]);
 
-  // Helper function to get articles by stage
+  // Helper function to filter articles based on search query
+  const filterArticlesBySearch = (items: any[]) => {
+    if (!searchQuery) return items;
+    
+    const query = searchQuery.toLowerCase();
+    return items.filter(item => {
+      // Search across multiple fields
+      const searchFields = [
+        item.suggested_title,
+        item.title,
+        item.video_title,
+        item.summary,
+        item.excerpt,
+        item.content,
+        item.channel_name,
+        item.strategic_fit,
+        item.strategic_value
+      ];
+      
+      return searchFields.some(field => 
+        field && field.toLowerCase().includes(query)
+      );
+    });
+  };
+
+  // Helper function to get articles by stage with search filtering
   const getArticlesByStage = (stage: StageType) => {
     console.log(`Getting articles for stage: ${stage}`);
     console.log('Available data:', {
       articlePreviews: articlePreviews?.length || 0,
       articles: articles?.length || 0
     });
+    
+    let stageItems: any[] = [];
+    
     switch (stage) {
       case 'processing':
         // Processing Queue should show article_previews with 'processing' status
-        const processingItems = articlePreviews?.filter(item => item.status === 'processing' || item.status === 'pending').slice(0, 3) || [];
-        console.log('Processing items found:', processingItems.length, processingItems);
-        return processingItems;
+        stageItems = articlePreviews?.filter(item => item.status === 'processing' || item.status === 'pending') || [];
+        console.log('Processing items found:', stageItems.length, stageItems);
+        break;
       case 'review':
         // Review stage shows article_previews that need approval
-        return articlePreviews?.filter(p => p.status === 'pending').slice(0, 3) || [];
+        stageItems = articlePreviews?.filter(p => p.status === 'pending') || [];
+        break;
       case 'generation':
-        return articles?.filter(a => a.status === 'generating_full_article' || a.workflow_stage === 'generating_full_article' || a.status === 'queued').slice(0, 3) || [];
+        stageItems = articles?.filter(a => a.status === 'generating_full_article' || a.workflow_stage === 'generating_full_article' || a.status === 'queued') || [];
+        break;
       case 'banner':
-        return articles?.filter(a => a.status === 'awaiting_banner_approval' || a.workflow_stage === 'awaiting_banner_approval').slice(0, 3) || [];
+        stageItems = articles?.filter(a => a.status === 'awaiting_banner_approval' || a.workflow_stage === 'awaiting_banner_approval') || [];
+        break;
       case 'final':
-        return articles?.filter(a => a.status === 'awaiting_final_approval' || a.workflow_stage === 'awaiting_final_approval').slice(0, 3) || [];
+        stageItems = articles?.filter(a => a.status === 'awaiting_final_approval' || a.workflow_stage === 'awaiting_final_approval') || [];
+        break;
       case 'queue':
         // Use articles with workflow_stage "queued_for_publishing"
-        return articles?.filter(a => a.status === 'ready_to_publish' || a.workflow_stage === 'queued_for_publishing').slice(0, 3) || [];
+        stageItems = articles?.filter(a => a.status === 'ready_to_publish' || a.workflow_stage === 'queued_for_publishing') || [];
+        break;
       case 'published':
-        return articles?.filter(a => a.status === 'published').slice(0, 3) || [];
+        stageItems = articles?.filter(a => a.status === 'published') || [];
+        break;
       default:
-        return [];
+        stageItems = [];
     }
+    
+    // Apply search filter
+    const filteredItems = filterArticlesBySearch(stageItems);
+    
+    // Return limited results (3 for display)
+    return filteredItems.slice(0, 3);
   };
 
-  // Helper function to get article count by stage
+  // Helper function to get article count by stage with search filtering
   const getArticleCountByStage = (stage: StageType) => {
+    let stageItems: any[] = [];
+    
     switch (stage) {
       case 'processing':
         // Processing Queue shows article_previews with 'processing' status
-        return articlePreviews?.filter(item => item.status === 'processing' || item.status === 'pending').length || 0;
+        stageItems = articlePreviews?.filter(item => item.status === 'processing' || item.status === 'pending') || [];
+        break;
       case 'review':
-        return articlePreviews?.filter(p => p.status === 'pending').length || 0;
+        stageItems = articlePreviews?.filter(p => p.status === 'pending') || [];
+        break;
       case 'generation':
-        return articles?.filter(a => a.status === 'generating_full_article' || a.workflow_stage === 'generating_full_article' || a.status === 'queued').length || 0;
+        stageItems = articles?.filter(a => a.status === 'generating_full_article' || a.workflow_stage === 'generating_full_article' || a.status === 'queued') || [];
+        break;
       case 'banner':
-        return articles?.filter(a => a.status === 'awaiting_banner_approval' || a.workflow_stage === 'awaiting_banner_approval').length || 0;
+        stageItems = articles?.filter(a => a.status === 'awaiting_banner_approval' || a.workflow_stage === 'awaiting_banner_approval') || [];
+        break;
       case 'final':
-        return articles?.filter(a => a.status === 'awaiting_final_approval' || a.workflow_stage === 'awaiting_final_approval').length || 0;
+        stageItems = articles?.filter(a => a.status === 'awaiting_final_approval' || a.workflow_stage === 'awaiting_final_approval') || [];
+        break;
       case 'queue':
         // Use articles with workflow_stage "queued_for_publishing"
-        return articles?.filter(a => a.status === 'ready_to_publish' || a.workflow_stage === 'queued_for_publishing').length || 0;
+        stageItems = articles?.filter(a => a.status === 'ready_to_publish' || a.workflow_stage === 'queued_for_publishing') || [];
+        break;
       case 'published':
-        return articles?.filter(a => a.status === 'published').length || 0;
+        stageItems = articles?.filter(a => a.status === 'published') || [];
+        break;
       default:
-        return 0;
+        stageItems = [];
     }
+    
+    // Apply search filter if query exists
+    const filteredItems = filterArticlesBySearch(stageItems);
+    return filteredItems.length;
   };
 
   // Pre-removal analysis: Count articles in "Awaiting Review" from this channel
@@ -573,6 +627,35 @@ const AuthorityDashboard = () => {
           </div>
         </div>
 
+        {/* Search Section */}
+        <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-4">
+          <div className="relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Search className="h-5 w-5 text-slate-400" />
+            </div>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="block w-full pl-10 pr-10 py-3 border border-white/20 rounded-lg bg-white/5 backdrop-blur-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
+              placeholder="Search article previews (title, summary, video, channel)..."
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-white transition-colors"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            )}
+          </div>
+          {searchQuery && (
+            <div className="mt-2 text-sm text-slate-300">
+              {searchQuery ? `Searching for "${searchQuery}"` : ''}
+            </div>
+          )}
+        </div>
+
         {/* Section 3: Content Display */}
         <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-6">
           <div className="flex items-center justify-between mb-4">
@@ -612,7 +695,32 @@ const AuthorityDashboard = () => {
           </div>
           
           <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
-            {getArticlesByStage(activeStage).map((item, index) => {
+            {getArticlesByStage(activeStage).length === 0 ? (
+              <div className="col-span-full">
+                <div className="text-center py-12">
+                  <Search className="mx-auto h-12 w-12 text-slate-400 mb-4" />
+                  <h3 className="text-lg font-medium text-white mb-2">
+                    {searchQuery ? 'No results found' : 'No articles in this stage'}
+                  </h3>
+                  <p className="text-slate-400 mb-4">
+                    {searchQuery 
+                      ? `No articles match "${searchQuery}" in this stage.`
+                      : `There are currently no articles in the ${stages.find(s => s.id === activeStage)?.title} stage.`
+                    }
+                  </p>
+                  {searchQuery && (
+                    <Button
+                      onClick={() => setSearchQuery('')}
+                      variant="outline"
+                      className="border-white/30 text-white hover:bg-white/10"
+                    >
+                      Clear search
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              getArticlesByStage(activeStage).map((item, index) => {
               const stageConfig = stages.find(s => s.id === activeStage);
               return <Card key={item.id || index} className={`bg-slate-800/90 relative ${activeStage === 'processing' ? 'border-slate-500/50 shadow-lg shadow-slate-500/20' : activeStage === 'review' ? 'border-blue-500/50 shadow-lg shadow-blue-500/20' : activeStage === 'generation' ? 'border-amber-500/50 shadow-lg shadow-amber-500/20' : activeStage === 'banner' ? 'border-purple-500/50 shadow-lg shadow-purple-500/20' : activeStage === 'final' ? 'border-green-500/50 shadow-lg shadow-green-500/20' : activeStage === 'queue' ? 'border-indigo-500/50 shadow-lg shadow-indigo-500/20' : activeStage === 'published' ? 'border-emerald-500/50 shadow-lg shadow-emerald-500/20' : 'border-white/10'} group hover:shadow-lg hover:shadow-${activeStage === 'processing' ? 'slate' : activeStage === 'review' ? 'blue' : activeStage === 'generation' ? 'amber' : activeStage === 'banner' ? 'purple' : activeStage === 'final' ? 'green' : activeStage === 'queue' ? 'indigo' : activeStage === 'published' ? 'emerald' : 'white'}-500/30 transition-all duration-200 ${approvingId === item.id ? animationStep === 'initial' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'transition' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'complete' ? 'animate-fade-out' : '' : ''} ${approvingId === item.id && animationStep === 'complete' ? 'animate-[slideOut_0.5s_ease-in-out_forwards] opacity-0 translate-x-full' : ''}`} style={{
                 transition: approvingId === item.id && animationStep === 'complete' ? 'all 0.5s ease-in-out' : 'all 0.2s ease-in-out'
@@ -904,17 +1012,8 @@ const AuthorityDashboard = () => {
                            </>}
                        </CardContent>
                      </Card>;
-            })}
-            
-            {getArticlesByStage(activeStage).length === 0 && <div className="text-center py-12">
-                <div className="text-white/40 mb-4">
-                  {React.createElement(stages.find(s => s.id === activeStage)?.icon || FileText, {
-                  className: "w-16 h-16 mx-auto mb-4"
-                })}
-                  <p className="text-xl mb-2">No articles in this stage</p>
-                  <p className="text-sm text-white/60">Articles will appear here when they reach the "{stages.find(s => s.id === activeStage)?.title}" stage</p>
-                </div>
-              </div>}
+              })
+            )}
           </div>
         </div>
 
