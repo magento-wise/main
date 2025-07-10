@@ -50,17 +50,19 @@ async function getOpenAIApiKey(): Promise<string | undefined> {
 }
 
 /**
- * Fetch active YouTube API key from the youtube_api_keys table
+ * Get YouTube API key from system environment
  */
 async function getYouTubeApiKey(): Promise<string | undefined> {
   try {
-    console.log('🔑 Fetching YouTube API key from youtube_api_keys table...');
+    console.log('🔑 Using system YouTube API key...');
     
-    const { data: apiKeys, error } = await supabase
-      .from('youtube_api_keys')
-      .select('api_key, daily_quota_used, daily_quota_limit, error_count')
-      .eq('is_active', true)
-      .order('created_at', { ascending: true });
+    const apiKey = Deno.env.get('YOUTUBE_API_KEY');
+    if (!apiKey) {
+      console.error('System YouTube API key not configured');
+      return undefined;
+    }
+    
+    return apiKey;
 
     if (error) {
       console.error('❌ Error fetching YouTube API keys:', error);

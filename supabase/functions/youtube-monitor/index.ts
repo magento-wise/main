@@ -284,19 +284,11 @@ Deno.serve(async (req) => {
       throw new Error('User ID is required');
     }
 
-    // Get active YouTube API key from database
-    const { data: apiKeys, error: apiKeyError } = await supabase
-      .from('youtube_api_keys')
-      .select('*')
-      .eq('is_active', true)
-      .order('daily_quota_used', { ascending: true })
-      .limit(1);
-
-    if (apiKeyError || !apiKeys || apiKeys.length === 0) {
-      throw new Error('No active YouTube API keys found. Please add API keys in the YouTube management section.');
+    // Get system YouTube API key
+    const youtubeApiKey = Deno.env.get('YOUTUBE_API_KEY');
+    if (!youtubeApiKey) {
+      throw new Error('System YouTube API key not configured');
     }
-
-    const youtubeApiKey = apiKeys[0].api_key;
     
     // Get OpenAI API key - check user keys first, then owner config
     let openaiApiKey = null;
