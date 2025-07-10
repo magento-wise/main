@@ -783,16 +783,11 @@ const AuthorityDashboard = () => {
                         </div>
                         
                         <h4 className={`text-white font-semibold ${viewMode === 'grid' ? 'text-lg' : 'text-xl'} mb-2 line-clamp-2`} 
-                            style={{ direction: getTextDirection(activeStage === 'processing' 
-                              ? item.video_title || 'Processing...'
-                              : activeStage === 'review' 
-                              ? item.suggested_title 
-                              : item.title) }}>
-                          {activeStage === 'processing' 
-                            ? item.video_title || 'Processing...'
-                            : activeStage === 'review' 
-                            ? item.suggested_title 
-                            : item.title}
+                            style={{ direction: getTextDirection(
+                              item.suggested_title || item.title || item.video_title || 'Processing...'
+                            ) }}>
+                          {/* Always show the generated/suggested title first, fallback to video title */}
+                          {item.suggested_title || item.title || item.video_title || 'Processing...'}
                         </h4>
                         
                         {/* Original Video Information - Enhanced */}
@@ -828,21 +823,14 @@ const AuthorityDashboard = () => {
                                 : (expandedCards.has(item.id) ? 'line-clamp-none' : 'line-clamp-4')
                             }`}
                             style={{ direction: getTextDirection(
-                              activeStage === 'processing' 
-                                ? item.summary || 'Processing video content...'
-                                : activeStage === 'review' 
-                                ? item.summary
-                                : item.excerpt || item.content?.substring(0, 200) + '...' || 'No description available'
+                              item.summary || item.excerpt || item.content?.substring(0, 200) + '...' || 'Processing video content...'
                             ) }}>
-                            {activeStage === 'processing' 
-                              ? item.summary || 'Processing video content...'
-                              : activeStage === 'review' 
-                              ? item.summary
-                              : item.excerpt || item.content?.substring(0, 200) + '...' || 'No description available'}
+                            {/* Always show summary first, then fallback to other content */}
+                            {item.summary || item.excerpt || item.content?.substring(0, 200) + '...' || 'Processing video content...'}
                           </p>
                           
                           {/* Expand/Collapse toggle for summary */}
-                          {activeStage === 'review' && item.summary && item.summary.length > 150 && (
+                          {item.summary && item.summary.length > 150 && (
                             <button
                               onClick={() => toggleCardExpansion(item.id)}
                               className="flex items-center gap-1 mt-2 text-xs text-blue-400 hover:text-blue-300 transition-colors"
@@ -862,8 +850,8 @@ const AuthorityDashboard = () => {
                           )}
                         </div>
 
-                        {/* Strategic Information - Enhanced with RTL support */}
-                        {activeStage === 'review' && (item.strategic_fit || item.strategic_value) && (
+                        {/* Strategic Information - Enhanced with RTL support - Show for all stages that have the data */}
+                        {(item.strategic_fit || item.strategic_value) && (
                           <div className="mb-4 space-y-2">
                             {item.strategic_fit && (
                               <div className="flex items-center gap-2">
