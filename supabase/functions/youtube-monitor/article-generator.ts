@@ -235,7 +235,7 @@ ${videoData.transcript}
 - Content Goals: ${strategySettings.contentGoal || 'Informative content'}`;
 
   // Check if Hebrew language is specified (case-insensitive)
-  const isHebrew = language.toLowerCase().includes('hebrew') || language.toLowerCase().includes('עברית') || language.toLowerCase() === 'hebrew';
+  const isHebrew = language.toLowerCase().includes('hebrew') || language.toLowerCase().includes('עברית');
   
   if (isHebrew) {
     basePrompt = `צור מאמר בלוג מקיף ומעניין בעברית על בסיס תוכן הווידאו הזה מיוטיוב.
@@ -539,7 +539,7 @@ The insights shared in this video by ${videoData.channel_name} provide valuable 
 }
 
 function generateDefaultExcerpt(videoData: VideoData, language: string): string {
-  const isHebrew = language.toLowerCase().includes('hebrew') || language.toLowerCase() === 'hebrew';
+  const isHebrew = language.toLowerCase().includes('hebrew');
   
   if (isHebrew) {
     return `תובנות מרכזיות מהווידאו "${videoData.title}" של ${videoData.channel_name}`;
@@ -549,7 +549,7 @@ function generateDefaultExcerpt(videoData: VideoData, language: string): string 
 }
 
 function generateKeyPointsFromTranscript(transcript: string, language: string): string {
-  const isHebrew = language.toLowerCase().includes('hebrew') || language.toLowerCase() === 'hebrew';
+  const isHebrew = language.toLowerCase().includes('hebrew');
   
   // Extract key sentences from transcript
   const sentences = transcript.split(/[.!?]+/).filter(s => s.trim().length > 20);
