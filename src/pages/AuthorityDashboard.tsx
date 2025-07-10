@@ -185,9 +185,20 @@ const AuthorityDashboard = () => {
 
   // Helper function to get articles by stage
   const getArticlesByStage = (stage: StageType) => {
+    console.log(`Getting articles for stage: ${stage}`);
+    console.log('Available data:', { 
+      contentQueue: contentQueue?.length || 0, 
+      articlePreviews: articlePreviews?.length || 0, 
+      articles: articles?.length || 0 
+    });
+    
     switch (stage) {
       case 'processing':
-        return contentQueue.slice(0, 3);
+        const processingItems = contentQueue.filter(item => 
+          item.status === 'processing' || item.status === 'pending'
+        ).slice(0, 3);
+        console.log('Processing items found:', processingItems.length, processingItems);
+        return processingItems;
       case 'review':
         return articlePreviews.filter(p => p.status === 'pending').slice(0, 3);
       case 'generation':
@@ -209,7 +220,9 @@ const AuthorityDashboard = () => {
   const getArticleCountByStage = (stage: StageType) => {
     switch (stage) {
       case 'processing':
-        return contentQueue.length;
+        return contentQueue.filter(item => 
+          item.status === 'processing' || item.status === 'pending'
+        ).length;
       case 'review':
         return articlePreviews.filter(p => p.status === 'pending').length;
       case 'generation':
