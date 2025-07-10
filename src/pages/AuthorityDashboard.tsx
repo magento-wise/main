@@ -134,6 +134,101 @@ const stages: Stage[] = [
   }
 ];
 
+// Enhanced Channel Removal Dialog Component
+interface EnhancedChannelRemovalDialogProps {
+  channelName: string;
+  onRemove: () => void;
+  isRemoving: boolean;
+  getAwaitingReviewCount: (channelName: string) => Promise<number>;
+}
+
+const EnhancedChannelRemovalDialog: React.FC<EnhancedChannelRemovalDialogProps> = ({
+  channelName,
+  onRemove,
+  isRemoving,
+  getAwaitingReviewCount
+}) => {
+  const [awaitingReviewCount, setAwaitingReviewCount] = useState<number | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+
+  // Load awaiting review count when dialog opens
+  useEffect(() => {
+    if (isOpen && awaitingReviewCount === null) {
+      getAwaitingReviewCount(channelName).then(setAwaitingReviewCount);
+    }
+  }, [isOpen, channelName, awaitingReviewCount, getAwaitingReviewCount]);
+
+  const handleRemove = () => {
+    onRemove();
+    setIsOpen(false);
+  };
+
+  return (
+    <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
+      <AlertDialogTrigger asChild>
+        <DropdownMenuItem 
+          className="text-red-400 focus:text-red-300 focus:bg-red-500/20 cursor-pointer"
+          onSelect={(e) => e.preventDefault()}
+        >
+          <Trash2 className="w-4 h-4 mr-2" />
+          🗑️ Remove Channel
+        </DropdownMenuItem>
+      </AlertDialogTrigger>
+      <AlertDialogContent className="bg-slate-800 border-slate-700 max-w-md">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="text-white flex items-center gap-2">
+            <span className="text-red-400">⚠️</span>
+            Remove Channel: {channelName}
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-slate-300 space-y-3">
+            <div className="bg-slate-700/50 p-3 rounded-lg border border-slate-600">
+              <div className="space-y-2 text-sm">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 bg-red-400 rounded-full"></div>
+                  <span>Stop monitoring this channel for new videos</span>
+                </div>
+                
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 bg-amber-400 rounded-full"></div>
+                  <span>
+                    Remove {awaitingReviewCount !== null ? awaitingReviewCount : '...'} articles currently in 'Awaiting Review' from this channel
+                  </span>
+                </div>
+                
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+                  <span>Articles already approved will continue processing normally</span>
+                </div>
+              </div>
+            </div>
+            
+            <div className="bg-red-900/20 border border-red-700/50 p-3 rounded-lg">
+              <p className="text-red-300 text-sm font-medium">
+                ⚠️ This action cannot be undone
+              </p>
+            </div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel 
+            className="bg-slate-700 text-white border-slate-600 hover:bg-slate-600"
+            disabled={isRemoving}
+          >
+            Cancel
+          </AlertDialogCancel>
+          <AlertDialogAction 
+            onClick={handleRemove}
+            disabled={isRemoving || awaitingReviewCount === null}
+            className="bg-red-600 hover:bg-red-700 text-white"
+          >
+            {isRemoving ? 'Removing...' : 'Remove Channel & Clear Pending'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+};
+
 const AuthorityDashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -318,7 +413,25 @@ const AuthorityDashboard = () => {
     }
   };
 
-  // Handle channel removal
+  // Pre-removal analysis: Count articles in "Awaiting Review" from this channel
+  const getChannelAwaitingReviewCount = async (channelName: string) => {
+    try {
+      const { data: awaitingReviewArticles, error } = await supabase
+        .from('article_previews')
+        .select('id')
+        .eq('channel_name', channelName)
+        .eq('status', 'pending')
+        .eq('user_id', user?.id);
+
+      if (error) throw error;
+      return awaitingReviewArticles?.length || 0;
+    } catch (error) {
+      console.error('Error counting awaiting review articles:', error);
+      return 0;
+    }
+  };
+
+  // Enhanced channel removal with selective article cleanup
   const handleRemoveChannel = async (channelName: string) => {
     if (!channelName) {
       toast({
@@ -332,30 +445,57 @@ const AuthorityDashboard = () => {
     setRemovingChannel(channelName);
     
     try {
-      // Find the channel by name and customer_id
+      // Step 1: Find the channel by name and customer_id
       const { data: channels, error: findError } = await supabase
         .from('youtube_channels')
-        .select('id')
+        .select('id, channel_name')
         .eq('channel_name', channelName)
         .eq('customer_id', customerId);
 
       if (findError) throw findError;
 
       if (!channels || channels.length === 0) {
-        throw new Error('Channel not found');
+        throw new Error(`Channel "${channelName}" not found in your account`);
       }
 
-      // Remove the channel
-      const { error: deleteError } = await supabase
+      const channelId = channels[0].id;
+
+      // Step 2: Count and remove ONLY "Awaiting Review" articles from this channel
+      const { data: awaitingReviewArticles, error: countError } = await supabase
+        .from('article_previews')
+        .select('id')
+        .eq('channel_name', channelName)
+        .eq('status', 'pending')
+        .eq('user_id', user?.id);
+
+      if (countError) throw countError;
+
+      const awaitingReviewCount = awaitingReviewArticles?.length || 0;
+
+      // Step 3: Remove only "Awaiting Review" articles from this channel
+      if (awaitingReviewCount > 0) {
+        const { error: deleteArticlesError } = await supabase
+          .from('article_previews')
+          .delete()
+          .eq('channel_name', channelName)
+          .eq('status', 'pending')
+          .eq('user_id', user?.id);
+
+        if (deleteArticlesError) throw deleteArticlesError;
+      }
+
+      // Step 4: Remove the channel from monitoring
+      const { error: deleteChannelError } = await supabase
         .from('youtube_channels')
         .delete()
-        .eq('id', channels[0].id);
+        .eq('id', channelId);
 
-      if (deleteError) throw deleteError;
+      if (deleteChannelError) throw deleteChannelError;
 
+      // Step 5: Show success message with details
       toast({
-        title: "Channel Removed",
-        description: `${channelName} has been removed successfully. Content monitoring for this channel has been stopped.`,
+        title: "Channel removed successfully",
+        description: `${channelName} removed. ${awaitingReviewCount} pending articles cleared. Approved articles will continue processing.`,
       });
 
       // Refresh the data
@@ -1090,47 +1230,19 @@ const AuthorityDashboard = () => {
                                     ⋮ More
                                   </Button>
                                 </DropdownMenuTrigger>
-                                 <DropdownMenuContent 
-                                   align="end" 
-                                   className="w-48 bg-slate-800 border-slate-700"
-                                 >
-                                   {item.channel_name && (
-                                     <AlertDialog>
-                                       <AlertDialogTrigger asChild>
-                                         <DropdownMenuItem 
-                                           className="text-red-400 focus:text-red-300 focus:bg-red-500/20 cursor-pointer"
-                                           onSelect={(e) => e.preventDefault()}
-                                         >
-                                           <Trash2 className="w-4 h-4 mr-2" />
-                                           🗑️ Remove Channel
-                                         </DropdownMenuItem>
-                                       </AlertDialogTrigger>
-                                       <AlertDialogContent className="bg-slate-800 border-slate-700">
-                                         <AlertDialogHeader>
-                                           <AlertDialogTitle className="text-white">
-                                             Remove {item.channel_name}?
-                                           </AlertDialogTitle>
-                                           <AlertDialogDescription className="text-slate-300">
-                                             This will stop monitoring this channel and affect future content discovery. 
-                                             This action cannot be undone.
-                                           </AlertDialogDescription>
-                                         </AlertDialogHeader>
-                                         <AlertDialogFooter>
-                                           <AlertDialogCancel className="bg-slate-700 text-white border-slate-600 hover:bg-slate-600">
-                                             Cancel
-                                           </AlertDialogCancel>
-                                           <AlertDialogAction 
-                                             onClick={() => handleRemoveChannel(item.channel_name)}
-                                             disabled={removingChannel === item.channel_name}
-                                             className="bg-red-600 hover:bg-red-700 text-white"
-                                           >
-                                             {removingChannel === item.channel_name ? 'Removing...' : 'Remove Channel'}
-                                           </AlertDialogAction>
-                                         </AlertDialogFooter>
-                                       </AlertDialogContent>
-                                     </AlertDialog>
-                                   )}
-                                  </DropdownMenuContent>
+                                  <DropdownMenuContent 
+                                    align="end" 
+                                    className="w-48 bg-slate-800 border-slate-700"
+                                  >
+                                    {item.channel_name && (
+                                      <EnhancedChannelRemovalDialog 
+                                        channelName={item.channel_name}
+                                        onRemove={() => handleRemoveChannel(item.channel_name)}
+                                        isRemoving={removingChannel === item.channel_name}
+                                        getAwaitingReviewCount={getChannelAwaitingReviewCount}
+                                      />
+                                    )}
+                                   </DropdownMenuContent>
                                 </DropdownMenu>
                                </div>
                              </div>
