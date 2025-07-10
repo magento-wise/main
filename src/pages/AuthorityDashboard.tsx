@@ -9,7 +9,7 @@ import {
   FileText, DollarSign, Timer, TrendingUp, CheckCircle2,
   Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play, Edit,
   User, ExternalLink, MoreVertical, Image as ImageIcon, List, Grid3X3,
-  Calendar, Star, Trash2
+  Calendar, Star, Trash2, RefreshCw
 } from 'lucide-react';
 import { useRealtimeData } from '@/hooks/useRealtimeData';
 import { toast } from '@/hooks/use-toast';
@@ -127,7 +127,8 @@ const AuthorityDashboard = () => {
     articles, 
     articlePreviews, 
     contentQueue, 
-    loading: realtimeLoading 
+    loading: realtimeLoading,
+    refetch
   } = useRealtimeData(customerId);
 
   // Calculate user stats from real data
@@ -381,6 +382,20 @@ const AuthorityDashboard = () => {
               {stages.find(s => s.id === activeStage)?.title} ({getArticleCountByStage(activeStage)})
             </h2>
             <div className="flex gap-2">
+              <Button
+                onClick={() => {
+                  refetch();
+                  toast({
+                    title: "Refreshing Data",
+                    description: "Content dashboard data has been refreshed",
+                  });
+                }}
+                variant="outline"
+                size="sm"
+                className="border-white/30 text-white hover:bg-white/10"
+              >
+                <RefreshCw className="w-4 h-4" />
+              </Button>
               <div className="flex bg-white/10 rounded-lg p-1">
                 <Button 
                   onClick={() => setViewMode('list')}

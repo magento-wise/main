@@ -7,6 +7,7 @@ interface RealtimeData {
   contentQueue: any[] | null;
   loading: boolean;
   error: string | null;
+  refetch: () => void;
 }
 
 export const useRealtimeData = (customerId: string): RealtimeData => {
@@ -16,50 +17,54 @@ export const useRealtimeData = (customerId: string): RealtimeData => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const fetchInitialData = async () => {
     if (!customerId) return;
+    
+    try {
+      setLoading(true);
+      
+      // Fetch articles
+      const { data: articlesData, error: articlesError } = await supabase
+        .from('articles')
+        .select('*')
+        .eq('customer_id', customerId)
+        .order('created_at', { ascending: false });
 
-    const fetchInitialData = async () => {
-      try {
-        setLoading(true);
-        
-        // Fetch articles
-        const { data: articlesData, error: articlesError } = await supabase
-          .from('articles')
-          .select('*')
-          .eq('customer_id', customerId)
-          .order('created_at', { ascending: false });
+      if (articlesError) throw articlesError;
 
-        if (articlesError) throw articlesError;
+      // Fetch article previews
+      const { data: previewsData, error: previewsError } = await supabase
+        .from('article_previews')
+        .select('*')
+        .order('created_at', { ascending: false });
 
-        // Fetch article previews
-        const { data: previewsData, error: previewsError } = await supabase
-          .from('article_previews')
-          .select('*')
-          .order('created_at', { ascending: false });
+      if (previewsError) throw previewsError;
 
-        if (previewsError) throw previewsError;
+      // Fetch content queue
+      const { data: queueData, error: queueError } = await supabase
+        .from('content_queue')
+        .select('*')
+        .order('created_at', { ascending: false });
 
-        // Fetch content queue
-        const { data: queueData, error: queueError } = await supabase
-          .from('content_queue')
-          .select('*')
-          .order('created_at', { ascending: false });
+      if (queueError) throw queueError;
 
-        if (queueError) throw queueError;
+      setArticles(articlesData || []);
+      setArticlePreviews(previewsData || []);
+      setContentQueue(queueData || []);
+      setError(null);
+    } catch (err) {
+      console.error('Error fetching realtime data:', err);
+      setError(err instanceof Error ? err.message : 'Unknown error');
+    } finally {
+      setLoading(false);
+    }
+  };
 
-        setArticles(articlesData || []);
-        setArticlePreviews(previewsData || []);
-        setContentQueue(queueData || []);
-        setError(null);
-      } catch (err) {
-        console.error('Error fetching realtime data:', err);
-        setError(err instanceof Error ? err.message : 'Unknown error');
-      } finally {
-        setLoading(false);
-      }
-    };
+  const refetch = () => {
+    fetchInitialData();
+  };
 
+  useEffect(() => {
     fetchInitialData();
 
     // Set up real-time subscriptions
@@ -125,6 +130,7 @@ export const useRealtimeData = (customerId: string): RealtimeData => {
     articlePreviews,
     contentQueue,
     loading,
-    error
+    error,
+    refetch
   };
 };
