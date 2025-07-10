@@ -127,6 +127,7 @@ const AuthorityDashboard = () => {
     articles, 
     articlePreviews, 
     contentQueue, 
+    publishingQueue,
     loading: realtimeLoading,
     refetch
   } = useRealtimeData(customerId);
@@ -190,28 +191,45 @@ const AuthorityDashboard = () => {
     console.log('Available data:', { 
       contentQueue: contentQueue?.length || 0, 
       articlePreviews: articlePreviews?.length || 0, 
-      articles: articles?.length || 0 
+      articles: articles?.length || 0,
+      publishingQueue: publishingQueue?.length || 0
     });
     
     switch (stage) {
       case 'processing':
-        const processingItems = contentQueue.filter(item => 
+        const processingItems = contentQueue?.filter(item => 
           item.status === 'processing' || item.status === 'pending'
-        ).slice(0, 3);
+        ).slice(0, 3) || [];
         console.log('Processing items found:', processingItems.length, processingItems);
         return processingItems;
       case 'review':
-        return articlePreviews.filter(p => p.status === 'pending').slice(0, 3);
+        return articlePreviews?.filter(p => p.status === 'pending').slice(0, 3) || [];
       case 'generation':
-        return articles.filter(a => a.status === 'generating_full_article').slice(0, 3);
+        return articles?.filter(a => 
+          a.status === 'generating_full_article' || 
+          a.workflow_stage === 'generating_full_article' ||
+          a.status === 'queued'
+        ).slice(0, 3) || [];
       case 'banner':
-        return articles.filter(a => a.status === 'preview_approved').slice(0, 3);
+        return articles?.filter(a => 
+          a.status === 'awaiting_banner_approval' || 
+          a.workflow_stage === 'awaiting_banner_approval'
+        ).slice(0, 3) || [];
       case 'final':
-        return articles.filter(a => a.status === 'awaiting_final_approval').slice(0, 3);
+        return articles?.filter(a => 
+          a.status === 'awaiting_final_approval' || 
+          a.workflow_stage === 'awaiting_final_approval'
+        ).slice(0, 3) || [];
       case 'queue':
-        return articles.filter(a => a.status === 'ready_to_publish').slice(0, 3);
+        // Combine items from publishing_queue and articles ready to publish
+        const queueItems = publishingQueue?.filter(p => p.status === 'pending') || [];
+        const readyArticles = articles?.filter(a => 
+          a.status === 'ready_to_publish' || 
+          a.workflow_stage === 'queued_for_publishing'
+        ) || [];
+        return [...queueItems, ...readyArticles].slice(0, 3);
       case 'published':
-        return articles.filter(a => a.status === 'published').slice(0, 3);
+        return articles?.filter(a => a.status === 'published').slice(0, 3) || [];
       default:
         return [];
     }
@@ -221,21 +239,37 @@ const AuthorityDashboard = () => {
   const getArticleCountByStage = (stage: StageType) => {
     switch (stage) {
       case 'processing':
-        return contentQueue.filter(item => 
+        return contentQueue?.filter(item => 
           item.status === 'processing' || item.status === 'pending'
-        ).length;
+        ).length || 0;
       case 'review':
-        return articlePreviews.filter(p => p.status === 'pending').length;
+        return articlePreviews?.filter(p => p.status === 'pending').length || 0;
       case 'generation':
-        return articles.filter(a => a.status === 'generating_full_article').length;
+        return articles?.filter(a => 
+          a.status === 'generating_full_article' || 
+          a.workflow_stage === 'generating_full_article' ||
+          a.status === 'queued'
+        ).length || 0;
       case 'banner':
-        return articles.filter(a => a.status === 'preview_approved').length;
+        return articles?.filter(a => 
+          a.status === 'awaiting_banner_approval' || 
+          a.workflow_stage === 'awaiting_banner_approval'
+        ).length || 0;
       case 'final':
-        return articles.filter(a => a.status === 'awaiting_final_approval').length;
+        return articles?.filter(a => 
+          a.status === 'awaiting_final_approval' || 
+          a.workflow_stage === 'awaiting_final_approval'
+        ).length || 0;
       case 'queue':
-        return articles.filter(a => a.status === 'ready_to_publish').length;
+        // Combine counts from publishing_queue and articles ready to publish
+        const queueCount = publishingQueue?.filter(p => p.status === 'pending').length || 0;
+        const readyCount = articles?.filter(a => 
+          a.status === 'ready_to_publish' || 
+          a.workflow_stage === 'queued_for_publishing'
+        ).length || 0;
+        return queueCount + readyCount;
       case 'published':
-        return articles.filter(a => a.status === 'published').length;
+        return articles?.filter(a => a.status === 'published').length || 0;
       default:
         return 0;
     }
