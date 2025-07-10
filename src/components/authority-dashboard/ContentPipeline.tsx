@@ -56,37 +56,37 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       name: '📥 Video Input',
       color: 'border-blue-500/30 bg-blue-500/5',
       icon: Inbox,
-      items: contentQueue.filter(item => item.status === 'pending').slice(0, 3)
+      items: contentQueue.filter(item => item.status === 'pending')
     },
     'analysis': {
       name: '🔍 Analysis',
       color: 'border-purple-500/30 bg-purple-500/5',
       icon: Search,
-      items: contentQueue.filter(item => item.status === 'processing').slice(0, 3)
+      items: contentQueue.filter(item => item.status === 'processing')
     },
     'review': {
       name: '👁️ Review',
       color: 'border-orange-500/30 bg-orange-500/5',
       icon: Eye,
-      items: articlePreviews.filter(preview => preview.status === 'pending').slice(0, 3)
+      items: articlePreviews.filter(preview => preview.status === 'pending')
     },
     'generation': {
       name: '⚡ Generation',
       color: 'border-cyan-500/30 bg-cyan-500/5',
       icon: Zap,
-      items: articlePreviews.filter(preview => preview.status === 'approved').slice(0, 3)
+      items: articlePreviews.filter(preview => preview.status === 'approved')
     },
     'enhancement': {
       name: '🎨 Enhancement',
       color: 'border-pink-500/30 bg-pink-500/5',
       icon: Sparkles,
-      items: articles.filter(article => article.status === 'draft').slice(0, 3)
+      items: articles.filter(article => article.status === 'draft')
     },
     'complete': {
       name: '✅ Complete',
       color: 'border-green-500/30 bg-green-500/5',
       icon: CheckCircle2,
-      items: articles.filter(article => article.status === 'published').slice(0, 3)
+      items: articles.filter(article => article.status === 'published')
     }
   };
 

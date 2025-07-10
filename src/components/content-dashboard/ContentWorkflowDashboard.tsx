@@ -490,7 +490,7 @@ const ContentWorkflowDashboard = () => {
       {/* Workflow Stages */}
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
         {Object.entries(stageConfig).map(([stageKey, config]) => {
-          const stageItems = (groupedItems[stageKey] || []).slice(0, 3); // Show only 1-3 most recent items
+          const stageItems = (groupedItems[stageKey] || []); // Show all items
           const totalItems = groupedItems[stageKey]?.length || 0;
           const IconComponent = config.icon;
           

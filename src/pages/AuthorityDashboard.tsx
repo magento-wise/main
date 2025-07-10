@@ -421,8 +421,8 @@ const AuthorityDashboard = () => {
     // Apply search filter
     const filteredItems = filterArticlesBySearch(stageItems);
     
-    // Return limited results (3 for display)
-    return filteredItems.slice(0, 3);
+    // Return all filtered results
+    return filteredItems;
   };
 
   // Helper function to get article count by stage with search filtering
