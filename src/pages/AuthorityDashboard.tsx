@@ -1091,8 +1091,8 @@ const AuthorityDashboard = () => {
                                 </Button>}
                               </div>}
                             
-                            {/* Bottom Row: Edit and More buttons - Hidden for published articles */}
-                            {activeStage !== 'published' && <div className="grid grid-cols-2 gap-2">
+                            {/* Bottom Row: Edit and More buttons - Hidden for published articles and processing stage */}
+                            {activeStage !== 'published' && activeStage !== 'processing' && <div className="grid grid-cols-2 gap-2">
                               <Button onClick={() => navigate(`/dashboard`)} size="sm" className="bg-slate-600 hover:bg-slate-700 text-white transition-all duration-200" style={{
                             borderRadius: '6px',
                             padding: '8px 16px'
