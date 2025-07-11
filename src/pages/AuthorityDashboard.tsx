@@ -198,10 +198,7 @@ const EnhancedChannelRemovalDialog: React.FC<EnhancedChannelRemovalDialogProps> 
   };
   return <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
       <AlertDialogTrigger asChild>
-        <DropdownMenuItem className="text-red-400 focus:text-red-300 focus:bg-red-500/20 cursor-pointer" onSelect={e => e.preventDefault()}>
-          <Trash2 className="w-4 h-4 mr-2" />
-          🗑️ Remove Channel
-        </DropdownMenuItem>
+        
       </AlertDialogTrigger>
       <AlertDialogContent className="bg-slate-800 border-slate-700 max-w-md">
         <AlertDialogHeader>
@@ -841,10 +838,10 @@ const AuthorityDashboard = () => {
                               <span>{item.channel_name}</span>
                               {item.video_duration && <>
                                   <span>•</span>
-                                  <span>duration {formatVideoDuration(item.video_duration)}</span>
+                                  <span>{formatVideoDuration(item.video_duration)}</span>
                                 </>}
                               <span>•</span>
-                              <span>Generated on {new Date(item.created_at).toLocaleDateString()} {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                              <span>{new Date(item.created_at).toLocaleDateString()}</span>
                             </div>
                           </div>}
                         
@@ -986,12 +983,7 @@ const AuthorityDashboard = () => {
                             
                             {/* Bottom Row: Edit and More buttons - Hidden for published articles and processing stage */}
                             {activeStage !== 'published' && activeStage !== 'processing' && <div className="grid grid-cols-2 gap-2">
-                              <Button onClick={() => navigate(`/dashboard`)} size="sm" className="bg-slate-600 hover:bg-slate-700 text-white transition-all duration-200" style={{
-                            borderRadius: '6px',
-                            padding: '8px 16px'
-                          }}>
-                                ✏️ Edit
-                              </Button>
+                              
                               
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
@@ -1002,9 +994,7 @@ const AuthorityDashboard = () => {
                                     ⋮ More
                                   </Button>
                                 </DropdownMenuTrigger>
-                                  <DropdownMenuContent align="end" className="w-48 bg-slate-800 border-slate-700">
-                                    {item.channel_name && <EnhancedChannelRemovalDialog channelName={item.channel_name} onRemove={() => handleRemoveChannel(item.channel_name)} isRemoving={removingChannel === item.channel_name} getAwaitingReviewCount={getChannelAwaitingReviewCount} />}
-                                   </DropdownMenuContent>
+                                  
                                 </DropdownMenu>
                                </div>}
                              </div>
