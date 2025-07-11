@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -69,6 +69,17 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
   const [isRetrying, setIsRetrying] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
   
+  // Accessibility state
+  const [liveRegionMessage, setLiveRegionMessage] = useState('');
+  const [focusedCardId, setFocusedCardId] = useState<string | null>(null);
+  const [focusedStage, setFocusedStage] = useState<string>('review');
+  const [keyboardNavigationEnabled, setKeyboardNavigationEnabled] = useState(false);
+  
+  // Refs for focus management
+  const cardRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
+  const stageRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
+  const liveRegionRef = useRef<HTMLDivElement>(null);
+  
   // Enhanced Animation state for all stage transitions
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [animationStep, setAnimationStep] = useState<
@@ -90,6 +101,134 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
   React.useEffect(() => {
     setLocalArticles(articles);
   }, [articles]);
+
+  // Accessibility functions
+  const announceToScreenReader = (message: string) => {
+    setLiveRegionMessage(message);
+    // Clear message after announcement to allow repeated announcements
+    setTimeout(() => setLiveRegionMessage(''), 1000);
+  };
+
+  const focusCard = (cardId: string, stage: string) => {
+    const cardElement = cardRefs.current[cardId];
+    if (cardElement) {
+      cardElement.focus();
+      setFocusedCardId(cardId);
+      setFocusedStage(stage);
+    }
+  };
+
+  const getStageItems = (stage: string) => {
+    switch (stage) {
+      case 'video_input':
+        return contentQueue.filter(item => item.status === 'pending');
+      case 'analysis':
+        return contentQueue.filter(item => item.status === 'processing');
+      case 'review':
+        return localArticlePreviews.filter(preview => preview.status === 'pending');
+      case 'generation':
+        return localArticlePreviews.filter(preview => preview.status === 'approved');
+      case 'enhancement':
+        return localArticles.filter(article => article.status === 'draft');
+      case 'complete':
+        return localArticles.filter(article => article.status === 'published');
+      default:
+        return [];
+    }
+  };
+
+  // Keyboard navigation
+  const handleKeyboardNavigation = (event: React.KeyboardEvent) => {
+    if (!keyboardNavigationEnabled) return;
+
+    const stages = Object.keys(stageConfig);
+    const currentStageIndex = stages.indexOf(focusedStage);
+    const currentStageItems = getStageItems(focusedStage);
+    const currentItemIndex = focusedCardId ? 
+      currentStageItems.findIndex(item => item.id === focusedCardId) : 0;
+
+    switch (event.key) {
+      case 'ArrowRight':
+        event.preventDefault();
+        // Move to next stage
+        if (currentStageIndex < stages.length - 1) {
+          const nextStage = stages[currentStageIndex + 1];
+          const nextStageItems = getStageItems(nextStage);
+          if (nextStageItems.length > 0) {
+            focusCard(nextStageItems[0].id, nextStage);
+            announceToScreenReader(`Moved to ${stageConfig[nextStage as keyof typeof stageConfig].name} stage`);
+          }
+        }
+        break;
+
+      case 'ArrowLeft':
+        event.preventDefault();
+        // Move to previous stage
+        if (currentStageIndex > 0) {
+          const prevStage = stages[currentStageIndex - 1];
+          const prevStageItems = getStageItems(prevStage);
+          if (prevStageItems.length > 0) {
+            focusCard(prevStageItems[0].id, prevStage);
+            announceToScreenReader(`Moved to ${stageConfig[prevStage as keyof typeof stageConfig].name} stage`);
+          }
+        }
+        break;
+
+      case 'ArrowDown':
+        event.preventDefault();
+        // Move to next item in current stage
+        if (currentItemIndex < currentStageItems.length - 1) {
+          const nextItem = currentStageItems[currentItemIndex + 1];
+          focusCard(nextItem.id, focusedStage);
+          const title = 'suggested_title' in nextItem ? nextItem.suggested_title : 
+                       'video_title' in nextItem ? nextItem.video_title : 
+                       'title' in nextItem ? nextItem.title : 'Untitled';
+          announceToScreenReader(`Focused on: ${title}`);
+        }
+        break;
+
+      case 'ArrowUp':
+        event.preventDefault();
+        // Move to previous item in current stage
+        if (currentItemIndex > 0) {
+          const prevItem = currentStageItems[currentItemIndex - 1];
+          focusCard(prevItem.id, focusedStage);
+          const title = 'suggested_title' in prevItem ? prevItem.suggested_title : 
+                       'video_title' in prevItem ? prevItem.video_title : 
+                       'title' in prevItem ? prevItem.title : 'Untitled';
+          announceToScreenReader(`Focused on: ${title}`);
+        }
+        break;
+
+      case 'Enter':
+      case ' ':
+        event.preventDefault();
+        // Activate focused item (approve if in review stage)
+        if (focusedStage === 'review' && focusedCardId) {
+          const item = currentStageItems.find(item => item.id === focusedCardId);
+          if (item && 'suggested_title' in item) {
+            handleApproveWithAnimation(item as ArticlePreview);
+          }
+        }
+        break;
+
+      case 'Escape':
+        event.preventDefault();
+        // Clear focus
+        setKeyboardNavigationEnabled(false);
+        setFocusedCardId(null);
+        announceToScreenReader('Keyboard navigation disabled');
+        break;
+    }
+  };
+
+  // Enable keyboard navigation on first Tab press
+  const handleTabPress = (event: React.KeyboardEvent) => {
+    if (event.key === 'Tab' && !keyboardNavigationEnabled) {
+      setKeyboardNavigationEnabled(true);
+      announceToScreenReader('Keyboard navigation enabled. Use arrow keys to navigate between stages and items.');
+    }
+  };
 
   // State Rollback System Functions
   const createStateBackup = () => {
@@ -233,6 +372,9 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
         variant: "default"
       });
 
+      // Announce to screen readers
+      announceToScreenReader(`Article "${item.suggested_title}" approved and moved to Full Generation stage`);
+
       // Complete the animation
       setAnimationStep('complete');
       
@@ -251,6 +393,8 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       
       // Show detailed error message
       const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      announceToScreenReader(`Approval failed: ${errorMessage}`);
+      
       toast({
         title: "Approval Failed",
         description: `Error: ${errorMessage}. State has been restored.`,
@@ -385,9 +529,17 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     return (
       <Card 
         key={item.id}
+        ref={(el) => {cardRefs.current[item.id] = el}}
+        tabIndex={keyboardNavigationEnabled ? 0 : -1}
+        role="article"
+        aria-label={`${title} - ${stage} stage`}
+        aria-selected={focusedCardId === item.id}
         className={`
           bg-white/10 backdrop-blur-sm border-white/20 hover:bg-white/20 transition-all duration-300 cursor-pointer group relative overflow-hidden
+          focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background
+          ${focusedCardId === item.id ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : ''}
           ${getAnimationClasses()}
+          hc-mode:border-hc-border hc-mode:bg-hc-background hc-mode:text-hc-text
         `}
         onClick={() => {
           if (stage === 'review' && !isApproving) {
@@ -395,6 +547,11 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
           } else if (stage === 'complete') {
             onNavigate('/dashboard');
           }
+        }}
+        onKeyDown={handleKeyboardNavigation}
+        onFocus={() => {
+          setFocusedCardId(item.id);
+          setFocusedStage(stage);
         }}
       >
         {/* Animated background gradient for moving items */}
@@ -466,14 +623,24 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                           handleApproveWithAnimation(item as ArticlePreview);
                         }}
                         disabled={isApproving || isRetrying}
+                        aria-label={`Approve article: ${title}`}
+                        aria-describedby={`approval-status-${item.id}`}
                         className={`
                           px-3 py-1 text-xs font-medium transition-all duration-300
+                          focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2
                           ${isApproving || isRetrying ? 'bg-gradient-to-r from-green-600 to-cyan-600 text-white scale-105 shadow-lg' : 'bg-green-500 hover:bg-green-600 text-white'}
+                          hc-mode:bg-hc-primary hc-mode:text-hc-primary-foreground hc-mode:border-hc-border
                         `}
                       >
+                        <span id={`approval-status-${item.id}`} className="sr-only">
+                          {isApproving || isRetrying ? 'Processing approval...' : 'Click to approve article'}
+                        </span>
                         {isApproving || isRetrying ? (
                           <>
-                            <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-1" />
+                            <div 
+                              className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-1"
+                              aria-hidden="true"
+                            />
                             {isRetrying && `Retry ${retryAttempts}/3...`}
                             {!isRetrying && animationStep === 'initial' && 'Highlighting...'}
                             {!isRetrying && animationStep === 'stage1' && 'Preparing...'}
@@ -485,7 +652,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                           </>
                         ) : (
                           <>
-                            <Check className="w-3 h-3 mr-1" />
+                            <Check className="w-3 h-3 mr-1" aria-hidden="true" />
                             Approve
                           </>
                         )}
@@ -498,9 +665,10 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                           // Handle reject logic here if needed
                         }}
                         disabled={isApproving}
-                        className="px-3 py-1 text-xs border-red-500 text-red-400 hover:bg-red-500/20"
+                        aria-label={`Reject article: ${title}`}
+                        className="px-3 py-1 text-xs border-red-500 text-red-400 hover:bg-red-500/20 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 hc-mode:border-hc-destructive hc-mode:text-hc-destructive"
                       >
-                        <X className="w-3 h-3 mr-1" />
+                        <X className="w-3 h-3 mr-1" aria-hidden="true" />
                         Reject
                       </Button>
                     </div>
@@ -558,97 +726,160 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold text-white flex items-center gap-3">
-          🚀 Gamified Content Pipeline
-          <Badge className="bg-blue-500/20 text-blue-300 text-lg px-4 py-2">
-            Real-time
-          </Badge>
-        </h2>
-        <Button 
-          onClick={() => onNavigate('/pipeline-dashboard')}
-          variant="outline"
-          className="border-blue-400/50 text-blue-300 hover:bg-blue-500/20 text-lg py-3 px-6"
-        >
-          <PlayCircle className="w-5 h-5 mr-2" />
-          Full Pipeline View
-        </Button>
+    <div 
+      className="min-h-screen bg-gradient-to-br from-background via-background/95 to-primary/5 p-6 hc-mode:bg-hc-background hc-mode:text-hc-text"
+      onKeyDown={handleTabPress}
+      role="main"
+      aria-label="Content Pipeline Dashboard"
+    >
+      {/* ARIA Live Region for Screen Reader Announcements */}
+      <div
+        ref={liveRegionRef}
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+        role="status"
+      >
+        {liveRegionMessage}
       </div>
 
-      {/* Pipeline Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-        {Object.entries(stageConfig).map(([stageKey, stage]) => {
-          const StageIcon = stage.icon;
-          return (
-            <div key={stageKey} className="space-y-3">
-              {/* Stage Header */}
-              <Card className={`${stage.color} border transition-all duration-300 hover:shadow-lg`}>
-                <CardHeader className="p-5">
-                  <CardTitle className="text-base font-bold text-white flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <StageIcon className="w-5 h-5" />
-                      {stage.name}
-                    </div>
-                    <Badge variant="secondary" className="text-sm px-3 py-1 bg-blue-500/20 text-blue-200">
-                      {stage.items.length}
-                    </Badge>
-                  </CardTitle>
-                </CardHeader>
-              </Card>
-
-              {/* Stage Items */}
-              <div className="space-y-2">
-                {stage.items.length > 0 ? (
-                  stage.items.map((item, index) => renderPipelineCard(item, stageKey, index))
-                ) : (
-                  <Card className="bg-white/5 backdrop-blur-sm border-white/20 border-dashed">
-                    <CardContent className="p-5 text-center">
-                      <p className="text-sm text-white/60 font-medium">No items</p>
-                    </CardContent>
-                  </Card>
-                )}
-              </div>
-
-              {/* Stage Actions */}
-              {stageKey === 'review' && stage.items.length > 0 && (
-                <Button 
-                  onClick={() => onNavigate('/dashboard')}
-                  size="default" 
-                  className="w-full bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-700 hover:to-red-700 text-white font-semibold text-base py-3"
-                >
-                  <Eye className="w-4 h-4 mr-2" />
-                  Review All (+{stage.items.length * 50} XP)
-                </Button>
-              )}
-            </div>
-          );
-        })}
+      {/* Keyboard Navigation Instructions */}
+      <div className="sr-only" aria-live="polite">
+        Content Pipeline. Press Tab to enable keyboard navigation. 
+        Use arrow keys to navigate between stages and items. 
+        Press Enter or Space to approve items in review stage. 
+        Press Escape to disable keyboard navigation.
       </div>
 
-      {/* Pipeline Summary */}
-      <Card className="bg-white/10 backdrop-blur-md border-white/20">
-        <CardContent className="p-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            <div className="text-center">
-              <div className="text-3xl font-bold text-blue-400 mb-2">{contentQueue.length}</div>
-              <div className="text-base text-white font-medium">Videos Processing</div>
-            </div>
-            <div className="text-center">
-              <div className="text-3xl font-bold text-orange-400 mb-2">{articlePreviews.filter(p => p.status === 'pending').length}</div>
-              <div className="text-base text-white font-medium">Awaiting Review</div>
-            </div>
-            <div className="text-center">
-              <div className="text-3xl font-bold text-green-400 mb-2">{articles.filter(a => a.status === 'published').length}</div>
-              <div className="text-base text-white font-medium">Published Today</div>
-            </div>
-            <div className="text-center">
-              <div className="text-3xl font-bold text-yellow-400 mb-2">{articlePreviews.filter(p => p.status === 'pending').length * 50}</div>
-              <div className="text-base text-white font-medium">XP Available</div>
-            </div>
+      <div className="max-w-7xl mx-auto space-y-8">
+        <div className="text-center space-y-4">
+          <div className="flex items-center justify-center gap-3">
+            <Target className="w-8 h-8 text-primary" aria-hidden="true" />
+            <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-purple-600 bg-clip-text text-transparent hc-mode:text-hc-text">
+              Content Pipeline
+            </h1>
           </div>
-        </CardContent>
-      </Card>
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto hc-mode:text-hc-text">
+            Track your content through each stage of the AI-powered pipeline
+          </p>
+        </div>
+
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-3xl font-bold text-white flex items-center gap-3 hc-mode:text-hc-text">
+              🚀 Gamified Content Pipeline
+              <Badge className="bg-blue-500/20 text-blue-300 text-lg px-4 py-2 hc-mode:bg-hc-primary hc-mode:text-hc-primary-foreground">
+                Real-time
+              </Badge>
+            </h2>
+            <Button 
+              onClick={() => onNavigate('/pipeline-dashboard')}
+              variant="outline"
+              className="border-blue-400/50 text-blue-300 hover:bg-blue-500/20 text-lg py-3 px-6 hc-mode:border-hc-border hc-mode:text-hc-text"
+            >
+              <PlayCircle className="w-5 h-5 mr-2" aria-hidden="true" />
+              Full Pipeline View
+            </Button>
+          </div>
+
+          {/* Pipeline Grid */}
+          <div 
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4"
+            role="region"
+            aria-label="Content Pipeline Stages"
+          >
+            {Object.entries(stageConfig).map(([stageKey, stage], stageIndex) => {
+              const StageIcon = stage.icon;
+              return (
+                <div 
+                  key={stageKey} 
+                  className="space-y-3"
+                  ref={(el) => {stageRefs.current[stageKey] = el}}
+                  role="region"
+                  aria-label={`${stage.name} stage with ${stage.items.length} items`}
+                >
+                  {/* Stage Header */}
+                  <Card className={`${stage.color} border transition-all duration-300 hover:shadow-lg hc-mode:border-hc-border`}>
+                    <CardHeader className="p-5">
+                      <CardTitle className="text-base font-bold text-white flex items-center justify-between hc-mode:text-hc-text">
+                        <div className="flex items-center gap-3">
+                          <StageIcon className="w-5 h-5" aria-hidden="true" />
+                          {stage.name}
+                        </div>
+                        <Badge 
+                          variant="secondary" 
+                          className="text-sm px-3 py-1 bg-blue-500/20 text-blue-200 hc-mode:bg-hc-primary hc-mode:text-hc-primary-foreground"
+                          aria-label={`${stage.items.length} items in this stage`}
+                        >
+                          {stage.items.length}
+                        </Badge>
+                      </CardTitle>
+                    </CardHeader>
+                  </Card>
+
+                  {/* Stage Items */}
+                  <div className="space-y-2" role="list" aria-label={`Items in ${stage.name}`}>
+                    {stage.items.length > 0 ? (
+                      stage.items.map((item, index) => (
+                        <div key={item.id} role="listitem">
+                          {renderPipelineCard(item, stageKey, index)}
+                        </div>
+                      ))
+                    ) : (
+                      <Card className="bg-white/5 backdrop-blur-sm border-white/20 border-dashed hc-mode:border-hc-border hc-mode:bg-hc-background">
+                        <CardContent className="p-5 text-center">
+                          <p className="text-sm text-white/60 font-medium hc-mode:text-hc-text">No items</p>
+                        </CardContent>
+                      </Card>
+                    )}
+                  </div>
+
+                  {/* Stage Actions */}
+                  {stageKey === 'review' && stage.items.length > 0 && (
+                    <Button 
+                      onClick={() => onNavigate('/dashboard')}
+                      size="default" 
+                      className="w-full bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-700 hover:to-red-700 text-white font-semibold text-base py-3 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 hc-mode:bg-hc-primary hc-mode:text-hc-primary-foreground"
+                      aria-label={`Review all ${stage.items.length} items and earn ${stage.items.length * 50} XP`}
+                    >
+                      <Eye className="w-4 h-4 mr-2" aria-hidden="true" />
+                      Review All (+{stage.items.length * 50} XP)
+                    </Button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Pipeline Summary */}
+          <Card 
+            className="bg-white/10 backdrop-blur-md border-white/20 hc-mode:border-hc-border hc-mode:bg-hc-background"
+            role="region"
+            aria-label="Pipeline Summary Statistics"
+          >
+            <CardContent className="p-8">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-blue-400 mb-2 hc-mode:text-hc-text">{contentQueue.length}</div>
+                  <div className="text-base text-white font-medium hc-mode:text-hc-text">Videos Processing</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-orange-400 mb-2 hc-mode:text-hc-text">{articlePreviews.filter(p => p.status === 'pending').length}</div>
+                  <div className="text-base text-white font-medium hc-mode:text-hc-text">Awaiting Review</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-green-400 mb-2 hc-mode:text-hc-text">{articles.filter(a => a.status === 'published').length}</div>
+                  <div className="text-base text-white font-medium hc-mode:text-hc-text">Published Today</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-yellow-400 mb-2 hc-mode:text-hc-text">{articlePreviews.filter(p => p.status === 'pending').length * 50}</div>
+                  <div className="text-base text-white font-medium hc-mode:text-hc-text">XP Available</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 };

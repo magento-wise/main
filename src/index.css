@@ -497,3 +497,71 @@
     transform: translateY(-20px) scale(0.95);
   }
 }
+
+/* High Contrast Mode Support */
+@media (prefers-contrast: high) {
+  :root {
+    /* High contrast colors for better accessibility */
+    --hc-background: 0 0% 100%;
+    --hc-text: 0 0% 0%;
+    --hc-border: 0 0% 0%;
+    --hc-primary: 240 100% 50%;
+    --hc-primary-foreground: 0 0% 100%;
+    --hc-destructive: 0 100% 50%;
+    --hc-muted: 0 0% 85%;
+    --hc-accent: 0 0% 90%;
+  }
+
+  .dark {
+    --hc-background: 0 0% 0%;
+    --hc-text: 0 0% 100%;
+    --hc-border: 0 0% 100%;
+    --hc-primary: 60 100% 50%;
+    --hc-primary-foreground: 0 0% 0%;
+    --hc-destructive: 0 100% 50%;
+    --hc-muted: 0 0% 15%;
+    --hc-accent: 0 0% 10%;
+  }
+}
+
+/* High contrast mode utility classes */
+.hc-mode\:bg-hc-background {
+  background-color: hsl(var(--hc-background, var(--background)));
+}
+
+.hc-mode\:text-hc-text {
+  color: hsl(var(--hc-text, var(--foreground)));
+}
+
+.hc-mode\:border-hc-border {
+  border-color: hsl(var(--hc-border, var(--border)));
+}
+
+.hc-mode\:bg-hc-primary {
+  background-color: hsl(var(--hc-primary, var(--primary)));
+}
+
+.hc-mode\:text-hc-primary-foreground {
+  color: hsl(var(--hc-primary-foreground, var(--primary-foreground)));
+}
+
+.hc-mode\:text-hc-destructive {
+  color: hsl(var(--hc-destructive, var(--destructive)));
+}
+
+.hc-mode\:border-hc-destructive {
+  border-color: hsl(var(--hc-destructive, var(--destructive)));
+}
+
+/* Screen reader only utility */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
