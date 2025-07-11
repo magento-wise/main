@@ -31,6 +31,9 @@ interface FullArticleCardProps {
     };
     workflow_stage: string;
   };
+  strategySettings?: {
+    contentLength?: string;
+  };
   onEdit?: (id: string) => void;
   onPublish?: (id: string) => void;
   onNextStage?: (id: string) => void;
@@ -38,6 +41,7 @@ interface FullArticleCardProps {
 
 const FullArticleCard: React.FC<FullArticleCardProps> = ({
   article,
+  strategySettings,
   onEdit,
   onPublish,
   onNextStage
@@ -48,15 +52,26 @@ const FullArticleCard: React.FC<FullArticleCardProps> = ({
   const readTimeMinutes = Math.ceil(wordCount / 200); // Average reading speed
   const qualityScore = article.analytics_data?.quality_score || 0;
   
-  // Calculate SEO score based on content structure
-  const calculateSEOScore = (content: string) => {
+  // Calculate SEO score based on actual content length from strategy settings
+  const calculateSEOScore = (content: string, targetLength?: string) => {
     let score = 60; // Base score
     
     // Check for headings
     if (content.includes('#') || content.includes('<h')) score += 15;
     
-    // Check for good length (1500-3000 words)
-    if (wordCount >= 1500 && wordCount <= 3000) score += 15;
+    // Check for appropriate length based on strategy settings
+    const getTargetRange = (length?: string) => {
+      switch (length) {
+        case 'short': return { min: 500, max: 800 };
+        case 'middle': 
+        case 'medium': return { min: 800, max: 1200 };
+        case 'long': return { min: 1200, max: 2500 };
+        default: return { min: 800, max: 1200 }; // Default to medium
+      }
+    };
+    
+    const range = getTargetRange(targetLength);
+    if (wordCount >= range.min && wordCount <= range.max) score += 15;
     
     // Check for proper structure
     if (content.includes('Introduction') || content.includes('Conclusion')) score += 10;
@@ -64,7 +79,7 @@ const FullArticleCard: React.FC<FullArticleCardProps> = ({
     return Math.min(score, 100);
   };
 
-  const seoScore = calculateSEOScore(article.content);
+  const seoScore = calculateSEOScore(article.content, strategySettings?.contentLength);
 
   return (
     <>
