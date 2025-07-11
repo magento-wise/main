@@ -1032,14 +1032,14 @@ const AuthorityDashboard = () => {
                                   <Eye className="w-4 h-4" />
                                 </Button>
                                 
-                                <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" style={{
-                            backgroundColor: '#fca5a5',
+                                <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" variant="ghost" style={{
+                            backgroundColor: '#fecaca !important',
                             color: '#991b1b',
                             borderRadius: '6px',
                             padding: '8px 16px',
                             transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                             transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
-                          }} className={`transition-all duration-300 hover:bg-red-400 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
+                          }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
                                   <X className="w-4 h-4" />
                                 </Button>
               </div> : activeStage !== 'published' && <div className="grid grid-cols-2 gap-2 mb-2">
@@ -1059,14 +1059,14 @@ const AuthorityDashboard = () => {
                                      <CheckCircle2 className="w-4 h-4" />
                                    </Button>
                                    
-                                    <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" style={{
-                                      backgroundColor: '#fca5a5',
+                                    <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" variant="ghost" style={{
+                                      backgroundColor: '#fecaca !important',
                                       color: '#991b1b',
                                       borderRadius: '6px',
                                       padding: '8px 16px',
                                       transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                                       transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
-                                    }} className={`transition-all duration-300 hover:bg-red-400 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
+                                    }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
                                       <X className="w-4 h-4" />
                                     </Button>
                                  </> : <Button onClick={() => {

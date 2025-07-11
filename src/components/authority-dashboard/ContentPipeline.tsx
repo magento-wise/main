@@ -898,14 +898,14 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                       </Button>
                       <Button
                         size="sm"
-                        variant="outline"
+                        variant="ghost"
                         onClick={(e) => {
                           e.stopPropagation();
                           // Handle reject logic here if needed
                         }}
                         disabled={isApproving}
                         aria-label={`Reject article: ${title}`}
-                        className="px-3 py-1 text-xs border-red-500 text-red-400 hover:bg-red-500/20 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 hc-mode:border-hc-destructive hc-mode:text-hc-destructive"
+                        className="px-3 py-1 text-xs bg-red-100 hover:bg-red-200 text-red-800 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 hc-mode:border-hc-destructive hc-mode:text-hc-destructive"
                       >
                         <X className="w-3 h-3 mr-1" aria-hidden="true" />
                         Reject
