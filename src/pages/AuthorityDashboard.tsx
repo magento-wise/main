@@ -1012,9 +1012,9 @@ const AuthorityDashboard = () => {
                           <div className="w-full">
                             {activeStage === 'review' ? <div className="grid grid-cols-3 gap-2 mb-2">
                                 {/* Icon buttons: Approve, Review, Reject */}
-                                <Button onClick={() => handleApproveWithAnimation(item)} disabled={approvingId === item.id} className={`px-4 py-2 rounded-md transition-all duration-500 transform ${approvingId === item.id && animationStep === 'initial' ? 'bg-green-300 text-green-900 border-green-400 scale-105 shadow-lg shadow-green-400/50' : 'bg-green-300 hover:bg-green-400 text-green-900 hover:scale-102'}`} size="sm" style={{
-                            backgroundColor: '#86efac',
-                            color: '#065f46',
+                                <Button onClick={() => handleApproveWithAnimation(item)} disabled={approvingId === item.id} className={`px-4 py-2 rounded-md transition-all duration-500 transform ${approvingId === item.id && animationStep === 'initial' ? 'bg-green-200 text-green-800 border-green-300 scale-105 shadow-lg shadow-green-400/50' : 'bg-green-100 hover:bg-green-200 text-green-800 hover:scale-102'}`} size="sm" style={{
+                            backgroundColor: '#dcfce7',
+                            color: '#166534',
                             borderRadius: '6px',
                             padding: '8px 16px',
                             transition: 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
@@ -1051,11 +1051,11 @@ const AuthorityDashboard = () => {
                                        description: "Article preview has been approved"
                                      });
                                    }} size="sm" style={{
-                                     backgroundColor: '#10b981',
-                                     color: 'white',
+                                     backgroundColor: '#dcfce7',
+                                     color: '#166534',
                                      borderRadius: '6px',
                                      padding: '8px 16px'
-                                   }} className="transition-all duration-200 hover:bg-green-600">
+                                   }} className="transition-all duration-200 hover:bg-green-200">
                                      <CheckCircle2 className="w-4 h-4" />
                                    </Button>
                                    
