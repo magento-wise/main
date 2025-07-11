@@ -838,7 +838,7 @@ const AuthorityDashboard = () => {
                               <span>{item.channel_name}</span>
                               {item.video_duration && <>
                                   <span>•</span>
-                                  <span>{formatVideoDuration(item.video_duration)}</span>
+                                  <span>Duration: {formatVideoDuration(item.video_duration)}</span>
                                 </>}
                               <span>•</span>
                               
