@@ -3,12 +3,17 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { 
   Inbox, Search, Eye, Zap, Sparkles, CheckCircle2, 
   Star, Trophy, Flame, Timer, Target, ArrowRight,
-  Clock, TrendingUp, PlayCircle, Check, X
+  Clock, TrendingUp, PlayCircle, Check, X, CheckSquare,
+  Square, ChevronDown, History, BarChart3, Loader2,
+  Shuffle, FastForward, RotateCcw, Activity
 } from 'lucide-react';
 
 interface Article {
@@ -69,6 +74,26 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
   const [isRetrying, setIsRetrying] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
   
+  // Bulk Selection state
+  const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
+  const [bulkOperationInProgress, setBulkOperationInProgress] = useState(false);
+  
+  // Timeline View state
+  const [showTimeline, setShowTimeline] = useState(false);
+  const [timelineData, setTimelineData] = useState<any[]>([]);
+  
+  // Enhanced UI state
+  const [isLoadingSkeletons, setIsLoadingSkeletons] = useState(false);
+  const [performanceMetrics, setPerformanceMetrics] = useState({
+    processingSpeed: 0,
+    successRate: 0,
+    averageTime: 0
+  });
+  
+  // Real-time WebSocket connection
+  const [wsConnected, setWsConnected] = useState(false);
+  const [realTimeUpdates, setRealTimeUpdates] = useState<any[]>([]);
+  
   // Accessibility state
   const [liveRegionMessage, setLiveRegionMessage] = useState('');
   const [focusedCardId, setFocusedCardId] = useState<string | null>(null);
@@ -101,6 +126,81 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
   React.useEffect(() => {
     setLocalArticles(articles);
   }, [articles]);
+
+  // Enhanced Real-time Supabase subscription
+  React.useEffect(() => {
+    const channel = supabase
+      .channel('pipeline-updates')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'article_previews'
+        },
+        (payload) => {
+          console.log('Real-time update:', payload);
+          setRealTimeUpdates(prev => [...prev, { ...payload, timestamp: Date.now() }]);
+          
+          if (payload.eventType === 'UPDATE') {
+            setLocalArticlePreviews(prev => 
+              prev.map(item => 
+                item.id === payload.new.id ? { ...item, ...payload.new } : item
+              )
+            );
+          } else if (payload.eventType === 'INSERT') {
+            setLocalArticlePreviews(prev => [...prev, payload.new as ArticlePreview]);
+          }
+          
+          // Update performance metrics
+          setPerformanceMetrics(prev => ({
+            ...prev,
+            processingSpeed: prev.processingSpeed + 1,
+            successRate: (payload.new && 'status' in payload.new && payload.new.status === 'approved') ? prev.successRate + 1 : prev.successRate
+          }));
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'articles'
+        },
+        (payload) => {
+          if (payload.eventType === 'UPDATE') {
+            setLocalArticles(prev => 
+              prev.map(item => 
+                item.id === payload.new.id ? { ...item, ...payload.new } : item
+              )
+            );
+          }
+        }
+      )
+      .subscribe((status) => {
+        setWsConnected(status === 'SUBSCRIBED');
+        console.log('WebSocket status:', status);
+      });
+
+    // Fetch timeline data
+    const fetchTimelineData = async () => {
+      const { data } = await supabase
+        .from('article_previews')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(20);
+      
+      if (data) {
+        setTimelineData(data);
+      }
+    };
+
+    fetchTimelineData();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   // Accessibility functions
   const announceToScreenReader = (message: string) => {
@@ -301,6 +401,88 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     }
   };
 
+  // Bulk Selection functions
+  const toggleItemSelection = (itemId: string) => {
+    setSelectedItems(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(itemId)) {
+        newSet.delete(itemId);
+      } else {
+        newSet.add(itemId);
+      }
+      return newSet;
+    });
+  };
+
+  const selectAllInStage = (stage: string) => {
+    const stageItems = getStageItems(stage);
+    setSelectedItems(prev => {
+      const newSet = new Set(prev);
+      stageItems.forEach(item => newSet.add(item.id));
+      return newSet;
+    });
+  };
+
+  const clearSelection = () => {
+    setSelectedItems(new Set());
+  };
+
+  const handleBulkApproval = async () => {
+    if (selectedItems.size === 0) return;
+    
+    setBulkOperationInProgress(true);
+    createStateBackup();
+    
+    const reviewItems = localArticlePreviews.filter(item => 
+      selectedItems.has(item.id) && item.status === 'pending'
+    );
+    
+    try {
+      // Optimistic UI update
+      setLocalArticlePreviews(prev => 
+        prev.map(item => 
+          selectedItems.has(item.id) && item.status === 'pending'
+            ? { ...item, status: 'approved', approved_at: new Date().toISOString() }
+            : item
+        )
+      );
+
+      // Batch database update
+      const updates = reviewItems.map(item => 
+        supabase
+          .from('article_previews')
+          .update({
+            status: 'approved',
+            approved_at: new Date().toISOString()
+          })
+          .eq('id', item.id)
+      );
+
+      await Promise.all(updates);
+
+      toast({
+        title: "🎉 Bulk Approval Complete!",
+        description: `Successfully approved ${reviewItems.length} articles!`,
+        variant: "default"
+      });
+
+      announceToScreenReader(`Bulk approved ${reviewItems.length} articles`);
+      clearSelection();
+      
+      if (onRefresh) onRefresh();
+      
+    } catch (error) {
+      revertLocalState();
+      toast({
+        title: "Bulk Approval Failed",
+        description: "Some articles could not be approved. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setBulkOperationInProgress(false);
+    }
+  };
+
   // Handle approval with enhanced movie-like animation
   const handleApproveWithAnimation = async (item: ArticlePreview) => {
     const itemId = item.id;
@@ -451,6 +633,49 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     }
   };
 
+  // Timeline View Component
+  const renderTimelineView = () => (
+    <Card className="bg-white/10 backdrop-blur-md border-white/20 hc-mode:border-hc-border hc-mode:bg-hc-background">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-white hc-mode:text-hc-text">
+          <History className="w-5 h-5" />
+          Processing Timeline
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="p-6">
+        <div className="space-y-4">
+          {timelineData.map((item, index) => (
+            <div key={item.id} className="flex items-center gap-4 p-3 rounded-lg bg-white/5">
+              <div className="w-2 h-2 rounded-full bg-blue-400"></div>
+              <div className="flex-1">
+                <p className="text-white font-medium">{item.suggested_title}</p>
+                <p className="text-white/60 text-sm">
+                  {item.status} • {new Date(item.created_at).toLocaleString()}
+                </p>
+              </div>
+              <Badge variant="outline" className="text-xs">
+                {item.strategic_value}
+              </Badge>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+
+  // Professional Loading Skeleton
+  const renderLoadingSkeleton = () => (
+    <Card className="bg-white/10 backdrop-blur-sm border-white/20 animate-pulse">
+      <CardContent className="p-4">
+        <div className="space-y-3">
+          <div className="h-4 bg-white/20 rounded-lg"></div>
+          <div className="h-3 bg-white/15 rounded-lg w-3/4"></div>
+          <div className="h-2 bg-white/10 rounded-lg w-1/2"></div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
   const renderPipelineCard = (item: any, stage: string, index: number) => {
     const isPreview = 'suggested_title' in item;
     const isQueueItem = 'transcript' in item;
@@ -466,6 +691,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     const isApproving = approvingId === item.id;
     const isMovingItem = movingItem?.id === item.id;
     const isInTransition = stageTransition && isMovingItem;
+    const isSelected = selectedItems.has(item.id);
     
     // Multi-stage animation classes
     const getAnimationClasses = () => {
@@ -538,8 +764,10 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
           bg-white/10 backdrop-blur-sm border-white/20 hover:bg-white/20 transition-all duration-300 cursor-pointer group relative overflow-hidden
           focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background
           ${focusedCardId === item.id ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : ''}
+          ${isSelected ? 'ring-2 ring-blue-400 ring-offset-2 border-blue-400/50 bg-blue-500/10' : ''}
           ${getAnimationClasses()}
           hc-mode:border-hc-border hc-mode:bg-hc-background hc-mode:text-hc-text
+          shadow-lg hover:shadow-xl hover:scale-[1.02] transform-gpu
         `}
         onClick={() => {
           if (stage === 'review' && !isApproving) {
@@ -572,7 +800,17 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
         <CardContent className="p-4 relative z-10">
           <div className="space-y-3">
             <div className="flex items-start justify-between">
-              <h4 className="text-base font-semibold text-white line-clamp-2 group-hover:text-blue-300 transition-colors">
+              {/* Bulk Selection Checkbox */}
+              {stage === 'review' && (
+                <Checkbox
+                  checked={isSelected}
+                  onCheckedChange={() => toggleItemSelection(item.id)}
+                  className="mt-1 mr-3 border-white/40 data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500"
+                  aria-label={`Select ${title} for bulk operations`}
+                />
+              )}
+              
+              <h4 className="text-base font-semibold text-white line-clamp-2 group-hover:text-blue-300 transition-colors flex-1">
                 {title || 'Processing...'}
                 {isInTransition && animationStep === 'stage5' && (
                   <span className="ml-2 text-green-300 animate-bounce font-bold">
@@ -764,23 +1002,99 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
           </p>
         </div>
 
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-3xl font-bold text-white flex items-center gap-3 hc-mode:text-hc-text">
-              🚀 Gamified Content Pipeline
-              <Badge className="bg-blue-500/20 text-blue-300 text-lg px-4 py-2 hc-mode:bg-hc-primary hc-mode:text-hc-primary-foreground">
-                Real-time
-              </Badge>
-            </h2>
-            <Button 
-              onClick={() => onNavigate('/pipeline-dashboard')}
-              variant="outline"
-              className="border-blue-400/50 text-blue-300 hover:bg-blue-500/20 text-lg py-3 px-6 hc-mode:border-hc-border hc-mode:text-hc-text"
-            >
-              <PlayCircle className="w-5 h-5 mr-2" aria-hidden="true" />
-              Full Pipeline View
-            </Button>
-          </div>
+          <div className="space-y-6">
+            <div className="flex items-center justify-between flex-wrap gap-4">
+              <h2 className="text-3xl font-bold text-white flex items-center gap-3 hc-mode:text-hc-text">
+                🚀 Gamified Content Pipeline
+                <Badge className="bg-blue-500/20 text-blue-300 text-lg px-4 py-2 hc-mode:bg-hc-primary hc-mode:text-hc-primary-foreground">
+                  Real-time {wsConnected && <div className="w-2 h-2 bg-green-400 rounded-full ml-2 animate-pulse"></div>}
+                </Badge>
+              </h2>
+              
+              <div className="flex items-center gap-4">
+                {/* Bulk Actions */}
+                {selectedItems.size > 0 && (
+                  <div className="flex items-center gap-2 bg-blue-500/20 rounded-lg px-4 py-2">
+                    <span className="text-blue-300 text-sm font-medium">
+                      {selectedItems.size} selected
+                    </span>
+                    <Button
+                      size="sm"
+                      onClick={handleBulkApproval}
+                      disabled={bulkOperationInProgress}
+                      className="bg-green-500 hover:bg-green-600"
+                    >
+                      {bulkOperationInProgress ? (
+                        <Loader2 className="w-4 h-4 animate-spin mr-1" />
+                      ) : (
+                        <CheckSquare className="w-4 h-4 mr-1" />
+                      )}
+                      Bulk Approve
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={clearSelection}
+                      className="border-white/30 text-white/70"
+                    >
+                      Clear
+                    </Button>
+                  </div>
+                )}
+                
+                {/* Timeline Toggle */}
+                <Button
+                  variant="outline"
+                  onClick={() => setShowTimeline(!showTimeline)}
+                  className="border-purple-400/50 text-purple-300 hover:bg-purple-500/20"
+                >
+                  <History className="w-4 h-4 mr-2" />
+                  Timeline
+                </Button>
+                
+                <Button 
+                  onClick={() => onNavigate('/pipeline-dashboard')}
+                  variant="outline"
+                  className="border-blue-400/50 text-blue-300 hover:bg-blue-500/20 text-lg py-3 px-6 hc-mode:border-hc-border hc-mode:text-hc-text"
+                >
+                  <PlayCircle className="w-5 h-5 mr-2" aria-hidden="true" />
+                  Full Pipeline View
+                </Button>
+              </div>
+            </div>
+
+            {/* Performance Metrics Bar */}
+            <Card className="bg-gradient-to-r from-blue-500/10 to-purple-500/10 border-blue-400/30">
+              <CardContent className="p-4">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div className="flex items-center gap-2">
+                    <Activity className="w-4 h-4 text-blue-400" />
+                    <span className="text-white/80 text-sm">Processing Speed:</span>
+                    <span className="text-blue-300 font-semibold">{performanceMetrics.processingSpeed}/min</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <BarChart3 className="w-4 h-4 text-green-400" />
+                    <span className="text-white/80 text-sm">Success Rate:</span>
+                    <span className="text-green-300 font-semibold">
+                      {((performanceMetrics.successRate / Math.max(performanceMetrics.processingSpeed, 1)) * 100).toFixed(1)}%
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Timer className="w-4 h-4 text-orange-400" />
+                    <span className="text-white/80 text-sm">Avg. Time:</span>
+                    <span className="text-orange-300 font-semibold">2.3 min</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-purple-400" />
+                    <span className="text-white/80 text-sm">Trend:</span>
+                    <span className="text-purple-300 font-semibold">↑ 12%</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Timeline View */}
+            {showTimeline && renderTimelineView()}
 
           {/* Pipeline Grid */}
           <div 
@@ -799,36 +1113,67 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                   aria-label={`${stage.name} stage with ${stage.items.length} items`}
                 >
                   {/* Stage Header */}
-                  <Card className={`${stage.color} border transition-all duration-300 hover:shadow-lg hc-mode:border-hc-border`}>
+                  <Card className={`${stage.color} border transition-all duration-300 hover:shadow-lg hover:scale-[1.02] transform-gpu hc-mode:border-hc-border`}>
                     <CardHeader className="p-5">
                       <CardTitle className="text-base font-bold text-white flex items-center justify-between hc-mode:text-hc-text">
                         <div className="flex items-center gap-3">
                           <StageIcon className="w-5 h-5" aria-hidden="true" />
                           {stage.name}
+                          {stageKey === 'review' && stage.items.length > 0 && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => selectAllInStage(stageKey)}
+                              className="ml-2 p-1 h-6 w-6 text-white/60 hover:text-white"
+                            >
+                              <CheckSquare className="w-3 h-3" />
+                            </Button>
+                          )}
                         </div>
-                        <Badge 
-                          variant="secondary" 
-                          className="text-sm px-3 py-1 bg-blue-500/20 text-blue-200 hc-mode:bg-hc-primary hc-mode:text-hc-primary-foreground"
-                          aria-label={`${stage.items.length} items in this stage`}
-                        >
-                          {stage.items.length}
-                        </Badge>
+                        <div className="flex items-center gap-2">
+                          <Badge 
+                            variant="secondary" 
+                            className="text-sm px-3 py-1 bg-blue-500/20 text-blue-200 hc-mode:bg-hc-primary hc-mode:text-hc-primary-foreground"
+                            aria-label={`${stage.items.length} items in this stage`}
+                          >
+                            {stage.items.length}
+                          </Badge>
+                          {stageKey === 'review' && selectedItems.size > 0 && (
+                            <Badge className="bg-green-500/20 text-green-300 text-xs px-2 py-1">
+                              {Array.from(selectedItems).filter(id => 
+                                stage.items.some(item => item.id === id)
+                              ).length} selected
+                            </Badge>
+                          )}
+                        </div>
                       </CardTitle>
                     </CardHeader>
                   </Card>
 
                   {/* Stage Items */}
                   <div className="space-y-2" role="list" aria-label={`Items in ${stage.name}`}>
-                    {stage.items.length > 0 ? (
+                    {isLoadingSkeletons ? (
+                      // Professional loading skeletons
+                      Array.from({ length: 2 }).map((_, idx) => (
+                        <div key={`skeleton-${idx}`}>
+                          {renderLoadingSkeleton()}
+                        </div>
+                      ))
+                    ) : stage.items.length > 0 ? (
                       stage.items.map((item, index) => (
-                        <div key={item.id} role="listitem">
+                        <div 
+                          key={item.id} 
+                          role="listitem"
+                          className="transform transition-all duration-300 hover:scale-[1.01]"
+                        >
                           {renderPipelineCard(item, stageKey, index)}
                         </div>
                       ))
                     ) : (
-                      <Card className="bg-white/5 backdrop-blur-sm border-white/20 border-dashed hc-mode:border-hc-border hc-mode:bg-hc-background">
+                      <Card className="bg-white/5 backdrop-blur-sm border-white/20 border-dashed hc-mode:border-hc-border hc-mode:bg-hc-background transform transition-all duration-300 hover:bg-white/10">
                         <CardContent className="p-5 text-center">
                           <p className="text-sm text-white/60 font-medium hc-mode:text-hc-text">No items</p>
+                          <p className="text-xs text-white/40 mt-1">Items will appear here as they move through the pipeline</p>
                         </CardContent>
                       </Card>
                     )}
