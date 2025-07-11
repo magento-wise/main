@@ -9,6 +9,13 @@ export interface WorkflowItem {
   status: string;
   channel_name?: string;
   video_url?: string;
+  video_id?: string;
+  video_duration?: string;
+  video_views?: number;
+  video_published_at?: string;
+  strategic_value?: string;
+  summary?: string;
+  progress?: number;
   created_at: string;
   updated_at: string;
   time_in_stage: string;
@@ -109,7 +116,6 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
           channel_name,
           video_id,
           created_at,
-          updated_at,
           workflow_stage,
           queued_for_generation_at,
           full_article_generated_at,
@@ -117,7 +123,7 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
           published_at
         `)
         .eq('customer_id', customer.id)
-        .order('updated_at', { ascending: false });
+        .order('created_at', { ascending: false });
 
       if (articlesError) throw articlesError;
 
@@ -151,8 +157,8 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
           channel_name: article.channel_name,
           video_url: article.video_id ? `https://youtube.com/watch?v=${article.video_id}` : undefined,
           created_at: article.created_at,
-          updated_at: article.updated_at,
-          time_in_stage: calculateTimeInStage(article.created_at, article.updated_at)
+          updated_at: article.created_at, // Use created_at as fallback for updated_at
+          time_in_stage: calculateTimeInStage(article.created_at, article.created_at)
         });
       });
 

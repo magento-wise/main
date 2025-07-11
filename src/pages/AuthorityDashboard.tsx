@@ -124,10 +124,10 @@ const stageColors = {
 };
 
 const stages: Stage[] = [{
-  id: 'processing',
-  title: 'Processing Queue',
-  description: 'Draft & Development',
-  icon: Edit,
+  id: 'review',
+  title: 'Awaiting Review',
+  description: 'Ready for Review',
+  icon: Eye,
   bgColor: 'bg-slate-50',
   borderColor: 'border-slate-400',
   textColor: 'text-slate-600'
@@ -389,12 +389,11 @@ const AuthorityDashboard = () => {
     let stageItems: any[] = [];
     
     switch (stage) {
-      case 'processing':
-        // Processing Queue should show article_previews with 'processing' status
-        stageItems = articlePreviews?.filter(item => item.status === 'processing' || item.status === 'pending') || [];
-        console.log('Processing items found:', stageItems.length, stageItems);
-        break;
       case 'review':
+        // Awaiting Review should show article_previews with 'awaiting_review' status
+        stageItems = articlePreviews?.filter(item => item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') || [];
+        console.log('Review items found:', stageItems.length, stageItems);
+        break;
         // Review stage shows article_previews that need approval
         stageItems = articlePreviews?.filter(p => p.status === 'pending') || [];
         break;
@@ -430,11 +429,10 @@ const AuthorityDashboard = () => {
     let stageItems: any[] = [];
     
     switch (stage) {
-      case 'processing':
-        // Processing Queue shows article_previews with 'processing' status
-        stageItems = articlePreviews?.filter(item => item.status === 'processing' || item.status === 'pending') || [];
-        break;
       case 'review':
+        // Awaiting Review shows article_previews with 'awaiting_review' status
+        stageItems = articlePreviews?.filter(item => item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') || [];
+        break;
         stageItems = articlePreviews?.filter(p => p.status === 'pending') || [];
         break;
       case 'generation':
