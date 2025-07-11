@@ -630,34 +630,16 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       setShowProcessingIndicator(true);
       // Animation will auto-complete via useEffect sequence
       
-      // 6. Trigger article generation process
-      try {
-        const { error: generationError } = await supabase.functions.invoke('generate-full-article', {
-          body: {
-            previewId: itemId,
-            userId: user?.id
-          }
-        });
-        
-        if (generationError) {
-          console.error('Error triggering article generation:', generationError);
-          toast({
-            title: "Warning",
-            description: "Article approved but automatic generation failed. You can manually generate it later.",
-            variant: "destructive"
-          });
-        }
-      } catch (genError) {
-        console.error('Article generation trigger failed:', genError);
-      }
-
+      // 6. The database trigger will automatically handle article generation
+      // No need to manually call the edge function here to prevent duplicates
+      
       // 7. Move to "Full Article Generation" stage & 8. Update counter
       setAnimationStep('complete');
       setAnimationProgress(100);
       
       toast({
-        title: "🎉 Article Approved!",
-        description: "Article moved to Full Generation stage and processing started!",
+        title: "✅ Article Approved!",
+        description: `"${item.suggested_title}" approved and queued for generation`,
         variant: "default"
       });
 
