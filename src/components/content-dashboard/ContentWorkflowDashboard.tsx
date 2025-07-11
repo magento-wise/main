@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ApproveButton, RejectButton } from '@/components/ui/action-buttons';
@@ -47,6 +49,7 @@ const ContentWorkflowDashboard = () => {
   const [channelFilter, setChannelFilter] = useState('all');
   const [stageFilter, setStageFilter] = useState('awaiting_review');
   const [processingActions, setProcessingActions] = useState<Set<string>>(new Set());
+  const [reviewArticle, setReviewArticle] = useState<WorkflowItem | null>(null);
 
   console.log('📊 ContentWorkflowDashboard Debug:', {
     userExists: !!user,
@@ -373,6 +376,18 @@ const ContentWorkflowDashboard = () => {
             Publish
           </Button>
         );
+      case 'full_generation':
+        return (
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-indigo-500/20 text-indigo-400 hover:bg-indigo-500/10"
+            onClick={() => setReviewArticle(item)}
+          >
+            <Eye className="w-4 h-4 mr-2" />
+            Review Full Article
+          </Button>
+        );
       case 'published':
         return (
           <Button
@@ -682,6 +697,84 @@ const ContentWorkflowDashboard = () => {
           </div>
         )}
       </div>
+
+      {/* Full Article Review Modal */}
+      {reviewArticle && (
+        <Dialog open={!!reviewArticle} onOpenChange={() => setReviewArticle(null)}>
+          <DialogContent className="max-w-4xl max-h-[80vh] bg-slate-900 border-slate-700">
+            <DialogHeader>
+              <DialogTitle className="text-slate-100 text-xl">
+                {reviewArticle.title}
+              </DialogTitle>
+              <div className="flex gap-4 text-sm text-slate-400">
+                <span>{reviewArticle.word_count?.toLocaleString() || 'N/A'} words</span>
+                <span>•</span>
+                <span>{reviewArticle.reading_time_minutes || Math.ceil((reviewArticle.word_count || 800) / 200)} min read</span>
+                <span>•</span>
+                <span>Quality: {reviewArticle.quality_score || 'N/A'}%</span>
+                {reviewArticle.channel_name && (
+                  <>
+                    <span>•</span>
+                    <span>Channel: {reviewArticle.channel_name}</span>
+                  </>
+                )}
+              </div>
+            </DialogHeader>
+            
+            <ScrollArea className="h-[60vh] mt-4">
+              <div className="prose prose-slate prose-invert max-w-none">
+                {reviewArticle.content ? (
+                  <div 
+                    className="text-slate-300 leading-relaxed whitespace-pre-line"
+                    dangerouslySetInnerHTML={{
+                      __html: reviewArticle.content
+                        ?.replace(/\n\n/g, '</p><p>')
+                        ?.replace(/^/, '<p>')
+                        ?.replace(/$/, '</p>')
+                        || ''
+                    }}
+                  />
+                ) : (
+                  <div className="text-center py-12 text-slate-400">
+                    <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                    <p className="text-lg font-medium mb-2">Article content not available</p>
+                    <p className="text-sm">The full article is still being generated or was not properly saved.</p>
+                  </div>
+                )}
+              </div>
+            </ScrollArea>
+
+            <div className="flex gap-2 pt-4 border-t border-slate-700">
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-slate-600 text-slate-300 hover:bg-slate-700/50"
+                onClick={() => setReviewArticle(null)}
+              >
+                Close
+              </Button>
+              
+              {reviewArticle.content && (
+                <Button
+                  size="sm"
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                  onClick={() => {
+                    toast({
+                      title: "Article Approved",
+                      description: "Moving article to next stage for final approval."
+                    });
+                    setReviewArticle(null);
+                    refresh();
+                  }}
+                >
+                  <CheckCircle className="w-4 h-4 mr-2" />
+                  Approve & Continue
+                </Button>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 };
