@@ -8,9 +8,11 @@ const corsHeaders = {
 };
 
 interface GenerationRequest {
-  preview_id: string;
-  customer_id: string;
-  user_id: string;
+  preview_id?: string;
+  previewId?: string;
+  customer_id?: string;
+  user_id?: string;
+  userId?: string;
 }
 
 serve(async (req) => {
@@ -24,9 +26,15 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    const { preview_id, customer_id, user_id }: GenerationRequest = await req.json();
+    const requestBody: GenerationRequest = await req.json();
+    
+    // Handle both camelCase and snake_case parameter formats
+    const preview_id = requestBody.preview_id || requestBody.previewId;
+    const user_id = requestBody.user_id || requestBody.userId;
+    let customer_id = requestBody.customer_id;
 
     console.log('🚀 Starting article generation for preview:', preview_id);
+    console.log('📋 Request params:', { preview_id, user_id, customer_id });
 
     // 1. Fetch preview data
     const { data: preview, error: previewError } = await supabaseClient
@@ -39,7 +47,23 @@ serve(async (req) => {
       throw new Error(`Preview not found: ${previewError?.message}`);
     }
 
-    // 2. Fetch customer strategy and brand settings
+    // 2. Fetch customer_id if not provided and fetch customer strategy and brand settings
+    if (!customer_id && user_id) {
+      console.log('🔍 Customer ID not provided, fetching from user_id:', user_id);
+      const { data: customerData, error: customerLookupError } = await supabaseClient
+        .from('customers')
+        .select('id')
+        .eq('user_id', user_id)
+        .single();
+      
+      if (customerLookupError || !customerData) {
+        throw new Error(`Could not find customer for user: ${customerLookupError?.message}`);
+      }
+      
+      customer_id = customerData.id;
+      console.log('✅ Found customer_id:', customer_id);
+    }
+
     const { data: customer, error: customerError } = await supabaseClient
       .from('customers')
       .select('*')
