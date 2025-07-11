@@ -123,8 +123,11 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
   // Processing Indicator state
   const [showProcessingIndicator, setShowProcessingIndicator] = useState(false);
   const [processingDots, setProcessingDots] = useState(0);
+  const [processingArticleId, setProcessingArticleId] = useState<string | null>(null);
+  const [processingStage, setProcessingStage] = useState<'slide-out' | 'processing' | 'slide-in' | 'complete'>('slide-out');
+  const [progressDots, setProgressDots] = useState('●○○');
 
-  // Processing dots animation effect
+  // Enhanced Processing Animation Effects
   useEffect(() => {
     if (!showProcessingIndicator) return;
     
@@ -134,6 +137,47 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     
     return () => clearInterval(interval);
   }, [showProcessingIndicator]);
+
+  // Progress dots animation for processing indicator
+  useEffect(() => {
+    if (!showProcessingIndicator) return;
+    
+    const dotPatterns = ['●○○', '○●○', '○○●'];
+    let currentIndex = 0;
+    
+    const interval = setInterval(() => {
+      setProgressDots(dotPatterns[currentIndex]);
+      currentIndex = (currentIndex + 1) % dotPatterns.length;
+    }, 500);
+    
+    return () => clearInterval(interval);
+  }, [showProcessingIndicator]);
+
+  // Processing stage animation sequence
+  useEffect(() => {
+    if (!showProcessingIndicator || !processingArticleId) return;
+    
+    const sequence = async () => {
+      // Stage 1: Slide out (1s)
+      setProcessingStage('slide-out');
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // Stage 2: Processing with gear animation (3s)
+      setProcessingStage('processing');
+      await new Promise(resolve => setTimeout(resolve, 3000));
+      
+      // Stage 3: Slide in (1s)
+      setProcessingStage('slide-in');
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // Stage 4: Complete
+      setProcessingStage('complete');
+      setShowProcessingIndicator(false);
+      setProcessingArticleId(null);
+    };
+    
+    sequence();
+  }, [showProcessingIndicator, processingArticleId]);
 
   // Update local state when props change with deduplication
   React.useEffect(() => {
@@ -581,10 +625,10 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       setAnimationStep('transition');
       setAnimationProgress(50);
       
-      // 5. Show processing animation between stages
+      // 5. Show enhanced processing animation between stages
+      setProcessingArticleId(itemId);
       setShowProcessingIndicator(true);
-      await new Promise(resolve => setTimeout(resolve, 4000)); // 4 seconds for full processing visual
-      setShowProcessingIndicator(false);
+      // Animation will auto-complete via useEffect sequence
       
       // 6. Trigger article generation process
       try {
@@ -1253,42 +1297,68 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                    )}
                    </div>
 
-                   {/* Processing Indicator between Review and Generation */}
+                   {/* Enhanced Processing Indicator between Review and Generation */}
                    {stageKey === 'review' && showProcessingIndicator && (
-                     <div className="relative py-8">
+                     <div className="relative py-12 overflow-hidden">
+                       {/* Connecting Line */}
                        <div className="absolute inset-0 flex items-center justify-center">
-                         <div className="h-px w-full bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent"></div>
+                         <div className="h-0.5 w-full bg-gradient-to-r from-transparent via-cyan-400/60 to-transparent"></div>
                        </div>
-                       <div className="relative flex flex-col items-center space-y-4">
-                         {/* Animated Gear Icon */}
+                       
+                       {/* Processing Animation Container */}
+                       <div className={`relative flex flex-col items-center space-y-4 transition-all duration-1000 transform ${
+                         processingStage === 'slide-out' ? 'translate-x-[-100%] opacity-0' :
+                         processingStage === 'processing' ? 'translate-x-0 opacity-100 scale-100' :
+                         processingStage === 'slide-in' ? 'translate-x-[100%] opacity-100' :
+                         'translate-x-0 opacity-0'
+                       }`}>
+                         {/* Enhanced Animated Gear Icon */}
                          <div className="relative">
-                           <div className="absolute inset-0 bg-cyan-400/20 rounded-full w-16 h-16 animate-pulse"></div>
-                           <div className="relative bg-gradient-to-br from-cyan-400/30 to-blue-500/30 rounded-full w-16 h-16 flex items-center justify-center border border-cyan-400/40 backdrop-blur-sm">
-                             <Settings className="w-8 h-8 text-cyan-300 animate-spin duration-2000" />
+                           {/* Pulsing Background Circle */}
+                           <div className="absolute inset-0 bg-cyan-400/20 rounded-full w-20 h-20 animate-pulse"></div>
+                           <div className="absolute inset-1 bg-cyan-400/10 rounded-full w-18 h-18 animate-ping"></div>
+                           
+                           {/* Main Gear Container */}
+                           <div className="relative bg-gradient-to-br from-cyan-400/40 to-blue-500/40 rounded-full w-20 h-20 flex items-center justify-center border-2 border-cyan-400/50 backdrop-blur-md shadow-2xl shadow-cyan-400/25">
+                             <Settings className={`w-10 h-10 text-cyan-200 transition-transform duration-2000 ${
+                               processingStage === 'processing' ? 'animate-spin' : ''
+                             }`} style={{ animationDuration: '2000ms' }} />
                            </div>
                          </div>
                          
-                         {/* Processing Text */}
-                         <div className="text-center space-y-2">
-                           <p className="text-sm font-semibold text-cyan-300">
+                         {/* Processing Text with Animation */}
+                         <div className="text-center space-y-3">
+                           <p className={`text-base font-bold text-cyan-200 transition-all duration-500 ${
+                             processingStage === 'processing' ? 'opacity-100 transform scale-100' : 'opacity-75 transform scale-95'
+                           }`}>
                              Generating full article with AI...
                            </p>
                            
-                           {/* Progress Dots */}
-                           <div className="flex items-center justify-center space-x-1">
-                             {[0, 1, 2].map((dotIndex) => (
-                               <div
-                                 key={dotIndex}
-                                 className={`w-2 h-2 rounded-full transition-all duration-300 ${
-                                   processingDots === dotIndex 
-                                     ? 'bg-cyan-400 scale-125' 
-                                     : 'bg-cyan-400/30'
-                                 }`}
-                               />
-                             ))}
+                           {/* Enhanced Progress Dots */}
+                           <div className="flex items-center justify-center space-x-2">
+                             <span className="text-cyan-300 font-mono text-lg tracking-wider">
+                               {progressDots}
+                             </span>
+                           </div>
+                           
+                           {/* Processing Stage Indicator */}
+                           <div className="text-xs text-cyan-400/80 font-medium">
+                             {processingStage === 'slide-out' && 'Moving article...'}
+                             {processingStage === 'processing' && 'AI is generating content...'}
+                             {processingStage === 'slide-in' && 'Almost complete...'}
+                             {processingStage === 'complete' && 'Done!'}
                            </div>
                          </div>
                        </div>
+                       
+                       {/* Sparkle Effects */}
+                       {processingStage === 'processing' && (
+                         <>
+                           <div className="absolute top-8 left-1/4 w-1 h-1 bg-cyan-400 rounded-full animate-ping"></div>
+                           <div className="absolute bottom-8 right-1/4 w-1 h-1 bg-blue-400 rounded-full animate-ping delay-500"></div>
+                           <div className="absolute top-12 right-1/3 w-0.5 h-0.5 bg-cyan-300 rounded-full animate-pulse delay-1000"></div>
+                         </>
+                       )}
                      </div>
                    )}
 
