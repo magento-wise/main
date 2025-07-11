@@ -54,22 +54,26 @@ serve(async (req) => {
       headers
     });
 
+    let aiToolsData;
+    
     if (!response.ok) {
       // Try alternative endpoint
+      console.log('⚠️ Primary endpoint failed, trying alternative...');
       const altResponse = await fetch('https://authorityrank.app/integrations/ai-tools/api', {
         method: 'GET',
         headers
       });
       
       if (!altResponse.ok) {
-        throw new Error(`Failed to fetch AI tools: ${response.status} ${response.statusText}`);
+        throw new Error(`Both endpoints failed. Primary: ${response.status} ${response.statusText}, Alternative: ${altResponse.status} ${altResponse.statusText}`);
       }
       
-      const altData = await altResponse.json();
+      aiToolsData = await altResponse.json();
       console.log('✅ Fetched AI tools from alternative endpoint');
+    } else {
+      aiToolsData = await response.json();
+      console.log('✅ Fetched AI tools from primary endpoint');
     }
-
-    const aiToolsData = await response.json();
     console.log('✅ Successfully fetched AI tools data:', aiToolsData);
 
     // Get user ID from the request or use a default system user
