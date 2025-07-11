@@ -122,7 +122,12 @@ const ContentWorkflowDashboard = () => {
     }
   };
 
-  const handleApprovePreview = async (itemId: string) => {
+  const handleApprovePreview = async (itemId: string, e?: React.MouseEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    
     console.log('🎯 Approve button clicked for item:', itemId);
     setProcessingActions(prev => new Set(prev).add(itemId));
     
@@ -148,9 +153,7 @@ const ContentWorkflowDashboard = () => {
       
       // Refresh data to show the updated stages
       console.log('🔄 Refreshing data...');
-      setTimeout(() => {
-        refresh();
-      }, 1000); // Small delay to allow database trigger to complete
+      await refresh();
       
     } catch (error) {
       console.error('❌ Error approving preview:', error);
@@ -204,7 +207,12 @@ const ContentWorkflowDashboard = () => {
     }
   };
 
-  const handleRejectPreview = async (itemId: string) => {
+  const handleRejectPreview = async (itemId: string, e?: React.MouseEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    
     setProcessingActions(prev => new Set(prev).add(itemId));
     
     try {
@@ -222,7 +230,7 @@ const ContentWorkflowDashboard = () => {
         description: "Article preview has been rejected and removed from the workflow."
       });
       
-      refresh();
+      await refresh();
     } catch (error) {
       console.error('Error rejecting preview:', error);
       toast({
