@@ -146,32 +146,39 @@ const ContentWorkflowDashboard = () => {
       e.stopPropagation();
     }
     
-    console.log('🎯 Approve button clicked for item:', itemId);
+    console.log('🎯 APPROVAL INITIATED for Naval Ravikant article:', itemId);
+    console.log('🧠 This will trigger Claude AI + your strategy settings');
     setProcessingActions(prev => new Set(prev).add(itemId));
     
     try {
       // Show immediate feedback
       toast({
-        title: "Approving Preview",
-        description: "Moving article to generation stage...",
+        title: "🚀 Starting Article Generation",
+        description: "Applying your brand voice & Claude AI prompts...",
       });
 
       console.log('📡 Calling ArticlePreviewService.updatePreviewStatus...');
+      console.log('🎯 Expected workflow: Preview → Database Trigger → Claude Generation → Full Article');
       
       // Update preview status to approved
       await ArticlePreviewService.updatePreviewStatus(itemId, 'approved');
 
-      console.log('✅ Preview status updated successfully');
+      console.log('✅ Preview approved! Database trigger should fire now...');
+      console.log('🤖 Claude AI generation starting with your strategy settings...');
       
       // Success feedback
       toast({
-        title: "✅ Preview Approved!",
-        description: "Article is now being generated with your custom settings.",
+        title: "✅ Generation Started!",
+        description: "Claude AI is creating your publication-ready article with brand voice applied. Check 'Full Article Generation' stage in ~3-5 minutes.",
+        duration: 8000
       });
       
       // Refresh data to show the updated stages
-      console.log('🔄 Refreshing data...');
-      await refresh();
+      console.log('🔄 Refreshing pipeline data...');
+      setTimeout(async () => {
+        await refresh();
+        console.log('📊 Pipeline refreshed - check Full Article Generation stage');
+      }, 2000);
       
     } catch (error) {
       console.error('❌ Error approving preview:', error);
