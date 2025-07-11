@@ -141,27 +141,46 @@ serve(async (req) => {
 
 async function generateArticleContent(preview: any, customer: any, supabaseClient: any, userId: string) {
   // Get user's personal API keys from their AI integrations
-  console.log('🔑 Fetching user API keys for user:', userId);
+  console.log('🔑 Starting API key fetch for user:', userId);
+  console.log('🔑 User ID type:', typeof userId);
+  console.log('🔑 User ID length:', userId?.length);
+  
   const { data: userApiKeys, error: apiKeysError } = await supabaseClient
     .from('user_api_keys')
-    .select('api_provider, api_key, is_active')
+    .select('api_provider, api_key, is_active, user_id')
     .eq('user_id', userId)
     .eq('is_active', true);
 
+  console.log('🔍 Raw API keys query result:', {
+    data: userApiKeys,
+    error: apiKeysError,
+    dataLength: userApiKeys?.length || 0
+  });
+
   if (apiKeysError) {
     console.error('❌ Error fetching API keys:', apiKeysError);
-    throw new Error('Failed to fetch user API keys');
+    throw new Error(`Failed to fetch user API keys: ${apiKeysError.message}`);
   }
 
-  // Extract all available AI provider keys
-  const openaiApiKey = userApiKeys?.find(key => 
-    key.api_provider.toLowerCase().includes('openai')
-  )?.api_key;
+  console.log('🔍 Detailed API keys found:');
+  userApiKeys?.forEach((key, index) => {
+    console.log(`  [${index}] Provider: "${key.api_provider}", Active: ${key.is_active}, HasKey: ${!!key.api_key}, UserID: ${key.user_id}`);
+  });
 
-  const anthropicApiKey = userApiKeys?.find(key => 
-    key.api_provider.toLowerCase().includes('claude') || 
-    key.api_provider.toLowerCase().includes('anthropic')
-  )?.api_key;
+  // Extract all available AI provider keys
+  const openaiApiKey = userApiKeys?.find(key => {
+    const match = key.api_provider.toLowerCase().includes('openai');
+    console.log(`🔍 OpenAI check: "${key.api_provider}" -> ${match}`);
+    return match;
+  })?.api_key;
+
+  const anthropicApiKey = userApiKeys?.find(key => {
+    const matchClaude = key.api_provider.toLowerCase().includes('claude');
+    const matchAnthropic = key.api_provider.toLowerCase().includes('anthropic');
+    const match = matchClaude || matchAnthropic;
+    console.log(`🔍 Claude/Anthropic check: "${key.api_provider}" -> claude:${matchClaude}, anthropic:${matchAnthropic}, match:${match}`);
+    return match;
+  })?.api_key;
 
   const xaiApiKey = userApiKeys?.find(key => 
     key.api_provider.toLowerCase().includes('xai') || 
@@ -177,19 +196,16 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
     key.api_provider.toLowerCase().includes('google')
   )?.api_key;
 
-  console.log('🔑 Available AI providers:');
-  console.log('  - OpenAI:', !!openaiApiKey);
-  console.log('  - Anthropic:', !!anthropicApiKey);
+  console.log('🔑 Final API provider results:');
+  console.log('  - OpenAI:', !!openaiApiKey, openaiApiKey ? '(key found)' : '(no key)');
+  console.log('  - Anthropic:', !!anthropicApiKey, anthropicApiKey ? '(key found)' : '(no key)');
   console.log('  - xAI/Grok:', !!xaiApiKey);
   console.log('  - DeepSeek:', !!deepseekApiKey);
   console.log('  - Gemini:', !!geminiApiKey);
-  
-  console.log('🔍 Detailed API keys check:');
-  userApiKeys?.forEach(key => {
-    console.log(`  - Provider: ${key.api_provider}, Active: ${key.is_active}, HasKey: ${!!key.api_key}`);
-  });
 
   if (!openaiApiKey && !anthropicApiKey && !xaiApiKey && !deepseekApiKey && !geminiApiKey) {
+    console.error('❌ No AI API keys found after all checks!');
+    console.error('Available keys in database:', userApiKeys?.map(k => k.api_provider));
     throw new Error('No AI API keys configured. Please add at least one AI API key (OpenAI, Anthropic, xAI, DeepSeek, or Gemini) in Settings > AI Tools.');
   }
 
