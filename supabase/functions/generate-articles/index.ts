@@ -55,6 +55,34 @@ serve(async (req) => {
       throw new Error('Failed to fetch customer settings');
     }
 
+    // Extract language from strategy settings, default to English
+    let customerLanguage = 'English';
+    if (customer?.strategy_settings && typeof customer.strategy_settings === 'object') {
+      const settings = customer.strategy_settings as Record<string, any>;
+      const langSetting = settings.language;
+      
+      // Map lowercase language codes to proper language names
+      if (langSetting) {
+        const languageMap: Record<string, string> = {
+          'hebrew': 'Hebrew',
+          'english': 'English',
+          'spanish': 'Spanish',
+          'french': 'French',
+          'german': 'German',
+          'italian': 'Italian',
+          'portuguese': 'Portuguese',
+          'russian': 'Russian',
+          'chinese': 'Chinese',
+          'japanese': 'Japanese',
+          'korean': 'Korean',
+          'arabic': 'Arabic'
+        };
+        customerLanguage = languageMap[langSetting.toLowerCase()] || langSetting;
+      }
+    }
+
+    console.log(`Customer language setting: ${customerLanguage}`);
+
     const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
     if (!openaiApiKey) {
       throw new Error('OpenAI API key not configured');
@@ -68,6 +96,9 @@ serve(async (req) => {
         console.log(`Generating article for preview: ${preview.suggested_title}`);
 
         // Use the provided prompt if available (for full article generation) or create content generation prompt
+        // Prioritize: 1. Passed language parameter, 2. Customer language setting, 3. Default to English
+        const finalLanguage = language || customerLanguage || 'English';
+        
         const contentPrompt = prompt || `
 You are an expert content writer. Generate a comprehensive, high-quality article based on the following preview:
 
@@ -84,7 +115,7 @@ Requirements:
 - Write for SEO optimization
 - Make it valuable for the target audience
 - Include practical insights and actionable advice
-${language ? `- Write everything in ${language}` : ''}
+- IMPORTANT: Write everything in ${finalLanguage}
 
 Content Strategy Context:
 ${customer?.strategy_settings ? JSON.stringify(customer.strategy_settings) : 'Focus on creating valuable, authoritative content'}
