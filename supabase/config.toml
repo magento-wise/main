@@ -57,6 +57,9 @@ verify_jwt = false
 [functions.generate-articles]
 verify_jwt = false
 
+[functions.unified-article-generation]
+verify_jwt = false
+
 [functions.reset-youtube-quotas]
 verify_jwt = false
 

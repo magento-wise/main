@@ -21,8 +21,11 @@ interface Article {
   id: string;
   title: string;
   status: string;
+  workflow_stage?: string;
   created_at: string;
   quality_score?: number;
+  content?: string;
+  analytics_data?: any;
 }
 
 interface ArticlePreview {
@@ -120,12 +123,15 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     item: any;
   } | null>(null);
 
-  // Processing Indicator state
+  // Unified Generation Process state
   const [showProcessingIndicator, setShowProcessingIndicator] = useState(false);
   const [processingDots, setProcessingDots] = useState(0);
   const [processingArticleId, setProcessingArticleId] = useState<string | null>(null);
   const [processingStage, setProcessingStage] = useState<'slide-out' | 'processing' | 'slide-in' | 'complete'>('slide-out');
   const [progressDots, setProgressDots] = useState('●○○');
+  const [generationProgress, setGenerationProgress] = useState(0);
+  const [generationMessage, setGenerationMessage] = useState('');
+  const [estimatedCompletion, setEstimatedCompletion] = useState<string>('');
 
   // Enhanced Processing Animation Effects
   useEffect(() => {
@@ -272,6 +278,45 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
               });
               
               return [...prev, newArticle];
+            });
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'processing_events'
+        },
+        (payload) => {
+          console.log('Processing event update:', payload);
+          const event = payload.new;
+          
+          // Handle generation progress updates
+          if (event.event_type === 'generation_progress') {
+            setGenerationProgress(event.progress_percentage);
+            setGenerationMessage(event.event_data?.message || '');
+            
+            // Calculate estimated completion
+            if (event.progress_percentage > 0) {
+              const startTime = Date.now() - (event.progress_percentage * 30); // Assume 3min total
+              const remainingTime = ((100 - event.progress_percentage) / 100) * 180000; // 3 minutes
+              const completionTime = new Date(Date.now() + remainingTime);
+              setEstimatedCompletion(completionTime.toLocaleTimeString());
+            }
+          }
+          
+          // Handle generation completion
+          if (event.event_type === 'generation_completed') {
+            setShowProcessingIndicator(false);
+            setProcessingArticleId(null);
+            setGenerationProgress(100);
+            
+            toast({
+              title: "🎉 Generation Complete!",
+              description: `Article generated with ${event.event_data?.word_count} words and ${event.event_data?.quality_score}% quality score`,
+              variant: "default"
             });
           }
         }
@@ -630,26 +675,48 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       setShowProcessingIndicator(true);
       // Animation will auto-complete via useEffect sequence
       
-      // 6. The database trigger will automatically handle article generation
-      // No need to manually call the edge function here to prevent duplicates
+      // 5. START UNIFIED GENERATION PROCESS IMMEDIATELY
+      setProcessingArticleId(itemId);
+      setShowProcessingIndicator(true);
+      setGenerationProgress(0);
+      setGenerationMessage('Initializing generation process...');
       
-      // 7. Move to "Full Article Generation" stage & 8. Update counter
-      setAnimationStep('complete');
-      setAnimationProgress(100);
-      
-      toast({
-        title: "✅ Article Approved!",
-        description: `"${item.suggested_title}" approved and queued for generation`,
-        variant: "default"
-      });
-
-      // Announce to screen readers
-      announceToScreenReader(`Article "${item.suggested_title}" approved and moved to Full Generation stage`);
-      
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      // No need to refresh - rely on real-time updates and local state
-      // The Supabase subscription will automatically update the UI
+      // Call the unified generation edge function
+      try {
+        const { error: generationError } = await supabase.functions.invoke('unified-article-generation', {
+          body: {
+            previewId: itemId,
+            userId: user?.id
+          }
+        });
+        
+        if (generationError) {
+          console.error('Unified generation failed:', generationError);
+          setShowProcessingIndicator(false);
+          setProcessingArticleId(null);
+          
+          toast({
+            title: "Generation Failed",
+            description: "Failed to start article generation. Please try again.",
+            variant: "destructive"
+          });
+          return;
+        }
+        
+        // Success toast will be shown by the real-time subscription when complete
+        announceToScreenReader(`Article "${item.suggested_title}" approved and generation started`);
+        
+      } catch (error) {
+        console.error('Generation process error:', error);
+        setShowProcessingIndicator(false);
+        setProcessingArticleId(null);
+        
+        toast({
+          title: "Process Error",
+          description: "Failed to start generation process. Please try again.",
+          variant: "destructive"
+        });
+      }
     };
     
     try {
@@ -707,7 +774,10 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       color: 'border-cyan-500/30 bg-cyan-500/5',
       icon: Zap,
       items: localArticles.filter(article => 
-        article.status === 'queued' || article.status === 'generating'
+        article.status === 'generated' || 
+        article.status === 'queued' || 
+        article.status === 'generating' ||
+        article.workflow_stage === 'ready_for_review'
       )
     },
     'enhancement': {
@@ -1279,42 +1349,59 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                    )}
                    </div>
 
-                   {/* Enhanced Processing Indicator between Review and Generation */}
+                   {/* Enhanced Real-Time Processing Indicator */}
                    {stageKey === 'review' && showProcessingIndicator && (
-                     <div className="relative py-12 overflow-hidden">
+                     <div className="relative py-16 overflow-hidden">
                        {/* Connecting Line */}
                        <div className="absolute inset-0 flex items-center justify-center">
                          <div className="h-0.5 w-full bg-gradient-to-r from-transparent via-cyan-400/60 to-transparent"></div>
                        </div>
                        
                        {/* Processing Animation Container */}
-                       <div className={`relative flex flex-col items-center space-y-4 transition-all duration-1000 transform ${
+                       <div className={`relative flex flex-col items-center space-y-6 transition-all duration-1000 transform ${
                          processingStage === 'slide-out' ? 'translate-x-[-100%] opacity-0' :
                          processingStage === 'processing' ? 'translate-x-0 opacity-100 scale-100' :
                          processingStage === 'slide-in' ? 'translate-x-[100%] opacity-100' :
-                         'translate-x-0 opacity-0'
+                         'translate-x-0 opacity-100'
                        }`}>
                          {/* Enhanced Animated Gear Icon */}
                          <div className="relative">
                            {/* Pulsing Background Circle */}
-                           <div className="absolute inset-0 bg-cyan-400/20 rounded-full w-20 h-20 animate-pulse"></div>
-                           <div className="absolute inset-1 bg-cyan-400/10 rounded-full w-18 h-18 animate-ping"></div>
+                           <div className="absolute inset-0 bg-cyan-400/20 rounded-full w-24 h-24 animate-pulse"></div>
+                           <div className="absolute inset-1 bg-cyan-400/10 rounded-full w-22 h-22 animate-ping"></div>
                            
                            {/* Main Gear Container */}
-                           <div className="relative bg-gradient-to-br from-cyan-400/40 to-blue-500/40 rounded-full w-20 h-20 flex items-center justify-center border-2 border-cyan-400/50 backdrop-blur-md shadow-2xl shadow-cyan-400/25">
-                             <Settings className={`w-10 h-10 text-cyan-200 transition-transform duration-2000 ${
-                               processingStage === 'processing' ? 'animate-spin' : ''
-                             }`} style={{ animationDuration: '2000ms' }} />
+                           <div className="relative bg-gradient-to-br from-cyan-400/40 to-blue-500/40 rounded-full w-24 h-24 flex items-center justify-center border-2 border-cyan-400/50 backdrop-blur-md shadow-2xl shadow-cyan-400/25">
+                             <Settings className="w-12 h-12 text-cyan-200 animate-spin" style={{ animationDuration: '2000ms' }} />
                            </div>
                          </div>
                          
-                         {/* Processing Text with Animation */}
-                         <div className="text-center space-y-3">
-                           <p className={`text-base font-bold text-cyan-200 transition-all duration-500 ${
-                             processingStage === 'processing' ? 'opacity-100 transform scale-100' : 'opacity-75 transform scale-95'
-                           }`}>
-                             Generating full article with AI...
-                           </p>
+                         {/* Real-Time Progress Display */}
+                         <div className="text-center space-y-4 max-w-md">
+                           <div className="space-y-2">
+                             <h3 className="text-lg font-bold text-cyan-200">
+                               Generating Full Article
+                             </h3>
+                             <p className="text-base text-cyan-300 font-medium">
+                               {generationMessage || 'Initializing generation process...'}
+                             </p>
+                           </div>
+                           
+                           {/* Progress Bar */}
+                           <div className="w-full bg-cyan-900/30 rounded-full h-3 overflow-hidden">
+                             <div 
+                               className="h-full bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full transition-all duration-500 ease-out"
+                               style={{ width: `${generationProgress}%` }}
+                             ></div>
+                           </div>
+                           
+                           {/* Progress Stats */}
+                           <div className="flex justify-between items-center text-sm text-cyan-400/80">
+                             <span>{generationProgress}% Complete</span>
+                             {estimatedCompletion && (
+                               <span>Est. completion: {estimatedCompletion}</span>
+                             )}
+                           </div>
                            
                            {/* Enhanced Progress Dots */}
                            <div className="flex items-center justify-center space-x-2">
@@ -1322,23 +1409,16 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                                {progressDots}
                              </span>
                            </div>
-                           
-                           {/* Processing Stage Indicator */}
-                           <div className="text-xs text-cyan-400/80 font-medium">
-                             {processingStage === 'slide-out' && 'Moving article...'}
-                             {processingStage === 'processing' && 'AI is generating content...'}
-                             {processingStage === 'slide-in' && 'Almost complete...'}
-                             {processingStage === 'complete' && 'Done!'}
-                           </div>
                          </div>
                        </div>
                        
                        {/* Sparkle Effects */}
-                       {processingStage === 'processing' && (
+                       {showProcessingIndicator && (
                          <>
-                           <div className="absolute top-8 left-1/4 w-1 h-1 bg-cyan-400 rounded-full animate-ping"></div>
-                           <div className="absolute bottom-8 right-1/4 w-1 h-1 bg-blue-400 rounded-full animate-ping delay-500"></div>
-                           <div className="absolute top-12 right-1/3 w-0.5 h-0.5 bg-cyan-300 rounded-full animate-pulse delay-1000"></div>
+                           <div className="absolute top-12 left-1/4 w-2 h-2 bg-cyan-400 rounded-full animate-ping"></div>
+                           <div className="absolute bottom-12 right-1/4 w-2 h-2 bg-blue-400 rounded-full animate-ping delay-500"></div>
+                           <div className="absolute top-20 right-1/3 w-1 h-1 bg-cyan-300 rounded-full animate-pulse delay-1000"></div>
+                           <div className="absolute bottom-20 left-1/3 w-1 h-1 bg-blue-300 rounded-full animate-pulse delay-1500"></div>
                          </>
                        )}
                      </div>
