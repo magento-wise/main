@@ -106,39 +106,106 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
         throw new Error('Customer not found');
       }
 
-      // Fetch articles data - focusing on articles table with proper status filtering
-      const { data: articles, error: articlesError } = await supabase
-        .from('articles')
-        .select(`
-          id,
-          title,
-          status,
-          channel_name,
-          video_id,
-          created_at,
-          workflow_stage,
-          queued_for_generation_at,
-          full_article_generated_at,
-          final_approval_at,
-          published_at
-        `)
-        .eq('customer_id', customer.id)
-        .order('created_at', { ascending: false });
+      // Fetch both articles and article_previews data to create comprehensive workflow view
+      const [{ data: articles, error: articlesError }, { data: articlePreviews, error: previewsError }] = await Promise.all([
+        supabase
+          .from('articles')
+          .select(`
+            id,
+            title,
+            status,
+            channel_name,
+            video_id,
+            created_at,
+            workflow_stage,
+            queued_for_generation_at,
+            full_article_generated_at,
+            final_approval_at,
+            published_at
+          `)
+          .eq('customer_id', customer.id)
+          .order('created_at', { ascending: false }),
+        
+        supabase
+          .from('article_previews')
+          .select(`
+            id,
+            suggested_title,
+            status,
+            channel_name,
+            video_id,
+            video_title,
+            video_url,
+            summary,
+            strategic_value,
+            created_at,
+            updated_at
+          `)
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false })
+      ]);
 
       if (articlesError) throw articlesError;
+      if (previewsError) throw previewsError;
 
       console.log('📊 Debug: Raw articles data:', articles);
+      console.log('📊 Debug: Raw article previews data:', articlePreviews);
       console.log('📊 Debug: Articles count:', articles?.length || 0);
+      console.log('📊 Debug: Article previews count:', articlePreviews?.length || 0);
 
-      // Transform data to workflow items - only using articles table
+      // Transform data to workflow items
       const workflowItems: WorkflowItem[] = [];
 
-      // Process articles
+      // Process article previews (primarily for awaiting_review stage)
+      articlePreviews?.forEach(preview => {
+        let stage = 'awaiting_review';
+        let status = preview.status || 'pending';
+
+        // Map preview statuses to stages
+        if (status === 'pending' || status === 'awaiting_review' || status === 'processing') {
+          stage = 'awaiting_review';
+        } else if (status === 'approved') {
+          stage = 'full_generation'; // Approved previews move to generation
+        } else if (status === 'rejected') {
+          // Skip rejected previews from workflow display
+          return;
+        }
+
+        console.log('📊 Debug: Preview processing:', {
+          id: preview.id,
+          title: preview.suggested_title,
+          rawStatus: preview.status,
+          mappedStage: stage,
+          finalStatus: status
+        });
+
+        workflowItems.push({
+          id: preview.id,
+          title: preview.suggested_title,
+          stage,
+          status,
+          channel_name: preview.channel_name,
+          video_url: preview.video_url,
+          video_id: preview.video_id,
+          summary: preview.summary,
+          strategic_value: preview.strategic_value,
+          created_at: preview.created_at,
+          updated_at: preview.updated_at,
+          time_in_stage: calculateTimeInStage(preview.created_at, preview.updated_at)
+        });
+      });
+
+      // Process articles (for later workflow stages)
       articles?.forEach(article => {
         let stage = 'awaiting_review';
         let status = article.status || 'pending';
 
-        // Map status directly to stage - consolidating similar stages
+        // Map article status directly to stage - skip articles that are still in preview stage
+        if (status === 'pending' || status === 'awaiting_preview') {
+          // Skip these as they should be shown as article_previews instead
+          return;
+        }
+        
         stage = statusToStageMap[status] || 'awaiting_review';
 
         console.log('📊 Debug: Article processing:', {
