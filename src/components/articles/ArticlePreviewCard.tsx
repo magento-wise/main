@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
+import { ApproveButton, RejectButton } from '@/components/ui/action-buttons';
 import { 
   Eye, 
   CheckCircle, 
@@ -306,25 +307,20 @@ export const ArticlePreviewCard = ({
                 <RefreshCw className="w-3 h-3 mr-1 hover-scale" />
                 Regenerate
               </Button>
-              <Button
-                size="sm"
-                variant="destructive"
+              <RejectButton
                 onClick={() => handleStatusUpdate('rejected', feedbackText)}
                 disabled={processing}
-                className="transition-all duration-200"
-              >
-                <X className="w-3 h-3 mr-1 hover-scale" />
-                Reject
-              </Button>
-              <Button
+                loading={processing}
                 size="sm"
+                aria-label="Reject article preview"
+              />
+              <ApproveButton
                 onClick={() => handleStatusUpdate('approved', feedbackText)}
                 disabled={processing}
-                className="bg-green-600 hover:bg-green-700 text-white transition-all duration-200"
-              >
-                <CheckCircle className="w-3 h-3 mr-1 hover-scale" />
-                Approve
-              </Button>
+                loading={processing}
+                size="sm"
+                aria-label="Approve article preview"
+              />
             </div>
           )}
           

@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { ApproveButton, RejectButton } from '@/components/ui/action-buttons';
 import { useContentWorkflowData, WorkflowItem } from '@/hooks/useContentWorkflowData';
 import { 
   Clock, 
@@ -300,25 +301,21 @@ const ContentWorkflowDashboard = () => {
       case 'awaiting_review':
         return (
           <div className="flex gap-2">
-            <Button
-              size="sm"
+            <ApproveButton
               onClick={() => handleApprovePreview(item.id)}
               disabled={isProcessing}
-              className="bg-green-600 hover:bg-green-700 text-white"
-            >
-              {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-              Approve
-            </Button>
+              loading={isProcessing}
+              size="sm"
+              aria-label="Approve article preview"
+            />
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button
-                  size="sm"
+                <RejectButton
+                  onClick={() => {}}
                   disabled={isProcessing}
-                  className="bg-red-600 hover:bg-red-700 text-white"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  Reject
-                </Button>
+                  size="sm"
+                  aria-label="Reject article preview"
+                />
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>

@@ -553,6 +553,15 @@
   border-color: hsl(var(--hc-destructive, var(--destructive)));
 }
 
+/* Standardized approve/reject buttons */
+.approve-btn {
+  @apply text-green-500 hover:bg-green-500/15 hover:scale-105 transition-all duration-200 rounded-md p-2 flex items-center justify-center;
+}
+
+.reject-btn {
+  @apply text-red-500 hover:bg-red-500/15 hover:scale-105 transition-all duration-200 rounded-md p-2 flex items-center justify-center;
+}
+
 /* Screen reader only utility */
 .sr-only {
   position: absolute;
