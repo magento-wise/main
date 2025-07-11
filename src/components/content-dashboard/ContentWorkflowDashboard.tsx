@@ -55,7 +55,13 @@ const ContentWorkflowDashboard = () => {
     stats,
     loading,
     error,
-    stageFilter
+    stageFilter,
+    firstFewItems: items.slice(0, 3).map(item => ({
+      id: item.id,
+      title: item.title,
+      stage: item.stage,
+      status: item.status
+    }))
   });
 
   // Filter items based on search and filters
