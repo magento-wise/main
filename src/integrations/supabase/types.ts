@@ -175,6 +175,48 @@ export type Database = {
           },
         ]
       }
+      ai_tools_sync_log: {
+        Row: {
+          created_at: string
+          error_message: string | null
+          id: string
+          success: boolean | null
+          sync_completed_at: string | null
+          sync_started_at: string
+          sync_type: string | null
+          tools_added: number | null
+          tools_processed: number | null
+          tools_updated: number | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          success?: boolean | null
+          sync_completed_at?: string | null
+          sync_started_at?: string
+          sync_type?: string | null
+          tools_added?: number | null
+          tools_processed?: number | null
+          tools_updated?: number | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          success?: boolean | null
+          sync_completed_at?: string | null
+          sync_started_at?: string
+          sync_type?: string | null
+          tools_added?: number | null
+          tools_processed?: number | null
+          tools_updated?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       article_banners: {
         Row: {
           ai_service_used: string | null
