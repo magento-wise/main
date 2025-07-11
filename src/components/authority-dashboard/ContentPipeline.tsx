@@ -156,7 +156,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
           table: 'article_previews'
         },
         (payload) => {
-          console.log('Real-time update:', payload);
+          console.log('Real-time article_previews update:', payload);
           setRealTimeUpdates(prev => [...prev, { ...payload, timestamp: Date.now() }]);
           
           if (payload.eventType === 'UPDATE') {
@@ -165,11 +165,20 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                 item.id === payload.new.id ? { ...item, ...payload.new } : item
               )
             );
+            
+            // Show visual feedback for real-time updates
+            if (payload.new.status === 'approved') {
+              toast({
+                title: "✅ Real-time Update",
+                description: `Article "${payload.new.suggested_title}" approved and moved to generation stage`,
+                variant: "default"
+              });
+            }
           } else if (payload.eventType === 'INSERT') {
             setLocalArticlePreviews(prev => [...prev, payload.new as ArticlePreview]);
           }
           
-          // Update performance metrics
+          // Update performance metrics without page reload
           setPerformanceMetrics(prev => ({
             ...prev,
             processingSpeed: prev.processingSpeed + 1,
@@ -185,12 +194,22 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
           table: 'articles'
         },
         (payload) => {
+          console.log('Real-time articles update:', payload);
           if (payload.eventType === 'UPDATE') {
             setLocalArticles(prev => 
               prev.map(item => 
                 item.id === payload.new.id ? { ...item, ...payload.new } : item
               )
             );
+          } else if (payload.eventType === 'INSERT') {
+            setLocalArticles(prev => [...prev, payload.new as Article]);
+            
+            // Show feedback when new article is generated
+            toast({
+              title: "🚀 Article Generated",
+              description: `New article "${payload.new.title}" created and ready for review`,
+              variant: "default"
+            });
           }
         }
       )
@@ -486,7 +505,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       announceToScreenReader(`Bulk approved ${reviewItems.length} articles`);
       clearSelection();
       
-      if (onRefresh) onRefresh();
+      // Real-time subscription will handle UI updates automatically
       
     } catch (error) {
       revertLocalState();
@@ -584,10 +603,8 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       
       await new Promise(resolve => setTimeout(resolve, 500));
       
-      // Refresh data to sync counters with backend
-      if (onRefresh) {
-        onRefresh();
-      }
+      // No need to refresh - rely on real-time updates and local state
+      // The Supabase subscription will automatically update the UI
     };
     
     try {
@@ -1089,7 +1106,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
             {/* Performance Metrics Bar */}
             <Card className="bg-gradient-to-r from-blue-500/10 to-purple-500/10 border-blue-400/30">
               <CardContent className="p-4">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
                   <div className="flex items-center gap-2">
                     <Activity className="w-4 h-4 text-blue-400" />
                     <span className="text-white/80 text-sm">Processing Speed:</span>
@@ -1111,7 +1128,14 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                     <TrendingUp className="w-4 h-4 text-purple-400" />
                     <span className="text-white/80 text-sm">Trend:</span>
                     <span className="text-purple-300 font-semibold">↑ 12%</span>
-                  </div>
+                   </div>
+                   <div className="flex items-center gap-2">
+                     <div className={`w-2 h-2 rounded-full ${wsConnected ? 'bg-green-400 animate-pulse' : 'bg-gray-400'}`}></div>
+                     <span className="text-white/80 text-sm">Real-time:</span>
+                     <span className={`font-semibold ${wsConnected ? 'text-green-300' : 'text-gray-400'}`}>
+                       {wsConnected ? 'Active' : 'Connecting...'}
+                     </span>
+                   </div>
                 </div>
               </CardContent>
             </Card>
@@ -1173,8 +1197,12 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                     </CardHeader>
                   </Card>
 
-                  {/* Stage Items */}
-                  <div className="space-y-2" role="list" aria-label={`Items in ${stage.name}`}>
+                   {/* Stage Items */}
+                   <div 
+                     className="space-y-2 min-h-[100px] transition-all duration-500 ease-in-out" 
+                     role="list" 
+                     aria-label={`Items in ${stage.name}`}
+                   >
                     {isLoadingSkeletons ? (
                       // Professional loading skeletons
                       Array.from({ length: 2 }).map((_, idx) => (
