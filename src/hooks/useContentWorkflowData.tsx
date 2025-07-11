@@ -195,8 +195,16 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
       articlePreviews?.forEach(preview => {
         if (preview.status === 'rejected') return; // Skip rejected previews
         
+        // Map all non-rejected preview statuses to awaiting_review stage
         const stage = 'awaiting_review';
         const status = preview.status || 'pending';
+
+        console.log('📊 Processing article preview:', {
+          id: preview.id,
+          title: preview.suggested_title,
+          status: preview.status,
+          stage: stage
+        });
 
         workflowItems.push({
           id: preview.id,
