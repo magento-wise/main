@@ -16,7 +16,6 @@ export interface WorkflowItem {
 }
 
 interface WorkflowStats {
-  processing_queue: number;
   awaiting_review: number;
   banner_approval: number;
   full_generation: number;
@@ -35,9 +34,10 @@ interface ContentWorkflowData {
   refresh: () => void;
 }
 
-// Status mapping from database to workflow stages - updated to match user specifications
+// Status mapping from database to workflow stages - updated to consolidate similar stages
 const statusToStageMap: Record<string, string> = {
-  'processing': 'processing_queue',
+  'processing': 'awaiting_review',
+  'pending': 'awaiting_review',
   'awaiting_preview': 'awaiting_review', 
   'generating_full_article': 'full_generation',
   'preview_approved': 'banner_approval',
@@ -50,7 +50,6 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
   const { user } = useAuth();
   const [items, setItems] = useState<WorkflowItem[]>([]);
   const [stats, setStats] = useState<WorkflowStats>({
-    processing_queue: 0,
     awaiting_review: 0,
     banner_approval: 0,
     full_generation: 0,
@@ -130,11 +129,11 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
 
       // Process articles
       articles?.forEach(article => {
-        let stage = 'processing_queue';
-        let status = article.status || 'processing';
+        let stage = 'awaiting_review';
+        let status = article.status || 'pending';
 
-        // Map status directly to stage as per user specifications
-        stage = statusToStageMap[status] || 'processing_queue';
+        // Map status directly to stage - consolidating similar stages
+        stage = statusToStageMap[status] || 'awaiting_review';
 
         console.log('📊 Debug: Article processing:', {
           id: article.id,
@@ -159,7 +158,6 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
 
       // Calculate stats
       const newStats: WorkflowStats = {
-        processing_queue: workflowItems.filter(item => item.stage === 'processing_queue').length,
         awaiting_review: workflowItems.filter(item => item.stage === 'awaiting_review').length,
         banner_approval: workflowItems.filter(item => item.stage === 'banner_approval').length,
         full_generation: workflowItems.filter(item => item.stage === 'full_generation').length,
