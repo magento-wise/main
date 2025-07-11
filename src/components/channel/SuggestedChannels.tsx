@@ -648,7 +648,43 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
             variant="outline" 
             size="sm"
             className="bg-white/5 border-white/20 text-white hover:bg-white/10"
-            onClick={() => window.location.reload()}
+            onClick={() => {
+              // Trigger re-fetch of suggestions without page reload
+              setLoading(true);
+              setSuggestedChannels([]);
+              // Use a small delay to show loading state, then reload suggestions
+              setTimeout(() => {
+                const loadChannelSuggestions = async () => {
+                  try {
+                    let channels: SuggestedChannel[] = [];
+                    
+                    if (businessUrl && businessUrl.trim() && businessUrl !== '') {
+                      const aiChannels = await fetchAiChannelSuggestions(businessUrl);
+                      channels = aiChannels || generateFallbackSuggestions(businessUrl);
+                    } else {
+                      channels = generateFallbackSuggestions();
+                    }
+
+                    const validatedChannels = channels.filter(channel => {
+                      const isValid = channel.channelId && channel.channelId.startsWith('UC') && channel.channelId.length === 24;
+                      if (!isValid) {
+                        console.warn(`Invalid channel ID for ${channel.name}: ${channel.channelId}`);
+                      }
+                      return isValid;
+                    });
+                    
+                    setSuggestedChannels(validatedChannels);
+                    
+                  } catch (error) {
+                    console.error('❌ Error refreshing channel suggestions:', error);
+                    setSuggestedChannels(generateFallbackSuggestions(businessUrl));
+                  } finally {
+                    setLoading(false);
+                  }
+                };
+                loadChannelSuggestions();
+              }, 200);
+            }}
           >
             {isAiPowered ? (
               <>

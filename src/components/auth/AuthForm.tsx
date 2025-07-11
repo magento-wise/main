@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,6 +18,7 @@ interface AuthFormProps {
 }
 
 const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) => {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
@@ -80,7 +82,7 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
         });
         
         setTimeout(() => {
-          window.location.href = '/dashboard';
+          navigate('/dashboard');
         }, 1500);
       }
     } catch (error: any) {
@@ -140,7 +142,7 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
         });
         
         setTimeout(() => {
-          window.location.href = '/dashboard';
+          navigate('/dashboard');
         }, 1000);
       }
     } catch (error: any) {

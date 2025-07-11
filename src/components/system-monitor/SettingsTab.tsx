@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Settings, ChevronDown, Youtube, Clock } from 'lucide-react';
 import { useSystemSettings } from '@/hooks/admin/useSystemSettings';
+import { useNavigate } from 'react-router-dom';
 
 export const SettingsTab = () => {
+  const navigate = useNavigate();
   const {
     isMonitoringEnabled,
     setIsMonitoringEnabled,
@@ -45,7 +47,7 @@ export const SettingsTab = () => {
                 variant="outline" 
                 size="sm"
                 className="border-blue-400 text-blue-200 hover:bg-blue-500/20"
-                onClick={() => window.location.href = '/admin'}
+                onClick={() => navigate('/admin')}
               >
                 Go to Admin Panel → YouTube Tab
               </Button>

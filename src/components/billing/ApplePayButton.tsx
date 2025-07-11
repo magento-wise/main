@@ -10,9 +10,10 @@ interface ApplePayButtonProps {
   amount: number;
   currency?: string;
   planName: string;
+  onPaymentSuccess?: () => void;
 }
 
-const ApplePayButton = ({ amount, currency = 'usd', planName }: ApplePayButtonProps) => {
+const ApplePayButton = ({ amount, currency = 'usd', planName, onPaymentSuccess }: ApplePayButtonProps) => {
   const [loading, setLoading] = useState(false);
   const [isApplePayAvailable, setIsApplePayAvailable] = useState(false);
   const { user } = useAuth();
@@ -136,9 +137,14 @@ const ApplePayButton = ({ amount, currency = 'usd', planName }: ApplePayButtonPr
               description: `Successfully subscribed to ${planName}`,
             });
             
-            // Refresh the page or redirect to success page
+            // Trigger success callback instead of page reload
             setTimeout(() => {
-              window.location.reload();
+              if (onPaymentSuccess) {
+                onPaymentSuccess(); // Call parent component to refresh data
+              } else {
+                // Fallback: refresh current page data programmatically
+                window.location.reload();
+              }
             }, 2000);
           } else {
             session.completePayment(window.ApplePaySession.STATUS_FAILURE);

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Youtube, Brain, FileText, Globe, TrendingUp, Check, Clock, Search, BarChart3, DollarSign, Target, Zap, Crown } from 'lucide-react';
@@ -75,11 +76,11 @@ const HeroSection = () => {
 
           {/* Demo Access Button - moved here */}
           <div className="mb-8">
-            <a href="/dashboard">
+            <Link to="/dashboard">
               <Button className="bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600 text-white font-semibold px-6 py-3 text-lg mb-4">
                 Try the live demo
               </Button>
-            </a>
+            </Link>
             <p className="text-gray-400 text-lg mt-2">
               NO CREDIT CARD REQUIRED
             </p>
