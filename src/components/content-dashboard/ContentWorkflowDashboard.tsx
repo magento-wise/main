@@ -505,8 +505,10 @@ const ContentWorkflowDashboard = () => {
 
       {/* Workflow Stages */}
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
-        {Object.entries(stageConfig).map(([stageKey, config]) => {
-          const stageItems = (groupedItems[stageKey] || []); // Show all items
+        {Object.entries(stageConfig)
+          .filter(([stageKey]) => stageFilter === 'all' || stageKey === stageFilter)
+          .map(([stageKey, config]) => {
+          const stageItems = (groupedItems[stageKey] || []); 
           const totalItems = groupedItems[stageKey]?.length || 0;
           const IconComponent = config.icon;
           
