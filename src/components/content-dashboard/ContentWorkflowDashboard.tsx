@@ -36,15 +36,27 @@ import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
 import { ArticlePreviewService } from '@/services/ArticlePreviewService';
+import { useAuth } from '@/hooks/useAuth';
 
 const ContentWorkflowDashboard = () => {
   const { items, stats, loading, error, lastUpdated, refresh } = useContentWorkflowData();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [channelFilter, setChannelFilter] = useState('all');
   const [stageFilter, setStageFilter] = useState('awaiting_review');
   const [processingActions, setProcessingActions] = useState<Set<string>>(new Set());
+
+  console.log('📊 ContentWorkflowDashboard Debug:', {
+    userExists: !!user,
+    userId: user?.id,
+    itemsCount: items.length,
+    stats,
+    loading,
+    error,
+    stageFilter
+  });
 
   // Filter items based on search and filters
   const filteredItems = items.filter(item => {

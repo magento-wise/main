@@ -108,11 +108,16 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
   };
 
   const fetchWorkflowData = useCallback(async () => {
-    if (!user) return;
+    if (!user) {
+      console.log('📊 Debug: No user found, cannot fetch workflow data');
+      return;
+    }
 
     try {
       setLoading(true);
       setError(null);
+
+      console.log('📊 Debug: Fetching workflow data for user:', user.id);
 
       // Get customer ID for the current user
       const { data: customer } = await supabase
@@ -122,8 +127,11 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
         .single();
 
       if (!customer) {
+        console.log('📊 Debug: No customer found for user:', user.id);
         throw new Error('Customer not found');
       }
+
+      console.log('📊 Debug: Found customer:', customer.id);
 
       // Fetch both articles and article_previews data to create comprehensive workflow view
       const [{ data: articles, error: articlesError }, { data: articlePreviews, error: previewsError }] = await Promise.all([
