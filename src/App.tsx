@@ -68,6 +68,7 @@ const AppContent = () => {
   
   // Show loading while checking authentication
   if (loading) {
+    console.log('App: Loading auth state...');
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
         <div className="text-white text-lg">Loading...</div>
@@ -76,6 +77,7 @@ const AppContent = () => {
   }
   
   if (!user) {
+    console.log('App: No user found, showing auth page');
     // Not authenticated - render without sidebar
     return (
       <div className="min-h-screen w-full">
@@ -87,6 +89,8 @@ const AppContent = () => {
       </div>
     );
   }
+  
+  console.log('App: User authenticated, showing dashboard');
 
   // Authenticated - render with sidebar
   return (
