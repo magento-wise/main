@@ -866,7 +866,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                         className={`
                           px-3 py-1 text-xs font-medium transition-all duration-300
                           focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2
-                          ${isApproving || isRetrying ? 'bg-gradient-to-r from-green-600 to-cyan-600 text-white scale-105 shadow-lg' : 'bg-green-500 hover:bg-green-600 text-white'}
+                          ${isApproving || isRetrying ? 'bg-gradient-to-r from-green-600 to-cyan-600 text-white scale-105 shadow-lg' : 'bg-green-100 hover:bg-green-200 text-green-800'}
                           hc-mode:bg-hc-primary hc-mode:text-hc-primary-foreground hc-mode:border-hc-border
                         `}
                       >
@@ -1022,7 +1022,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                       size="sm"
                       onClick={handleBulkApproval}
                       disabled={bulkOperationInProgress}
-                      className="bg-green-500 hover:bg-green-600"
+                      className="bg-green-100 hover:bg-green-200 text-green-800"
                     >
                       {bulkOperationInProgress ? (
                         <Loader2 className="w-4 h-4 animate-spin mr-1" />
