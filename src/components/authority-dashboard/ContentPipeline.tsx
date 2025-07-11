@@ -856,6 +856,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                     <div className="flex gap-2 mt-3">
                       <Button
                         size="sm"
+                        variant="ghost"
                         onClick={(e) => {
                           e.stopPropagation();
                           handleApproveWithAnimation(item as ArticlePreview);
@@ -866,7 +867,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                         className={`
                           px-3 py-1 text-xs font-medium transition-all duration-300
                           focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2
-                          ${isApproving || isRetrying ? 'bg-gradient-to-r from-green-600 to-cyan-600 text-white scale-105 shadow-lg' : '!bg-green-100 hover:!bg-green-200 !text-green-800'}
+                          ${isApproving || isRetrying ? 'bg-gradient-to-r from-green-600 to-cyan-600 text-white scale-105 shadow-lg' : 'bg-green-100 hover:bg-green-200 text-green-800'}
                           hc-mode:bg-hc-primary hc-mode:text-hc-primary-foreground hc-mode:border-hc-border
                         `}
                       >
@@ -1020,9 +1021,10 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                     </span>
                     <Button
                       size="sm"
+                      variant="ghost"
                       onClick={handleBulkApproval}
                       disabled={bulkOperationInProgress}
-                      className="!bg-green-100 hover:!bg-green-200 !text-green-800"
+                      className="bg-green-100 hover:bg-green-200 text-green-800"
                     >
                       {bulkOperationInProgress ? (
                         <Loader2 className="w-4 h-4 animate-spin mr-1" />
