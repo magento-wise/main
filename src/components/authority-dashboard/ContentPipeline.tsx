@@ -14,7 +14,7 @@ import {
   Star, Trophy, Flame, Timer, Target, ArrowRight,
   Clock, TrendingUp, PlayCircle, Check, X, CheckSquare,
   Square, ChevronDown, History, BarChart3, Loader2,
-  Shuffle, FastForward, RotateCcw, Activity
+  Shuffle, FastForward, RotateCcw, Activity, Settings
 } from 'lucide-react';
 
 interface Article {
@@ -119,6 +119,21 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     to: string;
     item: any;
   } | null>(null);
+
+  // Processing Indicator state
+  const [showProcessingIndicator, setShowProcessingIndicator] = useState(false);
+  const [processingDots, setProcessingDots] = useState(0);
+
+  // Processing dots animation effect
+  useEffect(() => {
+    if (!showProcessingIndicator) return;
+    
+    const interval = setInterval(() => {
+      setProcessingDots(prev => (prev + 1) % 3);
+    }, 600);
+    
+    return () => clearInterval(interval);
+  }, [showProcessingIndicator]);
 
   // Update local state when props change
   React.useEffect(() => {
@@ -529,7 +544,9 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       setAnimationProgress(50);
       
       // 5. Show processing animation between stages
-      await new Promise(resolve => setTimeout(resolve, 800));
+      setShowProcessingIndicator(true);
+      await new Promise(resolve => setTimeout(resolve, 4000)); // 4 seconds for full processing visual
+      setShowProcessingIndicator(false);
       
       // 6. Trigger article generation process
       try {
@@ -1182,10 +1199,49 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                           <p className="text-xs text-white/40 mt-1">Items will appear here as they move through the pipeline</p>
                         </CardContent>
                       </Card>
-                    )}
-                  </div>
+                   )}
+                   </div>
 
-                  {/* Stage Actions */}
+                   {/* Processing Indicator between Review and Generation */}
+                   {stageKey === 'review' && showProcessingIndicator && (
+                     <div className="relative py-8">
+                       <div className="absolute inset-0 flex items-center justify-center">
+                         <div className="h-px w-full bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent"></div>
+                       </div>
+                       <div className="relative flex flex-col items-center space-y-4">
+                         {/* Animated Gear Icon */}
+                         <div className="relative">
+                           <div className="absolute inset-0 bg-cyan-400/20 rounded-full w-16 h-16 animate-pulse"></div>
+                           <div className="relative bg-gradient-to-br from-cyan-400/30 to-blue-500/30 rounded-full w-16 h-16 flex items-center justify-center border border-cyan-400/40 backdrop-blur-sm">
+                             <Settings className="w-8 h-8 text-cyan-300 animate-spin duration-2000" />
+                           </div>
+                         </div>
+                         
+                         {/* Processing Text */}
+                         <div className="text-center space-y-2">
+                           <p className="text-sm font-semibold text-cyan-300">
+                             Generating full article with AI...
+                           </p>
+                           
+                           {/* Progress Dots */}
+                           <div className="flex items-center justify-center space-x-1">
+                             {[0, 1, 2].map((dotIndex) => (
+                               <div
+                                 key={dotIndex}
+                                 className={`w-2 h-2 rounded-full transition-all duration-300 ${
+                                   processingDots === dotIndex 
+                                     ? 'bg-cyan-400 scale-125' 
+                                     : 'bg-cyan-400/30'
+                                 }`}
+                               />
+                             ))}
+                           </div>
+                         </div>
+                       </div>
+                     </div>
+                   )}
+
+                   {/* Stage Actions */}
                   {stageKey === 'review' && stage.items.length > 0 && (
                     <Button 
                       onClick={() => onNavigate('/dashboard')}
