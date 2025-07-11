@@ -85,7 +85,7 @@ const UserReviewStage: React.FC<UserReviewStageProps> = ({ data }) => {
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div>
             <p className="text-gray-400">Duration</p>
-            <p className="text-white font-semibold">{data.duration}</p>
+            <p className="text-white font-semibold">duration {data.duration}</p>
           </div>
           <div>
             <p className="text-gray-400">Success Rate</p>
@@ -112,9 +112,9 @@ const UserReviewStage: React.FC<UserReviewStageProps> = ({ data }) => {
             <span className="text-white font-semibold">{data.details.avgReviewTime}</span>
           </div>
           <div className="flex items-center justify-between text-xs">
-            <span className="text-gray-400">Last Activity</span>
+            <span className="text-gray-400">Generated</span>
             <span className="text-white font-semibold">
-              {data.lastActivity ? new Date(data.lastActivity).toLocaleString() : 'N/A'}
+              {data.lastActivity ? `Generated on ${new Date(data.lastActivity).toLocaleDateString()} ${new Date(data.lastActivity).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'N/A'}
             </span>
           </div>
         </div>
