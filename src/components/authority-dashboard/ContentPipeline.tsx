@@ -135,13 +135,21 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     return () => clearInterval(interval);
   }, [showProcessingIndicator]);
 
-  // Update local state when props change
+  // Update local state when props change with deduplication
   React.useEffect(() => {
-    setLocalArticlePreviews(articlePreviews);
+    // Deduplicate article previews
+    const uniquePreviews = articlePreviews.filter((preview, index, arr) => 
+      arr.findIndex(p => p.id === preview.id) === index
+    );
+    setLocalArticlePreviews(uniquePreviews);
   }, [articlePreviews]);
 
   React.useEffect(() => {
-    setLocalArticles(articles);
+    // Deduplicate articles
+    const uniqueArticles = articles.filter((article, index, arr) => 
+      arr.findIndex(a => a.id === article.id) === index
+    );
+    setLocalArticles(uniqueArticles);
   }, [articles]);
 
   // Enhanced Real-time Supabase subscription
@@ -175,7 +183,11 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
               });
             }
           } else if (payload.eventType === 'INSERT') {
-            setLocalArticlePreviews(prev => [...prev, payload.new as ArticlePreview]);
+            // Prevent duplicates on INSERT
+            setLocalArticlePreviews(prev => {
+              const exists = prev.some(item => item.id === payload.new.id);
+              return exists ? prev : [...prev, payload.new as ArticlePreview];
+            });
           }
           
           // Update performance metrics without page reload
@@ -202,13 +214,20 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
               )
             );
           } else if (payload.eventType === 'INSERT') {
-            setLocalArticles(prev => [...prev, payload.new as Article]);
-            
-            // Show feedback when new article is generated
-            toast({
-              title: "🚀 Article Generated",
-              description: `New article "${payload.new.title}" created and ready for review`,
-              variant: "default"
+            // Prevent duplicates on INSERT
+            setLocalArticles(prev => {
+              const exists = prev.some(item => item.id === payload.new.id);
+              if (exists) return prev;
+              
+              const newArticle = payload.new as Article;
+              // Show feedback when new article is generated
+              toast({
+                title: "🚀 Article Generated",
+                description: `New article "${newArticle.title}" created and ready for review`,
+                variant: "default"
+              });
+              
+              return [...prev, newArticle];
             });
           }
         }
@@ -653,13 +672,17 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       name: '👁️ Awaiting Review',
       color: 'border-orange-500/30 bg-orange-500/5',
       icon: Eye,
-      items: localArticlePreviews.filter(preview => preview.status === 'pending')
+      items: localArticlePreviews.filter(preview => 
+        preview.status === 'pending' || preview.status === 'awaiting_review'
+      )
     },
     'generation': {
       name: '⚡ Full Article Generation',
       color: 'border-cyan-500/30 bg-cyan-500/5',
       icon: Zap,
-      items: localArticlePreviews.filter(preview => preview.status === 'approved')
+      items: localArticles.filter(article => 
+        article.status === 'queued' || article.status === 'generating'
+      )
     },
     'enhancement': {
       name: '🎨 Enhancement',
