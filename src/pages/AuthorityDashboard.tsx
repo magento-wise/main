@@ -17,19 +17,17 @@ import { formatVideoDuration } from '@/utils/timeFormat';
 // Utility function to format published date and time  
 const formatPublishedDateTime = (dateString: string | null): string => {
   if (!dateString) return 'Not published';
-  
   const date = new Date(dateString);
-  const formattedDate = date.toLocaleDateString('en-US', { 
-    month: 'short', 
-    day: 'numeric', 
-    year: 'numeric' 
+  const formattedDate = date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
   });
-  const formattedTime = date.toLocaleTimeString('en-US', { 
-    hour: '2-digit', 
+  const formattedTime = date.toLocaleTimeString('en-US', {
+    hour: '2-digit',
     minute: '2-digit',
-    hour12: false 
+    hour12: false
   });
-  
   return `${formattedDate} at ${formattedTime}`;
 };
 
@@ -65,64 +63,63 @@ interface Stage {
 }
 // Stage color mapping with dynamic backgrounds
 const stageColors = {
-  processing: { 
-    bg: 'bg-gradient-to-br from-slate-800/5 to-slate-900/5', 
-    border: 'border-slate-400', 
+  processing: {
+    bg: 'bg-gradient-to-br from-slate-800/5 to-slate-900/5',
+    border: 'border-slate-400',
     text: 'text-slate-400',
     card: 'border-slate-400/50 bg-slate-500/10',
     active: 'bg-slate-500/20 border-slate-500',
     mainBg: 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900'
   },
-  review: { 
-    bg: 'bg-gradient-to-br from-orange-800/5 to-amber-900/5', 
-    border: 'border-orange-400', 
+  review: {
+    bg: 'bg-gradient-to-br from-orange-800/5 to-amber-900/5',
+    border: 'border-orange-400',
     text: 'text-orange-400',
     card: 'border-orange-400/50 bg-orange-500/10',
     active: 'bg-orange-500/20 border-orange-500',
     mainBg: 'bg-gradient-to-br from-orange-900 via-orange-800 to-amber-900'
   },
-  generation: { 
-    bg: 'bg-gradient-to-br from-purple-800/5 to-indigo-900/5', 
-    border: 'border-purple-400', 
+  generation: {
+    bg: 'bg-gradient-to-br from-purple-800/5 to-indigo-900/5',
+    border: 'border-purple-400',
     text: 'text-purple-400',
     card: 'border-purple-400/50 bg-purple-500/10',
     active: 'bg-purple-500/20 border-purple-500',
     mainBg: 'bg-gradient-to-br from-purple-900 via-purple-800 to-indigo-900'
   },
-  banner: { 
-    bg: 'bg-gradient-to-br from-pink-800/5 to-rose-900/5', 
-    border: 'border-pink-400', 
+  banner: {
+    bg: 'bg-gradient-to-br from-pink-800/5 to-rose-900/5',
+    border: 'border-pink-400',
     text: 'text-pink-400',
     card: 'border-pink-400/50 bg-pink-500/10',
     active: 'bg-pink-500/20 border-pink-500',
     mainBg: 'bg-gradient-to-br from-pink-900 via-pink-800 to-rose-900'
   },
-  final: { 
-    bg: 'bg-gradient-to-br from-green-800/5 to-emerald-900/5', 
-    border: 'border-green-400', 
+  final: {
+    bg: 'bg-gradient-to-br from-green-800/5 to-emerald-900/5',
+    border: 'border-green-400',
     text: 'text-green-400',
     card: 'border-green-400/50 bg-green-500/10',
     active: 'bg-green-500/20 border-green-500',
     mainBg: 'bg-gradient-to-br from-green-900 via-green-800 to-emerald-900'
   },
-  queue: { 
-    bg: 'bg-gradient-to-br from-blue-800/5 to-indigo-900/5', 
-    border: 'border-blue-400', 
+  queue: {
+    bg: 'bg-gradient-to-br from-blue-800/5 to-indigo-900/5',
+    border: 'border-blue-400',
     text: 'text-blue-400',
     card: 'border-blue-400/50 bg-blue-500/10',
     active: 'bg-blue-500/20 border-blue-500',
     mainBg: 'bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900'
   },
-  published: { 
-    bg: 'bg-gradient-to-br from-teal-800/5 to-cyan-900/5', 
-    border: 'border-teal-400', 
+  published: {
+    bg: 'bg-gradient-to-br from-teal-800/5 to-cyan-900/5',
+    border: 'border-teal-400',
     text: 'text-teal-400',
     card: 'border-teal-400/50 bg-teal-500/10',
     active: 'bg-teal-500/20 border-teal-500',
     mainBg: 'bg-gradient-to-br from-teal-900 via-teal-800 to-cyan-900'
   }
 };
-
 const stages: Stage[] = [{
   id: 'review',
   title: 'Awaiting Review',
@@ -348,25 +345,11 @@ const AuthorityDashboard = () => {
   // Helper function to filter articles based on search query
   const filterArticlesBySearch = (items: any[]) => {
     if (!searchQuery) return items;
-    
     const query = searchQuery.toLowerCase();
     return items.filter(item => {
       // Search across multiple fields
-      const searchFields = [
-        item.suggested_title,
-        item.title,
-        item.video_title,
-        item.summary,
-        item.excerpt,
-        item.content,
-        item.channel_name,
-        item.strategic_fit,
-        item.strategic_value
-      ];
-      
-      return searchFields.some(field => 
-        field && field.toLowerCase().includes(query)
-      );
+      const searchFields = [item.suggested_title, item.title, item.video_title, item.summary, item.excerpt, item.content, item.channel_name, item.strategic_fit, item.strategic_value];
+      return searchFields.some(field => field && field.toLowerCase().includes(query));
     });
   };
 
@@ -377,9 +360,7 @@ const AuthorityDashboard = () => {
       articlePreviews: articlePreviews?.length || 0,
       articles: articles?.length || 0
     });
-    
     let stageItems: any[] = [];
-    
     switch (stage) {
       case 'review':
         // Awaiting Review should show article_previews with 'awaiting_review' status
@@ -405,10 +386,10 @@ const AuthorityDashboard = () => {
       default:
         stageItems = [];
     }
-    
+
     // Apply search filter
     const filteredItems = filterArticlesBySearch(stageItems);
-    
+
     // Return all filtered results
     return filteredItems;
   };
@@ -416,7 +397,6 @@ const AuthorityDashboard = () => {
   // Helper function to get article count by stage with search filtering
   const getArticleCountByStage = (stage: StageType) => {
     let stageItems: any[] = [];
-    
     switch (stage) {
       case 'review':
         // Awaiting Review shows article_previews with 'awaiting_review' status
@@ -441,7 +421,7 @@ const AuthorityDashboard = () => {
       default:
         stageItems = [];
     }
-    
+
     // Apply search filter if query exists
     const filteredItems = filterArticlesBySearch(stageItems);
     return filteredItems.length;
@@ -612,44 +592,41 @@ const AuthorityDashboard = () => {
     try {
       // Step 1: Initial shake/scale animation (0.3 seconds)
       setRejectAnimationStep('initial');
-      
+
       // Wait for initial animation
       await new Promise(resolve => setTimeout(resolve, 300));
-      
+
       // Step 2: Fade out and slide animation (0.5 seconds)
       setRejectAnimationStep('fadeOut');
-      
+
       // Wait for fade out animation
       await new Promise(resolve => setTimeout(resolve, 500));
-      
+
       // Update the database (set status to rejected)
-      const { error } = await supabase
-        .from('article_previews')
-        .update({ 
-          status: 'rejected'
-        })
-        .eq('id', itemId);
-        
+      const {
+        error
+      } = await supabase.from('article_previews').update({
+        status: 'rejected'
+      }).eq('id', itemId);
       if (error) throw error;
-      
+
       // Show success message
       toast({
         title: "Article Rejected",
         description: "Article removed from queue",
         variant: "destructive"
       });
-      
+
       // Step 3: Complete animation
       setRejectAnimationStep('complete');
-      
+
       // Wait a bit more then refresh data
       await new Promise(resolve => setTimeout(resolve, 200));
       refetch();
-      
     } catch (error: any) {
       console.error('Error rejecting article:', error);
       toast({
-        title: "Error rejecting article", 
+        title: "Error rejecting article",
         description: error.message || "Failed to reject article. Please try again.",
         variant: "destructive"
       });
@@ -705,10 +682,7 @@ const AuthorityDashboard = () => {
               const colors = stageColors[stage.id];
               return <button key={stage.id} onClick={() => setActiveStage(stage.id)} className={`
                     p-4 rounded-lg border-2 transition-all duration-200 text-left hover:scale-102
-                    ${isActive 
-                      ? `${colors.active} shadow-lg scale-105` 
-                      : 'bg-white/5 border-white/20 hover:bg-white/10'
-                    }
+                    ${isActive ? `${colors.active} shadow-lg scale-105` : 'bg-white/5 border-white/20 hover:bg-white/10'}
                   `}>
                   <div className="flex items-center gap-2 mb-2">
                     <Icon className={`w-4 h-4 ${isActive ? colors.text : 'text-white/60'}`} />
@@ -733,27 +707,14 @@ const AuthorityDashboard = () => {
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <Search className="h-5 w-5 text-slate-400" />
             </div>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="block w-full pl-10 pr-10 py-3 border border-white/20 rounded-lg bg-white/5 backdrop-blur-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
-              placeholder="Search article previews (title, summary, video, channel)..."
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-white transition-colors"
-              >
+            <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="block w-full pl-10 pr-10 py-3 border border-white/20 rounded-lg bg-white/5 backdrop-blur-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200" placeholder="Search article previews (title, summary, video, channel)..." />
+            {searchQuery && <button onClick={() => setSearchQuery('')} className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-white transition-colors">
                 <X className="h-5 w-5" />
-              </button>
-            )}
+              </button>}
           </div>
-          {searchQuery && (
-            <div className="mt-2 text-sm text-slate-300">
+          {searchQuery && <div className="mt-2 text-sm text-slate-300">
               {searchQuery ? `Searching for "${searchQuery}"` : ''}
-            </div>
-          )}
+            </div>}
         </div>
 
         {/* Section 3: Content Display */}
@@ -795,35 +756,23 @@ const AuthorityDashboard = () => {
           </div>
           
           <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
-            {getArticlesByStage(activeStage).length === 0 ? (
-              <div className="col-span-full">
+            {getArticlesByStage(activeStage).length === 0 ? <div className="col-span-full">
                 <div className="text-center py-12">
                   <Search className="mx-auto h-12 w-12 text-slate-400 mb-4" />
                   <h3 className="text-lg font-medium text-white mb-2">
                     {searchQuery ? 'No results found' : 'No articles in this stage'}
                   </h3>
                   <p className="text-slate-400 mb-4">
-                    {searchQuery 
-                      ? `No articles match "${searchQuery}" in this stage.`
-                      : `There are currently no articles in the ${stages.find(s => s.id === activeStage)?.title} stage.`
-                    }
+                    {searchQuery ? `No articles match "${searchQuery}" in this stage.` : `There are currently no articles in the ${stages.find(s => s.id === activeStage)?.title} stage.`}
                   </p>
-                  {searchQuery && (
-                    <Button
-                      onClick={() => setSearchQuery('')}
-                      variant="outline"
-                      className="border-white/30 text-white hover:bg-white/10"
-                    >
+                  {searchQuery && <Button onClick={() => setSearchQuery('')} variant="outline" className="border-white/30 text-white hover:bg-white/10">
                       Clear search
-                    </Button>
-                  )}
+                    </Button>}
                 </div>
-              </div>
-            ) : (
-              getArticlesByStage(activeStage).map((item, index) => {
+              </div> : getArticlesByStage(activeStage).map((item, index) => {
               const stageConfig = stages.find(s => s.id === activeStage);
               return <Card key={item.id || index} className={`bg-slate-800/90 relative ${activeStage === 'processing' ? 'border-slate-500/50 shadow-lg shadow-slate-500/20' : activeStage === 'review' ? 'border-blue-500/50 shadow-lg shadow-blue-500/20' : activeStage === 'generation' ? 'border-amber-500/50 shadow-lg shadow-amber-500/20' : activeStage === 'banner' ? 'border-purple-500/50 shadow-lg shadow-purple-500/20' : activeStage === 'final' ? 'border-green-500/50 shadow-lg shadow-green-500/20' : activeStage === 'queue' ? 'border-indigo-500/50 shadow-lg shadow-indigo-500/20' : activeStage === 'published' ? 'border-emerald-500/50 shadow-lg shadow-emerald-500/20' : 'border-white/10'} group hover:shadow-lg hover:shadow-${activeStage === 'processing' ? 'slate' : activeStage === 'review' ? 'blue' : activeStage === 'generation' ? 'amber' : activeStage === 'banner' ? 'purple' : activeStage === 'final' ? 'green' : activeStage === 'queue' ? 'indigo' : activeStage === 'published' ? 'emerald' : 'white'}-500/30 transition-all duration-200 ${approvingId === item.id ? animationStep === 'initial' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'transition' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'complete' ? 'animate-fade-out' : '' : ''} ${approvingId === item.id && animationStep === 'complete' ? 'animate-[slideOut_0.5s_ease-in-out_forwards] opacity-0 translate-x-full' : ''} ${rejectingId === item.id ? rejectAnimationStep === 'initial' ? 'border-red-400 shadow-red-400/50 shadow-lg animate-pulse' : rejectAnimationStep === 'fadeOut' ? 'animate-[fadeOutSlideUp_0.5s_ease-in-out_forwards] opacity-0 -translate-y-4 scale-95' : rejectAnimationStep === 'complete' ? 'hidden' : '' : ''}`} style={{
-                transition: (approvingId === item.id && animationStep === 'complete') || (rejectingId === item.id && rejectAnimationStep === 'fadeOut') ? 'all 0.5s ease-in-out' : 'all 0.2s ease-in-out'
+                transition: approvingId === item.id && animationStep === 'complete' || rejectingId === item.id && rejectAnimationStep === 'fadeOut' ? 'all 0.5s ease-in-out' : 'all 0.2s ease-in-out'
               }}>
                     {/* Channel Management Icon - Top Right Corner */}
                    {item.channel_name && <div className="absolute top-3 right-3 z-10">
@@ -942,48 +891,7 @@ const AuthorityDashboard = () => {
                               </div>}
                           </div>}
                         
-                        <div className={`flex items-center gap-4 text-xs text-slate-400 mb-4 ${viewMode === 'grid' ? 'flex-wrap' : ''}`}>
-                          <div className="flex items-center gap-1">
-                            <User className="w-3 h-3" />
-                            <button onClick={() => navigate('/channels')} className="text-slate-400 hover:text-blue-400 hover:underline transition-colors duration-200 cursor-pointer">
-                              {item.channel_name || 'Unknown Channel'}
-                            </button>
-                          </div>
-                          
-                          {activeStage === 'processing' && <>
-                              <div className="flex items-center gap-1">
-                                <Clock className="w-3 h-3" />
-                                <span>Processing...</span>
-                              </div>
-                              {item.strategic_value && <div className="flex items-center gap-1">
-                                  <TrendingUp className="w-3 h-3" />
-                                  <span>Strategic Value: {item.strategic_value}</span>
-                                </div>}
-                            </>}
-                          
-                          {activeStage === 'review' && <div className="flex items-center gap-1">
-                              <Calendar className="w-3 h-3" />
-                              <span>{new Date(item.created_at).toLocaleDateString()}</span>
-                            </div>}
-                          
-                          {(activeStage === 'generation' || activeStage === 'banner' || activeStage === 'final' || activeStage === 'queue' || activeStage === 'published') && <>
-                              <div className="flex items-center gap-1">
-                                <FileText className="w-3 h-3" />
-                                <span>~{Math.floor((item.content?.length || 0) / 5) || 800} words</span>
-                              </div>
-                              <div className="flex items-center gap-1">
-                                <Clock className="w-3 h-3" />
-                                <span>~{Math.ceil((item.content?.length || 4000) / 1000)} min read</span>
-                              </div>
-                            </>}
-                          
-                          {activeStage === 'published' && item.published_at && <div className="flex items-center gap-1">
-                              <Calendar className="w-3 h-3" />
-                              <span className="text-emerald-400 font-medium">
-                                Published: {formatPublishedDateTime(item.published_at)}
-                              </span>
-                            </div>}
-                        </div>
+                        
                         
                          {/* Generation Progress for articles being generated */}
                          {activeStage === 'generation' && item.status === 'generating_full_article' && <div className="mb-4">
@@ -1031,27 +939,27 @@ const AuthorityDashboard = () => {
                                  {/* Approve and Reject buttons for processing stage */}
                                  {activeStage === 'processing' ? <>
                                    <Button onClick={() => {
-                                     toast({
-                                       title: "Preview Approved",
-                                       description: "Article preview has been approved"
-                                     });
-                                   }} size="sm" variant="ghost" style={{
-                                     backgroundColor: '#dcfce7 !important',
-                                     color: '#166534',
-                                     borderRadius: '6px',
-                                     padding: '8px 16px'
-                                   }} className="transition-all duration-200 hover:!bg-green-200 !bg-green-50">
+                              toast({
+                                title: "Preview Approved",
+                                description: "Article preview has been approved"
+                              });
+                            }} size="sm" variant="ghost" style={{
+                              backgroundColor: '#dcfce7 !important',
+                              color: '#166534',
+                              borderRadius: '6px',
+                              padding: '8px 16px'
+                            }} className="transition-all duration-200 hover:!bg-green-200 !bg-green-50">
                                      <CheckCircle2 className="w-4 h-4" />
                                    </Button>
                                    
                                     <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" variant="ghost" style={{
-                                      backgroundColor: '#fecaca !important',
-                                      color: '#991b1b',
-                                      borderRadius: '6px',
-                                      padding: '8px 16px',
-                                      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                                      transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
-                                    }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
+                              backgroundColor: '#fecaca !important',
+                              color: '#991b1b',
+                              borderRadius: '6px',
+                              padding: '8px 16px',
+                              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                              transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
+                            }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
                                       <X className="w-4 h-4" />
                                     </Button>
                                  </> : <Button onClick={() => {
@@ -1130,8 +1038,7 @@ const AuthorityDashboard = () => {
                            </>}
                        </CardContent>
                      </Card>;
-              })
-            )}
+            })}
           </div>
         </div>
 
