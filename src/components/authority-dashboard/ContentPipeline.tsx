@@ -58,6 +58,17 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
   const [localArticlePreviews, setLocalArticlePreviews] = useState(articlePreviews);
   const [localArticles, setLocalArticles] = useState(articles);
   
+  // State Rollback System for error recovery
+  const [previousState, setPreviousState] = useState<{
+    articlePreviews: ArticlePreview[];
+    articles: Article[];
+  } | null>(null);
+  
+  // Error handling state
+  const [retryAttempts, setRetryAttempts] = useState(0);
+  const [isRetrying, setIsRetrying] = useState(false);
+  const [lastError, setLastError] = useState<string | null>(null);
+  
   // Enhanced Animation state for all stage transitions
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [animationStep, setAnimationStep] = useState<
@@ -80,14 +91,92 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     setLocalArticles(articles);
   }, [articles]);
 
+  // State Rollback System Functions
+  const createStateBackup = () => {
+    setPreviousState({
+      articlePreviews: [...localArticlePreviews],
+      articles: [...localArticles]
+    });
+  };
+
+  const revertLocalState = () => {
+    if (previousState) {
+      setLocalArticlePreviews(previousState.articlePreviews);
+      setLocalArticles(previousState.articles);
+      setPreviousState(null);
+    }
+  };
+
+  // Exponential backoff retry system
+  const calculateRetryDelay = (attempt: number) => {
+    return Math.min(1000 * Math.pow(2, attempt), 8000); // 1s, 2s, 4s, 8s max
+  };
+
+  const handleRetryWithBackoff = async (operation: () => Promise<void>, item: ArticlePreview) => {
+    const maxRetries = 3;
+    
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        setRetryAttempts(attempt);
+        setIsRetrying(attempt > 0);
+        
+        if (attempt > 0) {
+          const delay = calculateRetryDelay(attempt - 1);
+          await new Promise(resolve => setTimeout(resolve, delay));
+        }
+        
+        await operation();
+        
+        // Success - reset retry state
+        setRetryAttempts(0);
+        setIsRetrying(false);
+        setLastError(null);
+        return;
+        
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+        setLastError(errorMessage);
+        
+        if (attempt === maxRetries) {
+          // Final attempt failed - revert state and show error
+          revertLocalState();
+          setIsRetrying(false);
+          
+          toast({
+            title: "Operation Failed",
+            description: `Failed to approve article after ${maxRetries + 1} attempts. Please try again.`,
+            variant: "destructive",
+            action: (
+              <Button
+                size="sm"
+                onClick={() => handleApproveWithAnimation(item)}
+                className="ml-2"
+              >
+                Retry
+              </Button>
+            )
+          });
+          throw error;
+        }
+      }
+    }
+  };
+
   // Handle approval with enhanced movie-like animation
   const handleApproveWithAnimation = async (item: ArticlePreview) => {
     const itemId = item.id;
+    
+    // Prevent double-clicks during processing
+    if (approvingId === itemId || isRetrying) return;
+    
     setApprovingId(itemId);
     setMovingItem(item);
     setStageTransition({ from: 'review', to: 'generation', item });
     
-    try {
+    // Create state backup before attempting operation
+    createStateBackup();
+    
+    const performApproval = async () => {
       // Stage 1: Initial highlight animation (0.5s)
       setAnimationStep('initial');
       setAnimationProgress(0);
@@ -139,7 +228,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       setAnimationProgress(100);
       
       toast({
-        title: "🎉 מאמר אושר! עובר לשלב יצירת תוכן מלא",
+        title: "🎉 Article Approved!",
         description: "Article successfully moved to Full Generation stage!",
         variant: "default"
       });
@@ -153,12 +242,18 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       if (onRefresh) {
         onRefresh();
       }
-      
+    };
+    
+    try {
+      await handleRetryWithBackoff(performApproval, item);
     } catch (error) {
-      console.error('Error approving article:', error);
+      console.error('Final error after all retries:', error);
+      
+      // Show detailed error message
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
       toast({
-        title: "Error",
-        description: "Failed to approve article. Please try again.",
+        title: "Approval Failed",
+        description: `Error: ${errorMessage}. State has been restored.`,
         variant: "destructive"
       });
     } finally {
@@ -168,6 +263,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       setMovingItem(null);
       setAnimationProgress(0);
       setStageTransition(null);
+      setPreviousState(null);
     }
   };
 
@@ -369,22 +465,23 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                           e.stopPropagation();
                           handleApproveWithAnimation(item as ArticlePreview);
                         }}
-                        disabled={isApproving}
+                        disabled={isApproving || isRetrying}
                         className={`
                           px-3 py-1 text-xs font-medium transition-all duration-300
-                          ${isApproving ? 'bg-gradient-to-r from-green-600 to-cyan-600 text-white scale-105 shadow-lg' : 'bg-green-500 hover:bg-green-600 text-white'}
+                          ${isApproving || isRetrying ? 'bg-gradient-to-r from-green-600 to-cyan-600 text-white scale-105 shadow-lg' : 'bg-green-500 hover:bg-green-600 text-white'}
                         `}
                       >
-                        {isApproving ? (
+                        {isApproving || isRetrying ? (
                           <>
                             <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-1" />
-                            {animationStep === 'initial' && 'Highlighting...'}
-                            {animationStep === 'stage1' && 'Preparing...'}
-                            {animationStep === 'stage2' && 'Moving...'}
-                            {animationStep === 'stage3' && 'Transitioning...'}
-                            {animationStep === 'stage4' && 'Arriving...'}
-                            {animationStep === 'stage5' && 'Celebrating...'}
-                            {animationStep === 'complete' && 'Complete!'}
+                            {isRetrying && `Retry ${retryAttempts}/3...`}
+                            {!isRetrying && animationStep === 'initial' && 'Highlighting...'}
+                            {!isRetrying && animationStep === 'stage1' && 'Preparing...'}
+                            {!isRetrying && animationStep === 'stage2' && 'Moving...'}
+                            {!isRetrying && animationStep === 'stage3' && 'Transitioning...'}
+                            {!isRetrying && animationStep === 'stage4' && 'Arriving...'}
+                            {!isRetrying && animationStep === 'stage5' && 'Celebrating...'}
+                            {!isRetrying && animationStep === 'complete' && 'Complete!'}
                           </>
                         ) : (
                           <>
