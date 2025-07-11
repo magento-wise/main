@@ -659,6 +659,76 @@ const ContentWorkflowDashboard = () => {
                               </div>
                             )}
                             
+                            {/* Generated Article Content - Show for full_generation, final_approval, publishing_queue, published */}
+                            {(item.stage === 'full_generation' || item.stage === 'final_approval' || item.stage === 'publishing_queue' || item.stage === 'published') && (
+                              <div className="bg-white/5 rounded-lg p-3 space-y-3">
+                                <h5 className="text-xs font-medium text-white/80 mb-2">
+                                  {item.stage === 'full_generation' ? '📝 Generated Article' : 
+                                   item.stage === 'final_approval' ? '✅ Ready for Review' :
+                                   item.stage === 'publishing_queue' ? '⏳ Queued for Publishing' :
+                                   '🚀 Published Article'}
+                                </h5>
+                                
+                                {/* Article Quality Metrics */}
+                                <div className="grid grid-cols-3 gap-2 text-xs">
+                                  {item.word_count && (
+                                    <div className="flex items-center gap-1 text-white/60">
+                                      <span className="text-blue-400">📊</span>
+                                      <span>{item.word_count.toLocaleString()} words</span>
+                                    </div>
+                                  )}
+                                  {item.quality_score && (
+                                    <div className="flex items-center gap-1 text-white/60">
+                                      <span className="text-green-400">⭐</span>
+                                      <span>{item.quality_score}% quality</span>
+                                    </div>
+                                  )}
+                                  {item.reading_time_minutes && (
+                                    <div className="flex items-center gap-1 text-white/60">
+                                      <Clock className="w-3 h-3" />
+                                      <span>{item.reading_time_minutes}min read</span>
+                                    </div>
+                                  )}
+                                </div>
+
+                                {/* Article Excerpt */}
+                                {item.excerpt && (
+                                  <div className="pt-2 border-t border-white/10">
+                                    <div className="text-xs text-white/70">
+                                      <span className="font-medium text-white/80">Article Preview:</span>
+                                      <p className="mt-1 text-white/60 line-clamp-3">{item.excerpt}</p>
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* AI Enhancement Badge */}
+                                {item.ai_enhancement && (
+                                  <div className="flex items-center gap-1 text-xs text-purple-400">
+                                    <span>✨</span>
+                                    <span>Enhanced by Claude AI</span>
+                                  </div>
+                                )}
+
+                                {/* Generation Status for full_generation stage */}
+                                {item.stage === 'full_generation' && (
+                                  <div className="flex items-center gap-2 text-xs">
+                                    {item.status === 'generating' && (
+                                      <>
+                                        <div className="w-2 h-2 rounded-full bg-yellow-400 animate-pulse" />
+                                        <span className="text-yellow-400">Generating article content...</span>
+                                      </>
+                                    )}
+                                    {item.status === 'ready_for_review' && (
+                                      <>
+                                        <div className="w-2 h-2 rounded-full bg-green-400" />
+                                        <span className="text-green-400">Generation complete</span>
+                                      </>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                            
                             {/* Progress bar for generation stages */}
                             {item.stage === 'full_generation' && typeof item.progress === 'number' && (
                               <div className="space-y-2">

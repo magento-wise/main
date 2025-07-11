@@ -13,6 +13,7 @@ export interface WorkflowItem {
   video_duration?: string;
   video_views?: number;
   video_published_at?: string;
+  video_title?: string;
   strategic_value?: string;
   summary?: string;
   progress?: number;
@@ -20,6 +21,17 @@ export interface WorkflowItem {
   updated_at: string;
   time_in_stage: string;
   error_message?: string;
+  // Additional fields for generated articles
+  content?: string;
+  excerpt?: string;
+  word_count?: number;
+  quality_score?: number;
+  reading_time_minutes?: number;
+  ai_enhancement?: boolean;
+  workflow_stage?: string;
+  full_article_generated_at?: string;
+  final_approval_at?: string;
+  published_at?: string;
 }
 
 interface WorkflowStats {
@@ -41,14 +53,21 @@ interface ContentWorkflowData {
   refresh: () => void;
 }
 
-// Status mapping from database to workflow stages - updated to consolidate similar stages
+// Status mapping from database to workflow stages
 const statusToStageMap: Record<string, string> = {
+  // Article preview statuses
   'processing': 'awaiting_review',
   'pending': 'awaiting_review',
-  'awaiting_preview': 'awaiting_review', 
+  'awaiting_review': 'awaiting_review',
+  
+  // Article statuses (for generated content)
+  'queued': 'full_generation',
+  'generating': 'full_generation', 
   'generating_full_article': 'full_generation',
-  'preview_approved': 'banner_approval',
+  'ready_for_review': 'final_approval',
   'awaiting_final_approval': 'final_approval',
+  'approved': 'final_approval',
+  'queued_for_publishing': 'publishing_queue',
   'ready_to_publish': 'publishing_queue',
   'published': 'published'
 };
@@ -113,15 +132,18 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
           .select(`
             id,
             title,
+            content,
+            excerpt,
             status,
+            workflow_stage,
             channel_name,
             video_id,
             created_at,
-            workflow_stage,
             queued_for_generation_at,
             full_article_generated_at,
             final_approval_at,
-            published_at
+            published_at,
+            analytics_data
           `)
           .eq('customer_id', customer.id)
           .order('created_at', { ascending: false }),
@@ -138,10 +160,13 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
             video_url,
             summary,
             strategic_value,
+            video_duration,
             created_at,
-            updated_at
+            updated_at,
+            generation_article_id
           `)
           .eq('user_id', user.id)
+          .in('status', ['processing', 'pending', 'awaiting_review'])
           .order('created_at', { ascending: false })
       ]);
 
@@ -156,28 +181,12 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
       // Transform data to workflow items
       const workflowItems: WorkflowItem[] = [];
 
-      // Process article previews (primarily for awaiting_review stage)
+      // Process article previews (only for awaiting_review stage)
       articlePreviews?.forEach(preview => {
-        let stage = 'awaiting_review';
-        let status = preview.status || 'pending';
-
-        // Map preview statuses to stages
-        if (status === 'pending' || status === 'awaiting_review' || status === 'processing') {
-          stage = 'awaiting_review';
-        } else if (status === 'approved') {
-          stage = 'full_generation'; // Approved previews move to generation
-        } else if (status === 'rejected') {
-          // Skip rejected previews from workflow display
-          return;
-        }
-
-        console.log('📊 Debug: Preview processing:', {
-          id: preview.id,
-          title: preview.suggested_title,
-          rawStatus: preview.status,
-          mappedStage: stage,
-          finalStatus: status
-        });
+        if (preview.status === 'rejected') return; // Skip rejected previews
+        
+        const stage = 'awaiting_review';
+        const status = preview.status || 'pending';
 
         workflowItems.push({
           id: preview.id,
@@ -187,45 +196,50 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
           channel_name: preview.channel_name,
           video_url: preview.video_url,
           video_id: preview.video_id,
+          video_title: preview.video_title,
+          video_duration: preview.video_duration,
           summary: preview.summary,
           strategic_value: preview.strategic_value,
           created_at: preview.created_at,
           updated_at: preview.updated_at,
-          time_in_stage: calculateTimeInStage(preview.created_at, preview.updated_at)
+          time_in_stage: calculateTimeInStage(preview.created_at, preview.updated_at || preview.created_at)
         });
       });
 
-      // Process articles (for later workflow stages)
+      // Process articles (for generation, approval, and publishing stages)
       articles?.forEach(article => {
-        let stage = 'awaiting_review';
-        let status = article.status || 'pending';
-
-        // Map article status directly to stage - skip articles that are still in preview stage
-        if (status === 'pending' || status === 'awaiting_preview') {
-          // Skip these as they should be shown as article_previews instead
-          return;
-        }
+        if (!article.status || article.status === 'pending') return; // Skip drafts
         
-        stage = statusToStageMap[status] || 'awaiting_review';
-
-        console.log('📊 Debug: Article processing:', {
-          id: article.id,
-          title: article.title,
-          rawStatus: article.status,
-          mappedStage: stage,
-          finalStatus: status
-        });
+        const stage = statusToStageMap[article.status] || statusToStageMap[article.workflow_stage] || 'full_generation';
+        const analytics = (article.analytics_data as any) || {};
+        
+        // Determine updated timestamp based on stage
+        let updatedAt = article.created_at;
+        if (article.full_article_generated_at) updatedAt = article.full_article_generated_at;
+        if (article.final_approval_at) updatedAt = article.final_approval_at;
+        if (article.published_at) updatedAt = article.published_at;
 
         workflowItems.push({
           id: article.id,
           title: article.title,
           stage,
-          status,
+          status: article.status,
+          workflow_stage: article.workflow_stage,
           channel_name: article.channel_name,
           video_url: article.video_id ? `https://youtube.com/watch?v=${article.video_id}` : undefined,
+          video_id: article.video_id,
+          content: article.content,
+          excerpt: article.excerpt,
+          word_count: analytics.word_count as number,
+          quality_score: analytics.quality_score as number,
+          reading_time_minutes: analytics.reading_time_minutes as number,
+          ai_enhancement: analytics.ai_enhancement as boolean,
           created_at: article.created_at,
-          updated_at: article.created_at, // Use created_at as fallback for updated_at
-          time_in_stage: calculateTimeInStage(article.created_at, article.created_at)
+          updated_at: updatedAt,
+          full_article_generated_at: article.full_article_generated_at,
+          final_approval_at: article.final_approval_at,
+          published_at: article.published_at,
+          time_in_stage: calculateTimeInStage(article.created_at, updatedAt)
         });
       });
 

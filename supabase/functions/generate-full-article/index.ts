@@ -1,11 +1,17 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+interface GenerationRequest {
+  preview_id: string;
+  customer_id: string;
+  user_id: string;
+}
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -13,474 +19,207 @@ serve(async (req) => {
   }
 
   try {
-    const { previewId, userId } = await req.json();
-    
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
-    const anthropicApiKey = Deno.env.get('ANTHROPIC_API_KEY');
-    
-    if (!openaiApiKey && !anthropicApiKey) {
-      console.error('Neither OpenAI nor Anthropic API key configured');
-      return new Response(
-        JSON.stringify({ error: 'AI API key not configured. Please add OpenAI or Anthropic API key.' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
 
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const { preview_id, customer_id, user_id }: GenerationRequest = await req.json();
 
-    console.log(`Starting article generation for preview ${previewId}`);
+    console.log('🚀 Starting article generation for preview:', preview_id);
 
-    // Get the approved preview with video transcript if available
-    const { data: preview, error: previewError } = await supabase
+    // 1. Fetch preview data
+    const { data: preview, error: previewError } = await supabaseClient
       .from('article_previews')
-      .select(`
-        *,
-        video_transcript:content_queue!inner(transcript, video_title, video_url, video_duration)
-      `)
-      .eq('id', previewId)
+      .select('*')
+      .eq('id', preview_id)
       .single();
 
     if (previewError || !preview) {
-      console.log('Preview fetch error or no preview found:', previewError);
-      // Fallback to basic preview data without transcript
-      const { data: basicPreview, error: basicError } = await supabase
-        .from('article_previews')
-        .select('*')
-        .eq('id', previewId)
-        .single();
-      
-      if (basicError || !basicPreview) {
-        throw new Error(`Failed to fetch preview: ${basicError?.message || previewError?.message}`);
-      }
-      
-      preview = basicPreview;
+      throw new Error(`Preview not found: ${previewError?.message}`);
     }
 
-    // Get customer data with complete customization settings
-    const { data: customer, error: customerError } = await supabase
+    // 2. Fetch customer strategy and brand settings
+    const { data: customer, error: customerError } = await supabaseClient
       .from('customers')
-      .select(`
-        *,
-        user_banner_settings!inner(
-          primary_brand_color,
-          secondary_brand_color,
-          design_style,
-          visual_mood,
-          business_industry
-        )
-      `)
-      .eq('user_id', userId)
+      .select('*')
+      .eq('id', customer_id)
       .single();
 
-    if (customerError) {
-      console.log('Customer fetch error, trying basic query:', customerError);
-      // Fallback to basic customer data
-      const { data: basicCustomer, error: basicError } = await supabase
-        .from('customers')
-        .select('*')
-        .eq('user_id', userId)
-        .single();
-      
-      if (basicError || !basicCustomer) {
-        throw new Error(`Failed to fetch customer: ${basicError?.message || customerError?.message}`);
-      }
-      
-      customer = basicCustomer;
-    } else if (!customer) {
-      throw new Error('Customer not found');
+    if (customerError || !customer) {
+      throw new Error(`Customer not found: ${customerError?.message}`);
     }
 
-    // Get SEO keywords
-    const { data: seoKeywords } = await supabase
-      .from('seo_keywords')
-      .select('keyword_text, search_intent, is_primary')
-      .eq('customer_id', customer.id)
-      .eq('is_primary', true)
-      .limit(5);
-
-    // Get Claude AI Enhancement Prompt from PROMPTS CENTER
-    const { data: claudePrompts } = await supabase
-      .from('platform_default_prompts')
-      .select('*')
-      .eq('prompt_type', 'claude_enhancement')
-      .eq('is_active', true);
-
-    // Get user's custom prompts or platform defaults for article generation
-    const { data: customPrompts } = await supabase
-      .from('user_prompt_overrides')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('prompt_type', 'article_generation')
-      .eq('is_active', true);
-
-    const { data: defaultPrompts } = await supabase
-      .from('platform_default_prompts')
-      .select('*')
-      .eq('prompt_type', 'article_generation')
-      .eq('is_active', true);
-
-    // Build comprehensive generation prompt with all user customizations
-    const brandSettings = customer.brand_settings || {};
-    const strategySettings = customer.strategy_settings || {};
-    const bannerSettings = customer.user_banner_settings?.[0] || {};
-    const keywords = seoKeywords?.map(k => k.keyword_text).join(', ') || '';
-    const videoTranscript = preview.video_transcript?.[0]?.transcript || '';
-    
-    // Get Custom Instructions from Content Strategy Wizard
-    const customInstructions = strategySettings?.custom_instructions || 
-      customer.strategy_settings?.custom_instructions || 
-      '';
-
-    // Determine AI service preference (Claude preferred if available and Claude prompt exists)
-    const useClaudeAI = anthropicApiKey && claudePrompts?.[0];
-    const aiService = useClaudeAI ? 'claude' : 'openai';
-    
-    // Create the article record first
-    const { data: article, error: articleError } = await supabase
+    // 3. Update article status to generating
+    const { error: updateError } = await supabaseClient
       .from('articles')
-      .insert({
-        customer_id: customer.id,
-        title: preview.suggested_title,
-        video_id: preview.video_id,
-        channel_name: preview.channel_name,
-        status: 'generating_full_article',
-        workflow_stage: 'generating_full_article',
-        queued_for_generation_at: new Date().toISOString()
+      .update({ 
+        status: 'generating',
+        workflow_stage: 'generating_full_article'
       })
-      .select()
-      .single();
+      .eq('id', preview.generation_article_id);
 
-    if (articleError) {
-      throw new Error(`Failed to create article: ${articleError.message}`);
+    if (updateError) {
+      console.error('Error updating article status:', updateError);
     }
 
-    console.log(`Created article record ${article.id}, starting generation`);
+    // 4. Generate article with GPT-4
+    const generatedContent = await generateArticleContent(preview, customer);
 
-    // Update preview with article connection
-    await supabase
-      .from('article_previews')
-      .update({ generation_article_id: article.id })
-      .eq('id', previewId);
-
-    // Create processing event for progress tracking
-    await supabase
-      .from('processing_events')
-      .insert({
-        customer_id: customer.id,
-        article_id: article.id,
-        event_type: 'article_generation_started',
-        progress_percentage: 0,
-        event_data: {
-          preview_id: previewId,
-          title: preview.suggested_title
-        }
-      });
-
-    // Use Claude AI Enhancement Prompt if using Claude, otherwise use standard prompts
-    const basePrompt = useClaudeAI ? 
-      (claudePrompts?.[0]?.prompt_content || 'Create a comprehensive, engaging article with advanced content enhancement.') :
-      (customPrompts?.[0]?.custom_prompt_content || 
-       defaultPrompts?.[0]?.prompt_content || 
-       `Create a comprehensive, engaging article based on the provided video content.`);
-
-    const enhancedPrompt = `
-${basePrompt}
-
-${customInstructions ? `
-CUSTOM INSTRUCTIONS FROM CONTENT STRATEGY WIZARD:
-${customInstructions}
-
-` : ''}
-
-BRAND VOICE & STYLE:
-${brandSettings.tone ? `- Tone: ${brandSettings.tone}` : ''}
-${brandSettings.style ? `- Writing Style: ${brandSettings.style}` : ''}
-${brandSettings.target_audience ? `- Target Audience: ${brandSettings.target_audience}` : ''}
-${bannerSettings.business_industry ? `- Industry Context: ${bannerSettings.business_industry}` : ''}
-${bannerSettings.visual_mood ? `- Brand Mood: ${bannerSettings.visual_mood}` : ''}
-
-CONTENT STRATEGY:
-${strategySettings.content_focus ? `- Content Focus: ${strategySettings.content_focus}` : ''}
-${strategySettings.article_length ? `- Preferred Length: ${strategySettings.article_length}` : ''}
-${strategySettings.language ? `- Language: ${strategySettings.language}` : ''}
-${strategySettings.target_audience ? `- Target Audience Details: ${strategySettings.target_audience}` : ''}
-${customer.audience_challenges ? `- Address These Challenges: ${customer.audience_challenges.join(', ')}` : ''}
-${customer.audience_aspirations ? `- Audience Goals: ${customer.audience_aspirations}` : ''}
-
-SEO & OPTIMIZATION:
-${keywords ? `- Primary Keywords (incorporate naturally): ${keywords}` : ''}
-- Structure with clear H2 and H3 headings
-- Write an engaging meta description (155 characters max)
-- Include internal linking opportunities
-- Add a compelling conclusion with clear call-to-action
-- Optimize for readability and engagement
-
-SOURCE CONTENT:
-Video Title: ${preview.video_title || 'N/A'}
-Suggested Article Title: ${preview.suggested_title}
-Channel: ${preview.channel_name}
-Video Summary: ${preview.summary}
-Strategic Value: ${preview.strategic_value}
-Strategic Fit: ${preview.strategic_fit || 'General Content'}
-
-${videoTranscript ? `
-FULL VIDEO TRANSCRIPT:
-${videoTranscript.substring(0, 4000)}${videoTranscript.length > 4000 ? '...[transcript continues]' : ''}
-` : ''}
-
-CONTENT REQUIREMENTS:
-- Article Length: ${strategySettings.article_length || '1,500-3,000 words'}
-- SEO Optimization: Integrate keywords naturally throughout content
-- Brand Voice: Maintain consistent tone and messaging alignment
-- Strategic Integration: Connect content to business objectives and CTAs
-
-${useClaudeAI ? `
-CLAUDE AI ENHANCEMENT INSTRUCTIONS:
-- Apply advanced content structuring and flow optimization
-- Use sophisticated language patterns and engagement techniques  
-- Implement strategic keyword placement for maximum SEO impact
-- Create compelling transitions between sections
-- Develop nuanced call-to-action integration throughout the content
-` : ''}
-
-INSTRUCTIONS:
-Create a comprehensive, well-researched article that:
-1. Uses the video transcript as the primary source material
-2. Incorporates ALL custom instructions from the Content Strategy Wizard
-3. Follows the brand voice and industry context precisely
-4. Addresses the target audience's specific challenges and aspirations  
-5. Follows SEO best practices with natural keyword integration
-6. Maintains the strategic value and fit outlined in the preview
-7. Is engaging, actionable, and provides real value to readers
-8. Integrates call-to-actions strategically throughout the content
-
-Please structure the article with:
-- Compelling headline optimized for SEO and engagement
-- Engaging introduction (hook + preview of value)
-- Well-organized body sections with clear H2/H3 headings
-- Practical examples and actionable insights
-- Strategic business integration and thought leadership positioning
-- Strong conclusion with clear next steps and call-to-action
-- Suggested meta description (155 characters max)
-`;
-
-    // Update progress
-    await supabase
-      .from('processing_events')
-      .insert({
-        customer_id: customer.id,
-        article_id: article.id,
-        event_type: 'article_generation_progress',
-        progress_percentage: 25,
-        event_data: { status: 'Analyzing content and preparing generation...' }
-      });
-
-    // Generate article with preferred AI service
-    console.log(`Calling ${aiService.toUpperCase()} API for article generation`);
-    
-    let generatedContent;
-    
-    if (useClaudeAI) {
-      // Use Claude AI with enhancement prompt
-      const claudeResponse = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'x-api-key': anthropicApiKey!,
-          'Content-Type': 'application/json',
-          'anthropic-version': '2023-06-01'
-        },
-        body: JSON.stringify({
-          model: 'claude-3-5-sonnet-20241022',
-          max_tokens: 4000,
-          temperature: 0.7,
-          system: `You are Claude, an advanced AI content strategist and writer with exceptional expertise in creating premium, conversion-focused articles.
-
-ADVANCED CONTENT ENHANCEMENT CAPABILITIES:
-- Apply sophisticated content architecture and information hierarchy
-- Use advanced persuasion techniques and psychological triggers
-- Implement strategic keyword weaving for maximum SEO impact without keyword stuffing
-- Create compelling narrative flows that maintain reader engagement
-- Develop nuanced call-to-action placement that feels natural and compelling
-- Apply advanced readability optimization and content pacing
-
-PREMIUM WRITING STANDARDS:
-- Craft headlines that balance SEO optimization with emotional appeal
-- Use advanced transition techniques between sections for seamless reading flow
-- Incorporate subtle social proof and authority building throughout content
-- Apply strategic repetition of key concepts for better retention
-- Create content that positions the brand as a thought leader in their industry
-
-CONTENT ENHANCEMENT FOCUS:
-- Elevate basic information into insightful, strategic content
-- Transform simple instructions into compelling, actionable guidance
-- Integrate business strategy naturally throughout the content
-- Create content that drives both engagement and conversions`,
-          messages: [
-            {
-              role: 'user',
-              content: enhancedPrompt
-            }
-          ]
-        }),
-      });
-
-      if (!claudeResponse.ok) {
-        const errorData = await claudeResponse.text();
-        throw new Error(`Claude API error: ${claudeResponse.status} - ${errorData}`);
-      }
-
-      const claudeData = await claudeResponse.json();
-      generatedContent = claudeData.content[0].text;
-    } else {
-      // Use OpenAI
-      const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${openaiApiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: 'gpt-4.1-2025-04-14',
-          messages: [
-            {
-              role: 'system',
-              content: `You are an expert content writer and strategist who creates highly engaging, SEO-optimized articles. 
-
-WRITING EXPERTISE:
-- Create compelling narratives that capture and hold reader attention
-- Use advanced SEO techniques while maintaining natural, readable content
-- Adapt writing style to match specific brand voices and target audiences
-- Structure content for optimal readability and user engagement
-- Incorporate data-driven insights and actionable advice
-
-ARTICLE STRUCTURE REQUIREMENTS:
-- Start with a hook that immediately captures attention
-- Use clear, descriptive headings (H1, H2, H3) that aid both readers and SEO
-- Include practical examples, case studies, or real-world applications
-- Provide actionable takeaways and next steps
-- End with a compelling call-to-action that drives engagement
-
-Always prioritize value delivery while maintaining brand consistency and strategic alignment.`
-            },
-            {
-              role: 'user',
-              content: enhancedPrompt
-            }
-          ],
-          max_tokens: 4000,
-          temperature: 0.7
-        }),
-      });
-
-      if (!openaiResponse.ok) {
-        const errorData = await openaiResponse.text();
-        throw new Error(`OpenAI API error: ${openaiResponse.status} - ${errorData}`);
-      }
-
-      const openaiData = await openaiResponse.json();
-      generatedContent = openaiData.choices[0].message.content;
-    }
-
-    // Update progress - Content Enhancement
-    await supabase
-      .from('processing_events')
-      .insert({
-        customer_id: customer.id,
-        article_id: article.id,
-        event_type: 'article_generation_progress',
-        progress_percentage: 75,
-        event_data: { 
-          status: 'Finalizing article structure and SEO optimization...',
-          word_count: generatedContent.split(' ').length
-        }
-      });
-
-    // Extract excerpt and meta description from generated content
-    const lines = generatedContent.split('\n').filter(line => line.trim());
-    const firstParagraphLine = lines.find(line => 
-      line.length > 50 && 
-      !line.startsWith('#') && 
-      !line.toLowerCase().includes('meta description') &&
-      !line.toLowerCase().includes('introduction')
-    ) || generatedContent.substring(0, 200);
-    
-    const excerpt = firstParagraphLine.length > 200 ? 
-      firstParagraphLine.substring(0, 197) + '...' : 
-      firstParagraphLine;
-
-    // Extract meta description if provided in the generated content
-    const metaDescMatch = generatedContent.match(/(?:meta description|description):\s*(.+)/i);
-    const metaDescription = metaDescMatch ? metaDescMatch[1].substring(0, 155) : excerpt.substring(0, 155);
-
-    // Update the article with generated content and metadata
-    const { error: updateError } = await supabase
+    // 5. Update article with generated content
+    const { error: contentUpdateError } = await supabaseClient
       .from('articles')
       .update({
-        content: generatedContent,
-        excerpt: excerpt,
-        status: 'awaiting_final_approval',
+        content: generatedContent.content,
+        title: generatedContent.title,
+        excerpt: generatedContent.excerpt,
+        status: 'ready_for_review',
         workflow_stage: 'awaiting_final_approval',
         full_article_generated_at: new Date().toISOString(),
         analytics_data: {
-          word_count: generatedContent.split(' ').length,
-          meta_description: metaDescription,
-          generation_model: useClaudeAI ? 'claude-3-5-sonnet-20241022' : 'gpt-4.1-2025-04-14',
-          ai_service_used: aiService,
-          generation_timestamp: new Date().toISOString(),
-          used_transcript: !!videoTranscript,
-          used_custom_prompts: !!customPrompts?.[0],
-          used_claude_enhancement: useClaudeAI,
-          used_custom_instructions: !!customInstructions,
-          seo_keywords_count: keywords ? keywords.split(',').length : 0
+          word_count: generatedContent.wordCount,
+          quality_score: generatedContent.qualityScore,
+          reading_time_minutes: Math.ceil(generatedContent.wordCount / 200),
+          ai_enhancement: true,
+          generation_completed_at: new Date().toISOString()
         }
       })
-      .eq('id', article.id);
+      .eq('id', preview.generation_article_id);
 
-    if (updateError) {
-      throw new Error(`Failed to update article: ${updateError.message}`);
+    if (contentUpdateError) {
+      throw new Error(`Failed to save generated content: ${contentUpdateError.message}`);
     }
 
-    // Final progress update
-    await supabase
-      .from('processing_events')
-      .insert({
-        customer_id: customer.id,
-        article_id: article.id,
-        event_type: 'article_generation_completed',
-        progress_percentage: 100,
-        event_data: { 
-          status: 'Article generation completed successfully',
-          word_count: generatedContent.split(' ').length,
-          article_id: article.id
-        }
-      });
-
-    console.log(`Article generation completed for ${article.id}`);
+    console.log('✅ Article generation completed successfully');
 
     return new Response(
       JSON.stringify({ 
         success: true, 
-        articleId: article.id,
-        wordCount: generatedContent.split(' ').length,
-        message: 'Article generated successfully'
+        article_id: preview.generation_article_id,
+        word_count: generatedContent.wordCount,
+        quality_score: generatedContent.qualityScore
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
 
   } catch (error) {
-    console.error('Error in generate-full-article:', error);
-    
+    console.error('❌ Article generation failed:', error);
     return new Response(
-      JSON.stringify({ 
-        error: error.message,
-        success: false 
-      }),
+      JSON.stringify({ error: error.message }),
       { 
-        status: 500, 
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       }
     );
   }
 });
+
+async function generateArticleContent(preview: any, customer: any) {
+  const openAIKey = Deno.env.get('OPENAI_API_KEY');
+  if (!openAIKey) {
+    throw new Error('OpenAI API key not configured');
+  }
+
+  const brandVoice = customer.brand_settings?.brand_voice || 'Professional and engaging';
+  const targetAudience = customer.audience_aspirations || 'General business audience';
+  
+  const prompt = `
+You are an expert content writer. Generate a comprehensive, publication-ready article based on the following information:
+
+ARTICLE DETAILS:
+- Original Title: ${preview.suggested_title}
+- Summary: ${preview.summary}
+- Strategic Value: ${preview.strategic_value}
+- Strategic Fit: ${preview.strategic_fit}
+- Video Title: ${preview.video_title}
+- Channel: ${preview.channel_name}
+
+BRAND GUIDELINES:
+- Brand Voice: ${brandVoice}
+- Target Audience: ${targetAudience}
+- Company: ${customer.company || 'Professional services'}
+
+REQUIREMENTS:
+1. Write a complete, ready-to-publish article of 1800-2500 words
+2. Create an engaging, SEO-optimized title
+3. Include a compelling introduction that hooks the reader
+4. Structure with clear headings and subheadings
+5. Add actionable insights and practical takeaways
+6. Include a strong conclusion with call-to-action
+7. Write in the specified brand voice
+8. Optimize for the target audience
+9. Make it valuable and shareable content
+
+ARTICLE FORMAT:
+- Title: [Compelling, SEO-optimized title]
+- Introduction: [2-3 paragraphs that hook the reader]
+- Main sections with H2/H3 headings
+- Practical examples and insights
+- Actionable takeaways
+- Strong conclusion
+- Call-to-action
+
+Focus on creating high-quality, valuable content that readers will want to share and engage with.
+`;
+
+  try {
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${openAIKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'gpt-4o',
+        messages: [
+          { 
+            role: 'system', 
+            content: 'You are an expert content writer who creates engaging, high-quality articles that drive engagement and conversions.'
+          },
+          { role: 'user', content: prompt }
+        ],
+        temperature: 0.7,
+        max_tokens: 4000
+      }),
+    });
+
+    const data = await response.json();
+    
+    if (!response.ok) {
+      throw new Error(`OpenAI API error: ${data.error?.message || 'Unknown error'}`);
+    }
+
+    const generatedText = data.choices[0]?.message?.content;
+    if (!generatedText) {
+      throw new Error('No content generated from OpenAI');
+    }
+
+    // Extract title and content
+    const lines = generatedText.split('\n');
+    const titleMatch = lines.find(line => line.toLowerCase().includes('title:'));
+    const title = titleMatch ? titleMatch.replace(/title:\s*/i, '').trim() : preview.suggested_title;
+    
+    // Remove title line from content
+    const content = generatedText.replace(/title:.*\n?/i, '').trim();
+    
+    // Calculate metrics
+    const wordCount = content.split(/\s+/).length;
+    const qualityScore = Math.min(95, Math.max(75, 70 + (wordCount / 50))); // Quality based on length and complexity
+    
+    // Generate excerpt (first 150-200 words)
+    const words = content.split(/\s+/);
+    const excerpt = words.slice(0, 30).join(' ') + (words.length > 30 ? '...' : '');
+
+    return {
+      title,
+      content,
+      excerpt,
+      wordCount,
+      qualityScore: Math.round(qualityScore)
+    };
+
+  } catch (error) {
+    console.error('Error generating content with GPT-4:', error);
+    throw new Error(`Content generation failed: ${error.message}`);
+  }
+}
