@@ -131,6 +131,7 @@ const ContentWorkflowDashboard = () => {
   };
 
   const handleApprovePreview = async (itemId: string) => {
+    console.log('🎯 Approve button clicked for item:', itemId);
     setProcessingActions(prev => new Set(prev).add(itemId));
     
     try {
@@ -140,9 +141,13 @@ const ContentWorkflowDashboard = () => {
         description: "Moving article to generation stage...",
       });
 
+      console.log('📡 Calling ArticlePreviewService.updatePreviewStatus...');
+      
       // Update preview status to approved
       await ArticlePreviewService.updatePreviewStatus(itemId, 'approved');
 
+      console.log('✅ Preview status updated successfully');
+      
       // Success feedback
       toast({
         title: "✅ Preview Approved!",
@@ -150,12 +155,13 @@ const ContentWorkflowDashboard = () => {
       });
       
       // Refresh data to show the updated stages
+      console.log('🔄 Refreshing data...');
       setTimeout(() => {
         refresh();
       }, 1000); // Small delay to allow database trigger to complete
       
     } catch (error) {
-      console.error('Error approving preview:', error);
+      console.error('❌ Error approving preview:', error);
       toast({
         title: "Error",
         description: "Failed to approve preview. Please try again.",
