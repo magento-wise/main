@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Trash2, Plus, Key, Eye, EyeOff } from 'lucide-react';
+import { Trash2, Plus, Key, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
@@ -45,6 +45,7 @@ export const UserApiKeysManager = () => {
   const [newApiKey, setNewApiKey] = useState('');
   const [newApiName, setNewApiName] = useState('');
   const [saving, setSaving] = useState(false);
+  const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -140,6 +141,36 @@ export const UserApiKeysManager = () => {
     }
   };
 
+  const handleSyncFromAuthorityRank = async () => {
+    setSyncing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('sync-ai-tools', {
+        body: { user_id: user?.id, automated: false }
+      });
+
+      if (error) throw error;
+
+      if (data.success) {
+        toast({
+          title: "Sync Successful",
+          description: `Synced ${data.tools_processed} tools from Authority Rank`
+        });
+        loadApiKeys(); // Refresh the list
+      } else {
+        throw new Error(data.error || 'Sync failed');
+      }
+    } catch (error: any) {
+      console.error('Error syncing from Authority Rank:', error);
+      toast({
+        title: "Sync Failed",
+        description: error.message || "Failed to sync AI tools from Authority Rank",
+        variant: "destructive"
+      });
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   const toggleKeyVisibility = (id: string) => {
     setShowKeys(prev => ({ ...prev, [id]: !prev[id] }));
   };
@@ -167,11 +198,21 @@ export const UserApiKeysManager = () => {
               Your API Keys
             </CardTitle>
             <CardDescription>
-              Manage your personal API keys for AI services. Owner fallback keys are used when you don't have personal keys configured.
+              Manage your personal API keys for AI services. Use "Sync from Authority Rank" to automatically import your configured keys.
             </CardDescription>
           </div>
-          
-          <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
+          <div className="flex gap-2">
+            <Button 
+              variant="outline" 
+              onClick={handleSyncFromAuthorityRank}
+              disabled={syncing}
+              className="border-border"
+            >
+              <RefreshCw className={`w-4 h-4 mr-2 ${syncing ? 'animate-spin' : ''}`} />
+              {syncing ? 'Syncing...' : 'Sync from Authority Rank'}
+            </Button>
+            
+            <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
             <DialogTrigger asChild>
               <Button className="bg-primary text-primary-foreground">
                 <Plus className="w-4 h-4 mr-2" />
@@ -247,7 +288,8 @@ export const UserApiKeysManager = () => {
                 </Button>
               </DialogFooter>
             </DialogContent>
-          </Dialog>
+            </Dialog>
+          </div>
         </div>
       </CardHeader>
       
