@@ -167,7 +167,28 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
   const brandVoice = customer.brand_settings?.brand_voice || 'Professional and engaging';
   const targetAudience = customer.audience_aspirations || 'General business audience';
   
-  const prompt = `
+  // Get Claude AI Enhancement Prompt from your prompt center
+  console.log('🎯 Fetching Claude AI Enhancement Prompt from prompt center...');
+  const { data: enhancementPromptData, error: promptError } = await supabaseClient
+    .from('platform_default_prompts')
+    .select('prompt_content')
+    .eq('prompt_type', 'claude_enhancement')
+    .eq('is_active', true)
+    .maybeSingle();
+
+  if (promptError) {
+    console.error('❌ Error fetching Claude enhancement prompt:', promptError);
+  }
+
+  console.log('🎯 Claude prompt source:', enhancementPromptData ? 'Prompt Center' : 'Fallback Default');
+  if (enhancementPromptData) {
+    console.log('✅ Using Claude AI Enhancement Prompt from your Prompt Center');
+  } else {
+    console.log('⚠️ No Claude enhancement prompt found in Prompt Center, using fallback');
+  }
+
+  // Use your custom Claude enhancement prompt from prompt center, or fallback to basic
+  const claudePrompt = enhancementPromptData?.prompt_content || `
 You are an expert content writer. Generate a comprehensive, publication-ready article based on the following information:
 
 ARTICLE DETAILS:
@@ -205,6 +226,22 @@ ARTICLE FORMAT:
 
 Focus on creating high-quality, valuable content that readers will want to share and engage with.
 `;
+
+  // Build final prompt with article context
+  const prompt = `${claudePrompt}
+
+CURRENT ARTICLE CONTEXT:
+- Original Title: ${preview.suggested_title}
+- Summary: ${preview.summary}
+- Strategic Value: ${preview.strategic_value}
+- Strategic Fit: ${preview.strategic_fit}
+- Video Title: ${preview.video_title}
+- Channel: ${preview.channel_name}
+- Brand Voice: ${brandVoice}
+- Target Audience: ${targetAudience}
+- Company: ${customer.company || 'Professional services'}
+
+Generate the complete article now.`;
 
   try {
     let generatedText = '';
