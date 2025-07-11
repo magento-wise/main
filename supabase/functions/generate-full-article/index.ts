@@ -63,8 +63,8 @@ serve(async (req) => {
       console.error('Error updating article status:', updateError);
     }
 
-    // 4. Generate article with GPT-4
-    const generatedContent = await generateArticleContent(preview, customer);
+    // 4. Generate article using user's AI integrations
+    const generatedContent = await generateArticleContent(preview, customer, supabaseClient, user_id);
 
     // 5. Update article with generated content
     const { error: contentUpdateError } = await supabaseClient
@@ -114,10 +114,35 @@ serve(async (req) => {
   }
 });
 
-async function generateArticleContent(preview: any, customer: any) {
-  const openAIKey = Deno.env.get('OPENAI_API_KEY');
-  if (!openAIKey) {
-    throw new Error('OpenAI API key not configured');
+async function generateArticleContent(preview: any, customer: any, supabaseClient: any, userId: string) {
+  // Get user's personal API keys from their AI integrations
+  console.log('🔑 Fetching user API keys for user:', userId);
+  const { data: userApiKeys, error: apiKeysError } = await supabaseClient
+    .from('user_api_keys')
+    .select('api_provider, api_key, is_active')
+    .eq('user_id', userId)
+    .eq('is_active', true);
+
+  if (apiKeysError) {
+    console.error('❌ Error fetching API keys:', apiKeysError);
+    throw new Error('Failed to fetch user API keys');
+  }
+
+  // Extract OpenAI and Anthropic keys
+  const openaiApiKey = userApiKeys?.find(key => 
+    key.api_provider.toLowerCase().includes('openai')
+  )?.api_key;
+
+  const anthropicApiKey = userApiKeys?.find(key => 
+    key.api_provider.toLowerCase().includes('claude') || 
+    key.api_provider.toLowerCase().includes('anthropic')
+  )?.api_key;
+
+  console.log('🔑 OpenAI key found:', !!openaiApiKey);
+  console.log('🔑 Anthropic key found:', !!anthropicApiKey);
+
+  if (!openaiApiKey && !anthropicApiKey) {
+    throw new Error('No AI API keys configured. Please add your OpenAI or Anthropic API key in Settings > AI Tools.');
   }
 
   const brandVoice = customer.brand_settings?.brand_voice || 'Professional and engaging';
@@ -163,35 +188,82 @@ Focus on creating high-quality, valuable content that readers will want to share
 `;
 
   try {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${openAIKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'gpt-4o',
-        messages: [
-          { 
-            role: 'system', 
-            content: 'You are an expert content writer who creates engaging, high-quality articles that drive engagement and conversions.'
-          },
-          { role: 'user', content: prompt }
-        ],
-        temperature: 0.7,
-        max_tokens: 4000
-      }),
-    });
+    let generatedText = '';
+    let aiProvider = '';
 
-    const data = await response.json();
-    
-    if (!response.ok) {
-      throw new Error(`OpenAI API error: ${data.error?.message || 'Unknown error'}`);
-    }
+    // Try Anthropic Claude first if available
+    if (anthropicApiKey) {
+      console.log('🧠 Using Anthropic Claude for article generation...');
+      aiProvider = 'Claude';
+      
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${anthropicApiKey}`,
+          'Content-Type': 'application/json',
+          'anthropic-version': '2023-06-01'
+        },
+        body: JSON.stringify({
+          model: 'claude-3-5-sonnet-20241022',
+          max_tokens: 4000,
+          messages: [
+            { 
+              role: 'user', 
+              content: `You are an expert content writer who creates engaging, high-quality articles that drive engagement and conversions.\n\n${prompt}`
+            }
+          ],
+          temperature: 0.7
+        }),
+      });
 
-    const generatedText = data.choices[0]?.message?.content;
-    if (!generatedText) {
-      throw new Error('No content generated from OpenAI');
+      const data = await response.json();
+      
+      if (!response.ok) {
+        console.error('🤖 Claude API error details:', data.error);
+        throw new Error(`Claude API error: ${data.error?.message || 'Unknown error'}`);
+      }
+
+      generatedText = data.content?.[0]?.text;
+      if (!generatedText) {
+        throw new Error('No content generated from Claude');
+      }
+      
+    } else if (openaiApiKey) {
+      console.log('🤖 Using OpenAI GPT for article generation...');
+      aiProvider = 'OpenAI';
+      
+      const response = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${openaiApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o',
+          messages: [
+            { 
+              role: 'system', 
+              content: 'You are an expert content writer who creates engaging, high-quality articles that drive engagement and conversions.'
+            },
+            { role: 'user', content: prompt }
+          ],
+          temperature: 0.7,
+          max_tokens: 4000
+        }),
+      });
+
+      const data = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(`OpenAI API error: ${data.error?.message || 'Unknown error'}`);
+      }
+
+      generatedText = data.choices[0]?.message?.content;
+      if (!generatedText) {
+        throw new Error('No content generated from OpenAI');
+      }
+    } else {
+      throw new Error('No AI API keys available for article generation');
     }
 
     // Extract title and content
