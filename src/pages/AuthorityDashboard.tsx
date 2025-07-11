@@ -1050,12 +1050,12 @@ const AuthorityDashboard = () => {
                                        title: "Preview Approved",
                                        description: "Article preview has been approved"
                                      });
-                                   }} size="sm" style={{
-                                     backgroundColor: '#dcfce7',
+                                   }} size="sm" variant="ghost" style={{
+                                     backgroundColor: '#dcfce7 !important',
                                      color: '#166534',
                                      borderRadius: '6px',
                                      padding: '8px 16px'
-                                   }} className="transition-all duration-200 hover:bg-green-200">
+                                   }} className="transition-all duration-200 hover:!bg-green-200 !bg-green-50">
                                      <CheckCircle2 className="w-4 h-4" />
                                    </Button>
                                    
