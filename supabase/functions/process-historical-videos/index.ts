@@ -111,8 +111,159 @@ serve(async (req) => {
       );
     }
 
+    // Get YouTube duration settings from database for filtering
+    const { data: settingsData, error: settingsError } = await supabaseClient
+      .from('system_controls')
+      .select('setting_key, setting_value')
+      .in('setting_key', [
+        'youtube_min_duration_seconds',
+        'youtube_shorts_max_duration_seconds', 
+        'youtube_max_duration_seconds',
+        'youtube_exclude_shorts'
+      ]);
+
+    // Set up duration filtering settings
+    const durationSettings = {
+      minDuration: 240, // 4 minutes default
+      shortsMaxDuration: 60, // 60 seconds default  
+      maxDuration: 7200, // 2 hours default
+      excludeShorts: false
+    };
+
+    if (settingsData && !settingsError) {
+      settingsData.forEach((setting: any) => {
+        switch (setting.setting_key) {
+          case 'youtube_min_duration_seconds':
+            durationSettings.minDuration = parseInt(String(setting.setting_value));
+            break;
+          case 'youtube_shorts_max_duration_seconds':
+            durationSettings.shortsMaxDuration = parseInt(String(setting.setting_value));
+            break;
+          case 'youtube_max_duration_seconds':
+            durationSettings.maxDuration = parseInt(String(setting.setting_value));
+            break;
+          case 'youtube_exclude_shorts':
+            durationSettings.excludeShorts = String(setting.setting_value) === 'true';
+            break;
+        }
+      });
+    }
+
+    console.log(`📋 Duration filtering settings:`, durationSettings);
+
+    // Parse ISO 8601 duration format (PT1M30S = 1 minute 30 seconds)
+    function parseDuration(duration: string): number {
+      const matches = duration.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+      if (!matches) return 0;
+      
+      const hours = parseInt(matches[1] || '0', 10);
+      const minutes = parseInt(matches[2] || '0', 10);
+      const seconds = parseInt(matches[3] || '0', 10);
+      
+      return hours * 3600 + minutes * 60 + seconds;
+    }
+
+    // Apply duration filtering to videos before processing
+    const filteredVideos = [];
+    const rejectedVideos = [];
+    
+    for (const video of newVideos) {
+      // Get video details to check duration
+      const videoId = video.id.videoId;
+      const detailsResponse = await fetch(
+        `https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${videoId}&key=${youtubeApiKey}`
+      );
+      
+      if (detailsResponse.ok) {
+        const detailsData = await detailsResponse.json();
+        const videoDetails = detailsData.items?.[0];
+        
+        if (videoDetails) {
+          const duration = videoDetails.contentDetails.duration;
+          const durationInSeconds = parseDuration(duration);
+          const durationMinutes = Math.floor(durationInSeconds / 60);
+          const durationSeconds = durationInSeconds % 60;
+          const durationDisplay = `${durationMinutes}:${durationSeconds.toString().padStart(2, '0')}`;
+          
+          // Apply duration filtering logic
+          if (durationSettings.excludeShorts && durationInSeconds < durationSettings.shortsMaxDuration) {
+            // Exclude YouTube Shorts entirely if the setting is enabled
+            rejectedVideos.push({
+              title: video.snippet.title,
+              duration: durationDisplay,
+              reason: `YouTube Shorts are excluded from processing (exclude shorts setting enabled)`
+            });
+            console.log(`🚫 REJECTED: YouTube Short "${video.snippet.title}" (${durationDisplay}) - Shorts excluded from processing`);
+          } else if (durationInSeconds >= durationSettings.minDuration) {
+            // Check maximum duration limit (if configured)
+            if (durationSettings.maxDuration > 0 && durationInSeconds > durationSettings.maxDuration) {
+              rejectedVideos.push({
+                title: video.snippet.title,
+                duration: durationDisplay,
+                reason: `Video exceeds maximum duration limit of ${Math.floor(durationSettings.maxDuration / 60)} minutes`
+              });
+              console.log(`🚫 REJECTED: "${video.snippet.title}" (${durationDisplay}) - Exceeds maximum duration limit`);
+            } else {
+              filteredVideos.push(video);
+              console.log(`✅ APPROVED: "${video.snippet.title}" (${durationDisplay}) - Meets duration requirements`);
+            }
+          } else if (!durationSettings.excludeShorts && durationInSeconds < durationSettings.shortsMaxDuration) {
+            rejectedVideos.push({
+              title: video.snippet.title,
+              duration: durationDisplay,
+              reason: `YouTube Shorts cannot be converted to articles - please select a regular video (under ${durationSettings.shortsMaxDuration}s detected)`
+            });
+            console.log(`🚫 REJECTED: YouTube Short "${video.snippet.title}" (${durationDisplay}) - Shorts cannot be converted to articles`);
+          } else {
+            rejectedVideos.push({
+              title: video.snippet.title,
+              duration: durationDisplay,
+              reason: `Video too short - minimum duration is ${Math.floor(durationSettings.minDuration / 60)} minutes`
+            });
+            console.log(`🚫 REJECTED: "${video.snippet.title}" (${durationDisplay}) - Below minimum duration`);
+          }
+        } else {
+          // If we can't get video details, skip it
+          rejectedVideos.push({
+            title: video.snippet.title,
+            duration: 'Unknown',
+            reason: 'Could not retrieve video details for duration check'
+          });
+          console.log(`🚫 REJECTED: "${video.snippet.title}" - Could not retrieve video details`);
+        }
+      } else {
+        // If API call fails, skip it
+        rejectedVideos.push({
+          title: video.snippet.title,
+          duration: 'Unknown',
+          reason: 'API error retrieving video details'
+        });
+        console.log(`🚫 REJECTED: "${video.snippet.title}" - API error retrieving video details`);
+      }
+    }
+
+    console.log(`📊 Duration filtering results: ${filteredVideos.length} approved, ${rejectedVideos.length} rejected`);
+    
+    if (rejectedVideos.length > 0) {
+      console.log(`🚫 Rejected videos:`, rejectedVideos);
+    }
+
+    if (filteredVideos.length === 0) {
+      return new Response(
+        JSON.stringify({ 
+          success: true, 
+          processed_count: 0,
+          total_videos_found: newVideos.length,
+          filtered_out: rejectedVideos.length,
+          message: 'No videos passed duration filtering criteria',
+          rejected_videos: rejectedVideos
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     // In batch mode, limit the number of videos to process
-    const videosToProcess = batch_mode ? newVideos.slice(0, max_videos_per_batch) : newVideos;
+    const videosToProcess = batch_mode ? filteredVideos.slice(0, max_videos_per_batch) : filteredVideos;
     
     console.log(`Processing ${videosToProcess.length} new videos (batch ${batch_number})`);
 
