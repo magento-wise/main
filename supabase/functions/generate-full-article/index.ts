@@ -187,61 +187,100 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
     console.log('⚠️ No Claude enhancement prompt found in Prompt Center, using fallback');
   }
 
+  // Extract user's personalized strategy settings
+  const strategySettings = customer.strategy_settings || {};
+  console.log('🧠 User strategy settings found:', Object.keys(strategySettings).length > 0);
+  
+  // Build comprehensive user strategy context
+  const userContentGoals = strategySettings.contentGoals || [];
+  const userTargetAudience = strategySettings.targetAudience || targetAudience;
+  const userToneStyle = strategySettings.toneStyle || [];
+  const userMessageStyle = strategySettings.messageStyle || [];
+  const userCommunicationStyle = strategySettings.communicationStyle || brandVoice;
+  const userContentDepth = strategySettings.contentDepth || 'comprehensive';
+  const userContentLength = strategySettings.contentLength || 'long-form';
+  const userAudienceProfile = strategySettings.audienceProfile || {};
+  const userCampaignStrategy = strategySettings.campaignStrategy || '';
+  const userVisualDesign = strategySettings.visualDesign || {};
+
+  console.log('📊 Strategy breakdown:', {
+    contentGoals: userContentGoals.length,
+    hasTargetAudience: !!userTargetAudience,
+    toneStyles: userToneStyle.length,
+    messageStyles: userMessageStyle.length,
+    hasCommunicationStyle: !!userCommunicationStyle,
+    hasAudienceProfile: Object.keys(userAudienceProfile).length > 0
+  });
+
   // Use your custom Claude enhancement prompt from prompt center, or fallback to basic
   const claudePrompt = enhancementPromptData?.prompt_content || `
-You are an expert content writer. Generate a comprehensive, publication-ready article based on the following information:
+You are an expert content writer specializing in creating comprehensive, publication-ready articles that drive engagement and conversions.
 
-ARTICLE DETAILS:
-- Original Title: ${preview.suggested_title}
-- Summary: ${preview.summary}
-- Strategic Value: ${preview.strategic_value}
-- Strategic Fit: ${preview.strategic_fit}
-- Video Title: ${preview.video_title}
-- Channel: ${preview.channel_name}
+USER'S PERSONALIZED STRATEGY:
+${userContentGoals.length > 0 ? `- **Content Goals**: ${userContentGoals.join(', ')}` : ''}
+${userTargetAudience ? `- **Target Audience**: ${userTargetAudience}` : ''}
+${userToneStyle.length > 0 ? `- **Tone & Style**: ${userToneStyle.join(', ')}` : ''}
+${userMessageStyle.length > 0 ? `- **Message Psychology**: ${userMessageStyle.join(', ')}` : ''}
+${userCommunicationStyle ? `- **Communication Style**: ${userCommunicationStyle}` : ''}
+${userContentDepth ? `- **Content Depth**: ${userContentDepth}` : ''}
+${userContentLength ? `- **Content Length Target**: ${userContentLength}` : ''}
+${userAudienceProfile.professionalLevel ? `- **Professional Level**: ${userAudienceProfile.professionalLevel}` : ''}
+${userAudienceProfile.companySize ? `- **Company Size Focus**: ${userAudienceProfile.companySize}` : ''}
+${userAudienceProfile.techSavviness ? `- **Tech Savviness**: ${userAudienceProfile.techSavviness}` : ''}
+${userCampaignStrategy ? `- **Campaign Strategy**: ${userCampaignStrategy}` : ''}
+${userVisualDesign.business_industry ? `- **Industry**: ${userVisualDesign.business_industry}` : ''}
 
-BRAND GUIDELINES:
-- Brand Voice: ${brandVoice}
-- Target Audience: ${targetAudience}
-- Company: ${customer.company || 'Professional services'}
+BRAND IDENTITY:
+- **Brand Voice**: ${brandVoice}
+- **Company**: ${customer.company || 'Professional services'}
+${userVisualDesign.brand_color_1 ? `- **Primary Brand Color**: ${userVisualDesign.brand_color_1}` : ''}
+${userVisualDesign.design_style ? `- **Design Style**: ${userVisualDesign.design_style}` : ''}
 
-REQUIREMENTS:
+ARTICLE GENERATION REQUIREMENTS:
 1. Write a complete, ready-to-publish article of 1800-2500 words
-2. Create an engaging, SEO-optimized title
-3. Include a compelling introduction that hooks the reader
+2. Create an engaging, SEO-optimized title that aligns with user's content goals
+3. Include a compelling introduction that hooks the specified target audience
 4. Structure with clear headings and subheadings
-5. Add actionable insights and practical takeaways
-6. Include a strong conclusion with call-to-action
-7. Write in the specified brand voice
-8. Optimize for the target audience
-9. Make it valuable and shareable content
+5. Apply the user's tone and message psychology preferences
+6. Add actionable insights matching the user's content depth preference
+7. Include a strong conclusion with call-to-action that supports their campaign strategy
+8. Write in the specified communication style and brand voice
+9. Optimize for the user's target audience and professional level
+10. Make it valuable and shareable content that achieves the user's content goals
 
 ARTICLE FORMAT:
-- Title: [Compelling, SEO-optimized title]
-- Introduction: [2-3 paragraphs that hook the reader]
+- Title: [Compelling, SEO-optimized title aligned with content goals]
+- Introduction: [2-3 paragraphs that hook the target audience using preferred message style]
 - Main sections with H2/H3 headings
-- Practical examples and insights
-- Actionable takeaways
-- Strong conclusion
-- Call-to-action
+- Practical examples and insights matching content depth preference
+- Actionable takeaways relevant to audience professional level
+- Strong conclusion supporting campaign strategy
+- Call-to-action aligned with content goals
 
-Focus on creating high-quality, valuable content that readers will want to share and engage with.
+Focus on creating high-quality, valuable content that serves the user's specific strategy goals and resonates with their defined target audience.
 `;
 
-  // Build final prompt with article context
+  // Build final prompt with article context and user strategy
   const prompt = `${claudePrompt}
 
 CURRENT ARTICLE CONTEXT:
-- Original Title: ${preview.suggested_title}
-- Summary: ${preview.summary}
-- Strategic Value: ${preview.strategic_value}
-- Strategic Fit: ${preview.strategic_fit}
-- Video Title: ${preview.video_title}
-- Channel: ${preview.channel_name}
-- Brand Voice: ${brandVoice}
-- Target Audience: ${targetAudience}
-- Company: ${customer.company || 'Professional services'}
+- **Original Title**: ${preview.suggested_title}
+- **Summary**: ${preview.summary}
+- **Strategic Value**: ${preview.strategic_value}
+- **Strategic Fit**: ${preview.strategic_fit}
+- **Video Title**: ${preview.video_title}
+- **Source Channel**: ${preview.channel_name}
 
-Generate the complete article now.`;
+APPLY USER'S PERSONALIZED STRATEGY:
+${userContentGoals.length > 0 ? `✅ **Content Goals**: ${userContentGoals.join(', ')}` : ''}
+${userTargetAudience ? `🎯 **Target Audience**: ${userTargetAudience}` : ''}
+${userToneStyle.length > 0 ? `🎨 **Tone & Style**: ${userToneStyle.join(', ')}` : ''}
+${userMessageStyle.length > 0 ? `🧠 **Message Psychology**: ${userMessageStyle.join(', ')}` : ''}
+${userCommunicationStyle ? `💬 **Communication Style**: ${userCommunicationStyle}` : ''}
+${userContentDepth ? `📊 **Content Depth**: ${userContentDepth}` : ''}
+${userContentLength ? `📏 **Length Target**: ${userContentLength}` : ''}
+
+Generate the complete article now, ensuring it perfectly aligns with the user's personalized content strategy.`;
 
   try {
     let generatedText = '';
