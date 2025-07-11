@@ -394,9 +394,6 @@ const AuthorityDashboard = () => {
         stageItems = articlePreviews?.filter(item => item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') || [];
         console.log('Review items found:', stageItems.length, stageItems);
         break;
-        // Review stage shows article_previews that need approval
-        stageItems = articlePreviews?.filter(p => p.status === 'pending') || [];
-        break;
       case 'generation':
         stageItems = articles?.filter(a => a.status === 'generating_full_article' || a.workflow_stage === 'generating_full_article' || a.status === 'queued') || [];
         break;
@@ -432,8 +429,6 @@ const AuthorityDashboard = () => {
       case 'review':
         // Awaiting Review shows article_previews with 'awaiting_review' status
         stageItems = articlePreviews?.filter(item => item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') || [];
-        break;
-        stageItems = articlePreviews?.filter(p => p.status === 'pending') || [];
         break;
       case 'generation':
         stageItems = articles?.filter(a => a.status === 'generating_full_article' || a.workflow_stage === 'generating_full_article' || a.status === 'queued') || [];
