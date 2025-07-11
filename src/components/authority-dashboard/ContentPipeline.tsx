@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { 
   Inbox, Search, Eye, Zap, Sparkles, CheckCircle2, 
   Star, Trophy, Flame, Timer, Target, ArrowRight,
@@ -59,6 +60,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
   currentStreak,
   onRefresh
 }) => {
+  const { user } = useAuth();
   // Local state to manage real-time updates
   const [localArticlePreviews, setLocalArticlePreviews] = useState(articlePreviews);
   const [localArticles, setLocalArticles] = useState(articles);
@@ -108,7 +110,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
   // Enhanced Animation state for all stage transitions
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [animationStep, setAnimationStep] = useState<
-    'initial' | 'stage1' | 'stage2' | 'stage3' | 'stage4' | 'stage5' | 'complete' | null
+    'initial' | 'transition' | 'stage1' | 'stage2' | 'stage3' | 'stage4' | 'stage5' | 'complete' | null
   >(null);
   const [movingItem, setMovingItem] = useState<any | null>(null);
   const [animationProgress, setAnimationProgress] = useState(0);
@@ -483,7 +485,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     }
   };
 
-  // Handle approval with enhanced movie-like animation
+  // Handle approval with streamlined animation flow
   const handleApproveWithAnimation = async (item: ArticlePreview) => {
     const itemId = item.id;
     
@@ -498,31 +500,11 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     createStateBackup();
     
     const performApproval = async () => {
-      // Stage 1: Initial highlight animation (0.5s)
+      // 1. Show loading state on approve button
       setAnimationStep('initial');
       setAnimationProgress(0);
-      await new Promise(resolve => setTimeout(resolve, 500));
-
-      // Stage 2: Begin transition with glow effect (0.5s)
-      setAnimationStep('stage1');
-      setAnimationProgress(20);
-      await new Promise(resolve => setTimeout(resolve, 500));
-
-      // Stage 3: Mid-transition with scaling (0.5s)
-      setAnimationStep('stage2');
-      setAnimationProgress(40);
-      await new Promise(resolve => setTimeout(resolve, 500));
-
-      // Stage 4: Moving across stages (0.5s)
-      setAnimationStep('stage3');
-      setAnimationProgress(60);
-      await new Promise(resolve => setTimeout(resolve, 500));
-
-      // Stage 5: Arriving at destination (0.5s)
-      setAnimationStep('stage4');
-      setAnimationProgress(80);
-
-      // Database update
+      
+      // 2. Update database: article_previews.status = 'approved'
       const { error } = await supabase
         .from('article_previews')
         .update({
@@ -533,7 +515,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
       if (error) throw error;
 
-      // Update local state immediately to trigger visual movement
+      // 3. Remove from "Awaiting Review" array immediately (optimistic update)
       setLocalArticlePreviews(prev => 
         prev.map(preview => 
           preview.id === itemId 
@@ -542,27 +524,50 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
         )
       );
 
-      await new Promise(resolve => setTimeout(resolve, 300));
+      // 4. Update counter visual immediately
+      setAnimationStep('transition');
+      setAnimationProgress(50);
+      
+      // 5. Show processing animation between stages
+      await new Promise(resolve => setTimeout(resolve, 800));
+      
+      // 6. Trigger article generation process
+      try {
+        const { error: generationError } = await supabase.functions.invoke('generate-full-article', {
+          body: {
+            previewId: itemId,
+            userId: user?.id
+          }
+        });
+        
+        if (generationError) {
+          console.error('Error triggering article generation:', generationError);
+          toast({
+            title: "Warning",
+            description: "Article approved but automatic generation failed. You can manually generate it later.",
+            variant: "destructive"
+          });
+        }
+      } catch (genError) {
+        console.error('Article generation trigger failed:', genError);
+      }
 
-      // Stage 6: Final celebration animation
-      setAnimationStep('stage5');
+      // 7. Move to "Full Article Generation" stage & 8. Update counter
+      setAnimationStep('complete');
       setAnimationProgress(100);
       
       toast({
         title: "🎉 Article Approved!",
-        description: "Article successfully moved to Full Generation stage!",
+        description: "Article moved to Full Generation stage and processing started!",
         variant: "default"
       });
 
       // Announce to screen readers
       announceToScreenReader(`Article "${item.suggested_title}" approved and moved to Full Generation stage`);
-
-      // Complete the animation
-      setAnimationStep('complete');
       
-      await new Promise(resolve => setTimeout(resolve, 800));
+      await new Promise(resolve => setTimeout(resolve, 500));
       
-      // Refresh data to sync with backend
+      // Refresh data to sync counters with backend
       if (onRefresh) {
         onRefresh();
       }
@@ -582,6 +587,9 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
         description: `Error: ${errorMessage}. State has been restored.`,
         variant: "destructive"
       });
+      
+      // Revert optimistic update on error
+      revertLocalState();
     } finally {
       // Reset animation state
       setApprovingId(null);
@@ -881,12 +889,8 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                               aria-hidden="true"
                             />
                             {isRetrying && `Retry ${retryAttempts}/3...`}
-                            {!isRetrying && animationStep === 'initial' && 'Highlighting...'}
-                            {!isRetrying && animationStep === 'stage1' && 'Preparing...'}
-                            {!isRetrying && animationStep === 'stage2' && 'Moving...'}
-                            {!isRetrying && animationStep === 'stage3' && 'Transitioning...'}
-                            {!isRetrying && animationStep === 'stage4' && 'Arriving...'}
-                            {!isRetrying && animationStep === 'stage5' && 'Celebrating...'}
+                            {!isRetrying && animationStep === 'initial' && 'Approving...'}
+                            {!isRetrying && animationStep === 'transition' && 'Moving...'}
                             {!isRetrying && animationStep === 'complete' && 'Complete!'}
                           </>
                         ) : (
