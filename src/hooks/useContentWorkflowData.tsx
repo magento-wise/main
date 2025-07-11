@@ -175,6 +175,8 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
           `)
           .eq('user_id', user.id)
           .in('status', ['processing', 'pending', 'awaiting_review'])
+          .is('approved_at', null)
+          .is('moved_to_generation_at', null)
           .order('created_at', { ascending: false })
       ]);
 
