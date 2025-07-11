@@ -95,7 +95,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setLoading(true);
       console.log('Signing out...');
       
-      const { error } = await supabase.auth.signOut();
+      // Clean up auth state first
+      try {
+        await import('@/utils/authCleanup').then(({ cleanupAuthState }) => {
+          cleanupAuthState();
+        });
+      } catch (cleanupError) {
+        console.log('Cleanup warning:', cleanupError);
+      }
+      
+      const { error } = await supabase.auth.signOut({ scope: 'global' });
       
       if (error) {
         console.error('Sign out error:', error);

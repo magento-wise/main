@@ -16,7 +16,10 @@ const AuthButton = () => {
           <span className="text-sm">{user.email}</span>
         </div>
         <Button 
-          onClick={signOut}
+          onClick={() => {
+            console.log('Sign out button clicked');
+            signOut();
+          }}
           variant="ghost"
           size="sm"
           className="text-white hover:bg-white/10 border border-white/20"
