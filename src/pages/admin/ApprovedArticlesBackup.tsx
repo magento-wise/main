@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useNavigate } from 'react-router-dom';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 import { supabase } from '@/integrations/supabase/client';
@@ -71,6 +72,7 @@ interface GeneratedArticle {
 
 const ApprovedArticles = () => {
   const { user, loading } = useAuth();
+  const navigate = useNavigate();
   const [customerId, setCustomerId] = useState<string>('');
   const [approvedArticles, setApprovedArticles] = useState<ApprovedArticle[]>([]);
   const [generatedArticles, setGeneratedArticles] = useState<GeneratedArticle[]>([]);
@@ -885,7 +887,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                     Approve some article previews to start the generation pipeline.
                   </p>
                   <Button 
-                    onClick={() => window.location.href = '/dashboard'}
+                    onClick={() => navigate('/dashboard')}
                     className="bg-blue-600 hover:bg-blue-700"
                   >
                     <Eye className="w-4 h-4 mr-2" />

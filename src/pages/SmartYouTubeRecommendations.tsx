@@ -1387,7 +1387,7 @@ const SmartYouTubeRecommendations = () => {
                     onClick={() => {
                       setShowSuccessModal(false);
                       // Navigate to main dashboard or channels page
-                      window.location.href = '/dashboard';
+                      navigate('/dashboard');
                     }}
                     variant="outline"
                     className="flex-1 border-green-500 text-green-200 hover:bg-green-700/50"

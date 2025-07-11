@@ -56,7 +56,7 @@ export const useRealtimeData = (customerId: string): RealtimeData => {
   useEffect(() => {
     fetchInitialData();
 
-    // Set up real-time subscriptions
+    // Set up real-time subscriptions with optimistic updates
     const articlesChannel = supabase
       .channel('articles-changes')
       .on(
@@ -69,7 +69,24 @@ export const useRealtimeData = (customerId: string): RealtimeData => {
         },
         (payload) => {
           console.log('Articles change:', payload);
-          fetchInitialData(); // Refetch data on changes
+          
+          // Handle real-time updates optimistically without full refetch
+          setArticles(current => {
+            if (!current) return current;
+            
+            switch (payload.eventType) {
+              case 'INSERT':
+                return [payload.new, ...current];
+              case 'UPDATE':
+                return current.map(article => 
+                  article.id === payload.new.id ? payload.new : article
+                );
+              case 'DELETE':
+                return current.filter(article => article.id !== payload.old.id);
+              default:
+                return current;
+            }
+          });
         }
       )
       .subscribe();
@@ -85,7 +102,24 @@ export const useRealtimeData = (customerId: string): RealtimeData => {
         },
         (payload) => {
           console.log('Previews change:', payload);
-          fetchInitialData(); // Refetch data on changes
+          
+          // Handle real-time updates optimistically without full refetch
+          setArticlePreviews(current => {
+            if (!current) return current;
+            
+            switch (payload.eventType) {
+              case 'INSERT':
+                return [payload.new, ...current];
+              case 'UPDATE':
+                return current.map(preview => 
+                  preview.id === payload.new.id ? payload.new : preview
+                );
+              case 'DELETE':
+                return current.filter(preview => preview.id !== payload.old.id);
+              default:
+                return current;
+            }
+          });
         }
       )
       .subscribe();
