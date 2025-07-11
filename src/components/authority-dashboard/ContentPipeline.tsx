@@ -54,6 +54,10 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
   currentStreak,
   onRefresh
 }) => {
+  // Local state to manage real-time updates
+  const [localArticlePreviews, setLocalArticlePreviews] = useState(articlePreviews);
+  const [localArticles, setLocalArticles] = useState(articles);
+  
   // Enhanced Animation state for all stage transitions
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [animationStep, setAnimationStep] = useState<
@@ -66,6 +70,15 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     to: string;
     item: any;
   } | null>(null);
+
+  // Update local state when props change
+  React.useEffect(() => {
+    setLocalArticlePreviews(articlePreviews);
+  }, [articlePreviews]);
+
+  React.useEffect(() => {
+    setLocalArticles(articles);
+  }, [articles]);
 
   // Handle approval with enhanced movie-like animation
   const handleApproveWithAnimation = async (item: ArticlePreview) => {
@@ -110,27 +123,36 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
       if (error) throw error;
 
-      await new Promise(resolve => setTimeout(resolve, 500));
+      // Update local state immediately to trigger visual movement
+      setLocalArticlePreviews(prev => 
+        prev.map(preview => 
+          preview.id === itemId 
+            ? { ...preview, status: 'approved', approved_at: new Date().toISOString() }
+            : preview
+        )
+      );
+
+      await new Promise(resolve => setTimeout(resolve, 300));
 
       // Stage 6: Final celebration animation
       setAnimationStep('stage5');
       setAnimationProgress(100);
       
       toast({
-        title: "🎉 Article Approved!",
-        description: "Moving through pipeline with cinematic transition!",
+        title: "🎉 מאמר אושר! עובר לשלב יצירת תוכן מלא",
+        description: "Article successfully moved to Full Generation stage!",
         variant: "default"
       });
 
       // Complete the animation
       setAnimationStep('complete');
       
-      // Refresh data to show updated pipeline
+      await new Promise(resolve => setTimeout(resolve, 800));
+      
+      // Refresh data to sync with backend
       if (onRefresh) {
         onRefresh();
       }
-
-      await new Promise(resolve => setTimeout(resolve, 1000));
       
     } catch (error) {
       console.error('Error approving article:', error);
@@ -149,7 +171,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     }
   };
 
-  // Pipeline stage configurations
+  // Pipeline stage configurations - using local state for real-time updates
   const stageConfig = {
     'video_input': {
       name: '📥 Video Input',
@@ -164,28 +186,28 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       items: contentQueue.filter(item => item.status === 'processing')
     },
     'review': {
-      name: '👁️ Review',
+      name: '👁️ Awaiting Review',
       color: 'border-orange-500/30 bg-orange-500/5',
       icon: Eye,
-      items: articlePreviews.filter(preview => preview.status === 'pending')
+      items: localArticlePreviews.filter(preview => preview.status === 'pending')
     },
     'generation': {
       name: '⚡ Full Article Generation',
       color: 'border-cyan-500/30 bg-cyan-500/5',
       icon: Zap,
-      items: articlePreviews.filter(preview => preview.status === 'approved')
+      items: localArticlePreviews.filter(preview => preview.status === 'approved')
     },
     'enhancement': {
       name: '🎨 Enhancement',
       color: 'border-pink-500/30 bg-pink-500/5',
       icon: Sparkles,
-      items: articles.filter(article => article.status === 'draft')
+      items: localArticles.filter(article => article.status === 'draft')
     },
     'complete': {
       name: '✅ Complete',
       color: 'border-green-500/30 bg-green-500/5',
       icon: CheckCircle2,
-      items: articles.filter(article => article.status === 'published')
+      items: localArticles.filter(article => article.status === 'published')
     }
   };
 
