@@ -65,6 +65,15 @@ const ContentWorkflowDashboard = () => {
 
   // Stage configuration with exact order and mapping as requested
   const stageConfig = {
+    processing_queue: {
+      title: 'Processing Queue',
+      icon: Loader,
+      color: 'blue',
+      bgClass: 'bg-blue-500/10 border-blue-500/20',
+      textClass: 'text-blue-400',
+      description: 'Videos are being analyzed and processed into article previews',
+      emoji: '⚡'
+    },
     awaiting_review: {
       title: 'Awaiting Review',
       icon: Eye,
@@ -125,19 +134,31 @@ const ContentWorkflowDashboard = () => {
     setProcessingActions(prev => new Set(prev).add(itemId));
     
     try {
+      // Show immediate feedback
+      toast({
+        title: "Approving Preview",
+        description: "Moving article to generation stage...",
+      });
+
+      // Update preview status to approved
       await ArticlePreviewService.updatePreviewStatus(itemId, 'approved');
 
+      // Success feedback
       toast({
-        title: "Preview Approved",
-        description: "Article preview has been approved and queued for generation."
+        title: "✅ Preview Approved!",
+        description: "Article is now being generated with your custom settings.",
       });
       
-      refresh();
+      // Refresh data to show the updated stages
+      setTimeout(() => {
+        refresh();
+      }, 1000); // Small delay to allow database trigger to complete
+      
     } catch (error) {
       console.error('Error approving preview:', error);
       toast({
         title: "Error",
-        description: "Failed to approve preview",
+        description: "Failed to approve preview. Please try again.",
         variant: "destructive"
       });
     } finally {
@@ -247,15 +268,15 @@ const ContentWorkflowDashboard = () => {
 
   const getStatusBadge = (status: string, stage: string) => {
     const statusConfig = {
-      processing: { label: 'Processing', class: 'bg-blue-500/20 text-blue-400 animate-pulse' },
-      awaiting_preview: { label: 'Awaiting Preview', class: 'bg-orange-500/20 text-orange-400' },
-      generating_full_article: { label: 'Generating Article', class: 'bg-indigo-500/20 text-indigo-400 animate-pulse' },
-      preview_approved: { label: 'Banner Approved', class: 'bg-purple-500/20 text-purple-400' },
-      awaiting_final_approval: { label: 'Awaiting Approval', class: 'bg-yellow-500/20 text-yellow-400' },
-      ready_to_publish: { label: 'Ready to Publish', class: 'bg-cyan-500/20 text-cyan-400' },
-      published: { label: 'Published', class: 'bg-green-500/20 text-green-400' },
-      approved: { label: 'Approved', class: 'bg-green-500/20 text-green-400' },
-      rejected: { label: 'Rejected', class: 'bg-red-500/20 text-red-400' }
+    processing: { label: 'Processing', class: 'bg-blue-500/20 text-blue-400 animate-pulse' },
+    awaiting_preview: { label: 'Awaiting Preview', class: 'bg-orange-500/20 text-orange-400' },
+    generating_full_article: { label: 'Generating Article', class: 'bg-indigo-500/20 text-indigo-400 animate-pulse' },
+    preview_approved: { label: 'Banner Approved', class: 'bg-purple-500/20 text-purple-400' },
+    awaiting_final_approval: { label: 'Awaiting Approval', class: 'bg-yellow-500/20 text-yellow-400' },
+    ready_to_publish: { label: 'Ready to Publish', class: 'bg-cyan-500/20 text-cyan-400' },
+    published: { label: 'Published', class: 'bg-green-500/20 text-green-400' },
+    approved: { label: 'Approved', class: 'bg-green-500/20 text-green-400' },
+    rejected: { label: 'Rejected', class: 'bg-red-500/20 text-red-400' }
     };
 
     const config = statusConfig[status] || { label: 'Unknown', class: 'bg-gray-500/20 text-gray-400' };
@@ -432,6 +453,7 @@ const ContentWorkflowDashboard = () => {
               </SelectTrigger>
                <SelectContent>
                 <SelectItem value="all">All Stages</SelectItem>
+                <SelectItem value="processing_queue">Processing Queue</SelectItem>
                 <SelectItem value="awaiting_review">Awaiting Review</SelectItem>
                 <SelectItem value="full_generation">Full Generation</SelectItem>
                 <SelectItem value="banner_approval">Banner Approval</SelectItem>
@@ -535,7 +557,7 @@ const ContentWorkflowDashboard = () => {
                                 </Tooltip>
                               </TooltipProvider>
                               
-                              <DropdownMenu>
+                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                   <Button
                                     size="sm"
@@ -633,6 +655,23 @@ const ContentWorkflowDashboard = () => {
                                     </div>
                                   </div>
                                 )}
+                              </div>
+                            )}
+                            
+                            {/* Progress bar for generation stages */}
+                            {item.stage === 'full_generation' && typeof item.progress === 'number' && (
+                              <div className="space-y-2">
+                                <div className="flex justify-between text-xs text-white/70">
+                                  <span>Generation Progress</span>
+                                  <span>{item.progress}%</span>
+                                </div>
+                                <Progress value={item.progress} className="h-2 bg-white/20" />
+                                <div className="text-xs text-white/60">
+                                  {item.progress < 25 ? '📊 Analyzing video content...' :
+                                   item.progress < 60 ? '🤖 Generating base article...' :
+                                   item.progress < 90 ? '✨ Enhancing with Claude AI...' :
+                                   '🎨 Adding final polish...'}
+                                </div>
                               </div>
                             )}
                             

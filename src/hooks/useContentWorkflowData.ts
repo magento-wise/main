@@ -114,7 +114,7 @@ export const useContentWorkflowData = () => {
         });
       }
 
-      // 2. Awaiting Review - status: "preview_ready"
+      // 2. Awaiting Review - status: "pending"
       const { data: previewItems } = await supabase
         .from('article_previews')
         .select('*')
@@ -163,7 +163,7 @@ export const useContentWorkflowData = () => {
         });
       }
 
-      // 4. Full Article Generation - status: "banner_approved"
+      // 4. Full Article Generation - Articles that are being generated
       const { data: generationItems } = await supabase
         .from('articles')
         .select('*')
@@ -172,15 +172,23 @@ export const useContentWorkflowData = () => {
 
       if (generationItems) {
         generationItems.forEach(item => {
+          // Calculate progress based on the time since queuing
+          const queuedTime = new Date(item.queued_for_generation_at || item.created_at);
+          const now = new Date();
+          const elapsedMinutes = (now.getTime() - queuedTime.getTime()) / (1000 * 60);
+          const estimatedTotalTime = 10; // 10 minutes for full generation
+          const progress = Math.min(95, Math.floor((elapsedMinutes / estimatedTotalTime) * 100));
+          
           allItems.push({
             id: item.id,
             title: item.title,
-            status: 'banner_approved',
+            status: 'generating_full_article',
             stage: 'full_generation',
             created_at: item.created_at,
             updated_at: item.queued_for_generation_at,
             channel_name: item.channel_name,
             video_id: item.video_id,
+            progress: progress,
             time_in_stage: calculateTimeInStage(item.created_at, item.queued_for_generation_at)
           });
         });
