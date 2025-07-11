@@ -371,7 +371,11 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       case 'review':
         return localArticlePreviews.filter(preview => preview.status === 'pending');
       case 'generation':
-        return localArticlePreviews.filter(preview => preview.status === 'approved');
+        return localArticles.filter(article => 
+          article.status === 'generated' || 
+          article.status === 'ready_for_review' ||
+          article.workflow_stage === 'ready_for_review'
+        );
       case 'enhancement':
         return localArticles.filter(article => article.status === 'draft');
       case 'complete':
@@ -1336,7 +1340,16 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                           role="listitem"
                           className="transform transition-all duration-300 hover:scale-[1.01]"
                         >
-                          {renderPipelineCard(item, stageKey, index)}
+                          {stageKey === 'generation' && item.content ? (
+                            <FullArticleCard 
+                              article={item}
+                              onEdit={(id) => console.log('Edit article:', id)}
+                              onPublish={(id) => console.log('Publish article:', id)}
+                              onNextStage={(id) => console.log('Next stage:', id)}
+                            />
+                          ) : (
+                            renderPipelineCard(item, stageKey, index)
+                          )}
                         </div>
                       ))
                     ) : (
