@@ -81,6 +81,7 @@ serve(async (req) => {
           quality_score: generatedContent.qualityScore,
           reading_time_minutes: Math.ceil(generatedContent.wordCount / 200),
           ai_enhancement: true,
+          ai_provider: generatedContent.aiProvider,
           generation_completed_at: new Date().toISOString()
         }
       })
@@ -128,7 +129,7 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
     throw new Error('Failed to fetch user API keys');
   }
 
-  // Extract OpenAI and Anthropic keys
+  // Extract all available AI provider keys
   const openaiApiKey = userApiKeys?.find(key => 
     key.api_provider.toLowerCase().includes('openai')
   )?.api_key;
@@ -138,11 +139,29 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
     key.api_provider.toLowerCase().includes('anthropic')
   )?.api_key;
 
-  console.log('🔑 OpenAI key found:', !!openaiApiKey);
-  console.log('🔑 Anthropic key found:', !!anthropicApiKey);
+  const xaiApiKey = userApiKeys?.find(key => 
+    key.api_provider.toLowerCase().includes('xai') || 
+    key.api_provider.toLowerCase().includes('grok')
+  )?.api_key;
 
-  if (!openaiApiKey && !anthropicApiKey) {
-    throw new Error('No AI API keys configured. Please add your OpenAI or Anthropic API key in Settings > AI Tools.');
+  const deepseekApiKey = userApiKeys?.find(key => 
+    key.api_provider.toLowerCase().includes('deepseek')
+  )?.api_key;
+
+  const geminiApiKey = userApiKeys?.find(key => 
+    key.api_provider.toLowerCase().includes('gemini') || 
+    key.api_provider.toLowerCase().includes('google')
+  )?.api_key;
+
+  console.log('🔑 Available AI providers:');
+  console.log('  - OpenAI:', !!openaiApiKey);
+  console.log('  - Anthropic:', !!anthropicApiKey);
+  console.log('  - xAI/Grok:', !!xaiApiKey);
+  console.log('  - DeepSeek:', !!deepseekApiKey);
+  console.log('  - Gemini:', !!geminiApiKey);
+
+  if (!openaiApiKey && !anthropicApiKey && !xaiApiKey && !deepseekApiKey && !geminiApiKey) {
+    throw new Error('No AI API keys configured. Please add at least one AI API key (OpenAI, Anthropic, xAI, DeepSeek, or Gemini) in Settings > AI Tools.');
   }
 
   const brandVoice = customer.brand_settings?.brand_voice || 'Professional and engaging';
@@ -191,7 +210,7 @@ Focus on creating high-quality, valuable content that readers will want to share
     let generatedText = '';
     let aiProvider = '';
 
-    // Try Anthropic Claude first if available
+    // Try providers in order: Anthropic Claude, xAI Grok, DeepSeek, Gemini, then OpenAI
     if (anthropicApiKey) {
       console.log('🧠 Using Anthropic Claude for article generation...');
       aiProvider = 'Claude';
@@ -199,12 +218,12 @@ Focus on creating high-quality, valuable content that readers will want to share
       const response = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${anthropicApiKey}`,
           'Content-Type': 'application/json',
+          'x-api-key': anthropicApiKey,
           'anthropic-version': '2023-06-01'
         },
         body: JSON.stringify({
-          model: 'claude-3-5-sonnet-20241022',
+          model: 'claude-sonnet-4-20250514', // Latest Claude 4 Sonnet
           max_tokens: 4000,
           messages: [
             { 
@@ -226,6 +245,116 @@ Focus on creating high-quality, valuable content that readers will want to share
       generatedText = data.content?.[0]?.text;
       if (!generatedText) {
         throw new Error('No content generated from Claude');
+      }
+      
+    } else if (xaiApiKey) {
+      console.log('⭐ Using xAI Grok for article generation...');
+      aiProvider = 'Grok';
+      
+      const response = await fetch('https://api.x.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${xaiApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'grok-beta',
+          messages: [
+            { 
+              role: 'system', 
+              content: 'You are an expert content writer who creates engaging, high-quality articles that drive engagement and conversions.'
+            },
+            { role: 'user', content: prompt }
+          ],
+          temperature: 0.7,
+          max_tokens: 4000
+        }),
+      });
+
+      const data = await response.json();
+      
+      if (!response.ok) {
+        console.error('🤖 xAI API error details:', data.error);
+        throw new Error(`xAI API error: ${data.error?.message || 'Unknown error'}`);
+      }
+
+      generatedText = data.choices[0]?.message?.content;
+      if (!generatedText) {
+        throw new Error('No content generated from xAI Grok');
+      }
+      
+    } else if (deepseekApiKey) {
+      console.log('🚀 Using DeepSeek for article generation...');
+      aiProvider = 'DeepSeek';
+      
+      const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${deepseekApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'deepseek-chat',
+          messages: [
+            { 
+              role: 'system', 
+              content: 'You are an expert content writer who creates engaging, high-quality articles that drive engagement and conversions.'
+            },
+            { role: 'user', content: prompt }
+          ],
+          temperature: 0.7,
+          max_tokens: 4000
+        }),
+      });
+
+      const data = await response.json();
+      
+      if (!response.ok) {
+        console.error('🤖 DeepSeek API error details:', data.error);
+        throw new Error(`DeepSeek API error: ${data.error?.message || 'Unknown error'}`);
+      }
+
+      generatedText = data.choices[0]?.message?.content;
+      if (!generatedText) {
+        throw new Error('No content generated from DeepSeek');
+      }
+      
+    } else if (geminiApiKey) {
+      console.log('✨ Using Google Gemini for article generation...');
+      aiProvider = 'Gemini';
+      
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${geminiApiKey}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  text: `You are an expert content writer who creates engaging, high-quality articles that drive engagement and conversions.\n\n${prompt}`
+                }
+              ]
+            }
+          ],
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 4000,
+          }
+        }),
+      });
+
+      const data = await response.json();
+      
+      if (!response.ok) {
+        console.error('🤖 Gemini API error details:', data.error);
+        throw new Error(`Gemini API error: ${data.error?.message || 'Unknown error'}`);
+      }
+
+      generatedText = data.candidates[0]?.content?.parts[0]?.text;
+      if (!generatedText) {
+        throw new Error('No content generated from Gemini');
       }
       
     } else if (openaiApiKey) {
@@ -255,6 +384,7 @@ Focus on creating high-quality, valuable content that readers will want to share
       const data = await response.json();
       
       if (!response.ok) {
+        console.error('🤖 OpenAI API error details:', data.error);
         throw new Error(`OpenAI API error: ${data.error?.message || 'Unknown error'}`);
       }
 
@@ -287,7 +417,8 @@ Focus on creating high-quality, valuable content that readers will want to share
       content,
       excerpt,
       wordCount,
-      qualityScore: Math.round(qualityScore)
+      qualityScore: Math.round(qualityScore),
+      aiProvider
     };
 
   } catch (error) {
