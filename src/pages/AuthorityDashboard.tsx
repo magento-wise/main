@@ -987,12 +987,7 @@ const AuthorityDashboard = () => {
                               
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <Button size="sm" className="bg-slate-600 hover:bg-slate-700 text-white transition-all duration-200" style={{
-                                borderRadius: '6px',
-                                padding: '8px 16px'
-                              }}>
-                                    ⋮ More
-                                  </Button>
+                                  
                                 </DropdownMenuTrigger>
                                   
                                 </DropdownMenu>
