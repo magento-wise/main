@@ -9,6 +9,7 @@ import { Separator } from '@/components/ui/separator';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import FullArticleCard from '@/components/articles/FullArticleCard';
 import { 
   Inbox, Search, Eye, Zap, Sparkles, CheckCircle2, 
   Star, Trophy, Flame, Timer, Target, ArrowRight,
