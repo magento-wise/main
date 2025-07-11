@@ -841,10 +841,10 @@ const AuthorityDashboard = () => {
                               <span>{item.channel_name}</span>
                               {item.video_duration && <>
                                   <span>•</span>
-                                  <span>{formatVideoDuration(item.video_duration)}</span>
+                                  <span>duration {formatVideoDuration(item.video_duration)}</span>
                                 </>}
                               <span>•</span>
-                              <span>{new Date(item.created_at).toLocaleDateString()}</span>
+                              <span>Generated on {new Date(item.created_at).toLocaleDateString()} {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                             </div>
                           </div>}
                         
