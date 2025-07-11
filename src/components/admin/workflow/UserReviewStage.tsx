@@ -119,21 +119,6 @@ const UserReviewStage: React.FC<UserReviewStageProps> = ({ data }) => {
           </div>
         </div>
 
-        {/* Actions */}
-        <div className="flex space-x-2">
-          <Button size="sm" variant="outline" className="text-xs px-2 py-1 h-7 text-white border-white/20 hover:bg-white/10">
-            <Eye className="w-3 h-3 mr-1" />
-            View Logs
-          </Button>
-          <Button size="sm" variant="outline" className="text-xs px-2 py-1 h-7 text-white border-white/20 hover:bg-white/10">
-            <RotateCcw className="w-3 h-3 mr-1" />
-            Retry
-          </Button>
-          <Button size="sm" variant="outline" className="text-xs px-2 py-1 h-7 text-white border-white/20 hover:bg-white/10">
-            <BarChart3 className="w-3 h-3 mr-1" />
-            Analytics
-          </Button>
-        </div>
       </CardContent>
     </Card>
   );
