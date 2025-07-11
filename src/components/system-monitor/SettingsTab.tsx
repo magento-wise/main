@@ -31,6 +31,29 @@ export const SettingsTab = () => {
 
   return (
     <div className="space-y-6">
+      {/* Navigation Notice */}
+      <Card className="bg-blue-500/10 border-blue-500/20">
+        <CardContent className="p-4">
+          <div className="flex items-start space-x-3">
+            <Youtube className="w-5 h-5 text-blue-400 mt-0.5" />
+            <div>
+              <h4 className="text-blue-200 font-medium mb-1">Looking for YouTube Shorts & Duration Controls?</h4>
+              <p className="text-blue-300/80 text-sm mb-3">
+                Video filtering settings (exclude shorts, duration limits) are located in the Admin Panel.
+              </p>
+              <Button 
+                variant="outline" 
+                size="sm"
+                className="border-blue-400 text-blue-200 hover:bg-blue-500/20"
+                onClick={() => window.location.href = '/admin'}
+              >
+                Go to Admin Panel → YouTube Tab
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* General System Settings */}
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
         <CardHeader>
