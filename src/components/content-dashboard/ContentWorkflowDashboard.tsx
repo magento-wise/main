@@ -504,266 +504,145 @@ const ContentWorkflowDashboard = () => {
       </Card>
 
       {/* Workflow Stages */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
-        {Object.entries(stageConfig)
-          .filter(([stageKey]) => stageFilter === 'all' || stageKey === stageFilter)
-          .map(([stageKey, config]) => {
-          const stageItems = (groupedItems[stageKey] || []); 
-          const totalItems = groupedItems[stageKey]?.length || 0;
-          const IconComponent = config.icon;
-          
-          console.log('🎯 Debug: Rendering stage:', stageKey, 'with', totalItems, 'items');
-          
-          return (
-            <Card key={stageKey} className={`${config.bgClass} h-fit`}>
-              <CardHeader className="pb-4">
-                <CardTitle className={`${config.textClass} flex items-center gap-2`}>
-                  <span className="text-lg">{config.emoji}</span>
-                  <IconComponent className="w-5 h-5" />
-                  {config.title}
-                  <Badge className={`ml-auto ${config.textClass} bg-transparent border-current`}>
-                    {totalItems}
-                  </Badge>
-                </CardTitle>
-                <p className="text-xs text-white/60">{config.description}</p>
-              </CardHeader>
+      <div className="max-w-7xl mx-auto">
+        {stageFilter !== 'all' ? (
+          // Single stage view - show only the selected stage prominently
+          <div className="w-full">
+            {(() => {
+              const config = stageConfig[stageFilter as keyof typeof stageConfig];
+              const stageItems = groupedItems[stageFilter] || [];
+              const totalItems = stageItems.length;
+              const IconComponent = config?.icon || Eye;
               
-              <CardContent className="space-y-3">
-                {stageItems.length === 0 ? (
-                  <div className="text-center py-8 text-white/40">
-                    <span className="text-2xl block mb-2">{config.emoji}</span>
-                    <p className="text-sm">No items in {config.title.toLowerCase()}</p>
-                  </div>
-                ) : (
-                  <>
-                    {stageItems.map((item, index) => (
-                      <Card key={item.id} className="bg-white/5 border-white/10 hover:bg-white/10 transition-all group relative animate-fade-in">
-                        <CardContent className="p-4">
-                          {/* Channel Management Icons - Top Right */}
-                          {item.channel_name && (
-                            <div className="absolute top-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                              <TooltipProvider>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button
-                                      size="sm"
-                                      variant="ghost"
-                                      className="h-7 w-7 p-0 text-white/60 hover:text-white hover:bg-white/10 transition-all"
-                                      onClick={() => handleManageChannel(item.channel_name!)}
-                                    >
-                                      <Settings className="w-3.5 h-3.5" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>
-                                    <p>Manage Channel</p>
-                                  </TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                              
-                               <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    className="h-7 w-7 p-0 text-white/60 hover:text-white hover:bg-white/10 transition-all"
-                                  >
-                                    <MoreVertical className="w-3.5 h-3.5" />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="bg-slate-800 border-slate-700">
-                                  <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                      <DropdownMenuItem
-                                        className="text-red-400 hover:text-red-300 cursor-pointer"
-                                        onSelect={(e) => e.preventDefault()}
-                                      >
-                                        🗑️ Remove Channel
-                                      </DropdownMenuItem>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                      <AlertDialogHeader>
-                                        <AlertDialogTitle>Remove {item.channel_name}?</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                          This will stop monitoring this channel and affect future content discovery. This action cannot be undone.
-                                        </AlertDialogDescription>
-                                      </AlertDialogHeader>
-                                      <AlertDialogFooter>
-                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                        <AlertDialogAction
-                                          onClick={() => handleRemoveChannel(item.channel_name!)}
-                                          className="bg-red-600 hover:bg-red-700"
-                                        >
-                                          Remove Channel
-                                        </AlertDialogAction>
-                                      </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                  </AlertDialog>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </div>
-                          )}
-                          
-                          <div className="space-y-2 pr-16">{/* Add right padding to avoid overlap with icons */}
-                            <div>
-                              <h4 className="text-white font-medium text-sm line-clamp-2 mb-1">
-                                {item.title}
-                              </h4>
-                              <div className="flex items-center gap-2 text-xs text-white/60">
-                                {item.channel_name && (
-                                  <>
-                                    <button
-                                      onClick={() => handleManageChannel(item.channel_name!)}
-                                      className="text-white/60 hover:text-white hover:underline transition-colors cursor-pointer"
-                                    >
-                                      {item.channel_name}
-                                    </button>
-                                    <ChevronRight className="w-3 h-3" />
-                                  </>
-                                )}
-                                <Clock className="w-3 h-3" />
-                                <span>{item.time_in_stage}</span>
-                              </div>
-                            </div>
-                            
-                            {/* Video Metadata - Only show for awaiting_review stage */}
-                            {item.stage === 'awaiting_review' && (
-                              <div className="bg-white/5 rounded-lg p-3 space-y-2">
-                                <h5 className="text-xs font-medium text-white/80 mb-2">Video Information</h5>
-                                <div className="grid grid-cols-2 gap-2 text-xs">
-                                  {item.video_duration && (
-                                    <div className="flex items-center gap-1 text-white/60">
-                                      <Play className="w-3 h-3" />
-                                      <span>{item.video_duration}</span>
-                                    </div>
-                                  )}
-                                  {item.video_published_at && (
-                                    <div className="flex items-center gap-1 text-white/60">
-                                      <Calendar className="w-3 h-3" />
-                                      <span>{new Date(item.video_published_at).toLocaleDateString()}</span>
-                                    </div>
-                                  )}
-                                  {item.video_views && (
-                                    <div className="flex items-center gap-1 text-white/60">
-                                      <Users className="w-3 h-3" />
-                                      <span>{item.video_views.toLocaleString()}</span>
-                                    </div>
-                                  )}
-                                </div>
-                                {/* Strategic Value */}
-                                {item.strategic_value && (
-                                  <div className="mt-2 pt-2 border-t border-white/10">
-                                    <div className="text-xs text-white/70">
-                                      <span className="font-medium text-white/80">Strategic Value:</span>
-                                      <p className="mt-1 text-white/60 line-clamp-2">{item.strategic_value}</p>
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                            
-                            {/* Generated Article Content - Show for full_generation, final_approval, publishing_queue, published */}
-                            {(item.stage === 'full_generation' || item.stage === 'final_approval' || item.stage === 'publishing_queue' || item.stage === 'published') && (
-                              <div className="bg-white/5 rounded-lg p-3 space-y-3">
-                                <h5 className="text-xs font-medium text-white/80 mb-2">
-                                  {item.stage === 'full_generation' ? '📝 Generated Article' : 
-                                   item.stage === 'final_approval' ? '✅ Ready for Review' :
-                                   item.stage === 'publishing_queue' ? '⏳ Queued for Publishing' :
-                                   '🚀 Published Article'}
-                                </h5>
-                                
-                                {/* Article Quality Metrics */}
-                                <div className="grid grid-cols-3 gap-2 text-xs">
-                                  {item.word_count && (
-                                    <div className="flex items-center gap-1 text-white/60">
-                                      <span className="text-blue-400">📊</span>
-                                      <span>{item.word_count.toLocaleString()} words</span>
-                                    </div>
-                                  )}
-                                  {item.quality_score && (
-                                    <div className="flex items-center gap-1 text-white/60">
-                                      <span className="text-green-400">⭐</span>
-                                      <span>{item.quality_score}% quality</span>
-                                    </div>
-                                  )}
-                                  {item.reading_time_minutes && (
-                                    <div className="flex items-center gap-1 text-white/60">
-                                      <Clock className="w-3 h-3" />
-                                      <span>{item.reading_time_minutes}min read</span>
-                                    </div>
-                                  )}
-                                </div>
-
-                                {/* Article Excerpt */}
-                                {item.excerpt && (
-                                  <div className="pt-2 border-t border-white/10">
-                                    <div className="text-xs text-white/70">
-                                      <span className="font-medium text-white/80">Article Preview:</span>
-                                      <p className="mt-1 text-white/60 line-clamp-3">{item.excerpt}</p>
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* AI Enhancement Badge */}
-                                {item.ai_enhancement && (
-                                  <div className="flex items-center gap-1 text-xs text-purple-400">
-                                    <span>✨</span>
-                                    <span>Enhanced by Claude AI</span>
-                                  </div>
-                                )}
-
-                                {/* Generation Status for full_generation stage */}
-                                {item.stage === 'full_generation' && (
-                                  <div className="flex items-center gap-2 text-xs">
-                                    {item.status === 'generating' && (
-                                      <>
-                                        <div className="w-2 h-2 rounded-full bg-yellow-400 animate-pulse" />
-                                        <span className="text-yellow-400">Generating article content...</span>
-                                      </>
-                                    )}
-                                    {item.status === 'ready_for_review' && (
-                                      <>
-                                        <div className="w-2 h-2 rounded-full bg-green-400" />
-                                        <span className="text-green-400">Generation complete</span>
-                                      </>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                            
-                            {/* Progress bar for generation stages */}
-                            {item.stage === 'full_generation' && typeof item.progress === 'number' && (
+              if (!config) return null;
+              
+              console.log('🎯 Debug: Single stage view:', stageFilter, 'with', totalItems, 'items');
+              
+              return (
+                <Card className={`${config.bgClass} w-full`}>
+                  <CardHeader className="pb-4">
+                    <CardTitle className={`${config.textClass} flex items-center gap-3`}>
+                      <span className="text-2xl">{config.emoji}</span>
+                      <IconComponent className="w-6 h-6" />
+                      <span className="text-xl">{config.title}</span>
+                      <Badge className={`ml-auto ${config.textClass} bg-transparent border-current text-lg px-3 py-1`}>
+                        {totalItems}
+                      </Badge>
+                    </CardTitle>
+                    <p className="text-sm text-white/70 mt-2">{config.description}</p>
+                  </CardHeader>
+                  
+                  <CardContent className="space-y-4">
+                    {stageItems.length === 0 ? (
+                      <div className="text-center py-12 text-white/60">
+                        <span className="text-4xl block mb-4">{config.emoji}</span>
+                        <h3 className="text-lg font-medium text-white/80 mb-2">No articles in this stage</h3>
+                        <p className="text-sm text-white/60">There are currently no articles in the {config.title.toLowerCase()} stage.</p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {stageItems.map((item) => (
+                          <Card key={item.id} className="bg-white/5 border-white/10 hover:bg-white/10 transition-all group relative">
+                            <CardContent className="p-4">
                               <div className="space-y-2">
-                                <div className="flex justify-between text-xs text-white/70">
-                                  <span>Generation Progress</span>
-                                  <span>{item.progress}%</span>
+                                <div>
+                                  <h4 className="text-white font-medium text-sm line-clamp-2 mb-1">
+                                    {item.title}
+                                  </h4>
+                                  <div className="flex items-center gap-2 text-xs text-white/60">
+                                    {item.channel_name && (
+                                      <>
+                                        <span>{item.channel_name}</span>
+                                        <ChevronRight className="w-3 h-3" />
+                                      </>
+                                    )}
+                                    <Clock className="w-3 h-3" />
+                                    <span>{item.time_in_stage}</span>
+                                  </div>
                                 </div>
-                                <Progress value={item.progress} className="h-2 bg-white/20" />
-                                <div className="text-xs text-white/60">
-                                  {item.progress < 25 ? '📊 Analyzing video content...' :
-                                   item.progress < 60 ? '🤖 Generating base article...' :
-                                   item.progress < 90 ? '✨ Enhancing with Claude AI...' :
-                                   '🎨 Adding final polish...'}
+                                
+                                {/* Video Information for awaiting_review */}
+                                {item.stage === 'awaiting_review' && (
+                                  <div className="bg-white/5 rounded-lg p-3 space-y-2">
+                                    <h5 className="text-xs font-medium text-white/80 mb-2">Video Information</h5>
+                                    <div className="grid grid-cols-2 gap-2 text-xs">
+                                      {item.video_duration && (
+                                        <div className="flex items-center gap-1 text-white/60">
+                                          <Play className="w-3 h-3" />
+                                          <span>{item.video_duration}</span>
+                                        </div>
+                                      )}
+                                    </div>
+                                    {item.strategic_value && (
+                                      <div className="mt-2 pt-2 border-t border-white/10">
+                                        <div className="text-xs text-white/70">
+                                          <span className="font-medium text-white/80">Strategic Value:</span>
+                                          <p className="mt-1 text-white/60 line-clamp-2">{item.strategic_value}</p>
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                                
+                                <div className="flex items-center justify-between">
+                                  {getStatusBadge(item.status, item.stage)}
+                                  {renderActionButton(item)}
                                 </div>
                               </div>
-                            )}
-                            
-                            <div className="flex items-center justify-between">
-                              {getStatusBadge(item.status, item.stage)}
-                              {renderActionButton(item)}
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })()}
+          </div>
+        ) : (
+          // Multi-stage grid view (when showing all stages)
+          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
+            {Object.entries(stageConfig).map(([stageKey, config]) => {
+              const stageItems = (groupedItems[stageKey] || []);
+              const totalItems = stageItems.length;
+              const IconComponent = config.icon;
+              
+              return (
+                <Card key={stageKey} className={`${config.bgClass} h-fit`}>
+                  <CardHeader className="pb-4">
+                    <CardTitle className={`${config.textClass} flex items-center gap-2`}>
+                      <span className="text-lg">{config.emoji}</span>
+                      <IconComponent className="w-5 h-5" />
+                      {config.title}
+                      <Badge className={`ml-auto ${config.textClass} bg-transparent border-current`}>
+                        {totalItems}
+                      </Badge>
+                    </CardTitle>
+                    <p className="text-xs text-white/60">{config.description}</p>
+                  </CardHeader>
+                  
+                  <CardContent className="space-y-3">
+                    {stageItems.length === 0 ? (
+                      <div className="text-center py-8 text-white/40">
+                        <span className="text-2xl block mb-2">{config.emoji}</span>
+                        <p className="text-sm">No items in {config.title.toLowerCase()}</p>
+                      </div>
+                    ) : (
+                      stageItems.slice(0, 3).map((item) => (
+                        <Card key={item.id} className="bg-white/5 border-white/10 hover:bg-white/10 transition-all">
+                          <CardContent className="p-3">
+                            <div className="space-y-2">
+                              <h4 className="text-white font-medium text-sm line-clamp-1">{item.title}</h4>
+                              <div className="flex items-center justify-between text-xs">
+                                {getStatusBadge(item.status, item.stage)}
+                                <span className="text-white/60">{item.time_in_stage}</span>
+                              </div>
                             </div>
-                            
-                            {item.error_message && (
-                              <div className="bg-red-500/20 border border-red-500/20 rounded p-2">
-                                <p className="text-red-400 text-xs">{item.error_message}</p>
-                              </div>
-                            )}
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
+                          </CardContent>
+                        </Card>
+                      ))
+                    )}
                     
-                    {/* Show "and X more" if there are more items */}
                     {totalItems > 3 && (
                       <div className="text-center py-2">
                         <span className="text-xs text-white/60">
@@ -771,12 +650,12 @@ const ContentWorkflowDashboard = () => {
                         </span>
                       </div>
                     )}
-                  </>
-                )}
-              </CardContent>
-            </Card>
-          );
-        })}
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
