@@ -183,6 +183,11 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
   console.log('  - xAI/Grok:', !!xaiApiKey);
   console.log('  - DeepSeek:', !!deepseekApiKey);
   console.log('  - Gemini:', !!geminiApiKey);
+  
+  console.log('🔍 Detailed API keys check:');
+  userApiKeys?.forEach(key => {
+    console.log(`  - Provider: ${key.api_provider}, Active: ${key.is_active}, HasKey: ${!!key.api_key}`);
+  });
 
   if (!openaiApiKey && !anthropicApiKey && !xaiApiKey && !deepseekApiKey && !geminiApiKey) {
     throw new Error('No AI API keys configured. Please add at least one AI API key (OpenAI, Anthropic, xAI, DeepSeek, or Gemini) in Settings > AI Tools.');
