@@ -27,14 +27,6 @@ export function SidebarFooter({
           </SidebarMenuButton>
         </SidebarMenuItem>
         
-        {/* User Info */}
-        <SidebarMenuItem>
-          <SidebarMenuButton tooltip={user?.email || 'User'}>
-            
-            
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-        
         {/* Sign Out */}
         <SidebarMenuItem>
           <SidebarMenuButton onClick={onSignOut} className="text-red-600 hover:text-red-700 hover:bg-red-50" tooltip="Sign Out">
