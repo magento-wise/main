@@ -47,7 +47,7 @@ const ContentWorkflowDashboard = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [channelFilter, setChannelFilter] = useState('all');
-  const [stageFilter, setStageFilter] = useState('all');
+  const [stageFilter, setStageFilter] = useState('awaiting_review');
   const [processingActions, setProcessingActions] = useState<Set<string>>(new Set());
   const [reviewArticle, setReviewArticle] = useState<WorkflowItem | null>(null);
 
