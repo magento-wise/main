@@ -264,7 +264,7 @@ const AuthorityDashboard = () => {
   const [customerId, setCustomerId] = useState<string>('');
   const [userName, setUserName] = useState('');
   const [loading, setLoading] = useState(true);
-  const [activeStage, setActiveStage] = useState<StageType>('processing');
+  const [activeStage, setActiveStage] = useState<StageType>('review');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
   const [removingChannel, setRemovingChannel] = useState<string | null>(null);
   const [approvingId, setApprovingId] = useState<string | null>(null);
