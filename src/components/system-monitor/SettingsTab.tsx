@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Settings, ChevronDown, Youtube, Clock } from 'lucide-react';
+import { Settings, ChevronDown, Youtube, Clock, Shield } from 'lucide-react';
 import { useSystemSettings } from '@/hooks/admin/useSystemSettings';
 import { useNavigate } from 'react-router-dom';
 
@@ -227,6 +227,74 @@ export const SettingsTab = () => {
             </CardContent>
           </CollapsibleContent>
         </Collapsible>
+      </Card>
+
+      {/* Technical Limits */}
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center">
+            <Shield className="w-5 h-5 mr-2" />
+            Technical Limits
+          </CardTitle>
+          <CardDescription className="text-gray-300">
+            Global system limits that apply to all clients
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-2">
+              <Label htmlFor="check-interval" className="text-white flex items-center">
+                <Clock className="w-4 h-4 mr-1" />
+                Check Interval (hours)
+              </Label>
+              <Input
+                id="check-interval"
+                type="number"
+                defaultValue="6"
+                className="bg-white/10 border-white/20 text-white"
+                min="1"
+                max="24"
+              />
+              <p className="text-xs text-gray-400">
+                System checks every 6 hours (not real-time)
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="max-videos-per-user" className="text-white flex items-center">
+                <Youtube className="w-4 h-4 mr-1" />
+                Max Videos per User per Day
+              </Label>
+              <Input
+                id="max-videos-per-user"
+                type="number"
+                defaultValue="20"
+                className="bg-white/10 border-white/20 text-white"
+                min="1"
+                max="100"
+              />
+              <p className="text-xs text-gray-400">
+                Maximum 20 new videos to check per user daily
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4">
+            <div className="flex items-start space-x-3">
+              <Shield className="w-5 h-5 text-amber-400 mt-0.5 flex-shrink-0" />
+              <div>
+                <h4 className="text-amber-200 font-medium mb-1">Global Impact Warning</h4>
+                <p className="text-amber-300/80 text-sm">
+                  Changes to these technical limits will affect all clients in the system. These settings help maintain system stability and prevent resource exhaustion.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <Button className="w-full" variant="outline">
+            Update Technical Limits
+          </Button>
+        </CardContent>
       </Card>
     </div>
   );
