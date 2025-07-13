@@ -1053,7 +1053,7 @@ const AuthorityDashboard = () => {
                                       <X className="w-4 h-4" />
                                     </Button>
                                   </> : activeStage === 'generation' ? (
-                            <div className="col-span-2 grid grid-cols-2 gap-2">
+                            <div className="col-span-2">
                               <Button onClick={() => {
                                 if (item.content) {
                                   setReviewArticle(item);
@@ -1061,43 +1061,12 @@ const AuthorityDashboard = () => {
                                   // Show a message that content is being generated
                                   console.log("Article is being generated. Please wait...");
                                 }
-                              }} className="bg-amber-600 hover:bg-amber-700" size="sm" style={{
+                              }} className="w-full bg-amber-600 hover:bg-amber-700" size="sm" style={{
                                 borderRadius: '6px',
                                 padding: '8px 12px'
                               }}>
-                                <FileText className="w-4 h-4" />
-                              </Button>
-                              <Button 
-                                onClick={async () => {
-                                  try {
-                                    setGeneratingId(item.id);
-                                    const { error } = await supabase.functions.invoke('generate-full-article', {
-                                      body: { article_id: item.id, user_id: user?.id }
-                                    });
-                                    
-                                    if (error) throw error;
-                                    console.log("Article generation started!");
-                                    // refreshDashboard();
-                                  } catch (error: any) {
-                                    console.error('Error in manual generation:', error);
-                                    console.error(`Generation failed: ${error.message}`);
-                                  } finally {
-                                    setGeneratingId(null);
-                                  }
-                                }}
-                                disabled={generatingId === item.id}
-                                className="bg-blue-600 hover:bg-blue-700" 
-                                size="sm" 
-                                style={{
-                                  borderRadius: '6px',
-                                  padding: '8px 12px'
-                                }}
-                              >
-                                {generatingId === item.id ? (
-                                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
-                                ) : (
-                                  <RefreshCw className="w-4 h-4" />
-                                )}
+                                <FileText className="w-4 h-4 mr-2" />
+                                {item.content ? 'Review Article' : 'Generating...'}
                               </Button>
                             </div>
                           ) : <Button onClick={() => {
