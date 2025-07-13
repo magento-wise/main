@@ -1002,6 +1002,24 @@ const ContentWorkflowDashboard = () => {
         )}
       </div>
 
+      {/* Publishing Queue Admin Panel */}
+      <div className="mt-8">
+        <Card className="bg-cyan-500/10 border-cyan-500/20">
+          <CardHeader>
+            <CardTitle className="text-cyan-400 flex items-center gap-3">
+              <Send className="w-6 h-6" />
+              <span className="text-xl">📋 Publishing Queue Management</span>
+            </CardTitle>
+            <div className="text-white/60 text-sm">
+              Manage articles that are queued for publishing to WordPress and other platforms
+            </div>
+          </CardHeader>
+          <CardContent>
+            <PublishingQueue />
+          </CardContent>
+        </Card>
+      </div>
+
       {/* Full Article Review Modal */}
       {reviewArticle && (
         <Dialog open={!!reviewArticle} onOpenChange={() => setReviewArticle(null)}>
