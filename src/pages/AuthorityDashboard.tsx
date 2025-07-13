@@ -967,7 +967,7 @@ const AuthorityDashboard = () => {
                           }}>
                                   {activeStage === 'generation' ? <>
                                       <Eye className="w-4 h-4 mr-2" />
-                                      View
+                                      Full Article
                                     </> : activeStage === 'banner' ? <>
                                       <ImageIcon className="w-4 h-4 mr-2" />
                                       Review Banner
