@@ -930,8 +930,8 @@ const AuthorityDashboard = () => {
                             transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                             transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
                           }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
-                                  <X className="w-4 h-4" />
-                                </Button>
+                                      <X className="w-4 h-4" />
+                                    </Button>
               </div> : activeStage !== 'published' && <div className="grid grid-cols-2 gap-2 mb-2">
                                  {/* Approve and Reject buttons for processing stage */}
                                  {activeStage === 'processing' ? <>
@@ -966,8 +966,8 @@ const AuthorityDashboard = () => {
                             padding: '8px 16px'
                           }}>
                                   {activeStage === 'generation' ? <>
-                                      <Zap className="w-4 h-4 mr-2" />
-                                      Monitor
+                                      <Eye className="w-4 h-4 mr-2" />
+                                      View
                                     </> : activeStage === 'banner' ? <>
                                       <ImageIcon className="w-4 h-4 mr-2" />
                                       Review Banner
