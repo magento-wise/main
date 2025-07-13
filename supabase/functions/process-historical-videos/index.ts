@@ -293,7 +293,29 @@ serve(async (req) => {
     
     // Extract language setting from strategy settings
     const language = customer?.strategy_settings?.language || 'English';
-    const normalizedLanguage = language.toLowerCase() === 'hebrew' ? 'Hebrew' : language;
+    
+    // Normalize language to proper case for consistent AI processing
+    const normalizeLanguage = (lang: string): string => {
+      const langMap: { [key: string]: string } = {
+        'english': 'English',
+        'hebrew': 'Hebrew',
+        'spanish': 'Spanish',
+        'french': 'French',
+        'german': 'German',
+        'italian': 'Italian',
+        'portuguese': 'Portuguese',
+        'russian': 'Russian',
+        'chinese': 'Chinese',
+        'japanese': 'Japanese',
+        'korean': 'Korean',
+        'arabic': 'Arabic',
+        'עברית': 'Hebrew' // Native Hebrew name
+      };
+      return langMap[lang.toLowerCase()] || lang;
+    };
+    
+    const normalizedLanguage = normalizeLanguage(language);
+    console.log(`🌐 Language setting: ${language} → ${normalizedLanguage}`);
     
     const actualUserId = customer?.user_id;
 
