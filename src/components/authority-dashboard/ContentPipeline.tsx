@@ -775,10 +775,10 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       )
     },
     'generation': {
-      name: '⚡ Full Article Generation',
+      name: '⚡ Full Article Generation & Final Approval',
       color: 'border-cyan-500/30 bg-cyan-500/5',
       icon: Zap,
-      items: localArticles.filter(article => 
+      items: localArticles.filter(article =>
         article.status === 'generated' || 
         article.status === 'queued' || 
         article.status === 'generating' ||
