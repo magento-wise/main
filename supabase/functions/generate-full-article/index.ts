@@ -23,13 +23,19 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  let supabaseClient;
+  let targetArticleId = null;
+  
   try {
-    const supabaseClient = createClient(
+    supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
     const requestBody: GenerationRequest = await req.json();
+    
+    console.log('🚀 Starting article generation');
+    console.log('📋 Raw request body:', JSON.stringify(requestBody, null, 2));
     
     // Handle both camelCase and snake_case parameter formats
     const preview_id = requestBody.preview_id || requestBody.previewId;
@@ -37,11 +43,13 @@ serve(async (req) => {
     const user_id = requestBody.user_id || requestBody.userId;
     let customer_id = requestBody.customer_id;
 
-    console.log('🚀 Starting article generation');
-    console.log('📋 Request params:', { preview_id, article_id, user_id, customer_id });
+    console.log('📋 Extracted params:', { preview_id, article_id, user_id, customer_id });
+    
+    if (!user_id) {
+      throw new Error('user_id is required but not provided');
+    }
 
     let preview = null;
-    let targetArticleId = null;
 
     // Handle different call scenarios
     if (preview_id) {
@@ -164,8 +172,29 @@ serve(async (req) => {
 
   } catch (error) {
     console.error('❌ Article generation failed:', error);
+    console.error('❌ Error details:', error.stack || error);
+    
+    // Update the article status to failed so it can be retried
+    try {
+      if (targetArticleId) {
+        await supabaseClient
+          .from('articles')
+          .update({ 
+            status: 'generation_failed',
+            workflow_stage: 'generation_failed'
+          })
+          .eq('id', targetArticleId);
+      }
+    } catch (updateError) {
+      console.error('Failed to update article status to failed:', updateError);
+    }
+    
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ 
+        error: error.message,
+        details: error.stack,
+        timestamp: new Date().toISOString()
+      }),
       { 
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }

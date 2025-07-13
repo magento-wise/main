@@ -450,6 +450,7 @@ const ContentWorkflowDashboard = () => {
       case 'full_generation':
         // Check if article has content (completed) or is stuck/generating
         const hasContent = item.content && item.content.length > 100;
+        const isFailed = item.status === 'generation_failed' || item.workflow_stage === 'generation_failed';
         
         return (
           <div className="flex gap-2">
@@ -462,16 +463,16 @@ const ContentWorkflowDashboard = () => {
               <Eye className="w-4 h-4 mr-2" />
               View
             </Button>
-            {!hasContent && (
+            {(!hasContent || isFailed) && (
               <Button
                 size="sm"
                 variant="outline"
                 disabled={isProcessing}
-                className="border-red-500/20 text-red-400 hover:bg-red-500/10"
+                className={isFailed ? "border-orange-500/20 text-orange-400 hover:bg-orange-500/10" : "border-red-500/20 text-red-400 hover:bg-red-500/10"}
                 onClick={() => handleRetryGeneration(item.id)}
               >
                 {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
-                Retry
+                {isFailed ? 'Retry Failed' : 'Retry'}
               </Button>
             )}
           </div>
