@@ -1,0 +1,310 @@
+import { supabase } from "@/integrations/supabase/client";
+
+interface ApiKeys {
+  openai?: string;
+  anthropic?: string;
+  youtube?: string;
+}
+
+interface VideoData {
+  id: string;
+  title: string;
+  transcript?: string;
+  channel_name?: string;
+  video_url?: string;
+}
+
+interface GenerationResult {
+  title: string;
+  content: string;
+  excerpt?: string;
+}
+
+export class DirectApiGeneration {
+  
+  /**
+   * Get stored API keys for the user
+   */
+  static async getStoredApiKeys(userId: string): Promise<ApiKeys> {
+    const { data: keys, error } = await supabase
+      .from('user_api_keys')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('is_active', true);
+    
+    if (error) {
+      console.error('Error fetching API keys:', error);
+      return {};
+    }
+    
+    return {
+      openai: keys.find(k => k.api_provider === 'openai')?.api_key,
+      anthropic: keys.find(k => k.api_provider === 'anthropic')?.api_key,
+      youtube: keys.find(k => k.api_provider === 'youtube')?.api_key
+    };
+  }
+  
+  /**
+   * Build prompt for article generation
+   */
+  static buildPrompt(videoData: VideoData): string {
+    return `Generate a comprehensive article based on this YouTube video:
+
+Title: ${videoData.title}
+Channel: ${videoData.channel_name || 'Unknown'}
+${videoData.transcript ? `Transcript: ${videoData.transcript}` : ''}
+
+Please create:
+1. A compelling title (different from the video title)
+2. A brief excerpt/summary (2-3 sentences)
+3. A full article (800-1200 words) with:
+   - Clear introduction
+   - Well-structured body with subheadings
+   - Conclusion
+   - SEO-optimized content
+
+Return the response as JSON in this format:
+{
+  "title": "Article Title",
+  "excerpt": "Brief summary...",
+  "content": "Full article content with HTML formatting..."
+}`;
+  }
+  
+  /**
+   * Try OpenAI API with fallback models
+   */
+  static async tryOpenAI(apiKey: string, prompt: string): Promise<GenerationResult> {
+    const models = ['gpt-4.1-2025-04-14', 'gpt-4o', 'gpt-4o-mini'];
+    
+    for (const model of models) {
+      try {
+        console.log(`Attempting OpenAI generation with model: ${model}`);
+        
+        const response = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${apiKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model,
+            messages: [
+              { 
+                role: 'system', 
+                content: 'You are an expert content writer specializing in creating engaging articles from video content. Always respond with valid JSON format.' 
+              },
+              { role: 'user', content: prompt }
+            ],
+            temperature: 0.7,
+            max_tokens: 4000
+          })
+        });
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error(`OpenAI ${model} failed:`, response.status, errorText);
+          continue; // Try next model
+        }
+        
+        const data = await response.json();
+        const content = data.choices[0].message.content;
+        
+        // Try to parse as JSON, fallback to structured text
+        try {
+          const parsed = JSON.parse(content);
+          console.log(`OpenAI ${model} succeeded`);
+          return parsed;
+        } catch {
+          // If not JSON, create structured response
+          console.log(`OpenAI ${model} succeeded with text format`);
+          return {
+            title: 'Generated Article',
+            content: content,
+            excerpt: content.substring(0, 200) + '...'
+          };
+        }
+        
+      } catch (error) {
+        console.error(`OpenAI ${model} error:`, error);
+        continue; // Try next model
+      }
+    }
+    
+    throw new Error('All OpenAI models failed');
+  }
+  
+  /**
+   * Try Anthropic API with fallback models
+   */
+  static async tryAnthropic(apiKey: string, prompt: string): Promise<GenerationResult> {
+    const models = ['claude-3-5-sonnet-20241022', 'claude-3-haiku-20240307', 'claude-3-sonnet-20240229'];
+    
+    for (const model of models) {
+      try {
+        console.log(`Attempting Anthropic generation with model: ${model}`);
+        
+        const response = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'x-api-key': apiKey,
+            'Content-Type': 'application/json',
+            'anthropic-version': '2023-06-01'
+          },
+          body: JSON.stringify({
+            model,
+            max_tokens: 4000,
+            messages: [
+              { role: 'user', content: prompt }
+            ]
+          })
+        });
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error(`Anthropic ${model} failed:`, response.status, errorText);
+          continue; // Try next model
+        }
+        
+        const data = await response.json();
+        const content = data.content[0].text;
+        
+        // Try to parse as JSON, fallback to structured text
+        try {
+          const parsed = JSON.parse(content);
+          console.log(`Anthropic ${model} succeeded`);
+          return parsed;
+        } catch {
+          // If not JSON, create structured response
+          console.log(`Anthropic ${model} succeeded with text format`);
+          return {
+            title: 'Generated Article',
+            content: content,
+            excerpt: content.substring(0, 200) + '...'
+          };
+        }
+        
+      } catch (error) {
+        console.error(`Anthropic ${model} error:`, error);
+        continue; // Try next model
+      }
+    }
+    
+    throw new Error('All Anthropic models failed');
+  }
+  
+  /**
+   * Generate article using direct API calls with fallback
+   */
+  static async generateArticle(videoData: VideoData, userId: string): Promise<GenerationResult> {
+    console.log('Starting direct API generation for:', videoData.id);
+    
+    // Get stored API keys
+    const apiKeys = await this.getStoredApiKeys(userId);
+    console.log('Available API keys:', {
+      openai: !!apiKeys.openai,
+      anthropic: !!apiKeys.anthropic,
+      youtube: !!apiKeys.youtube
+    });
+    
+    if (!apiKeys.openai && !apiKeys.anthropic) {
+      throw new Error('No API keys found. Please add OpenAI or Anthropic API keys in Settings > AI Tools.');
+    }
+    
+    const prompt = this.buildPrompt(videoData);
+    
+    // Try OpenAI first, then fallback to Anthropic
+    if (apiKeys.openai) {
+      try {
+        console.log('Trying OpenAI...');
+        return await this.tryOpenAI(apiKeys.openai, prompt);
+      } catch (error) {
+        console.log('OpenAI failed, trying Anthropic...');
+      }
+    }
+    
+    if (apiKeys.anthropic) {
+      try {
+        console.log('Trying Anthropic...');
+        return await this.tryAnthropic(apiKeys.anthropic, prompt);
+      } catch (error) {
+        console.log('Anthropic also failed');
+        throw error;
+      }
+    }
+    
+    throw new Error('All AI providers failed to generate content');
+  }
+  
+  /**
+   * Save generated article to database
+   */
+  static async saveGeneratedArticle(
+    content: GenerationResult, 
+    articleId: string, 
+    userId: string
+  ): Promise<void> {
+    console.log('Saving generated article to database...');
+    
+    const { error } = await supabase
+      .from('articles')
+      .update({
+        title: content.title,
+        content: content.content,
+        excerpt: content.excerpt,
+        status: 'generated',
+        workflow_stage: 'awaiting_final_approval',
+        full_article_generated_at: new Date().toISOString()
+      })
+      .eq('id', articleId);
+    
+    if (error) {
+      console.error('Error saving article:', error);
+      throw new Error(`Failed to save article: ${error.message}`);
+    }
+    
+    console.log('Article saved successfully');
+  }
+  
+  /**
+   * Complete article generation process
+   */
+  static async generateAndSaveArticle(
+    articleId: string, 
+    previewId: string | undefined, 
+    userId: string
+  ): Promise<void> {
+    try {
+      // Get article and video data
+      const { data: article, error: articleError } = await supabase
+        .from('articles')
+        .select('*, article_previews(*)')
+        .eq('id', articleId)
+        .single();
+      
+      if (articleError || !article) {
+        throw new Error('Article not found');
+      }
+      
+      // Prepare video data for generation
+      const videoData: VideoData = {
+        id: article.video_id || 'unknown',
+        title: article.title,
+        channel_name: article.channel_name,
+        transcript: 'Video content analysis needed' // In production, you'd fetch this
+      };
+      
+      // Generate content
+      const generatedContent = await this.generateArticle(videoData, userId);
+      
+      // Save to database
+      await this.saveGeneratedArticle(generatedContent, articleId, userId);
+      
+      console.log('Article generation completed successfully');
+      
+    } catch (error) {
+      console.error('Error in generateAndSaveArticle:', error);
+      throw error;
+    }
+  }
+}

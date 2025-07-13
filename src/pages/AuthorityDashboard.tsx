@@ -8,11 +8,13 @@ import { useNavigate } from 'react-router-dom';
 import { FileText, DollarSign, Timer, TrendingUp, CheckCircle2, Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play, Edit, User, ExternalLink, MoreVertical, Image as ImageIcon, List, Grid3X3, Calendar, Star, Trash2, RefreshCw, Settings, ChevronDown, ChevronUp, Info, X } from 'lucide-react';
 import { useRealtimeData } from '@/hooks/useRealtimeData';
 import { toast } from '@/hooks/use-toast';
+import { useDirectApiGeneration } from '@/hooks/useDirectApiGeneration';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { cn } from '@/lib/utils';
 import ArticleGenerationProgress from '@/components/ArticleGenerationProgress';
 import { formatVideoDuration } from '@/utils/timeFormat';
 
@@ -508,43 +510,23 @@ const AuthorityDashboard = () => {
     }
   };
 
-  // Handle manual article generation retry
+  // Use the direct API generation hook
+  const { generateArticle, isGenerating, generatingArticleId } = useDirectApiGeneration();
+
+  // Handle manual article generation retry using direct API calls
   const handleManualGeneration = async (articleId: string, previewId?: string) => {
-    try {
-      console.log('Manually triggering article generation for article:', articleId);
-      
-      const { data: generationData, error: generationError } = await supabase.functions.invoke('generate-full-article', {
-        body: {
-          preview_id: previewId,
-          article_id: articleId,
-          user_id: user?.id,
-          forceRegenerate: true
-        }
-      });
-      
-      if (generationError) {
-        console.error('Error in manual generation:', generationError);
-        toast({
-          title: "Generation Failed",
-          description: generationError.message || "Failed to generate article. Please check your AI API keys in Settings.",
-          variant: "destructive"
-        });
-      } else {
-        console.log('Manual generation triggered successfully:', generationData);
-        toast({
-          title: "Generation Started",
-          description: "Article generation has been triggered successfully."
-        });
-        refetch(); // Refresh the data
-      }
-    } catch (error) {
-      console.error('Exception during manual generation:', error);
+    if (!user?.id) {
       toast({
-        title: "Error",
-        description: "An unexpected error occurred during generation.",
+        title: "Authentication Error",
+        description: "User not authenticated. Please refresh and try again.",
         variant: "destructive"
       });
+      return;
     }
+    
+    await generateArticle(articleId, previewId, user.id, () => {
+      refetch(); // Refresh the data on success
+    });
   };
 
   // Handle article deletion
@@ -1093,18 +1075,19 @@ const AuthorityDashboard = () => {
                              
                              {/* Bottom Row: Edit and More buttons - Hidden for published articles and processing stage */}
                              {activeStage !== 'published' && activeStage !== 'processing' && <div className="grid grid-cols-2 gap-2">
-                               {/* Add retry button for stuck generation articles */}
-                               {activeStage === 'generation' && item.status === 'generating' && (
-                                 <Button 
-                                   onClick={() => handleManualGeneration(item.id, item.generation_article_id || item.id)}
-                                   size="sm"
-                                   variant="outline"
-                                   className="border-amber-300 text-amber-700 hover:bg-amber-50"
-                                 >
-                                   <RefreshCw className="w-4 h-4 mr-1" />
-                                   Retry
-                                 </Button>
-                               )}
+                                {/* Add retry button for stuck generation articles */}
+                                {activeStage === 'generation' && item.status === 'generating' && (
+                                  <Button 
+                                    onClick={() => handleManualGeneration(item.id, item.generation_article_id || item.id)}
+                                    size="sm"
+                                    variant="outline"
+                                    className="border-amber-300 text-amber-700 hover:bg-amber-50"
+                                    disabled={isGenerating && generatingArticleId === item.id}
+                                  >
+                                    <RefreshCw className={cn("w-4 h-4 mr-1", isGenerating && generatingArticleId === item.id && "animate-spin")} />
+                                    {isGenerating && generatingArticleId === item.id ? 'Generating...' : 'Retry'}
+                                  </Button>
+                                )}
                                
                                {/* Add delete button for generation stage articles */}
                                {activeStage === 'generation' && (
