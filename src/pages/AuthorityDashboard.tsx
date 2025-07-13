@@ -515,9 +515,9 @@ const AuthorityDashboard = () => {
       
       const { data: generationData, error: generationError } = await supabase.functions.invoke('generate-full-article', {
         body: {
-          previewId: previewId,
-          articleId: articleId,
-          userId: user?.id,
+          preview_id: previewId,
+          article_id: articleId,
+          user_id: user?.id,
           forceRegenerate: true
         }
       });
@@ -620,8 +620,8 @@ const AuthorityDashboard = () => {
       try {
         const { data: generationData, error: generationError } = await supabase.functions.invoke('generate-full-article', {
           body: {
-            previewId: itemId,
-            userId: user?.id
+            preview_id: itemId,
+            user_id: user?.id
           }
         });
         
