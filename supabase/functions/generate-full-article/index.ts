@@ -16,6 +16,8 @@ interface GenerationRequest {
   user_id?: string;
   userId?: string;
   forceRegenerate?: boolean;
+  test_mode?: boolean;
+  preview?: any;
 }
 
 serve(async (req) => {
@@ -36,6 +38,26 @@ serve(async (req) => {
     
     console.log('🚀 Starting article generation');
     console.log('📋 Raw request body:', JSON.stringify(requestBody, null, 2));
+    
+    // Handle test mode first
+    if (requestBody.test_mode) {
+      console.log('🧪 Running in test mode - checking API key access only');
+      
+      const testResult = await testApiKeyAccess(supabaseClient, requestBody.user_id);
+      
+      return new Response(
+        JSON.stringify({
+          test_mode: true,
+          success: true,
+          message: 'API key access test completed',
+          ...testResult
+        }),
+        { 
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
     
     // Handle both camelCase and snake_case parameter formats
     const preview_id = requestBody.preview_id || requestBody.previewId;
@@ -513,4 +535,64 @@ Generate the complete article now, ensuring it perfectly aligns with the user's 
     console.error('Error generating content with GPT-4:', error);
     throw new Error(`Content generation failed: ${error.message}`);
   }
+}
+
+async function testApiKeyAccess(supabaseClient: any, userId: string) {
+  console.log('🧪 Testing API key access for user:', userId);
+  
+  // Check user API keys
+  const { data: userApiKeys, error: apiKeysError } = await supabaseClient
+    .from('user_api_keys')
+    .select('api_provider, LEFT(api_key, 10) || \'...\' as key_preview, is_active')
+    .eq('user_id', userId)
+    .eq('is_active', true);
+
+  console.log('🔍 Test mode - User API keys query result:', {
+    data: userApiKeys,
+    error: apiKeysError,
+    dataLength: userApiKeys?.length || 0
+  });
+
+  // Check backup keys (environment variables)
+  const backupOpenaiKey = Deno.env.get('OPENAI_API_KEY');
+  const backupAnthropicKey = Deno.env.get('ANTHROPIC_API_KEY');
+
+  // Extract user's personal API keys
+  let userOpenaiKey = userApiKeys?.find(key => {
+    const provider = key.api_provider.toLowerCase();
+    return provider === 'openai' || provider.includes('openai');
+  });
+
+  let userAnthropicKey = userApiKeys?.find(key => {
+    const provider = key.api_provider.toLowerCase();
+    const matchClaude = provider === 'claude' || provider.includes('claude');
+    const matchAnthropic = provider === 'anthropic' || provider.includes('anthropic');
+    return matchClaude || matchAnthropic;
+  });
+
+  console.log('🔑 Test results:');
+  console.log('  - User OpenAI key:', !!userOpenaiKey ? '✅ Found' : '❌ Not found');
+  console.log('  - User Anthropic key:', !!userAnthropicKey ? '✅ Found' : '❌ Not found');
+  console.log('  - Backup OpenAI key:', !!backupOpenaiKey ? '✅ Available' : '❌ Not available');
+  console.log('  - Backup Anthropic key:', !!backupAnthropicKey ? '✅ Available' : '❌ Not available');
+
+  const providers = [];
+  if (userOpenaiKey) providers.push('OpenAI (user)');
+  if (userAnthropicKey) providers.push('Anthropic (user)');
+  if (backupOpenaiKey && !userOpenaiKey) providers.push('OpenAI (backup)');
+  if (backupAnthropicKey && !userAnthropicKey) providers.push('Anthropic (backup)');
+
+  return {
+    apiKeysFound: userApiKeys?.length || 0,
+    backupKeysAvailable: (!!backupOpenaiKey ? 1 : 0) + (!!backupAnthropicKey ? 1 : 0),
+    providersAvailable: providers,
+    userKeys: userApiKeys?.map(key => ({
+      provider: key.api_provider,
+      preview: key.key_preview,
+      active: key.is_active
+    })) || [],
+    hasUsableKeys: providers.length > 0,
+    primaryProvider: providers[0] || 'None',
+    integration_working: !apiKeysError && providers.length > 0
+  };
 }

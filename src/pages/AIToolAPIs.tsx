@@ -30,6 +30,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
 import ConnectIntegrationModal from '@/components/settings/ConnectIntegrationModal';
+import ApiKeyIntegrationTest from '@/components/ai-tools/ApiKeyIntegrationTest';
+import DiagnosticQueries from '@/components/ai-tools/DiagnosticQueries';
 
 interface ApiKeyWithValidation {
   id: string;
@@ -588,6 +590,12 @@ const AIToolAPIs = () => {
             ))
           )}
         </div>
+
+        {/* Integration Test Component */}
+        <ApiKeyIntegrationTest />
+
+        {/* Diagnostic Queries */}
+        <DiagnosticQueries />
 
         {/* Connect Integration Modal */}
         <ConnectIntegrationModal
