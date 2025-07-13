@@ -157,15 +157,6 @@ const ContentWorkflowDashboard = () => {
       description: 'Article previews are ready and waiting for user approval',
       emoji: '👁️'
     },
-    final_approval: {
-      title: 'Full Article Generation & Final Approval',
-      icon: CheckCircle,
-      color: 'yellow',
-      bgClass: 'bg-yellow-500/10 border-yellow-500/20',
-      textClass: 'text-yellow-400',
-      description: 'Full articles have been generated and are waiting for final user approval before publishing',
-      emoji: '⚡'
-    },
     banner_approval: {
       title: 'Awaiting Banner Approval',
       icon: Image,

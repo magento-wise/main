@@ -133,14 +133,6 @@ const stages: Stage[] = [{
   borderColor: 'border-slate-400',
   textColor: 'text-slate-600'
 }, {
-  id: 'generation',
-  title: 'Full Article Generation & Final Approval',
-  description: 'Content Creation & Review',
-  icon: FileText,
-  bgColor: 'bg-purple-50',
-  borderColor: 'border-purple-400',
-  textColor: 'text-purple-600'
-}, {
   id: 'banner',
   title: 'Awaiting Banner Approval',
   description: 'Visual Assets',

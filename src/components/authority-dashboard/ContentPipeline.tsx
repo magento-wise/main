@@ -774,18 +774,6 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
         preview.status === 'pending' || preview.status === 'awaiting_review'
       )
     },
-    'generation': {
-      name: '⚡ Full Article Generation & Final Approval',
-      color: 'border-cyan-500/30 bg-cyan-500/5',
-      icon: Zap,
-      items: localArticles.filter(article =>
-        article.status === 'generated' || 
-        article.status === 'queued' || 
-        article.status === 'generating' ||
-        article.workflow_stage === 'ready_for_review' ||
-        article.workflow_stage === 'queued_for_generation'
-      )
-    },
     'enhancement': {
       name: '🎨 Enhancement',
       color: 'border-pink-500/30 bg-pink-500/5',
