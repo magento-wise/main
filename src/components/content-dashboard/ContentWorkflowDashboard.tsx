@@ -528,6 +528,7 @@ const ContentWorkflowDashboard = () => {
         // Check if article has content (completed) or is stuck/generating
         const hasContent = item.content && item.content.length > 100;
         const isFailed = item.status === 'generation_failed' || item.workflow_stage === 'generation_failed';
+        const isCompleted = hasContent && !isFailed;
         
         console.log('🎯 Full Generation Item:', {
           id: item.id,
@@ -535,6 +536,7 @@ const ContentWorkflowDashboard = () => {
           stage: item.stage,
           hasContent,
           isFailed,
+          isCompleted,
           content: item.content ? 'Has content' : 'No content'
         });
         
@@ -543,14 +545,14 @@ const ContentWorkflowDashboard = () => {
             <Button
               size="sm"
               variant="outline"
-              className="border-indigo-500/20 text-indigo-400 hover:bg-indigo-500/10"
+              className={isCompleted ? "border-green-500/20 text-green-400 hover:bg-green-500/10" : "border-indigo-500/20 text-indigo-400 hover:bg-indigo-500/10"}
               onClick={() => {
                 console.log('👁️ View button clicked for:', item.title);
                 setReviewArticle(item);
               }}
             >
               <Eye className="w-4 h-4 mr-2" />
-              View
+              {isCompleted ? 'View Article' : 'View'}
             </Button>
             {(!hasContent || isFailed) && (
               <Button
@@ -562,6 +564,18 @@ const ContentWorkflowDashboard = () => {
               >
                 {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
                 {isFailed ? 'Retry Failed' : 'Retry'}
+              </Button>
+            )}
+            {isCompleted && (
+              <Button
+                size="sm"
+                variant="default"
+                className="bg-green-600 hover:bg-green-700 text-white"
+                onClick={() => handleFinalApproval(item.id)}
+                disabled={isProcessing}
+              >
+                {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4 mr-1" />}
+                Approve
               </Button>
             )}
           </div>
