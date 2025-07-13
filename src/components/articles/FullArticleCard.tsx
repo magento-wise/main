@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { 
   Eye, 
@@ -210,6 +210,9 @@ const FullArticleCard: React.FC<FullArticleCardProps> = ({
             <DialogTitle className="text-slate-100 text-xl">
               {article.title}
             </DialogTitle>
+            <DialogDescription className="text-slate-400">
+              Full article preview with content and analytics
+            </DialogDescription>
             <div className="flex gap-4 text-sm text-slate-400">
               <span>{wordCount.toLocaleString()} words</span>
               <span>•</span>

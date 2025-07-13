@@ -5,6 +5,7 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
+  DialogDescription,
   DialogFooter 
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -126,6 +127,9 @@ export const ArticlePreviewModal = ({
                 >
                   {preview.suggested_title}
                 </DialogTitle>
+                <DialogDescription className="text-muted-foreground">
+                  Review and manage this article preview before generating the full article
+                </DialogDescription>
                 <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
                   <div className="flex items-center gap-1">
                     <Eye className="w-4 h-4" />

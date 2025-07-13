@@ -630,10 +630,13 @@ const AuthorityDashboard = () => {
       // Trigger automatic article generation
       console.log('Triggering article generation for preview:', itemId);
       try {
-        const { data: generationData, error: generationError } = await supabase.functions.invoke('generate-full-article', {
+        const { data: generationData, error: generationError } = await supabase.functions.invoke('generate-articles', {
           body: {
-            preview_id: itemId,
-            user_id: user?.id
+            user_id: user?.id,
+            customer_id: customerId,
+            preview_ids: [itemId],
+            isFullArticle: true,
+            language: 'auto-detect'
           }
         });
         
