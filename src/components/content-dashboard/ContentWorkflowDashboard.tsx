@@ -19,7 +19,7 @@ import {
   Clock, 
   Eye, 
   Zap, 
-  CheckCircle, 
+  CheckCircle2, 
   RefreshCw,
   Search,
   Play,
@@ -157,13 +157,22 @@ const ContentWorkflowDashboard = () => {
       description: 'Article previews are ready and waiting for user approval',
       emoji: '👁️'
     },
+    final_approval: {
+      title: 'Awaiting Final Approval',
+      icon: CheckCircle2,
+      color: 'yellow',
+      bgClass: 'bg-yellow-500/10 border-yellow-500/20',
+      textClass: 'text-yellow-400',
+      description: 'Full article has been generated — waiting for final user approval before banner creation',
+      emoji: '✅'
+    },
     banner_approval: {
       title: 'Awaiting Banner Approval',
       icon: Image,
       color: 'purple',
       bgClass: 'bg-purple-500/10 border-purple-500/20',
       textClass: 'text-purple-400',
-      description: 'Banner generated — waiting for user to approve or regenerate',
+      description: 'Banner generated — waiting for user to approve before publishing',
       emoji: '🎨'
     },
     publishing_queue: {
@@ -560,7 +569,41 @@ const ContentWorkflowDashboard = () => {
     const isProcessing = processingActions.has(item.id);
 
     switch (item.stage) {
-      case 'awaiting_review':
+      case 'final_approval':
+        return (
+          <div className="flex gap-2">
+            <Button
+              onClick={() => handleFinalApproval(item.id)}
+              disabled={isProcessing}
+              size="sm"
+              className="bg-green-600 hover:bg-green-700 text-white"
+              aria-label="Approve & Generate Banner"
+            >
+              {isProcessing ? (
+                <>
+                  <Loader className="w-4 h-4 mr-2 animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="w-4 h-4 mr-2" />
+                  Approve & Banner
+                </>
+              )}
+            </Button>
+            <Button
+              onClick={() => handleMoveBackToReview(item.id)}
+              disabled={isProcessing}
+              size="sm"
+              variant="outline"
+              className="border-orange-500/20 text-orange-400 hover:bg-orange-500/10"
+              aria-label="Move back to review"
+            >
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Back to Review
+            </Button>
+          </div>
+        );
         return (
           <div className="flex gap-2">
             <ApproveButton
@@ -666,7 +709,7 @@ const ContentWorkflowDashboard = () => {
                disabled={isProcessing}
                className="bg-green-600 hover:bg-green-700 text-white"
              >
-               {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+                {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                Approve Banner
              </Button>
            </div>
@@ -717,7 +760,7 @@ const ContentWorkflowDashboard = () => {
                 disabled={isProcessing}
                 className="bg-green-600 hover:bg-green-700 text-white flex-1"
               >
-                {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+                {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                 Approve
               </Button>
            </div>
@@ -1160,7 +1203,7 @@ const ContentWorkflowDashboard = () => {
                     refresh();
                   }}
                 >
-                  <CheckCircle className="w-4 h-4 mr-2" />
+                  <CheckCircle2 className="w-4 h-4 mr-2" />
                   Approve & Continue
                 </Button>
               )}

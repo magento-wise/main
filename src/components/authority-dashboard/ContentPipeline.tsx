@@ -15,7 +15,7 @@ import {
   Star, Trophy, Flame, Timer, Target, ArrowRight,
   Clock, TrendingUp, PlayCircle, Check, X, CheckSquare,
   Square, ChevronDown, History, BarChart3, Loader2,
-  Shuffle, FastForward, Activity, Settings
+  Shuffle, FastForward, Activity, Settings, Image as ImageIcon
 } from 'lucide-react';
 
 interface Article {
@@ -773,6 +773,24 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       items: localArticlePreviews.filter(preview => 
         preview.status === 'pending' || preview.status === 'awaiting_review'
       )
+    },
+    'final_approval': {
+      name: '✅ Awaiting Final Approval',
+      color: 'border-yellow-500/30 bg-yellow-500/5',
+      icon: CheckCircle2,
+      items: localArticles.filter(article =>
+        article.status === 'generated' || 
+        article.status === 'queued' || 
+        article.status === 'generating' ||
+        article.workflow_stage === 'ready_for_review' ||
+        article.workflow_stage === 'queued_for_generation'
+      )
+    },
+    'banner_approval': {
+      name: '🎨 Awaiting Banner Approval',
+      color: 'border-purple-500/30 bg-purple-500/5',
+      icon: ImageIcon,
+      items: localArticles.filter(article => article.workflow_stage === 'banner_approval')
     },
     'enhancement': {
       name: '🎨 Enhancement',

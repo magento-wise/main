@@ -55,7 +55,7 @@ interface UserStats {
   thisMonthCount: number;
   weeklyImprovement: number;
 }
-type StageType = 'processing' | 'review' | 'generation' | 'banner' | 'final' | 'queue' | 'published';
+type StageType = 'processing' | 'review' | 'generation' | 'banner' | 'final' | 'final_approval' | 'queue' | 'published';
 interface Stage {
   id: StageType;
   title: string;
@@ -132,6 +132,14 @@ const stages: Stage[] = [{
   bgColor: 'bg-slate-50',
   borderColor: 'border-slate-400',
   textColor: 'text-slate-600'
+}, {
+  id: 'final_approval',
+  title: 'Awaiting Final Approval',
+  description: 'Review Generated Article',
+  icon: CheckCircle2,
+  bgColor: 'bg-yellow-50',
+  borderColor: 'border-yellow-400',
+  textColor: 'text-yellow-600'
 }, {
   id: 'banner',
   title: 'Awaiting Banner Approval',
