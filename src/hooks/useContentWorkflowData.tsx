@@ -64,6 +64,7 @@ const statusToStageMap: Record<string, string> = {
   'queued': 'full_generation',
   'generating': 'full_generation', 
   'generating_full_article': 'full_generation',
+  'ready': 'final_approval', // Articles with content generated, ready for final approval
   'ready_for_review': 'final_approval',
   'awaiting_final_approval': 'final_approval',
   'approved': 'final_approval',
