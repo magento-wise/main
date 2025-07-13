@@ -154,30 +154,43 @@ const ContentWorkflowDashboard = () => {
       e.stopPropagation();
     }
     
-    console.log('🎯 APPROVAL INITIATED for Naval Ravikant article:', itemId);
-    console.log('🧠 This will trigger Claude AI + your strategy settings');
+    console.log('🎯 APPROVAL INITIATED for preview:', itemId);
+    console.log('🧠 This will trigger full article generation with your strategy settings');
     setProcessingActions(prev => new Set(prev).add(itemId));
     
     try {
       // Show immediate feedback
       toast({
         title: "🚀 Starting Article Generation",
-        description: "Applying your brand voice & Claude AI prompts...",
+        description: "Applying your brand voice & AI enhancement...",
       });
 
-      console.log('📡 Calling ArticlePreviewService.updatePreviewStatus...');
-      console.log('🎯 Expected workflow: Preview → Database Trigger → Claude Generation → Full Article');
+      console.log('📡 Step 1: Updating preview status to approved...');
       
-      // Update preview status to approved
+      // Update preview status to approved (this triggers database trigger to create article record)
       await ArticlePreviewService.updatePreviewStatus(itemId, 'approved');
 
-      console.log('✅ Preview approved! Database trigger should fire now...');
-      console.log('🤖 Claude AI generation starting with your strategy settings...');
+      console.log('✅ Step 2: Preview approved! Now calling generate-full-article...');
+      
+      // Now manually call the generate-full-article Edge Function
+      const { data: generationData, error: generationError } = await supabase.functions.invoke('generate-full-article', {
+        body: {
+          preview_id: itemId,
+          user_id: user?.id
+        }
+      });
+
+      if (generationError) {
+        console.error('❌ Article generation error:', generationError);
+        throw new Error(`Generation failed: ${generationError.message}`);
+      }
+
+      console.log('✅ Step 3: Article generation completed successfully!', generationData);
       
       // Success feedback
       toast({
-        title: "✅ Generation Started!",
-        description: "Claude AI is creating your publication-ready article with brand voice applied. Check 'Full Article Generation' stage in ~3-5 minutes.",
+        title: "✅ Article Generated Successfully!",
+        description: "Your full article is ready for review. Check the 'Full Article Generation' stage.",
         duration: 8000
       });
       
@@ -326,6 +339,59 @@ const ContentWorkflowDashboard = () => {
     );
   };
 
+  const handleRetryGeneration = async (articleId: string, previewId?: string) => {
+    console.log('🔄 Retrying article generation for:', articleId, 'preview:', previewId);
+    setProcessingActions(prev => new Set(prev).add(articleId));
+    
+    try {
+      toast({
+        title: "🔄 Retrying Article Generation",
+        description: "Re-attempting to generate the full article...",
+      });
+
+      // Call the generate-full-article Edge Function with either article ID or preview ID
+      const { data: generationData, error: generationError } = await supabase.functions.invoke('generate-full-article', {
+        body: {
+          ...(previewId ? { preview_id: previewId } : { article_id: articleId }),
+          user_id: user?.id,
+          forceRegenerate: true
+        }
+      });
+
+      if (generationError) {
+        console.error('❌ Retry generation error:', generationError);
+        throw new Error(`Generation retry failed: ${generationError.message}`);
+      }
+
+      console.log('✅ Retry generation completed!', generationData);
+      
+      toast({
+        title: "✅ Generation Retry Successful!",
+        description: "Article has been regenerated successfully.",
+        duration: 6000
+      });
+      
+      // Refresh data
+      setTimeout(async () => {
+        await refresh();
+      }, 2000);
+      
+    } catch (error) {
+      console.error('❌ Error retrying generation:', error);
+      toast({
+        title: "Error",
+        description: "Failed to retry article generation. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setProcessingActions(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(articleId);
+        return newSet;
+      });
+    }
+  };
+
    const renderActionButton = (item: WorkflowItem) => {
     const isProcessing = processingActions.has(item.id);
 
@@ -382,17 +448,37 @@ const ContentWorkflowDashboard = () => {
           </Button>
         );
       case 'full_generation':
-        return (
-          <Button
-            size="sm"
-            variant="outline"
-            className="border-indigo-500/20 text-indigo-400 hover:bg-indigo-500/10"
-            onClick={() => setReviewArticle(item)}
-          >
-            <Eye className="w-4 h-4 mr-2" />
-            Review Full Article
-          </Button>
-        );
+        // Check if article has content (completed) or is stuck/generating
+        const hasContent = item.content && item.content.length > 100;
+        
+        if (hasContent) {
+          // Article is ready for review
+          return (
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-indigo-500/20 text-indigo-400 hover:bg-indigo-500/10"
+              onClick={() => setReviewArticle(item)}
+            >
+              <Eye className="w-4 h-4 mr-2" />
+              Review Full Article
+            </Button>
+          );
+        } else {
+          // Article is stuck or generating - offer retry
+          return (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={isProcessing}
+              className="border-red-500/20 text-red-400 hover:bg-red-500/10"
+              onClick={() => handleRetryGeneration(item.id)}
+            >
+              {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
+              Retry Generation
+            </Button>
+          );
+        }
       case 'published':
         return (
           <Button
