@@ -15,7 +15,7 @@ import {
   Star, Trophy, Flame, Timer, Target, ArrowRight,
   Clock, TrendingUp, PlayCircle, Check, X, CheckSquare,
   Square, ChevronDown, History, BarChart3, Loader2,
-  Shuffle, FastForward, RotateCcw, Activity, Settings
+  Shuffle, FastForward, Activity, Settings
 } from 'lucide-react';
 
 interface Article {
