@@ -1,0 +1,508 @@
+import { useState, useEffect } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { 
+  Bot, 
+  Settings, 
+  Key, 
+  Search, 
+  RefreshCw, 
+  Plus, 
+  TestTube, 
+  CheckCircle2, 
+  XCircle, 
+  AlertTriangle, 
+  Clock,
+  Eye,
+  EyeOff,
+  Trash2,
+  ExternalLink,
+  Youtube,
+  Mail,
+  Brain,
+  Zap
+} from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from '@/hooks/use-toast';
+
+interface ApiKeyWithValidation {
+  id: string;
+  api_provider: string;
+  api_key: string;
+  api_name: string | null;
+  is_active: boolean;
+  created_at: string;
+  last_used_at: string | null;
+  usage_count: number;
+  validation_status?: string;
+  last_validated_at?: string;
+  failure_count?: number;
+  error_message?: string;
+  response_time_ms?: number;
+}
+
+interface ServiceGroup {
+  name: string;
+  icon: any;
+  description: string;
+  keys: ApiKeyWithValidation[];
+  healthyCount: number;
+  totalCount: number;
+}
+
+const SERVICE_GROUPS = {
+  openai: {
+    name: 'OpenAI Services',
+    icon: Bot,
+    description: 'ChatGPT and GPT models for content generation',
+    providers: ['openai', 'chatgpt']
+  },
+  anthropic: {
+    name: 'Anthropic Claude',
+    icon: Brain,
+    description: 'Claude AI for advanced content analysis',
+    providers: ['anthropic', 'claude']
+  },
+  youtube: {
+    name: 'YouTube APIs',
+    icon: Youtube,
+    description: 'YouTube Data API for channel and video data',
+    providers: ['youtube']
+  },
+  email: {
+    name: 'Email Services',
+    icon: Mail,
+    description: 'Email delivery and automation services',
+    providers: ['resend', 'sendgrid', 'mailgun']
+  },
+  other: {
+    name: 'Other Services',
+    icon: Zap,
+    description: 'Additional AI and utility services',
+    providers: ['eleven_labs', 'huggingface', 'perplexity', 'gemini']
+  }
+};
+
+const EnhancedAIToolsPage = () => {
+  const { user } = useAuth();
+  const [apiKeys, setApiKeys] = useState<ApiKeyWithValidation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showKeys, setShowKeys] = useState<Record<string, boolean>>({});
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastSyncTime, setLastSyncTime] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (user) {
+      loadApiKeysWithValidation();
+    }
+  }, [user]);
+
+  const loadApiKeysWithValidation = async () => {
+    try {
+      setLoading(true);
+      
+      // Load API keys
+      const { data: keysData, error: keysError } = await supabase
+        .from('user_api_keys')
+        .select('*')
+        .eq('user_id', user?.id)
+        .order('created_at', { ascending: false });
+
+      if (keysError) throw keysError;
+
+      // Load validation status
+      const { data: validationData, error: validationError } = await supabase
+        .from('api_key_validations')
+        .select('*')
+        .eq('user_id', user?.id);
+
+      if (validationError) throw validationError;
+
+      // Merge validation data with API keys
+      const mergedData = keysData?.map(key => {
+        const validation = validationData?.find(
+          v => v.api_provider === key.api_provider && v.api_key_id === key.id
+        );
+        return {
+          ...key,
+          ...validation
+        };
+      }) || [];
+
+      setApiKeys(mergedData);
+      
+      // Set last sync time from most recent validation
+      if (validationData && validationData.length > 0) {
+        const mostRecent = validationData.reduce((latest, current) => 
+          new Date(current.last_validated_at) > new Date(latest.last_validated_at) ? current : latest
+        );
+        setLastSyncTime(mostRecent.last_validated_at);
+      }
+    } catch (error) {
+      console.error('Error loading API keys:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load API keys",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const runManualValidation = async () => {
+    setRefreshing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('validate-api-keys', {
+        body: { manual: true, userId: user?.id }
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Validation Complete",
+        description: `Validated ${data.summary?.totalKeys || 0} API keys`,
+      });
+
+      await loadApiKeysWithValidation();
+      setLastSyncTime(new Date().toISOString());
+    } catch (error) {
+      console.error('Error running validation:', error);
+      toast({
+        title: "Validation Failed",
+        description: "Could not validate API keys",
+        variant: "destructive"
+      });
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const testApiKey = async (keyId: string, provider: string) => {
+    try {
+      // Here you would implement individual key testing
+      toast({
+        title: "Testing API Key",
+        description: `Testing ${provider} API key...`,
+      });
+    } catch (error) {
+      toast({
+        title: "Test Failed",
+        description: "Could not test API key",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const deleteApiKey = async (keyId: string) => {
+    try {
+      const { error } = await supabase
+        .from('user_api_keys')
+        .delete()
+        .eq('id', keyId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: "API key deleted successfully"
+      });
+
+      await loadApiKeysWithValidation();
+    } catch (error) {
+      console.error('Error deleting API key:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete API key",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const toggleKeyVisibility = (id: string) => {
+    setShowKeys(prev => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const maskApiKey = (key: string, show: boolean) => {
+    if (show) return key;
+    return key.substring(0, 8) + '•'.repeat(Math.max(0, key.length - 12)) + key.substring(key.length - 4);
+  };
+
+  const getStatusIcon = (status?: string) => {
+    switch (status) {
+      case 'valid':
+        return <CheckCircle2 className="w-4 h-4 text-green-500" />;
+      case 'invalid':
+        return <XCircle className="w-4 h-4 text-red-500" />;
+      case 'needs_attention':
+        return <AlertTriangle className="w-4 h-4 text-yellow-500" />;
+      default:
+        return <Clock className="w-4 h-4 text-gray-500" />;
+    }
+  };
+
+  const getStatusBadgeVariant = (status?: string) => {
+    switch (status) {
+      case 'valid': return 'default';
+      case 'invalid': return 'destructive';
+      case 'needs_attention': return 'secondary';
+      default: return 'outline';
+    }
+  };
+
+  const getStatusText = (status?: string) => {
+    switch (status) {
+      case 'valid': return 'Active';
+      case 'invalid': return 'Failed';
+      case 'needs_attention': return 'Needs Attention';
+      default: return 'Pending';
+    }
+  };
+
+  const organizeApiKeysByGroups = (): ServiceGroup[] => {
+    const filteredKeys = apiKeys.filter(key =>
+      searchQuery === '' ||
+      key.api_provider.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      key.api_name?.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+
+    return Object.entries(SERVICE_GROUPS).map(([groupKey, groupConfig]) => {
+      const groupKeys = filteredKeys.filter(key =>
+        groupConfig.providers.includes(key.api_provider.toLowerCase())
+      );
+
+      const healthyCount = groupKeys.filter(key => key.validation_status === 'valid').length;
+
+      return {
+        name: groupConfig.name,
+        icon: groupConfig.icon,
+        description: groupConfig.description,
+        keys: groupKeys,
+        healthyCount,
+        totalCount: groupKeys.length
+      };
+    }).filter(group => group.totalCount > 0);
+  };
+
+  const serviceGroups = organizeApiKeysByGroups();
+  const totalKeys = apiKeys.length;
+  const activeKeys = apiKeys.filter(key => key.validation_status === 'valid').length;
+  const failedKeys = apiKeys.filter(key => key.validation_status === 'invalid' || key.validation_status === 'needs_attention').length;
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center py-12">
+            <RefreshCw className="w-8 h-8 animate-spin text-white mx-auto mb-4" />
+            <p className="text-white">Loading API keys...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Enhanced Header */}
+        <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-lg p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h1 className="text-3xl font-bold text-white mb-2">AI Tool APIs</h1>
+              <p className="text-gray-300">Manage your AI service API keys for content generation</p>
+            </div>
+            
+            <div className="flex gap-3">
+              <Button 
+                onClick={runManualValidation}
+                disabled={refreshing}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+                {refreshing ? 'Syncing...' : 'Sync All Services'}
+              </Button>
+              <Button variant="outline" className="border-white/20 text-white">
+                <TestTube className="w-4 h-4 mr-2" />
+                Test All APIs
+              </Button>
+              <Button className="bg-primary">
+                <Plus className="w-4 h-4 mr-2" />
+                Add API Key
+              </Button>
+            </div>
+          </div>
+          
+          {/* System Status Overview */}
+          <div className="flex flex-wrap gap-4">
+            <Badge variant="outline" className="flex items-center gap-2 px-3 py-1 border-green-500/30 text-green-400">
+              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+              {activeKeys} Active
+            </Badge>
+            <Badge variant="outline" className="flex items-center gap-2 px-3 py-1 border-red-500/30 text-red-400">
+              <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+              {failedKeys} Failed
+            </Badge>
+            <Badge variant="outline" className="flex items-center gap-2 px-3 py-1 border-white/20 text-gray-300">
+              <Clock className="w-3 h-3" />
+              Last sync: {lastSyncTime ? new Date(lastSyncTime).toLocaleString() : 'Never'}
+            </Badge>
+          </div>
+        </div>
+
+        {/* Search and Filters */}
+        <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-lg p-4">
+          <div className="relative">
+            <Search className="w-4 h-4 absolute left-3 top-3 text-gray-400" />
+            <Input
+              placeholder="Search API keys by provider or name..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 bg-white/10 border-white/20 text-white"
+            />
+          </div>
+        </div>
+
+        {/* Service Groups */}
+        <div className="space-y-6">
+          {serviceGroups.length === 0 ? (
+            <Card className="bg-white/5 backdrop-blur-md border-white/10">
+              <CardContent className="text-center py-12">
+                <Key className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-white mb-2">No API Keys Found</h3>
+                <p className="text-gray-300 mb-4">
+                  {searchQuery ? 'No API keys match your search criteria.' : 'Add your first API key to get started.'}
+                </p>
+                <Button className="bg-primary">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add API Key
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            serviceGroups.map((group) => (
+              <Card key={group.name} className="bg-white/5 backdrop-blur-md border-white/10">
+                {/* Group Header */}
+                <div className="bg-white/5 p-4 border-b border-white/10">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <group.icon className="w-6 h-6 text-blue-400" />
+                      <div>
+                        <h3 className="font-semibold text-white flex items-center gap-2">
+                          {group.name}
+                          <Badge variant="outline" className="border-white/20 text-gray-300">
+                            {group.totalCount} keys
+                          </Badge>
+                        </h3>
+                        <p className="text-sm text-gray-400">{group.description}</p>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <Badge 
+                        variant={group.healthyCount === group.totalCount ? 'default' : 'destructive'}
+                        className={group.healthyCount === group.totalCount ? 'bg-green-600' : ''}
+                      >
+                        {group.healthyCount === group.totalCount ? '✅ All Active' : '❌ Issues Detected'}
+                      </Badge>
+                      <Button size="sm" variant="outline" className="border-white/20 text-white">
+                        <TestTube className="w-3 h-3 mr-1" />
+                        Test Group
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* API Keys List */}
+                <CardContent className="p-0">
+                  {group.keys.map((apiKey) => (
+                    <div key={apiKey.id} className="p-4 border-b border-white/5 hover:bg-white/5 transition-colors">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3 flex-1">
+                          {getStatusIcon(apiKey.validation_status)}
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="font-medium text-white">
+                                {apiKey.api_name || `${apiKey.api_provider.charAt(0).toUpperCase()}${apiKey.api_provider.slice(1)} Key`}
+                              </span>
+                              <Badge variant={getStatusBadgeVariant(apiKey.validation_status)}>
+                                {getStatusText(apiKey.validation_status)}
+                              </Badge>
+                              {apiKey.failure_count && apiKey.failure_count > 0 && (
+                                <Badge variant="destructive">
+                                  {apiKey.failure_count} failures
+                                </Badge>
+                              )}
+                            </div>
+                            
+                            <div className="flex items-center gap-2 mb-2">
+                              <code className="text-sm bg-white/10 px-2 py-1 rounded font-mono text-gray-300">
+                                {maskApiKey(apiKey.api_key, showKeys[apiKey.id])}
+                              </code>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => toggleKeyVisibility(apiKey.id)}
+                                className="h-6 w-6 p-0 text-gray-400 hover:text-white"
+                              >
+                                {showKeys[apiKey.id] ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                              </Button>
+                            </div>
+                            
+                            <div className="flex items-center gap-4 text-xs text-gray-400">
+                              <span>Added: {new Date(apiKey.created_at).toLocaleDateString()}</span>
+                              {apiKey.last_validated_at && (
+                                <span>Last validated: {new Date(apiKey.last_validated_at).toLocaleString()}</span>
+                              )}
+                              {apiKey.response_time_ms && (
+                                <span>Response time: {apiKey.response_time_ms}ms</span>
+                              )}
+                              {apiKey.usage_count > 0 && (
+                                <span>Used {apiKey.usage_count} times</span>
+                              )}
+                            </div>
+                            
+                            {apiKey.error_message && (
+                              <div className="mt-2 p-2 bg-red-500/10 border border-red-500/20 rounded text-sm text-red-400">
+                                ⚠️ {apiKey.error_message}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => testApiKey(apiKey.id, apiKey.api_provider)}
+                            className="text-blue-400 hover:text-blue-300"
+                          >
+                            <TestTube className="w-3 h-3 mr-1" />
+                            Test
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => deleteApiKey(apiKey.id)}
+                            className="text-red-400 hover:text-red-300"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default EnhancedAIToolsPage;
