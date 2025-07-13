@@ -33,6 +33,35 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
+    // Validate authorization token from Supabase
+    const authHeader = req.headers.get('authorization');
+    const expectedToken = Deno.env.get('AUTH_HOOK_SECRET');
+    
+    if (!authHeader || !expectedToken) {
+      console.error('Missing authorization header or AUTH_HOOK_SECRET');
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { 
+          status: 401, 
+          headers: { "Content-Type": "application/json", ...corsHeaders } 
+        }
+      );
+    }
+
+    // Extract token from "Bearer TOKEN" format
+    const token = authHeader.replace('Bearer ', '');
+    if (token !== expectedToken) {
+      console.error('Invalid authorization token');
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { 
+          status: 401, 
+          headers: { "Content-Type": "application/json", ...corsHeaders } 
+        }
+      );
+    }
+
+    console.log('✅ Authorization validated successfully');
     // Get sender email from configuration
     const { data: emailConfig, error: configError } = await supabase
       .from('email_configuration')
