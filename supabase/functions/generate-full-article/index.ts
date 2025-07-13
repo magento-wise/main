@@ -396,7 +396,7 @@ Generate the complete article now, ensuring it perfectly aligns with the user's 
           'anthropic-version': '2023-06-01'
         },
         body: JSON.stringify({
-          model: 'claude-sonnet-4-20250514', // Latest Claude 4 Sonnet
+          model: 'claude-3-5-sonnet-20241022', // Claude 3.5 Sonnet
           max_tokens: 4000,
           messages: [
             { 
