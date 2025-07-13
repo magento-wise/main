@@ -20,7 +20,8 @@ import {
   Loader,
   Settings,
   Database,
-  Activity
+  Activity,
+  Sparkles
 } from 'lucide-react';
 
 const PipelineDashboard = () => {
@@ -53,7 +54,8 @@ const PipelineDashboard = () => {
     analysis: { name: 'Analysis', color: 'yellow', icon: Loader },
     approval: { name: 'Awaiting Review', color: 'orange', icon: Eye },
     final_approval: { name: 'Awaiting Final Approval', color: 'purple', icon: CheckCircle },
-    generation: { name: 'Publishing', color: 'indigo', icon: Zap },
+    banner_approval: { name: 'Awaiting Banner Approval', color: 'pink', icon: Sparkles },
+    publishing: { name: 'Publishing Queue', color: 'indigo', icon: Zap },
     complete: { name: 'Complete', color: 'green', icon: CheckCircle },
     unknown: { name: 'Processing', color: 'gray', icon: Activity }
   };
@@ -66,7 +68,8 @@ const PipelineDashboard = () => {
       analysis: 'bg-gradient-to-br from-yellow-500 to-yellow-700',
       approval: 'bg-gradient-to-br from-orange-500 to-orange-700',
       final_approval: 'bg-gradient-to-br from-purple-500 to-purple-700',
-      generation: 'bg-gradient-to-br from-indigo-500 to-indigo-700',
+      banner_approval: 'bg-gradient-to-br from-pink-500 to-pink-700',
+      publishing: 'bg-gradient-to-br from-indigo-500 to-indigo-700',
       complete: 'bg-gradient-to-br from-green-500 to-green-700',
       unknown: 'bg-gradient-to-br from-gray-500 to-gray-700'
     };
