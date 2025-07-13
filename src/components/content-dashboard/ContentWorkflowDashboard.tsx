@@ -81,6 +81,27 @@ const ContentWorkflowDashboard = () => {
     const matchesChannel = channelFilter === 'all' || item.channel_name === channelFilter;
     const matchesStage = stageFilter === 'all' || item.stage === stageFilter;
     
+    // Debug specific items for final_approval stage
+    if (item.stage === 'final_approval' || stageFilter === 'final_approval') {
+      console.log('🔍 DEBUG: Filtering item for final_approval:', {
+        item: {
+          id: item.id,
+          title: item.title,
+          stage: item.stage,
+          status: item.status,
+          workflow_stage: item.workflow_stage
+        },
+        filters: {
+          stageFilter,
+          matchesStage,
+          matchesSearch,
+          matchesStatus,
+          matchesChannel
+        },
+        finalMatch: matchesSearch && matchesStatus && matchesChannel && matchesStage
+      });
+    }
+    
     return matchesSearch && matchesStatus && matchesChannel && matchesStage;
   });
 
@@ -90,6 +111,24 @@ const ContentWorkflowDashboard = () => {
     acc[item.stage].push(item);
     return acc;
   }, {} as Record<string, WorkflowItem[]>);
+
+  // Debug final_approval specifically
+  console.log('🎯 DEBUG: Grouped items for final_approval:', {
+    final_approval_count: groupedItems['final_approval']?.length || 0,
+    final_approval_items: groupedItems['final_approval']?.map(item => ({
+      id: item.id,
+      title: item.title,
+      stage: item.stage,
+      status: item.status
+    })) || [],
+    all_items_count: items.length,
+    all_final_items: items.filter(item => item.stage === 'final_approval').map(item => ({
+      id: item.id,
+      title: item.title,
+      stage: item.stage,
+      status: item.status
+    }))
+  });
 
   // Stage configuration with exact order and mapping as requested
   const stageConfig = {
@@ -453,6 +492,13 @@ const ContentWorkflowDashboard = () => {
           </div>
         );
       case 'final_approval':
+        console.log('🎯 DEBUG: Rendering final_approval buttons for item:', {
+          id: item.id,
+          title: item.title,
+          stage: item.stage,
+          status: item.status,
+          workflow_stage: item.workflow_stage
+        });
         return (
           <div className="flex gap-2">
             <Button
@@ -714,12 +760,21 @@ const ContentWorkflowDashboard = () => {
                   </CardHeader>
                   
                   <CardContent className="space-y-4">
-                    {stageItems.length === 0 ? (
-                      <div className="text-center py-12 text-white/60">
-                        <span className="text-4xl block mb-4">{config.emoji}</span>
-                        <h3 className="text-lg font-medium text-white/80 mb-2">No articles in this stage</h3>
-                        <p className="text-sm text-white/60">There are currently no articles in the {config.title.toLowerCase()} stage.</p>
-                      </div>
+                     {stageItems.length === 0 ? (
+                       <div className="text-center py-12 text-white/60">
+                         <span className="text-4xl block mb-4">{config.emoji}</span>
+                         <h3 className="text-lg font-medium text-white/80 mb-2">No articles in this stage</h3>
+                         <p className="text-sm text-white/60">There are currently no articles in the {config.title.toLowerCase()} stage.</p>
+                         {stageFilter === 'final_approval' && (
+                           <div className="mt-4 p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
+                             <p className="text-yellow-400 text-sm">
+                               💡 <strong>Looking for the Review button?</strong><br/>
+                               Articles appear here when they have generated content and are ready for final approval.
+                               Check the "Full Article Generation" stage for articles that might be ready to move here.
+                             </p>
+                           </div>
+                         )}
+                       </div>
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         {stageItems.map((item) => (
