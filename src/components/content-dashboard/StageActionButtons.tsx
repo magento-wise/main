@@ -26,7 +26,7 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
 
   const getActionButtons = () => {
     switch (stage) {
-      case 'awaiting_review':
+      case 'review':
         return (
           <div className="flex gap-2 flex-wrap">
             <Tooltip>
@@ -87,7 +87,7 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
           </div>
         );
 
-      case 'final_approval':
+      case 'final':
         return (
           <div className="flex gap-2 flex-wrap">
             <Tooltip>
@@ -95,7 +95,7 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => onAction('review', item.id)}
+                  onClick={() => onAction('review_article', item.id)}
                   className="text-amber-400 border-amber-400/30 hover:bg-amber-500/10"
                 >
                   <FileText className="w-4 h-4 mr-1" />
@@ -111,20 +111,20 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
               <TooltipTrigger asChild>
                 <Button
                   size="sm"
-                  onClick={() => onAction('approve_banner', item.id)}
+                  onClick={() => onAction('approve_article', item.id)}
                   disabled={isProcessing}
-                  className="bg-purple-600 hover:bg-purple-700 text-white"
+                  className="bg-green-600 hover:bg-green-700 text-white"
                 >
                   {isProcessing ? (
                     <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
                   ) : (
-                    <Image className="w-4 h-4 mr-1" />
+                    <CheckCircle2 className="w-4 h-4 mr-1" />
                   )}
-                  Approve & Banner
+                  Approve Article
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>Approve article and generate banner</p>
+                <p>Approve article and trigger banner generation</p>
               </TooltipContent>
             </Tooltip>
             
@@ -165,7 +165,7 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
           </div>
         );
 
-      case 'banner_approval':
+      case 'banner':
         return (
           <div className="flex gap-2 flex-wrap">
             <Tooltip>
@@ -189,16 +189,16 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
               <TooltipTrigger asChild>
                 <Button
                   size="sm"
-                  onClick={() => onAction('approve_publish', item.id)}
+                  onClick={() => onAction('approve_banner', item.id)}
                   disabled={isProcessing}
                   className="bg-green-600 hover:bg-green-700 text-white"
                 >
                   {isProcessing ? (
                     <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
                   ) : (
-                    <Send className="w-4 h-4 mr-1" />
+                    <CheckCircle2 className="w-4 h-4 mr-1" />
                   )}
-                  Approve & Publish
+                  Approve & Banner
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
@@ -216,7 +216,7 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
                   className="text-blue-400 border-blue-400/30 hover:bg-blue-500/10"
                 >
                   <RefreshCw className="w-4 h-4 mr-1" />
-                  New Banner
+                  Regenerate Banner
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
@@ -243,7 +243,7 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
           </div>
         );
 
-      case 'publishing_queue':
+      case 'queue':
         return (
           <div className="flex gap-2 flex-wrap">
             <Tooltip>
@@ -252,7 +252,7 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
                   size="sm"
                   onClick={() => onAction('publish_now', item.id)}
                   disabled={isProcessing}
-                  className="bg-green-600 hover:bg-green-700 text-white"
+                  className="bg-blue-600 hover:bg-blue-700 text-white"
                 >
                   {isProcessing ? (
                     <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
@@ -289,7 +289,7 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => onAction('settings', item.id)}
+                  onClick={() => onAction('publishing_settings', item.id)}
                   className="text-slate-400 border-slate-400/30 hover:bg-slate-500/10"
                 >
                   <Settings className="w-4 h-4 mr-1" />
@@ -306,7 +306,7 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => onAction('remove', item.id)}
+                  onClick={() => onAction('remove_from_queue', item.id)}
                   className="text-red-400 border-red-400/30 hover:bg-red-500/10"
                 >
                   <Trash2 className="w-4 h-4 mr-1" />
@@ -323,13 +323,17 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
       case 'published':
         return (
           <div className="flex gap-2 flex-wrap">
+            <Badge variant="secondary" className="bg-emerald-100 text-emerald-800 border-emerald-200 px-3 py-1">
+              ✅ Published
+            </Badge>
+            
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => onAction('view_live', item.id)}
-                  className="text-teal-400 border-teal-400/30 hover:bg-teal-500/10"
+                  className="text-emerald-400 border-emerald-400/30 hover:bg-emerald-500/10"
                 >
                   <ExternalLink className="w-4 h-4 mr-1" />
                   View Live
@@ -354,23 +358,6 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
               </TooltipTrigger>
               <TooltipContent>
                 <p>View article performance metrics</p>
-              </TooltipContent>
-            </Tooltip>
-            
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => onAction('share', item.id)}
-                  className="text-slate-400 border-slate-400/30 hover:bg-slate-500/10"
-                >
-                  <Share2 className="w-4 h-4 mr-1" />
-                  Share
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Share article on social media</p>
               </TooltipContent>
             </Tooltip>
           </div>
