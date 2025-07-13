@@ -59,24 +59,32 @@ export const ArticlePreviewListItem = ({
   const handleStatusUpdate = async (status: 'approved' | 'rejected') => {
     if (!preview.id) return;
     
+    console.log(`🔵 Updating preview status to ${status} for preview:`, preview.id);
     setProcessing(true);
     
     try {
       await ArticlePreviewService.updatePreviewStatus(preview.id, status);
       
+      console.log(`✅ Preview status updated successfully to ${status}`);
+      
       toast({
-        title: status === 'approved' ? "Preview Approved" : "Preview Rejected",
-        description: `Article preview has been ${status}`,
+        title: status === 'approved' ? "Preview Approved ✅" : "Preview Rejected ❌",
+        description: status === 'approved' 
+          ? `"${preview.suggested_title}" has been approved and moved to article generation queue!`
+          : `Article preview has been rejected`,
         variant: status === 'approved' ? "default" : "destructive"
       });
       
-      onPreviewUpdate();
+      // Add a small delay to ensure the database trigger has completed
+      setTimeout(() => {
+        onPreviewUpdate();
+      }, 500);
       
     } catch (error) {
-      console.error(`Error updating preview status:`, error);
+      console.error(`❌ Error updating preview status:`, error);
       toast({
         title: "Error",
-        description: `Failed to ${status} preview`,
+        description: `Failed to ${status} preview: ${error instanceof Error ? error.message : 'Unknown error'}`,
         variant: "destructive"
       });
     } finally {
