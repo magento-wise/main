@@ -28,6 +28,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
+import ConnectIntegrationModal from '@/components/settings/ConnectIntegrationModal';
 
 interface ApiKeyWithValidation {
   id: string;
@@ -95,6 +96,7 @@ const AIToolAPIs = () => {
   const [showKeys, setShowKeys] = useState<Record<string, boolean>>({});
   const [refreshing, setRefreshing] = useState(false);
   const [lastSyncTime, setLastSyncTime] = useState<string | null>(null);
+  const [isConnectModalOpen, setIsConnectModalOpen] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -224,6 +226,39 @@ const AIToolAPIs = () => {
     }
   };
 
+  const handleIntegrationAdded = async (integration: { name: string; type: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'xai' | 'resend'; apiKey: string }) => {
+    if (!user) return;
+
+    try {
+      const { error } = await supabase
+        .from('user_api_keys')
+        .insert({
+          user_id: user.id,
+          api_provider: integration.type,
+          api_key: integration.apiKey,
+          api_name: integration.name,
+          is_active: true
+        });
+
+      if (error) throw error;
+
+      toast({
+        title: "API Key Added",
+        description: `${integration.name} API key has been successfully added and will be validated.`
+      });
+
+      setIsConnectModalOpen(false);
+      await loadApiKeysWithValidation();
+    } catch (error) {
+      console.error('Error adding API key:', error);
+      toast({
+        title: "Failed to Add API Key",
+        description: "There was an error adding your API key. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
   const toggleKeyVisibility = (id: string) => {
     setShowKeys(prev => ({ ...prev, [id]: !prev[id] }));
   };
@@ -331,7 +366,10 @@ const AIToolAPIs = () => {
                 <TestTube className="w-4 h-4 mr-2" />
                 Test All APIs
               </Button>
-              <Button className="bg-primary">
+              <Button 
+                className="bg-primary"
+                onClick={() => setIsConnectModalOpen(true)}
+              >
                 <Plus className="w-4 h-4 mr-2" />
                 Add API Key
               </Button>
@@ -378,7 +416,10 @@ const AIToolAPIs = () => {
                 <p className="text-gray-300 mb-4">
                   {searchQuery ? 'No API keys match your search criteria.' : 'Add your first API key to get started.'}
                 </p>
-                <Button className="bg-primary">
+                <Button 
+                  className="bg-primary"
+                  onClick={() => setIsConnectModalOpen(true)}
+                >
                   <Plus className="w-4 h-4 mr-2" />
                   Add API Key
                 </Button>
@@ -502,6 +543,13 @@ const AIToolAPIs = () => {
           )}
         </div>
       </div>
+
+      {/* Connect Integration Modal */}
+      <ConnectIntegrationModal
+        isOpen={isConnectModalOpen}
+        onClose={() => setIsConnectModalOpen(false)}
+        onIntegrationAdded={handleIntegrationAdded}
+      />
     </div>
   );
 };
