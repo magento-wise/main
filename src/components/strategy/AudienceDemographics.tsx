@@ -44,7 +44,7 @@ const AudienceDemographics: React.FC<AudienceDemographicsProps> = ({
               <SelectTrigger className="bg-white/10 border-white/20 text-white">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-gray-900 border-white/20">
+              <SelectContent className="bg-gray-200 text-black border-white/20">
                 <SelectItem value="gen-z">Gen Z (18-27)</SelectItem>
                 <SelectItem value="millennials">Millennials (28-43)</SelectItem>
                 <SelectItem value="gen-x">Gen X (44-59)</SelectItem>
@@ -63,7 +63,7 @@ const AudienceDemographics: React.FC<AudienceDemographicsProps> = ({
               <SelectTrigger className="bg-white/10 border-white/20 text-white">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-gray-900 border-white/20">
+              <SelectContent className="bg-gray-200 text-black border-white/20">
                 <SelectItem value="neutral">Gender Neutral</SelectItem>
                 <SelectItem value="male">Male-focused</SelectItem>
                 <SelectItem value="female">Female-focused</SelectItem>
@@ -80,7 +80,7 @@ const AudienceDemographics: React.FC<AudienceDemographicsProps> = ({
               <SelectTrigger className="bg-white/10 border-white/20 text-white">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-gray-900 border-white/20">
+              <SelectContent className="bg-gray-200 text-black border-white/20">
                 <SelectItem value="budget">Budget-conscious</SelectItem>
                 <SelectItem value="middle">Middle income</SelectItem>
                 <SelectItem value="premium">Premium/High income</SelectItem>
@@ -97,7 +97,7 @@ const AudienceDemographics: React.FC<AudienceDemographicsProps> = ({
               <SelectTrigger className="bg-white/10 border-white/20 text-white">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-gray-900 border-white/20">
+              <SelectContent className="bg-gray-200 text-black border-white/20">
                 <SelectItem value="high-school">High School</SelectItem>
                 <SelectItem value="university">University/College</SelectItem>
                 <SelectItem value="postgrad">Advanced/Graduate</SelectItem>
@@ -114,7 +114,7 @@ const AudienceDemographics: React.FC<AudienceDemographicsProps> = ({
               <SelectTrigger className="bg-white/10 border-white/20 text-white">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-gray-900 border-white/20">
+              <SelectContent className="bg-gray-200 text-black border-white/20">
                 <SelectItem value="entry">Entry Level</SelectItem>
                 <SelectItem value="mid-management">Mid-Management</SelectItem>
                 <SelectItem value="executive">Executive</SelectItem>
@@ -131,7 +131,7 @@ const AudienceDemographics: React.FC<AudienceDemographicsProps> = ({
               <SelectTrigger className="bg-white/10 border-white/20 text-white">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-gray-900 border-white/20">
+              <SelectContent className="bg-gray-200 text-black border-white/20">
                 <SelectItem value="not-available">Not Available</SelectItem>
                 <SelectItem value="startup">Startup</SelectItem>
                 <SelectItem value="small">Small (2-50)</SelectItem>
@@ -150,7 +150,7 @@ const AudienceDemographics: React.FC<AudienceDemographicsProps> = ({
               <SelectTrigger className="bg-white/10 border-white/20 text-white">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-gray-900 border-white/20">
+              <SelectContent className="bg-gray-200 text-black border-white/20">
                 <SelectItem value="beginner">Beginner</SelectItem>
                 <SelectItem value="comfortable">Comfortable</SelectItem>
                 <SelectItem value="expert">Expert</SelectItem>
@@ -167,7 +167,7 @@ const AudienceDemographics: React.FC<AudienceDemographicsProps> = ({
               <SelectTrigger className="bg-white/10 border-white/20 text-white">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="bg-gray-900 border-white/20">
+              <SelectContent className="bg-gray-200 text-black border-white/20">
                 <SelectItem value="busy">Fast-paced</SelectItem>
                 <SelectItem value="balanced">Balanced</SelectItem>
                 <SelectItem value="leisure">Leisure-oriented</SelectItem>
