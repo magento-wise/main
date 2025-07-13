@@ -454,15 +454,29 @@ const ContentWorkflowDashboard = () => {
         );
       case 'final_approval':
         return (
-          <Button
-            size="sm"
-            onClick={() => handleFinalApproval(item.id)}
-            disabled={isProcessing}
-            className="bg-blue-600 hover:bg-blue-700 text-white"
-          >
-            {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-            Publish
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-indigo-500/20 text-indigo-400 hover:bg-indigo-500/10"
+              onClick={() => {
+                console.log('👁️ Review button clicked for:', item.title);
+                setReviewArticle(item);
+              }}
+            >
+              <Eye className="w-4 h-4 mr-2" />
+              Review Article
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => handleFinalApproval(item.id)}
+              disabled={isProcessing}
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+            >
+              {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              Publish
+            </Button>
+          </div>
         );
       case 'full_generation':
         // Check if article has content (completed) or is stuck/generating
