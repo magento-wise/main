@@ -217,6 +217,54 @@ export type Database = {
         }
         Relationships: []
       }
+      api_key_validations: {
+        Row: {
+          api_key_id: string
+          api_provider: string
+          created_at: string
+          error_message: string | null
+          failure_count: number
+          id: string
+          last_validated_at: string
+          metadata: Json | null
+          next_retry_at: string | null
+          response_time_ms: number | null
+          updated_at: string
+          user_id: string
+          validation_status: string
+        }
+        Insert: {
+          api_key_id: string
+          api_provider: string
+          created_at?: string
+          error_message?: string | null
+          failure_count?: number
+          id?: string
+          last_validated_at?: string
+          metadata?: Json | null
+          next_retry_at?: string | null
+          response_time_ms?: number | null
+          updated_at?: string
+          user_id: string
+          validation_status?: string
+        }
+        Update: {
+          api_key_id?: string
+          api_provider?: string
+          created_at?: string
+          error_message?: string | null
+          failure_count?: number
+          id?: string
+          last_validated_at?: string
+          metadata?: Json | null
+          next_retry_at?: string | null
+          response_time_ms?: number | null
+          updated_at?: string
+          user_id?: string
+          validation_status?: string
+        }
+        Relationships: []
+      }
       article_banners: {
         Row: {
           ai_service_used: string | null
