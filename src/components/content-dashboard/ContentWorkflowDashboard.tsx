@@ -290,20 +290,33 @@ const ContentWorkflowDashboard = () => {
   };
 
   const handleFinalApproval = async (itemId: string) => {
+    console.log('🚀 handleFinalApproval called with itemId:', itemId);
+    console.log('🔍 Before setting processing - current processing actions:', Array.from(processingActions));
+    
     setProcessingActions(prev => new Set(prev).add(itemId));
     
     try {
+      console.log('📝 Step 1: Finding article with id:', itemId);
       // Find the article details for banner generation
       const item = items.find(i => i.id === itemId);
       if (!item) {
+        console.error('❌ Article not found for id:', itemId);
         throw new Error('Article not found');
       }
+      
+      console.log('✅ Found article:', {
+        id: item.id,
+        title: item.title,
+        stage: item.stage,
+        status: item.status
+      });
 
       toast({
         title: "🚀 Generating Banner",
         description: "Creating a banner for your article and transitioning to banner approval stage...",
       });
 
+      console.log('📡 Step 2: Updating article workflow_stage to awaiting_banner_approval');
       // Step 1: Update article workflow_stage to awaiting_banner_approval
       const { error: updateError } = await supabase
         .from('articles')
@@ -313,10 +326,18 @@ const ContentWorkflowDashboard = () => {
         })
         .eq('id', itemId);
 
-      if (updateError) throw updateError;
+      if (updateError) {
+        console.error('❌ Database update error:', updateError);
+        throw updateError;
+      }
+      
+      console.log('✅ Database updated successfully');
 
+      console.log('🎨 Step 3: Generating banner for article');
       // Step 2: Generate banner automatically
       await generateBannerForArticle(itemId, item.title);
+      
+      console.log('✅ Banner generation initiated');
 
       toast({
         title: "✅ Banner Generation Started!",
@@ -327,18 +348,21 @@ const ContentWorkflowDashboard = () => {
       // Switch to banner approval stage view
       setStageFilter('banner_approval');
       
+      console.log('🔄 Step 4: Refreshing data');
       refresh();
     } catch (error) {
-      console.error('Error in final approval:', error);
+      console.error('❌ Error in final approval:', error);
       toast({
         title: "Error",
         description: "Failed to approve article and generate banner",
         variant: "destructive"
       });
     } finally {
+      console.log('🧹 Cleaning up processing state for:', itemId);
       setProcessingActions(prev => {
         const newSet = new Set(prev);
         newSet.delete(itemId);
+        console.log('📝 After cleanup - processing actions:', Array.from(newSet));
         return newSet;
       });
     }
@@ -620,15 +644,20 @@ const ContentWorkflowDashboard = () => {
               <Eye className="w-4 h-4 mr-1" />
               Preview
             </Button>
-            <Button
-              size="sm"
-              onClick={() => handleFinalApproval(item.id)}
-              disabled={isProcessing}
-              className="bg-green-600 hover:bg-green-700 text-white flex-1"
-            >
-              {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-              Approve
-            </Button>
+             <Button
+               size="sm"
+               onClick={() => {
+                 console.log('🚀 Final Approval button clicked for item:', item.id, item.title);
+                 console.log('🔍 Current processing state:', isProcessing);
+                 console.log('🔍 Processing actions set:', processingActions);
+                 handleFinalApproval(item.id);
+               }}
+               disabled={isProcessing}
+               className="bg-green-600 hover:bg-green-700 text-white flex-1"
+             >
+               {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+               Approve
+             </Button>
           </div>
         );
       case 'full_generation':
