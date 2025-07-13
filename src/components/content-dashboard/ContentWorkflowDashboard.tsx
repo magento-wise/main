@@ -573,7 +573,13 @@ const ContentWorkflowDashboard = () => {
               const IconComponent = config.icon;
               
               return (
-                <Card key={stageKey} className={`${config.bgClass} text-center`}>
+                <Card 
+                  key={stageKey} 
+                  className={`${config.bgClass} text-center cursor-pointer transition-all hover:scale-105 ${
+                    stageFilter === stageKey ? 'ring-2 ring-white/50' : ''
+                  }`}
+                  onClick={() => setStageFilter(stageKey)}
+                >
                   <CardContent className="p-4">
                     <IconComponent className={`w-6 h-6 mx-auto mb-2 ${config.textClass}`} />
                     <div className={`text-2xl font-bold ${config.textClass}`}>{count}</div>
