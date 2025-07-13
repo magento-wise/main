@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -73,6 +73,9 @@ const EmailTemplateModal: React.FC<EmailTemplateModalProps> = ({ template, isOpe
           <DialogTitle className="text-white">
             Edit Email Template: {template?.template_name}
           </DialogTitle>
+          <DialogDescription className="text-gray-300">
+            Modify email template settings and send test emails
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">

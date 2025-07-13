@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { toast } from '@/hooks/use-toast';
 import { MessageSquare, Clock, User, Mail, Calendar, FileText, Edit } from 'lucide-react';
 
@@ -297,6 +297,9 @@ const SupportTicketsManager = () => {
                             <FileText className="h-5 w-5" />
                             Ticket #{selectedTicket?.ticket_number}
                           </DialogTitle>
+                          <DialogDescription className="text-gray-500">
+                            Review and manage support ticket details
+                          </DialogDescription>
                         </DialogHeader>
                         
                         {selectedTicket && (

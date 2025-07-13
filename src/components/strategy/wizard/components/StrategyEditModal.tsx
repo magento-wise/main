@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -184,6 +184,9 @@ const StrategyEditModal: React.FC<StrategyEditModalProps> = ({
           <DialogTitle className="text-xl">
             Edit {field && field.charAt(0).toUpperCase() + field.slice(1)}
           </DialogTitle>
+          <DialogDescription className="text-gray-300">
+            Modify the selected strategy element
+          </DialogDescription>
         </DialogHeader>
         
         <div className="space-y-6">
