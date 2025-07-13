@@ -276,6 +276,7 @@ const AuthorityDashboard = () => {
   const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [reviewArticle, setReviewArticle] = useState<any>(null);
+  const [generatingId, setGeneratingId] = useState<string | null>(null);
 
   // Toggle function for expanding/collapsing card details
   const toggleCardExpansion = (cardId: string) => {
@@ -1051,20 +1052,61 @@ const AuthorityDashboard = () => {
                             }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
                                       <X className="w-4 h-4" />
                                     </Button>
-                                  </> : <Button onClick={() => {
-                            if (activeStage === 'generation' && item.content) {
-                              setReviewArticle(item);
-                            } else {
-                              navigate(`/dashboard`);
-                            }
-                          }} className={`col-span-2 ${activeStage === 'generation' ? 'bg-amber-600 hover:bg-amber-700' : activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' : activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' : activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-gray-600 hover:bg-gray-700'}`} size="sm" style={{
+                                  </> : activeStage === 'generation' ? (
+                            <div className="col-span-2 grid grid-cols-2 gap-2">
+                              <Button onClick={() => {
+                                if (item.content) {
+                                  setReviewArticle(item);
+                                } else {
+                                  // Show a message that content is being generated
+                                  console.log("Article is being generated. Please wait...");
+                                }
+                              }} className="bg-amber-600 hover:bg-amber-700" size="sm" style={{
+                                borderRadius: '6px',
+                                padding: '8px 12px'
+                              }}>
+                                <FileText className="w-4 h-4" />
+                              </Button>
+                              <Button 
+                                onClick={async () => {
+                                  try {
+                                    setGeneratingId(item.id);
+                                    const { error } = await supabase.functions.invoke('generate-full-article', {
+                                      body: { article_id: item.id, user_id: user?.id }
+                                    });
+                                    
+                                    if (error) throw error;
+                                    console.log("Article generation started!");
+                                    // refreshDashboard();
+                                  } catch (error: any) {
+                                    console.error('Error in manual generation:', error);
+                                    console.error(`Generation failed: ${error.message}`);
+                                  } finally {
+                                    setGeneratingId(null);
+                                  }
+                                }}
+                                disabled={generatingId === item.id}
+                                className="bg-blue-600 hover:bg-blue-700" 
+                                size="sm" 
+                                style={{
+                                  borderRadius: '6px',
+                                  padding: '8px 12px'
+                                }}
+                              >
+                                {generatingId === item.id ? (
+                                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                                ) : (
+                                  <RefreshCw className="w-4 h-4" />
+                                )}
+                              </Button>
+                            </div>
+                          ) : <Button onClick={() => {
+                            navigate(`/dashboard`);
+                          }} className={`col-span-2 ${activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' : activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' : activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-gray-600 hover:bg-gray-700'}`} size="sm" style={{
                             borderRadius: '6px',
                             padding: '8px 16px'
                           }}>
-                                  {activeStage === 'generation' ? <>
-                                      <Eye className="w-4 h-4 mr-2" />
-                                      Full Article
-                                    </> : activeStage === 'banner' ? <>
+                                  {activeStage === 'banner' ? <>
                                       <ImageIcon className="w-4 h-4 mr-2" />
                                       Review Banner
                                     </> : activeStage === 'final' ? <>
@@ -1073,8 +1115,11 @@ const AuthorityDashboard = () => {
                                     </> : activeStage === 'queue' ? <>
                                       <Send className="w-4 h-4 mr-2" />
                                       Publish
-                                    </> : 'View'}
-                                </Button>}
+                                    </> : <>
+                                      <Eye className="w-4 h-4 mr-2" />
+                                      View
+                                    </>}
+                                 </Button>}
                               </div>}
                              
                              {/* Bottom Row: Edit and More buttons - Hidden for published articles and processing stage */}
