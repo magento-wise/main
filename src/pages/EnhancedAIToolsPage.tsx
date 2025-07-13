@@ -3,6 +3,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Label } from '@/components/ui/label';
 import { 
   Bot, 
   Settings, 
@@ -99,6 +102,12 @@ const EnhancedAIToolsPage = () => {
   const [lastSyncTime, setLastSyncTime] = useState<string | null>(null);
   const [syncInProgress, setSyncInProgress] = useState(false);
   const [syncResults, setSyncResults] = useState<any>(null);
+  
+  // Button functionality state
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [testingKeys, setTestingKeys] = useState<string[]>([]);
+  const [testingAll, setTestingAll] = useState(false);
+  const [testingGroups, setTestingGroups] = useState<string[]>([]);
 
   useEffect(() => {
     if (user) {
@@ -218,6 +227,103 @@ const EnhancedAIToolsPage = () => {
       toast({
         title: "Group Sync Failed",
         description: `Could not sync ${serviceGroup} service group`,
+        variant: "destructive"
+      });
+    }
+  };
+
+  // Button handlers
+  const handleAddApiKey = () => {
+    setShowAddModal(true);
+  };
+
+  const handleTestAllApis = async () => {
+    setTestingAll(true);
+    
+    try {
+      const { data, error } = await supabase.functions.invoke('validate-api-keys', {
+        body: { manual: true, userId: user?.id }
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Test Complete",
+        description: `Tested ${data.summary?.totalKeys || 0} API keys`,
+      });
+
+      await loadApiKeysWithValidation();
+    } catch (error) {
+      console.error('Error testing all APIs:', error);
+      toast({
+        title: "Test Failed",
+        description: "Could not test all API keys",
+        variant: "destructive"
+      });
+    } finally {
+      setTestingAll(false);
+    }
+  };
+
+  const handleTestSingleKey = async (keyId: string, provider: string) => {
+    setTestingKeys(prev => [...prev, keyId]);
+    
+    try {
+      const { data, error } = await supabase.functions.invoke('test-api-validation', {
+        body: { 
+          keyId,
+          provider,
+          userId: user?.id
+        }
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Test Complete",
+        description: `${provider} API key test ${data.valid ? 'passed' : 'failed'}`,
+        variant: data.valid ? "default" : "destructive"
+      });
+
+      await loadApiKeysWithValidation();
+    } catch (error) {
+      console.error('Error testing API key:', error);
+      toast({
+        title: "Test Failed",
+        description: "Could not test API key",
+        variant: "destructive"
+      });
+    } finally {
+      setTestingKeys(prev => prev.filter(id => id !== keyId));
+    }
+  };
+
+  const saveApiKey = async (provider: string, apiKey: string, keyName?: string) => {
+    try {
+      const { error } = await supabase
+        .from('user_api_keys')
+        .insert({
+          user_id: user?.id,
+          api_provider: provider,
+          api_key: apiKey,
+          api_name: keyName || `${provider.charAt(0).toUpperCase()}${provider.slice(1)} API Key`,
+          is_active: true
+        });
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: "API key added successfully"
+      });
+
+      setShowAddModal(false);
+      await loadApiKeysWithValidation();
+    } catch (error) {
+      console.error('Error saving API key:', error);
+      toast({
+        title: "Error",
+        description: "Failed to add API key",
         variant: "destructive"
       });
     }
@@ -371,11 +477,23 @@ const EnhancedAIToolsPage = () => {
                 )}
                 {syncInProgress ? 'Syncing...' : 'Sync All Services'}
               </Button>
-              <Button variant="outline" className="border-white/20 text-white">
-                <TestTube className="w-4 h-4 mr-2" />
+              <Button 
+                variant="outline" 
+                className="border-white/20 text-white"
+                onClick={handleTestAllApis}
+                disabled={testingAll}
+              >
+                {testingAll ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <TestTube className="w-4 h-4 mr-2" />
+                )}
                 Test All APIs
               </Button>
-              <Button className="bg-primary">
+              <Button 
+                className="bg-primary"
+                onClick={handleAddApiKey}
+              >
                 <Plus className="w-4 h-4 mr-2" />
                 Add API Key
               </Button>
@@ -538,10 +656,15 @@ const EnhancedAIToolsPage = () => {
                           <Button
                             size="sm"
                             variant="ghost"
-                            onClick={() => testApiKey(apiKey.id, apiKey.api_provider)}
+                            onClick={() => handleTestSingleKey(apiKey.id, apiKey.api_provider)}
+                            disabled={testingKeys.includes(apiKey.id)}
                             className="text-blue-400 hover:text-blue-300"
                           >
-                            <TestTube className="w-3 h-3 mr-1" />
+                            {testingKeys.includes(apiKey.id) ? (
+                              <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                            ) : (
+                              <TestTube className="w-3 h-3 mr-1" />
+                            )}
                             Test
                           </Button>
                           <Button
@@ -561,8 +684,165 @@ const EnhancedAIToolsPage = () => {
             ))
           )}
         </div>
+
+        {/* Add API Key Modal */}
+        <AddApiKeyModal 
+          isOpen={showAddModal}
+          onClose={() => setShowAddModal(false)}
+          onSuccess={saveApiKey}
+        />
       </div>
     </div>
+  );
+};
+
+// Add API Key Modal Component
+const AddApiKeyModal = ({ isOpen, onClose, onSuccess }: {
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess: (provider: string, apiKey: string, keyName?: string) => void;
+}) => {
+  const [selectedService, setSelectedService] = useState('');
+  const [apiKey, setApiKey] = useState('');
+  const [keyName, setKeyName] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+
+  const serviceOptions = [
+    { value: 'openai', label: 'OpenAI / ChatGPT', group: 'openai' },
+    { value: 'anthropic', label: 'Anthropic Claude', group: 'anthropic' },
+    { value: 'youtube', label: 'YouTube Data API', group: 'youtube' },
+    { value: 'resend', label: 'Resend Email', group: 'email' },
+    { value: 'sendgrid', label: 'SendGrid Email', group: 'email' },
+    { value: 'mailgun', label: 'Mailgun Email', group: 'email' }
+  ];
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!selectedService || !apiKey.trim()) {
+      return;
+    }
+
+    setIsLoading(true);
+    
+    try {
+      await onSuccess(selectedService, apiKey.trim(), keyName.trim() || undefined);
+      
+      // Reset form
+      setSelectedService('');
+      setApiKey('');
+      setKeyName('');
+    } catch (error) {
+      console.error('Error in modal submit:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const getServiceIcon = (service: string) => {
+    switch (service.toLowerCase()) {
+      case 'openai': return <Bot className="w-4 h-4" />;
+      case 'anthropic': return <Brain className="w-4 h-4" />;
+      case 'youtube': return <Youtube className="w-4 h-4" />;
+      case 'resend':
+      case 'sendgrid':
+      case 'mailgun': return <Mail className="w-4 h-4" />;
+      default: return <Key className="w-4 h-4" />;
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="bg-slate-800 border-slate-700 text-white">
+        <DialogHeader>
+          <DialogTitle className="text-xl font-bold">Add API Key</DialogTitle>
+          <DialogDescription className="text-gray-300">
+            Add a new API key for your AI services. This will be securely stored and used for content generation.
+          </DialogDescription>
+        </DialogHeader>
+        
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="service" className="text-sm font-medium">
+              Service Provider
+            </Label>
+            <Select value={selectedService} onValueChange={setSelectedService}>
+              <SelectTrigger className="bg-slate-700 border-slate-600">
+                <SelectValue placeholder="Select a service..." />
+              </SelectTrigger>
+              <SelectContent className="bg-slate-700 border-slate-600">
+                {serviceOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value} className="text-white">
+                    <div className="flex items-center gap-2">
+                      {getServiceIcon(option.value)}
+                      {option.label}
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="keyName" className="text-sm font-medium">
+              Key Name (Optional)
+            </Label>
+            <Input
+              id="keyName"
+              type="text"
+              value={keyName}
+              onChange={(e) => setKeyName(e.target.value)}
+              placeholder="e.g., Production OpenAI Key"
+              className="bg-slate-700 border-slate-600 text-white"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="apiKey" className="text-sm font-medium">
+              API Key <span className="text-red-400">*</span>
+            </Label>
+            <Input
+              id="apiKey"
+              type="password"
+              value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)}
+              placeholder="Enter your API key..."
+              className="bg-slate-700 border-slate-600 text-white"
+              required
+            />
+          </div>
+
+          <div className="flex gap-3 pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              className="flex-1 border-slate-600 text-white"
+              disabled={isLoading}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              className="flex-1 bg-blue-600 hover:bg-blue-700"
+              disabled={isLoading || !selectedService || !apiKey.trim()}
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Adding...
+                </>
+              ) : (
+                <>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add API Key
+                </>
+              )}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 };
 
