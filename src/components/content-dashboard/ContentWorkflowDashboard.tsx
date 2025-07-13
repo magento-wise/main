@@ -500,24 +500,24 @@ const ContentWorkflowDashboard = () => {
           workflow_stage: item.workflow_stage
         });
         return (
-          <div className="flex gap-2">
+          <div className="flex gap-2 w-full">
             <Button
               size="sm"
               variant="outline"
-              className="border-indigo-500/20 text-indigo-400 hover:bg-indigo-500/10 hover-scale"
+              className="border-blue-500/30 text-blue-400 hover:bg-blue-500/10 flex-1"
               onClick={() => {
                 console.log('👁️ Review button clicked for:', item.title);
                 setReviewArticle(item);
               }}
             >
-              <Eye className="w-4 h-4 mr-2" />
-              Review
+              <Eye className="w-4 h-4 mr-1" />
+              Preview
             </Button>
             <Button
               size="sm"
               onClick={() => handleFinalApproval(item.id)}
               disabled={isProcessing}
-              className="bg-green-600 hover:bg-green-700 text-white hover-scale"
+              className="bg-green-600 hover:bg-green-700 text-white flex-1"
             >
               {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
               Approve
