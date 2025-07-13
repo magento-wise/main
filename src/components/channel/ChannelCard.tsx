@@ -79,11 +79,37 @@ const ChannelCard = ({
   const [filterableVideos, setFilterableVideos] = useState(0);
   const [processingProgress, setProcessingProgress] = useState(0);
   const [durationSettings, setDurationSettings] = useState({
-    youtube_min_duration_seconds: 480, // 8 minutes default
-    youtube_max_duration_seconds: 7200, // 2 hours default
-    youtube_exclude_shorts: false,
-    youtube_shorts_max_duration_seconds: 60
+    min_duration_seconds: 480, // 8 minutes default
+    max_duration_seconds: 7200, // 2 hours default
+    exclude_shorts: false,
+    shorts_max_duration_seconds: 60
   });
+
+  // Load duration settings
+  useEffect(() => {
+    const loadDurationSettings = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('youtube_duration_settings')
+          .select('*')
+          .limit(1)
+          .single();
+        
+        if (data && !error) {
+          setDurationSettings({
+            min_duration_seconds: data.min_duration_seconds || 480,
+            max_duration_seconds: data.max_duration_seconds || 7200,
+            exclude_shorts: data.exclude_shorts || false,
+            shorts_max_duration_seconds: data.shorts_max_duration_seconds || 60
+          });
+        }
+      } catch (error) {
+        console.error('Error loading duration settings:', error);
+      }
+    };
+
+    loadDurationSettings();
+  }, []);
   const [processingStatus, setProcessingStatus] = useState<ProcessingStatus | null>(
     channel.processing_status || null
   );
@@ -795,7 +821,7 @@ const ChannelCard = ({
                     <Info className="w-3 h-3" />
                     <span>
                       ~{filterableVideos} videos estimated to meet duration criteria 
-                      (min: {Math.floor(durationSettings.youtube_min_duration_seconds / 60)}min{durationSettings.youtube_exclude_shorts ? ', no Shorts' : ''})
+                      (min: {Math.floor(durationSettings.min_duration_seconds / 60)}min{durationSettings.exclude_shorts ? ', no Shorts' : ''})
                     </span>
                   </div>
                 )}

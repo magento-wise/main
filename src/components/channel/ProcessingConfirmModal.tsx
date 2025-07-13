@@ -21,9 +21,9 @@ export function ProcessingConfirmModal({
 }: ProcessingConfirmModalProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [durationSettings, setDurationSettings] = useState({
-    youtube_min_duration_seconds: 480,
-    youtube_exclude_shorts: false,
-    youtube_shorts_max_duration_seconds: 60
+    min_duration_seconds: 480,
+    exclude_shorts: false,
+    shorts_max_duration_seconds: 60
   });
   
   // Load duration settings
@@ -31,16 +31,16 @@ export function ProcessingConfirmModal({
     const loadDurationSettings = async () => {
       try {
         const { data, error } = await supabase
-          .from('system_config')
+          .from('youtube_duration_settings')
           .select('*')
           .limit(1)
           .single();
         
         if (data && !error) {
           setDurationSettings({
-            youtube_min_duration_seconds: data.youtube_min_duration_seconds || 480,
-            youtube_exclude_shorts: data.youtube_exclude_shorts || false,
-            youtube_shorts_max_duration_seconds: data.youtube_shorts_max_duration_seconds || 60
+            min_duration_seconds: data.min_duration_seconds || 480,
+            exclude_shorts: data.exclude_shorts || false,
+            shorts_max_duration_seconds: data.shorts_max_duration_seconds || 60
           });
         }
       } catch (error) {
@@ -95,9 +95,9 @@ export function ProcessingConfirmModal({
                 <div className="text-blue-700 dark:text-blue-300 text-sm space-y-1">
                   <p><strong>Processing Criteria:</strong></p>
                   <ul className="list-disc list-inside space-y-1 text-xs">
-                    <li>Minimum duration: {Math.floor(durationSettings.youtube_min_duration_seconds / 60)} minutes</li>
-                    {durationSettings.youtube_exclude_shorts && (
-                      <li>Excludes YouTube Shorts (under {durationSettings.youtube_shorts_max_duration_seconds}s)</li>
+                    <li>Minimum duration: {Math.floor(durationSettings.min_duration_seconds / 60)} minutes</li>
+                    {durationSettings.exclude_shorts && (
+                      <li>Excludes YouTube Shorts (under {durationSettings.shorts_max_duration_seconds}s)</li>
                     )}
                     <li>Videos not already processed</li>
                   </ul>

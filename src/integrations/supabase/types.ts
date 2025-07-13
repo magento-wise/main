@@ -2629,6 +2629,36 @@ export type Database = {
           },
         ]
       }
+      youtube_duration_settings: {
+        Row: {
+          created_at: string
+          exclude_shorts: boolean
+          id: string
+          max_duration_seconds: number
+          min_duration_seconds: number
+          shorts_max_duration_seconds: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          exclude_shorts?: boolean
+          id?: string
+          max_duration_seconds?: number
+          min_duration_seconds?: number
+          shorts_max_duration_seconds?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          exclude_shorts?: boolean
+          id?: string
+          max_duration_seconds?: number
+          min_duration_seconds?: number
+          shorts_max_duration_seconds?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
