@@ -515,17 +515,19 @@ const AuthorityDashboard = () => {
   };
 
   // Use the direct API generation hook
-  const { generateArticle, isGenerating, generatingArticleId } = useDirectApiGeneration();
+  const {
+    generateArticle,
+    isGenerating,
+    generatingArticleId
+  } = useDirectApiGeneration();
 
   // Handle manual article generation retry using direct API calls
   const handleViewArticle = async (articleId: string) => {
     try {
-      const { data: article, error } = await supabase
-        .from('articles')
-        .select('*')
-        .eq('id', articleId)
-        .single();
-
+      const {
+        data: article,
+        error
+      } = await supabase.from('articles').select('*').eq('id', articleId).single();
       if (error) {
         console.error('Error fetching article:', error);
         toast({
@@ -535,18 +537,16 @@ const AuthorityDashboard = () => {
         });
         return;
       }
-
       setViewingArticle(article);
     } catch (error) {
       console.error('Error viewing article:', error);
       toast({
-        title: "Error", 
+        title: "Error",
         description: "Failed to load article",
         variant: "destructive"
       });
     }
   };
-
   const handleManualGeneration = async (articleId: string, previewId?: string) => {
     if (!user?.id) {
       toast({
@@ -556,7 +556,6 @@ const AuthorityDashboard = () => {
       });
       return;
     }
-    
     await generateArticle(articleId, previewId, user.id, () => {
       refetch(); // Refresh the data on success
     });
@@ -566,13 +565,11 @@ const AuthorityDashboard = () => {
   const handleDeleteArticle = async (articleId: string, title: string) => {
     try {
       console.log('Deleting article:', articleId);
-      
+
       // Delete the article
-      const { error: deleteError } = await supabase
-        .from('articles')
-        .delete()
-        .eq('id', articleId);
-      
+      const {
+        error: deleteError
+      } = await supabase.from('articles').delete().eq('id', articleId);
       if (deleteError) {
         console.error('Error deleting article:', deleteError);
         toast({
@@ -582,12 +579,11 @@ const AuthorityDashboard = () => {
         });
         return;
       }
-
       toast({
         title: "Article Deleted",
         description: `"${title}" has been successfully deleted.`
       });
-      
+
       // Refresh the data
       refetch();
     } catch (error) {
@@ -635,8 +631,10 @@ const AuthorityDashboard = () => {
       try {
         // Get customer language setting
         const customerLanguage = customerData?.strategy_settings?.language || 'auto-detect';
-        
-        const { data: generationData, error: generationError } = await supabase.functions.invoke('generate-articles', {
+        const {
+          data: generationData,
+          error: generationError
+        } = await supabase.functions.invoke('generate-articles', {
           body: {
             user_id: user?.id,
             customer_id: customerId,
@@ -645,7 +643,6 @@ const AuthorityDashboard = () => {
             language: customerLanguage
           }
         });
-        
         if (generationError) {
           console.error('Error triggering article generation:', generationError);
           toast({
@@ -1027,14 +1024,7 @@ const AuthorityDashboard = () => {
                                   <CheckCircle2 className="w-4 h-4" />
                                 </Button>
                                 
-                                <Button onClick={() => navigate('/dashboard')} disabled={approvingId === item.id} size="sm" style={{
-                            backgroundColor: '#3b82f6',
-                            color: 'white',
-                            borderRadius: '6px',
-                            padding: '8px 16px'
-                          }} className="transition-all duration-200 hover:bg-blue-600">
-                                  <Eye className="w-4 h-4" />
-                                </Button>
+                                
                                 
                                 <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" variant="ghost" style={{
                             backgroundColor: '#fecaca !important',
@@ -1073,31 +1063,28 @@ const AuthorityDashboard = () => {
                             }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
                                       <X className="w-4 h-4" />
                                     </Button>
-                                  </> : activeStage === 'generation' ? (
-                            <div className="col-span-2">
+                                  </> : activeStage === 'generation' ? <div className="col-span-2">
                               <Button onClick={() => {
-                                if (item.content) {
-                                  setReviewArticle(item);
-                                } else {
-                                  // Show a message that content is being generated
-                                  console.log("Article is being generated. Please wait...");
-                                }
-                              }} className="w-full bg-amber-600 hover:bg-amber-700" size="sm" style={{
-                                borderRadius: '6px',
-                                padding: '8px 12px'
-                              }}>
+                              if (item.content) {
+                                setReviewArticle(item);
+                              } else {
+                                // Show a message that content is being generated
+                                console.log("Article is being generated. Please wait...");
+                              }
+                            }} className="w-full bg-amber-600 hover:bg-amber-700" size="sm" style={{
+                              borderRadius: '6px',
+                              padding: '8px 12px'
+                            }}>
                                 <FileText className="w-4 h-4 mr-2" />
                                 {item.content ? 'Review Article' : 'Generating...'}
                               </Button>
-                            </div>
-                          ) : (
-                            <>
+                            </div> : <>
                               <Button onClick={() => {
-                                navigate(`/dashboard`);
-                              }} className={`${activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' : activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' : activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-gray-600 hover:bg-gray-700'}`} size="sm" style={{
-                                borderRadius: '6px',
-                                padding: '8px 16px'
-                              }}>
+                              navigate(`/dashboard`);
+                            }} className={`${activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' : activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' : activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-gray-600 hover:bg-gray-700'}`} size="sm" style={{
+                              borderRadius: '6px',
+                              padding: '8px 16px'
+                            }}>
                                       {activeStage === 'banner' ? <>
                                           <ImageIcon className="w-4 h-4 mr-2" />
                                           Review Banner
@@ -1113,46 +1100,30 @@ const AuthorityDashboard = () => {
                                         </>}
                                      </Button>
                               <Button onClick={() => {
-                                handleViewArticle(item.id);
-                              }} className="bg-blue-600 hover:bg-blue-700" size="sm" style={{
-                                borderRadius: '6px',
-                                padding: '8px 16px'
-                              }}>
+                              handleViewArticle(item.id);
+                            }} className="bg-blue-600 hover:bg-blue-700" size="sm" style={{
+                              borderRadius: '6px',
+                              padding: '8px 16px'
+                            }}>
                                 <Eye className="w-4 h-4 mr-2" />
                                 View
                               </Button>
-                            </>
-                          )}
+                            </>}
                               </div>}
                              
                              {/* Bottom Row: Edit and More buttons - Hidden for published articles and processing stage */}
                              {activeStage !== 'published' && activeStage !== 'processing' && <div className="grid grid-cols-2 gap-2">
                                 {/* Add retry button for stuck generation articles */}
-                                {activeStage === 'generation' && item.status === 'generating' && (
-                                  <Button 
-                                    onClick={() => handleManualGeneration(item.id, item.generation_article_id || item.id)}
-                                    size="sm"
-                                    variant="outline"
-                                    className="border-amber-300 text-amber-700 hover:bg-amber-50"
-                                    disabled={isGenerating && generatingArticleId === item.id}
-                                  >
+                                {activeStage === 'generation' && item.status === 'generating' && <Button onClick={() => handleManualGeneration(item.id, item.generation_article_id || item.id)} size="sm" variant="outline" className="border-amber-300 text-amber-700 hover:bg-amber-50" disabled={isGenerating && generatingArticleId === item.id}>
                                     <RefreshCw className={cn("w-4 h-4 mr-1", isGenerating && generatingArticleId === item.id && "animate-spin")} />
                                     {isGenerating && generatingArticleId === item.id ? 'Generating...' : 'Retry'}
-                                  </Button>
-                                )}
+                                  </Button>}
                                
                                {/* Add delete button for generation stage articles */}
-                               {activeStage === 'generation' && (
-                                 <Button 
-                                   onClick={() => handleDeleteArticle(item.id, item.title)}
-                                   size="sm"
-                                   variant="outline"
-                                   className="border-red-300 text-red-700 hover:bg-red-50"
-                                 >
+                               {activeStage === 'generation' && <Button onClick={() => handleDeleteArticle(item.id, item.title)} size="sm" variant="outline" className="border-red-300 text-red-700 hover:bg-red-50">
                                    <Trash2 className="w-4 h-4 mr-1" />
                                    Delete
-                                 </Button>
-                               )}
+                                 </Button>}
                                
                                <DropdownMenu>
                                  <DropdownMenuTrigger asChild>
@@ -1206,45 +1177,27 @@ const AuthorityDashboard = () => {
             <DialogTitle className="text-white flex items-center gap-3">
               <FileText className="w-5 h-5 text-amber-400" />
               {reviewArticle?.title}
-              {reviewArticle?.channel_name && (
-                <>
+              {reviewArticle?.channel_name && <>
                   <span>•</span>
                   <span>Channel: {reviewArticle.channel_name}</span>
-                </>
-              )}
+                </>}
             </DialogTitle>
           </DialogHeader>
           
           <ScrollArea className="h-[60vh] mt-4">
             <div className="prose prose-slate prose-invert max-w-none">
-              {reviewArticle?.content ? (
-                <div 
-                  className="text-slate-300 leading-relaxed whitespace-pre-line"
-                  dangerouslySetInnerHTML={{
-                    __html: reviewArticle.content
-                      ?.replace(/\n\n/g, '</p><p>')
-                      ?.replace(/^/, '<p>')
-                      ?.replace(/$/, '</p>')
-                      || ''
-                  }}
-                />
-              ) : (
-                <div className="text-center py-12 text-slate-400">
+              {reviewArticle?.content ? <div className="text-slate-300 leading-relaxed whitespace-pre-line" dangerouslySetInnerHTML={{
+              __html: reviewArticle.content?.replace(/\n\n/g, '</p><p>')?.replace(/^/, '<p>')?.replace(/$/, '</p>') || ''
+            }} /> : <div className="text-center py-12 text-slate-400">
                   <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
                   <p>No content available yet.</p>
                   <p className="text-sm mt-2">The article is still being generated.</p>
-                </div>
-              )}
+                </div>}
             </div>
           </ScrollArea>
 
           <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-slate-700">
-            <Button
-              variant="outline"
-              size="sm"
-              className="border-slate-600 text-slate-300 hover:bg-slate-700/50"
-              onClick={() => setReviewArticle(null)}
-            >
+            <Button variant="outline" size="sm" className="border-slate-600 text-slate-300 hover:bg-slate-700/50" onClick={() => setReviewArticle(null)}>
               Close
             </Button>
           </div>
@@ -1263,35 +1216,21 @@ const AuthorityDashboard = () => {
 
           <ScrollArea className="max-h-[70vh]">
             <div className="prose prose-slate prose-invert max-w-none">
-              {viewingArticle?.content ? (
-                <div 
-                  className="text-slate-300 leading-relaxed"
-                  dangerouslySetInnerHTML={{
-                    __html: viewingArticle.content
-                  }}
-                />
-              ) : (
-                <div className="text-center py-12 text-slate-400">
+              {viewingArticle?.content ? <div className="text-slate-300 leading-relaxed" dangerouslySetInnerHTML={{
+              __html: viewingArticle.content
+            }} /> : <div className="text-center py-12 text-slate-400">
                   <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
                   <p>No content available yet.</p>
                   <p className="text-sm mt-2">The article is still being generated.</p>
-                </div>
-              )}
+                </div>}
             </div>
           </ScrollArea>
 
           <div className="flex justify-between items-center gap-3 mt-6 pt-4 border-t border-slate-700">
             <div className="text-sm text-slate-400">
-              {viewingArticle?.channel_name && (
-                <span>Channel: {viewingArticle.channel_name}</span>
-              )}
+              {viewingArticle?.channel_name && <span>Channel: {viewingArticle.channel_name}</span>}
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="border-slate-600 text-slate-300 hover:bg-slate-700/50"
-              onClick={() => setViewingArticle(null)}
-            >
+            <Button variant="outline" size="sm" className="border-slate-600 text-slate-300 hover:bg-slate-700/50" onClick={() => setViewingArticle(null)}>
               Close
             </Button>
           </div>
