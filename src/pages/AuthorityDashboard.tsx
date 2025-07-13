@@ -1081,7 +1081,7 @@ const AuthorityDashboard = () => {
                                 padding: '8px 16px'
                               }}>
                                 <Plus className="w-4 h-4 mr-2" />
-                                Action
+                                View
                               </Button>
                             </>
                           )}
