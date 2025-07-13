@@ -517,8 +517,11 @@ const EnhancedAIToolsPage = () => {
                 Test All APIs
               </Button>
               <Button 
-                className="bg-primary"
-                onClick={handleAddApiKey}
+                className="bg-primary hover:bg-primary/90"
+                onClick={() => {
+                  console.log('Add API Key button clicked');
+                  handleAddApiKey();
+                }}
               >
                 <Plus className="w-4 h-4 mr-2" />
                 Add API Key
