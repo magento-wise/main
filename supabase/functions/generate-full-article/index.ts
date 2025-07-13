@@ -236,7 +236,7 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
     return matchClaude || matchAnthropic;
   })?.api_key;
 
-  console.log('🔑 User's personal API keys found:');
+  console.log('🔑 User\'s personal API keys found:');
   console.log('  - OpenAI:', !!openaiApiKey ? '✅ Available' : '❌ Not found');
   console.log('  - Anthropic:', !!anthropicApiKey ? '✅ Available' : '❌ Not found');
 
