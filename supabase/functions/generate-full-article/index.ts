@@ -434,7 +434,7 @@ Generate the complete article now, ensuring it perfectly aligns with the user's 
           'anthropic-version': '2023-06-01'
         },
         body: JSON.stringify({
-          model: 'claude-sonnet-4-20250514', // Latest Claude 4 Sonnet
+          model: 'claude-3-5-sonnet-20241022', // Latest available Claude model
           max_tokens: 4000,
           messages: [
             { 
@@ -579,7 +579,7 @@ Generate the complete article now, ensuring it perfectly aligns with the user's 
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          model: 'gpt-4.1-2025-04-14', // Latest GPT-4.1
+          model: 'gpt-4o-mini', // Use available OpenAI model
           messages: [
             { 
               role: 'system', 
