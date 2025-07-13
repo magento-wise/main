@@ -16,6 +16,7 @@ import Dashboard from "./pages/Dashboard";
 import AuthorityDashboard from "./pages/AuthorityDashboard";
 import OnBoarding from "./pages/OnBoarding";
 import Users from "./pages/Users";
+import PublishingQueuePage from "./pages/PublishingQueuePage";
 
 
 import ApprovedArticles from "./pages/admin/ApprovedArticlesBackup";
@@ -112,6 +113,7 @@ const AppContent = () => {
               
               <Route path="/content-dashboard" element={<ContentPipelineDashboard />} />
               <Route path="/dashboard/content" element={<ContentPipelineDashboard />} />
+              <Route path="/publishing-queue" element={<PublishingQueuePage />} />
               
               <Route path="/strategy" element={<Strategy />} />
               <Route path="/banner-settings" element={<BannerSettings />} />
