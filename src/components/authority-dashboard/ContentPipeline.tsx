@@ -662,7 +662,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
       if (error) throw error;
 
-      // 3. Remove from "ממתין לבדיקה" array immediately (optimistic update)
+      // 3. Remove from "Awaiting Review" array immediately (optimistic update)
       setLocalArticlePreviews(prev => 
         prev.map(preview => 
           preview.id === itemId 
@@ -767,7 +767,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       items: contentQueue.filter(item => item.status === 'processing')
     },
     'review': {
-      name: '👁️ ממתין לבדיקה',
+      name: '👁️ Awaiting Review',
       color: 'border-orange-500/30 bg-orange-500/5',
       icon: Eye,
       items: localArticlePreviews.filter(preview => 
@@ -1470,7 +1470,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                 </div>
                 <div className="text-center">
                   <div className="text-3xl font-bold text-orange-400 mb-2 hc-mode:text-hc-text">{articlePreviews.filter(p => p.status === 'pending').length}</div>
-                  <div className="text-base text-white font-medium hc-mode:text-hc-text">ממתין לבדיקה</div>
+                  <div className="text-base text-white font-medium hc-mode:text-hc-text">Awaiting Review</div>
                 </div>
                 <div className="text-center">
                   <div className="text-3xl font-bold text-green-400 mb-2 hc-mode:text-hc-text">{articles.filter(a => a.status === 'published').length}</div>

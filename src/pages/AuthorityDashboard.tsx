@@ -126,7 +126,7 @@ const stageColors = {
 };
 const stages: Stage[] = [{
   id: 'review',
-  title: 'ממתין לבדיקה',
+  title: 'Awaiting Review',
   description: 'Ready for Review',
   icon: Eye,
   bgColor: 'bg-slate-50',
@@ -221,7 +221,7 @@ const EnhancedChannelRemovalDialog: React.FC<EnhancedChannelRemovalDialogProps> 
                 <div className="flex items-center gap-2">
                   <div className="w-2 h-2 bg-amber-400 rounded-full"></div>
                   <span>
-                    Remove {awaitingReviewCount !== null ? awaitingReviewCount : '...'} articles currently in 'ממתין לבדיקה' from this channel
+                    Remove {awaitingReviewCount !== null ? awaitingReviewCount : '...'} articles currently in 'Awaiting Review' from this channel
                   </span>
                 </div>
                 
@@ -370,7 +370,7 @@ const AuthorityDashboard = () => {
     let stageItems: any[] = [];
     switch (stage) {
       case 'review':
-        // ממתין לבדיקה should show article_previews with 'awaiting_review' status
+        // Awaiting Review should show article_previews with 'awaiting_review' status
         stageItems = articlePreviews?.filter(item => item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') || [];
         console.log('Review items found:', stageItems.length, stageItems);
         break;
@@ -406,7 +406,7 @@ const AuthorityDashboard = () => {
     let stageItems: any[] = [];
     switch (stage) {
       case 'review':
-        // ממתין לבדיקה shows article_previews with 'awaiting_review' status
+        // Awaiting Review shows article_previews with 'awaiting_review' status
         stageItems = articlePreviews?.filter(item => item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') || [];
         break;
       case 'generation':
@@ -434,7 +434,7 @@ const AuthorityDashboard = () => {
     return filteredItems.length;
   };
 
-  // Pre-removal analysis: Count articles in "ממתין לבדיקה" from this channel
+  // Pre-removal analysis: Count articles in "Awaiting Review" from this channel
   const getChannelAwaitingReviewCount = async (channelName: string) => {
     try {
       const {
@@ -472,7 +472,7 @@ const AuthorityDashboard = () => {
       }
       const channelId = channels[0].id;
 
-      // Step 2: Count and remove ONLY "ממתין לבדיקה" articles from this channel
+      // Step 2: Count and remove ONLY "Awaiting Review" articles from this channel
       const {
         data: awaitingReviewArticles,
         error: countError
@@ -480,7 +480,7 @@ const AuthorityDashboard = () => {
       if (countError) throw countError;
       const awaitingReviewCount = awaitingReviewArticles?.length || 0;
 
-      // Step 3: Remove only "ממתין לבדיקה" articles from this channel
+      // Step 3: Remove only "Awaiting Review" articles from this channel
       if (awaitingReviewCount > 0) {
         const {
           error: deleteArticlesError

@@ -51,7 +51,7 @@ const UserReviewStage: React.FC<UserReviewStageProps> = ({ data }) => {
 
   const getStatusText = () => {
     if (data.details.pendingReview > 0) {
-      return `ממתין לבדיקה (${data.details.pendingReview})`;
+      return `Awaiting Review (${data.details.pendingReview})`;
     } else if (data.details.reviewOverdue > 0) {
       return `Review Overdue (${data.details.reviewOverdue})`;
     } else if (data.status === 'healthy') {
