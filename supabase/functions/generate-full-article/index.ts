@@ -204,82 +204,19 @@ serve(async (req) => {
 });
 
 async function generateArticleContent(preview: any, customer: any, supabaseClient: any, userId: string) {
-  // Get user's personal API keys from their AI integrations
-  console.log('🔑 Starting API key fetch for user:', userId);
-  console.log('🔑 User ID type:', typeof userId);
-  console.log('🔑 User ID length:', userId?.length);
+  // Use Supabase secrets for API keys instead of user_api_keys table
+  console.log('🔑 Using Supabase secrets for API keys...');
   
-  const { data: userApiKeys, error: apiKeysError } = await supabaseClient
-    .from('user_api_keys')
-    .select('api_provider, api_key, is_active, user_id')
-    .eq('user_id', userId)
-    .eq('is_active', true);
+  const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
+  const anthropicApiKey = Deno.env.get('ANTHROPIC_API_KEY');
 
-  console.log('🔍 Raw API keys query result:', {
-    data: userApiKeys,
-    error: apiKeysError,
-    dataLength: userApiKeys?.length || 0
-  });
+  console.log('🔑 API keys available:');
+  console.log('  - OpenAI:', !!openaiApiKey);
+  console.log('  - Anthropic:', !!anthropicApiKey);
 
-  if (apiKeysError) {
-    console.error('❌ Error fetching API keys:', apiKeysError);
-    throw new Error(`Failed to fetch user API keys: ${apiKeysError.message}`);
-  }
-
-  console.log('🔍 Detailed API keys found:');
-  userApiKeys?.forEach((key, index) => {
-    console.log(`  [${index}] Provider: "${key.api_provider}", Active: ${key.is_active}, HasKey: ${!!key.api_key}, UserID: ${key.user_id}`);
-  });
-
-  // Extract all available AI provider keys with exact and partial matches
-  const openaiApiKey = userApiKeys?.find(key => {
-    const provider = key.api_provider.toLowerCase();
-    const match = provider === 'openai' || provider.includes('openai');
-    console.log(`🔍 OpenAI check: "${key.api_provider}" -> ${match}`);
-    return match;
-  })?.api_key;
-
-  const anthropicApiKey = userApiKeys?.find(key => {
-    const provider = key.api_provider.toLowerCase();
-    const matchClaude = provider === 'claude' || provider.includes('claude');
-    const matchAnthropic = provider === 'anthropic' || provider.includes('anthropic');
-    const match = matchClaude || matchAnthropic;
-    console.log(`🔍 Claude/Anthropic check: "${key.api_provider}" -> claude:${matchClaude}, anthropic:${matchAnthropic}, match:${match}`);
-    return match;
-  })?.api_key;
-
-  const xaiApiKey = userApiKeys?.find(key => {
-    const provider = key.api_provider.toLowerCase();
-    const match = provider === 'xai' || provider === 'grok' || provider.includes('xai') || provider.includes('grok');
-    console.log(`🔍 xAI/Grok check: "${key.api_provider}" -> ${match}`);
-    return match;
-  })?.api_key;
-
-  const deepseekApiKey = userApiKeys?.find(key => {
-    const provider = key.api_provider.toLowerCase();
-    const match = provider === 'deepseek' || provider.includes('deepseek');
-    console.log(`🔍 DeepSeek check: "${key.api_provider}" -> ${match}`);
-    return match;
-  })?.api_key;
-
-  const geminiApiKey = userApiKeys?.find(key => {
-    const provider = key.api_provider.toLowerCase();
-    const match = provider === 'gemini' || provider === 'google' || provider.includes('gemini') || provider.includes('google');
-    console.log(`🔍 Gemini/Google check: "${key.api_provider}" -> ${match}`);
-    return match;
-  })?.api_key;
-
-  console.log('🔑 Final API provider results:');
-  console.log('  - OpenAI:', !!openaiApiKey, openaiApiKey ? '(key found)' : '(no key)');
-  console.log('  - Anthropic:', !!anthropicApiKey, anthropicApiKey ? '(key found)' : '(no key)');
-  console.log('  - xAI/Grok:', !!xaiApiKey);
-  console.log('  - DeepSeek:', !!deepseekApiKey);
-  console.log('  - Gemini:', !!geminiApiKey);
-
-  if (!openaiApiKey && !anthropicApiKey && !xaiApiKey && !deepseekApiKey && !geminiApiKey) {
-    console.error('❌ No AI API keys found after all checks!');
-    console.error('Available keys in database:', userApiKeys?.map(k => k.api_provider));
-    throw new Error('No AI API keys configured. Please add at least one AI API key (OpenAI, Anthropic, xAI, DeepSeek, or Gemini) in Settings > AI Tools.');
+  if (!openaiApiKey && !anthropicApiKey) {
+    console.error('❌ No AI API keys found in Supabase secrets!');
+    throw new Error('No AI API keys configured. Please add OPENAI_API_KEY or ANTHROPIC_API_KEY to your Supabase secrets.');
   }
 
   const brandVoice = customer.brand_settings?.brand_voice || 'Professional and engaging';
@@ -421,7 +358,7 @@ Generate the complete article now, ensuring it perfectly aligns with the user's 
     let generatedText = '';
     let aiProvider = '';
 
-    // Try providers in order: Anthropic Claude, xAI Grok, DeepSeek, Gemini, then OpenAI
+    // Try providers in order: Anthropic Claude, then OpenAI
     if (anthropicApiKey) {
       console.log('🧠 Using Anthropic Claude for article generation...');
       aiProvider = 'Claude';
@@ -456,116 +393,6 @@ Generate the complete article now, ensuring it perfectly aligns with the user's 
       generatedText = data.content?.[0]?.text;
       if (!generatedText) {
         throw new Error('No content generated from Claude');
-      }
-      
-    } else if (xaiApiKey) {
-      console.log('⭐ Using xAI Grok for article generation...');
-      aiProvider = 'Grok';
-      
-      const response = await fetch('https://api.x.ai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${xaiApiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: 'grok-beta',
-          messages: [
-            { 
-              role: 'system', 
-              content: 'You are an expert content writer who creates engaging, high-quality articles that drive engagement and conversions.'
-            },
-            { role: 'user', content: prompt }
-          ],
-          temperature: 0.7,
-          max_tokens: 4000
-        }),
-      });
-
-      const data = await response.json();
-      
-      if (!response.ok) {
-        console.error('🤖 xAI API error details:', data.error);
-        throw new Error(`xAI API error: ${data.error?.message || 'Unknown error'}`);
-      }
-
-      generatedText = data.choices[0]?.message?.content;
-      if (!generatedText) {
-        throw new Error('No content generated from xAI Grok');
-      }
-      
-    } else if (deepseekApiKey) {
-      console.log('🚀 Using DeepSeek for article generation...');
-      aiProvider = 'DeepSeek';
-      
-      const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${deepseekApiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: 'deepseek-chat',
-          messages: [
-            { 
-              role: 'system', 
-              content: 'You are an expert content writer who creates engaging, high-quality articles that drive engagement and conversions.'
-            },
-            { role: 'user', content: prompt }
-          ],
-          temperature: 0.7,
-          max_tokens: 4000
-        }),
-      });
-
-      const data = await response.json();
-      
-      if (!response.ok) {
-        console.error('🤖 DeepSeek API error details:', data.error);
-        throw new Error(`DeepSeek API error: ${data.error?.message || 'Unknown error'}`);
-      }
-
-      generatedText = data.choices[0]?.message?.content;
-      if (!generatedText) {
-        throw new Error('No content generated from DeepSeek');
-      }
-      
-    } else if (geminiApiKey) {
-      console.log('✨ Using Google Gemini for article generation...');
-      aiProvider = 'Gemini';
-      
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${geminiApiKey}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                {
-                  text: `You are an expert content writer who creates engaging, high-quality articles that drive engagement and conversions.\n\n${prompt}`
-                }
-              ]
-            }
-          ],
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 4000,
-          }
-        }),
-      });
-
-      const data = await response.json();
-      
-      if (!response.ok) {
-        console.error('🤖 Gemini API error details:', data.error);
-        throw new Error(`Gemini API error: ${data.error?.message || 'Unknown error'}`);
-      }
-
-      generatedText = data.candidates[0]?.content?.parts[0]?.text;
-      if (!generatedText) {
-        throw new Error('No content generated from Gemini');
       }
       
     } else if (openaiApiKey) {
