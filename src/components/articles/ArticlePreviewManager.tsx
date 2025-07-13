@@ -338,7 +338,7 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
       // Get customer data for usage tracking
       const { data: customer, error: customerError } = await supabase
         .from('customers')
-        .select('id, user_id')
+        .select('id, user_id, strategy_settings')
         .eq('user_id', preview.user_id)
         .single();
 
@@ -369,7 +369,7 @@ Make the content valuable, engaging, and actionable for readers.`;
           prompt: prompt,
           maxTokens: 3000,
           temperature: 0.7,
-          language: 'English',
+          language: (customer?.strategy_settings as any)?.language || 'English',
           isFullArticle: true,
           userId: preview.user_id,
           customerId: customer?.id,

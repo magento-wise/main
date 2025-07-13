@@ -303,7 +303,7 @@ Return the response as JSON in this format:
       // Get customer ID first
       const { data: customer, error: customerError } = await supabase
         .from('customers')
-        .select('id')
+        .select('id, strategy_settings')
         .eq('user_id', userId)
         .single();
       
@@ -365,7 +365,7 @@ Return the response as JSON in this format:
           customer_id: customer.id,
           preview_ids: [previewIdToUse],
           isFullArticle: true,
-          language: 'auto-detect'
+          language: (customer?.strategy_settings as any)?.language || 'auto-detect'
         }
       });
 

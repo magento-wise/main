@@ -266,6 +266,7 @@ const AuthorityDashboard = () => {
     weeklyImprovement: 0
   });
   const [customerId, setCustomerId] = useState<string>('');
+  const [customerData, setCustomerData] = useState<any>(null);
   const [userName, setUserName] = useState('');
   const [loading, setLoading] = useState(true);
   const [activeStage, setActiveStage] = useState<StageType>('review');
@@ -324,10 +325,12 @@ const AuthorityDashboard = () => {
       try {
         const {
           data: customer
-        } = await supabase.from('customers').select('id, full_name').eq('user_id', user.id).single();
+        } = await supabase.from('customers').select('id, full_name, strategy_settings').eq('user_id', user.id).single();
         if (customer) {
           setCustomerId(customer.id);
           setUserName(customer.full_name || user.email?.split('@')[0] || 'User');
+          // Store customer data for language access
+          setCustomerData(customer);
         }
       } catch (error) {
         console.error('Error fetching user data:', error);
@@ -630,13 +633,16 @@ const AuthorityDashboard = () => {
       // Trigger automatic article generation
       console.log('Triggering article generation for preview:', itemId);
       try {
+        // Get customer language setting
+        const customerLanguage = customerData?.strategy_settings?.language || 'auto-detect';
+        
         const { data: generationData, error: generationError } = await supabase.functions.invoke('generate-articles', {
           body: {
             user_id: user?.id,
             customer_id: customerId,
             preview_ids: [itemId],
             isFullArticle: true,
-            language: 'auto-detect'
+            language: customerLanguage
           }
         });
         
