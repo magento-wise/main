@@ -48,6 +48,7 @@ import {
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { PublishingControls } from '@/components/publishing/PublishingControls';
+import { DirectApiGeneration } from '@/services/directApiGeneration';
 
 interface Article {
   id: string;
@@ -217,7 +218,7 @@ const ContentStudio = () => {
 
       if (!approvedPreviews || approvedPreviews.length === 0) {
         toast({
-          title: "No Previews Ready",
+          title: "No Previews Ready", 
           description: "Approve some article previews first to generate full articles.",
           variant: "destructive"
         });
@@ -226,26 +227,46 @@ const ContentStudio = () => {
 
       toast({
         title: "Generating Articles",
-        description: `Processing ${approvedPreviews.length} approved previews into full articles...`,
+        description: `Processing ${approvedPreviews.length} approved previews into full articles using direct API integration...`,
       });
 
-      // Call the generate-articles edge function
-      const { data, error } = await supabase.functions.invoke('generate-articles', {
-        body: { 
-          user_id: user?.id,
-          customer_id: customerId,
-          preview_ids: approvedPreviews.map(p => p.id)
+      // Use direct API generation for each approved preview
+      for (const preview of approvedPreviews) {
+        try {
+          console.log('🚀 Generating article for preview:', preview.suggested_title);
+          
+          // Create article record first
+          const { data: articleData, error: articleError } = await supabase
+            .from('articles')
+            .insert({
+              customer_id: customerId,
+              title: preview.suggested_title,
+              video_id: preview.video_id,
+              channel_name: preview.channel_name,
+              workflow_stage: 'queued_for_generation',
+              status: 'generating'
+            })
+            .select()
+            .single();
+
+          if (articleError) {
+            console.error('Error creating article record:', articleError);
+            continue;
+          }
+
+          // Generate content using DirectApiGeneration service
+          await DirectApiGeneration.generateAndSaveArticle(
+            articleData.id,
+            preview.id,
+            user?.id || ''
+          );
+
+          console.log('✅ Successfully generated article for:', preview.suggested_title);
+          
+        } catch (error) {
+          console.error('Error generating article for preview:', preview.id, error);
+          continue;
         }
-      });
-
-      if (error) {
-        console.error('Article generation error:', error);
-        toast({
-          title: "Generation Failed",
-          description: error.message || "Failed to generate articles. Please try again.",
-          variant: "destructive"
-        });
-        return;
       }
 
       toast({
