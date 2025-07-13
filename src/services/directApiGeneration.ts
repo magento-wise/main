@@ -252,7 +252,7 @@ Return the response as JSON in this format:
         title: content.title,
         content: content.content,
         excerpt: content.excerpt,
-        status: 'generated',
+        status: 'awaiting_review', // Use valid status value  
         workflow_stage: 'awaiting_final_approval',
         full_article_generated_at: new Date().toISOString()
       })
