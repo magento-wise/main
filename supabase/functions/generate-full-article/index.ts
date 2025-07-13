@@ -204,19 +204,69 @@ serve(async (req) => {
 });
 
 async function generateArticleContent(preview: any, customer: any, supabaseClient: any, userId: string) {
-  // Use Supabase secrets for API keys instead of user_api_keys table
-  console.log('🔑 Using Supabase secrets for API keys...');
+  // Try user's personal API keys first, then fall back to Supabase secrets
+  console.log('🔑 Starting API key fetch - trying user keys first, then backup secrets...');
   
-  const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
-  const anthropicApiKey = Deno.env.get('ANTHROPIC_API_KEY');
+  const { data: userApiKeys, error: apiKeysError } = await supabaseClient
+    .from('user_api_keys')
+    .select('api_provider, api_key, is_active, user_id')
+    .eq('user_id', userId)
+    .eq('is_active', true);
 
-  console.log('🔑 API keys available:');
-  console.log('  - OpenAI:', !!openaiApiKey);
-  console.log('  - Anthropic:', !!anthropicApiKey);
+  console.log('🔍 User API keys query result:', {
+    data: userApiKeys,
+    error: apiKeysError,
+    dataLength: userApiKeys?.length || 0
+  });
+
+  if (apiKeysError) {
+    console.warn('⚠️ Warning fetching user API keys:', apiKeysError);
+  }
+
+  // Extract user's personal API keys
+  let openaiApiKey = userApiKeys?.find(key => {
+    const provider = key.api_provider.toLowerCase();
+    return provider === 'openai' || provider.includes('openai');
+  })?.api_key;
+
+  let anthropicApiKey = userApiKeys?.find(key => {
+    const provider = key.api_provider.toLowerCase();
+    const matchClaude = provider === 'claude' || provider.includes('claude');
+    const matchAnthropic = provider === 'anthropic' || provider.includes('anthropic');
+    return matchClaude || matchAnthropic;
+  })?.api_key;
+
+  console.log('🔑 User's personal API keys found:');
+  console.log('  - OpenAI:', !!openaiApiKey ? '✅ Available' : '❌ Not found');
+  console.log('  - Anthropic:', !!anthropicApiKey ? '✅ Available' : '❌ Not found');
+
+  // Fall back to Supabase secrets if no user keys found
+  if (!openaiApiKey && !anthropicApiKey) {
+    console.log('🔄 No user API keys found, checking Supabase secrets as backup...');
+    
+    const backupOpenaiKey = Deno.env.get('OPENAI_API_KEY');
+    const backupAnthropicKey = Deno.env.get('ANTHROPIC_API_KEY');
+    
+    if (backupOpenaiKey) {
+      openaiApiKey = backupOpenaiKey;
+      console.log('🔑 Using backup OpenAI key from Supabase secrets');
+    }
+    
+    if (backupAnthropicKey) {
+      anthropicApiKey = backupAnthropicKey;
+      console.log('🔑 Using backup Anthropic key from Supabase secrets');
+    }
+  } else {
+    console.log('✅ Using user\'s personal API keys from /integrations/ai-tools');
+  }
+
+  console.log('🔑 Final API keys status:');
+  console.log('  - OpenAI:', !!openaiApiKey ? '✅ Ready' : '❌ Missing');
+  console.log('  - Anthropic:', !!anthropicApiKey ? '✅ Ready' : '❌ Missing');
 
   if (!openaiApiKey && !anthropicApiKey) {
-    console.error('❌ No AI API keys found in Supabase secrets!');
-    throw new Error('No AI API keys configured. Please add OPENAI_API_KEY or ANTHROPIC_API_KEY to your Supabase secrets.');
+    console.error('❌ No AI API keys found in either location!');
+    throw new Error('No AI API keys configured. Please add API keys either in /integrations/ai-tools or configure backup keys in Supabase secrets.');
   }
 
   const brandVoice = customer.brand_settings?.brand_voice || 'Professional and engaging';
