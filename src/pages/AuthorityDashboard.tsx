@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
-import { FileText, DollarSign, Timer, TrendingUp, CheckCircle2, Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play, Edit, User, ExternalLink, MoreVertical, Image as ImageIcon, List, Grid3X3, Calendar, Star, Trash2, RefreshCw, Settings, ChevronDown, ChevronUp, Info, X } from 'lucide-react';
+import { FileText, DollarSign, Timer, TrendingUp, CheckCircle2, Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play, Edit, User, ExternalLink, MoreVertical, Image as ImageIcon, List, Grid3X3, Calendar, Star, Trash2, RefreshCw, Settings, ChevronDown, ChevronUp, Info, X, Plus } from 'lucide-react';
 import { useRealtimeData } from '@/hooks/useRealtimeData';
 import { toast } from '@/hooks/use-toast';
 import { useDirectApiGeneration } from '@/hooks/useDirectApiGeneration';
@@ -1051,26 +1051,40 @@ const AuthorityDashboard = () => {
                                 {item.content ? 'Review Article' : 'Generating...'}
                               </Button>
                             </div>
-                          ) : <Button onClick={() => {
-                            navigate(`/dashboard`);
-                          }} className={`col-span-2 ${activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' : activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' : activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-gray-600 hover:bg-gray-700'}`} size="sm" style={{
-                            borderRadius: '6px',
-                            padding: '8px 16px'
-                          }}>
-                                  {activeStage === 'banner' ? <>
-                                      <ImageIcon className="w-4 h-4 mr-2" />
-                                      Review Banner
-                                    </> : activeStage === 'final' ? <>
-                                      <CheckCircle2 className="w-4 h-4 mr-2" />
-                                      Approve
-                                    </> : activeStage === 'queue' ? <>
-                                      <Send className="w-4 h-4 mr-2" />
-                                      Publish
-                                    </> : <>
-                                      <Eye className="w-4 h-4 mr-2" />
-                                      View
-                                    </>}
-                                 </Button>}
+                          ) : (
+                            <>
+                              <Button onClick={() => {
+                                navigate(`/dashboard`);
+                              }} className={`${activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' : activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' : activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-gray-600 hover:bg-gray-700'}`} size="sm" style={{
+                                borderRadius: '6px',
+                                padding: '8px 16px'
+                              }}>
+                                      {activeStage === 'banner' ? <>
+                                          <ImageIcon className="w-4 h-4 mr-2" />
+                                          Review Banner
+                                        </> : activeStage === 'final' ? <>
+                                          <CheckCircle2 className="w-4 h-4 mr-2" />
+                                          Approve
+                                        </> : activeStage === 'queue' ? <>
+                                          <Send className="w-4 h-4 mr-2" />
+                                          Publish
+                                        </> : <>
+                                          <Eye className="w-4 h-4 mr-2" />
+                                          View
+                                        </>}
+                                     </Button>
+                              <Button onClick={() => {
+                                // Add your custom action here
+                                console.log('Second button clicked');
+                              }} className="bg-blue-600 hover:bg-blue-700" size="sm" style={{
+                                borderRadius: '6px',
+                                padding: '8px 16px'
+                              }}>
+                                <Plus className="w-4 h-4 mr-2" />
+                                Action
+                              </Button>
+                            </>
+                          )}
                               </div>}
                              
                              {/* Bottom Row: Edit and More buttons - Hidden for published articles and processing stage */}
