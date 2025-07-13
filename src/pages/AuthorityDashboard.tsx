@@ -279,6 +279,7 @@ const AuthorityDashboard = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [reviewArticle, setReviewArticle] = useState<any>(null);
   const [generatingId, setGeneratingId] = useState<string | null>(null);
+  const [viewingArticle, setViewingArticle] = useState<any>(null);
 
   // Toggle function for expanding/collapsing card details
   const toggleCardExpansion = (cardId: string) => {
@@ -514,6 +515,35 @@ const AuthorityDashboard = () => {
   const { generateArticle, isGenerating, generatingArticleId } = useDirectApiGeneration();
 
   // Handle manual article generation retry using direct API calls
+  const handleViewArticle = async (articleId: string) => {
+    try {
+      const { data: article, error } = await supabase
+        .from('articles')
+        .select('*')
+        .eq('id', articleId)
+        .single();
+
+      if (error) {
+        console.error('Error fetching article:', error);
+        toast({
+          title: "Error",
+          description: "Failed to load article content",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      setViewingArticle(article);
+    } catch (error) {
+      console.error('Error viewing article:', error);
+      toast({
+        title: "Error", 
+        description: "Failed to load article",
+        variant: "destructive"
+      });
+    }
+  };
+
   const handleManualGeneration = async (articleId: string, previewId?: string) => {
     if (!user?.id) {
       toast({
@@ -1074,13 +1104,12 @@ const AuthorityDashboard = () => {
                                         </>}
                                      </Button>
                               <Button onClick={() => {
-                                // Add your custom action here
-                                console.log('Second button clicked');
+                                handleViewArticle(item.id);
                               }} className="bg-blue-600 hover:bg-blue-700" size="sm" style={{
                                 borderRadius: '6px',
                                 padding: '8px 16px'
                               }}>
-                                <Plus className="w-4 h-4 mr-2" />
+                                <Eye className="w-4 h-4 mr-2" />
                                 View
                               </Button>
                             </>
@@ -1206,6 +1235,53 @@ const AuthorityDashboard = () => {
               size="sm"
               className="border-slate-600 text-slate-300 hover:bg-slate-700/50"
               onClick={() => setReviewArticle(null)}
+            >
+              Close
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Article Viewing Modal */}
+      <Dialog open={!!viewingArticle} onOpenChange={() => setViewingArticle(null)}>
+        <DialogContent className="max-w-4xl max-h-[90vh] bg-slate-900 border-slate-700">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold text-white flex items-center gap-2">
+              <FileText className="w-5 h-5" />
+              {viewingArticle?.title || 'Article Content'}
+            </DialogTitle>
+          </DialogHeader>
+
+          <ScrollArea className="max-h-[70vh]">
+            <div className="prose prose-slate prose-invert max-w-none">
+              {viewingArticle?.content ? (
+                <div 
+                  className="text-slate-300 leading-relaxed"
+                  dangerouslySetInnerHTML={{
+                    __html: viewingArticle.content
+                  }}
+                />
+              ) : (
+                <div className="text-center py-12 text-slate-400">
+                  <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p>No content available yet.</p>
+                  <p className="text-sm mt-2">The article is still being generated.</p>
+                </div>
+              )}
+            </div>
+          </ScrollArea>
+
+          <div className="flex justify-between items-center gap-3 mt-6 pt-4 border-t border-slate-700">
+            <div className="text-sm text-slate-400">
+              {viewingArticle?.channel_name && (
+                <span>Channel: {viewingArticle.channel_name}</span>
+              )}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-slate-600 text-slate-300 hover:bg-slate-700/50"
+              onClick={() => setViewingArticle(null)}
             >
               Close
             </Button>
