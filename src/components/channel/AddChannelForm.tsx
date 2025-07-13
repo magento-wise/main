@@ -114,12 +114,11 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       // Extract channel ID from URL if needed
       const extractedChannelId = extractChannelIdFromUrl(channelId.trim());
 
-      // Client-side format validation for the extracted channel ID
-      const formatValidation = validateChannelId(extractedChannelId);
-      if (!formatValidation.isValid) {
+      // Basic input validation - just check if we have something to work with
+      if (!extractedChannelId || extractedChannelId.length < 3) {
         toast({
-          title: "Invalid Channel Format",
-          description: formatValidation.error || "Please enter a valid YouTube channel URL or ID. Example: https://youtube.com/@channelname",
+          title: "Invalid Input",
+          description: "Please enter a valid YouTube channel URL or ID. Example: https://youtube.com/@channelname",
           variant: "destructive"
         });
         setLoading(false);
@@ -211,9 +210,6 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
       setLoading(false);
     }
   };
-  const validation = channelId ? validateChannelId(extractChannelIdFromUrl(channelId)) : {
-    isValid: false
-  };
   const hasValidInput = channelId.trim().length > 0;
 
   // Create the form content that can be reused in both inline and modal versions
@@ -264,17 +260,6 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
               className="bg-white/10 border-white/20 text-white placeholder-gray-400 h-12 text-lg" 
               disabled={loading} 
             />
-            
-            {/* Real-time format validation */}
-            {channelId && !validation.isValid && (
-              <div className="flex items-start space-x-2 p-2 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
-                <HelpCircle className="w-4 h-4 text-yellow-400 mt-0.5 flex-shrink-0" />
-                <div className="text-xs text-yellow-400">
-                  <p>Please enter a valid YouTube channel URL or ID</p>
-                  <p className="mt-1">Example: https://youtube.com/@channelname</p>
-                </div>
-              </div>
-            )}
             
             {/* Last validation result display */}
             {lastValidationResult && (
