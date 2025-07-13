@@ -321,7 +321,7 @@ const ContentWorkflowDashboard = () => {
       const { error: updateError } = await supabase
         .from('articles')
         .update({ 
-          workflow_stage: 'awaiting_banner_approval',
+          workflow_stage: 'banner_approval',
           final_approval_at: new Date().toISOString()
         })
         .eq('id', itemId);
