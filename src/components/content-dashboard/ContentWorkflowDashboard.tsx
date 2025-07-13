@@ -13,6 +13,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { ApproveButton, RejectButton } from '@/components/ui/action-buttons';
 import { useContentWorkflowData, WorkflowItem } from '@/hooks/useContentWorkflowData';
 import FixStuckArticles from './FixStuckArticles';
+import PublishingQueue from '@/components/publishing/PublishingQueue';
 import {
   Clock, 
   Eye, 
@@ -51,6 +52,7 @@ const ContentWorkflowDashboard = () => {
   const [stageFilter, setStageFilter] = useState('awaiting_review');
   const [processingActions, setProcessingActions] = useState<Set<string>>(new Set());
   const [reviewArticle, setReviewArticle] = useState<WorkflowItem | null>(null);
+  const [showFullPublishingQueue, setShowFullPublishingQueue] = useState(false);
 
   // Log stage filter changes
   useEffect(() => {
@@ -758,6 +760,30 @@ const ContentWorkflowDashboard = () => {
               if (!config) return null;
               
               console.log('🎯 Debug: Single stage view:', stageFilter, 'with', totalItems, 'items');
+              
+              // Show full Publishing Queue component when publishing_queue is selected
+              if (stageFilter === 'publishing_queue') {
+                return (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-4 mb-6">
+                      <Button
+                        onClick={() => setStageFilter('all')}
+                        variant="outline"
+                        size="sm"
+                        className="border-white/20 text-white hover:bg-white/10"
+                      >
+                        ← Back to Overview
+                      </Button>
+                      <div className={`${config.textClass} flex items-center gap-3`}>
+                        <span className="text-2xl">{config.emoji}</span>
+                        <IconComponent className="w-6 h-6" />
+                        <span className="text-xl font-semibold">{config.title}</span>
+                      </div>
+                    </div>
+                    <PublishingQueue />
+                  </div>
+                );
+              }
               
               return (
                 <Card id={stageFilter} className={`${config.bgClass} w-full transition-all duration-300`}>
