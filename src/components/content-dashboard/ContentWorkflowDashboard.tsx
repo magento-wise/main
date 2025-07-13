@@ -469,13 +469,25 @@ const ContentWorkflowDashboard = () => {
         const hasContent = item.content && item.content.length > 100;
         const isFailed = item.status === 'generation_failed' || item.workflow_stage === 'generation_failed';
         
+        console.log('🎯 Full Generation Item:', {
+          id: item.id,
+          title: item.title,
+          stage: item.stage,
+          hasContent,
+          isFailed,
+          content: item.content ? 'Has content' : 'No content'
+        });
+        
         return (
           <div className="flex gap-2">
             <Button
               size="sm"
               variant="outline"
               className="border-indigo-500/20 text-indigo-400 hover:bg-indigo-500/10"
-              onClick={() => setReviewArticle(item)}
+              onClick={() => {
+                console.log('👁️ View button clicked for:', item.title);
+                setReviewArticle(item);
+              }}
             >
               <Eye className="w-4 h-4 mr-2" />
               View
