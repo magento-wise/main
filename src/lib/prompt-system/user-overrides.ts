@@ -9,7 +9,7 @@ import type { UserStrategySettings, PlatformDefaults, ConflictAnalysis } from '.
 export class UserOverridesHandler {
   /**
    * Merge user settings with platform defaults
-   * User preferences always take priority
+   * INTELLIGENT MERGING: Combine when no conflicts, override when conflicts exist
    */
   mergeUserSettings(
     platformDefaults: PlatformDefaults,
@@ -40,20 +40,49 @@ export class UserOverridesHandler {
       merged.defaultContentDepth = userSettings.contentDepth;
     }
     
-    // Handle custom instructions (highest priority)
+    // INTELLIGENT MERGING: Custom instructions + system quality standards
     if (userSettings.customInstructions) {
-      merged.qualityStandards = [
-        userSettings.customInstructions,
-        ...merged.qualityStandards
-      ];
+      // Check for conflicts in quality standards
+      const hasConflictingStandards = this.hasConflictingInstructions(
+        merged.qualityStandards, 
+        userSettings.customInstructions
+      );
+      
+      if (hasConflictingStandards) {
+        // Override with user instructions when conflicts exist
+        merged.qualityStandards = [
+          `USER OVERRIDE: ${userSettings.customInstructions}`,
+          ...merged.qualityStandards.filter(std => !this.isConflicting(std, userSettings.customInstructions))
+        ];
+      } else {
+        // Merge when no conflicts - combine both system and user guidance
+        merged.qualityStandards = [
+          `USER ENHANCEMENT: ${userSettings.customInstructions}`,
+          ...merged.qualityStandards
+        ];
+      }
     }
     
-    // Handle custom prompt (absolute override)
+    // INTELLIGENT MERGING: Custom prompt + system branding guidelines
     if (userSettings.customPrompt) {
-      merged.brandingGuidelines = [
-        `CUSTOM USER INSTRUCTIONS (HIGHEST PRIORITY): ${userSettings.customPrompt}`,
-        ...merged.brandingGuidelines
-      ];
+      const hasConflictingBranding = this.hasConflictingInstructions(
+        merged.brandingGuidelines, 
+        userSettings.customPrompt
+      );
+      
+      if (hasConflictingBranding) {
+        // Override when conflicts exist
+        merged.brandingGuidelines = [
+          `CUSTOM USER INSTRUCTIONS (OVERRIDE): ${userSettings.customPrompt}`,
+          ...merged.brandingGuidelines.filter(guide => !this.isConflicting(guide, userSettings.customPrompt))
+        ];
+      } else {
+        // Merge when no conflicts - enhance system guidelines with user requirements
+        merged.brandingGuidelines = [
+          `CUSTOM USER INSTRUCTIONS (MERGED): ${userSettings.customPrompt}`,
+          ...merged.brandingGuidelines
+        ];
+      }
     }
     
     // Handle metrics extraction preference
@@ -127,13 +156,59 @@ export class UserOverridesHandler {
       userOverrides.push('contentDepth');
     }
     
-    // Check for custom instructions override
+    // Check for custom instructions - detect conflicts vs merge opportunities
     if (userSettings.customInstructions) {
+      const hasInstructionConflicts = this.hasConflictingInstructions(
+        platformDefaults.qualityStandards || [],
+        userSettings.customInstructions
+      );
+      
+      if (hasInstructionConflicts) {
+        conflicts.push({
+          setting: 'customInstructions',
+          platformValue: 'System quality standards',
+          userValue: userSettings.customInstructions,
+          resolution: 'user_wins',
+          reason: 'User instructions conflict with system standards - applying override'
+        });
+      } else {
+        // No conflict - this is a merge opportunity
+        conflicts.push({
+          setting: 'customInstructions',
+          platformValue: 'System quality standards',
+          userValue: userSettings.customInstructions,
+          resolution: 'merge',
+          reason: 'No conflicts detected - merging user instructions with system standards'
+        });
+      }
       userOverrides.push('customInstructions');
     }
     
-    // Check for custom prompt override
+    // Check for custom prompt - detect conflicts vs merge opportunities
     if (userSettings.customPrompt) {
+      const hasPromptConflicts = this.hasConflictingInstructions(
+        platformDefaults.brandingGuidelines || [],
+        userSettings.customPrompt
+      );
+      
+      if (hasPromptConflicts) {
+        conflicts.push({
+          setting: 'customPrompt',
+          platformValue: 'System branding guidelines',
+          userValue: userSettings.customPrompt,
+          resolution: 'user_wins',
+          reason: 'User prompt conflicts with system guidelines - applying override'
+        });
+      } else {
+        // No conflict - this is a merge opportunity
+        conflicts.push({
+          setting: 'customPrompt',
+          platformValue: 'System branding guidelines',
+          userValue: userSettings.customPrompt,
+          resolution: 'merge',
+          reason: 'No conflicts detected - merging user prompt with system guidelines'
+        });
+      }
       userOverrides.push('customPrompt');
     }
     
@@ -231,5 +306,79 @@ export class UserOverridesHandler {
       hasCustomInstructions: !!userSettings.customInstructions,
       hasCustomPrompt: !!userSettings.customPrompt
     };
+  }
+  
+  /**
+   * Check if user instructions conflict with existing system instructions
+   */
+  private hasConflictingInstructions(
+    systemInstructions: string[], 
+    userInstructions: string
+  ): boolean {
+    const userLower = userInstructions.toLowerCase();
+    const conflictKeywords = [
+      'don\'t', 'do not', 'never', 'avoid', 'exclude', 'remove', 'ignore',
+      'instead of', 'rather than', 'not', 'without', 'except'
+    ];
+    
+    // Check if user instructions contain negation keywords
+    const hasNegation = conflictKeywords.some(keyword => userLower.includes(keyword));
+    
+    if (!hasNegation) return false;
+    
+    // Check if negation targets existing system instructions
+    return systemInstructions.some(sysInstruction => {
+      const sysLower = sysInstruction.toLowerCase();
+      // Look for overlapping concepts that user might be negating
+      const concepts = this.extractConcepts(sysLower);
+      return concepts.some(concept => userLower.includes(concept));
+    });
+  }
+  
+  /**
+   * Check if a specific instruction conflicts with user requirements
+   */
+  private isConflicting(systemInstruction: string, userInstructions: string): boolean {
+    const userLower = userInstructions.toLowerCase();
+    const sysLower = systemInstruction.toLowerCase();
+    
+    // Extract key concepts from system instruction
+    const sysConcepts = this.extractConcepts(sysLower);
+    
+    // Check if user explicitly negates these concepts
+    return sysConcepts.some(concept => {
+      return userLower.includes(`don't ${concept}`) ||
+             userLower.includes(`do not ${concept}`) ||
+             userLower.includes(`never ${concept}`) ||
+             userLower.includes(`avoid ${concept}`) ||
+             userLower.includes(`without ${concept}`);
+    });
+  }
+  
+  /**
+   * Extract key concepts from instruction text for conflict detection
+   */
+  private extractConcepts(instruction: string): string[] {
+    const concepts: string[] = [];
+    
+    // Common instruction concepts
+    const conceptPatterns = [
+      /include\s+(\w+)/g,
+      /use\s+(\w+)/g,
+      /write\s+in\s+(\w+)/g,
+      /focus\s+on\s+(\w+)/g,
+      /emphasize\s+(\w+)/g,
+      /mention\s+(\w+)/g,
+      /add\s+(\w+)/g
+    ];
+    
+    conceptPatterns.forEach(pattern => {
+      let match;
+      while ((match = pattern.exec(instruction)) !== null) {
+        concepts.push(match[1].toLowerCase());
+      }
+    });
+    
+    return concepts;
   }
 }

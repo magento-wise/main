@@ -111,7 +111,7 @@ export interface ConflictAnalysis {
     setting: string;
     platformValue: any;
     userValue: any;
-    resolution: 'user_wins' | 'platform_fallback';
+    resolution: 'user_wins' | 'platform_fallback' | 'merge';
     reason: string;
   }>;
   userOverrides: string[];
