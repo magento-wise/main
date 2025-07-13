@@ -14,6 +14,7 @@ import { ApproveButton, RejectButton } from '@/components/ui/action-buttons';
 import { useContentWorkflowData, WorkflowItem } from '@/hooks/useContentWorkflowData';
 import FixStuckArticles from './FixStuckArticles';
 import PublishingQueue from '@/components/publishing/PublishingQueue';
+import { useArticleBannerGeneration } from '@/hooks/useArticleBannerGeneration';
 import {
   Clock, 
   Eye, 
@@ -53,6 +54,19 @@ const ContentWorkflowDashboard = () => {
   const [processingActions, setProcessingActions] = useState<Set<string>>(new Set());
   const [reviewArticle, setReviewArticle] = useState<WorkflowItem | null>(null);
   const [showFullPublishingQueue, setShowFullPublishingQueue] = useState(false);
+
+  // Banner generation hook
+  const { generateBannerForArticle, generatingArticles } = useArticleBannerGeneration({
+    onSuccess: (articleId, bannerUrl) => {
+      console.log('Banner generated successfully for article:', articleId);
+      toast({
+        title: "🎨 Banner Generated!",
+        description: "Article banner has been created and is ready for approval.",
+        duration: 6000
+      });
+      refresh();
+    }
+  });
 
   // Log stage filter changes
   useEffect(() => {
@@ -279,27 +293,46 @@ const ContentWorkflowDashboard = () => {
     setProcessingActions(prev => new Set(prev).add(itemId));
     
     try {
-      const { error } = await supabase
+      // Find the article details for banner generation
+      const item = items.find(i => i.id === itemId);
+      if (!item) {
+        throw new Error('Article not found');
+      }
+
+      toast({
+        title: "🚀 Generating Banner",
+        description: "Creating a banner for your article and transitioning to banner approval stage...",
+      });
+
+      // Step 1: Update article workflow_stage to awaiting_banner_approval
+      const { error: updateError } = await supabase
         .from('articles')
         .update({ 
-          status: 'ready_to_publish',
+          workflow_stage: 'awaiting_banner_approval',
           final_approval_at: new Date().toISOString()
         })
         .eq('id', itemId);
 
-      if (error) throw error;
+      if (updateError) throw updateError;
+
+      // Step 2: Generate banner automatically
+      await generateBannerForArticle(itemId, item.title);
 
       toast({
-        title: "Article Approved",
-        description: "Article has been approved and queued for publishing."
+        title: "✅ Banner Generation Started!",
+        description: "Article moved to Banner Approval stage. Banner is being generated automatically.",
+        duration: 6000
       });
+      
+      // Switch to banner approval stage view
+      setStageFilter('banner_approval');
       
       refresh();
     } catch (error) {
-      console.error('Error approving article:', error);
+      console.error('Error in final approval:', error);
       toast({
         title: "Error",
-        description: "Failed to approve article",
+        description: "Failed to approve article and generate banner",
         variant: "destructive"
       });
     } finally {
@@ -493,7 +526,79 @@ const ContentWorkflowDashboard = () => {
             </AlertDialog>
           </div>
         );
-      case 'final_approval':
+       case 'banner_approval':
+         return (
+           <div className="flex gap-2 w-full">
+             <Button
+               size="sm"
+               variant="outline"
+               className="border-purple-500/30 text-purple-400 hover:bg-purple-500/10 flex-1"
+               onClick={() => {
+                 console.log('👁️ Preview banner for:', item.title);
+                 setReviewArticle(item);
+               }}
+             >
+               <Eye className="w-4 h-4 mr-1" />
+               Preview Article & Banner
+             </Button>
+             <Button
+               size="sm"
+               variant="outline"
+               className="border-orange-500/30 text-orange-400 hover:bg-orange-500/10"
+               onClick={() => generateBannerForArticle(item.id, item.title)}
+               disabled={generatingArticles.has(item.id)}
+             >
+               {generatingArticles.has(item.id) ? <Loader className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+               Regenerate
+             </Button>
+             <Button
+               size="sm"
+               onClick={async () => {
+                 try {
+                   setProcessingActions(prev => new Set(prev).add(item.id));
+                   
+                   // Move to publishing queue
+                   const { error } = await supabase
+                     .from('articles')
+                     .update({ 
+                       workflow_stage: 'publishing_queue',
+                       status: 'ready_to_publish'
+                     })
+                     .eq('id', item.id);
+
+                   if (error) throw error;
+
+                   toast({
+                     title: "Banner Approved!",
+                     description: "Article moved to Publishing Queue."
+                   });
+                   
+                   setStageFilter('publishing_queue');
+                   refresh();
+                 } catch (error) {
+                   console.error('Error approving banner:', error);
+                   toast({
+                     title: "Error",
+                     description: "Failed to approve banner",
+                     variant: "destructive"
+                   });
+                 } finally {
+                   setProcessingActions(prev => {
+                     const newSet = new Set(prev);
+                     newSet.delete(item.id);
+                     return newSet;
+                   });
+                 }
+               }}
+               disabled={isProcessing}
+               className="bg-green-600 hover:bg-green-700 text-white"
+             >
+               {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+               Approve Banner
+             </Button>
+           </div>
+         );
+       case 'final_approval':
         console.log('🎯 DEBUG: Rendering final_approval buttons for item:', {
           id: item.id,
           title: item.title,
