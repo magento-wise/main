@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -23,7 +22,9 @@ import {
   Youtube,
   Mail,
   Brain,
-  Zap
+  Zap,
+  Shield,
+  Activity
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -84,7 +85,7 @@ const SERVICE_GROUPS = {
     name: 'Other Services',
     icon: Zap,
     description: 'Additional AI and utility services',
-    providers: ['eleven_labs', 'huggingface', 'perplexity', 'gemini']
+    providers: ['eleven_labs', 'huggingface', 'perplexity', 'gemini', 'deepseek', 'xai']
   }
 };
 
@@ -95,9 +96,11 @@ const AIToolAPIs = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showKeys, setShowKeys] = useState<Record<string, boolean>>({});
   const [refreshing, setRefreshing] = useState(false);
+  const [testingKey, setTestingKey] = useState<string | null>(null);
   const [lastSyncTime, setLastSyncTime] = useState<string | null>(null);
   const [isConnectModalOpen, setIsConnectModalOpen] = useState(false);
 
+  // Load API keys with validation data
   useEffect(() => {
     if (user) {
       loadApiKeysWithValidation();
@@ -186,18 +189,30 @@ const AIToolAPIs = () => {
   };
 
   const testApiKey = async (keyId: string, provider: string) => {
+    setTestingKey(keyId);
     try {
-      // Here you would implement individual key testing
-      toast({
-        title: "Testing API Key",
-        description: `Testing ${provider} API key...`,
+      const { data, error } = await supabase.functions.invoke('test-api-key', {
+        body: { keyId, provider }
       });
+
+      if (error) throw error;
+
+      toast({
+        title: data.valid ? "Test Successful" : "Test Failed",
+        description: data.message || `${provider} API key ${data.valid ? 'is working correctly' : 'failed validation'}`,
+        variant: data.valid ? "default" : "destructive"
+      });
+
+      await loadApiKeysWithValidation();
     } catch (error) {
+      console.error('Error testing API key:', error);
       toast({
         title: "Test Failed",
         description: "Could not test API key",
         variant: "destructive"
       });
+    } finally {
+      setTestingKey(null);
     }
   };
 
@@ -226,7 +241,7 @@ const AIToolAPIs = () => {
     }
   };
 
-  const handleIntegrationAdded = async (integration: { name: string; type: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'xai' | 'resend'; apiKey: string }) => {
+  const handleIntegrationAdded = async (integration: { name: string; type: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'xai' | 'resend' | 'youtube'; apiKey: string }) => {
     if (!user) return;
 
     try {
@@ -254,6 +269,33 @@ const AIToolAPIs = () => {
       toast({
         title: "Failed to Add API Key",
         description: "There was an error adding your API key. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const syncFromAuthorityRank = async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke('sync-ai-tools', {
+        body: { user_id: user?.id, automated: false }
+      });
+
+      if (error) throw error;
+
+      if (data.success) {
+        toast({
+          title: "Sync Successful",
+          description: `Synced ${data.tools_processed} tools from Authority Rank`
+        });
+        await loadApiKeysWithValidation();
+      } else {
+        throw new Error(data.error || 'Sync failed');
+      }
+    } catch (error: any) {
+      console.error('Error syncing from Authority Rank:', error);
+      toast({
+        title: "Sync Failed",
+        description: error.message || "Failed to sync AI tools from Authority Rank",
         variant: "destructive"
       });
     }
@@ -360,11 +402,15 @@ const AIToolAPIs = () => {
                 className="bg-blue-600 hover:bg-blue-700"
               >
                 <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-                {refreshing ? 'Syncing...' : 'Sync All Services'}
+                {refreshing ? 'Syncing...' : 'Validate All'}
               </Button>
-              <Button variant="outline" className="border-white/20 text-white">
-                <TestTube className="w-4 h-4 mr-2" />
-                Test All APIs
+              <Button 
+                variant="outline" 
+                className="border-white/20 text-white"
+                onClick={syncFromAuthorityRank}
+              >
+                <ExternalLink className="w-4 h-4 mr-2" />
+                Sync from Authority Rank
               </Button>
               <Button 
                 className="bg-primary"
@@ -379,12 +425,16 @@ const AIToolAPIs = () => {
           {/* System Status Overview */}
           <div className="flex flex-wrap gap-4">
             <Badge variant="outline" className="flex items-center gap-2 px-3 py-1 border-green-500/30 text-green-400">
-              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
               {activeKeys} Active
             </Badge>
             <Badge variant="outline" className="flex items-center gap-2 px-3 py-1 border-red-500/30 text-red-400">
               <div className="w-2 h-2 bg-red-500 rounded-full"></div>
               {failedKeys} Failed
+            </Badge>
+            <Badge variant="outline" className="flex items-center gap-2 px-3 py-1 border-blue-500/30 text-blue-400">
+              <Activity className="w-3 h-3" />
+              {totalKeys} Total Keys
             </Badge>
             <Badge variant="outline" className="flex items-center gap-2 px-3 py-1 border-white/20 text-gray-300">
               <Clock className="w-3 h-3" />
@@ -401,7 +451,7 @@ const AIToolAPIs = () => {
               placeholder="Search API keys by provider or name..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 bg-white/10 border-white/20 text-white"
+              className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400"
             />
           </div>
         </div>
@@ -450,10 +500,6 @@ const AIToolAPIs = () => {
                       >
                         {group.healthyCount === group.totalCount ? '✅ All Active' : '❌ Issues Detected'}
                       </Badge>
-                      <Button size="sm" variant="outline" className="border-white/20 text-white">
-                        <TestTube className="w-3 h-3 mr-1" />
-                        Test Group
-                      </Button>
                     </div>
                   </div>
                 </div>
@@ -496,20 +542,20 @@ const AIToolAPIs = () => {
                             
                             <div className="flex items-center gap-4 text-xs text-gray-400">
                               <span>Added: {new Date(apiKey.created_at).toLocaleDateString()}</span>
-                              {apiKey.last_validated_at && (
-                                <span>Last validated: {new Date(apiKey.last_validated_at).toLocaleString()}</span>
+                              {apiKey.usage_count > 0 && (
+                                <span>Used {apiKey.usage_count} times</span>
+                              )}
+                              {apiKey.last_used_at && (
+                                <span>Last used: {new Date(apiKey.last_used_at).toLocaleDateString()}</span>
                               )}
                               {apiKey.response_time_ms && (
                                 <span>Response time: {apiKey.response_time_ms}ms</span>
                               )}
-                              {apiKey.usage_count > 0 && (
-                                <span>Used {apiKey.usage_count} times</span>
-                              )}
                             </div>
                             
                             {apiKey.error_message && (
-                              <div className="mt-2 p-2 bg-red-500/10 border border-red-500/20 rounded text-sm text-red-400">
-                                ⚠️ {apiKey.error_message}
+                              <div className="mt-2 text-xs text-red-400 bg-red-500/10 px-2 py-1 rounded">
+                                {apiKey.error_message}
                               </div>
                             )}
                           </div>
@@ -517,21 +563,21 @@ const AIToolAPIs = () => {
                         
                         <div className="flex items-center gap-2">
                           <Button
-                            size="sm"
                             variant="ghost"
+                            size="sm"
                             onClick={() => testApiKey(apiKey.id, apiKey.api_provider)}
+                            disabled={testingKey === apiKey.id}
                             className="text-blue-400 hover:text-blue-300"
                           >
-                            <TestTube className="w-3 h-3 mr-1" />
-                            Test
+                            <TestTube className={`w-4 h-4 ${testingKey === apiKey.id ? 'animate-spin' : ''}`} />
                           </Button>
                           <Button
-                            size="sm"
                             variant="ghost"
+                            size="sm"
                             onClick={() => deleteApiKey(apiKey.id)}
                             className="text-red-400 hover:text-red-300"
                           >
-                            <Trash2 className="w-3 h-3" />
+                            <Trash2 className="w-4 h-4" />
                           </Button>
                         </div>
                       </div>
@@ -542,14 +588,14 @@ const AIToolAPIs = () => {
             ))
           )}
         </div>
-      </div>
 
-      {/* Connect Integration Modal */}
-      <ConnectIntegrationModal
-        isOpen={isConnectModalOpen}
-        onClose={() => setIsConnectModalOpen(false)}
-        onIntegrationAdded={handleIntegrationAdded}
-      />
+        {/* Connect Integration Modal */}
+        <ConnectIntegrationModal
+          isOpen={isConnectModalOpen}
+          onClose={() => setIsConnectModalOpen(false)}
+          onIntegrationAdded={handleIntegrationAdded}
+        />
+      </div>
     </div>
   );
 };
