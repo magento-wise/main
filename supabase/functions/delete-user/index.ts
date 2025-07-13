@@ -52,19 +52,36 @@ serve(async (req) => {
 
     // CRITICAL: Delete ALL audit_log entries first (they reference auth.users)
     console.log('🗂️ Cleaning up audit logs...');
-    try {
-      const auditResult = await supabaseAdmin.from('audit_log').delete().eq('user_id', userId);
-      console.log('✅ Audit logs deleted:', auditResult);
-    } catch (err) {
-      console.error('❌ Failed to delete audit logs:', err);
+    
+    // Delete all audit logs for this user with multiple strategies
+    const auditCleanupOperations = [
+      // Delete by user_id
+      () => supabaseAdmin.from('audit_log').delete().eq('user_id', userId),
+      // Delete by record_id (in case user_id is the record being audited)
+      () => supabaseAdmin.from('audit_log').delete().eq('record_id', userId),
+      // Delete any remaining audit logs that might reference this user in old_values or new_values JSON
+      () => supabaseAdmin.from('audit_log').delete().or(`old_values->>user_id.eq.${userId},new_values->>user_id.eq.${userId}`),
+    ];
+
+    for (const auditOperation of auditCleanupOperations) {
+      try {
+        const result = await auditOperation();
+        console.log('✅ Audit cleanup operation completed:', result);
+      } catch (err) {
+        console.error('❌ Audit cleanup operation failed (continuing):', err);
+      }
     }
 
-    // Also delete audit logs where user_id might be null but record_id matches user
+    // Final comprehensive audit log cleanup - delete anything that might reference this user
     try {
-      const auditByRecordResult = await supabaseAdmin.from('audit_log').delete().eq('record_id', userId);
-      console.log('✅ Audit logs by record_id deleted:', auditByRecordResult);
+      console.log('🧹 Final audit log cleanup...');
+      const finalAuditCleanup = await supabaseAdmin
+        .from('audit_log')
+        .delete()
+        .or(`user_id.eq.${userId},record_id.eq.${userId}`);
+      console.log('✅ Final audit cleanup completed:', finalAuditCleanup);
     } catch (err) {
-      console.error('❌ Failed to delete audit logs by record_id:', err);
+      console.error('❌ Final audit cleanup failed:', err);
     }
 
     // 1. Delete user-specific data (tables that directly reference user_id)
