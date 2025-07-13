@@ -124,51 +124,44 @@ const stageColors = {
     mainBg: 'bg-gradient-to-br from-teal-900 via-teal-800 to-cyan-900'
   }
 };
+// Clean 4-Stage Pipeline Configuration
 const stages: Stage[] = [{
   id: 'review',
   title: 'Awaiting Review',
-  description: 'Ready for Review',
+  description: 'Article previews ready for approval',
   icon: Eye,
-  bgColor: 'bg-slate-50',
-  borderColor: 'border-slate-400',
-  textColor: 'text-slate-600'
-}, {
-  id: 'final_approval',
-  title: 'Awaiting Final Approval',
-  description: 'Review Generated Article',
-  icon: CheckCircle2,
-  bgColor: 'bg-yellow-50',
-  borderColor: 'border-yellow-400',
-  textColor: 'text-yellow-600'
-}, {
-  id: 'banner',
-  title: 'Awaiting Banner Approval',
-  description: 'Visual Assets',
-  icon: Image,
-  bgColor: 'bg-pink-50',
-  borderColor: 'border-pink-400',
-  textColor: 'text-pink-600'
-}, {
-  id: 'final',
-  title: 'Awaiting Final Approval',
-  description: 'Final Review',
-  icon: CheckCircle2,
-  bgColor: 'bg-green-50',
-  borderColor: 'border-green-400',
-  textColor: 'text-green-600'
-}, {
-  id: 'queue',
-  title: 'Publishing Queue',
-  description: 'Ready to Publish',
-  icon: Send,
   bgColor: 'bg-blue-50',
   borderColor: 'border-blue-400',
   textColor: 'text-blue-600'
 }, {
+  id: 'final_approval',
+  title: 'Awaiting Final Approval',
+  description: 'Full articles ready for review',
+  icon: CheckCircle2,
+  bgColor: 'bg-amber-50',
+  borderColor: 'border-amber-400',
+  textColor: 'text-amber-600'
+}, {
+  id: 'banner',
+  title: 'Approve & Banner',
+  description: 'Banner review and final approval',
+  icon: Image,
+  bgColor: 'bg-purple-50',
+  borderColor: 'border-purple-400',
+  textColor: 'text-purple-600'
+}, {
+  id: 'queue',
+  title: 'Publishing Queue',
+  description: 'Ready for WordPress publishing',
+  icon: Send,
+  bgColor: 'bg-green-50',
+  borderColor: 'border-green-400',
+  textColor: 'text-green-600'
+}, {
   id: 'published',
   title: 'Recently Published',
-  description: 'Live Content',
-  icon: CheckCircle2,
+  description: 'Live published content',
+  icon: CheckCircle,
   bgColor: 'bg-teal-50',
   borderColor: 'border-teal-400',
   textColor: 'text-teal-600'

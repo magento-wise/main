@@ -35,8 +35,14 @@ import {
   Trash2,
   Users,
   Settings,
-  MoreVertical
+  MoreVertical,
+  TrendingUp,
+  Activity,
+  Filter,
+  Grid3X3,
+  List
 } from 'lucide-react';
+import { StageActionButtons } from './StageActionButtons';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
@@ -146,52 +152,57 @@ const ContentWorkflowDashboard = () => {
     }))
   });
 
-  // Stage configuration with exact order and mapping as requested
+  // Clean 4-Stage Pipeline Configuration
   const stageConfig = {
     awaiting_review: {
       title: 'Awaiting Review',
       icon: Eye,
       color: 'blue',
-      bgClass: 'bg-blue-500/10 border-blue-500/20',
+      bgClass: 'bg-blue-500/10 border-blue-500/20 hover:bg-blue-500/20 transition-all duration-200',
       textClass: 'text-blue-400',
-      description: 'Article previews are ready and waiting for user approval',
-      emoji: '👁️'
+      description: 'Article previews ready for your approval to begin full generation',
+      emoji: '👁️',
+      actions: ['preview', 'approve', 'reject']
     },
     final_approval: {
       title: 'Awaiting Final Approval',
-      icon: CheckCircle2,
-      color: 'yellow',
-      bgClass: 'bg-yellow-500/10 border-yellow-500/20',
-      textClass: 'text-yellow-400',
-      description: 'Full article has been generated — waiting for final user approval before banner creation',
-      emoji: '✅'
+      icon: FileText,
+      color: 'amber',
+      bgClass: 'bg-amber-500/10 border-amber-500/20 hover:bg-amber-500/20 transition-all duration-200',
+      textClass: 'text-amber-400',
+      description: 'Full articles generated and ready for review before banner creation',
+      emoji: '📖',
+      actions: ['review', 'approve_banner', 'regenerate', 'edit']
     },
     banner_approval: {
-      title: 'Awaiting Banner Approval',
+      title: 'Approve & Banner',
       icon: Image,
       color: 'purple',
-      bgClass: 'bg-purple-500/10 border-purple-500/20',
+      bgClass: 'bg-purple-500/10 border-purple-500/20 hover:bg-purple-500/20 transition-all duration-200',
       textClass: 'text-purple-400',
-      description: 'Banner generated — waiting for user to approve before publishing',
-      emoji: '🎨'
+      description: 'AI-generated banner ready for final approval before publishing',
+      emoji: '🎨',
+      actions: ['view_banner', 'approve_publish', 'regenerate_banner']
     },
     publishing_queue: {
       title: 'Publishing Queue',
       icon: Send,
-      color: 'cyan',
-      bgClass: 'bg-cyan-500/10 border-cyan-500/20',
-      textClass: 'text-cyan-400',
-      description: 'Article is approved and queued for publishing to WordPress or other CMS',
-      emoji: '⏳'
+      color: 'green',
+      bgClass: 'bg-green-500/10 border-green-500/20 hover:bg-green-500/20 transition-all duration-200',
+      textClass: 'text-green-400',
+      description: 'Articles approved and ready for WordPress publishing',
+      emoji: '🚀',
+      actions: ['publish_now', 'schedule', 'settings', 'remove']
     },
     published: {
       title: 'Recently Published',
       icon: Check,
-      color: 'green',
-      bgClass: 'bg-green-500/10 border-green-500/20',
-      textClass: 'text-green-400',
-      description: 'Article has been successfully published and is live',
-      emoji: '🌍'
+      color: 'teal',
+      bgClass: 'bg-teal-500/10 border-teal-500/20 hover:bg-teal-500/20 transition-all duration-200',
+      textClass: 'text-teal-400',
+      description: 'Successfully published articles that are now live',
+      emoji: '✅',
+      actions: ['view_live', 'analytics', 'share']
     }
   };
 
