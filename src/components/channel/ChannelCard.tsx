@@ -244,6 +244,8 @@ const ChannelCard = ({
           user_id: user.id,
           channel_id: channel.channel_id,
           historical_processing_time_range: timeRange
+        }, {
+          onConflict: 'user_id,channel_id'
         });
 
       if (error) {
