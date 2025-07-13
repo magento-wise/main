@@ -231,34 +231,43 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
     console.log(`  [${index}] Provider: "${key.api_provider}", Active: ${key.is_active}, HasKey: ${!!key.api_key}, UserID: ${key.user_id}`);
   });
 
-  // Extract all available AI provider keys
+  // Extract all available AI provider keys with exact and partial matches
   const openaiApiKey = userApiKeys?.find(key => {
-    const match = key.api_provider.toLowerCase().includes('openai');
+    const provider = key.api_provider.toLowerCase();
+    const match = provider === 'openai' || provider.includes('openai');
     console.log(`🔍 OpenAI check: "${key.api_provider}" -> ${match}`);
     return match;
   })?.api_key;
 
   const anthropicApiKey = userApiKeys?.find(key => {
-    const matchClaude = key.api_provider.toLowerCase().includes('claude');
-    const matchAnthropic = key.api_provider.toLowerCase().includes('anthropic');
+    const provider = key.api_provider.toLowerCase();
+    const matchClaude = provider === 'claude' || provider.includes('claude');
+    const matchAnthropic = provider === 'anthropic' || provider.includes('anthropic');
     const match = matchClaude || matchAnthropic;
     console.log(`🔍 Claude/Anthropic check: "${key.api_provider}" -> claude:${matchClaude}, anthropic:${matchAnthropic}, match:${match}`);
     return match;
   })?.api_key;
 
-  const xaiApiKey = userApiKeys?.find(key => 
-    key.api_provider.toLowerCase().includes('xai') || 
-    key.api_provider.toLowerCase().includes('grok')
-  )?.api_key;
+  const xaiApiKey = userApiKeys?.find(key => {
+    const provider = key.api_provider.toLowerCase();
+    const match = provider === 'xai' || provider === 'grok' || provider.includes('xai') || provider.includes('grok');
+    console.log(`🔍 xAI/Grok check: "${key.api_provider}" -> ${match}`);
+    return match;
+  })?.api_key;
 
-  const deepseekApiKey = userApiKeys?.find(key => 
-    key.api_provider.toLowerCase().includes('deepseek')
-  )?.api_key;
+  const deepseekApiKey = userApiKeys?.find(key => {
+    const provider = key.api_provider.toLowerCase();
+    const match = provider === 'deepseek' || provider.includes('deepseek');
+    console.log(`🔍 DeepSeek check: "${key.api_provider}" -> ${match}`);
+    return match;
+  })?.api_key;
 
-  const geminiApiKey = userApiKeys?.find(key => 
-    key.api_provider.toLowerCase().includes('gemini') || 
-    key.api_provider.toLowerCase().includes('google')
-  )?.api_key;
+  const geminiApiKey = userApiKeys?.find(key => {
+    const provider = key.api_provider.toLowerCase();
+    const match = provider === 'gemini' || provider === 'google' || provider.includes('gemini') || provider.includes('google');
+    console.log(`🔍 Gemini/Google check: "${key.api_provider}" -> ${match}`);
+    return match;
+  })?.api_key;
 
   console.log('🔑 Final API provider results:');
   console.log('  - OpenAI:', !!openaiApiKey, openaiApiKey ? '(key found)' : '(no key)');
@@ -425,7 +434,7 @@ Generate the complete article now, ensuring it perfectly aligns with the user's 
           'anthropic-version': '2023-06-01'
         },
         body: JSON.stringify({
-          model: 'claude-3-5-sonnet-20241022', // Claude 3.5 Sonnet
+          model: 'claude-sonnet-4-20250514', // Latest Claude 4 Sonnet
           max_tokens: 4000,
           messages: [
             { 
