@@ -290,7 +290,7 @@ Return the response as JSON in this format:
   }
   
   /**
-   * Complete article generation process
+   * Complete article generation process using the proper edge function
    */
   static async generateAndSaveArticle(
     articleId: string, 
@@ -298,35 +298,96 @@ Return the response as JSON in this format:
     userId: string
   ): Promise<void> {
     try {
-      // Get article and video data
+      console.log('Starting proper article generation with custom prompts...');
+      
+      // Get customer ID first
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', userId)
+        .single();
+      
+      if (customerError || !customer) {
+        throw new Error('Customer not found');
+      }
+
+      // Get article data
       const { data: article, error: articleError } = await supabase
         .from('articles')
-        .select('*, article_previews(*)')
+        .select('*')
         .eq('id', articleId)
         .single();
       
       if (articleError || !article) {
         throw new Error('Article not found');
       }
-      
-      // Prepare video data for generation
-      const videoData: VideoData = {
-        id: article.video_id || 'unknown',
-        title: article.title,
-        channel_name: article.channel_name,
-        transcript: 'Video content analysis needed' // In production, you'd fetch this
-      };
-      
-      // Generate content
-      const generatedContent = await this.generateArticle(videoData, userId);
-      
-      // Save to database
-      await this.saveGeneratedArticle(generatedContent, articleId, userId);
-      
-      console.log('Article generation completed successfully');
+
+      // Update article status to generating
+      await supabase
+        .from('articles')
+        .update({ 
+          status: 'generating',
+          workflow_stage: 'full_generation'
+        })
+        .eq('id', articleId);
+
+      // Create a preview entry if one doesn't exist
+      let previewIdToUse = previewId;
+      if (!previewIdToUse) {
+        const { data: newPreview, error: previewError } = await supabase
+          .from('article_previews')
+          .insert({
+            video_id: article.video_id,
+            channel_name: article.channel_name,
+            suggested_title: article.title,
+            summary: 'Manual generation',
+            strategic_value: 'Manual generation',
+            strategic_fit: 'Manual generation',
+            status: 'approved',
+            user_id: userId,
+            generation_article_id: articleId
+          })
+          .select('id')
+          .single();
+        
+        if (previewError) {
+          console.error('Error creating preview:', previewError);
+          throw new Error('Failed to create preview entry');
+        }
+        
+        previewIdToUse = newPreview.id;
+      }
+
+      // Call the proper generate-articles edge function that includes custom prompts
+      const { data: result, error: generationError } = await supabase.functions.invoke('generate-articles', {
+        body: {
+          user_id: userId,
+          customer_id: customer.id,
+          preview_ids: [previewIdToUse],
+          isFullArticle: true,
+          language: 'auto-detect'
+        }
+      });
+
+      if (generationError) {
+        console.error('Edge function error:', generationError);
+        throw new Error(`Generation failed: ${generationError.message}`);
+      }
+
+      console.log('Article generation completed successfully using proper edge function');
       
     } catch (error) {
       console.error('Error in generateAndSaveArticle:', error);
+      
+      // Update article status to error
+      await supabase
+        .from('articles')
+        .update({ 
+          status: 'error',
+          workflow_stage: 'error'
+        })
+        .eq('id', articleId);
+      
       throw error;
     }
   }
