@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Progress } from '@/components/ui/progress';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
-import { Youtube, Trash2, ExternalLink, Users, Video, History, Clock, CheckCircle, AlertTriangle, Loader2, RefreshCcw, XCircle, Lightbulb, Zap } from 'lucide-react';
+import { Youtube, Trash2, ExternalLink, Users, Video, History, Clock, CheckCircle, AlertTriangle, Loader2, RefreshCcw, XCircle, Lightbulb, Zap, Info } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
@@ -76,7 +76,14 @@ const ChannelCard = ({
   const [processedCount, setProcessedCount] = useState(0);
   const [videoCount, setVideoCount] = useState(0);
   const [estimatedVideos, setEstimatedVideos] = useState(0);
+  const [filterableVideos, setFilterableVideos] = useState(0);
   const [processingProgress, setProcessingProgress] = useState(0);
+  const [durationSettings, setDurationSettings] = useState({
+    youtube_min_duration_seconds: 480, // 8 minutes default
+    youtube_max_duration_seconds: 7200, // 2 hours default
+    youtube_exclude_shorts: false,
+    youtube_shorts_max_duration_seconds: 60
+  });
   const [processingStatus, setProcessingStatus] = useState<ProcessingStatus | null>(
     channel.processing_status || null
   );
@@ -343,9 +350,9 @@ const ChannelCard = ({
       return;
     }
 
-    // Show confirmation modal
+    // Show confirmation modal with more accurate count
     setPendingProcessing({
-      videoCount: estimatedVideos,
+      videoCount: filterableVideos > 0 ? filterableVideos : estimatedVideos,
       timeRangeLabel
     });
     setShowConfirmModal(true);
@@ -532,33 +539,6 @@ const ChannelCard = ({
     });
   };
 
-  // Update estimated videos when time range changes
-  useEffect(() => {
-    const updateEstimatedVideos = () => {
-      if (!channel.video_count) {
-        setEstimatedVideos(0);
-        return;
-      }
-
-      const totalVideos = channel.video_count;
-      const days = getTimeRangeDays(selectedTimeRange);
-      
-      let estimated = 0;
-      if (days === 0) {
-        // All time
-        estimated = Math.max(0, totalVideos - processedCount);
-      } else {
-        // Estimate based on time range (assuming even distribution)
-        const channelAgeInDays = Math.max(365, 1000); // Assume at least 1 year old
-        const videosPerDay = totalVideos / channelAgeInDays;
-        estimated = Math.min(Math.round(videosPerDay * days), totalVideos - processedCount);
-      }
-
-      setEstimatedVideos(Math.max(0, estimated));
-    };
-
-    updateEstimatedVideos();
-  }, [selectedTimeRange, channel.video_count, processedCount]);
   const handleToggle = async (checked: boolean) => {
     try {
       const {
@@ -804,9 +784,21 @@ const ChannelCard = ({
             </Select>
 
             {estimatedVideos > 0 && (
-              <div className="text-xs text-blue-300 flex items-center gap-1">
-                <AlertTriangle className="w-3 h-3" />
-                <span>This will process {estimatedVideos} videos from {getTimeRangeLabel(selectedTimeRange)}</span>
+              <div className="space-y-2">
+                <div className="text-xs text-blue-300 flex items-center gap-1">
+                  <AlertTriangle className="w-3 h-3" />
+                  <span>Found {estimatedVideos} videos from {getTimeRangeLabel(selectedTimeRange)}</span>
+                </div>
+                
+                {filterableVideos !== estimatedVideos && (
+                  <div className="text-xs text-amber-300 flex items-center gap-1">
+                    <Info className="w-3 h-3" />
+                    <span>
+                      ~{filterableVideos} videos estimated to meet duration criteria 
+                      (min: {Math.floor(durationSettings.youtube_min_duration_seconds / 60)}min{durationSettings.youtube_exclude_shorts ? ', no Shorts' : ''})
+                    </span>
+                  </div>
+                )}
               </div>
             )}
 
@@ -896,7 +888,7 @@ const ChannelCard = ({
                   <>
                     <History className="w-4 h-4 mr-2" />
                     {estimatedVideos > 0 ? 
-                      `Process ${estimatedVideos} Videos${estimatedVideos > 10 ? ' (Batched)' : ''}` : 
+                      `Process ${filterableVideos > 0 ? filterableVideos : estimatedVideos} Videos${estimatedVideos > 10 ? ' (Batched)' : ''}` : 
                       'No New Videos'
                     }
                   </>
@@ -933,7 +925,7 @@ const ChannelCard = ({
           setShowDuplicateModal(false);
           // Proceed with normal processing flow
           setPendingProcessing({
-            videoCount: estimatedVideos,
+            videoCount: filterableVideos > 0 ? filterableVideos : estimatedVideos,
             timeRangeLabel: duplicateProcessingInfo?.timeRangeLabel || getTimeRangeLabel(selectedTimeRange)
           });
           setShowConfirmModal(true);

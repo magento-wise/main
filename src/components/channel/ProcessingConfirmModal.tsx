@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Clock, AlertTriangle, Film } from 'lucide-react';
+import { Clock, AlertTriangle, Film, Info } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 
 interface ProcessingConfirmModalProps {
   isOpen: boolean;
@@ -19,6 +20,38 @@ export function ProcessingConfirmModal({
   timeRangeLabel 
 }: ProcessingConfirmModalProps) {
   const [isProcessing, setIsProcessing] = useState(false);
+  const [durationSettings, setDurationSettings] = useState({
+    youtube_min_duration_seconds: 480,
+    youtube_exclude_shorts: false,
+    youtube_shorts_max_duration_seconds: 60
+  });
+  
+  // Load duration settings
+  useEffect(() => {
+    const loadDurationSettings = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('system_config')
+          .select('*')
+          .limit(1)
+          .single();
+        
+        if (data && !error) {
+          setDurationSettings({
+            youtube_min_duration_seconds: data.youtube_min_duration_seconds || 480,
+            youtube_exclude_shorts: data.youtube_exclude_shorts || false,
+            youtube_shorts_max_duration_seconds: data.youtube_shorts_max_duration_seconds || 60
+          });
+        }
+      } catch (error) {
+        console.error('Error loading duration settings:', error);
+      }
+    };
+
+    if (isOpen) {
+      loadDurationSettings();
+    }
+  }, [isOpen]);
   
   // Calculate estimated time: ~12 seconds per video, converted to minutes
   const estimatedTime = Math.ceil(videoCount * 12 / 60);
@@ -54,6 +87,24 @@ export function ProcessingConfirmModal({
               <div className="flex items-center gap-2 text-muted-foreground">
                 <Clock className="h-4 w-4" />
                 <span>Estimated processing time: <span className="font-medium">{estimatedTime}</span> minutes</span>
+              </div>
+
+              {/* Duration Criteria Information */}
+              <div className="flex items-start gap-2 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+                <div className="text-blue-700 dark:text-blue-300 text-sm space-y-1">
+                  <p><strong>Processing Criteria:</strong></p>
+                  <ul className="list-disc list-inside space-y-1 text-xs">
+                    <li>Minimum duration: {Math.floor(durationSettings.youtube_min_duration_seconds / 60)} minutes</li>
+                    {durationSettings.youtube_exclude_shorts && (
+                      <li>Excludes YouTube Shorts (under {durationSettings.youtube_shorts_max_duration_seconds}s)</li>
+                    )}
+                    <li>Videos not already processed</li>
+                  </ul>
+                  <p className="text-xs mt-1 opacity-75">
+                    Note: Videos not meeting these criteria will be automatically filtered out.
+                  </p>
+                </div>
               </div>
               
               {isLargeBatch && (
