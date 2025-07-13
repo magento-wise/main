@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Bot, Settings, Key } from 'lucide-react';
 import AIIntegrationsSection from '@/components/settings/sections/AIIntegrationsSection';
 import { UserApiKeysManager } from '@/components/settings/UserApiKeysManager';
+import { ApiKeyValidationStatus } from '@/components/settings/ApiKeyValidationStatus';
 
 const AIToolAPIs = () => {
   return (
@@ -57,6 +58,9 @@ const AIToolAPIs = () => {
 
           {/* AI Integrations Management */}
           <AIIntegrationsSection />
+          
+          {/* API Key Validation Status */}
+          <ApiKeyValidationStatus />
         </div>
       </div>
     </div>
