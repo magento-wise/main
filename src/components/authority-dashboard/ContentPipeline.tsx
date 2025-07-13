@@ -782,7 +782,8 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
         article.status === 'generated' || 
         article.status === 'queued' || 
         article.status === 'generating' ||
-        article.workflow_stage === 'ready_for_review'
+        article.workflow_stage === 'ready_for_review' ||
+        article.workflow_stage === 'queued_for_generation'
       )
     },
     'enhancement': {
