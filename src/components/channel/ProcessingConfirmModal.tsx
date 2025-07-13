@@ -26,7 +26,7 @@ export function ProcessingConfirmModal({
     shorts_max_duration_seconds: 60
   });
   
-  // Load duration settings
+  // Load duration settings with real-time updates
   useEffect(() => {
     const loadDurationSettings = async () => {
       try {
@@ -50,6 +50,27 @@ export function ProcessingConfirmModal({
 
     if (isOpen) {
       loadDurationSettings();
+
+      // Set up real-time subscription for criteria updates
+      const channel = supabase
+        .channel('duration-settings-changes')
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'youtube_duration_settings'
+          },
+          () => {
+            console.log('Duration settings updated, reloading...');
+            loadDurationSettings();
+          }
+        )
+        .subscribe();
+
+      return () => {
+        supabase.removeChannel(channel);
+      };
     }
   }, [isOpen]);
   
