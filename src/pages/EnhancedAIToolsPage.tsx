@@ -7,6 +7,16 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { 
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { 
   Bot, 
   Settings, 
   Key, 
@@ -108,6 +118,11 @@ const EnhancedAIToolsPage = () => {
   const [testingKeys, setTestingKeys] = useState<string[]>([]);
   const [testingAll, setTestingAll] = useState(false);
   const [testingGroups, setTestingGroups] = useState<string[]>([]);
+  
+  // Delete confirmation state
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [keyToDelete, setKeyToDelete] = useState<ApiKeyWithValidation | null>(null);
+  const [deletingKeys, setDeletingKeys] = useState<string[]>([]);
 
   useEffect(() => {
     if (user) {
@@ -329,45 +344,56 @@ const EnhancedAIToolsPage = () => {
     }
   };
 
-  const testApiKey = async (keyId: string, provider: string) => {
-    try {
-      // Here you would implement individual key testing
-      toast({
-        title: "Testing API Key",
-        description: `Testing ${provider} API key...`,
-      });
-    } catch (error) {
-      toast({
-        title: "Test Failed",
-        description: "Could not test API key",
-        variant: "destructive"
-      });
-    }
+  // Delete handlers
+  const handleDeleteClick = (key: ApiKeyWithValidation) => {
+    setKeyToDelete(key);
+    setDeleteDialogOpen(true);
   };
 
-  const deleteApiKey = async (keyId: string) => {
+  const handleConfirmDelete = async () => {
+    if (!keyToDelete) return;
+    
+    setDeletingKeys(prev => [...prev, keyToDelete.id]);
+    
     try {
+      // Delete from user_api_keys table
       const { error } = await supabase
         .from('user_api_keys')
         .delete()
-        .eq('id', keyId);
+        .eq('id', keyToDelete.id);
 
       if (error) throw error;
 
+      // Also delete from validation records
+      await supabase
+        .from('api_key_validations')
+        .delete()
+        .eq('api_key_id', keyToDelete.id);
+
       toast({
-        title: "Success",
-        description: "API key deleted successfully"
+        title: "API Key Deleted",
+        description: `${keyToDelete.api_provider} key has been removed from the system`,
       });
 
+      // Refresh the UI data
       await loadApiKeysWithValidation();
+      
     } catch (error) {
       console.error('Error deleting API key:', error);
       toast({
-        title: "Error",
-        description: "Failed to delete API key",
+        title: "Delete Failed",
+        description: "Could not delete the API key. Please try again.",
         variant: "destructive"
       });
+    } finally {
+      setDeletingKeys(prev => prev.filter(id => id !== keyToDelete.id));
+      setDeleteDialogOpen(false);
+      setKeyToDelete(null);
     }
+  };
+
+  const handleViewKey = (key: ApiKeyWithValidation) => {
+    toggleKeyVisibility(key.id);
   };
 
   const toggleKeyVisibility = (id: string) => {
@@ -670,10 +696,15 @@ const EnhancedAIToolsPage = () => {
                           <Button
                             size="sm"
                             variant="ghost"
-                            onClick={() => deleteApiKey(apiKey.id)}
+                            onClick={() => handleDeleteClick(apiKey)}
+                            disabled={deletingKeys.includes(apiKey.id)}
                             className="text-red-400 hover:text-red-300"
                           >
-                            <Trash2 className="w-3 h-3" />
+                            {deletingKeys.includes(apiKey.id) ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-3 h-3" />
+                            )}
                           </Button>
                         </div>
                       </div>
@@ -690,6 +721,14 @@ const EnhancedAIToolsPage = () => {
           isOpen={showAddModal}
           onClose={() => setShowAddModal(false)}
           onSuccess={saveApiKey}
+        />
+
+        {/* Delete Confirmation Dialog */}
+        <DeleteConfirmDialog
+          isOpen={deleteDialogOpen}
+          onClose={() => setDeleteDialogOpen(false)}
+          onConfirm={handleConfirmDelete}
+          keyInfo={keyToDelete}
         />
       </div>
     </div>
@@ -843,6 +882,43 @@ const AddApiKeyModal = ({ isOpen, onClose, onSuccess }: {
         </form>
       </DialogContent>
     </Dialog>
+  );
+};
+
+// Delete Confirmation Dialog Component
+const DeleteConfirmDialog = ({ isOpen, onClose, onConfirm, keyInfo }: {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  keyInfo: ApiKeyWithValidation | null;
+}) => {
+  return (
+    <AlertDialog open={isOpen} onOpenChange={onClose}>
+      <AlertDialogContent className="bg-slate-800 border-slate-700 text-white">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="text-xl font-bold text-white">Delete API Key</AlertDialogTitle>
+          <AlertDialogDescription className="text-gray-300">
+            Are you sure you want to delete the <span className="font-semibold text-white">{keyInfo?.api_provider}</span> API key
+            {keyInfo?.api_name && ` "${keyInfo.api_name}"`}? 
+            This action cannot be undone and may affect system functionality.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel 
+            onClick={onClose}
+            className="bg-slate-700 border-slate-600 text-white hover:bg-slate-600"
+          >
+            Cancel
+          </AlertDialogCancel>
+          <AlertDialogAction 
+            onClick={onConfirm}
+            className="bg-red-600 hover:bg-red-700 text-white"
+          >
+            Delete Key
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 };
 
