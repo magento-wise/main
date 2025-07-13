@@ -132,7 +132,13 @@ const ChannelCard = ({
     loadProcessedVideosCount();
     loadUserPreferences();
     loadProcessingHistory();
+    estimateVideoCount(); // Add video count estimation
   }, [channel.id, user?.id]);
+
+  // Estimate video count when time range changes
+  useEffect(() => {
+    estimateVideoCount();
+  }, [selectedTimeRange]);
 
   const loadProcessedVideosCount = async () => {
     try {
@@ -336,6 +342,51 @@ const ChannelCard = ({
       case '1year': return 365;
       case 'all': return 0; // 0 means all time
       default: return 180;
+    }
+  };
+
+  const estimateVideoCount = async () => {
+    if (!user?.id || !channel.channel_id) return;
+    
+    try {
+      const days = getTimeRangeDays(selectedTimeRange);
+      
+      // Use the existing channel video count as base estimate
+      const baseVideoCount = channel.video_count || 0;
+      
+      if (baseVideoCount === 0) {
+        setEstimatedVideos(0);
+        setFilterableVideos(0);
+        return;
+      }
+      
+      let estimatedCount = 0;
+      
+      if (days === 0) {
+        // All time - use the full video count
+        estimatedCount = baseVideoCount;
+      } else {
+        // Estimate based on time range
+        // Assume roughly even distribution over time (simplified approach)
+        const channelAgeInDays = Math.max(1, Math.floor((Date.now() - new Date(channel.created_at).getTime()) / (1000 * 60 * 60 * 24)));
+        const videosPerDay = baseVideoCount / channelAgeInDays;
+        estimatedCount = Math.round(videosPerDay * days);
+        
+        // Cap the estimate to the total video count
+        estimatedCount = Math.min(estimatedCount, baseVideoCount);
+      }
+      
+      setEstimatedVideos(Math.max(0, estimatedCount));
+      
+      // Estimate filterable videos (those meeting duration criteria)
+      // Rough estimate: 70% of videos typically meet standard duration criteria
+      const filterableEstimate = Math.round(estimatedCount * 0.7);
+      setFilterableVideos(Math.max(0, filterableEstimate));
+      
+    } catch (error) {
+      console.error('Error estimating video count:', error);
+      setEstimatedVideos(0);
+      setFilterableVideos(0);
     }
   };
 
