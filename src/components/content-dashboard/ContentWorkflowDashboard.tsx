@@ -451,9 +451,8 @@ const ContentWorkflowDashboard = () => {
         // Check if article has content (completed) or is stuck/generating
         const hasContent = item.content && item.content.length > 100;
         
-        if (hasContent) {
-          // Article is ready for review
-          return (
+        return (
+          <div className="flex gap-2">
             <Button
               size="sm"
               variant="outline"
@@ -461,24 +460,22 @@ const ContentWorkflowDashboard = () => {
               onClick={() => setReviewArticle(item)}
             >
               <Eye className="w-4 h-4 mr-2" />
-              Review Full Article
+              View
             </Button>
-          );
-        } else {
-          // Article is stuck or generating - offer retry
-          return (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={isProcessing}
-              className="border-red-500/20 text-red-400 hover:bg-red-500/10"
-              onClick={() => handleRetryGeneration(item.id)}
-            >
-              {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
-              Retry Generation
-            </Button>
-          );
-        }
+            {!hasContent && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={isProcessing}
+                className="border-red-500/20 text-red-400 hover:bg-red-500/10"
+                onClick={() => handleRetryGeneration(item.id)}
+              >
+                {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
+                Retry
+              </Button>
+            )}
+          </div>
+        );
       case 'published':
         return (
           <Button
