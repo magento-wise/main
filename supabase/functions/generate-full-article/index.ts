@@ -71,7 +71,7 @@ serve(async (req) => {
         .from('article_previews')
         .select('*')
         .eq('generation_article_id', article_id)
-        .single();
+        .maybeSingle();
         
       preview = previewData; // May be null, that's okay for retries
     } else {
