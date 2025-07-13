@@ -157,22 +157,13 @@ const ContentWorkflowDashboard = () => {
       description: 'Article previews are ready and waiting for user approval',
       emoji: '👁️'
     },
-    full_generation: {
-      title: 'Full Article Generation',
-      icon: FileText,
-      color: 'indigo',
-      bgClass: 'bg-indigo-500/10 border-indigo-500/20',
-      textClass: 'text-indigo-400',
-      description: 'System is generating the complete article based on the approved preview and banner',
-      emoji: '📝'
-    },
     final_approval: {
       title: 'Awaiting Final Approval',
       icon: CheckCircle,
       color: 'yellow',
       bgClass: 'bg-yellow-500/10 border-yellow-500/20',
       textClass: 'text-yellow-400',
-      description: 'Full article is ready — waiting for final user approval before publishing',
+      description: 'Full article has been generated — waiting for final user approval before publishing',
       emoji: '✅'
     },
     banner_approval: {
@@ -246,7 +237,7 @@ const ContentWorkflowDashboard = () => {
       // Success feedback
       toast({
         title: "✅ Article Generated Successfully!",
-        description: "Your full article is ready for review. Check the 'Full Article Generation' stage.",
+        description: "Your full article is ready for review. Check the 'Awaiting Final Approval' stage.",
         duration: 8000
       });
       
@@ -254,20 +245,20 @@ const ContentWorkflowDashboard = () => {
       console.log('🔄 Refreshing pipeline data...');
       setTimeout(async () => {
         await refresh();
-        console.log('📊 Pipeline refreshed - check Full Article Generation stage');
+        console.log('📊 Pipeline refreshed - check Final Approval stage');
         
-        // Switch to Full Article Generation stage view
-        setStageFilter('full_generation');
+        // Switch to Final Approval stage view
+        setStageFilter('final_approval');
         
         // Wait for the stage to render and then scroll to and highlight it
         setTimeout(() => {
-          const fullGenerationElement = document.getElementById('full_generation');
-          if (fullGenerationElement) {
-            fullGenerationElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const finalApprovalElement = document.getElementById('final_approval');
+          if (finalApprovalElement) {
+            finalApprovalElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
             // Add a highlight effect
-            fullGenerationElement.classList.add('ring-2', 'ring-indigo-500', 'ring-offset-2');
+            finalApprovalElement.classList.add('ring-2', 'ring-yellow-500', 'ring-offset-2');
             setTimeout(() => {
-              fullGenerationElement.classList.remove('ring-2', 'ring-indigo-500', 'ring-offset-2');
+              finalApprovalElement.classList.remove('ring-2', 'ring-yellow-500', 'ring-offset-2');
             }, 3000);
           }
         }, 500);
@@ -660,74 +651,18 @@ const ContentWorkflowDashboard = () => {
              </Button>
           </div>
         );
-      case 'full_generation':
-        // Check if article has content (completed) or is stuck/generating
-        const hasContent = item.content && item.content.length > 100;
-        const isFailed = item.status === 'generation_failed' || item.workflow_stage === 'generation_failed';
-        const isCompleted = hasContent && !isFailed;
-        
-        console.log('🎯 Full Generation Item:', {
-          id: item.id,
-          title: item.title,
-          stage: item.stage,
-          hasContent,
-          isFailed,
-          isCompleted,
-          content: item.content ? 'Has content' : 'No content'
-        });
-        
-        return (
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              className={isCompleted ? "border-green-500/20 text-green-400 hover:bg-green-500/10" : "border-indigo-500/20 text-indigo-400 hover:bg-indigo-500/10"}
-              onClick={() => {
-                console.log('👁️ View button clicked for:', item.title);
-                setReviewArticle(item);
-              }}
-            >
-              <Eye className="w-4 h-4 mr-2" />
-              {isCompleted ? 'View Article' : 'View'}
-            </Button>
-            {(!hasContent || isFailed) && (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={isProcessing}
-                className={isFailed ? "border-orange-500/20 text-orange-400 hover:bg-orange-500/10" : "border-red-500/20 text-red-400 hover:bg-red-500/10"}
-                onClick={() => handleRetryGeneration(item.id)}
-              >
-                {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
-                {isFailed ? 'Retry Failed' : 'Retry'}
-              </Button>
-            )}
-            {isCompleted && (
-              <Button
-                size="sm"
-                variant="default"
-                className="bg-green-600 hover:bg-green-700 text-white"
-                onClick={() => handleFinalApproval(item.id)}
-                disabled={isProcessing}
-              >
-                {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4 mr-1" />}
-                Approve
-              </Button>
-            )}
-          </div>
-        );
-      case 'published':
-        return (
-          <Button
-            size="sm"
-            variant="outline"
-            className="border-white/20 text-white hover:bg-white/10"
-            onClick={() => window.open(item.video_url, '_blank')}
-          >
-            <ExternalLink className="w-4 h-4" />
-            View
-          </Button>
-        );
+       case 'published':
+         return (
+           <Button
+             size="sm"
+             variant="outline"
+             className="border-white/20 text-white hover:bg-white/10"
+             onClick={() => window.open(item.video_url, '_blank')}
+           >
+             <ExternalLink className="w-4 h-4" />
+             View
+           </Button>
+         );
       default:
         return null;
     }
@@ -833,7 +768,6 @@ const ContentWorkflowDashboard = () => {
                <SelectContent>
                  <SelectItem value="all">All Stages</SelectItem>
                  <SelectItem value="awaiting_review">Awaiting Review</SelectItem>
-                 <SelectItem value="full_generation">Full Generation</SelectItem>
                  <SelectItem value="final_approval">Final Approval</SelectItem>
                  <SelectItem value="banner_approval">Banner Approval</SelectItem>
                  <SelectItem value="publishing_queue">Publishing Queue</SelectItem>
