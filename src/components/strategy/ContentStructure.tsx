@@ -198,13 +198,6 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
                    <SelectItem value="arabic" className="text-white hover:bg-gray-700">Arabic</SelectItem>
                  </SelectContent>
                </Select>
-               {language === 'hebrew' && (
-                 <div className="mt-2 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-md">
-                   <p className="text-yellow-300 text-sm">
-                     Currently set to Hebrew. If you want English, please select "English" from the dropdown above.
-                   </p>
-                 </div>
-               )}
             </div>
           </div>
         </CardContent>
