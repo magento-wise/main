@@ -504,6 +504,45 @@ const AuthorityDashboard = () => {
     }
   };
 
+  // Handle manual article generation retry
+  const handleManualGeneration = async (articleId: string, previewId?: string) => {
+    try {
+      console.log('Manually triggering article generation for article:', articleId);
+      
+      const { data: generationData, error: generationError } = await supabase.functions.invoke('generate-full-article', {
+        body: {
+          previewId: previewId,
+          articleId: articleId,
+          userId: user?.id,
+          forceRegenerate: true
+        }
+      });
+      
+      if (generationError) {
+        console.error('Error in manual generation:', generationError);
+        toast({
+          title: "Generation Failed",
+          description: generationError.message || "Failed to generate article. Please check your AI API keys in Settings.",
+          variant: "destructive"
+        });
+      } else {
+        console.log('Manual generation triggered successfully:', generationData);
+        toast({
+          title: "Generation Started",
+          description: "Article generation has been triggered successfully."
+        });
+        refetch(); // Refresh the data
+      }
+    } catch (error) {
+      console.error('Exception during manual generation:', error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred during generation.",
+        variant: "destructive"
+      });
+    }
+  };
+
   // Handle approval with animation sequence
   const handleApproveWithAnimation = async (item: any) => {
     const itemId = item.id;
@@ -536,23 +575,35 @@ const AuthorityDashboard = () => {
 
       // Trigger automatic article generation
       console.log('Triggering article generation for preview:', itemId);
-      const {
-        error: generationError
-      } = await supabase.functions.invoke('generate-full-article', {
-        body: {
-          previewId: itemId,
-          userId: user?.id
+      try {
+        const { data: generationData, error: generationError } = await supabase.functions.invoke('generate-full-article', {
+          body: {
+            previewId: itemId,
+            userId: user?.id
+          }
+        });
+        
+        if (generationError) {
+          console.error('Error triggering article generation:', generationError);
+          toast({
+            title: "Warning",
+            description: "Article approved but automatic generation failed. You can manually generate it later.",
+            variant: "destructive"
+          });
+        } else {
+          console.log('Article generation triggered successfully:', generationData);
+          toast({
+            title: "Generation Started",
+            description: "Full article generation has started and will be completed shortly."
+          });
         }
-      });
-      if (generationError) {
-        console.error('Error triggering article generation:', generationError);
+      } catch (error) {
+        console.error('Exception during article generation:', error);
         toast({
-          title: "Warning",
-          description: "Article approved but automatic generation failed. You can manually generate it later.",
+          title: "Generation Error",
+          description: "Failed to start article generation. Please try again.",
           variant: "destructive"
         });
-      } else {
-        console.log('Article generation triggered successfully');
       }
 
       // Show success message during card transition
@@ -980,13 +1031,24 @@ const AuthorityDashboard = () => {
                                     </> : 'View'}
                                 </Button>}
                               </div>}
-                            
-                            {/* Bottom Row: Edit and More buttons - Hidden for published articles and processing stage */}
-                            {activeStage !== 'published' && activeStage !== 'processing' && <div className="grid grid-cols-2 gap-2">
-                              
-                              
-                              <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
+                             
+                             {/* Bottom Row: Edit and More buttons - Hidden for published articles and processing stage */}
+                             {activeStage !== 'published' && activeStage !== 'processing' && <div className="grid grid-cols-2 gap-2">
+                               {/* Add retry button for stuck generation articles */}
+                               {activeStage === 'generation' && item.status === 'generating' && (
+                                 <Button 
+                                   onClick={() => handleManualGeneration(item.id, item.generation_article_id || item.id)}
+                                   size="sm"
+                                   variant="outline"
+                                   className="border-amber-300 text-amber-700 hover:bg-amber-50"
+                                 >
+                                   <RefreshCw className="w-4 h-4 mr-1" />
+                                   Retry
+                                 </Button>
+                               )}
+                               
+                               <DropdownMenu>
+                                 <DropdownMenuTrigger asChild>
                                   
                                 </DropdownMenuTrigger>
                                   

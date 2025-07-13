@@ -10,9 +10,12 @@ const corsHeaders = {
 interface GenerationRequest {
   preview_id?: string;
   previewId?: string;
+  article_id?: string;
+  articleId?: string;
   customer_id?: string;
   user_id?: string;
   userId?: string;
+  forceRegenerate?: boolean;
 }
 
 serve(async (req) => {
@@ -30,22 +33,53 @@ serve(async (req) => {
     
     // Handle both camelCase and snake_case parameter formats
     const preview_id = requestBody.preview_id || requestBody.previewId;
+    const article_id = requestBody.article_id || requestBody.articleId;
     const user_id = requestBody.user_id || requestBody.userId;
     let customer_id = requestBody.customer_id;
 
-    console.log('🚀 Starting article generation for preview:', preview_id);
-    console.log('📋 Request params:', { preview_id, user_id, customer_id });
+    console.log('🚀 Starting article generation');
+    console.log('📋 Request params:', { preview_id, article_id, user_id, customer_id });
 
-    // 1. Fetch preview data
-    const { data: preview, error: previewError } = await supabaseClient
-      .from('article_previews')
-      .select('*')
-      .eq('id', preview_id)
-      .single();
+    let preview = null;
+    let targetArticleId = null;
 
-    if (previewError || !preview) {
-      throw new Error(`Preview not found: ${previewError?.message}`);
+    // Handle different call scenarios
+    if (preview_id) {
+      // Standard flow: preview-based generation
+      const { data: previewData, error: previewError } = await supabaseClient
+        .from('article_previews')
+        .select('*')
+        .eq('id', preview_id)
+        .single();
+
+      if (previewError || !previewData) {
+        throw new Error(`Preview not found: ${previewError?.message}`);
+      }
+      
+      preview = previewData;
+      targetArticleId = preview.generation_article_id;
+      
+      if (!targetArticleId) {
+        throw new Error('Preview does not have a linked article ID');
+      }
+    } else if (article_id) {
+      // Direct article generation (for retry scenarios)
+      targetArticleId = article_id;
+      
+      // Try to find associated preview for context
+      const { data: previewData } = await supabaseClient
+        .from('article_previews')
+        .select('*')
+        .eq('generation_article_id', article_id)
+        .single();
+        
+      preview = previewData; // May be null, that's okay for retries
+    } else {
+      throw new Error('Either preview_id or article_id must be provided');
     }
+
+    console.log('✅ Target article ID:', targetArticleId);
+    console.log('📄 Preview context:', preview ? 'Available' : 'Not available (direct retry)');
 
     // 2. Fetch customer_id if not provided and fetch customer strategy and brand settings
     if (!customer_id && user_id) {
@@ -81,10 +115,11 @@ serve(async (req) => {
         status: 'generating',
         workflow_stage: 'generating_full_article'
       })
-      .eq('id', preview.generation_article_id);
+      .eq('id', targetArticleId);
 
     if (updateError) {
       console.error('Error updating article status:', updateError);
+      throw new Error(`Failed to update article status: ${updateError.message}`);
     }
 
     // 4. Generate article using user's AI integrations
@@ -109,7 +144,7 @@ serve(async (req) => {
           generation_completed_at: new Date().toISOString()
         }
       })
-      .eq('id', preview.generation_article_id);
+      .eq('id', targetArticleId);
 
     if (contentUpdateError) {
       throw new Error(`Failed to save generated content: ${contentUpdateError.message}`);
@@ -120,7 +155,7 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({ 
         success: true, 
-        article_id: preview.generation_article_id,
+        article_id: targetArticleId,
         word_count: generatedContent.wordCount,
         quality_score: generatedContent.qualityScore
       }),
@@ -306,8 +341,9 @@ Focus on creating high-quality, valuable content that serves the user's specific
 `;
 
   // Build final prompt with article context and user strategy
-  const prompt = `${claudePrompt}
-
+  let contextSection = '';
+  if (preview) {
+    contextSection = `
 CURRENT ARTICLE CONTEXT:
 - **Original Title**: ${preview.suggested_title}
 - **Summary**: ${preview.summary}
@@ -323,7 +359,23 @@ ${userToneStyle.length > 0 ? `🎨 **Tone & Style**: ${userToneStyle.join(', ')}
 ${userMessageStyle.length > 0 ? `🧠 **Message Psychology**: ${userMessageStyle.join(', ')}` : ''}
 ${userCommunicationStyle ? `💬 **Communication Style**: ${userCommunicationStyle}` : ''}
 ${userContentDepth ? `📊 **Content Depth**: ${userContentDepth}` : ''}
-${userContentLength ? `📏 **Length Target**: ${userContentLength}` : ''}
+${userContentLength ? `📏 **Length Target**: ${userContentLength}` : ''}`;
+  } else {
+    contextSection = `
+DIRECT ARTICLE GENERATION REQUEST:
+Please create a high-quality, comprehensive article following the user's personalized strategy settings above.
+
+APPLY USER'S PERSONALIZED STRATEGY:
+${userContentGoals.length > 0 ? `✅ **Content Goals**: ${userContentGoals.join(', ')}` : ''}
+${userTargetAudience ? `🎯 **Target Audience**: ${userTargetAudience}` : ''}
+${userToneStyle.length > 0 ? `🎨 **Tone & Style**: ${userToneStyle.join(', ')}` : ''}
+${userMessageStyle.length > 0 ? `🧠 **Message Psychology**: ${userMessageStyle.join(', ')}` : ''}
+${userCommunicationStyle ? `💬 **Communication Style**: ${userCommunicationStyle}` : ''}
+${userContentDepth ? `📊 **Content Depth**: ${userContentDepth}` : ''}
+${userContentLength ? `📏 **Length Target**: ${userContentLength}` : ''}`;
+  }
+
+  const prompt = `${claudePrompt}${contextSection}
 
 Generate the complete article now, ensuring it perfectly aligns with the user's personalized content strategy.`;
 
