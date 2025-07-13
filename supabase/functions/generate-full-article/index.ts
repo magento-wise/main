@@ -541,7 +541,7 @@ Generate the complete article now, ensuring it perfectly aligns with the user's 
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          model: 'gpt-4o',
+          model: 'gpt-4.1-2025-04-14', // Latest GPT-4.1
           messages: [
             { 
               role: 'system', 
