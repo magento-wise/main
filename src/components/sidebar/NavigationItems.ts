@@ -27,7 +27,8 @@ import {
   BookOpen,
   Mail,
   Shield,
-  TrendingUp
+  TrendingUp,
+  Upload
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -42,6 +43,12 @@ export const navigationItems = [
     url: '/content-studio',
     icon: FileText,
     description: 'Unified article management dashboard from generation to publishing'
+  },
+  {
+    title: 'Publishing Queue',
+    url: '/publishing-queue',
+    icon: Upload,
+    description: 'Manage and control content publication workflow'
   },
   {
     title: 'Content Strategy',
