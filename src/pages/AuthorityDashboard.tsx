@@ -543,6 +543,44 @@ const AuthorityDashboard = () => {
     }
   };
 
+  // Handle article deletion
+  const handleDeleteArticle = async (articleId: string, title: string) => {
+    try {
+      console.log('Deleting article:', articleId);
+      
+      // Delete the article
+      const { error: deleteError } = await supabase
+        .from('articles')
+        .delete()
+        .eq('id', articleId);
+      
+      if (deleteError) {
+        console.error('Error deleting article:', deleteError);
+        toast({
+          title: "Delete Failed",
+          description: deleteError.message || "Failed to delete article.",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      toast({
+        title: "Article Deleted",
+        description: `"${title}" has been successfully deleted.`
+      });
+      
+      // Refresh the data
+      refetch();
+    } catch (error) {
+      console.error('Exception during article deletion:', error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred while deleting the article.",
+        variant: "destructive"
+      });
+    }
+  };
+
   // Handle approval with animation sequence
   const handleApproveWithAnimation = async (item: any) => {
     const itemId = item.id;
@@ -1044,6 +1082,19 @@ const AuthorityDashboard = () => {
                                  >
                                    <RefreshCw className="w-4 h-4 mr-1" />
                                    Retry
+                                 </Button>
+                               )}
+                               
+                               {/* Add delete button for generation stage articles */}
+                               {activeStage === 'generation' && (
+                                 <Button 
+                                   onClick={() => handleDeleteArticle(item.id, item.title)}
+                                   size="sm"
+                                   variant="outline"
+                                   className="border-red-300 text-red-700 hover:bg-red-50"
+                                 >
+                                   <Trash2 className="w-4 h-4 mr-1" />
+                                   Delete
                                  </Button>
                                )}
                                
