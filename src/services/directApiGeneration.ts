@@ -23,9 +23,32 @@ interface GenerationResult {
 export class DirectApiGeneration {
   
   /**
-   * Get stored API keys for the user
+   * Get stored API keys for the user (checks global owner keys first, then user-specific keys)
    */
   static async getStoredApiKeys(userId: string): Promise<ApiKeys> {
+    // First, try to get global API keys from owner_config
+    const { data: ownerConfig, error: ownerError } = await supabase
+      .from('owner_config')
+      .select('openai_api_key, claude_api_key')
+      .limit(1)
+      .maybeSingle();
+    
+    if (ownerError) {
+      console.error('Error fetching owner config:', ownerError);
+    }
+    
+    // If we have global keys, use them
+    if (ownerConfig && (ownerConfig.openai_api_key || ownerConfig.claude_api_key)) {
+      console.log('Using global API keys from owner config');
+      return {
+        openai: ownerConfig.openai_api_key || undefined,
+        anthropic: ownerConfig.claude_api_key || undefined,
+        youtube: undefined // YouTube keys are still user-specific
+      };
+    }
+    
+    // Fallback to user-specific API keys
+    console.log('No global keys found, checking user-specific keys for user:', userId);
     const { data: keys, error } = await supabase
       .from('user_api_keys')
       .select('*')
@@ -33,7 +56,7 @@ export class DirectApiGeneration {
       .eq('is_active', true);
     
     if (error) {
-      console.error('Error fetching API keys:', error);
+      console.error('Error fetching user API keys:', error);
       return {};
     }
     
