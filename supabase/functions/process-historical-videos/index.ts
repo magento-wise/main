@@ -291,6 +291,10 @@ serve(async (req) => {
       ? JSON.stringify(customer.strategy_settings) 
       : 'Focus on creating valuable, authoritative content';
     
+    // Extract language setting from strategy settings
+    const language = customer?.strategy_settings?.language || 'English';
+    const normalizedLanguage = language.toLowerCase() === 'hebrew' ? 'Hebrew' : language;
+    
     const actualUserId = customer?.user_id;
 
     const processedPreviews = [];
@@ -318,12 +322,14 @@ Create a strategic article preview with:
 
 Content Strategy Context: ${strategyContext}
 
+IMPORTANT: Write the entire response in ${normalizedLanguage}. All text fields should be in ${normalizedLanguage}.
+
 Respond in this exact JSON format:
 {
-  "suggested_title": "Your compelling article title here",
-  "summary": "2-3 sentence summary of key insights",
-  "strategic_value": "Why this content matters for the audience",
-  "strategic_fit": "How this aligns with content strategy goals"
+  "suggested_title": "Your compelling article title here in ${normalizedLanguage}",
+  "summary": "2-3 sentence summary of key insights in ${normalizedLanguage}",
+  "strategic_value": "Why this content matters for the audience in ${normalizedLanguage}",
+  "strategic_fit": "How this aligns with content strategy goals in ${normalizedLanguage}"
 }
 
 Generate only the JSON response, no other text.
@@ -341,7 +347,7 @@ Generate only the JSON response, no other text.
             messages: [
               { 
                 role: 'system', 
-                content: 'You are an expert content strategist. Always respond with valid JSON only.'
+                content: `You are an expert content strategist. Always respond with valid JSON only. Write all text content in ${normalizedLanguage}.`
               },
               { 
                 role: 'user', 
