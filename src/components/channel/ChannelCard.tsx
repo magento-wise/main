@@ -352,12 +352,22 @@ const ChannelCard = ({
       const days = getTimeRangeDays(selectedTimeRange);
       
       // Use the existing channel video count as base estimate
-      const baseVideoCount = channel.video_count || 0;
+      let baseVideoCount = channel.video_count || 0;
       
+      // For newly added channels without video_count data, provide reasonable estimates
       if (baseVideoCount === 0) {
-        setEstimatedVideos(0);
-        setFilterableVideos(0);
-        return;
+        // Estimate based on subscriber count and typical channel activity
+        const subscriberCount = channel.subscriber_count || 0;
+        
+        if (subscriberCount > 100000) {
+          baseVideoCount = 500; // Large channels typically have many videos
+        } else if (subscriberCount > 10000) {
+          baseVideoCount = 200; // Medium channels
+        } else if (subscriberCount > 1000) {
+          baseVideoCount = 100; // Smaller active channels
+        } else {
+          baseVideoCount = 50; // Default minimum estimate for any channel
+        }
       }
       
       let estimatedCount = 0;
@@ -367,26 +377,32 @@ const ChannelCard = ({
         estimatedCount = baseVideoCount;
       } else {
         // Estimate based on time range
-        // Assume roughly even distribution over time (simplified approach)
-        const channelAgeInDays = Math.max(1, Math.floor((Date.now() - new Date(channel.created_at).getTime()) / (1000 * 60 * 60 * 24)));
+        // For newer channels or when we don't have exact data, use posting frequency estimates
+        const channelAgeInDays = Math.max(30, Math.floor((Date.now() - new Date(channel.created_at).getTime()) / (1000 * 60 * 60 * 24)));
         const videosPerDay = baseVideoCount / channelAgeInDays;
         estimatedCount = Math.round(videosPerDay * days);
         
-        // Cap the estimate to the total video count
-        estimatedCount = Math.min(estimatedCount, baseVideoCount);
+        // For reasonable bounds: minimum 1 video if channel exists, maximum baseVideoCount
+        estimatedCount = Math.max(1, Math.min(estimatedCount, baseVideoCount));
+        
+        // Apply time range multipliers based on typical YouTube activity patterns
+        if (days <= 7) estimatedCount = Math.max(1, Math.round(estimatedCount * 0.5)); // Recent videos
+        else if (days <= 30) estimatedCount = Math.max(2, estimatedCount);
+        else if (days <= 365) estimatedCount = Math.max(5, estimatedCount);
       }
       
-      setEstimatedVideos(Math.max(0, estimatedCount));
+      setEstimatedVideos(Math.max(1, estimatedCount)); // Always show at least 1 for estimation
       
       // Estimate filterable videos (those meeting duration criteria)
       // Rough estimate: 70% of videos typically meet standard duration criteria
-      const filterableEstimate = Math.round(estimatedCount * 0.7);
-      setFilterableVideos(Math.max(0, filterableEstimate));
+      const filterableEstimate = Math.max(1, Math.round(estimatedCount * 0.7));
+      setFilterableVideos(filterableEstimate);
       
     } catch (error) {
       console.error('Error estimating video count:', error);
-      setEstimatedVideos(0);
-      setFilterableVideos(0);
+      // Provide fallback estimates even on error
+      setEstimatedVideos(10);
+      setFilterableVideos(7);
     }
   };
 
