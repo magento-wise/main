@@ -166,15 +166,6 @@ const ContentWorkflowDashboard = () => {
       description: 'System is generating the complete article based on the approved preview and banner',
       emoji: '📝'
     },
-    banner_approval: {
-      title: 'Awaiting Banner Approval',
-      icon: Image,
-      color: 'purple',
-      bgClass: 'bg-purple-500/10 border-purple-500/20',
-      textClass: 'text-purple-400',
-      description: 'Banner generated — waiting for user to approve or regenerate',
-      emoji: '🎨'
-    },
     final_approval: {
       title: 'Awaiting Final Approval',
       icon: CheckCircle,
@@ -183,6 +174,15 @@ const ContentWorkflowDashboard = () => {
       textClass: 'text-yellow-400',
       description: 'Full article is ready — waiting for final user approval before publishing',
       emoji: '✅'
+    },
+    banner_approval: {
+      title: 'Awaiting Banner Approval',
+      icon: Image,
+      color: 'purple',
+      bgClass: 'bg-purple-500/10 border-purple-500/20',
+      textClass: 'text-purple-400',
+      description: 'Banner generated — waiting for user to approve or regenerate',
+      emoji: '🎨'
     },
     publishing_queue: {
       title: 'Publishing Queue',
@@ -831,14 +831,14 @@ const ContentWorkflowDashboard = () => {
                 <SelectValue placeholder="Filter by stage" />
               </SelectTrigger>
                <SelectContent>
-                <SelectItem value="all">All Stages</SelectItem>
-                <SelectItem value="awaiting_review">Awaiting Review</SelectItem>
-                <SelectItem value="full_generation">Full Generation</SelectItem>
-                <SelectItem value="banner_approval">Banner Approval</SelectItem>
-                <SelectItem value="final_approval">Final Approval</SelectItem>
-                <SelectItem value="publishing_queue">Publishing Queue</SelectItem>
-                <SelectItem value="published">Published</SelectItem>
-              </SelectContent>
+                 <SelectItem value="all">All Stages</SelectItem>
+                 <SelectItem value="awaiting_review">Awaiting Review</SelectItem>
+                 <SelectItem value="full_generation">Full Generation</SelectItem>
+                 <SelectItem value="final_approval">Final Approval</SelectItem>
+                 <SelectItem value="banner_approval">Banner Approval</SelectItem>
+                 <SelectItem value="publishing_queue">Publishing Queue</SelectItem>
+                 <SelectItem value="published">Published</SelectItem>
+               </SelectContent>
             </Select>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-48 bg-white/10 border-white/20 text-white">
