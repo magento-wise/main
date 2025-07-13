@@ -173,28 +173,38 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
                 <Globe className="w-4 h-4 mr-1" />
                 Content Language
               </Label>
-              <Select
-                value={language}
-                onValueChange={onLanguageChange}
-              >
-                <SelectTrigger className="bg-white/10 border-white/20 text-white max-w-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="bg-gray-900 border-white/20 text-white">
-                  <SelectItem value="english" className="text-white hover:bg-gray-700">English</SelectItem>
-                  <SelectItem value="hebrew" className="text-white hover:bg-gray-700">Hebrew</SelectItem>
-                  <SelectItem value="spanish" className="text-white hover:bg-gray-700">Spanish</SelectItem>
-                  <SelectItem value="french" className="text-white hover:bg-gray-700">French</SelectItem>
-                  <SelectItem value="german" className="text-white hover:bg-gray-700">German</SelectItem>
-                  <SelectItem value="italian" className="text-white hover:bg-gray-700">Italian</SelectItem>
-                  <SelectItem value="portuguese" className="text-white hover:bg-gray-700">Portuguese</SelectItem>
-                  <SelectItem value="russian" className="text-white hover:bg-gray-700">Russian</SelectItem>
-                  <SelectItem value="chinese" className="text-white hover:bg-gray-700">Chinese</SelectItem>
-                  <SelectItem value="japanese" className="text-white hover:bg-gray-700">Japanese</SelectItem>
-                  <SelectItem value="korean" className="text-white hover:bg-gray-700">Korean</SelectItem>
-                  <SelectItem value="arabic" className="text-white hover:bg-gray-700">Arabic</SelectItem>
-                </SelectContent>
-              </Select>
+               <Select
+                 value={language}
+                 onValueChange={(value) => {
+                   console.log('Language changing from', language, 'to', value);
+                   onLanguageChange(value);
+                 }}
+               >
+                 <SelectTrigger className="bg-white/10 border-white/20 text-white max-w-xs">
+                   <SelectValue placeholder="Select language" />
+                 </SelectTrigger>
+                 <SelectContent className="bg-gray-900 border-white/20 text-white">
+                   <SelectItem value="english" className="text-white hover:bg-gray-700">English</SelectItem>
+                   <SelectItem value="hebrew" className="text-white hover:bg-gray-700">Hebrew</SelectItem>
+                   <SelectItem value="spanish" className="text-white hover:bg-gray-700">Spanish</SelectItem>
+                   <SelectItem value="french" className="text-white hover:bg-gray-700">French</SelectItem>
+                   <SelectItem value="german" className="text-white hover:bg-gray-700">German</SelectItem>
+                   <SelectItem value="italian" className="text-white hover:bg-gray-700">Italian</SelectItem>
+                   <SelectItem value="portuguese" className="text-white hover:bg-gray-700">Portuguese</SelectItem>
+                   <SelectItem value="russian" className="text-white hover:bg-gray-700">Russian</SelectItem>
+                   <SelectItem value="chinese" className="text-white hover:bg-gray-700">Chinese</SelectItem>
+                   <SelectItem value="japanese" className="text-white hover:bg-gray-700">Japanese</SelectItem>
+                   <SelectItem value="korean" className="text-white hover:bg-gray-700">Korean</SelectItem>
+                   <SelectItem value="arabic" className="text-white hover:bg-gray-700">Arabic</SelectItem>
+                 </SelectContent>
+               </Select>
+               {language === 'hebrew' && (
+                 <div className="mt-2 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-md">
+                   <p className="text-yellow-300 text-sm">
+                     Currently set to Hebrew. If you want English, please select "English" from the dropdown above.
+                   </p>
+                 </div>
+               )}
             </div>
           </div>
         </CardContent>
