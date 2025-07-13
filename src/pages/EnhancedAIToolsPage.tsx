@@ -22,7 +22,9 @@ import {
   Youtube,
   Mail,
   Brain,
-  Zap
+  Zap,
+  Loader2,
+  Users
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -93,7 +95,10 @@ const EnhancedAIToolsPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showKeys, setShowKeys] = useState<Record<string, boolean>>({});
   const [refreshing, setRefreshing] = useState(false);
+  const [syncProgress, setSyncProgress] = useState<Record<string, any>>({});
   const [lastSyncTime, setLastSyncTime] = useState<string | null>(null);
+  const [syncInProgress, setSyncInProgress] = useState(false);
+  const [syncResults, setSyncResults] = useState<any>(null);
 
   useEffect(() => {
     if (user) {
@@ -154,31 +159,67 @@ const EnhancedAIToolsPage = () => {
     }
   };
 
-  const runManualValidation = async () => {
-    setRefreshing(true);
+  const runMasterSync = async (services?: string[]) => {
+    setSyncInProgress(true);
+    setSyncProgress({});
+    setSyncResults(null);
+    
     try {
-      const { data, error } = await supabase.functions.invoke('validate-api-keys', {
-        body: { manual: true, userId: user?.id }
+      const { data, error } = await supabase.functions.invoke('master-sync-system', {
+        body: { 
+          syncType: 'full',
+          services: services || ['openai', 'anthropic', 'youtube', 'email']
+        }
       });
 
       if (error) throw error;
 
-      toast({
-        title: "Validation Complete",
-        description: `Validated ${data.summary?.totalKeys || 0} API keys`,
-      });
+      setSyncResults(data);
+
+      if (data.success) {
+        toast({
+          title: "Master Sync Complete",
+          description: `Successfully updated ${data.totalUsersUpdated} system components across ${data.servicesSuccessful} services`,
+        });
+      } else {
+        toast({
+          title: "Partial Sync Complete",
+          description: `Updated ${data.totalUsersUpdated} components. ${data.servicesFailed} services failed.`,
+          variant: "destructive"
+        });
+      }
 
       await loadApiKeysWithValidation();
-      setLastSyncTime(new Date().toISOString());
+      setLastSyncTime(data.syncTimestamp);
     } catch (error) {
-      console.error('Error running validation:', error);
+      console.error('Error running master sync:', error);
       toast({
-        title: "Validation Failed",
-        description: "Could not validate API keys",
+        title: "Master Sync Failed",
+        description: "Could not complete system-wide sync",
         variant: "destructive"
       });
     } finally {
-      setRefreshing(false);
+      setSyncInProgress(false);
+    }
+  };
+
+  const runGroupSync = async (serviceGroup: string) => {
+    setSyncInProgress(true);
+    
+    try {
+      await runMasterSync([serviceGroup]);
+      
+      toast({
+        title: "Group Sync Complete",
+        description: `${serviceGroup} service group synchronized`,
+      });
+    } catch (error) {
+      console.error('Error running group sync:', error);
+      toast({
+        title: "Group Sync Failed",
+        description: `Could not sync ${serviceGroup} service group`,
+        variant: "destructive"
+      });
     }
   };
 
@@ -319,12 +360,16 @@ const EnhancedAIToolsPage = () => {
             
             <div className="flex gap-3">
               <Button 
-                onClick={runManualValidation}
-                disabled={refreshing}
+                onClick={() => runMasterSync()}
+                disabled={syncInProgress}
                 className="bg-blue-600 hover:bg-blue-700"
               >
-                <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-                {refreshing ? 'Syncing...' : 'Sync All Services'}
+                {syncInProgress ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <RefreshCw className="w-4 h-4 mr-2" />
+                )}
+                {syncInProgress ? 'Syncing...' : 'Sync All Services'}
               </Button>
               <Button variant="outline" className="border-white/20 text-white">
                 <TestTube className="w-4 h-4 mr-2" />
@@ -351,6 +396,12 @@ const EnhancedAIToolsPage = () => {
               <Clock className="w-3 h-3" />
               Last sync: {lastSyncTime ? new Date(lastSyncTime).toLocaleString() : 'Never'}
             </Badge>
+            {syncResults && (
+              <Badge variant="outline" className="flex items-center gap-2 px-3 py-1 border-blue-500/30 text-blue-400">
+                <Users className="w-3 h-3" />
+                {syncResults.totalUsersUpdated} components updated
+              </Badge>
+            )}
           </div>
         </div>
 
@@ -408,8 +459,18 @@ const EnhancedAIToolsPage = () => {
                       >
                         {group.healthyCount === group.totalCount ? '✅ All Active' : '❌ Issues Detected'}
                       </Badge>
-                      <Button size="sm" variant="outline" className="border-white/20 text-white">
-                        <TestTube className="w-3 h-3 mr-1" />
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        className="border-white/20 text-white"
+                        onClick={() => runGroupSync(group.name.toLowerCase().replace(' ', '_'))}
+                        disabled={syncInProgress}
+                      >
+                        {syncInProgress ? (
+                          <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                        ) : (
+                          <TestTube className="w-3 h-3 mr-1" />
+                        )}
                         Test Group
                       </Button>
                     </div>
