@@ -200,6 +200,22 @@ const ContentWorkflowDashboard = () => {
       setTimeout(async () => {
         await refresh();
         console.log('📊 Pipeline refreshed - check Full Article Generation stage');
+        
+        // Switch to Full Article Generation stage view
+        setStageFilter('full_generation');
+        
+        // Wait for the stage to render and then scroll to and highlight it
+        setTimeout(() => {
+          const fullGenerationElement = document.getElementById('full_generation');
+          if (fullGenerationElement) {
+            fullGenerationElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            // Add a highlight effect
+            fullGenerationElement.classList.add('ring-2', 'ring-indigo-500', 'ring-offset-2');
+            setTimeout(() => {
+              fullGenerationElement.classList.remove('ring-2', 'ring-indigo-500', 'ring-offset-2');
+            }, 3000);
+          }
+        }, 500);
       }, 2000);
       
     } catch (error) {
@@ -652,7 +668,7 @@ const ContentWorkflowDashboard = () => {
               console.log('🎯 Debug: Single stage view:', stageFilter, 'with', totalItems, 'items');
               
               return (
-                <Card className={`${config.bgClass} w-full`}>
+                <Card id={stageFilter} className={`${config.bgClass} w-full transition-all duration-300`}>
                   <CardHeader className="pb-4">
                     <CardTitle className={`${config.textClass} flex items-center gap-3`}>
                       <span className="text-2xl">{config.emoji}</span>
