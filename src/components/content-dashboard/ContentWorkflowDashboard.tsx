@@ -12,7 +12,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ApproveButton, RejectButton } from '@/components/ui/action-buttons';
 import { useContentWorkflowData, WorkflowItem } from '@/hooks/useContentWorkflowData';
-import { 
+import FixStuckArticles from './FixStuckArticles';
+import {
   Clock, 
   Eye, 
   Zap, 
@@ -551,6 +552,9 @@ const ContentWorkflowDashboard = () => {
           />
         </div>
       </div>
+
+      {/* Fix Stuck Articles Alert */}
+      <FixStuckArticles />
 
       {/* Search Window */}
       <div className="max-w-4xl mx-auto">
