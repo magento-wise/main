@@ -359,6 +359,73 @@ const ContentWorkflowDashboard = () => {
     }
   };
 
+  const handleMoveBackToReview = async (itemId: string) => {
+    console.log('🔄 handleMoveBackToReview called with itemId:', itemId);
+    
+    if (!itemId) {
+      console.error('❌ No item ID provided for moving back to review');
+      toast({
+        title: "Error",
+        description: "No article ID provided",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setProcessingActions(prev => new Set(prev).add(itemId));
+
+    try {
+      toast({
+        title: "Moving Article Back ↩️",
+        description: "Moving article back to review stage...",
+      });
+
+      console.log('📡 Moving article back to awaiting_review stage');
+      const { error: updateError } = await supabase
+        .from('articles')
+        .update({ 
+          workflow_stage: 'awaiting_review',
+          final_approval_at: null,
+          status: 'awaiting_review'
+        })
+        .eq('id', itemId);
+
+      if (updateError) {
+        console.error('❌ Error moving article back to review:', updateError);
+        throw updateError;
+      }
+
+      console.log('✅ Article moved back to review successfully');
+      
+      toast({
+        title: "Article Moved Back ✅",
+        description: "Article moved back to review stage",
+      });
+
+      // Switch to review stage view
+      setStageFilter('awaiting_review');
+
+      // Refresh the dashboard
+      refresh();
+
+    } catch (error) {
+      console.error('❌ Error moving article back to review:', error);
+      toast({
+        title: "Error",
+        description: `Failed to move article back: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        variant: "destructive"
+      });
+    } finally {
+      console.log('🧹 Cleaning up processing state for:', itemId);
+      setProcessingActions(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(itemId);
+        console.log('📝 After cleanup - processing actions:', Array.from(newSet));
+        return newSet;
+      });
+    }
+  };
+
   const handleRejectPreview = async (itemId: string, e?: React.MouseEvent) => {
     if (e) {
       e.preventDefault();
@@ -613,44 +680,57 @@ const ContentWorkflowDashboard = () => {
              </Button>
            </div>
          );
-       case 'final_approval':
-        console.log('🎯 DEBUG: Rendering final_approval buttons for item:', {
-          id: item.id,
-          title: item.title,
-          stage: item.stage,
-          status: item.status,
-          workflow_stage: item.workflow_stage
-        });
-        return (
-          <div className="flex gap-2 w-full">
-            <Button
-              size="sm"
-              variant="outline"
-              className="border-blue-500/30 text-blue-400 hover:bg-blue-500/10 flex-1"
-              onClick={() => {
-                console.log('👁️ Review button clicked for:', item.title);
-                setReviewArticle(item);
-              }}
-            >
-              <Eye className="w-4 h-4 mr-1" />
-              Preview
-            </Button>
+        case 'final_approval':
+         console.log('🎯 DEBUG: Rendering final_approval buttons for item:', {
+           id: item.id,
+           title: item.title,
+           stage: item.stage,
+           status: item.status,
+           workflow_stage: item.workflow_stage
+         });
+         return (
+           <div className="flex gap-2 w-full">
              <Button
                size="sm"
+               variant="outline"
+               className="border-orange-500/30 text-orange-400 hover:bg-orange-500/10"
                onClick={() => {
-                 console.log('🚀 Final Approval button clicked for item:', item.id, item.title);
-                 console.log('🔍 Current processing state:', isProcessing);
-                 console.log('🔍 Processing actions set:', processingActions);
-                 handleFinalApproval(item.id);
+                 console.log('↩️ Move Back button clicked for:', item.title);
+                 handleMoveBackToReview(item.id);
                }}
                disabled={isProcessing}
-               className="bg-green-600 hover:bg-green-700 text-white flex-1"
+               title="Move article back to review stage"
              >
-               {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-               Approve
+               ↩️
              </Button>
-          </div>
-        );
+             <Button
+               size="sm"
+               variant="outline"
+               className="border-blue-500/30 text-blue-400 hover:bg-blue-500/10 flex-1"
+               onClick={() => {
+                 console.log('👁️ Review button clicked for:', item.title);
+                 setReviewArticle(item);
+               }}
+             >
+               <Eye className="w-4 h-4 mr-1" />
+               Preview
+             </Button>
+              <Button
+                size="sm"
+                onClick={() => {
+                  console.log('🚀 Final Approval button clicked for item:', item.id, item.title);
+                  console.log('🔍 Current processing state:', isProcessing);
+                  console.log('🔍 Processing actions set:', processingActions);
+                  handleFinalApproval(item.id);
+                }}
+                disabled={isProcessing}
+                className="bg-green-600 hover:bg-green-700 text-white flex-1"
+              >
+                {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+                Approve
+              </Button>
+           </div>
+         );
        case 'published':
          return (
            <Button
