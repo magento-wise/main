@@ -11,6 +11,8 @@ import { toast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import ArticleGenerationProgress from '@/components/ArticleGenerationProgress';
 import { formatVideoDuration } from '@/utils/timeFormat';
 
@@ -273,6 +275,7 @@ const AuthorityDashboard = () => {
   const [rejectAnimationStep, setRejectAnimationStep] = useState<'idle' | 'initial' | 'fadeOut' | 'complete'>('idle');
   const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [reviewArticle, setReviewArticle] = useState<any>(null);
 
   // Toggle function for expanding/collapsing card details
   const toggleCardExpansion = (cardId: string) => {
@@ -1048,8 +1051,12 @@ const AuthorityDashboard = () => {
                             }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
                                       <X className="w-4 h-4" />
                                     </Button>
-                                 </> : <Button onClick={() => {
-                            navigate(`/dashboard`);
+                                  </> : <Button onClick={() => {
+                            if (activeStage === 'generation' && item.content) {
+                              setReviewArticle(item);
+                            } else {
+                              navigate(`/dashboard`);
+                            }
                           }} className={`col-span-2 ${activeStage === 'generation' ? 'bg-amber-600 hover:bg-amber-700' : activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' : activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' : activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-gray-600 hover:bg-gray-700'}`} size="sm" style={{
                             borderRadius: '6px',
                             padding: '8px 16px'
@@ -1142,6 +1149,58 @@ const AuthorityDashboard = () => {
 
       </div>
       </div>
+
+      {/* Article Review Modal */}
+      <Dialog open={!!reviewArticle} onOpenChange={() => setReviewArticle(null)}>
+        <DialogContent className="max-w-4xl max-h-[80vh] bg-slate-800 border-slate-700">
+          <DialogHeader>
+            <DialogTitle className="text-white flex items-center gap-3">
+              <FileText className="w-5 h-5 text-amber-400" />
+              {reviewArticle?.title}
+              {reviewArticle?.channel_name && (
+                <>
+                  <span>•</span>
+                  <span>Channel: {reviewArticle.channel_name}</span>
+                </>
+              )}
+            </DialogTitle>
+          </DialogHeader>
+          
+          <ScrollArea className="h-[60vh] mt-4">
+            <div className="prose prose-slate prose-invert max-w-none">
+              {reviewArticle?.content ? (
+                <div 
+                  className="text-slate-300 leading-relaxed whitespace-pre-line"
+                  dangerouslySetInnerHTML={{
+                    __html: reviewArticle.content
+                      ?.replace(/\n\n/g, '</p><p>')
+                      ?.replace(/^/, '<p>')
+                      ?.replace(/$/, '</p>')
+                      || ''
+                  }}
+                />
+              ) : (
+                <div className="text-center py-12 text-slate-400">
+                  <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                  <p>No content available yet.</p>
+                  <p className="text-sm mt-2">The article is still being generated.</p>
+                </div>
+              )}
+            </div>
+          </ScrollArea>
+
+          <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-slate-700">
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-slate-600 text-slate-300 hover:bg-slate-700/50"
+              onClick={() => setReviewArticle(null)}
+            >
+              Close
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </TooltipProvider>;
 };
 export default AuthorityDashboard;
