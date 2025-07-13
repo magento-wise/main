@@ -271,22 +271,37 @@ const ChannelCard = ({
     if (!user?.id) return;
 
     try {
+      console.log('🔧 Saving user preferences:', { 
+        user_id: user.id, 
+        channel_id: channel.channel_id, 
+        timeRange 
+      });
+
       const { error } = await supabase
         .from('channel_preferences')
         .upsert({
           user_id: user.id,
           channel_id: channel.channel_id,
           historical_processing_time_range: timeRange
-        }, {
-          onConflict: 'user_id,channel_id',
-          ignoreDuplicates: false
         });
 
       if (error) {
-        console.error('Error saving user preferences:', error);
+        console.error('❌ Error saving user preferences:', error);
+        toast({
+          title: "Error saving preferences",
+          description: "Failed to save your channel preferences. Please try again.",
+          variant: "destructive"
+        });
+      } else {
+        console.log('✅ User preferences saved successfully');
       }
     } catch (error) {
-      console.error('Error saving user preferences:', error);
+      console.error('❌ Error saving user preferences:', error);
+      toast({
+        title: "Error saving preferences", 
+        description: "Failed to save your channel preferences. Please try again.",
+        variant: "destructive"
+      });
     }
   };
 
