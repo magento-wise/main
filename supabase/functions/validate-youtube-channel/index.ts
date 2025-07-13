@@ -22,11 +22,6 @@ serve(async (req) => {
 
     console.log('🔍 Validating YouTube channel:', channelId);
 
-    // Validate channel ID format
-    if (!channelId.startsWith('UC') || channelId.length !== 24) {
-      throw new Error('Invalid channel ID format. Channel IDs must start with "UC" and be 24 characters long.');
-    }
-
     // Initialize Supabase client
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -48,20 +43,32 @@ serve(async (req) => {
     console.log(`🔑 Using system YouTube API key: ${apiKey.substring(0, 10)}...`);
 
     try {
-      // Test the API key with a simple request
-      const testUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet&id=${channelId}&key=${apiKey}`;
-      console.log(`🌐 Making test request to: ${testUrl.replace(apiKey, 'HIDDEN_KEY')}`);
+      let actualChannelId = channelId;
+      let apiUrl: string;
+
+      // Check if it's already a valid channel ID (starts with UC and 24 chars)
+      if (channelId.match(/^UC[a-zA-Z0-9_-]{22}$/)) {
+        console.log('✅ Input is already a valid channel ID');
+        apiUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${channelId}&key=${apiKey}`;
+      } else {
+        console.log('🔍 Input appears to be a custom username/handle, searching...');
+        // Try to find the channel by custom URL/handle
+        apiUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&q=${encodeURIComponent(channelId)}&key=${apiKey}`;
+      }
       
-      const response = await fetch(testUrl);
+      console.log(`🌐 Making request to: ${apiUrl.replace(apiKey, 'HIDDEN_KEY')}`);
+      
+      const response = await fetch(apiUrl);
       
       if (!response.ok) {
         const errorData = await response.json();
-        console.error(`❌ YouTube API key failed:`, errorData);
+        console.error(`❌ YouTube API failed:`, errorData);
         
         return new Response(JSON.stringify({
           success: false,
+          valid: false,
           error: 'YouTube API validation failed',
-          details: errorData
+          message: errorData.error?.message || 'API request failed'
         }), {
           status: response.status,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -71,39 +78,81 @@ serve(async (req) => {
       const data = await response.json();
       console.log(`✅ YouTube API response:`, JSON.stringify(data, null, 2));
 
-      if (!data.items || data.items.length === 0) {
-        console.warn(`⚠️ No channel found with ID: ${channelId}`);
-        return new Response(JSON.stringify({
-          success: false,
-          error: 'Channel not found or not accessible',
-          details: 'The specified channel ID does not exist or is not publicly accessible'
-        }), {
-          status: 404,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        });
+      let channelData = null;
+
+      if (channelId.match(/^UC[a-zA-Z0-9_-]{22}$/)) {
+        // Direct channel ID lookup
+        if (!data.items || data.items.length === 0) {
+          console.warn(`⚠️ No channel found with ID: ${channelId}`);
+          return new Response(JSON.stringify({
+            success: false,
+            valid: false,
+            error: 'Channel not found',
+            message: 'The specified channel ID does not exist or is not publicly accessible'
+          }), {
+            status: 404,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          });
+        }
+        channelData = data.items[0];
+        actualChannelId = channelData.id;
+      } else {
+        // Search results - need to find the exact match and get full details
+        if (!data.items || data.items.length === 0) {
+          console.warn(`⚠️ No channel found for search term: ${channelId}`);
+          return new Response(JSON.stringify({
+            success: false,
+            valid: false,
+            error: 'Channel not found',
+            message: 'No channel found matching the provided identifier'
+          }), {
+            status: 404,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          });
+        }
+
+        // Get the first search result's channel ID
+        const searchResult = data.items[0];
+        actualChannelId = searchResult.snippet.channelId;
+        
+        console.log(`🔍 Found channel ID from search: ${actualChannelId}`);
+        
+        // Now get the full channel details with statistics
+        const detailsUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${actualChannelId}&key=${apiKey}`;
+        const detailsResponse = await fetch(detailsUrl);
+        
+        if (!detailsResponse.ok) {
+          throw new Error('Failed to fetch channel details');
+        }
+        
+        const detailsData = await detailsResponse.json();
+        if (!detailsData.items || detailsData.items.length === 0) {
+          throw new Error('Channel details not found');
+        }
+        
+        channelData = detailsData.items[0];
       }
 
-      const channelData = data.items[0];
       console.log(`📺 Channel found: ${channelData.snippet.title}`);
 
-      // Return successful validation result
+      // Return successful validation result with the format expected by frontend
       const result = {
         success: true,
-        channel: {
-          id: channelData.id,
+        valid: true,
+        channelData: {
+          channelId: actualChannelId,
           title: channelData.snippet.title,
-          description: channelData.snippet.description,
-          customUrl: channelData.snippet.customUrl || null,
-          publishedAt: channelData.snippet.publishedAt,
-          thumbnails: channelData.snippet.thumbnails,
-          country: channelData.snippet.country || null,
-          statistics: channelData.statistics || {}
+          description: channelData.snippet.description || '',
+          subscriberCount: parseInt(channelData.statistics?.subscriberCount || '0'),
+          viewCount: parseInt(channelData.statistics?.viewCount || '0'),
+          videoCount: parseInt(channelData.statistics?.videoCount || '0'),
+          thumbnailUrl: channelData.snippet.thumbnails?.default?.url || '',
+          publishedAt: channelData.snippet.publishedAt
         },
-        apiKeyUsed: `${apiKey.substring(0, 10)}...`,
         message: 'Channel validation successful'
       };
 
-      console.log(`✅ Returning successful validation result`);
+      console.log(`✅ Returning successful validation result for: ${channelData.snippet.title}`);
 
       return new Response(JSON.stringify(result), {
         status: 200,
