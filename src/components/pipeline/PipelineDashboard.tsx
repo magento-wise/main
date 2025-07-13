@@ -51,9 +51,9 @@ const PipelineDashboard = () => {
   const stageConfig = {
     input: { name: 'Video Input', color: 'blue', icon: Play },
     analysis: { name: 'Analysis', color: 'yellow', icon: Loader },
-    approval: { name: 'Review', color: 'orange', icon: Eye },
-    generation: { name: 'Generation', color: 'purple', icon: Zap },
-    enhancement: { name: 'Enhancement', color: 'indigo', icon: Settings },
+    approval: { name: 'Awaiting Review', color: 'orange', icon: Eye },
+    final_approval: { name: 'Awaiting Final Approval', color: 'purple', icon: CheckCircle },
+    generation: { name: 'Publishing', color: 'indigo', icon: Zap },
     complete: { name: 'Complete', color: 'green', icon: CheckCircle },
     unknown: { name: 'Processing', color: 'gray', icon: Activity }
   };
@@ -65,8 +65,8 @@ const PipelineDashboard = () => {
       input: 'bg-gradient-to-br from-blue-500 to-blue-700',
       analysis: 'bg-gradient-to-br from-yellow-500 to-yellow-700',
       approval: 'bg-gradient-to-br from-orange-500 to-orange-700',
-      generation: 'bg-gradient-to-br from-purple-500 to-purple-700',
-      enhancement: 'bg-gradient-to-br from-indigo-500 to-indigo-700',
+      final_approval: 'bg-gradient-to-br from-purple-500 to-purple-700',
+      generation: 'bg-gradient-to-br from-indigo-500 to-indigo-700',
       complete: 'bg-gradient-to-br from-green-500 to-green-700',
       unknown: 'bg-gradient-to-br from-gray-500 to-gray-700'
     };

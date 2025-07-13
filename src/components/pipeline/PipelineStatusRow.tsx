@@ -26,9 +26,9 @@ interface PipelineStatusRowProps {
 const PIPELINE_STAGES = [
   { key: 'input', label: 'Input', icon: FileInput, color: 'text-blue-400' },
   { key: 'analysis', label: 'Analysis', icon: Search, color: 'text-yellow-400' },
-  { key: 'approval', label: 'Approval', icon: CheckCircle, color: 'text-purple-400' },
-  { key: 'generation', label: 'Generation', icon: FileText, color: 'text-orange-400' },
-  { key: 'enhancement', label: 'Enhancement', icon: Sparkles, color: 'text-indigo-400' },
+  { key: 'approval', label: 'Awaiting Review', icon: CheckCircle, color: 'text-purple-400' },
+  { key: 'final_approval', label: 'Awaiting Final Approval', icon: FileText, color: 'text-orange-400' },
+  { key: 'generation', label: 'Publishing', icon: Sparkles, color: 'text-indigo-400' },
   { key: 'complete', label: 'Complete', icon: Flag, color: 'text-green-400' }
 ];
 
@@ -40,11 +40,12 @@ const PipelineStatusRow: React.FC<PipelineStatusRowProps> = ({ article }) => {
       case 'processing':
         return 1; // analysis
       case 'approved':
-        return 2; // approval
+        return 2; // awaiting review
+      case 'awaiting_final_approval':
+        return 3; // awaiting final approval
       case 'generating':
-        return 3; // generation
-      case 'enhancing':
-        return 4; // enhancement
+      case 'publishing':
+        return 4; // publishing
       case 'published':
         return 5; // complete
       default:
