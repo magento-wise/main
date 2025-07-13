@@ -52,7 +52,7 @@ const PipelineDashboard = () => {
   const stageConfig = {
     input: { name: 'Video Input', color: 'blue', icon: Play },
     analysis: { name: 'Analysis', color: 'yellow', icon: Loader },
-    approval: { name: 'Awaiting Review', color: 'orange', icon: Eye },
+    approval: { name: 'ממתין לבדיקה', color: 'orange', icon: Eye },
     final_approval: { name: 'Awaiting Final Approval', color: 'purple', icon: CheckCircle },
     banner_approval: { name: 'Awaiting Banner Approval', color: 'pink', icon: Sparkles },
     publishing: { name: 'Publishing Queue', color: 'indigo', icon: Zap },

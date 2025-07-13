@@ -149,7 +149,7 @@ const ContentWorkflowDashboard = () => {
   // Stage configuration with exact order and mapping as requested
   const stageConfig = {
     awaiting_review: {
-      title: 'Awaiting Review',
+      title: 'ממתין לבדיקה',
       icon: Eye,
       color: 'blue',
       bgClass: 'bg-blue-500/10 border-blue-500/20',
@@ -847,7 +847,7 @@ const ContentWorkflowDashboard = () => {
               </SelectTrigger>
                <SelectContent>
                  <SelectItem value="all">All Stages</SelectItem>
-                 <SelectItem value="awaiting_review">Awaiting Review</SelectItem>
+                 <SelectItem value="awaiting_review">ממתין לבדיקה</SelectItem>
                  <SelectItem value="final_approval">Final Approval</SelectItem>
                  <SelectItem value="banner_approval">Banner Approval</SelectItem>
                  <SelectItem value="publishing_queue">Publishing Queue</SelectItem>

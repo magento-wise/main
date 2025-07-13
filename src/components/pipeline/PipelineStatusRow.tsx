@@ -26,7 +26,7 @@ interface PipelineStatusRowProps {
 const PIPELINE_STAGES = [
   { key: 'input', label: 'Input', icon: FileInput, color: 'text-blue-400' },
   { key: 'analysis', label: 'Analysis', icon: Search, color: 'text-yellow-400' },
-  { key: 'approval', label: 'Awaiting Review', icon: CheckCircle, color: 'text-purple-400' },
+  { key: 'approval', label: 'ממתין לבדיקה', icon: CheckCircle, color: 'text-purple-400' },
   { key: 'final_approval', label: 'Awaiting Final Approval', icon: FileText, color: 'text-orange-400' },
   { key: 'banner_approval', label: 'Awaiting Banner Approval', icon: Sparkles, color: 'text-pink-400' },
   { key: 'publishing', label: 'Publishing Queue', icon: Flag, color: 'text-indigo-400' },
