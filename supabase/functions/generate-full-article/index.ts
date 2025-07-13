@@ -1,6 +1,42 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
+
+// AI Model Fallback Configuration
+const MODEL_FALLBACKS = {
+  anthropic: [
+    { model: "claude-3-5-sonnet-20241022", name: "Claude 3.5 Sonnet", tier: "primary" },
+    { model: "claude-3-haiku-20240307", name: "Claude 3 Haiku", tier: "secondary" },
+    { model: "claude-3-sonnet-20240229", name: "Claude 3 Sonnet", tier: "emergency" }
+  ],
+  openai: [
+    { model: "gpt-4.1-2025-04-14", name: "GPT-4.1", tier: "primary" },
+    { model: "gpt-4o", name: "GPT-4o", tier: "secondary" },
+    { model: "gpt-4o-mini", name: "GPT-4o Mini", tier: "emergency" }
+  ]
+};
+
+// Error types that should trigger fallback
+const FALLBACK_ERROR_TYPES = [
+  'model_not_found',
+  'invalid_model',
+  'model_overloaded',
+  'rate_limit_exceeded',
+  'insufficient_quota',
+  'service_unavailable',
+  'timeout'
+];
+
+interface ModelAttempt {
+  provider: string;
+  model: string;
+  modelName: string;
+  tier: string;
+  success: boolean;
+  error?: string;
+  responseTime?: number;
+  timestamp: string;
+}
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -426,93 +462,45 @@ ${userContentLength ? `📏 **Length Target**: ${userContentLength}` : ''}`;
 
 Generate the complete article now, ensuring it perfectly aligns with the user's personalized content strategy.`;
 
+  // Generate article content with fallback system
   try {
-    let generatedText = '';
-    let aiProvider = '';
+    const result = await generateWithFallback({
+      anthropicApiKey,
+      openaiApiKey,
+      prompt,
+      userId
+    });
 
-    // Try providers in order: Anthropic Claude, then OpenAI
-    if (anthropicApiKey) {
-      console.log('🧠 Using Anthropic Claude for article generation...');
-      aiProvider = 'Claude';
-      
-      const response = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': anthropicApiKey,
-          'anthropic-version': '2023-06-01'
-        },
-        body: JSON.stringify({
-          model: 'claude-3-5-sonnet-20241022', // Latest available Claude model
-          max_tokens: 4000,
-          messages: [
-            { 
-              role: 'user', 
-              content: `You are an expert content writer who creates engaging, high-quality articles that drive engagement and conversions.\n\n${prompt}`
-            }
-          ],
-          temperature: 0.7
-        }),
+    console.log(`✅ Content generated successfully using ${result.provider} (${result.modelUsed} - ${result.tierUsed})`);
+    console.log(`🔄 Total attempts: ${result.attempts.length}`);
+
+    // Log AI service usage for analytics
+    try {
+      await supabaseClient.from('ai_service_usage').insert({
+        user_id: userId,
+        service_name: result.provider.toLowerCase(),
+        usage_type: 'article_generation',
+        content_type: 'article',
+        content_id: preview?.id || 'direct_generation',
+        metadata: {
+          model_used: result.modelUsed,
+          tier_used: result.tierUsed,
+          attempts: result.attempts.length,
+          fallback_triggered: result.attempts.length > 1,
+          generation_attempts: result.attempts
+        }
       });
-
-      const data = await response.json();
-      
-      if (!response.ok) {
-        console.error('🤖 Claude API error details:', data.error);
-        throw new Error(`Claude API error: ${data.error?.message || 'Unknown error'}`);
-      }
-
-      generatedText = data.content?.[0]?.text;
-      if (!generatedText) {
-        throw new Error('No content generated from Claude');
-      }
-      
-    } else if (openaiApiKey) {
-      console.log('🤖 Using OpenAI GPT for article generation...');
-      aiProvider = 'OpenAI';
-      
-      const response = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${openaiApiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: 'gpt-4o-mini', // Use available OpenAI model
-          messages: [
-            { 
-              role: 'system', 
-              content: 'You are an expert content writer who creates engaging, high-quality articles that drive engagement and conversions.'
-            },
-            { role: 'user', content: prompt }
-          ],
-          temperature: 0.7,
-          max_tokens: 4000
-        }),
-      });
-
-      const data = await response.json();
-      
-      if (!response.ok) {
-        console.error('🤖 OpenAI API error details:', data.error);
-        throw new Error(`OpenAI API error: ${data.error?.message || 'Unknown error'}`);
-      }
-
-      generatedText = data.choices[0]?.message?.content;
-      if (!generatedText) {
-        throw new Error('No content generated from OpenAI');
-      }
-    } else {
-      throw new Error('No AI API keys available for article generation');
+    } catch (usageError) {
+      console.warn('⚠️ Failed to log AI service usage:', usageError);
     }
 
     // Extract title and content
-    const lines = generatedText.split('\n');
+    const lines = result.content.split('\n');
     const titleMatch = lines.find(line => line.toLowerCase().includes('title:'));
     const title = titleMatch ? titleMatch.replace(/title:\s*/i, '').trim() : preview.suggested_title;
     
     // Remove title line from content
-    const content = generatedText.replace(/title:.*\n?/i, '').trim();
+    const content = result.content.replace(/title:.*\n?/i, '').trim();
     
     // Calculate metrics
     const wordCount = content.split(/\s+/).length;
@@ -528,11 +516,11 @@ Generate the complete article now, ensuring it perfectly aligns with the user's 
       excerpt,
       wordCount,
       qualityScore: Math.round(qualityScore),
-      aiProvider
+      aiProvider: result.provider
     };
 
   } catch (error) {
-    console.error('Error generating content with GPT-4:', error);
+    console.error('❌ Content generation failed with all fallback attempts:', error);
     throw new Error(`Content generation failed: ${error.message}`);
   }
 }
@@ -595,4 +583,188 @@ async function testApiKeyAccess(supabaseClient: any, userId: string) {
     primaryProvider: providers[0] || 'None',
     integration_working: !apiKeysError && providers.length > 0
   };
+}
+
+async function generateWithFallback({ anthropicApiKey, openaiApiKey, prompt, userId }: {
+  anthropicApiKey?: string;
+  openaiApiKey?: string;
+  prompt: string;
+  userId?: string;
+}) {
+  const attempts: ModelAttempt[] = [];
+  
+  // Build ordered list of providers to try
+  const providersToTry = [];
+  
+  if (anthropicApiKey) {
+    MODEL_FALLBACKS.anthropic.forEach(modelConfig => {
+      providersToTry.push({
+        provider: 'anthropic',
+        apiKey: anthropicApiKey,
+        ...modelConfig
+      });
+    });
+  }
+  
+  if (openaiApiKey) {
+    MODEL_FALLBACKS.openai.forEach(modelConfig => {
+      providersToTry.push({
+        provider: 'openai',
+        apiKey: openaiApiKey,
+        ...modelConfig
+      });
+    });
+  }
+
+  if (providersToTry.length === 0) {
+    throw new Error('No API keys available for content generation');
+  }
+
+  console.log(`🔄 Attempting content generation with ${providersToTry.length} models...`);
+
+  for (let i = 0; i < providersToTry.length; i++) {
+    const providerConfig = providersToTry[i];
+    const startTime = Date.now();
+    
+    console.log(`🧪 Attempt ${i + 1}/${providersToTry.length}: ${providerConfig.provider}/${providerConfig.name} (${providerConfig.tier})`);
+    
+    try {
+      let result;
+      
+      if (providerConfig.provider === 'anthropic') {
+        result = await callAnthropicAPI(providerConfig.apiKey, providerConfig.model, prompt);
+      } else {
+        result = await callOpenAIAPI(providerConfig.apiKey, providerConfig.model, prompt);
+      }
+      
+      const responseTime = Date.now() - startTime;
+      
+      // Record successful attempt
+      attempts.push({
+        provider: providerConfig.provider,
+        model: providerConfig.model,
+        modelName: providerConfig.name,
+        tier: providerConfig.tier,
+        success: true,
+        responseTime,
+        timestamp: new Date().toISOString()
+      });
+      
+      console.log(`✅ Success with ${providerConfig.provider}/${providerConfig.name} in ${responseTime}ms`);
+      
+      return {
+        content: result,
+        provider: providerConfig.provider,
+        modelUsed: providerConfig.model,
+        tierUsed: providerConfig.tier,
+        attempts
+      };
+      
+    } catch (error) {
+      const responseTime = Date.now() - startTime;
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      
+      // Record failed attempt
+      attempts.push({
+        provider: providerConfig.provider,
+        model: providerConfig.model,
+        modelName: providerConfig.name,
+        tier: providerConfig.tier,
+        success: false,
+        error: errorMessage,
+        responseTime,
+        timestamp: new Date().toISOString()
+      });
+      
+      console.warn(`❌ ${providerConfig.provider}/${providerConfig.name} failed: ${errorMessage}`);
+      
+      // Check if this is a fallback-worthy error
+      const shouldFallback = FALLBACK_ERROR_TYPES.some(errorType => 
+        errorMessage.toLowerCase().includes(errorType.replace('_', ' '))
+      ) || i < providersToTry.length - 1; // Always try next if available
+      
+      if (!shouldFallback && i < providersToTry.length - 1) {
+        console.log('🔄 Error might be temporary, trying fallback model...');
+      }
+      
+      // If this was the last provider, throw the error
+      if (i === providersToTry.length - 1) {
+        throw new Error(`All ${providersToTry.length} models failed. Last error: ${errorMessage}`);
+      }
+    }
+  }
+}
+
+async function callAnthropicAPI(apiKey: string, model: string, prompt: string): Promise<string> {
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01'
+    },
+    body: JSON.stringify({
+      model: model,
+      max_tokens: 4000,
+      messages: [
+        { 
+          role: 'user', 
+          content: `You are an expert content writer who creates engaging, high-quality articles that drive engagement and conversions.\n\n${prompt}`
+        }
+      ],
+      temperature: 0.7
+    }),
+  });
+
+  const data = await response.json();
+  
+  if (!response.ok) {
+    const errorMessage = data.error?.message || `HTTP ${response.status}: ${response.statusText}`;
+    console.error('🧠 Anthropic API error:', data.error);
+    throw new Error(`Anthropic API error: ${errorMessage}`);
+  }
+
+  const generatedText = data.content?.[0]?.text;
+  if (!generatedText) {
+    throw new Error('No content generated from Anthropic');
+  }
+  
+  return generatedText;
+}
+
+async function callOpenAIAPI(apiKey: string, model: string, prompt: string): Promise<string> {
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: model,
+      messages: [
+        { 
+          role: 'system', 
+          content: 'You are an expert content writer who creates engaging, high-quality articles that drive engagement and conversions.'
+        },
+        { role: 'user', content: prompt }
+      ],
+      temperature: 0.7,
+      max_tokens: 4000
+    }),
+  });
+
+  const data = await response.json();
+  
+  if (!response.ok) {
+    const errorMessage = data.error?.message || `HTTP ${response.status}: ${response.statusText}`;
+    console.error('🤖 OpenAI API error:', data.error);
+    throw new Error(`OpenAI API error: ${errorMessage}`);
+  }
+
+  const generatedText = data.choices?.[0]?.message?.content;
+  if (!generatedText) {
+    throw new Error('No content generated from OpenAI');
+  }
+  
+  return generatedText;
 }

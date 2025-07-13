@@ -32,6 +32,7 @@ import { toast } from '@/hooks/use-toast';
 import ConnectIntegrationModal from '@/components/settings/ConnectIntegrationModal';
 import ApiKeyIntegrationTest from '@/components/ai-tools/ApiKeyIntegrationTest';
 import DiagnosticQueries from '@/components/ai-tools/DiagnosticQueries';
+import FallbackMonitoring from '@/components/ai-tools/FallbackMonitoring';
 
 interface ApiKeyWithValidation {
   id: string;
@@ -596,6 +597,9 @@ const AIToolAPIs = () => {
 
         {/* Diagnostic Queries */}
         <DiagnosticQueries />
+
+        {/* Fallback Monitoring */}
+        <FallbackMonitoring />
 
         {/* Connect Integration Modal */}
         <ConnectIntegrationModal
