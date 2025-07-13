@@ -245,7 +245,8 @@ const ChannelCard = ({
           channel_id: channel.channel_id,
           historical_processing_time_range: timeRange
         }, {
-          onConflict: 'user_id,channel_id'
+          onConflict: 'user_id,channel_id',
+          ignoreDuplicates: false
         });
 
       if (error) {
