@@ -452,7 +452,7 @@ const ContentWorkflowDashboard = () => {
             </AlertDialog>
           </div>
         );
-      case 'final_approval':
+      case 'awaiting_final_approval':
         return (
           <div className="flex gap-2">
             <Button
