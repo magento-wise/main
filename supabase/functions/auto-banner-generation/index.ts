@@ -37,13 +37,13 @@ serve(async (req) => {
       throw new Error(`Failed to fetch article: ${articleError?.message}`)
     }
 
-    // Fetch user's banner settings
+    // Fetch user's banner settings (optional)
     const { data: bannerSettings } = await supabaseClient
       .from('user_banner_settings')
       .select('*')
       .eq('user_id', userId)
       .eq('customer_id', customerId)
-      .single()
+      .maybeSingle()
 
     // Fetch user's API key (prefer user's own key)
     let openaiApiKey = Deno.env.get('OPENAI_API_KEY') // Fallback to system key
@@ -54,7 +54,7 @@ serve(async (req) => {
       .eq('user_id', userId)
       .eq('api_provider', 'openai')
       .eq('is_active', true)
-      .single()
+      .maybeSingle()
 
     if (userApiKey?.api_key) {
       openaiApiKey = userApiKey.api_key
