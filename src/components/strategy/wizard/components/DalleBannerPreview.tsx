@@ -349,8 +349,8 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
           prompt: customPrompt,
           n: 1,
           size: visualDesign?.image_format?.includes('Square') ? '1024x1024' : 
-                visualDesign?.image_format?.includes('Landscape') ? '1792x1024' : 
-                visualDesign?.image_format?.includes('Portrait') ? '1024x1792' : '1792x1024',
+                visualDesign?.image_format?.includes('Landscape') ? '1536x1024' : 
+                visualDesign?.image_format?.includes('Portrait') ? '1024x1536' : '1536x1024',
           quality: visualDesign?.image_quality?.toLowerCase() === 'hd' ? 'high' : 'auto',
           output_format: 'png'
         }),

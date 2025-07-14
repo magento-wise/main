@@ -110,7 +110,7 @@ serve(async (req) => {
       body: JSON.stringify({
         model: 'dall-e-3',
         prompt: cleanPrompt,
-        size: '1792x1024',
+        size: '1536x1024',
         quality: 'hd',
         style: 'natural',
         n: 1
@@ -182,11 +182,11 @@ serve(async (req) => {
         generation_completed_at: new Date().toISOString(),
         generation_settings: {
           model: 'dall-e-3',
-          size: '1792x1024',
+          size: '1536x1024',
           quality: 'hd',
           style: 'natural'
         },
-        banner_width: 1792,
+        banner_width: 1536,
         banner_height: 1024,
         file_format: 'png'
       })
