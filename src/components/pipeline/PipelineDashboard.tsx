@@ -57,7 +57,6 @@ const PipelineDashboard = () => {
     analysis: { name: 'Analysis', color: 'yellow', icon: Loader },
     approval: { name: 'Awaiting Review', color: 'orange', icon: Eye },
     final_approval: { name: 'Awaiting Final Approval', color: 'purple', icon: CheckCircle },
-    banner_approval: { name: 'Approve & Banner', color: 'pink', icon: Sparkles },
     publishing: { name: 'Publishing Queue', color: 'indigo', icon: Zap },
     complete: { name: 'Recently Published', color: 'green', icon: CheckCircle },
     unknown: { name: 'Processing', color: 'gray', icon: Activity }
@@ -71,7 +70,6 @@ const PipelineDashboard = () => {
       analysis: 'bg-gradient-to-br from-yellow-500 to-yellow-700',
       approval: 'bg-gradient-to-br from-orange-500 to-orange-700',
       final_approval: 'bg-gradient-to-br from-purple-500 to-purple-700',
-      banner_approval: 'bg-gradient-to-br from-pink-500 to-pink-700',
       publishing: 'bg-gradient-to-br from-indigo-500 to-indigo-700',
       complete: 'bg-gradient-to-br from-green-500 to-green-700',
       unknown: 'bg-gradient-to-br from-gray-500 to-gray-700'
@@ -215,9 +213,9 @@ const PipelineDashboard = () => {
                   {/* Flowing dots animation */}
                   <div className="relative w-16 h-1 overflow-hidden">
                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-blue-400/60 to-transparent animate-pulse">
-                      <div className="absolute left-0 top-0 w-2 h-1 bg-blue-400 rounded-full animate-flow-right"></div>
-                      <div className="absolute left-4 top-0 w-1 h-1 bg-blue-300 rounded-full animate-flow-right animation-delay-300"></div>
-                      <div className="absolute left-8 top-0 w-1 h-1 bg-blue-200 rounded-full animate-flow-right animation-delay-600"></div>
+                       <div className="absolute left-0 top-0 w-2 h-1 bg-blue-400 rounded-full animate-flow-right"></div>
+                       <div className="absolute left-4 top-0 w-1 h-1 bg-blue-300 rounded-full animate-flow-right delay-300"></div>
+                       <div className="absolute left-8 top-0 w-1 h-1 bg-blue-200 rounded-full animate-flow-right delay-700"></div>
                     </div>
                   </div>
                   {/* Arrow head */}
@@ -246,8 +244,8 @@ const PipelineDashboard = () => {
                 </div>
                 
                 {stageItems.map((item) => (
-                  // Use ArticleWorkflowCard for final_approval and banner_approval stages
-                  (stage === 'final_approval' || stage === 'banner_approval') && user ? (
+                  // Use ArticleWorkflowCard for final_approval stage
+                  stage === 'final_approval' && user ? (
                     <ArticleWorkflowCard
                       key={item.id}
                       article={item.metadata.originalData}
