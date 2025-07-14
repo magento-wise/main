@@ -172,11 +172,7 @@ const AppContent = () => {
               <Route path="/pipeline-dashboard" element={<PipelineDashboard />} />
               <Route path="/social-media" element={<SocialMedia />} />
               <Route path="/dev-tools" element={<DevTools />} />
-              <Route path="/dev-debug-dashboard" element={
-                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
-                  <DevDebugDashboard />
-                </SecurityGuard>
-              } />
+              <Route path="/dev-debug-dashboard" element={<DevDebugDashboard />} />
               <Route path="/dev-tools/onboarding" element={<OnBoarding />} />
               <Route path="/dev-tools/website-analysis" element={<WebsiteAnalysis />} />
               <Route path="/dev-tools/analysis-progress-flow" element={<WebsiteAnalysisProgressFlow />} />
