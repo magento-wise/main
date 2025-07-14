@@ -199,8 +199,36 @@ const PipelineDashboard = () => {
           </Button>
         </Card>
       ) : (
-        <div className={`grid grid-cols-1 ${stages.length <= 3 ? 'lg:grid-cols-3' : stages.length <= 5 ? 'xl:grid-cols-5' : 'xl:grid-cols-6'} gap-6 mb-8`}>
-          {stages.map((stage) => {
+        <div className="relative">
+          {/* Flowing Arrow Animation Layer */}
+          <div className="absolute inset-0 hidden lg:block pointer-events-none">
+            {stages.slice(0, -1).map((stage, index) => (
+              <div
+                key={`arrow-${stage}`}
+                className="absolute top-1/2 transform -translate-y-1/2"
+                style={{
+                  left: `${((index + 1) * (100 / stages.length)) - (50 / stages.length)}%`,
+                  zIndex: 1
+                }}
+              >
+                <div className="flex items-center">
+                  {/* Flowing dots animation */}
+                  <div className="relative w-16 h-1 overflow-hidden">
+                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-blue-400/60 to-transparent animate-pulse">
+                      <div className="absolute left-0 top-0 w-2 h-1 bg-blue-400 rounded-full animate-flow-right"></div>
+                      <div className="absolute left-4 top-0 w-1 h-1 bg-blue-300 rounded-full animate-flow-right animation-delay-300"></div>
+                      <div className="absolute left-8 top-0 w-1 h-1 bg-blue-200 rounded-full animate-flow-right animation-delay-600"></div>
+                    </div>
+                  </div>
+                  {/* Arrow head */}
+                  <div className="w-0 h-0 border-l-[8px] border-l-blue-400 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent animate-pulse"></div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className={`grid grid-cols-1 ${stages.length <= 3 ? 'lg:grid-cols-3' : stages.length <= 5 ? 'xl:grid-cols-5' : 'xl:grid-cols-6'} gap-6 mb-8 relative z-10`}>
+            {stages.map((stage) => {
             const stageItems = groupedItems[stage] || [];
             const config = stageConfig[stage];
             const IconComponent = config.icon;
@@ -276,6 +304,7 @@ const PipelineDashboard = () => {
               </div>
             );
           })}
+          </div>
         </div>
       )}
 
