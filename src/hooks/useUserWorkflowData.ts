@@ -83,11 +83,12 @@ export const useUserWorkflowData = (userId: string) => {
         .select('*')
         .eq('client_id', userData.id);
 
-      // Get published posts
+      // Get published articles instead of published_posts table
       const { data: publishedData } = await supabase
-        .from('published_posts')
-        .select('*')
-        .eq('client_id', userData.id);
+        .from('articles')
+        .select('published_at, workflow_stage')
+        .eq('workflow_stage', 'published')
+        .eq('customer_id', userData.id);
 
       // Calculate user metrics
       const registrationDate = new Date(userData.created_at);

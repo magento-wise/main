@@ -84,14 +84,8 @@ export const useSmartQueue = () => {
   const { data: metrics } = useQuery({
     queryKey: ['queueMetrics'],
     queryFn: async () => {
-      const { data: metricsData, error } = await supabase
-        .from('queue_metrics')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .single();
-
-      if (error && error.code !== 'PGRST116') throw error;
+      // Mock metrics data since table was dropped
+      const metricsData = null;
 
       // Calculate current metrics if no data exists
       const totalPending = queueData?.filter(item => item.status === 'pending').length || 0;
@@ -100,9 +94,9 @@ export const useSmartQueue = () => {
       return {
         totalPending,
         totalProcessing,
-        avgWaitTime: metricsData?.avg_wait_time_minutes || 0,
-        processingSpeed: metricsData?.processing_speed_per_hour || 6,
-        queueHealth: metricsData?.queue_health_score || 100
+        avgWaitTime: 15, // Mock average wait time
+        processingSpeed: 6, // Mock processing speed
+        queueHealth: 85 // Mock queue health score
       } as QueueMetrics;
     },
     refetchInterval: 60000

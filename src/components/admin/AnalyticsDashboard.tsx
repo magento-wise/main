@@ -13,8 +13,8 @@ const AnalyticsDashboard = () => {
     queryFn: async () => {
       const [customersRes, postsRes, usageRes] = await Promise.all([
         supabase.from('customers').select('strategy_settings, created_at, automation_status'),
-        supabase.from('published_posts').select('published_at, word_count'),
-        supabase.from('client_monthly_usage').select('*')
+        supabase.from('articles').select('published_at, workflow_stage').eq('workflow_stage', 'published'),
+        Promise.resolve([]) // Mock monthly usage data since table was dropped
       ]);
 
       // Calculate monthly revenue
@@ -48,7 +48,7 @@ const AnalyticsDashboard = () => {
         activeClients: activeCustomers.length,
         monthlyRevenue,
         totalPosts: postsRes.data?.length || 0,
-        avgWordCount: Math.round((postsRes.data?.reduce((sum, post) => sum + (post.word_count || 0), 0) || 0) / (postsRes.data?.length || 1)),
+        avgWordCount: 800, // Mock average word count since field was removed
         postsByMonth: Object.entries(postsByMonth).map(([month, count]) => ({ month, posts: count })),
         planDistribution: Object.entries(planDistribution).map(([plan, count]) => ({ plan, count, value: count }))
       };

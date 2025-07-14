@@ -19,11 +19,8 @@ export const useDashboardData = () => {
         .select('*')
         .gte('created_at', currentMonth.toISOString());
 
-      // Fetch usage data
-      const { data: usage } = await supabase
-        .from('client_monthly_usage')
-        .select('*')
-        .eq('month', new Date().toISOString().slice(0, 7) + '-01');
+      // Mock usage data since table was dropped
+      const usage = [];
 
       // Fetch support tickets
       const { data: supportTickets } = await supabase

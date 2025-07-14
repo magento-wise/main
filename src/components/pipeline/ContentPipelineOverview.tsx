@@ -75,10 +75,11 @@ const ContentPipelineOverview = () => {
 
       if (queueError) throw queueError;
 
-      // Fetch published posts for additional context
+      // Get published articles instead of published_posts table
       const { data: publishedItems, error: publishedError } = await supabase
-        .from('published_posts')
-        .select('*')
+        .from('articles')
+        .select('published_at')
+        .eq('workflow_stage', 'published')
         .order('published_at', { ascending: false });
 
       if (publishedError) throw publishedError;

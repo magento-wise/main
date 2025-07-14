@@ -708,45 +708,6 @@ export type Database = {
         }
         Relationships: []
       }
-      client_monthly_usage: {
-        Row: {
-          alert_100_sent: boolean | null
-          alert_80_sent: boolean | null
-          api_calls_used: number | null
-          articles_generated: number | null
-          articles_published: number | null
-          client_id: string | null
-          created_at: string | null
-          id: string
-          month: string
-          updated_at: string | null
-        }
-        Insert: {
-          alert_100_sent?: boolean | null
-          alert_80_sent?: boolean | null
-          api_calls_used?: number | null
-          articles_generated?: number | null
-          articles_published?: number | null
-          client_id?: string | null
-          created_at?: string | null
-          id?: string
-          month: string
-          updated_at?: string | null
-        }
-        Update: {
-          alert_100_sent?: boolean | null
-          alert_80_sent?: boolean | null
-          api_calls_used?: number | null
-          articles_generated?: number | null
-          articles_published?: number | null
-          client_id?: string | null
-          created_at?: string | null
-          id?: string
-          month?: string
-          updated_at?: string | null
-        }
-        Relationships: []
-      }
       content_queue: {
         Row: {
           business_priority_score: number | null
@@ -1553,56 +1514,6 @@ export type Database = {
         }
         Relationships: []
       }
-      published_posts: {
-        Row: {
-          client_id: string | null
-          content_queue_id: string | null
-          featured_image_url: string | null
-          id: string
-          performance_data: Json | null
-          published_at: string | null
-          status: string | null
-          title: string
-          word_count: number | null
-          wordpress_post_id: number | null
-          wordpress_url: string | null
-        }
-        Insert: {
-          client_id?: string | null
-          content_queue_id?: string | null
-          featured_image_url?: string | null
-          id?: string
-          performance_data?: Json | null
-          published_at?: string | null
-          status?: string | null
-          title: string
-          word_count?: number | null
-          wordpress_post_id?: number | null
-          wordpress_url?: string | null
-        }
-        Update: {
-          client_id?: string | null
-          content_queue_id?: string | null
-          featured_image_url?: string | null
-          id?: string
-          performance_data?: Json | null
-          published_at?: string | null
-          status?: string | null
-          title?: string
-          word_count?: number | null
-          wordpress_post_id?: number | null
-          wordpress_url?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "published_posts_content_queue_id_fkey"
-            columns: ["content_queue_id"]
-            isOneToOne: false
-            referencedRelation: "content_queue"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       publishing_queue: {
         Row: {
           article_id: string
@@ -1668,45 +1579,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      queue_metrics: {
-        Row: {
-          avg_wait_time_minutes: number | null
-          created_at: string | null
-          customer_satisfaction_score: number | null
-          id: string
-          metric_date: string
-          processing_speed_per_hour: number | null
-          queue_health_score: number | null
-          total_pending: number | null
-          total_processed: number | null
-          updated_at: string | null
-        }
-        Insert: {
-          avg_wait_time_minutes?: number | null
-          created_at?: string | null
-          customer_satisfaction_score?: number | null
-          id?: string
-          metric_date?: string
-          processing_speed_per_hour?: number | null
-          queue_health_score?: number | null
-          total_pending?: number | null
-          total_processed?: number | null
-          updated_at?: string | null
-        }
-        Update: {
-          avg_wait_time_minutes?: number | null
-          created_at?: string | null
-          customer_satisfaction_score?: number | null
-          id?: string
-          metric_date?: string
-          processing_speed_per_hour?: number | null
-          queue_health_score?: number | null
-          total_pending?: number | null
-          total_processed?: number | null
-          updated_at?: string | null
-        }
-        Relationships: []
       }
       reviews: {
         Row: {
