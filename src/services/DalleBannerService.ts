@@ -70,7 +70,7 @@ export class DALLEBannerService {
         body: JSON.stringify({
           model: "dall-e-3",
           prompt: prompt,
-          size: "1536x1024",
+          size: "1792x1024",
           quality: "hd",
           style: this.getDALLEStyle(brandSettings),
           n: 1,

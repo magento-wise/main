@@ -97,10 +97,11 @@ serve(async (req) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-image-1', // Use the newer and more reliable model
+        model: 'dall-e-3',
         prompt: bannerPrompt,
-        size: '1536x1024', // Banner aspect ratio - valid size for gpt-image-1
-        quality: 'high',
+        size: '1792x1024',
+        quality: 'hd',
+        style: 'natural',
         n: 1
       }),
     })
@@ -114,11 +115,11 @@ serve(async (req) => {
     const imageData = await response.json()
     console.log('OpenAI API response:', JSON.stringify(imageData, null, 2))
     
-    // gpt-image-1 returns base64 data, not URLs
+    // DALL-E 3 returns URLs directly
     const bannerData = imageData.data[0]
     let bannerUrl = bannerData.url
     
-    // If it's base64 data (gpt-image-1), we need to handle it differently
+    // If it's base64 data, handle it
     if (bannerData.b64_json) {
       bannerUrl = `data:image/png;base64,${bannerData.b64_json}`
     }
@@ -132,7 +133,7 @@ serve(async (req) => {
         banner_url: bannerUrl,
         generation_status: 'completed',
         generation_completed_at: new Date().toISOString(),
-        banner_width: 1536,
+        banner_width: 1792,
         banner_height: 1024,
         file_format: 'png'
       })

@@ -106,7 +106,7 @@ const RestrictionsOutputPreferences: React.FC<RestrictionsOutputPreferencesProps
           <div>
             <Label className="text-white">Output Format</Label>
               <Select
-                value={localSettings.image_format || 'Landscape (1536x1024)'}
+                value={localSettings.image_format || 'Landscape (1792x1024)'}
                 onValueChange={(value) => updateSetting('image_format', value)}
               >
                 <SelectTrigger className="bg-white/10 border-white/20 text-white">
@@ -114,8 +114,8 @@ const RestrictionsOutputPreferences: React.FC<RestrictionsOutputPreferencesProps
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Square (1024x1024)">Square (1024x1024)</SelectItem>
-                  <SelectItem value="Landscape (1536x1024)">Landscape (1536x1024)</SelectItem>
-                  <SelectItem value="Portrait (1024x1536)">Portrait (1024x1536)</SelectItem>
+                  <SelectItem value="Landscape (1792x1024)">Landscape (1792x1024)</SelectItem>
+                  <SelectItem value="Portrait (1024x1792)">Portrait (1024x1792)</SelectItem>
                 </SelectContent>
               </Select>
           </div>

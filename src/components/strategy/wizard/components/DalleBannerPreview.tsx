@@ -345,14 +345,14 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          model: 'gpt-image-1',
+          model: 'dall-e-3',
           prompt: customPrompt,
           n: 1,
           size: visualDesign?.image_format?.includes('Square') ? '1024x1024' : 
-                visualDesign?.image_format?.includes('Landscape') ? '1536x1024' : 
-                visualDesign?.image_format?.includes('Portrait') ? '1024x1536' : '1536x1024',
-          quality: visualDesign?.image_quality?.toLowerCase() === 'hd' ? 'high' : 'auto',
-          output_format: 'png'
+                visualDesign?.image_format?.includes('Landscape') ? '1792x1024' : 
+                visualDesign?.image_format?.includes('Portrait') ? '1024x1792' : '1792x1024',
+          quality: visualDesign?.image_quality?.toLowerCase() === 'hd' ? 'hd' : 'standard',
+          style: 'natural'
         }),
       });
 
@@ -362,8 +362,8 @@ const DalleBannerPreview: React.FC<DalleBannerPreviewProps> = ({ brandSettings }
       }
 
       const data = await response.json();
-      // For gpt-image-1, the response contains base64 data
-      const imageUrl = data.data[0].b64_json ? `data:image/png;base64,${data.data[0].b64_json}` : data.data[0].url;
+      // For DALL-E 3, the response contains URL
+      const imageUrl = data.data[0].url;
       
       // Set the generated image URL directly
       resetGeneration();
