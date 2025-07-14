@@ -207,6 +207,8 @@ export class AdaptiveQueryBuilder {
       if (workflowStage === 'generating_full_article') return 'analysis';
       if (workflowStage === 'awaiting_final_approval') return 'final_approval';
       if (workflowStage === 'awaiting_banner_approval') return 'banner_approval';
+      if (workflowStage === 'generating_banner') return 'banner_approval';
+      if (workflowStage === 'banner_ready') return 'banner_approval';
       if (workflowStage === 'publishing' || workflowStage === 'queued_for_publishing') return 'publishing';
       if (workflowStage === 'published') return 'complete';
     }

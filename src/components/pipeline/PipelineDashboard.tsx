@@ -23,10 +23,13 @@ import {
   Activity,
   Sparkles
 } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import ArticleWorkflowCard from './ArticleWorkflowCard';
 
 const PipelineDashboard = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedChannel, setSelectedChannel] = useState('all');
+  const { user } = useAuth();
   
   // Use real pipeline data service
   const { 
@@ -54,9 +57,9 @@ const PipelineDashboard = () => {
     analysis: { name: 'Analysis', color: 'yellow', icon: Loader },
     approval: { name: 'Awaiting Review', color: 'orange', icon: Eye },
     final_approval: { name: 'Awaiting Final Approval', color: 'purple', icon: CheckCircle },
-    banner_approval: { name: 'Awaiting Banner Approval', color: 'pink', icon: Sparkles },
+    banner_approval: { name: 'Approve & Banner', color: 'pink', icon: Sparkles },
     publishing: { name: 'Publishing Queue', color: 'indigo', icon: Zap },
-    complete: { name: 'Complete', color: 'green', icon: CheckCircle },
+    complete: { name: 'Recently Published', color: 'green', icon: CheckCircle },
     unknown: { name: 'Processing', color: 'gray', icon: Activity }
   };
 
@@ -215,43 +218,53 @@ const PipelineDashboard = () => {
                 </div>
                 
                 {stageItems.map((item) => (
-                  <Card key={item.id} className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg cursor-grab active:cursor-grabbing">
-                    <CardContent className="p-4">
-                      <div className={`w-full h-24 ${getThumbnailClass(stage)} rounded-lg mb-3 flex items-center justify-center group relative`}>
-                        <IconComponent className="w-6 h-6 text-white" />
-                        {item.progress && item.progress > 0 && item.progress < 100 && (
-                          <div className="absolute bottom-1 left-1 right-1">
-                            <div className="w-full bg-black/30 rounded-full h-1">
-                              <div 
-                                className="bg-white h-1 rounded-full transition-all duration-300"
-                                style={{ width: `${item.progress}%` }}
-                              ></div>
+                  // Use ArticleWorkflowCard for final_approval and banner_approval stages
+                  (stage === 'final_approval' || stage === 'banner_approval') && user ? (
+                    <ArticleWorkflowCard
+                      key={item.id}
+                      article={item.metadata.originalData}
+                      userId={user.id}
+                      onUpdate={refresh}
+                    />
+                  ) : (
+                    <Card key={item.id} className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg cursor-grab active:cursor-grabbing">
+                      <CardContent className="p-4">
+                        <div className={`w-full h-24 ${getThumbnailClass(stage)} rounded-lg mb-3 flex items-center justify-center group relative`}>
+                          <IconComponent className="w-6 h-6 text-white" />
+                          {item.progress && item.progress > 0 && item.progress < 100 && (
+                            <div className="absolute bottom-1 left-1 right-1">
+                              <div className="w-full bg-black/30 rounded-full h-1">
+                                <div 
+                                  className="bg-white h-1 rounded-full transition-all duration-300"
+                                  style={{ width: `${item.progress}%` }}
+                                ></div>
+                              </div>
                             </div>
-                          </div>
-                        )}
-                      </div>
-                      <div className="space-y-2">
-                        <h4 className="text-white text-sm font-medium line-clamp-2">
-                          {item.title}
-                        </h4>
-                        <div className="flex items-center justify-between text-xs text-gray-400">
-                          <span>{item.channelName || 'Unknown Channel'}</span>
-                          <span>{new Date(item.createdAt).toLocaleDateString()}</span>
+                          )}
                         </div>
-                        {item.progress !== undefined && (
-                          <div className="space-y-1">
-                            <div className="flex justify-between text-xs text-gray-400">
-                              <span>{item.status}</span>
-                              <span>{item.progress}%</span>
-                            </div>
+                        <div className="space-y-2">
+                          <h4 className="text-white text-sm font-medium line-clamp-2">
+                            {item.title}
+                          </h4>
+                          <div className="flex items-center justify-between text-xs text-gray-400">
+                            <span>{item.channelName || 'Unknown Channel'}</span>
+                            <span>{new Date(item.createdAt).toLocaleDateString()}</span>
                           </div>
-                        )}
-                        <Badge className={`bg-${config.color}-500/20 text-${config.color}-400`}>
-                          {item.status}
-                        </Badge>
-                      </div>
-                    </CardContent>
-                  </Card>
+                          {item.progress !== undefined && (
+                            <div className="space-y-1">
+                              <div className="flex justify-between text-xs text-gray-400">
+                                <span>{item.status}</span>
+                                <span>{item.progress}%</span>
+                              </div>
+                            </div>
+                          )}
+                          <Badge className={`bg-${config.color}-500/20 text-${config.color}-400`}>
+                            {item.status}
+                          </Badge>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )
                 ))}
                 
                 {stageItems.length === 0 && (
