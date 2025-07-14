@@ -398,34 +398,36 @@ const AuthorityDashboard = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6 space-y-6">
-      <div className="max-w-7xl mx-auto">
-        <h2 className="text-3xl font-bold text-white mb-2">Authority Dashboard</h2>
-        <p className="text-gray-300 text-lg">Manage your content workflow from generation to publishing.</p>
-
-      {loading ? (
-        <div className="text-center py-8 text-gray-400">Loading articles...</div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {['generation', 'final', 'banner', 'queue', 'published'].map(stage => {
-            const stageData = getStageData(stage);
-            return (
-              <Card key={stage} className="bg-white/5 border-white/10">
-                <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                  <div className="space-y-0.5">
-                    <h3 className="text-lg font-semibold text-white">{stageData.title}</h3>
-                    <p className="text-sm text-gray-400">{stageData.description}</p>
-                  </div>
-                  <stageData.icon className="w-6 h-6 text-gray-400" />
-                </CardHeader>
-                <CardContent>
-                  {renderStageContent(stage)}
-                </CardContent>
-              </Card>
-            );
-          })}
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
+      <div className="max-w-7xl mx-auto space-y-6">
+        <div className="space-y-2">
+          <h2 className="text-3xl font-bold text-white">Authority Dashboard</h2>
+          <p className="text-gray-300 text-lg">Manage your content workflow from generation to publishing.</p>
         </div>
-      )}
+
+        {loading ? (
+          <div className="text-center py-8 text-gray-400">Loading articles...</div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {['generation', 'final', 'banner', 'queue', 'published'].map(stage => {
+              const stageData = getStageData(stage);
+              return (
+                <Card key={stage} className="bg-white/5 border-white/10">
+                  <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+                    <div className="space-y-0.5">
+                      <h3 className="text-lg font-semibold text-white">{stageData.title}</h3>
+                      <p className="text-sm text-gray-400">{stageData.description}</p>
+                    </div>
+                    <stageData.icon className="w-6 h-6 text-gray-400" />
+                  </CardHeader>
+                  <CardContent>
+                    {renderStageContent(stage)}
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
