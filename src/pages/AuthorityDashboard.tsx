@@ -1269,21 +1269,51 @@ const AuthorityDashboard = () => {
                    <CardContent className="p-6">
                     <div className={`${viewMode === 'list' ? 'grid grid-cols-1 lg:grid-cols-12 gap-4' : 'space-y-4'} items-start`}>
                       
-                      {/* YouTube Thumbnail */}
-                      {item.video_id && <div className={`${viewMode === 'list' ? 'lg:col-span-2' : 'w-full'} relative`}>
-                          <div className="relative aspect-video rounded-lg overflow-hidden bg-gray-800">
-                            <img src={`https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`} alt={item.video_title || item.suggested_title || item.title} className="w-full h-full object-cover" onError={e => {
-                          // Fallback to a placeholder if thumbnail fails to load
-                          e.currentTarget.src = 'https://images.unsplash.com/photo-1721322800607-8c38375eef04?w=480&h=360&fit=crop';
-                        }} />
-                            {/* Play button overlay */}
-                            <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity">
-                              <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-                                <Play className="w-6 h-6 text-white ml-1" />
-                              </div>
-                            </div>
-                          </div>
-                        </div>}
+                       {/* Thumbnail - Banner or YouTube */}
+                       {item.video_id && <div className={`${viewMode === 'list' ? 'lg:col-span-2' : 'w-full'} relative`}>
+                           <div className="relative aspect-video rounded-lg overflow-hidden bg-gray-800">
+                             <img 
+                               src={
+                                 // Show generated banner in "Approve & Banner" stage if available
+                                 activeStage === 'banner' && item.featured_image_url 
+                                   ? item.featured_image_url 
+                                   : `https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`
+                               } 
+                               alt={
+                                 activeStage === 'banner' && item.featured_image_url 
+                                   ? `Generated banner for ${item.video_title || item.suggested_title || item.title}`
+                                   : item.video_title || item.suggested_title || item.title
+                               } 
+                               className="w-full h-full object-cover" 
+                               onError={e => {
+                                 // Fallback hierarchy: banner -> youtube -> placeholder
+                                 if (activeStage === 'banner' && item.featured_image_url && e.currentTarget.src === item.featured_image_url) {
+                                   // If banner fails, fallback to YouTube thumbnail
+                                   e.currentTarget.src = `https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`;
+                                 } else {
+                                   // Final fallback to placeholder
+                                   e.currentTarget.src = 'https://images.unsplash.com/photo-1721322800607-8c38375eef04?w=480&h=360&fit=crop';
+                                 }
+                               }} 
+                             />
+                             {/* Banner indicator for banner stage */}
+                             {activeStage === 'banner' && item.featured_image_url && (
+                               <div className="absolute top-2 right-2">
+                                 <Badge className="bg-purple-600 text-white text-xs">
+                                   AI Banner
+                                 </Badge>
+                               </div>
+                             )}
+                             {/* Play button overlay - only for YouTube thumbnails */}
+                             {(activeStage !== 'banner' || !item.featured_image_url) && (
+                               <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity">
+                                 <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                                   <Play className="w-6 h-6 text-white ml-1" />
+                                 </div>
+                               </div>
+                             )}
+                           </div>
+                         </div>}
                       
                       {/* Content */}
                       <div className={`${viewMode === 'list' && item.video_id ? 'lg:col-span-10' : 'flex-1'}`}>
