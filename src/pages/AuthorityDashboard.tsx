@@ -5,18 +5,19 @@ import { toast } from '@/hooks/use-toast';
 import {
   Card,
   CardContent,
+  CardHeader,
 } from "@/components/ui/card"
 import { Button } from '@/components/ui/button';
 import { Calendar, CheckCircle, FileText, Send, Sparkles } from 'lucide-react';
-import { Article } from '@/types';
-import { ScheduleArticleModal } from '@/components/articles/ScheduleArticleModal';
+import { Database } from '@/integrations/supabase/types';
+
+type Article = Database['public']['Tables']['articles']['Row'];
 
 const AuthorityDashboard = () => {
   const { user } = useAuth();
   const [articles, setArticles] = useState<Article[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [publishingArticles, setPublishingArticles] = useState<Set<string>>(new Set());
-  const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
   const [generatingBanners, setGeneratingBanners] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -363,7 +364,12 @@ const AuthorityDashboard = () => {
                         {publishingArticles.has(article.id) ? 'Publishing...' : 'Publish Now'}
                       </Button>
                       <Button
-                        onClick={() => setSelectedArticle(article)}
+                        onClick={() => {
+                          toast({
+                            title: "Coming Soon",
+                            description: "Article scheduling feature will be available soon."
+                          });
+                        }}
                         size="sm"
                         variant="outline"
                         className="border-white/20"
@@ -420,14 +426,6 @@ const AuthorityDashboard = () => {
         </div>
       )}
 
-      <ScheduleArticleModal
-        open={!!selectedArticle}
-        onOpenChange={(open) => {
-          if (!open) setSelectedArticle(null);
-        }}
-        article={selectedArticle}
-        onArticleScheduled={refetch}
-      />
     </div>
   );
 };
