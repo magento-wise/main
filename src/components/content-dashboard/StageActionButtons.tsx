@@ -120,7 +120,7 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
             
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button size="sm" onClick={() => onAction('approve_banner', item.id)} disabled={isProcessing} className="bg-green-600 hover:bg-green-700 text-white">
+                <Button size="sm" onClick={() => onAction('approve_banner', item.id)} disabled={isProcessing} className="text-white bg-[#57aa75]">
                   {isProcessing ? <RefreshCw className="w-4 h-4 mr-1 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-1" />}
                   Approve & Banner
                 </Button>
