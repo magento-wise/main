@@ -179,7 +179,7 @@ export class AdaptiveQueryBuilder {
         id: item[mappedFields.id || 'id'],
         title: item[mappedFields.title || 'title'] || item[mappedFields.title || 'suggested_title'] || `Item ${item[mappedFields.id || 'id']?.substring(0, 8)}`,
         status: item[mappedFields.status || 'status'] || 'unknown',
-        stage: this.mapStatusToStage(item[mappedFields.status || 'status']),
+        stage: this.mapWorkflowStageToStage(item, tableName),
         priority: item[mappedFields.priority || 'priority'],
         progress: item[mappedFields.progress || 'progress'],
         createdAt: item[mappedFields.createdAt || 'created_at'],
@@ -196,6 +196,24 @@ export class AdaptiveQueryBuilder {
       console.error(`Error building articles list for ${tableName}:`, error);
       return [];
     }
+  }
+
+  private mapWorkflowStageToStage(item: any, tableName: string): string {
+    // For articles table, use workflow_stage field for better stage mapping
+    if (tableName === 'articles' && item.workflow_stage) {
+      const workflowStage = item.workflow_stage.toLowerCase();
+      
+      if (workflowStage === 'queued_for_generation') return 'input';
+      if (workflowStage === 'generating_full_article') return 'analysis';
+      if (workflowStage === 'awaiting_final_approval') return 'final_approval';
+      if (workflowStage === 'awaiting_banner_approval') return 'banner_approval';
+      if (workflowStage === 'publishing' || workflowStage === 'queued_for_publishing') return 'publishing';
+      if (workflowStage === 'published') return 'complete';
+    }
+    
+    // Fall back to status-based mapping for other tables or when workflow_stage is not available
+    const status = item.status || item.workflow_stage || 'unknown';
+    return this.mapStatusToStage(status);
   }
 
   private mapStatusToStage(status?: string): string {
