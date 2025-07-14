@@ -739,11 +739,68 @@ const AuthorityDashboard = () => {
         
       case 'regenerate':
       case 'regenerate_banner':
-        // Handle regeneration
-        toast({
-          title: "Coming Soon",
-          description: "Regeneration feature will be available soon.",
-        });
+        // Handle banner regeneration
+        if (!user) {
+          toast({
+            title: "Authentication Required",
+            description: "Please log in to regenerate banners.",
+            variant: "destructive"
+          });
+          return;
+        }
+
+        const articleToRegenerate = getArticlesByStage(activeStage).find(a => a.id === itemId);
+        if (!articleToRegenerate) {
+          toast({
+            title: "Article Not Found",
+            description: "Could not find the article to regenerate banner for.",
+            variant: "destructive"
+          });
+          return;
+        }
+
+        setProcessingActions(prev => new Set(prev).add(itemId));
+
+        try {
+          // Call the auto-banner-generation edge function
+          const { data, error } = await supabase.functions.invoke('auto-banner-generation', {
+            body: {
+              articleId: itemId,
+              userId: user.id,
+              customerId: customerId
+            }
+          });
+
+          if (error) {
+            console.error('Banner regeneration failed:', error);
+            toast({
+              title: "Regeneration Failed",
+              description: error.message || "Failed to regenerate banner. Please try again.",
+              variant: "destructive"
+            });
+          } else {
+            toast({
+              title: "Banner Regeneration Started",
+              description: "Your banner is being regenerated. This may take a moment.",
+            });
+            
+            // Refresh data to show updated status
+            refetch();
+          }
+        } catch (error: any) {
+          console.error('Banner regeneration failed:', error);
+          toast({
+            title: "Regeneration Failed",
+            description: "Failed to regenerate banner. Please try again.",
+            variant: "destructive"
+          });
+        } finally {
+          setProcessingActions(prev => {
+            const newSet = new Set(prev);
+            newSet.delete(itemId);
+            return newSet;
+          });
+        }
         break;
         
       case 'publish_now':
@@ -1258,12 +1315,12 @@ const AuthorityDashboard = () => {
                    {item.channel_name && <div className="absolute top-3 right-3 z-10">
                        <Tooltip>
                          <TooltipTrigger asChild>
-                           <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-400 hover:text-white hover:bg-white/10 opacity-70 hover:opacity-100 transition-all duration-200" onClick={() => navigate(`/channels?channel=${encodeURIComponent(item.channel_name)}`)}>
-                             <Settings className="w-4 h-4" />
-                           </Button>
-                         </TooltipTrigger>
-                         <TooltipContent>
-                           <p>Manage Channel</p>
+                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-400 hover:text-white hover:bg-white/10 opacity-70 hover:opacity-100 transition-all duration-200" onClick={() => handleStageAction('regenerate_banner', item.id)}>
+                              <RefreshCw className="w-4 h-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Regenerate Banner</p>
                          </TooltipContent>
                        </Tooltip>
                      </div>}
