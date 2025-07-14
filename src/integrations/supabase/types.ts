@@ -267,6 +267,7 @@ export type Database = {
       }
       article_banners: {
         Row: {
+          actual_image_size: string | null
           ai_service_used: string | null
           article_id: string
           banner_height: number | null
@@ -275,10 +276,12 @@ export type Database = {
           banner_width: number | null
           created_at: string | null
           customer_id: string
+          dalle_model_used: string | null
           error_message: string | null
           file_format: string | null
           file_size_bytes: number | null
           generation_completed_at: string | null
+          generation_duration_ms: number | null
           generation_settings: Json | null
           generation_started_at: string | null
           generation_status: string | null
@@ -287,6 +290,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          actual_image_size?: string | null
           ai_service_used?: string | null
           article_id: string
           banner_height?: number | null
@@ -295,10 +299,12 @@ export type Database = {
           banner_width?: number | null
           created_at?: string | null
           customer_id: string
+          dalle_model_used?: string | null
           error_message?: string | null
           file_format?: string | null
           file_size_bytes?: number | null
           generation_completed_at?: string | null
+          generation_duration_ms?: number | null
           generation_settings?: Json | null
           generation_started_at?: string | null
           generation_status?: string | null
@@ -307,6 +313,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          actual_image_size?: string | null
           ai_service_used?: string | null
           article_id?: string
           banner_height?: number | null
@@ -315,10 +322,12 @@ export type Database = {
           banner_width?: number | null
           created_at?: string | null
           customer_id?: string
+          dalle_model_used?: string | null
           error_message?: string | null
           file_format?: string | null
           file_size_bytes?: number | null
           generation_completed_at?: string | null
+          generation_duration_ms?: number | null
           generation_settings?: Json | null
           generation_started_at?: string | null
           generation_status?: string | null
@@ -2060,6 +2069,7 @@ export type Database = {
           default_ai_service: string | null
           design_style: string | null
           id: string
+          image_quality_level: string | null
           inspiration_keywords: string[] | null
           preferred_elements: string[] | null
           primary_brand_color: string | null
@@ -2083,6 +2093,7 @@ export type Database = {
           default_ai_service?: string | null
           design_style?: string | null
           id?: string
+          image_quality_level?: string | null
           inspiration_keywords?: string[] | null
           preferred_elements?: string[] | null
           primary_brand_color?: string | null
@@ -2106,6 +2117,7 @@ export type Database = {
           default_ai_service?: string | null
           design_style?: string | null
           id?: string
+          image_quality_level?: string | null
           inspiration_keywords?: string[] | null
           preferred_elements?: string[] | null
           primary_brand_color?: string | null
