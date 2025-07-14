@@ -158,15 +158,8 @@ export const PublishingModal: React.FC<PublishingModalProps> = ({
         updateData.scheduled_publish_at = scheduledDateTime?.toISOString();
       }
 
-      if (modalType === 'settings') {
-        updateData.wordpress_settings = {
-          category: settings.category,
-          tags: settings.tags,
-          excerpt: settings.excerpt,
-          author: settings.author,
-          status: settings.status
-        };
-      }
+      // Note: wordpress_settings column doesn't exist in articles table
+      // WordPress settings are stored in publishing_queue table instead
 
       const { error } = await supabase
         .from('articles')
