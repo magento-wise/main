@@ -27,7 +27,8 @@ import {
   BookOpen,
   Mail,
   Shield,
-  TrendingUp
+  TrendingUp,
+  Terminal
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -133,6 +134,13 @@ export const ownerOnlyItems = [
 ];
 
 export const developerItems = [
+  {
+    title: 'Debug Dashboard',
+    url: '/dev-debug-dashboard',
+    icon: Terminal,
+    description: 'Comprehensive real-time debugging dashboard for the entire article generation pipeline',
+    badge: 'DEV'
+  },
   {
     title: 'YouTube Video Dashboard',
     url: '/youtube-video-dashboard',
