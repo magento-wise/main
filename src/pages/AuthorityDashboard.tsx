@@ -280,6 +280,7 @@ const AuthorityDashboard = () => {
   const [generatingId, setGeneratingId] = useState<string | null>(null);
   const [viewingArticle, setViewingArticle] = useState<any>(null);
   const [processingActions, setProcessingActions] = useState<Set<string>>(new Set());
+  const [removeConfirmItem, setRemoveConfirmItem] = useState<string | null>(null);
 
   // Publishing states
   const [publishingModal, setPublishingModal] = useState<{
@@ -940,16 +941,19 @@ const AuthorityDashboard = () => {
   };
 
   const handleRemoveFromQueue = async (itemId: string) => {
-    try {
-      const confirmed = window.confirm('Are you sure you want to remove this article from the publishing queue?');
-      if (!confirmed) return;
+    setRemoveConfirmItem(itemId);
+  };
 
+  const confirmRemoveFromQueue = async () => {
+    if (!removeConfirmItem) return;
+    
+    try {
       const { error } = await supabase
         .from('articles')
         .update({
           workflow_stage: 'awaiting_banner_approval'
         })
-        .eq('id', itemId);
+        .eq('id', removeConfirmItem);
 
       if (error) throw error;
 
@@ -966,6 +970,8 @@ const AuthorityDashboard = () => {
         description: error.message || 'Failed to remove from queue',
         variant: "destructive"
       });
+    } finally {
+      setRemoveConfirmItem(null);
     }
   };
 
@@ -1732,6 +1738,24 @@ const AuthorityDashboard = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Remove from Queue Confirmation Dialog */}
+      <AlertDialog open={!!removeConfirmItem} onOpenChange={() => setRemoveConfirmItem(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove from Publishing Queue</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to remove this article from the publishing queue? It will be moved back to the banner approval stage.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmRemoveFromQueue}>
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </TooltipProvider>;
 };
 export default AuthorityDashboard;
