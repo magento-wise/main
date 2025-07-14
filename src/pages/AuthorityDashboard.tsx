@@ -12,7 +12,7 @@ import { useDirectApiGeneration } from '@/hooks/useDirectApiGeneration';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import ArticleGenerationProgress from '@/components/ArticleGenerationProgress';
@@ -1625,6 +1625,9 @@ const AuthorityDashboard = () => {
                   <span>Channel: {reviewArticle.channel_name}</span>
                 </>}
             </DialogTitle>
+            <DialogDescription className="text-slate-300">
+              Review the generated article content before publishing.
+            </DialogDescription>
           </DialogHeader>
           
           <ScrollArea className="h-[60vh] mt-4">
