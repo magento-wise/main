@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { HeaderRegenerateBanner } from '@/components/header/HeaderRegenerateBanner';
 
 interface DashboardStats {
   totalArticles: number;
@@ -216,23 +217,24 @@ const Dashboard = () => {
                   <p className="text-blue-200">
                     🚀 Your authority journey starts here. Connect your YouTube channels and let's begin!
                   </p>
-                  <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                    <Button 
-                      onClick={() => navigate('/channels')}
-                      className="bg-blue-600 hover:bg-blue-700 text-white text-lg px-8 py-4"
-                    >
-                      <Users className="w-5 h-5 mr-2" />
-                      Connect YouTube Channels
-                    </Button>
-                    <Button 
-                      onClick={() => navigate('/strategy')}
-                      variant="outline"
-                      className="border-blue-400/50 text-blue-300 hover:bg-blue-500/20 text-lg px-8 py-4"
-                    >
-                      <Target className="w-5 h-5 mr-2" />
-                      Set Up Content Strategy
-                    </Button>
-                  </div>
+                   <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                     <HeaderRegenerateBanner onRegenerate={() => window.location.reload()} />
+                     <Button 
+                       onClick={() => navigate('/channels')}
+                       className="bg-blue-600 hover:bg-blue-700 text-white text-lg px-8 py-4"
+                     >
+                       <Users className="w-5 h-5 mr-2" />
+                       Connect YouTube Channels
+                     </Button>
+                     <Button 
+                       onClick={() => navigate('/strategy')}
+                       variant="outline"
+                       className="border-blue-400/50 text-blue-300 hover:bg-blue-500/20 text-lg px-8 py-4"
+                     >
+                       <Target className="w-5 h-5 mr-2" />
+                       Set Up Content Strategy
+                     </Button>
+                   </div>
                 </div>
               </div>
             </CardContent>

@@ -21,6 +21,7 @@ import { StageActionButtons } from '@/components/content-dashboard/StageActionBu
 import { PublishingModal } from '@/components/publishing/PublishingModal';
 import QuickPublishButton from '@/components/QuickPublishButton';
 import ArticleBannerPreview from '@/components/articles/ArticleBannerPreview';
+import { HeaderRegenerateBanner } from '@/components/header/HeaderRegenerateBanner';
 
 // Utility function to format published date and time  
 const formatPublishedDateTime = (dateString: string | null): string => {
@@ -1129,6 +1130,7 @@ const AuthorityDashboard = () => {
             <p className="text-xl text-blue-100">Welcome back, {userName}</p>
           </div>
           <div className="flex gap-4">
+            <HeaderRegenerateBanner onRegenerate={() => window.location.reload()} />
             <Button onClick={() => navigate('/dashboard')} className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold">
               <Eye className="w-5 h-5 mr-2" />
               Review Articles
