@@ -1,8 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useOnboarding } from '@/hooks/useOnboarding';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/hooks/use-toast';
 import OnboardingHeader from './OnboardingHeader';
 import OnboardingStepCard from './OnboardingStepCard';
 import OnboardingCurrentStep from './OnboardingCurrentStep';
@@ -11,7 +16,13 @@ import OnboardingActions from './OnboardingActions';
 const OnboardingOverlay = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { user } = useAuth();
+  const { toast } = useToast();
   const { isOnboarding, currentStep, steps, completeStep, skipOnboarding, goToStep } = useOnboarding();
+  
+  // State for website URL input
+  const [websiteUrl, setWebsiteUrl] = useState('');
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   if (!isOnboarding) return null;
 
@@ -19,12 +30,59 @@ const OnboardingOverlay = () => {
   const progress = (steps.filter(step => step.completed).length / steps.length) * 100;
   const isOnCorrectPage = location.pathname === currentStepData?.route;
 
-  const handleNext = () => {
-    if (currentStepData && !isOnCorrectPage) {
+  const handleNext = async () => {
+    if (currentStep === 1) {
+      // Website URL step - analyze the website
+      await handleWebsiteAnalysis();
+    } else if (currentStepData && !isOnCorrectPage) {
       // Navigate to the route and keep the onboarding overlay open
       navigate(currentStepData.route);
     } else if (currentStepData) {
       completeStep(currentStepData.id);
+    }
+  };
+
+  const handleWebsiteAnalysis = async () => {
+    if (!websiteUrl.trim()) {
+      toast({
+        title: "Website URL Required",
+        description: "Please enter your website URL to continue.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (!user) return;
+
+    setIsAnalyzing(true);
+    try {
+      // Call the website analysis function
+      const { data, error } = await supabase.functions.invoke('analyze-website-enhanced', {
+        body: {
+          websiteUrl: websiteUrl.trim(),
+          userId: user.id
+        }
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Website Analyzed Successfully!",
+        description: "We've analyzed your business and found perfect content sources for you.",
+        variant: "default"
+      });
+
+      // Move to next step
+      goToStep(2);
+    } catch (error) {
+      console.error('Website analysis failed:', error);
+      toast({
+        title: "Analysis Failed",
+        description: "We couldn't analyze your website. Please check the URL and try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsAnalyzing(false);
     }
   };
 
@@ -73,11 +131,62 @@ const OnboardingOverlay = () => {
                 </div>
               )}
 
-              {currentStep > 0 && currentStep <= 4 && (
+              {currentStep === 1 && (
+                <div className="space-y-6">
+                  <div className="mx-auto w-20 h-20 bg-gradient-to-br from-blue-500 to-purple-500 rounded-full flex items-center justify-center mb-6">
+                    <span className="text-2xl">🌐</span>
+                  </div>
+                  <div className="max-w-2xl mx-auto">
+                    <h3 className="text-xl font-bold text-gray-900 mb-4">
+                      Analyze Your Business Website
+                    </h3>
+                    <p className="text-gray-600 mb-6 leading-relaxed">
+                      Enter your business website URL below. Our AI will analyze your industry, target audience, and content opportunities.
+                    </p>
+                    
+                    <div className="space-y-4 mb-6">
+                      <div>
+                        <Label htmlFor="website-url" className="text-sm font-medium text-gray-700">
+                          Your Website URL
+                        </Label>
+                        <Input
+                          id="website-url"
+                          type="url"
+                          placeholder="https://your-website.com"
+                          value={websiteUrl}
+                          onChange={(e) => setWebsiteUrl(e.target.value)}
+                          className="mt-1"
+                          disabled={isAnalyzing}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="bg-blue-50 p-6 rounded-xl mb-6">
+                      <h4 className="font-semibold text-gray-800 mb-3">What you'll get:</h4>
+                      <ul className="space-y-2">
+                        <li className="flex items-start text-gray-600">
+                          <span className="text-green-500 mr-2 mt-0.5">✓</span>
+                          <span className="text-sm">AI analyzes your industry and target audience</span>
+                        </li>
+                        <li className="flex items-start text-gray-600">
+                          <span className="text-green-500 mr-2 mt-0.5">✓</span>
+                          <span className="text-sm">Identifies content opportunities specific to your niche</span>
+                        </li>
+                        <li className="flex items-start text-gray-600">
+                          <span className="text-green-500 mr-2 mt-0.5">✓</span>
+                          <span className="text-sm">10 perfectly matched YouTube channels for your business</span>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {currentStep > 1 && currentStep <= 4 && (
                 <div className="space-y-6">
                   <div className="mx-auto w-20 h-20 bg-gradient-to-br from-blue-500 to-purple-500 rounded-full flex items-center justify-center mb-6">
                     <span className="text-2xl">
-                      {currentStep === 1 ? '🌐' : currentStep === 2 ? '🔍' : currentStep === 3 ? '📋' : '🚀'}
+                      {currentStep === 2 ? '🔍' : currentStep === 3 ? '📋' : '🚀'}
                     </span>
                   </div>
                   <div className="max-w-2xl mx-auto">
@@ -155,7 +264,34 @@ const OnboardingOverlay = () => {
               </div>
             )}
 
-            {currentStep > 0 && currentStep <= 4 && (
+            {currentStep === 1 && (
+              <div className="flex gap-4 justify-center">
+                <Button
+                  onClick={handleNext}
+                  disabled={isAnalyzing || !websiteUrl.trim()}
+                  className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 rounded-xl disabled:opacity-50"
+                >
+                  {isAnalyzing ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Analyzing Website...
+                    </>
+                  ) : (
+                    'Analyze Website'
+                  )}
+                </Button>
+                <Button
+                  onClick={() => goToStep(0)}
+                  variant="outline"
+                  className="px-6 py-3 rounded-xl"
+                  disabled={isAnalyzing}
+                >
+                  Back
+                </Button>
+              </div>
+            )}
+
+            {currentStep > 1 && currentStep <= 4 && (
               <div className="flex gap-4 justify-center">
                 <Button
                   onClick={() => {
@@ -170,17 +306,15 @@ const OnboardingOverlay = () => {
                   }}
                   className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold px-8 py-3 rounded-xl"
                 >
-                  Next
+                  Continue
                 </Button>
-                {currentStep > 1 && (
-                  <Button
-                    onClick={() => goToStep(currentStep - 1)}
-                    variant="outline"
-                    className="px-6 py-3 rounded-xl"
-                  >
-                    Back
-                  </Button>
-                )}
+                <Button
+                  onClick={() => goToStep(currentStep - 1)}
+                  variant="outline"
+                  className="px-6 py-3 rounded-xl"
+                >
+                  Back
+                </Button>
               </div>
             )}
 

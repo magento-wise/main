@@ -100,7 +100,7 @@ export const useOnboarding = () => {
     try {
       const { data: customer } = await supabase
         .from('customers')
-        .select('strategy_settings, wordpress_url, welcome_popup_seen')
+        .select('strategy_settings, wordpress_url, welcome_popup_seen, website_analysis_data')
         .eq('user_id', user?.id)
         .maybeSingle();
 
@@ -111,7 +111,9 @@ export const useOnboarding = () => {
       }
 
       // Show onboarding for new users or users who haven't completed setup
-      if (!customer || !customer.strategy_settings || Object.keys(customer.strategy_settings).length === 0) {
+      if (!customer || !customer.strategy_settings || 
+          (customer.strategy_settings && typeof customer.strategy_settings === 'object' && 
+           Object.keys(customer.strategy_settings).length === 0)) {
         setIsOnboarding(true);
         
         // Check which steps are completed
@@ -146,14 +148,18 @@ export const useOnboarding = () => {
       case 'intro':
         return true; // Intro is always completed once viewed
       case 'website':
-        return customer.website_analysis_data && Object.keys(customer.website_analysis_data).length > 0;
+        return customer?.website_analysis_data && 
+               typeof customer.website_analysis_data === 'object' && 
+               Object.keys(customer.website_analysis_data).length > 0;
       case 'channels':
         // We'll check this when we have channel data
         return false;
       case 'strategy':
-        return customer.strategy_settings && Object.keys(customer.strategy_settings).length > 0;
+        return customer?.strategy_settings && 
+               typeof customer.strategy_settings === 'object' && 
+               Object.keys(customer.strategy_settings).length > 0;
       case 'launch':
-        return customer.wordpress_url && customer.wordpress_url.length > 0;
+        return customer?.wordpress_url && customer.wordpress_url.length > 0;
       default:
         return false;
     }
