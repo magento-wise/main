@@ -2,22 +2,21 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
-import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
-  CardHeader,
-} from "@/components/ui/card";
+} from "@/components/ui/card"
+import { Button } from '@/components/ui/button';
 import { Calendar, CheckCircle, FileText, Send, Sparkles } from 'lucide-react';
-import { Database } from '@/integrations/supabase/types';
-
-type Article = Database['public']['Tables']['articles']['Row'];
+import { Article } from '@/types';
+import { ScheduleArticleModal } from '@/components/articles/ScheduleArticleModal';
 
 const AuthorityDashboard = () => {
   const { user } = useAuth();
   const [articles, setArticles] = useState<Article[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [publishingArticles, setPublishingArticles] = useState<Set<string>>(new Set());
+  const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
   const [generatingBanners, setGeneratingBanners] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -364,12 +363,7 @@ const AuthorityDashboard = () => {
                         {publishingArticles.has(article.id) ? 'Publishing...' : 'Publish Now'}
                       </Button>
                       <Button
-                        onClick={() => {
-                          toast({
-                            title: "Coming Soon",
-                            description: "Article scheduling feature will be available soon."
-                          });
-                        }}
+                        onClick={() => setSelectedArticle(article)}
                         size="sm"
                         variant="outline"
                         className="border-white/20"
@@ -398,37 +392,42 @@ const AuthorityDashboard = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
-      <div className="max-w-7xl mx-auto space-y-6">
-        <div className="space-y-2">
-          <h2 className="text-3xl font-bold text-white">Authority Dashboard</h2>
-          <p className="text-gray-300 text-lg">Manage your content workflow from generation to publishing.</p>
-        </div>
+    <div className="space-y-6">
+      <h2 className="text-2xl font-bold text-white">Authority Dashboard</h2>
+      <p className="text-gray-400">Manage your content workflow from generation to publishing.</p>
 
-        {loading ? (
-          <div className="text-center py-8 text-gray-400">Loading articles...</div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {['generation', 'final', 'banner', 'queue', 'published'].map(stage => {
-              const stageData = getStageData(stage);
-              return (
-                <Card key={stage} className="bg-white/5 border-white/10">
-                  <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                    <div className="space-y-0.5">
-                      <h3 className="text-lg font-semibold text-white">{stageData.title}</h3>
-                      <p className="text-sm text-gray-400">{stageData.description}</p>
-                    </div>
-                    <stageData.icon className="w-6 h-6 text-gray-400" />
-                  </CardHeader>
-                  <CardContent>
-                    {renderStageContent(stage)}
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      {loading ? (
+        <div className="text-center py-8 text-gray-400">Loading articles...</div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {['generation', 'final', 'banner', 'queue', 'published'].map(stage => {
+            const stageData = getStageData(stage);
+            return (
+              <Card key={stage} className="bg-white/5 border-white/10">
+                <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+                  <div className="space-y-0.5">
+                    <h3 className="text-lg font-semibold text-white">{stageData.title}</h3>
+                    <p className="text-sm text-gray-400">{stageData.description}</p>
+                  </div>
+                  <stageData.icon className="w-6 h-6 text-gray-400" />
+                </CardHeader>
+                <CardContent>
+                  {renderStageContent(stage)}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      <ScheduleArticleModal
+        open={!!selectedArticle}
+        onOpenChange={(open) => {
+          if (!open) setSelectedArticle(null);
+        }}
+        article={selectedArticle}
+        onArticleScheduled={refetch}
+      />
     </div>
   );
 };
