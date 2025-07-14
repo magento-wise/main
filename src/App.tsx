@@ -9,7 +9,7 @@ import { AuthProvider, useAuth } from "./hooks/useAuth";
 import DebugInfo from "./components/debug/DebugInfo";
 import SecurityGuard from "./components/security/SecurityGuard";
 import AppSidebar from "./components/AppSidebar";
-import ContentStudio from "./pages/ContentStudio";
+
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -109,7 +109,7 @@ const AppContent = () => {
               <Route path="/auth" element={<Auth />} />
               <Route path="/dashboard" element={<AuthorityDashboard />} />
               <Route path="/dashboard-old" element={<Dashboard />} />
-              <Route path="/content-studio" element={<ContentStudio />} />
+              
               <Route path="/onboarding" element={<OnBoarding />} />
               
               <Route path="/content-dashboard" element={<ContentPipelineDashboard />} />

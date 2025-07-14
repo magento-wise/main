@@ -431,11 +431,11 @@ const Dashboard = () => {
               </div>
               <div className="text-center">
                 <Button 
-                  onClick={() => navigate('/content-studio')}
+                  onClick={() => navigate('/dashboard')}
                   className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white text-lg px-8 py-4 shadow-2xl shadow-purple-500/30 transition-all duration-300 hover:scale-105"
                 >
                   <Rocket className="w-5 h-5 mr-2" />
-                  Generate New Articles
+                  Manage Articles
                 </Button>
               </div>
             </div>
@@ -536,11 +536,11 @@ const Dashboard = () => {
               </div>
               <div className="flex flex-col justify-center">
                 <Button 
-                  onClick={() => navigate('/content-studio')}
+                  onClick={() => navigate('/dashboard')}
                   className="bg-purple-600 hover:bg-purple-700 text-white text-xl px-8 py-6 shadow-2xl shadow-purple-500/30 mb-4"
                 >
                   <Zap className="w-5 h-5 mr-2" />
-                  Generate Articles Now
+                  Manage Articles
                 </Button>
                 <Button 
                   onClick={() => navigate('/dashboard')}

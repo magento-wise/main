@@ -39,12 +39,6 @@ export const navigationItems = [
     description: 'Real-time gamified content dashboard with live progress tracking'
   },
   {
-    title: 'Content Studio',
-    url: '/content-studio',
-    icon: FileText,
-    description: 'Unified article management dashboard from generation to publishing'
-  },
-  {
     title: 'Content Strategy',
     url: '/strategy',
     icon: Target,
