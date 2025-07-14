@@ -102,12 +102,6 @@ export const ownerOnlyItems = [
     description: 'Monitor YouTube processing and article generation'
   },
   {
-    title: 'Articles Backup',
-    url: '/approved-articles',
-    icon: CheckCircle,
-    description: 'Legacy approved articles page (admin backup)'
-  },
-  {
     title: 'Analytics',
     url: '/admin/analytics',
     icon: BarChart3,
