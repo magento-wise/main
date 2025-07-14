@@ -19,6 +19,7 @@ import ArticleGenerationProgress from '@/components/ArticleGenerationProgress';
 import { formatVideoDuration } from '@/utils/timeFormat';
 import { StageActionButtons } from '@/components/content-dashboard/StageActionButtons';
 import { PublishingModal } from '@/components/publishing/PublishingModal';
+import QuickPublishButton from '@/components/QuickPublishButton';
 
 // Utility function to format published date and time  
 const formatPublishedDateTime = (dateString: string | null): string => {
@@ -1125,6 +1126,12 @@ const AuthorityDashboard = () => {
             </Button>
           </div>
         </div>
+
+        {/* Quick Publish Section */}
+        <QuickPublishButton 
+          articleId="b5a5f1a6-920e-478a-b224-88956e20432f"
+          articleTitle="חיים בכביש: טיפים לטיול עם קרוואן וחיבור 5G"
+        />
 
         {/* Stats Overview - Pipeline Status Cards */}
         
