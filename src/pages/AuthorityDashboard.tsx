@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils';
 import ArticleGenerationProgress from '@/components/ArticleGenerationProgress';
 import { formatVideoDuration } from '@/utils/timeFormat';
 import { StageActionButtons } from '@/components/content-dashboard/StageActionButtons';
+import { PublishingModal } from '@/components/publishing/PublishingModal';
 
 // Utility function to format published date and time  
 const formatPublishedDateTime = (dateString: string | null): string => {
@@ -276,6 +277,17 @@ const AuthorityDashboard = () => {
   const [generatingId, setGeneratingId] = useState<string | null>(null);
   const [viewingArticle, setViewingArticle] = useState<any>(null);
   const [processingActions, setProcessingActions] = useState<Set<string>>(new Set());
+
+  // Publishing states
+  const [publishingModal, setPublishingModal] = useState<{
+    isOpen: boolean;
+    type: 'schedule' | 'settings' | null;
+    item: any;
+  }>({
+    isOpen: false,
+    type: null,
+    item: null
+  });
 
   // Toggle function for expanding/collapsing card details
   const toggleCardExpansion = (cardId: string) => {
@@ -702,11 +714,33 @@ const AuthorityDashboard = () => {
         break;
         
       case 'publish_now':
-        // Handle immediate publishing
-        toast({
-          title: "Coming Soon",
-          description: "Direct publishing feature will be available soon.",
-        });
+        await handlePublishNow(itemId);
+        break;
+        
+      case 'schedule':
+        const scheduleItem = getArticlesByStage(activeStage).find(a => a.id === itemId);
+        if (scheduleItem) {
+          setPublishingModal({
+            isOpen: true,
+            type: 'schedule',
+            item: scheduleItem
+          });
+        }
+        break;
+        
+      case 'publishing_settings':
+        const settingsItem = getArticlesByStage(activeStage).find(a => a.id === itemId);
+        if (settingsItem) {
+          setPublishingModal({
+            isOpen: true,
+            type: 'settings',
+            item: settingsItem
+          });
+        }
+        break;
+        
+      case 'remove_from_queue':
+        await handleRemoveFromQueue(itemId);
         break;
         
       default:
@@ -748,6 +782,99 @@ const AuthorityDashboard = () => {
         const newSet = new Set(prev);
         newSet.delete(articleId);
         return newSet;
+      });
+    }
+  };
+
+  const handlePublishNow = async (itemId: string) => {
+    setProcessingActions(prev => new Set(prev).add(itemId));
+    
+    try {
+      // Get article data
+      const { data: article } = await supabase
+        .from('articles')
+        .select('*')
+        .eq('id', itemId)
+        .single();
+
+      if (!article) throw new Error('Article not found');
+
+      // Get customer's WordPress credentials
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('wordpress_url, wordpress_username, wordpress_password')
+        .eq('id', article.customer_id)
+        .single();
+
+      if (!customer?.wordpress_url) {
+        toast({
+          title: "WordPress not configured",
+          description: "Please configure your WordPress connection in settings first.",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      // Call WordPress publishing edge function
+      const { data, error } = await supabase.functions.invoke('publish-to-wordpress', {
+        body: { articleId: itemId }
+      });
+
+      if (error) throw error;
+
+      if (data.success) {
+        toast({
+          title: "Published successfully!",
+          description: `Article has been published to ${customer.wordpress_url}`,
+        });
+        
+        // Refresh data
+        refetch();
+      } else {
+        throw new Error(data.error || 'Publishing failed');
+      }
+    } catch (error: any) {
+      console.error('Publishing error:', error);
+      toast({
+        title: "Publishing failed",
+        description: error.message || 'An unexpected error occurred',
+        variant: "destructive"
+      });
+    } finally {
+      setProcessingActions(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(itemId);
+        return newSet;
+      });
+    }
+  };
+
+  const handleRemoveFromQueue = async (itemId: string) => {
+    try {
+      const confirmed = window.confirm('Are you sure you want to remove this article from the publishing queue?');
+      if (!confirmed) return;
+
+      const { error } = await supabase
+        .from('articles')
+        .update({
+          workflow_stage: 'awaiting_banner_approval'
+        })
+        .eq('id', itemId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Removed from queue",
+        description: "Article has been moved back to banner approval stage",
+      });
+
+      refetch();
+    } catch (error: any) {
+      console.error('Remove error:', error);
+      toast({
+        title: "Error",
+        description: error.message || 'Failed to remove from queue',
+        variant: "destructive"
       });
     }
   };
@@ -1419,6 +1546,18 @@ const AuthorityDashboard = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Publishing Modal */}
+      <PublishingModal
+        isOpen={publishingModal.isOpen}
+        onClose={() => setPublishingModal({ isOpen: false, type: null, item: null })}
+        item={publishingModal.item}
+        modalType={publishingModal.type}
+        onPublish={() => {
+          setPublishingModal({ isOpen: false, type: null, item: null });
+          refetch();
+        }}
+      />
     </TooltipProvider>;
 };
 export default AuthorityDashboard;
