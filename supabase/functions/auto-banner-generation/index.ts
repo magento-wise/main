@@ -76,7 +76,14 @@ serve(async (req) => {
     }
 
     // Generate contextual banner prompt using both settings and custom prompts
-    const bannerPrompt = generateBannerPrompt(article, bannerSettings, bannerPromptData)
+    let bannerPrompt = generateBannerPrompt(article, bannerSettings, bannerPromptData)
+    
+    // DALL-E has a 4000 character limit for prompts
+    if (bannerPrompt.length > 4000) {
+      console.log(`Prompt too long (${bannerPrompt.length} chars), trimming to 4000...`)
+      bannerPrompt = bannerPrompt.substring(0, 3997) + '...'
+    }
+    
     console.log('Generated banner prompt:', bannerPrompt)
 
     // Create banner record to track generation

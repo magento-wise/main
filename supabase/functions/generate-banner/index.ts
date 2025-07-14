@@ -92,8 +92,13 @@ serve(async (req) => {
     } else {
       console.log('🎨 Using provided prompt (no custom settings found)');
     }
-    // Clean and validate prompt for DALL-E
-    const cleanPrompt = finalPrompt.length > 1000 ? finalPrompt.substring(0, 1000) : finalPrompt
+    
+    // DALL-E has a 4000 character limit for prompts
+    let cleanPrompt = finalPrompt;
+    if (cleanPrompt.length > 4000) {
+      console.log(`Prompt too long (${cleanPrompt.length} chars), trimming to 4000...`);
+      cleanPrompt = cleanPrompt.substring(0, 3997) + '...';
+    }
     console.log('Generating banner with DALL-E using cleaned prompt:', cleanPrompt.substring(0, 100) + '...')
 
     // Generate image using DALL-E API with better error handling
