@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
     console.log('🔍 Fetching customer WordPress credentials...')
     const { data: customer, error: customerError } = await supabaseClient
       .from('customers')
-      .select('wordpress_url, wordpress_username, wordpress_password, wordpress_default_category')
+      .select('wordpress_url, wordpress_username, wordpress_password, wordpress_default_category, user_id')
       .eq('id', article.customer_id)
       .single()
 
@@ -74,18 +74,42 @@ Deno.serve(async (req) => {
       throw new Error('Customer not found')
     }
 
-    console.log('✅ Customer found')
-    console.log('WordPress URL:', customer.wordpress_url)
-    console.log('WordPress Username:', customer.wordpress_username)
-    console.log('Has Password:', !!customer.wordpress_password)
+    let wpCredentials = {
+      wordpress_url: customer.wordpress_url,
+      wordpress_username: customer.wordpress_username,
+      wordpress_password: customer.wordpress_password,
+      wordpress_default_category: customer.wordpress_default_category
+    }
 
-    if (!customer.wordpress_url || !customer.wordpress_username || !customer.wordpress_password) {
+    // If no credentials in customers table, check user_wp_credentials table
+    if (!wpCredentials.wordpress_url || !wpCredentials.wordpress_username || !wpCredentials.wordpress_password) {
+      console.log('🔍 No credentials in customers table, checking user_wp_credentials...')
+      const { data: userCreds, error: userCredsError } = await supabaseClient
+        .from('user_wp_credentials')
+        .select('wp_url, wp_username, wp_password')
+        .eq('user_id', customer.user_id)
+        .single()
+
+      if (!userCredsError && userCreds) {
+        console.log('✅ Found credentials in user_wp_credentials table')
+        wpCredentials.wordpress_url = userCreds.wp_url
+        wpCredentials.wordpress_username = userCreds.wp_username
+        wpCredentials.wordpress_password = userCreds.wp_password
+      }
+    }
+
+    console.log('✅ Customer found')
+    console.log('WordPress URL:', wpCredentials.wordpress_url)
+    console.log('WordPress Username:', wpCredentials.wordpress_username)
+    console.log('Has Password:', !!wpCredentials.wordpress_password)
+
+    if (!wpCredentials.wordpress_url || !wpCredentials.wordpress_username || !wpCredentials.wordpress_password) {
       console.error('❌ Missing WordPress credentials:', {
-        hasUrl: !!customer.wordpress_url,
-        hasUsername: !!customer.wordpress_username,
-        hasPassword: !!customer.wordpress_password
+        hasUrl: !!wpCredentials.wordpress_url,
+        hasUsername: !!wpCredentials.wordpress_username,
+        hasPassword: !!wpCredentials.wordpress_password
       })
-      throw new Error('WordPress credentials not configured')
+      throw new Error('WordPress credentials not configured. Please set them up in the Integrations page.')
     }
 
     // Get article banner if exists
@@ -101,7 +125,7 @@ Deno.serve(async (req) => {
       content: article.content || '',
       status: 'publish',
       excerpt: article.excerpt || undefined,
-      categories: customer.wordpress_default_category ? [parseInt(customer.wordpress_default_category)] : undefined
+      categories: wpCredentials.wordpress_default_category ? [parseInt(wpCredentials.wordpress_default_category)] : undefined
     }
 
     // Apply custom publishing settings if they exist
@@ -114,8 +138,8 @@ Deno.serve(async (req) => {
 
     // Create WordPress API request
     console.log('🔐 Preparing WordPress authentication...')
-    const auth = btoa(`${customer.wordpress_username}:${customer.wordpress_password}`)
-    const wpApiUrl = `${customer.wordpress_url.replace(/\/$/, '')}/wp-json/wp/v2/posts`
+    const auth = btoa(`${wpCredentials.wordpress_username}:${wpCredentials.wordpress_password}`)
+    const wpApiUrl = `${wpCredentials.wordpress_url.replace(/\/$/, '')}/wp-json/wp/v2/posts`
 
     console.log('🌐 WordPress API URL:', wpApiUrl)
     console.log('📤 Post data:', JSON.stringify(postData, null, 2))
