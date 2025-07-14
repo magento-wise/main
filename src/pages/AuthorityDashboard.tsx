@@ -402,7 +402,8 @@ const AuthorityDashboard = () => {
         // Stage 4: Publishing Queue - articles ready for WordPress publishing
         stageItems = articles?.filter(a => 
           a.workflow_stage === 'queued_for_publishing' || 
-          a.status === 'ready_to_publish'
+          a.status === 'ready_to_publish' ||
+          (a.status === 'ready' && a.final_approval_at) // Include articles that are ready and approved
         ) || [];
         break;
       case 'published':
@@ -449,7 +450,8 @@ const AuthorityDashboard = () => {
         // Stage 4: Publishing Queue - articles ready for WordPress publishing
         stageItems = articles?.filter(a => 
           a.workflow_stage === 'queued_for_publishing' || 
-          a.status === 'ready_to_publish'
+          a.status === 'ready_to_publish' ||
+          (a.status === 'ready' && a.final_approval_at) // Include articles that are ready and approved
         ) || [];
         break;
       case 'published':
