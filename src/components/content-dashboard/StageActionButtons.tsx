@@ -94,16 +94,15 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
               <TooltipTrigger asChild>
                 <Button
                   size="sm"
-                  variant="outline"
                   onClick={() => onAction('review_article', item.id)}
-                  className="text-amber-400 border-amber-400/30 hover:bg-amber-500/10"
+                  className="bg-amber-600 hover:bg-amber-700 text-white font-medium"
                 >
                   <FileText className="w-4 h-4 mr-1" />
-                  Review Article
+                  View Full Article
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>Read full generated article</p>
+                <p>Read the complete generated article content</p>
               </TooltipContent>
             </Tooltip>
             
