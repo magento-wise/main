@@ -97,21 +97,31 @@ serve(async (req) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'dall-e-3',
+        model: 'gpt-image-1', // Use the newer and more reliable model
         prompt: bannerPrompt,
         size: '1792x1024', // Banner aspect ratio
-        quality: 'hd',
+        quality: 'high',
         n: 1
       }),
     })
 
     if (!response.ok) {
       const errorData = await response.text()
+      console.error('DALL-E API error response:', errorData)
       throw new Error(`DALL-E API error: ${response.status} - ${errorData}`)
     }
 
     const imageData = await response.json()
-    const bannerUrl = imageData.data[0].url
+    console.log('OpenAI API response:', JSON.stringify(imageData, null, 2))
+    
+    // gpt-image-1 returns base64 data, not URLs
+    const bannerData = imageData.data[0]
+    let bannerUrl = bannerData.url
+    
+    // If it's base64 data (gpt-image-1), we need to handle it differently
+    if (bannerData.b64_json) {
+      bannerUrl = `data:image/png;base64,${bannerData.b64_json}`
+    }
 
     console.log('Banner generated successfully:', bannerUrl)
 
