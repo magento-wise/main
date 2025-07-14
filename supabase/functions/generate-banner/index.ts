@@ -62,37 +62,35 @@ serve(async (req) => {
       );
     }
 
-    // Try to get user's custom banner prompt from database
-    let finalPrompt = prompt;
-    
-    console.log('🎨 Attempting to fetch user banner prompt for user:', userId);
+    // Get user's banner settings (from /banner-settings)
+    console.log('🎨 Fetching user banner settings for user:', userId);
+    const { data: bannerSettings } = await supabase
+      .from('user_banner_settings')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('customer_id', customerId)
+      .maybeSingle();
+
+    // Get user's custom banner prompt (from /banner-prompt)
+    console.log('🎨 Fetching user banner prompt for user:', userId);
     const { data: bannerPromptData, error: promptError } = await supabase
       .from('banner_generation_prompts')
       .select('base_prompt_template, custom_instructions, technical_specifications')
       .eq('user_id', userId)
+      .eq('customer_id', customerId)
       .eq('is_active', true)
       .order('updated_at', { ascending: false })
       .limit(1)
-      .single();
+      .maybeSingle();
 
-    if (!promptError && bannerPromptData) {
-      console.log('🎨 Using user\'s stored banner prompt template');
-      // Replace template variables with actual content
-      let enhancedPrompt = bannerPromptData.base_prompt_template;
-      
-      // Add custom instructions if available
-      if (bannerPromptData.custom_instructions) {
-        enhancedPrompt += ` ${bannerPromptData.custom_instructions}`;
-      }
-      
-      // Add technical specifications
-      if (bannerPromptData.technical_specifications) {
-        enhancedPrompt += ` ${bannerPromptData.technical_specifications}`;
-      }
-      
-      finalPrompt = enhancedPrompt;
+    // Generate enhanced prompt using both settings and custom prompts
+    let finalPrompt = prompt;
+    
+    if (bannerPromptData || bannerSettings) {
+      console.log('🎨 Enhancing prompt with user settings and custom prompts');
+      finalPrompt = generateEnhancedPrompt(prompt, bannerSettings, bannerPromptData);
     } else {
-      console.log('🎨 Using provided prompt (no custom template found)');
+      console.log('🎨 Using provided prompt (no custom settings found)');
     }
     // Clean and validate prompt for DALL-E
     const cleanPrompt = finalPrompt.length > 1000 ? finalPrompt.substring(0, 1000) : finalPrompt
@@ -162,11 +160,6 @@ serve(async (req) => {
 
     console.log('Generated image URL:', imageUrl.substring(0, 100) + '...')
 
-    // Initialize Supabase client
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    const supabase = createClient(supabaseUrl, supabaseKey)
-
     // Save banner to database
     const { error: bannerError } = await supabase
       .from('article_banners')
@@ -175,7 +168,7 @@ serve(async (req) => {
         customer_id: customerId,
         user_id: userId,
         banner_url: imageUrl,
-        banner_prompt: prompt,
+        banner_prompt: finalPrompt,
         ai_service_used: 'openai-dalle',
         generation_status: 'completed',
         generation_started_at: new Date().toISOString(),
@@ -221,3 +214,49 @@ serve(async (req) => {
     )
   }
 })
+
+function generateEnhancedPrompt(basePrompt: string, bannerSettings: any, bannerPromptData: any): string {
+  // Start with custom base prompt if available (from /banner-prompt)
+  let enhancedPrompt = bannerPromptData?.base_prompt_template || basePrompt;
+  
+  // Add brand colors from banner settings (from /banner-settings)
+  if (bannerSettings?.primary_brand_color) {
+    enhancedPrompt += ` Use ${bannerSettings.primary_brand_color} as the primary color.`;
+  }
+  if (bannerSettings?.secondary_brand_color) {
+    enhancedPrompt += ` Include ${bannerSettings.secondary_brand_color} as an accent color.`;
+  }
+
+  // Add visual style preferences from banner settings
+  if (bannerSettings?.design_style) {
+    enhancedPrompt += ` Style: ${bannerSettings.design_style}.`;
+  }
+  if (bannerSettings?.visual_mood) {
+    enhancedPrompt += ` Mood: ${bannerSettings.visual_mood}.`;
+  }
+
+  // Add business context from banner settings
+  if (bannerSettings?.business_industry) {
+    enhancedPrompt += ` Industry context: ${bannerSettings.business_industry}.`;
+  }
+
+  // Add visual elements preferences from banner settings
+  if (bannerSettings?.preferred_elements && bannerSettings.preferred_elements.length > 0) {
+    enhancedPrompt += ` Include elements: ${bannerSettings.preferred_elements.join(', ')}.`;
+  }
+  if (bannerSettings?.avoid_elements && bannerSettings.avoid_elements.length > 0) {
+    enhancedPrompt += ` Avoid: ${bannerSettings.avoid_elements.join(', ')}.`;
+  }
+
+  // Add custom instructions from banner prompt (from /banner-prompt)
+  if (bannerPromptData?.custom_instructions) {
+    enhancedPrompt += ` ${bannerPromptData.custom_instructions}`;
+  }
+
+  // Add technical specifications from banner prompt (from /banner-prompt)
+  if (bannerPromptData?.technical_specifications) {
+    enhancedPrompt += ` ${bannerPromptData.technical_specifications}`;
+  }
+
+  return enhancedPrompt;
+}

@@ -37,12 +37,22 @@ serve(async (req) => {
       throw new Error(`Failed to fetch article: ${articleError?.message}`)
     }
 
-    // Fetch user's banner settings (optional)
+    // Fetch user's banner settings (from /banner-settings)
     const { data: bannerSettings } = await supabaseClient
       .from('user_banner_settings')
       .select('*')
       .eq('user_id', userId)
       .eq('customer_id', customerId)
+      .maybeSingle()
+
+    // Fetch user's custom banner prompts (from /banner-prompt)
+    const { data: bannerPromptData } = await supabaseClient
+      .from('banner_generation_prompts')
+      .select('base_prompt_template, custom_instructions, technical_specifications')
+      .eq('user_id', userId)
+      .eq('customer_id', customerId)
+      .eq('is_active', true)
+      .order('updated_at', { ascending: false })
       .maybeSingle()
 
     // Fetch user's API key (prefer user's own key)
@@ -65,8 +75,8 @@ serve(async (req) => {
       throw new Error('No OpenAI API key available')
     }
 
-    // Generate contextual banner prompt
-    const bannerPrompt = generateBannerPrompt(article, bannerSettings)
+    // Generate contextual banner prompt using both settings and custom prompts
+    const bannerPrompt = generateBannerPrompt(article, bannerSettings, bannerPromptData)
     console.log('Generated banner prompt:', bannerPrompt)
 
     // Create banner record to track generation
@@ -212,10 +222,12 @@ serve(async (req) => {
   }
 })
 
-function generateBannerPrompt(article: any, bannerSettings: any): string {
-  const basePrompt = `Create a professional, high-quality banner image for an article titled "${article.title}".`
+function generateBannerPrompt(article: any, bannerSettings: any, bannerPromptData: any): string {
+  // Start with custom base prompt if available (from /banner-prompt)
+  let basePrompt = bannerPromptData?.base_prompt_template || 
+    `Create a professional, high-quality banner image for an article titled "${article.title}".`
   
-  // Add brand colors if available
+  // Add brand colors from banner settings (from /banner-settings)
   let colorPrompt = ""
   if (bannerSettings?.primary_brand_color) {
     colorPrompt += ` Use ${bannerSettings.primary_brand_color} as the primary color.`
@@ -224,7 +236,7 @@ function generateBannerPrompt(article: any, bannerSettings: any): string {
     colorPrompt += ` Include ${bannerSettings.secondary_brand_color} as an accent color.`
   }
 
-  // Add visual style preferences
+  // Add visual style preferences from banner settings
   let stylePrompt = ""
   if (bannerSettings?.design_style) {
     stylePrompt += ` Style: ${bannerSettings.design_style}.`
@@ -233,13 +245,13 @@ function generateBannerPrompt(article: any, bannerSettings: any): string {
     stylePrompt += ` Mood: ${bannerSettings.visual_mood}.`
   }
 
-  // Add business context
+  // Add business context from banner settings
   let businessPrompt = ""
   if (bannerSettings?.business_industry) {
     businessPrompt += ` Industry context: ${bannerSettings.business_industry}.`
   }
 
-  // Add visual elements preferences
+  // Add visual elements preferences from banner settings
   let elementsPrompt = ""
   if (bannerSettings?.preferred_elements && bannerSettings.preferred_elements.length > 0) {
     elementsPrompt += ` Include elements: ${bannerSettings.preferred_elements.join(', ')}.`
@@ -248,8 +260,15 @@ function generateBannerPrompt(article: any, bannerSettings: any): string {
     elementsPrompt += ` Avoid: ${bannerSettings.avoid_elements.join(', ')}.`
   }
 
-  // Professional specifications
-  const specs = " The image should be modern, clean, and professional. Aspect ratio 16:9. High resolution and suitable for web use."
+  // Add custom instructions from banner prompt (from /banner-prompt)
+  let customInstructions = ""
+  if (bannerPromptData?.custom_instructions) {
+    customInstructions += ` ${bannerPromptData.custom_instructions}`
+  }
 
-  return basePrompt + colorPrompt + stylePrompt + businessPrompt + elementsPrompt + specs
+  // Add technical specifications from banner prompt (from /banner-prompt)  
+  let techSpecs = bannerPromptData?.technical_specifications || 
+    " The image should be modern, clean, and professional. Aspect ratio 16:9. High resolution and suitable for web use."
+
+  return basePrompt + colorPrompt + stylePrompt + businessPrompt + elementsPrompt + customInstructions + techSpecs
 }
