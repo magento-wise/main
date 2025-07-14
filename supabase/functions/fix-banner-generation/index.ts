@@ -203,7 +203,7 @@ async function generateMissingBanners(supabase: any, openaiKey: string) {
           prompt: bannerPrompt,
           n: 1,
           size: '1024x1024',
-          quality: 'standard'
+          quality: 'auto'
         }),
       });
 
@@ -298,7 +298,7 @@ async function singleBannerTest(supabase: any, openaiKey: string, articleId: str
       prompt: bannerPrompt,
       n: 1,
       size: '1024x1024',
-      quality: 'standard'
+      quality: 'auto'
     }),
   });
 

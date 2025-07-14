@@ -155,7 +155,7 @@ async function fixBannerGeneration(supabase: any, data: any) {
       prompt: bannerPrompt,
       n: 1,
       size: '1024x1024',
-      quality: 'standard'
+      quality: 'auto'
     }),
   });
 
