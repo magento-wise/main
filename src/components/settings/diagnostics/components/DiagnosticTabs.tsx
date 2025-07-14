@@ -16,7 +16,6 @@ interface DiagnosticTabsProps {
   fullDiagnosticRunning: boolean;
   onValidationComplete?: (results: any[]) => void;
   onRunFullDiagnostic: () => void;
-  onGenerateSetupInstructions: () => void;
 }
 
 export const DiagnosticTabs: React.FC<DiagnosticTabsProps> = ({
@@ -28,8 +27,7 @@ export const DiagnosticTabs: React.FC<DiagnosticTabsProps> = ({
   diagnosticResults,
   fullDiagnosticRunning,
   onValidationComplete,
-  onRunFullDiagnostic,
-  onGenerateSetupInstructions
+  onRunFullDiagnostic
 }) => {
   return (
     <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
@@ -66,9 +64,7 @@ export const DiagnosticTabs: React.FC<DiagnosticTabsProps> = ({
       </TabsContent>
 
       <TabsContent value="instructions" className="space-y-4">
-        <InstructionsTab
-          onGenerateSetupInstructions={onGenerateSetupInstructions}
-        />
+        <InstructionsTab />
       </TabsContent>
     </Tabs>
   );

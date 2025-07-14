@@ -20,8 +20,7 @@ export const EnhancedWordPressDiagnostics: React.FC<EnhancedWordPressDiagnostics
   const { 
     fullDiagnosticRunning, 
     diagnosticResults, 
-    runFullDiagnostic, 
-    generateSetupInstructions 
+    runFullDiagnostic
   } = useDiagnosticEngine();
 
   const handleRunFullDiagnostic = () => {
@@ -45,7 +44,6 @@ export const EnhancedWordPressDiagnostics: React.FC<EnhancedWordPressDiagnostics
         fullDiagnosticRunning={fullDiagnosticRunning}
         onValidationComplete={handleValidationComplete}
         onRunFullDiagnostic={handleRunFullDiagnostic}
-        onGenerateSetupInstructions={generateSetupInstructions}
       />
     </div>
   );
