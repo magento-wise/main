@@ -12,6 +12,7 @@ interface Article {
   id: string;
   title: string;
   status: string;
+  workflow_stage: string;
   created_at: string;
   customer_id: string;
 }
@@ -41,9 +42,9 @@ const ArticlePipelineContent = () => {
       // Fetch articles that are currently being processed
       const { data: articlesData, error: articlesError } = await supabase
         .from('articles')
-        .select('id, title, status, created_at, customer_id')
+        .select('id, title, status, workflow_stage, created_at, customer_id')
         .eq('customer_id', customer.id)
-        .in('status', ['pending', 'processing', 'enhancing', 'generating'])
+        .in('workflow_stage', ['queued_for_generation', 'generating_full_article', 'awaiting_final_approval', 'awaiting_banner_approval'])
         .order('created_at', { ascending: false });
 
       if (articlesError) throw articlesError;
@@ -72,17 +73,17 @@ const ArticlePipelineContent = () => {
     };
 
     articles.forEach(article => {
-      switch (article.status) {
-        case 'pending':
+      switch (article.workflow_stage) {
+        case 'queued_for_generation':
           stats.input++;
           break;
-        case 'processing':
-          stats.analysis++;
-          break;
-        case 'generating':
+        case 'generating_full_article':
           stats.generation++;
           break;
-        case 'enhancing':
+        case 'awaiting_final_approval':
+          stats.approval++;
+          break;
+        case 'awaiting_banner_approval':
           stats.enhancement++;
           break;
         case 'published':

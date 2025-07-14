@@ -15,6 +15,7 @@ interface Article {
   id: string;
   title: string;
   status: string;
+  workflow_stage: string;
   created_at: string;
   customer_id: string;
 }
@@ -34,19 +35,18 @@ const PIPELINE_STAGES = [
 ];
 
 const PipelineStatusRow: React.FC<PipelineStatusRowProps> = ({ article }) => {
-  const getCurrentStageIndex = (status: string) => {
-    switch (status) {
-      case 'pending':
+  const getCurrentStageIndex = (workflow_stage: string) => {
+    switch (workflow_stage) {
+      case 'queued_for_generation':
         return 0; // input
-      case 'processing':
-        return 1; // analysis
-      case 'approved':
+      case 'generating_full_article':
+        return 1; // analysis/generation
+      case 'awaiting_review':
         return 2; // awaiting review
       case 'awaiting_final_approval':
         return 3; // awaiting final approval
       case 'awaiting_banner_approval':
         return 4; // awaiting banner approval
-      case 'generating':
       case 'publishing':
       case 'queued_for_publishing':
         return 5; // publishing queue
@@ -57,7 +57,7 @@ const PipelineStatusRow: React.FC<PipelineStatusRowProps> = ({ article }) => {
     }
   };
 
-  const currentStageIndex = getCurrentStageIndex(article.status);
+  const currentStageIndex = getCurrentStageIndex(article.workflow_stage);
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
