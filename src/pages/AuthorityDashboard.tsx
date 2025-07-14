@@ -17,6 +17,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import ArticleGenerationProgress from '@/components/ArticleGenerationProgress';
 import { formatVideoDuration } from '@/utils/timeFormat';
+import { StageActionButtons } from '@/components/content-dashboard/StageActionButtons';
 
 // Utility function to format published date and time  
 const formatPublishedDateTime = (dateString: string | null): string => {
@@ -274,6 +275,7 @@ const AuthorityDashboard = () => {
   const [reviewArticle, setReviewArticle] = useState<any>(null);
   const [generatingId, setGeneratingId] = useState<string | null>(null);
   const [viewingArticle, setViewingArticle] = useState<any>(null);
+  const [processingActions, setProcessingActions] = useState<Set<string>>(new Set());
 
   // Toggle function for expanding/collapsing card details
   const toggleCardExpansion = (cardId: string) => {
@@ -363,24 +365,36 @@ const AuthorityDashboard = () => {
     let stageItems: any[] = [];
     switch (stage) {
       case 'review':
-        // Awaiting Review should show article_previews with 'awaiting_review' status
-        stageItems = articlePreviews?.filter(item => item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') || [];
+        // Stage 1: Awaiting Review - article_previews with pending/processing status
+        stageItems = articlePreviews?.filter(item => 
+          (item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') &&
+          !item.approved_at && !item.moved_to_generation_at
+        ) || [];
         console.log('Review items found:', stageItems.length, stageItems);
         break;
-      case 'generation':
-        stageItems = articles?.filter(a => a.status === 'generating_full_article' || a.workflow_stage === 'generating_full_article' || a.status === 'queued') || [];
+      case 'final':
+        // Stage 2: Awaiting Final Approval - articles with content but awaiting final approval
+        stageItems = articles?.filter(a => 
+          (a.workflow_stage === 'awaiting_final_approval' || a.status === 'ready') &&
+          a.content && !a.final_approval_at
+        ) || [];
         break;
       case 'banner':
-        stageItems = articles?.filter(a => a.status === 'awaiting_banner_approval' || a.workflow_stage === 'awaiting_banner_approval') || [];
-        break;
-      case 'final':
-        stageItems = articles?.filter(a => a.status === 'awaiting_final_approval' || a.workflow_stage === 'awaiting_final_approval') || [];
+        // Stage 3: Approve & Banner - articles with final approval, awaiting banner approval
+        stageItems = articles?.filter(a => 
+          a.workflow_stage === 'awaiting_banner_approval' ||
+          (a.final_approval_at && !a.workflow_stage?.includes('publishing'))
+        ) || [];
         break;
       case 'queue':
-        // Use articles with workflow_stage "queued_for_publishing"
-        stageItems = articles?.filter(a => a.status === 'ready_to_publish' || a.workflow_stage === 'queued_for_publishing') || [];
+        // Stage 4: Publishing Queue - articles ready for WordPress publishing
+        stageItems = articles?.filter(a => 
+          a.workflow_stage === 'queued_for_publishing' || 
+          a.status === 'ready_to_publish'
+        ) || [];
         break;
       case 'published':
+        // Stage 5: Recently Published - articles that are published
         stageItems = articles?.filter(a => a.status === 'published') || [];
         break;
       default:
@@ -399,23 +413,35 @@ const AuthorityDashboard = () => {
     let stageItems: any[] = [];
     switch (stage) {
       case 'review':
-        // Awaiting Review shows article_previews with 'awaiting_review' status
-        stageItems = articlePreviews?.filter(item => item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') || [];
-        break;
-      case 'generation':
-        stageItems = articles?.filter(a => a.status === 'generating_full_article' || a.workflow_stage === 'generating_full_article' || a.status === 'queued') || [];
-        break;
-      case 'banner':
-        stageItems = articles?.filter(a => a.status === 'awaiting_banner_approval' || a.workflow_stage === 'awaiting_banner_approval') || [];
+        // Stage 1: Awaiting Review - article_previews with pending/processing status
+        stageItems = articlePreviews?.filter(item => 
+          (item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') &&
+          !item.approved_at && !item.moved_to_generation_at
+        ) || [];
         break;
       case 'final':
-        stageItems = articles?.filter(a => a.status === 'awaiting_final_approval' || a.workflow_stage === 'awaiting_final_approval') || [];
+        // Stage 2: Awaiting Final Approval - articles with content but awaiting final approval
+        stageItems = articles?.filter(a => 
+          (a.workflow_stage === 'awaiting_final_approval' || a.status === 'ready') &&
+          a.content && !a.final_approval_at
+        ) || [];
+        break;
+      case 'banner':
+        // Stage 3: Approve & Banner - articles with final approval, awaiting banner approval
+        stageItems = articles?.filter(a => 
+          a.workflow_stage === 'awaiting_banner_approval' ||
+          (a.final_approval_at && !a.workflow_stage?.includes('publishing'))
+        ) || [];
         break;
       case 'queue':
-        // Use articles with workflow_stage "queued_for_publishing"
-        stageItems = articles?.filter(a => a.status === 'ready_to_publish' || a.workflow_stage === 'queued_for_publishing') || [];
+        // Stage 4: Publishing Queue - articles ready for WordPress publishing
+        stageItems = articles?.filter(a => 
+          a.workflow_stage === 'queued_for_publishing' || 
+          a.status === 'ready_to_publish'
+        ) || [];
         break;
       case 'published':
+        // Stage 5: Recently Published - articles that are published
         stageItems = articles?.filter(a => a.status === 'published') || [];
         break;
       default:
@@ -540,6 +566,192 @@ const AuthorityDashboard = () => {
       });
     }
   };
+
+  // Enhanced approval handler with UI feedback and database update
+  const handleApproval = async (articleId: string) => {
+    if (processingActions.has(articleId)) return; // Prevent multiple simultaneous approvals
+    
+    setProcessingActions(prev => new Set(prev).add(articleId));
+    console.log('🎯 Starting approval process for article:', articleId);
+    
+    try {
+      // Find the article in the current stage
+      const article = getArticlesByStage(activeStage).find(a => a.id === articleId);
+      if (!article) {
+        throw new Error('Article not found in current stage');
+      }
+      console.log('🎯 Found article to approve:', article);
+
+      // Handle different approval types based on current stage
+      if (activeStage === 'review') {
+        // Approve article preview and trigger full article generation
+        const { error: approvalError } = await supabase
+          .from('article_previews')
+          .update({
+            status: 'approved',
+            approved_at: new Date().toISOString()
+          })
+          .eq('id', articleId);
+        
+        if (approvalError) throw approvalError;
+        console.log('🎯 Article preview approved successfully');
+        
+        toast({
+          title: "Preview Approved! 🎉",
+          description: "Full article generation has been triggered automatically.",
+          duration: 5000
+        });
+        
+      } else if (activeStage === 'final') {
+        // Approve full article and trigger banner generation
+        const { error: approvalError } = await supabase
+          .from('articles')
+          .update({
+            final_approval_at: new Date().toISOString(),
+            workflow_stage: 'awaiting_banner_approval'
+          })
+          .eq('id', articleId);
+        
+        if (approvalError) throw approvalError;
+        console.log('🎯 Article finally approved successfully');
+        
+        toast({
+          title: "Article Approved! 🎉",
+          description: "Banner generation has been triggered automatically.",
+          duration: 5000
+        });
+        
+      } else if (activeStage === 'banner') {
+        // Approve banner and move to publishing queue
+        const { error: approvalError } = await supabase
+          .from('articles')
+          .update({
+            workflow_stage: 'queued_for_publishing'
+          })
+          .eq('id', articleId);
+        
+        if (approvalError) throw approvalError;
+        console.log('🎯 Banner approved successfully');
+        
+        toast({
+          title: "Banner Approved! 🎉",
+          description: "Article has been moved to the publishing queue.",
+          duration: 5000
+        });
+      }
+
+      // Trigger immediate data refresh
+      refetch();
+      
+    } catch (error) {
+      console.error('🎯 Error in approval process:', error);
+      toast({
+        title: "Approval Failed",
+        description: error instanceof Error ? error.message : "Failed to approve article. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      // Remove from processing set
+      setProcessingActions(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(articleId);
+        return newSet;
+      });
+    }
+  };
+
+  // Action handler for StageActionButtons
+  const handleStageAction = async (action: string, itemId: string) => {
+    console.log('🎯 Stage action:', action, 'for item:', itemId);
+    
+    switch (action) {
+      case 'approve':
+      case 'approve_article':
+      case 'approve_banner':
+        await handleApproval(itemId);
+        break;
+        
+      case 'preview':
+      case 'review_article':
+        const article = getArticlesByStage(activeStage).find(a => a.id === itemId);
+        if (article) {
+          setReviewArticle(article);
+        }
+        break;
+        
+      case 'reject':
+        // Handle rejection
+        await handleRejection(itemId);
+        break;
+        
+      case 'view_banner':
+        // Handle banner viewing
+        toast({
+          title: "Coming Soon",
+          description: "Banner viewing feature will be available soon.",
+        });
+        break;
+        
+      case 'regenerate':
+      case 'regenerate_banner':
+        // Handle regeneration
+        toast({
+          title: "Coming Soon",
+          description: "Regeneration feature will be available soon.",
+        });
+        break;
+        
+      case 'publish_now':
+        // Handle immediate publishing
+        toast({
+          title: "Coming Soon",
+          description: "Direct publishing feature will be available soon.",
+        });
+        break;
+        
+      default:
+        console.log('Unhandled action:', action);
+    }
+  };
+
+  // Handle rejection
+  const handleRejection = async (articleId: string) => {
+    if (processingActions.has(articleId)) return;
+    
+    setProcessingActions(prev => new Set(prev).add(articleId));
+    
+    try {
+      if (activeStage === 'review') {
+        const { error } = await supabase
+          .from('article_previews')
+          .update({ status: 'rejected' })
+          .eq('id', articleId);
+        
+        if (error) throw error;
+        
+        toast({
+          title: "Article Rejected",
+          description: "Article has been removed from the pipeline.",
+        });
+      }
+      
+      refetch();
+    } catch (error) {
+      console.error('Error rejecting article:', error);
+      toast({
+        title: "Rejection Failed",
+        description: "Failed to reject article. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setProcessingActions(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(articleId);
+        return newSet;
+      });
+    }
+  };
+
   const handleManualGeneration = async (articleId: string, previewId?: string) => {
     if (!user?.id) {
       toast({
@@ -1072,35 +1284,13 @@ const AuthorityDashboard = () => {
                                 {item.content ? 'Review Article' : 'Generating...'}
                               </Button>
                             </div> : <>
-                              <Button onClick={() => {
-                              navigate(`/dashboard`);
-                            }} className={`${activeStage === 'banner' ? 'bg-purple-600 hover:bg-purple-700' : activeStage === 'final' ? 'bg-green-600 hover:bg-green-700' : activeStage === 'queue' ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-gray-600 hover:bg-gray-700'}`} size="sm" style={{
-                              borderRadius: '6px',
-                              padding: '8px 16px'
-                            }}>
-                                      {activeStage === 'banner' ? <>
-                                          <ImageIcon className="w-4 h-4 mr-2" />
-                                          Review Banner
-                                        </> : activeStage === 'final' ? <>
-                                          <CheckCircle2 className="w-4 h-4 mr-2" />
-                                          Approve
-                                        </> : activeStage === 'queue' ? <>
-                                          <Send className="w-4 h-4 mr-2" />
-                                          Publish
-                                        </> : <>
-                                          <Eye className="w-4 h-4 mr-2" />
-                                          View
-                                        </>}
-                                     </Button>
-                              <Button onClick={() => {
-                              handleViewArticle(item.id);
-                            }} className="bg-blue-600 hover:bg-blue-700" size="sm" style={{
-                              borderRadius: '6px',
-                              padding: '8px 16px'
-                            }}>
-                                <Eye className="w-4 h-4 mr-2" />
-                                View
-                              </Button>
+                               {/* Stage Action Buttons Component */}
+                               <StageActionButtons
+                                 item={item}
+                                 stage={activeStage}
+                                 onAction={handleStageAction}
+                                 processingActions={processingActions}
+                               />
                             </>}
                               </div>}
                              

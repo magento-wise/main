@@ -36,9 +36,9 @@ export interface WorkflowItem {
 
 interface WorkflowStats {
   awaiting_review: number;
-  banner_approval: number;
+  awaiting_final_approval: number;
+  awaiting_banner_approval: number;
   full_generation: number;
-  final_approval: number;
   publishing_queue: number;
   published: number;
   total: number;
@@ -64,10 +64,11 @@ const statusToStageMap: Record<string, string> = {
   'queued': 'full_generation',
   'generating': 'full_generation', 
   'generating_full_article': 'full_generation',
-  'ready': 'final_approval', // Articles with content generated, ready for final approval
-  'ready_for_review': 'final_approval',
-  'awaiting_final_approval': 'final_approval',
-  'approved': 'final_approval',
+  'ready': 'awaiting_final_approval', // Articles with content generated, ready for final approval
+  'ready_for_review': 'awaiting_final_approval',
+  'awaiting_final_approval': 'awaiting_final_approval',
+  'approved': 'awaiting_banner_approval',
+  'awaiting_banner_approval': 'awaiting_banner_approval',
   'queued_for_publishing': 'publishing_queue',
   'ready_to_publish': 'publishing_queue',
   'published': 'published'
@@ -78,9 +79,9 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
   const [items, setItems] = useState<WorkflowItem[]>([]);
   const [stats, setStats] = useState<WorkflowStats>({
     awaiting_review: 0,
-    banner_approval: 0,
+    awaiting_final_approval: 0,
+    awaiting_banner_approval: 0,
     full_generation: 0,
-    final_approval: 0,
     publishing_queue: 0,
     published: 0,
     total: 0
@@ -227,9 +228,17 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
 
       // Process articles (for generation, approval, and publishing stages)
       articles?.forEach(article => {
-        if (!article.status || article.status === 'pending') return; // Skip drafts
+        if (!article.status) return; // Skip drafts without status
         
-        const stage = statusToStageMap[article.status] || statusToStageMap[article.workflow_stage] || 'full_generation';
+        // Determine stage based on workflow_stage first, then status
+        let stage: string;
+        
+        if (article.workflow_stage) {
+          stage = statusToStageMap[article.workflow_stage] || 'full_generation';
+        } else {
+          stage = statusToStageMap[article.status] || 'full_generation';
+        }
+        
         const analytics = (article.analytics_data as any) || {};
         
         // Determine updated timestamp based on stage
@@ -237,6 +246,14 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
         if (article.full_article_generated_at) updatedAt = article.full_article_generated_at;
         if (article.final_approval_at) updatedAt = article.final_approval_at;
         if (article.published_at) updatedAt = article.published_at;
+
+        console.log('📊 Processing article:', {
+          id: article.id,
+          title: article.title,
+          status: article.status,
+          workflow_stage: article.workflow_stage,
+          determined_stage: stage
+        });
 
         workflowItems.push({
           id: article.id,
@@ -265,9 +282,9 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
       // Calculate stats
       const newStats: WorkflowStats = {
         awaiting_review: workflowItems.filter(item => item.stage === 'awaiting_review').length,
-        banner_approval: workflowItems.filter(item => item.stage === 'banner_approval').length,
+        awaiting_final_approval: workflowItems.filter(item => item.stage === 'awaiting_final_approval').length,
+        awaiting_banner_approval: workflowItems.filter(item => item.stage === 'awaiting_banner_approval').length,
         full_generation: workflowItems.filter(item => item.stage === 'full_generation').length,
-        final_approval: workflowItems.filter(item => item.stage === 'final_approval').length,
         publishing_queue: workflowItems.filter(item => item.stage === 'publishing_queue').length,
         published: workflowItems.filter(item => item.stage === 'published').length,
         total: workflowItems.length
@@ -295,14 +312,44 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
     fetchWorkflowData();
   }, [fetchWorkflowData]);
 
-  // Initial fetch and auto-refresh every 15 seconds
+  // Initial fetch and real-time subscriptions
   useEffect(() => {
     fetchWorkflowData();
     
-    const interval = setInterval(fetchWorkflowData, 15000); // 15 seconds
+    if (!user) return;
 
-    return () => clearInterval(interval);
-  }, [fetchWorkflowData]);
+    // Set up real-time subscriptions for both tables
+    const articlesSubscription = supabase
+      .channel('articles-changes')
+      .on('postgres_changes', 
+        { event: '*', schema: 'public', table: 'articles' },
+        () => {
+          console.log('📊 Articles table changed, refreshing data');
+          fetchWorkflowData();
+        }
+      )
+      .subscribe();
+
+    const previewsSubscription = supabase
+      .channel('previews-changes')
+      .on('postgres_changes', 
+        { event: '*', schema: 'public', table: 'article_previews' },
+        () => {
+          console.log('📊 Article previews table changed, refreshing data');
+          fetchWorkflowData();
+        }
+      )
+      .subscribe();
+
+    // Optional: Auto-refresh every 30 seconds as fallback
+    const interval = setInterval(fetchWorkflowData, 30000);
+
+    return () => {
+      clearInterval(interval);
+      supabase.removeChannel(articlesSubscription);
+      supabase.removeChannel(previewsSubscription);
+    };
+  }, [fetchWorkflowData, user]);
 
   return {
     items,
