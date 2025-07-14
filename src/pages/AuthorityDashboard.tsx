@@ -398,9 +398,10 @@ const AuthorityDashboard = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-white">Authority Dashboard</h2>
-      <p className="text-gray-400">Manage your content workflow from generation to publishing.</p>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6 space-y-6">
+      <div className="max-w-7xl mx-auto">
+        <h2 className="text-3xl font-bold text-white mb-2">Authority Dashboard</h2>
+        <p className="text-gray-300 text-lg">Manage your content workflow from generation to publishing.</p>
 
       {loading ? (
         <div className="text-center py-8 text-gray-400">Loading articles...</div>
@@ -425,7 +426,7 @@ const AuthorityDashboard = () => {
           })}
         </div>
       )}
-
+      </div>
     </div>
   );
 };
