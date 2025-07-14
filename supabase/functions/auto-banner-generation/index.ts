@@ -99,7 +99,7 @@ serve(async (req) => {
       body: JSON.stringify({
         model: 'gpt-image-1', // Use the newer and more reliable model
         prompt: bannerPrompt,
-        size: '1792x1024', // Banner aspect ratio
+        size: '1536x1024', // Banner aspect ratio - valid size for gpt-image-1
         quality: 'high',
         n: 1
       }),
@@ -132,7 +132,7 @@ serve(async (req) => {
         banner_url: bannerUrl,
         generation_status: 'completed',
         generation_completed_at: new Date().toISOString(),
-        banner_width: 1792,
+        banner_width: 1536,
         banner_height: 1024,
         file_format: 'png'
       })
