@@ -384,24 +384,34 @@ const AuthorityDashboard = () => {
         ) || [];
         console.log('Review items found:', stageItems.length, stageItems);
         break;
-      case 'final':
-        // Stage 2: Awaiting Final Approval - articles with content but awaiting final approval
+      case 'generation':
+        // Stage 1.5: Generating Articles - articles currently being generated
         stageItems = articles?.filter(a => 
-          a.status === 'ready' && a.workflow_stage === 'awaiting_final_approval' && !a.final_approval_at
+          a.workflow_stage === 'queued_for_generation' ||
+          a.workflow_stage === 'full_generation' ||
+          a.workflow_stage === 'generating_full_article' ||
+          a.status === 'generating'
+        ) || [];
+        break;
+      case 'final':
+        // Stage 2: Awaiting Final Approval - articles with content awaiting final approval
+        stageItems = articles?.filter(a => 
+          a.workflow_stage === 'awaiting_final_approval' || 
+          (a.content && a.workflow_stage === 'draft' && a.status === 'ready')
         ) || [];
         break;
       case 'banner':
-        // Stage 3: Approve & Banner - articles with final approval, awaiting banner approval
+        // Stage 3: Approve & Banner - articles with final approval, awaiting banner approval  
         stageItems = articles?.filter(a => 
-          a.workflow_stage === 'awaiting_banner_approval' ||
-          (a.final_approval_at && !a.workflow_stage?.includes('publishing'))
+          a.workflow_stage === 'awaiting_banner_approval'
         ) || [];
         break;
       case 'queue':
-        // Stage 4: Publishing Queue - articles that have been fully approved (final approval + banner)
+        // Stage 4: Publishing Queue - articles ready for publishing
         stageItems = articles?.filter(a => 
           a.workflow_stage === 'queued_for_publishing' || 
-          (a.final_approval_at && a.workflow_stage === 'awaiting_banner_approval' && a.status !== 'published')
+          a.workflow_stage === 'publishing' ||
+          (a.workflow_stage === 'awaiting_banner_approval' && a.featured_image_url)
         ) || [];
         break;
       case 'published':
@@ -430,24 +440,34 @@ const AuthorityDashboard = () => {
           !item.approved_at && !item.moved_to_generation_at
         ) || [];
         break;
-      case 'final':
-        // Stage 2: Awaiting Final Approval - articles with content but awaiting final approval
+      case 'generation':
+        // Stage 1.5: Generating Articles - articles currently being generated
         stageItems = articles?.filter(a => 
-          a.status === 'ready' && a.workflow_stage === 'awaiting_final_approval' && !a.final_approval_at
+          a.workflow_stage === 'queued_for_generation' ||
+          a.workflow_stage === 'full_generation' ||
+          a.workflow_stage === 'generating_full_article' ||
+          a.status === 'generating'
+        ) || [];
+        break;
+      case 'final':
+        // Stage 2: Awaiting Final Approval - articles with content awaiting final approval
+        stageItems = articles?.filter(a => 
+          a.workflow_stage === 'awaiting_final_approval' || 
+          (a.content && a.workflow_stage === 'draft' && a.status === 'ready')
         ) || [];
         break;
       case 'banner':
-        // Stage 3: Approve & Banner - articles with final approval, awaiting banner approval
+        // Stage 3: Approve & Banner - articles with final approval, awaiting banner approval  
         stageItems = articles?.filter(a => 
-          a.workflow_stage === 'awaiting_banner_approval' ||
-          (a.final_approval_at && !a.workflow_stage?.includes('publishing'))
+          a.workflow_stage === 'awaiting_banner_approval'
         ) || [];
         break;
       case 'queue':
-        // Stage 4: Publishing Queue - articles that have been fully approved (final approval + banner)
+        // Stage 4: Publishing Queue - articles ready for publishing
         stageItems = articles?.filter(a => 
           a.workflow_stage === 'queued_for_publishing' || 
-          (a.final_approval_at && a.workflow_stage === 'awaiting_banner_approval' && a.status !== 'published')
+          a.workflow_stage === 'publishing' ||
+          (a.workflow_stage === 'awaiting_banner_approval' && a.featured_image_url)
         ) || [];
         break;
       case 'published':
