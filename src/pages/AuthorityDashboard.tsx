@@ -5,11 +5,23 @@ import { toast } from '@/hooks/use-toast';
 import {
   Card,
   CardContent,
+  CardHeader,
 } from "@/components/ui/card"
 import { Button } from '@/components/ui/button';
 import { Calendar, CheckCircle, FileText, Send, Sparkles } from 'lucide-react';
-import { Article } from '@/types';
-import { ScheduleArticleModal } from '@/components/articles/ScheduleArticleModal';
+
+interface Article {
+  id: string;
+  title: string;
+  content?: string;
+  status?: string;
+  workflow_stage?: string;
+  created_at?: string;
+  final_approval_at?: string;
+  featured_image_url?: string;
+  excerpt?: string;
+  customer_id: string;
+}
 
 const AuthorityDashboard = () => {
   const { user } = useAuth();
@@ -363,7 +375,12 @@ const AuthorityDashboard = () => {
                         {publishingArticles.has(article.id) ? 'Publishing...' : 'Publish Now'}
                       </Button>
                       <Button
-                        onClick={() => setSelectedArticle(article)}
+                        onClick={() => {
+                          toast({
+                            title: "Scheduling Feature",
+                            description: "Article scheduling will be available soon."
+                          });
+                        }}
                         size="sm"
                         variant="outline"
                         className="border-white/20"
@@ -420,14 +437,6 @@ const AuthorityDashboard = () => {
         </div>
       )}
 
-      <ScheduleArticleModal
-        open={!!selectedArticle}
-        onOpenChange={(open) => {
-          if (!open) setSelectedArticle(null);
-        }}
-        article={selectedArticle}
-        onArticleScheduled={refetch}
-      />
     </div>
   );
 };
