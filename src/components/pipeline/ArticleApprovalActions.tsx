@@ -9,7 +9,8 @@ import {
   Loader, 
   RefreshCw, 
   ExternalLink,
-  Sparkles
+  Sparkles,
+  Send
 } from 'lucide-react';
 
 interface ArticleApprovalActionsProps {
@@ -96,6 +97,37 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
     }
   };
 
+  const handleMoveToPublishing = async () => {
+    setIsProcessing(true);
+    try {
+      const { error } = await supabase
+        .from('articles')
+        .update({
+          workflow_stage: 'publishing'
+        })
+        .eq('id', article.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Moved to Publishing Queue",
+        description: "Article has been moved to the publishing queue successfully.",
+        variant: "default"
+      });
+
+      onUpdate?.();
+    } catch (error) {
+      console.error('Move to publishing failed:', error);
+      toast({
+        title: "Move Failed",
+        description: "Failed to move article to publishing queue. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   const handleRegenerateBanner = async () => {
     setIsProcessing(true);
     try {
@@ -145,7 +177,19 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
       case 'awaiting_final_approval':
         return {
           badge: <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/20">Awaiting Final Approval</Badge>,
-          action: (
+          action: article.featured_image_url ? (
+            <Button
+              onClick={handleMoveToPublishing}
+              disabled={isProcessing}
+              className="bg-green-600 hover:bg-green-700 text-white"
+            >
+              {isProcessing ? (
+                <><Loader className="w-4 h-4 mr-2 animate-spin" /> Processing...</>
+              ) : (
+                <><Send className="w-4 h-4 mr-2" /> Move to Publishing Queue</>
+              )}
+            </Button>
+          ) : (
             <Button
               onClick={handleFinalApproval}
               disabled={isProcessing}
