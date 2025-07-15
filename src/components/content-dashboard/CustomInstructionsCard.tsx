@@ -13,6 +13,7 @@ import { format } from 'date-fns';
 interface CustomInstructionsCardProps {
   userId: string;
   customerId: string;
+  articleId: string;
 }
 
 interface InstructionHistory {
@@ -22,7 +23,7 @@ interface InstructionHistory {
   created_at: string;
 }
 
-const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId, customerId }) => {
+const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId, customerId, articleId }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [customInstructions, setCustomInstructions] = useState('');
   const [originalInstructions, setOriginalInstructions] = useState('');
@@ -38,7 +39,7 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
   // Fetch existing custom instructions
   useEffect(() => {
     const fetchCustomInstructions = async () => {
-      if (!userId || !customerId) return;
+      if (!userId || !customerId || !articleId) return;
       
       setIsLoading(true);
       try {
@@ -49,6 +50,7 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
           .eq('customer_id', customerId)
           .eq('prompt_type', 'content_generation')
           .eq('is_active', true)
+          .eq('metadata->>article_id', articleId)
           .maybeSingle();
 
         if (error && error.code !== 'PGRST116') {
@@ -68,12 +70,12 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
     };
 
     fetchCustomInstructions();
-  }, [userId, customerId]);
+  }, [userId, customerId, articleId]);
 
   // Fetch instruction history
   useEffect(() => {
     const fetchInstructionHistory = async () => {
-      if (!userId || !customerId) return;
+      if (!userId || !customerId || !articleId) return;
       
       setIsHistoryLoading(true);
       try {
@@ -83,6 +85,7 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
           .eq('user_id', userId)
           .eq('customer_id', customerId)
           .eq('prompt_type', 'content_generation')
+          .eq('metadata->>article_id', articleId)
           .order('created_at', { ascending: false })
           .limit(10);
 
@@ -99,25 +102,26 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
     };
 
     fetchInstructionHistory();
-  }, [userId, customerId]);
+  }, [userId, customerId, articleId]);
 
   const handleSave = async () => {
-    if (!userId || !customerId) return;
+    if (!userId || !customerId || !articleId) return;
     
     setIsSaving(true);
     try {
-      // First, mark any existing active records as inactive
+      // First, mark any existing active records as inactive for this article
       const { error: deactivateError } = await supabase
         .from('user_prompt_overrides')
         .update({ is_active: false })
         .eq('user_id', userId)
         .eq('customer_id', customerId)
         .eq('prompt_type', 'content_generation')
-        .eq('is_active', true);
+        .eq('is_active', true)
+        .eq('metadata->>article_id', articleId);
 
       if (deactivateError) throw deactivateError;
 
-      // Always insert a new record
+      // Always insert a new record for this specific article
       const { error: insertError } = await supabase
         .from('user_prompt_overrides')
         .insert({
@@ -129,7 +133,8 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
           is_active: true,
           metadata: {
             source: 'dashboard',
-            updated_from: 'awaiting_final_approval_card'
+            updated_from: 'awaiting_final_approval_card',
+            article_id: articleId
           }
         });
 
@@ -138,13 +143,14 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
       setOriginalInstructions(customInstructions);
       setLastUpdated(new Date().toISOString());
       
-      // Refresh history after saving
+      // Refresh history after saving for this article
       const { data: historyData } = await supabase
         .from('user_prompt_overrides')
         .select('id, custom_prompt_content, updated_at, created_at')
         .eq('user_id', userId)
         .eq('customer_id', customerId)
         .eq('prompt_type', 'content_generation')
+        .eq('metadata->>article_id', articleId)
         .order('created_at', { ascending: false })
         .limit(10);
       

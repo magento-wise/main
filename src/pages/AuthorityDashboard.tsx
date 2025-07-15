@@ -19,6 +19,7 @@ import ArticleGenerationProgress from '@/components/ArticleGenerationProgress';
 import { formatVideoDuration } from '@/utils/timeFormat';
 import { StageActionButtons } from '@/components/content-dashboard/StageActionButtons';
 import CustomInstructionsCard from '@/components/content-dashboard/CustomInstructionsCard';
+import CustomInstructionsIndicator from '@/components/content-dashboard/CustomInstructionsIndicator';
 import { PublishingModal } from '@/components/publishing/PublishingModal';
 
 import ArticleBannerPreview from '@/components/articles/ArticleBannerPreview';
@@ -1310,9 +1311,14 @@ const AuthorityDashboard = () => {
                       <div className={`${viewMode === 'list' && item.video_id ? 'lg:col-span-10' : 'flex-1'}`}>
                         <div className="flex items-center gap-3 mb-3">
                           <div className={`w-2 h-2 rounded-full ${activeStage === 'processing' ? 'bg-slate-400' : activeStage === 'review' ? 'bg-blue-400' : activeStage === 'generation' ? 'bg-amber-400 animate-pulse' : activeStage === 'banner' ? 'bg-purple-400' : activeStage === 'final' ? 'bg-green-400' : activeStage === 'queue' ? 'bg-indigo-400' : activeStage === 'published' ? 'bg-emerald-400' : 'bg-gray-400'}`} />
-                          <Badge variant="outline" className={`${activeStage === 'processing' ? 'text-slate-400 border-slate-600 bg-slate-900/30' : activeStage === 'review' ? 'text-blue-400 border-blue-600 bg-blue-900/30' : activeStage === 'generation' ? 'text-amber-400 border-amber-600 bg-amber-900/30' : activeStage === 'banner' ? 'text-purple-400 border-purple-600 bg-purple-900/30' : activeStage === 'final' ? 'text-green-400 border-green-600 bg-green-900/30' : activeStage === 'queue' ? 'text-indigo-400 border-indigo-600 bg-indigo-900/30' : activeStage === 'published' ? 'text-emerald-400 border-emerald-600 bg-emerald-900/30' : 'text-gray-400 border-gray-600 bg-gray-900/30'}`}>
-                            {activeStage === 'processing' ? 'Processing' : activeStage === 'review' ? 'Ready for Review' : activeStage === 'generation' ? 'Generating' : activeStage === 'banner' ? 'Banner Approval' : activeStage === 'final' ? 'Final Review' : activeStage === 'queue' ? 'Publishing Queue' : activeStage === 'published' ? 'Published' : 'Active'}
-                          </Badge>
+                           <Badge variant="outline" className={`${activeStage === 'processing' ? 'text-slate-400 border-slate-600 bg-slate-900/30' : activeStage === 'review' ? 'text-blue-400 border-blue-600 bg-blue-900/30' : activeStage === 'generation' ? 'text-amber-400 border-amber-600 bg-amber-900/30' : activeStage === 'banner' ? 'text-purple-400 border-purple-600 bg-purple-900/30' : activeStage === 'final' ? 'text-green-400 border-green-600 bg-green-900/30' : activeStage === 'queue' ? 'text-indigo-400 border-indigo-600 bg-indigo-900/30' : activeStage === 'published' ? 'text-emerald-400 border-emerald-600 bg-emerald-900/30' : 'text-gray-400 border-gray-600 bg-gray-900/30'}`}>
+                             {activeStage === 'processing' ? 'Processing' : activeStage === 'review' ? 'Ready for Review' : activeStage === 'generation' ? 'Generating' : activeStage === 'banner' ? 'Banner Approval' : activeStage === 'final' ? 'Final Review' : activeStage === 'queue' ? 'Publishing Queue' : activeStage === 'published' ? 'Published' : 'Active'}
+                           </Badge>
+                           <CustomInstructionsIndicator 
+                             articleId={item.id} 
+                             customerId={customerId || ''} 
+                             userId={user?.id || ''} 
+                           />
                           <span className="text-xs text-slate-400">
                             {new Date(item.created_at).toLocaleDateString()}
                           </span>
@@ -1538,13 +1544,14 @@ const AuthorityDashboard = () => {
                              </div>
                           )}
                           
-                          {/* Custom Instructions Card - only for final approval stage */}
-                          {activeStage === 'final' && (
-                            <CustomInstructionsCard 
-                              userId={user?.id || ''} 
-                              customerId={customerId || ''} 
-                            />
-                          )}
+                           {/* Custom Instructions Card - only for final approval stage */}
+                           {activeStage === 'final' && (
+                             <CustomInstructionsCard 
+                               userId={user?.id || ''} 
+                               customerId={customerId || ''} 
+                               articleId={item.id}
+                             />
+                           )}
                         </CardContent>
                      </Card>;
             })}
