@@ -1395,6 +1395,9 @@ const ContentWorkflowDashboard = () => {
                         <Button
                           onClick={() => {
                             console.log('🔥 BUTTON CLICKED - About to save custom instructions:', tempCustomInstructions);
+                            console.log('🔍 Current route:', window.location.pathname);
+                            console.log('🧍 User authenticated:', !!user);
+                            console.log('👤 User ID:', user?.id);
                             saveCustomInstructions(tempCustomInstructions);
                           }}
                           disabled={instructionsSaving || instructionsLoading}
