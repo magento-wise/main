@@ -431,6 +431,54 @@ const ContentWorkflowDashboard = () => {
     }
   };
 
+  const handleDeleteArticle = async (itemId: string) => {
+    console.log('🗑️ handleDeleteArticle called with itemId:', itemId);
+    setProcessingActions(prev => new Set(prev).add(itemId));
+    
+    try {
+      toast({
+        title: "🗑️ Deleting Article",
+        description: "Removing article from database...",
+      });
+
+      console.log('📡 Deleting article from database');
+      const { error: deleteError } = await supabase
+        .from('articles')
+        .delete()
+        .eq('id', itemId);
+
+      if (deleteError) {
+        console.error('❌ Error deleting article:', deleteError);
+        throw deleteError;
+      }
+
+      console.log('✅ Article deleted successfully');
+      
+      toast({
+        title: "✅ Article Deleted",
+        description: "Article has been permanently removed from the system.",
+      });
+
+      // Refresh the dashboard
+      refresh();
+
+    } catch (error) {
+      console.error('❌ Error deleting article:', error);
+      toast({
+        title: "Error",
+        description: `Failed to delete article: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        variant: "destructive"
+      });
+    } finally {
+      console.log('🧹 Cleaning up processing state for:', itemId);
+      setProcessingActions(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(itemId);
+        return newSet;
+      });
+    }
+  };
+
   const handleRejectPreview = async (itemId: string, e?: React.MouseEvent) => {
     if (e) {
       e.preventDefault();
@@ -607,6 +655,36 @@ const ContentWorkflowDashboard = () => {
               <RefreshCw className="w-4 h-4 mr-2" />
               Back to Review
             </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="border-red-500/20 text-red-400 hover:bg-red-500/10"
+                  disabled={isProcessing}
+                  aria-label="Delete Article"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete Article</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Are you sure you want to delete this article? This action cannot be undone and the article will be permanently removed from the system.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => handleDeleteArticle(item.id)}
+                    className="bg-red-600 hover:bg-red-700"
+                  >
+                    Delete Article
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         );
       case 'awaiting_review':
