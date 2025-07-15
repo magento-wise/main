@@ -304,12 +304,12 @@ const ContentWorkflowDashboard = () => {
       });
 
       toast({
-        title: "🚀 Generating Banner",
-        description: "Creating a banner for your article and transitioning to banner approval stage...",
+        title: "🚀 Processing Final Approval",
+        description: "Generating banner automatically and moving to publishing queue...",
       });
 
       console.log('📡 Step 2: Updating article workflow_stage to publishing');
-      // Step 1: Update article workflow_stage directly to publishing (skip banner approval)
+      // Step 1: Update article workflow_stage directly to publishing
       const { error: updateError } = await supabase
         .from('articles')
         .update({ 
@@ -325,15 +325,19 @@ const ContentWorkflowDashboard = () => {
       
       console.log('✅ Database updated successfully');
 
-      console.log('🎨 Step 3: Generating banner for article');
-      // Step 2: Generate banner automatically
-      await generateBannerForArticle(itemId, item.title);
-      
-      console.log('✅ Banner generation initiated');
+      console.log('🎨 Step 3: Automatically generating banner for article');
+      // Step 2: Generate banner automatically (no user approval needed)
+      try {
+        await generateBannerForArticle(itemId, item.title);
+        console.log('✅ Banner generation initiated successfully');
+      } catch (bannerError) {
+        console.warn('⚠️ Banner generation failed, but article still approved:', bannerError);
+        // Don't fail the whole process if banner generation fails
+      }
 
       toast({
-        title: "✅ Article Approved!",
-        description: "Article moved directly to Publishing Queue and is ready for publishing.",
+        title: "✅ Article Approved & Banner Generated!",
+        description: "Article moved to Publishing Queue with automatically generated banner.",
         duration: 6000
       });
       

@@ -192,9 +192,9 @@ export class AdaptiveQueryBuilder {
         }
       }));
 
-      // Only return items with approved stages
-      const approvedStages = ['final_approval', 'publishing', 'complete', 'unknown'];
-      return transformedItems.filter(item => approvedStages.includes(item.stage));
+      // Only return items with valid stages for our 4-stage pipeline
+      const validStages = ['awaiting_review', 'final_approval', 'publishing_queue', 'published'];
+      return transformedItems.filter(item => validStages.includes(item.stage));
 
     } catch (error) {
       console.error(`Error building articles list for ${tableName}:`, error);
@@ -208,10 +208,19 @@ export class AdaptiveQueryBuilder {
       const workflowStage = item.workflow_stage.toLowerCase();
       
       if (workflowStage === 'awaiting_final_approval') return 'final_approval';
-      if (workflowStage === 'publishing' || workflowStage === 'queued_for_publishing') return 'publishing';
-      if (workflowStage === 'published') return 'complete';
+      if (workflowStage === 'publishing' || workflowStage === 'queued_for_publishing') return 'publishing_queue';
+      if (workflowStage === 'published') return 'published';
       
       // All other stages map to unknown for processing
+      return 'unknown';
+    }
+    
+    // For article_previews table, map to awaiting_review
+    if (tableName === 'article_previews') {
+      const status = (item.status || '').toLowerCase();
+      if (['processing', 'ready', 'pending'].some(s => status.includes(s))) {
+        return 'awaiting_review';
+      }
       return 'unknown';
     }
     
@@ -225,15 +234,18 @@ export class AdaptiveQueryBuilder {
     
     const statusLower = status.toLowerCase();
     
-    // Map only to our approved stages
+    // Map to our 4-stage pipeline
+    if (['awaiting_review', 'processing', 'ready', 'pending'].some(s => statusLower.includes(s))) {
+      return 'awaiting_review';
+    }
     if (['final_approval', 'awaiting_final_approval', 'needs_approval'].some(s => statusLower.includes(s))) {
       return 'final_approval';
     }
-    if (['publishing', 'queued_for_publishing', 'scheduled'].some(s => statusLower.includes(s))) {
-      return 'publishing';
+    if (['publishing', 'queued_for_publishing', 'scheduled', 'publishing_queue'].some(s => statusLower.includes(s))) {
+      return 'publishing_queue';
     }
     if (['complete', 'completed', 'finished', 'done', 'published'].some(s => statusLower.includes(s))) {
-      return 'complete';
+      return 'published';
     }
     
     // Everything else goes to unknown/processing
@@ -242,9 +254,10 @@ export class AdaptiveQueryBuilder {
 
   calculateStageProgress(stage: string): number {
     const progressMap: Record<string, number> = {
+      'awaiting_review': 25,
       'final_approval': 50,
-      'publishing': 80,
-      'complete': 100,
+      'publishing_queue': 80,
+      'published': 100,
       'unknown': 10
     };
     return progressMap[stage] || 0;
