@@ -168,18 +168,6 @@ export class PipelineDataService {
     const mockItems: PipelineItem[] = [
       {
         id: 'mock-1',
-        title: 'How to Build Better React Components',
-        status: 'extracting',
-        stage: 'analysis',
-        priority: 75,
-        progress: 40,
-        createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-        videoUrl: 'https://youtube.com/watch?v=example1',
-        channelName: 'React Mastery',
-        metadata: { tableName: 'mock', originalData: {} }
-      },
-      {
-        id: 'mock-2',
         title: 'Advanced TypeScript Patterns',
         status: 'generating',
         stage: 'final_approval',
@@ -191,31 +179,7 @@ export class PipelineDataService {
         metadata: { tableName: 'mock', originalData: {} }
       },
       {
-        id: 'mock-3',
-        title: 'Database Design Best Practices',
-        status: 'ready',
-        stage: 'input',
-        priority: 60,
-        progress: 10,
-        createdAt: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString(),
-        videoUrl: 'https://youtube.com/watch?v=example3',
-        channelName: 'Database Weekly',
-        metadata: { tableName: 'mock', originalData: {} }
-      },
-      {
-        id: 'mock-4',
-        title: 'Essential Security Best Practices',
-        status: 'needs-review',
-        stage: 'approval',
-        priority: 90,
-        progress: 95,
-        createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
-        videoUrl: 'https://youtube.com/watch?v=example4',
-        channelName: 'Security Pro',
-        metadata: { tableName: 'mock', originalData: {} }
-      },
-      {
-        id: 'mock-5',
+        id: 'mock-2',
         title: 'Modern API Development Guide',
         status: 'scheduled',
         stage: 'publishing',
@@ -224,6 +188,18 @@ export class PipelineDataService {
         createdAt: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(),
         videoUrl: 'https://youtube.com/watch?v=example5',
         channelName: 'API Masters',
+        metadata: { tableName: 'mock', originalData: {} }
+      },
+      {
+        id: 'mock-3',
+        title: 'React Component Best Practices',
+        status: 'completed',
+        stage: 'complete',
+        priority: 60,
+        progress: 100,
+        createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+        videoUrl: 'https://youtube.com/watch?v=example3',
+        channelName: 'React Mastery',
         metadata: { tableName: 'mock', originalData: {} }
       }
     ];
