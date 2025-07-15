@@ -5,6 +5,7 @@ import { useContentStrategy } from '@/hooks/strategy/useContentStrategy';
 import { useAutoSave } from '@/hooks/strategy/useAutoSave';
 import ContentStrategyCard from './ContentStrategyCard';
 import ContentAdvancedSettings from './ContentAdvancedSettings';
+import CustomInstructionsBlock from './CustomInstructionsBlock';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import AutoSaveIndicator from './AutoSaveIndicator';
@@ -178,6 +179,8 @@ const ContentStrategyContainer = ({ customer, onUpdate }: ContentStrategyContain
         autoSaveStatus={autoSaveStatus}
       />
 
+      <CustomInstructionsBlock />
+      
       <ContentAdvancedSettings 
         customer={customer}
         onUpdate={handleAdvancedSettingsUpdate}
