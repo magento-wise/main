@@ -26,51 +26,51 @@ const LinearFlowPipeline: React.FC<LinearFlowPipelineProps> = ({
   onStageClick,
   getStatusBadge
 }) => {
-  // 4-Stage Pipeline Configuration with enhanced theming
+  // 4-Stage Pipeline Configuration with consistent theming
   const stageConfig = {
     awaiting_review: {
       title: 'Awaiting Review',
       icon: Eye,
       color: 'blue',
-      bgClass: 'bg-gradient-to-br from-blue-500/20 to-blue-600/10 border-blue-500/30 hover:border-blue-400/50 hover:shadow-blue-500/20',
-      textClass: 'text-blue-300',
-      glowClass: 'hover:shadow-lg hover:shadow-blue-500/25',
+      bgClass: 'bg-blue-50/80 border-blue-200 hover:border-blue-300 hover:shadow-blue-200/50',
+      textClass: 'text-blue-800',
+      badgeClass: 'bg-blue-100 text-blue-800 border-blue-200',
+      glowClass: 'hover:shadow-lg hover:shadow-blue-200/30',
       description: 'Article previews ready for approval',
-      emoji: '👁️',
-      gradient: 'from-blue-400 to-blue-600'
+      emoji: '👁️'
     },
     final_approval: {
       title: 'Awaiting Final Approval',
       icon: FileText,
       color: 'amber',
-      bgClass: 'bg-gradient-to-br from-amber-500/20 to-amber-600/10 border-amber-500/30 hover:border-amber-400/50 hover:shadow-amber-500/20',
-      textClass: 'text-amber-300',
-      glowClass: 'hover:shadow-lg hover:shadow-amber-500/25',
+      bgClass: 'bg-amber-50/80 border-amber-200 hover:border-amber-300 hover:shadow-amber-200/50',
+      textClass: 'text-amber-800',
+      badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
+      glowClass: 'hover:shadow-lg hover:shadow-amber-200/30',
       description: 'Generated articles ready for final review',
-      emoji: '📖',
-      gradient: 'from-amber-400 to-amber-600'
+      emoji: '📖'
     },
     publishing_queue: {
       title: 'Publishing Queue',
       icon: Send,
       color: 'green',
-      bgClass: 'bg-gradient-to-br from-green-500/20 to-green-600/10 border-green-500/30 hover:border-green-400/50 hover:shadow-green-500/20',
-      textClass: 'text-green-300',
-      glowClass: 'hover:shadow-lg hover:shadow-green-500/25',
+      bgClass: 'bg-green-50/80 border-green-200 hover:border-green-300 hover:shadow-green-200/50',
+      textClass: 'text-green-800',
+      badgeClass: 'bg-green-100 text-green-800 border-green-200',
+      glowClass: 'hover:shadow-lg hover:shadow-green-200/30',
       description: 'Approved articles ready for publishing',
-      emoji: '🚀',
-      gradient: 'from-green-400 to-green-600'
+      emoji: '🚀'
     },
     published: {
       title: 'Recently Published',
       icon: Check,
       color: 'purple',
-      bgClass: 'bg-gradient-to-br from-purple-500/20 to-purple-600/10 border-purple-500/30 hover:border-purple-400/50 hover:shadow-purple-500/20',
-      textClass: 'text-purple-300',
-      glowClass: 'hover:shadow-lg hover:shadow-purple-500/25',
+      bgClass: 'bg-purple-50/80 border-purple-200 hover:border-purple-300 hover:shadow-purple-200/50',
+      textClass: 'text-purple-800',
+      badgeClass: 'bg-purple-100 text-purple-800 border-purple-200',
+      glowClass: 'hover:shadow-lg hover:shadow-purple-200/30',
       description: 'Successfully published articles',
-      emoji: '✅',
-      gradient: 'from-purple-400 to-purple-600'
+      emoji: '✅'
     }
   };
 
@@ -136,8 +136,8 @@ const LinearFlowPipeline: React.FC<LinearFlowPipelineProps> = ({
         {/* Desktop: Horizontal Pipeline */}
         <div className="hidden md:block">
           <div className="relative w-full">
-            {/* Pipeline Container */}
-            <div className="flex items-center gap-4 w-full">
+            {/* Pipeline Container - Full Width Flex Layout */}
+            <div className="flex items-stretch justify-between w-full gap-6">
               {stages.map((stageKey, index) => {
                 const config = stageConfig[stageKey as keyof typeof stageConfig];
                 const stageItems = groupedItems[stageKey] || [];
@@ -146,7 +146,7 @@ const LinearFlowPipeline: React.FC<LinearFlowPipelineProps> = ({
 
                 return (
                   <React.Fragment key={stageKey}>
-                    {/* Stage Card */}
+                    {/* Stage Card - Equal Width and Height */}
                     <div 
                       className="flex-1 stage-card"
                       style={{ animationDelay: `${index * 0.1}s` }}
@@ -156,53 +156,45 @@ const LinearFlowPipeline: React.FC<LinearFlowPipelineProps> = ({
                           <Card 
                             className={`
                               ${config.bgClass} ${config.glowClass}
-                              backdrop-blur-sm border-2 transition-all duration-300 
-                              cursor-pointer transform hover:scale-105 hover:-translate-y-1
-                              min-h-[200px] relative overflow-hidden
+                              border-2 transition-all duration-300 
+                              cursor-pointer transform hover:scale-102 
+                              h-[280px] relative shadow-lg
                             `}
                             onClick={() => onStageClick(stageKey)}
                           >
-                            {/* Gradient overlay */}
-                            <div className={`absolute inset-0 bg-gradient-to-br ${config.gradient} opacity-5`} />
-                            
-                            <CardHeader className="pb-3 relative z-10">
-                              <CardTitle className={`${config.textClass} flex items-center gap-3 text-lg`}>
-                                <span className="text-2xl animate-pulse">{config.emoji}</span>
-                                <IconComponent className="w-5 h-5" />
-                                <span className="flex-1 text-base font-semibold">{config.title}</span>
-                                <Badge 
-                                  className={`
-                                    ${config.textClass} bg-transparent border-current 
-                                    text-lg px-3 py-1 font-bold shadow-lg
-                                  `}
-                                >
+                            <CardHeader className="pb-3">
+                              <CardTitle className={`${config.textClass} flex items-center gap-3 text-sm`}>
+                                <span className="text-xl">{config.emoji}</span>
+                                <IconComponent className="w-4 h-4" />
+                                <span className="flex-1 font-semibold leading-tight">{config.title}</span>
+                                <Badge className={`${config.badgeClass} text-sm px-2 py-1 font-bold`}>
                                   {totalItems}
                                 </Badge>
                               </CardTitle>
-                              <p className="text-xs text-white/70 mt-1">{config.description}</p>
+                              <p className="text-xs opacity-70 mt-1">{config.description}</p>
                             </CardHeader>
                             
-                            <CardContent className="space-y-2 relative z-10">
+                            <CardContent className="space-y-2 h-full pb-4">
                               {stageItems.length === 0 ? (
-                                <div className="text-center py-6 text-white/40">
-                                  <span className="text-3xl block mb-2">{config.emoji}</span>
-                                  <p className="text-sm">No items</p>
+                                <div className="text-center py-8 opacity-50">
+                                  <span className="text-2xl block mb-2">{config.emoji}</span>
+                                  <p className="text-sm">No items yet</p>
                                 </div>
                               ) : (
                                 <div className="space-y-2">
-                                  {stageItems.slice(0, 2).map((item) => (
+                                  {stageItems.slice(0, 3).map((item) => (
                                     <Card 
                                       key={item.id} 
-                                      className="bg-white/10 border-white/20 hover:bg-white/20 transition-all backdrop-blur-sm"
+                                      className="bg-white/80 border-gray-200 hover:bg-white transition-all"
                                     >
                                       <CardContent className="p-3">
                                         <div className="space-y-1">
-                                          <h4 className="text-white font-medium text-xs line-clamp-1">
+                                          <h4 className="text-gray-800 font-medium text-xs line-clamp-1">
                                             {item.title}
                                           </h4>
                                           <div className="flex items-center justify-between text-xs">
                                             {getStatusBadge(item.status, item.stage)}
-                                            <div className="flex items-center gap-1 text-white/60">
+                                            <div className="flex items-center gap-1 text-gray-500">
                                               <Clock className="w-3 h-3" />
                                               <span>{item.time_in_stage}</span>
                                             </div>
@@ -212,10 +204,10 @@ const LinearFlowPipeline: React.FC<LinearFlowPipelineProps> = ({
                                     </Card>
                                   ))}
                                   
-                                  {totalItems > 2 && (
+                                  {totalItems > 3 && (
                                     <div className="text-center py-1">
-                                      <span className="text-xs text-white/60">
-                                        +{totalItems - 2} more
+                                      <span className="text-xs opacity-60">
+                                        +{totalItems - 3} more items
                                       </span>
                                     </div>
                                   )}
@@ -236,16 +228,16 @@ const LinearFlowPipeline: React.FC<LinearFlowPipelineProps> = ({
 
                     {/* Animated Arrow (except after last card) */}
                     {index < stages.length - 1 && (
-                      <div className="flex items-center justify-center px-2">
+                      <div className="flex items-center justify-center">
                         <div className="relative w-16 h-8 flex items-center justify-center">
                           {/* Background track */}
-                          <div className="absolute w-12 h-1 bg-gradient-to-r from-white/20 to-white/40 rounded-full" />
+                          <div className="absolute w-12 h-1 bg-gradient-to-r from-gray-300 to-gray-400 rounded-full" />
                           
                           {/* Animated dot */}
                           <div className="absolute w-3 h-3 bg-gradient-to-r from-orange-400 to-purple-400 rounded-full shadow-lg flow-arrow-horizontal" />
                           
                           {/* Arrow head */}
-                          <ChevronRight className="relative z-10 w-6 h-6 text-white/60 animate-pulse ml-8" />
+                          <ChevronRight className="relative z-10 w-6 h-6 text-gray-500 animate-pulse ml-8" />
                         </div>
                       </div>
                     )}
@@ -275,46 +267,43 @@ const LinearFlowPipeline: React.FC<LinearFlowPipelineProps> = ({
                     <Card 
                       className={`
                         ${config.bgClass} ${config.glowClass}
-                        backdrop-blur-sm border-2 transition-all duration-300 
-                        cursor-pointer transform hover:scale-102 relative overflow-hidden
+                        border-2 transition-all duration-300 
+                        cursor-pointer transform hover:scale-102 relative shadow-lg
                       `}
                       onClick={() => onStageClick(stageKey)}
                     >
-                      {/* Gradient overlay */}
-                      <div className={`absolute inset-0 bg-gradient-to-br ${config.gradient} opacity-5`} />
-                      
-                      <CardHeader className="pb-3 relative z-10">
+                      <CardHeader className="pb-3">
                         <CardTitle className={`${config.textClass} flex items-center gap-3`}>
                           <span className="text-xl">{config.emoji}</span>
                           <IconComponent className="w-5 h-5" />
                           <span className="flex-1 text-base">{config.title}</span>
-                          <Badge className={`${config.textClass} bg-transparent border-current px-2 py-1`}>
+                          <Badge className={`${config.badgeClass} px-2 py-1`}>
                             {totalItems}
                           </Badge>
                         </CardTitle>
-                        <p className="text-xs text-white/70">{config.description}</p>
+                        <p className="text-xs opacity-70">{config.description}</p>
                       </CardHeader>
                       
-                      <CardContent className="space-y-2 relative z-10">
+                      <CardContent className="space-y-2">
                         {stageItems.length === 0 ? (
-                          <div className="text-center py-4 text-white/40">
+                          <div className="text-center py-4 opacity-50">
                             <span className="text-2xl block mb-1">{config.emoji}</span>
-                            <p className="text-sm">No items</p>
+                            <p className="text-sm">No items yet</p>
                           </div>
                         ) : (
                           <div className="space-y-2">
                             {stageItems.slice(0, 2).map((item) => (
                               <Card 
                                 key={item.id} 
-                                className="bg-white/10 border-white/20 hover:bg-white/20 transition-all"
+                                className="bg-white/80 border-gray-200 hover:bg-white transition-all"
                               >
                                 <CardContent className="p-3">
-                                  <h4 className="text-white font-medium text-sm line-clamp-2 mb-1">
+                                  <h4 className="text-gray-800 font-medium text-sm line-clamp-2 mb-1">
                                     {item.title}
                                   </h4>
                                   <div className="flex items-center justify-between text-xs">
                                     {getStatusBadge(item.status, item.stage)}
-                                    <span className="text-white/60">{item.time_in_stage}</span>
+                                    <span className="text-gray-500">{item.time_in_stage}</span>
                                   </div>
                                 </CardContent>
                               </Card>
@@ -322,7 +311,7 @@ const LinearFlowPipeline: React.FC<LinearFlowPipelineProps> = ({
                             
                             {totalItems > 2 && (
                               <div className="text-center py-1">
-                                <span className="text-xs text-white/60">
+                                <span className="text-xs opacity-60">
                                   +{totalItems - 2} more items
                                 </span>
                               </div>
@@ -338,13 +327,13 @@ const LinearFlowPipeline: React.FC<LinearFlowPipelineProps> = ({
                     <div className="flex justify-center py-2">
                       <div className="relative w-8 h-12 flex flex-col items-center justify-center">
                         {/* Background track */}
-                        <div className="absolute w-1 h-8 bg-gradient-to-b from-white/20 to-white/40 rounded-full" />
+                        <div className="absolute w-1 h-8 bg-gradient-to-b from-gray-300 to-gray-400 rounded-full" />
                         
                         {/* Animated dot */}
                         <div className="absolute w-3 h-3 bg-gradient-to-b from-orange-400 to-purple-400 rounded-full shadow-lg flow-arrow-vertical" />
                         
                         {/* Arrow head */}
-                        <ArrowDown className="relative z-10 w-5 h-5 text-white/60 animate-pulse mt-6" />
+                        <ArrowDown className="relative z-10 w-5 h-5 text-gray-500 animate-pulse mt-6" />
                       </div>
                     </div>
                   )}
