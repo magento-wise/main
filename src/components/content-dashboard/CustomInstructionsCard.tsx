@@ -106,53 +106,34 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
     
     setIsSaving(true);
     try {
-      // First, check if a record exists
-      const { data: existingRecord, error: checkError } = await supabase
+      // First, mark any existing active records as inactive
+      const { error: deactivateError } = await supabase
         .from('user_prompt_overrides')
-        .select('id')
+        .update({ is_active: false })
         .eq('user_id', userId)
         .eq('customer_id', customerId)
         .eq('prompt_type', 'content_generation')
-        .maybeSingle();
+        .eq('is_active', true);
 
-      if (checkError && checkError.code !== 'PGRST116') {
-        throw checkError;
-      }
+      if (deactivateError) throw deactivateError;
 
-      if (existingRecord) {
-        // Update existing record
-        const { error } = await supabase
-          .from('user_prompt_overrides')
-          .update({
-            custom_prompt_content: customInstructions,
-            is_active: true,
-            metadata: {
-              source: 'dashboard',
-              updated_from: 'awaiting_final_approval_card'
-            }
-          })
-          .eq('id', existingRecord.id);
+      // Always insert a new record
+      const { error: insertError } = await supabase
+        .from('user_prompt_overrides')
+        .insert({
+          user_id: userId,
+          customer_id: customerId,
+          prompt_type: 'content_generation',
+          prompt_name: 'Custom Content Generation Instructions',
+          custom_prompt_content: customInstructions,
+          is_active: true,
+          metadata: {
+            source: 'dashboard',
+            updated_from: 'awaiting_final_approval_card'
+          }
+        });
 
-        if (error) throw error;
-      } else {
-        // Insert new record
-        const { error } = await supabase
-          .from('user_prompt_overrides')
-          .insert({
-            user_id: userId,
-            customer_id: customerId,
-            prompt_type: 'content_generation',
-            prompt_name: 'Custom Content Generation Instructions',
-            custom_prompt_content: customInstructions,
-            is_active: true,
-            metadata: {
-              source: 'dashboard',
-              updated_from: 'awaiting_final_approval_card'
-            }
-          });
-
-        if (error) throw error;
-      }
+      if (insertError) throw insertError;
 
       setOriginalInstructions(customInstructions);
       setLastUpdated(new Date().toISOString());
