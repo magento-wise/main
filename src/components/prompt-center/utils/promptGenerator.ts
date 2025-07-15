@@ -5,14 +5,8 @@ export const generateEnhancedUserPrompt = async (user: any, seoKeywords: any[] =
   // Try to get the latest Claude Enhancement Prompt from database
   const latestClaudePrompt = await fetchLatestClaudePrompt();
   
-  // If we have a custom Claude prompt, use it instead of generating a new one
-  if (latestClaudePrompt && latestClaudePrompt.trim()) {
-    console.log('📋 Using latest Claude Enhancement Prompt from database');
-    return latestClaudePrompt;
-  }
-
-  // Fallback: Generate the enhanced prompt as before
-  console.log('📋 Generating enhanced prompt (fallback - no Claude prompt found)');
+  // Always generate the platform prompt to preserve intelligence
+  console.log('📋 Generating enhanced prompt with platform intelligence');
   
   const websiteData = user.website_analysis_data || {};
   const strategySettings = user.strategy_settings || {};
@@ -382,6 +376,26 @@ The final article should feel like it was written specifically for ${companyName
 **Source Content**: {{article.content}}
 
 Transform the source content using ALL the guidelines above, ensuring every element reflects ${companyName}'s unique brand, audience, and strategy settings. Write entirely in ${language}.`;
+
+  // Combine with custom Claude prompt if it exists (merge instead of override)
+  if (latestClaudePrompt && latestClaudePrompt.trim()) {
+    console.log('📋 Combining custom Claude prompt with platform intelligence');
+    prompt += `
+
+---
+
+## 🎯 CUSTOM ENHANCEMENT INSTRUCTIONS
+
+**IMPORTANT**: The following custom instructions should be applied ON TOP OF all the platform guidelines above. These enhance rather than replace the existing requirements:
+
+${latestClaudePrompt}
+
+**CRITICAL REMINDER**: 
+- Apply these custom instructions while maintaining ALL the platform requirements above
+- Language requirement still applies: Write everything in ${language}
+- All branding, SEO, and strategy settings remain active
+- Custom instructions enhance the platform intelligence, they don't replace it`;
+  }
 
   return prompt;
 };
