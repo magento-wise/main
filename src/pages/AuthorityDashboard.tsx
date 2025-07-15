@@ -811,7 +811,7 @@ const AuthorityDashboard = () => {
         const {
           error
         } = await supabase.from('articles').update({
-          status: 'rejected',
+          status: 'failed',
           workflow_stage: 'rejected'
         }).eq('id', articleId);
         if (error) throw error;
