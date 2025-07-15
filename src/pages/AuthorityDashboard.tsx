@@ -1303,8 +1303,8 @@ const AuthorityDashboard = () => {
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p>Regenerate Banner</p>
-                         </TooltipContent>
+                            <p>Banner Automation</p>
+                          </TooltipContent>
                        </Tooltip>
                      </div>}
                    
