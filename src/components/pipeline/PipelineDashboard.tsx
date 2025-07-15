@@ -54,7 +54,7 @@ const PipelineDashboard = () => {
   // Define stage configurations
   const stageConfig = {
     input: { name: 'Video Input', color: 'blue', icon: Play },
-    analysis: { name: 'Analysis', color: 'yellow', icon: Loader },
+    analysis: { name: 'Analysis', color: 'cyan', icon: Loader },
     approval: { name: 'Awaiting Review', color: 'orange', icon: Eye },
     final_approval: { name: 'Awaiting Final Approval', color: 'purple', icon: CheckCircle },
     publishing: { name: 'Publishing Queue', color: 'indigo', icon: Zap },
@@ -67,7 +67,7 @@ const PipelineDashboard = () => {
   const getThumbnailClass = (stage: string) => {
     const classes = {
       input: 'bg-gradient-to-br from-blue-500 to-blue-700',
-      analysis: 'bg-gradient-to-br from-yellow-500 to-yellow-700',
+      analysis: 'bg-gradient-to-br from-cyan-500 to-cyan-700',
       approval: 'bg-gradient-to-br from-orange-500 to-orange-700',
       final_approval: 'bg-gradient-to-br from-purple-500 to-purple-700',
       publishing: 'bg-gradient-to-br from-indigo-500 to-indigo-700',
@@ -80,7 +80,7 @@ const PipelineDashboard = () => {
   const getStatusBadge = (status: string) => {
     const badges = {
       'ready': <Badge className="bg-green-500/20 text-green-400 border-green-500/20">Ready</Badge>,
-      'extracting': <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/20 animate-pulse">Extracting...</Badge>,
+      'extracting': <Badge className="bg-cyan-500/20 text-cyan-400 border-cyan-500/20 animate-pulse">Extracting...</Badge>,
       'generating': <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/20 animate-pulse">Generating...</Badge>,
       'review': <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/20">Review</Badge>,
       'needs-review': <Badge className="bg-orange-500/20 text-orange-400 border-orange-500/20">Needs Review</Badge>,
