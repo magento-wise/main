@@ -147,17 +147,38 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
         return {
           badge: <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/20">Awaiting Final Approval</Badge>,
           action: (
-            <Button
-              onClick={handleFinalApproval}
-              disabled={isProcessing}
-              className="bg-purple-600 hover:bg-purple-700 text-white"
-            >
-              {isProcessing ? (
-                <><Loader className="w-4 h-4 mr-2 animate-spin" /> Processing...</>
-              ) : (
-                <><CheckCircle className="w-4 h-4 mr-2" /> Approve Article</>
-              )}
-            </Button>
+            <div className="flex space-x-2">
+              <Button
+                onClick={handleRegenerateBanner}
+                variant="outline"
+                size="sm"
+                disabled={isProcessing}
+              >
+                {isProcessing ? (
+                  <svg className="w-4 h-4 mr-2 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M21 12a9 9 0 11-6.219-8.56"/>
+                  </svg>
+                ) : (
+                  <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                    <circle cx="9" cy="9" r="2"/>
+                    <path d="M21 15l-3.5-3.5L5 21"/>
+                  </svg>
+                )}
+                {isProcessing ? 'Generating...' : 'Generate Banner'}
+              </Button>
+              <Button
+                onClick={handleFinalApproval}
+                disabled={isProcessing}
+                className="bg-purple-600 hover:bg-purple-700 text-white"
+              >
+                {isProcessing ? (
+                  <><Loader className="w-4 h-4 mr-2 animate-spin" /> Processing...</>
+                ) : (
+                  <><CheckCircle className="w-4 h-4 mr-2" /> Approve Article</>
+                )}
+              </Button>
+            </div>
           )
         };
 
@@ -193,18 +214,8 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
                 size="sm"
                 disabled={isProcessing}
               >
-                {isProcessing ? (
-                  <svg className="w-4 h-4 mr-2 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M21 12a9 9 0 11-6.219-8.56"/>
-                  </svg>
-                ) : (
-                  <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                    <circle cx="9" cy="9" r="2"/>
-                    <path d="M21 15l-3.5-3.5L5 21"/>
-                  </svg>
-                )}
-                {isProcessing ? 'Generating...' : 'Generate Banner'}
+                <RefreshCw className="w-4 h-4 mr-2" />
+                Regenerate
               </Button>
               <Button
                 onClick={handleBannerApproval}
