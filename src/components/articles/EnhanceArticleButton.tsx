@@ -49,25 +49,34 @@ export const EnhanceArticleButton = ({ articleId, isEnhanced, onEnhanced }: Enha
 
   const getClaudePrompt = async (customer: any) => {
     try {
-      // First check for custom instructions for this specific article
+      // First check for ALL custom instructions for this specific article
       const { data: customInstructions, error: customError } = await supabase
         .from('user_prompt_overrides')
-        .select('custom_prompt_content')
+        .select('custom_prompt_content, created_at')
         .eq('user_id', customer.user_id)
         .eq('customer_id', customer.id)
         .eq('prompt_type', 'content_generation')
         .eq('is_active', true)
         .eq('metadata->>article_id', articleId)
-        .maybeSingle();
+        .order('created_at', { ascending: false }); // Get ALL, not just the latest
 
       if (customError && customError.code !== 'PGRST116') {
         console.error('Error fetching custom instructions:', customError);
       }
 
-      // If custom instructions exist, use them
-      if (customInstructions?.custom_prompt_content) {
-        console.log('Using custom instructions for article enhancement');
-        return customInstructions.custom_prompt_content;
+      // If custom instructions exist, combine them all
+      if (customInstructions && customInstructions.length > 0) {
+        console.log(`Using ${customInstructions.length} custom instructions for article enhancement`);
+        
+        // Combine all custom instructions into one prompt
+        const combinedInstructions = customInstructions
+          .map((instruction, index) => {
+            const date = new Date(instruction.created_at).toLocaleDateString();
+            return `=== Custom Instruction ${index + 1} (${date}) ===\n${instruction.custom_prompt_content}`;
+          })
+          .join('\n\n');
+        
+        return `${DEFAULT_CLAUDE_PROMPT}\n\n=== ADDITIONAL CUSTOM INSTRUCTIONS ===\n\nApply ALL of the following custom instructions in addition to the base guidelines above:\n\n${combinedInstructions}`;
       }
 
       // Otherwise, fall back to global settings

@@ -240,7 +240,7 @@ const CustomizeAIInstructionsBlock: React.FC<CustomizeAIInstructionsBlockProps> 
             </CardTitle>
             <p className="text-gray-400 text-sm mt-2">
               Create and edit custom AI instructions to customize how AI generates content for your articles. 
-              The most recent instruction is used for all future articles.
+              ALL instructions in this table are combined and used together for article generation.
             </p>
           </div>
           <Button
@@ -346,14 +346,14 @@ const CustomizeAIInstructionsBlock: React.FC<CustomizeAIInstructionsBlockProps> 
                     <TableCell>
                       {getSourceBadge(instruction.metadata)}
                     </TableCell>
-                    <TableCell>
-                      <Badge 
-                        variant={index === 0 ? "default" : "secondary"}
-                        className={index === 0 ? "bg-green-600/20 text-green-300" : "bg-gray-600/20 text-gray-400"}
-                      >
-                        {index === 0 ? "Current" : "Previous"}
-                      </Badge>
-                    </TableCell>
+                     <TableCell>
+                       <Badge 
+                         variant={index === 0 ? "default" : "secondary"}
+                         className={index === 0 ? "bg-green-600/20 text-green-300" : "bg-blue-600/20 text-blue-300"}
+                       >
+                         {index === 0 ? "Latest" : "Active"}
+                       </Badge>
+                     </TableCell>
                     <TableCell>
                       <div className="flex gap-2">
                         {editingId === instruction.id ? (
