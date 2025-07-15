@@ -806,6 +806,19 @@ const AuthorityDashboard = () => {
           title: "Article Rejected",
           description: "Article has been removed from the pipeline."
         });
+      } else if (activeStage === 'final') {
+        // For final approval stage, update the articles table
+        const {
+          error
+        } = await supabase.from('articles').update({
+          status: 'rejected',
+          workflow_stage: 'rejected'
+        }).eq('id', articleId);
+        if (error) throw error;
+        toast({
+          title: "Article Rejected",
+          description: "Article has been rejected and removed from final approval."
+        });
       }
       refetch();
     } catch (error) {
