@@ -1071,11 +1071,12 @@ const ContentWorkflowDashboard = () => {
         ) : (
           // Multi-stage grid view with flowing arrows between stages
           <div className="relative">
-            {/* Flowing Arrow Animation Layer - visible on larger screens */}
-            <div className="absolute inset-0 hidden lg:block pointer-events-none z-0">
+            {/* Flowing Arrow Animation Layer - visible on medium screens and up */}
+            <div className="absolute inset-0 hidden md:block pointer-events-none z-10">
               {Object.keys(stageConfig).slice(0, -1).map((stage, index) => {
-                const totalStages = Object.keys(stageConfig).length;
-                const leftPosition = ((index + 1) * (100 / totalStages)) + (50 / totalStages);
+                // Calculate position between cards
+                const cardWidth = 100 / Object.keys(stageConfig).length;
+                const leftPosition = (index + 1) * cardWidth - (cardWidth * 0.1);
                 
                 return (
                   <div
@@ -1086,30 +1087,43 @@ const ContentWorkflowDashboard = () => {
                     }}
                   >
                     <div className="flex items-center">
-                      <div className="relative w-12 h-1">
-                        <div className="absolute inset-0 bg-gradient-to-r from-blue-400/20 to-purple-400/20 rounded-full"></div>
+                      {/* Flowing line with animation */}
+                      <div className="relative w-16 h-1 mx-2">
+                        <div className="absolute inset-0 bg-gradient-to-r from-orange-400/30 to-purple-400/30 rounded-full"></div>
                         <div 
-                          className="absolute top-0 h-1 w-3 bg-gradient-to-r from-blue-400 to-purple-400 rounded-full"
+                          className="absolute top-0 h-1 w-4 bg-gradient-to-r from-orange-400 to-purple-400 rounded-full shadow-lg"
                           style={{
-                            animation: 'flowRight 2s ease-in-out infinite'
+                            animation: 'flowArrow 2s ease-in-out infinite'
                           }}
                         ></div>
                       </div>
-                      <div className="w-0 h-0 border-l-[8px] border-l-purple-400 border-t-[4px] border-t-transparent border-b-[4px] border-b-transparent animate-pulse ml-1"></div>
+                      {/* Arrow head */}
+                      <ChevronRight className="w-6 h-6 text-orange-400 animate-pulse drop-shadow-lg" />
                     </div>
                   </div>
                 );
               })}
             </div>
             
-            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-6 relative z-10">
+            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-6 relative z-20">
               
-              {/* Add CSS animation keyframes */}
+              {/* Enhanced CSS animation keyframes */}
               <style>{`
-                @keyframes flowRight {
-                  0% { left: 0; opacity: 0.8; }
-                  50% { opacity: 1; }
-                  100% { left: calc(100% - 12px); opacity: 0.3; }
+                @keyframes flowArrow {
+                  0% { 
+                    left: 0; 
+                    opacity: 0.8; 
+                    transform: scale(1);
+                  }
+                  50% { 
+                    opacity: 1; 
+                    transform: scale(1.1);
+                  }
+                  100% { 
+                    left: calc(100% - 16px); 
+                    opacity: 0.3;
+                    transform: scale(1);
+                  }
                 }
               `}</style>
             {Object.entries(stageConfig).map(([stageKey, config]) => {
