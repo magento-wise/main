@@ -155,13 +155,17 @@ const CustomizeAIInstructionsBlock: React.FC<CustomizeAIInstructionsBlockProps> 
 
     setIsSaving(true);
     try {
+      // Create a unique prompt name using timestamp to avoid duplicates
+      const timestamp = new Date().getTime();
+      const uniquePromptName = `Custom Content Generation Instructions - strategy-${timestamp}`;
+      
       const { data, error } = await supabase
         .from('user_prompt_overrides')
         .insert({
           user_id: userId,
           customer_id: customerId,
           prompt_type: 'content_generation',
-          prompt_name: 'Custom Content Generation Instructions - strategy',
+          prompt_name: uniquePromptName,
           custom_prompt_content: newInstructionContent,
           is_active: true,
           metadata: { source: 'strategy' }
