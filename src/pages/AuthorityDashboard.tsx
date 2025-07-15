@@ -372,7 +372,7 @@ const AuthorityDashboard = () => {
     });
   };
 
-  // Helper function to get articles by stage with search filtering
+  // Helper function to get articles by stage with search filtering (fixed)
   const getArticlesByStage = (stage: StageType) => {
     console.log(`Getting articles for stage: ${stage}`);
     console.log('Available data:', {
