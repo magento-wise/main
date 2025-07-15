@@ -408,34 +408,20 @@ const AuthorityDashboard = () => {
     switch (stage) {
       case 'review':
         // Stage 1: Awaiting Review - article_previews with pending/processing status
-        stageItems = articlePreviews?.filter(item => 
-          (item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') &&
-          !item.approved_at && !item.moved_to_generation_at
-        ) || [];
+        stageItems = articlePreviews?.filter(item => (item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') && !item.approved_at && !item.moved_to_generation_at) || [];
         console.log('Review items found:', stageItems.length, stageItems);
         break;
       case 'generation':
         // Stage 1.5: Generating Articles - articles currently being generated
-        stageItems = articles?.filter(a => 
-          a.workflow_stage === 'queued_for_generation' ||
-          a.workflow_stage === 'full_generation' ||
-          a.workflow_stage === 'generating_full_article' ||
-          a.status === 'generating'
-        ) || [];
+        stageItems = articles?.filter(a => a.workflow_stage === 'queued_for_generation' || a.workflow_stage === 'full_generation' || a.workflow_stage === 'generating_full_article' || a.status === 'generating') || [];
         break;
       case 'final':
         // Stage 2: Awaiting Final Approval - articles with content awaiting final approval
-        stageItems = articles?.filter(a => 
-          a.workflow_stage === 'awaiting_final_approval' || 
-          (a.content && a.workflow_stage === 'draft' && a.status === 'ready')
-        ) || [];
+        stageItems = articles?.filter(a => a.workflow_stage === 'awaiting_final_approval' || a.content && a.workflow_stage === 'draft' && a.status === 'ready') || [];
         break;
       case 'queue':
         // Stage 4: Publishing Queue - articles ready for publishing
-        stageItems = articles?.filter(a => 
-          a.workflow_stage === 'queued_for_publishing' || 
-          a.workflow_stage === 'publishing'
-        ) || [];
+        stageItems = articles?.filter(a => a.workflow_stage === 'queued_for_publishing' || a.workflow_stage === 'publishing') || [];
         break;
       case 'published':
         // Stage 5: Recently Published - articles that are published
@@ -458,33 +444,19 @@ const AuthorityDashboard = () => {
     switch (stage) {
       case 'review':
         // Stage 1: Awaiting Review - article_previews with pending/processing status
-        stageItems = articlePreviews?.filter(item => 
-          (item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') &&
-          !item.approved_at && !item.moved_to_generation_at
-        ) || [];
+        stageItems = articlePreviews?.filter(item => (item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') && !item.approved_at && !item.moved_to_generation_at) || [];
         break;
       case 'generation':
         // Stage 1.5: Generating Articles - articles currently being generated
-        stageItems = articles?.filter(a => 
-          a.workflow_stage === 'queued_for_generation' ||
-          a.workflow_stage === 'full_generation' ||
-          a.workflow_stage === 'generating_full_article' ||
-          a.status === 'generating'
-        ) || [];
+        stageItems = articles?.filter(a => a.workflow_stage === 'queued_for_generation' || a.workflow_stage === 'full_generation' || a.workflow_stage === 'generating_full_article' || a.status === 'generating') || [];
         break;
       case 'final':
         // Stage 2: Awaiting Final Approval - articles with content awaiting final approval
-        stageItems = articles?.filter(a => 
-          a.workflow_stage === 'awaiting_final_approval' || 
-          (a.content && a.workflow_stage === 'draft' && a.status === 'ready')
-        ) || [];
+        stageItems = articles?.filter(a => a.workflow_stage === 'awaiting_final_approval' || a.content && a.workflow_stage === 'draft' && a.status === 'ready') || [];
         break;
       case 'queue':
         // Stage 4: Publishing Queue - articles ready for publishing
-        stageItems = articles?.filter(a => 
-          a.workflow_stage === 'queued_for_publishing' || 
-          a.workflow_stage === 'publishing'
-        ) || [];
+        stageItems = articles?.filter(a => a.workflow_stage === 'queued_for_publishing' || a.workflow_stage === 'publishing') || [];
         break;
       case 'published':
         // Stage 5: Recently Published - articles that are published
@@ -616,10 +588,9 @@ const AuthorityDashboard = () => {
   // Enhanced approval handler with UI feedback and database update
   const handleApproval = async (articleId: string) => {
     if (processingActions.has(articleId)) return; // Prevent multiple simultaneous approvals
-    
+
     setProcessingActions(prev => new Set(prev).add(articleId));
     console.log('🎯 Starting approval process for article:', articleId);
-    
     try {
       // Find the article in the current stage
       const article = getArticlesByStage(activeStage).find(a => a.id === articleId);
@@ -631,54 +602,43 @@ const AuthorityDashboard = () => {
       // Handle different approval types based on current stage
       if (activeStage === 'review') {
         // Approve article preview and trigger full article generation
-        const { error: approvalError } = await supabase
-          .from('article_previews')
-          .update({
-            status: 'approved',
-            approved_at: new Date().toISOString()
-          })
-          .eq('id', articleId);
-        
+        const {
+          error: approvalError
+        } = await supabase.from('article_previews').update({
+          status: 'approved',
+          approved_at: new Date().toISOString()
+        }).eq('id', articleId);
         if (approvalError) throw approvalError;
         console.log('🎯 Article preview approved successfully');
-        
         toast({
           title: "Preview Approved! 🎉",
           description: "Full article generation has been triggered automatically.",
           duration: 5000
         });
-        
       } else if (activeStage === 'final') {
         // Approve full article and trigger banner generation
-        const { error: approvalError } = await supabase
-          .from('articles')
-          .update({
-            final_approval_at: new Date().toISOString(),
-            workflow_stage: 'publishing'
-          })
-          .eq('id', articleId);
-        
+        const {
+          error: approvalError
+        } = await supabase.from('articles').update({
+          final_approval_at: new Date().toISOString(),
+          workflow_stage: 'publishing'
+        }).eq('id', articleId);
         if (approvalError) throw approvalError;
         console.log('🎯 Article finally approved successfully');
-        
         toast({
           title: "Article Approved! 🎉",
           description: "Banner generation has been triggered automatically.",
           duration: 5000
         });
-        
       } else if (activeStage === 'banner') {
         // Approve banner and move to publishing queue
-        const { error: approvalError } = await supabase
-          .from('articles')
-          .update({
-            workflow_stage: 'queued_for_publishing'
-          })
-          .eq('id', articleId);
-        
+        const {
+          error: approvalError
+        } = await supabase.from('articles').update({
+          workflow_stage: 'queued_for_publishing'
+        }).eq('id', articleId);
         if (approvalError) throw approvalError;
         console.log('🎯 Banner approved successfully');
-        
         toast({
           title: "Banner Approved! 🎉",
           description: "Article has been moved to the publishing queue.",
@@ -688,7 +648,6 @@ const AuthorityDashboard = () => {
 
       // Trigger immediate data refresh
       refetch();
-      
     } catch (error) {
       console.error('🎯 Error in approval process:', error);
       toast({
@@ -709,13 +668,11 @@ const AuthorityDashboard = () => {
   // Action handler for StageActionButtons
   const handleStageAction = async (action: string, itemId: string) => {
     console.log('🎯 Stage action:', action, 'for item:', itemId);
-    
     switch (action) {
       case 'approve':
       case 'approve_article':
         await handleApproval(itemId);
         break;
-        
       case 'preview':
       case 'review_article':
         const article = getArticlesByStage(activeStage).find(a => a.id === itemId);
@@ -723,12 +680,10 @@ const AuthorityDashboard = () => {
           setReviewArticle(article);
         }
         break;
-        
       case 'reject':
         // Handle rejection
         await handleRejection(itemId);
         break;
-        
       case 'view_banner':
         // Handle banner viewing
         const bannerArticle = getArticlesByStage(activeStage).find(a => a.id === itemId);
@@ -739,7 +694,6 @@ const AuthorityDashboard = () => {
           });
         }
         break;
-        
       case 'regenerate':
       case 'regenerate_banner':
         // Handle banner regeneration
@@ -751,7 +705,6 @@ const AuthorityDashboard = () => {
           });
           return;
         }
-
         const articleToRegenerate = getArticlesByStage(activeStage).find(a => a.id === itemId);
         if (!articleToRegenerate) {
           toast({
@@ -761,19 +714,19 @@ const AuthorityDashboard = () => {
           });
           return;
         }
-
         setProcessingActions(prev => new Set(prev).add(itemId));
-
         try {
           // Call the auto-banner-generation edge function
-          const { data, error } = await supabase.functions.invoke('auto-banner-generation', {
+          const {
+            data,
+            error
+          } = await supabase.functions.invoke('auto-banner-generation', {
             body: {
               articleId: itemId,
               userId: user.id,
               customerId: customerId
             }
           });
-
           if (error) {
             console.error('Banner regeneration failed:', error);
             toast({
@@ -784,9 +737,9 @@ const AuthorityDashboard = () => {
           } else {
             toast({
               title: "Banner Regeneration Started",
-              description: "Your banner is being regenerated. This may take a moment.",
+              description: "Your banner is being regenerated. This may take a moment."
             });
-            
+
             // Refresh data to show updated status
             refetch();
           }
@@ -805,11 +758,9 @@ const AuthorityDashboard = () => {
           });
         }
         break;
-        
       case 'publish_now':
         await handlePublishNow(itemId);
         break;
-        
       case 'schedule':
         const scheduleItem = getArticlesByStage(activeStage).find(a => a.id === itemId);
         if (scheduleItem) {
@@ -820,7 +771,6 @@ const AuthorityDashboard = () => {
           });
         }
         break;
-        
       case 'publishing_settings':
         const settingsItem = getArticlesByStage(activeStage).find(a => a.id === itemId);
         if (settingsItem) {
@@ -831,11 +781,9 @@ const AuthorityDashboard = () => {
           });
         }
         break;
-        
       case 'remove_from_queue':
         await handleRemoveFromQueue(itemId);
         break;
-        
       default:
         console.log('Unhandled action:', action);
     }
@@ -844,24 +792,20 @@ const AuthorityDashboard = () => {
   // Handle rejection
   const handleRejection = async (articleId: string) => {
     if (processingActions.has(articleId)) return;
-    
     setProcessingActions(prev => new Set(prev).add(articleId));
-    
     try {
       if (activeStage === 'review') {
-        const { error } = await supabase
-          .from('article_previews')
-          .update({ status: 'rejected' })
-          .eq('id', articleId);
-        
+        const {
+          error
+        } = await supabase.from('article_previews').update({
+          status: 'rejected'
+        }).eq('id', articleId);
         if (error) throw error;
-        
         toast({
           title: "Article Rejected",
-          description: "Article has been removed from the pipeline.",
+          description: "Article has been removed from the pipeline."
         });
       }
-      
       refetch();
     } catch (error) {
       console.error('Error rejecting article:', error);
@@ -878,27 +822,19 @@ const AuthorityDashboard = () => {
       });
     }
   };
-
   const handlePublishNow = async (itemId: string) => {
     setProcessingActions(prev => new Set(prev).add(itemId));
-    
     try {
       // Get article data
-      const { data: article } = await supabase
-        .from('articles')
-        .select('*')
-        .eq('id', itemId)
-        .single();
-
+      const {
+        data: article
+      } = await supabase.from('articles').select('*').eq('id', itemId).single();
       if (!article) throw new Error('Article not found');
 
       // Get customer's WordPress credentials
-      const { data: customer } = await supabase
-        .from('customers')
-        .select('wordpress_url, wordpress_username, wordpress_password')
-        .eq('id', article.customer_id)
-        .single();
-
+      const {
+        data: customer
+      } = await supabase.from('customers').select('wordpress_url, wordpress_username, wordpress_password').eq('id', article.customer_id).single();
       if (!customer?.wordpress_url) {
         toast({
           title: "WordPress not configured",
@@ -909,18 +845,21 @@ const AuthorityDashboard = () => {
       }
 
       // Call WordPress publishing edge function
-      const { data, error } = await supabase.functions.invoke('publish-to-wordpress', {
-        body: { articleId: itemId }
+      const {
+        data,
+        error
+      } = await supabase.functions.invoke('publish-to-wordpress', {
+        body: {
+          articleId: itemId
+        }
       });
-
       if (error) throw error;
-
       if (data.success) {
         toast({
           title: "Published successfully!",
-          description: `Article has been published to ${customer.wordpress_url}`,
+          description: `Article has been published to ${customer.wordpress_url}`
         });
-        
+
         // Refresh data
         refetch();
       } else {
@@ -941,29 +880,22 @@ const AuthorityDashboard = () => {
       });
     }
   };
-
   const handleRemoveFromQueue = async (itemId: string) => {
     setRemoveConfirmItem(itemId);
   };
-
   const confirmRemoveFromQueue = async () => {
     if (!removeConfirmItem) return;
-    
     try {
-      const { error } = await supabase
-        .from('articles')
-        .update({
-          workflow_stage: 'publishing'
-        })
-        .eq('id', removeConfirmItem);
-
+      const {
+        error
+      } = await supabase.from('articles').update({
+        workflow_stage: 'publishing'
+      }).eq('id', removeConfirmItem);
       if (error) throw error;
-
       toast({
         title: "Removed from queue",
-        description: "Article has been moved back to banner approval stage",
+        description: "Article has been moved back to banner approval stage"
       });
-
       refetch();
     } catch (error: any) {
       console.error('Remove error:', error);
@@ -976,7 +908,6 @@ const AuthorityDashboard = () => {
       setRemoveConfirmItem(null);
     }
   };
-
   const handleManualGeneration = async (articleId: string, previewId?: string) => {
     if (!user?.id) {
       toast({
@@ -1208,10 +1139,7 @@ const AuthorityDashboard = () => {
         </div>
 
         {/* Quick Publish Section */}
-        <QuickPublishButton 
-          articleId="b5a5f1a6-920e-478a-b224-88956e20432f"
-          articleTitle="חיים בכביש: טיפים לטיול עם קרוואן וחיבור 5G"
-        />
+        <QuickPublishButton articleId="b5a5f1a6-920e-478a-b224-88956e20432f" articleTitle="חיים בכביש: טיפים לטיול עם קרוואן וחיבור 5G" />
 
         {/* Stats Overview - Pipeline Status Cards */}
         
@@ -1226,33 +1154,25 @@ const AuthorityDashboard = () => {
               const isActive = activeStage === stage.id;
               const colors = stageColors[stage.id];
               const isLastStage = index === stages.length - 1;
-              
-              return (
-                <React.Fragment key={stage.id}>
-                  <button 
-                    onClick={() => setActiveStage(stage.id)} 
-                    className={`
+              return <React.Fragment key={stage.id}>
+                  <button onClick={() => setActiveStage(stage.id)} className={`
                       w-full p-4 rounded-lg border-2 transition-all duration-200 text-left hover:scale-102
                       ${isActive ? `${colors.active} shadow-lg scale-105` : 'bg-white/5 border-white/20 hover:bg-white/10'}
-                    `}
-                  >
+                    `}>
                     <div className="flex items-center gap-2 mb-2">
                       <Icon className={`w-4 h-4 ${isActive ? colors.text : 'text-white/60'}`} />
                       <span className={`font-medium text-sm ${isActive ? colors.text : 'text-white/80'}`}>
                         {stage.title}
                       </span>
-                      {count > 0 && (
-                        <span className={`text-xs px-2 py-1 rounded-full ${isActive ? 'bg-white/30' : 'bg-white/20'} ${isActive ? colors.text : 'text-white'}`}>
+                      {count > 0 && <span className={`text-xs px-2 py-1 rounded-full ${isActive ? 'bg-white/30' : 'bg-white/20'} ${isActive ? colors.text : 'text-white'}`}>
                           {count}
-                        </span>
-                      )}
+                        </span>}
                     </div>
                     <p className={`text-xs italic ${isActive ? colors.text : 'text-white/60'}`}>
                       {stage.description}
                     </p>
                   </button>
-                </React.Fragment>
-              );
+                </React.Fragment>;
             })}
           </div>
         </div>
@@ -1334,9 +1254,7 @@ const AuthorityDashboard = () => {
                    {item.channel_name && <div className="absolute top-3 right-3 z-10">
                        <Tooltip>
                          <TooltipTrigger asChild>
-                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-slate-400 hover:text-white hover:bg-white/10 opacity-70 hover:opacity-100 transition-all duration-200" onClick={() => handleStageAction('regenerate_banner', item.id)}>
-                              <RefreshCw className="w-4 h-4" />
-                            </Button>
+                            
                           </TooltipTrigger>
                           <TooltipContent>
                             <p>Regenerate Banner</p>
@@ -1350,45 +1268,28 @@ const AuthorityDashboard = () => {
                        {/* Thumbnail - Banner or YouTube */}
                        {item.video_id && <div className={`${viewMode === 'list' ? 'lg:col-span-2' : 'w-full'} relative`}>
                            <div className="relative aspect-video rounded-lg overflow-hidden bg-gray-800">
-                             <img 
-                               src={
-                                  item.featured_image_url 
-                                    ? item.featured_image_url 
-                                    : `https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`
-                                } 
-                                alt={
-                                  item.featured_image_url 
-                                    ? `Generated banner for ${item.video_title || item.suggested_title || item.title}`
-                                   : item.video_title || item.suggested_title || item.title
-                               } 
-                               className="w-full h-full object-cover" 
-                               onError={e => {
-                                 // Fallback hierarchy: banner -> youtube -> placeholder
-                                 if (activeStage === 'banner' && item.featured_image_url && e.currentTarget.src === item.featured_image_url) {
-                                   // If banner fails, fallback to YouTube thumbnail
-                                   e.currentTarget.src = `https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`;
-                                 } else {
-                                   // Final fallback to placeholder
-                                   e.currentTarget.src = 'https://images.unsplash.com/photo-1721322800607-8c38375eef04?w=480&h=360&fit=crop';
-                                 }
-                               }} 
-                             />
+                             <img src={item.featured_image_url ? item.featured_image_url : `https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`} alt={item.featured_image_url ? `Generated banner for ${item.video_title || item.suggested_title || item.title}` : item.video_title || item.suggested_title || item.title} className="w-full h-full object-cover" onError={e => {
+                          // Fallback hierarchy: banner -> youtube -> placeholder
+                          if (activeStage === 'banner' && item.featured_image_url && e.currentTarget.src === item.featured_image_url) {
+                            // If banner fails, fallback to YouTube thumbnail
+                            e.currentTarget.src = `https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`;
+                          } else {
+                            // Final fallback to placeholder
+                            e.currentTarget.src = 'https://images.unsplash.com/photo-1721322800607-8c38375eef04?w=480&h=360&fit=crop';
+                          }
+                        }} />
                              {/* Banner indicator for banner stage */}
-                             {activeStage === 'banner' && item.featured_image_url && (
-                               <div className="absolute top-2 right-2">
+                             {activeStage === 'banner' && item.featured_image_url && <div className="absolute top-2 right-2">
                                  <Badge className="bg-purple-600 text-white text-xs">
                                    AI Banner
                                  </Badge>
-                               </div>
-                             )}
+                               </div>}
                              {/* Play button overlay - only for YouTube thumbnails */}
-                             {(activeStage !== 'banner' || !item.featured_image_url) && (
-                               <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity">
+                             {(activeStage !== 'banner' || !item.featured_image_url) && <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity">
                                  <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
                                    <Play className="w-6 h-6 text-white ml-1" />
                                  </div>
-                               </div>
-                             )}
+                               </div>}
                            </div>
                          </div>}
                       
@@ -1557,12 +1458,7 @@ const AuthorityDashboard = () => {
                               </Button>
                             </div> : <>
                                {/* Stage Action Buttons Component */}
-                               <StageActionButtons
-                                 item={item}
-                                 stage={activeStage}
-                                 onAction={handleStageAction}
-                                 processingActions={processingActions}
-                               />
+                               <StageActionButtons item={item} stage={activeStage} onAction={handleStageAction} processingActions={processingActions} />
                             </>}
                               </div>}
                              
@@ -1696,19 +1592,24 @@ const AuthorityDashboard = () => {
       </Dialog>
 
       {/* Publishing Modal */}
-      <PublishingModal
-        isOpen={publishingModal.isOpen}
-        onClose={() => setPublishingModal({ isOpen: false, type: null, item: null })}
-        item={publishingModal.item}
-        modalType={publishingModal.type}
-        onPublish={() => {
-          setPublishingModal({ isOpen: false, type: null, item: null });
-          refetch();
-        }}
-      />
+      <PublishingModal isOpen={publishingModal.isOpen} onClose={() => setPublishingModal({
+      isOpen: false,
+      type: null,
+      item: null
+    })} item={publishingModal.item} modalType={publishingModal.type} onPublish={() => {
+      setPublishingModal({
+        isOpen: false,
+        type: null,
+        item: null
+      });
+      refetch();
+    }} />
 
       {/* Banner View Modal */}
-      <Dialog open={bannerViewModal.isOpen} onOpenChange={(open) => setBannerViewModal({ isOpen: open, article: null })}>
+      <Dialog open={bannerViewModal.isOpen} onOpenChange={open => setBannerViewModal({
+      isOpen: open,
+      article: null
+    })}>
         <DialogContent className="max-w-4xl bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 border-white/20">
           <DialogHeader>
             <DialogTitle className="text-white flex items-center gap-2">
@@ -1717,40 +1618,26 @@ const AuthorityDashboard = () => {
             </DialogTitle>
           </DialogHeader>
           
-          {bannerViewModal.article && (
-            <div className="space-y-4">
-              {bannerViewModal.article.featured_image_url ? (
-                <div className="relative">
-                  <img 
-                    src={bannerViewModal.article.featured_image_url} 
-                    alt={`Banner for ${bannerViewModal.article.title}`}
-                    className="w-full h-auto rounded-lg border border-white/10"
-                    onError={(e) => {
-                      e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDQwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjQwMCIgaGVpZ2h0PSIyMDAiIGZpbGw9IiMzNzM3MzciLz48dGV4dCB4PSIyMDAiIHk9IjEwMCIgZmlsbD0iIzk5OTk5OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZG9taW5hbnQtYmFzZWxpbmU9Im1pZGRsZSI+Tm8gSW1hZ2UgQXZhaWxhYmxlPC90ZXh0Pjwvc3ZnPgo=';
-                    }}
-                  />
-                </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center p-12 border-2 border-dashed border-white/20 rounded-lg">
+          {bannerViewModal.article && <div className="space-y-4">
+              {bannerViewModal.article.featured_image_url ? <div className="relative">
+                  <img src={bannerViewModal.article.featured_image_url} alt={`Banner for ${bannerViewModal.article.title}`} className="w-full h-auto rounded-lg border border-white/10" onError={e => {
+              e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDQwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjQwMCIgaGVpZ2h0PSIyMDAiIGZpbGw9IiMzNzM3MzciLz48dGV4dCB4PSIyMDAiIHk9IjEwMCIgZmlsbD0iIzk5OTk5OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZG9taW5hbnQtYmFzZWxpbmU9Im1pZGRsZSI+Tm8gSW1hZ2UgQXZhaWxhYmxlPC90ZXh0Pjwvc3ZnPgo=';
+            }} />
+                </div> : <div className="flex flex-col items-center justify-center p-12 border-2 border-dashed border-white/20 rounded-lg">
                   <Image className="w-12 h-12 text-gray-400 mb-4" />
                   <p className="text-white text-lg font-medium mb-2">No Banner Generated</p>
                   <p className="text-gray-400 text-center mb-4">
                     This article doesn't have a banner yet. Generate one to see it here.
                   </p>
-                  <ArticleBannerPreview
-                    articleId={bannerViewModal.article.id}
-                    articleTitle={bannerViewModal.article.title}
-                    articleSummary={bannerViewModal.article.excerpt || ''}
-                    channelName={bannerViewModal.article.channel_name}
-                    onBannerGenerated={() => {
-                      refetch();
-                      setBannerViewModal({ isOpen: false, article: null });
-                    }}
-                  />
-                </div>
-              )}
-            </div>
-          )}
+                  <ArticleBannerPreview articleId={bannerViewModal.article.id} articleTitle={bannerViewModal.article.title} articleSummary={bannerViewModal.article.excerpt || ''} channelName={bannerViewModal.article.channel_name} onBannerGenerated={() => {
+              refetch();
+              setBannerViewModal({
+                isOpen: false,
+                article: null
+              });
+            }} />
+                </div>}
+            </div>}
         </DialogContent>
       </Dialog>
 
