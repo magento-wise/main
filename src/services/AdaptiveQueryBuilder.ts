@@ -174,8 +174,8 @@ export class AdaptiveQueryBuilder {
         return [];
       }
 
-      // Transform data to PipelineItem format
-      return (data || []).map((item: any) => ({
+      // Transform data to PipelineItem format and filter out unwanted stages
+      const transformedItems = (data || []).map((item: any) => ({
         id: item[mappedFields.id || 'id'],
         title: item[mappedFields.title || 'title'] || item[mappedFields.title || 'suggested_title'] || `Item ${item[mappedFields.id || 'id']?.substring(0, 8)}`,
         status: item[mappedFields.status || 'status'] || 'unknown',
@@ -191,6 +191,10 @@ export class AdaptiveQueryBuilder {
           originalData: item
         }
       }));
+
+      // Only return items with approved stages
+      const approvedStages = ['final_approval', 'publishing', 'complete', 'unknown'];
+      return transformedItems.filter(item => approvedStages.includes(item.stage));
 
     } catch (error) {
       console.error(`Error building articles list for ${tableName}:`, error);
