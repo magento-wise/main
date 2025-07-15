@@ -1168,25 +1168,29 @@ const AuthorityDashboard = () => {
               const isActive = activeStage === stage.id;
               const colors = stageColors[stage.id];
               const isLastStage = index === stages.length - 1;
-              return <React.Fragment key={stage.id}>
-                  <button onClick={() => setActiveStage(stage.id)} className={`
-                      w-full p-4 rounded-lg border-2 transition-all duration-200 text-left hover:scale-102
-                      ${isActive ? `${colors.active} shadow-lg scale-105` : 'bg-white/5 border-white/20 hover:bg-white/10'}
-                    `}>
-                    <div className="flex items-center gap-2 mb-2">
-                      <Icon className={`w-4 h-4 ${isActive ? colors.text : 'text-white/60'}`} />
-                      <span className={`font-medium text-sm ${isActive ? colors.text : 'text-white/80'}`}>
-                        {stage.title}
-                      </span>
-                      {count > 0 && <span className={`text-xs px-2 py-1 rounded-full ${isActive ? 'bg-white/30' : 'bg-white/20'} ${isActive ? colors.text : 'text-white'}`}>
-                          {count}
-                        </span>}
-                    </div>
-                    <p className={`text-xs italic ${isActive ? colors.text : 'text-white/60'}`}>
-                      {stage.description}
-                    </p>
-                  </button>
-                </React.Fragment>;
+              return (
+                <button 
+                  key={stage.id}
+                  onClick={() => setActiveStage(stage.id)} 
+                  className={`
+                    w-full p-4 rounded-lg border-2 transition-all duration-200 text-left hover:scale-102
+                    ${isActive ? `${colors.active} shadow-lg scale-105` : 'bg-white/5 border-white/20 hover:bg-white/10'}
+                  `}
+                >
+                  <div className="flex items-center gap-2 mb-2">
+                    <Icon className={`w-4 h-4 ${isActive ? colors.text : 'text-white/60'}`} />
+                    <span className={`font-medium text-sm ${isActive ? colors.text : 'text-white/80'}`}>
+                      {stage.title}
+                    </span>
+                    {count > 0 && <span className={`text-xs px-2 py-1 rounded-full ${isActive ? 'bg-white/30' : 'bg-white/20'} ${isActive ? colors.text : 'text-white'}`}>
+                        {count}
+                      </span>}
+                  </div>
+                  <p className={`text-xs italic ${isActive ? colors.text : 'text-white/60'}`}>
+                    {stage.description}
+                  </p>
+                </button>
+              );
             })}
           </div>
         </div>
