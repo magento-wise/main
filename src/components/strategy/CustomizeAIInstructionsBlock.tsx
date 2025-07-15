@@ -4,7 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Brain, Calendar, FileText, Edit3, Save, X, Plus } from 'lucide-react';
+import { Brain, Calendar, FileText, Edit3, Save, X, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { format } from 'date-fns';
 import { toast } from '@/hooks/use-toast';
@@ -196,6 +196,39 @@ const CustomizeAIInstructionsBlock: React.FC<CustomizeAIInstructionsBlockProps> 
     }
   };
 
+  const handleDelete = async (instructionId: string) => {
+    if (!confirm('Are you sure you want to delete this custom instruction? This action cannot be undone.')) {
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const { error } = await supabase
+        .from('user_prompt_overrides')
+        .delete()
+        .eq('id', instructionId);
+
+      if (error) throw error;
+
+      // Remove from local state
+      setInstructions(prev => prev.filter(inst => inst.id !== instructionId));
+
+      toast({
+        title: "Success",
+        description: "Custom instruction deleted successfully",
+      });
+    } catch (error: any) {
+      console.error('Error deleting instruction:', error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete instruction",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10">
       <CardHeader>
@@ -342,27 +375,38 @@ const CustomizeAIInstructionsBlock: React.FC<CustomizeAIInstructionsBlockProps> 
                               <X className="w-3 h-3" />
                             </Button>
                           </>
-                        ) : (
-                          <Button
-                            onClick={() => handleEditClick(instruction)}
-                            size="sm"
-                            variant="outline"
-                            className="border-white/20 text-gray-300 hover:bg-white/10"
-                          >
-                            <Edit3 className="w-3 h-3" />
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
+                         ) : (
+                           <div className="flex gap-2">
+                             <Button
+                               onClick={() => handleEditClick(instruction)}
+                               size="sm"
+                               variant="outline"
+                               className="border-white/20 text-gray-300 hover:bg-white/10"
+                             >
+                               <Edit3 className="w-3 h-3" />
+                             </Button>
+                             <Button
+                               onClick={() => handleDelete(instruction.id)}
+                               size="sm"
+                               variant="outline"
+                               className="border-red-400/20 text-red-400 hover:bg-red-500/10 hover:border-red-400/40"
+                               disabled={isSaving}
+                             >
+                               <Trash2 className="w-3 h-3" />
+                             </Button>
+                           </div>
+                         )}
+                       </div>
+                     </TableCell>
+                   </TableRow>
+                 ))}
+               </TableBody>
+             </Table>
+           </div>
+         )}
+       </CardContent>
+     </Card>
+   );
 };
 
 export default CustomizeAIInstructionsBlock;
