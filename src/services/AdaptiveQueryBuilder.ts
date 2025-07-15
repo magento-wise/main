@@ -203,14 +203,12 @@ export class AdaptiveQueryBuilder {
     if (tableName === 'articles' && item.workflow_stage) {
       const workflowStage = item.workflow_stage.toLowerCase();
       
-      if (workflowStage === 'queued_for_generation') return 'input';
-      if (workflowStage === 'generating_full_article') return 'analysis';
       if (workflowStage === 'awaiting_final_approval') return 'final_approval';
-      if (workflowStage === 'awaiting_banner_approval') return 'banner_approval';
-      if (workflowStage === 'generating_banner') return 'banner_approval';
-      if (workflowStage === 'banner_ready') return 'banner_approval';
       if (workflowStage === 'publishing' || workflowStage === 'queued_for_publishing') return 'publishing';
       if (workflowStage === 'published') return 'complete';
+      
+      // All other stages map to unknown for processing
+      return 'unknown';
     }
     
     // Fall back to status-based mapping for other tables or when workflow_stage is not available
@@ -223,38 +221,27 @@ export class AdaptiveQueryBuilder {
     
     const statusLower = status.toLowerCase();
     
-    if (['new', 'created', 'received', 'detected', 'pending'].some(s => statusLower.includes(s))) {
-      return 'input';
+    // Map only to our approved stages
+    if (['final_approval', 'awaiting_final_approval', 'needs_approval'].some(s => statusLower.includes(s))) {
+      return 'final_approval';
     }
-    if (['analysis', 'analyzing', 'processing', 'review'].some(s => statusLower.includes(s))) {
-      return 'analysis';
-    }
-    if (['approval', 'waiting', 'review_needed', 'approved'].some(s => statusLower.includes(s))) {
-      return 'approval';
-    }
-    if (['generation', 'generating', 'creating', 'writing'].some(s => statusLower.includes(s))) {
-      return 'generation';
-    }
-    if (['enhancement', 'enhancing', 'optimizing', 'refining'].some(s => statusLower.includes(s))) {
-      return 'enhancement';
+    if (['publishing', 'queued_for_publishing', 'scheduled'].some(s => statusLower.includes(s))) {
+      return 'publishing';
     }
     if (['complete', 'completed', 'finished', 'done', 'published'].some(s => statusLower.includes(s))) {
       return 'complete';
     }
     
-    return 'processing';
+    // Everything else goes to unknown/processing
+    return 'unknown';
   }
 
   calculateStageProgress(stage: string): number {
     const progressMap: Record<string, number> = {
-      'input': 10,
-      'analysis': 30,
-      'approval': 50,
-      'generation': 70,
-      'enhancement': 90,
+      'final_approval': 50,
+      'publishing': 80,
       'complete': 100,
-      'processing': 40,
-      'unknown': 0
+      'unknown': 10
     };
     return progressMap[stage] || 0;
   }
