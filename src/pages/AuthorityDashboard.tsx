@@ -1344,6 +1344,14 @@ const AuthorityDashboard = () => {
                                     </TooltipContent>
                                   </Tooltip>
                                 </div>}
+                              
+                              {/* Banner Generation Progress Indicator */}
+                              {generatingArticles.has(item.id) && <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                                  <div className="bg-white/90 backdrop-blur-sm rounded-lg p-3 flex items-center gap-2">
+                                    <div className="w-4 h-4 border-2 border-purple-600/30 border-t-purple-600 rounded-full animate-spin" />
+                                    <span className="text-sm font-medium text-gray-900">Generating banner...</span>
+                                  </div>
+                                </div>}
                            </div>
                          </div>}
                       
