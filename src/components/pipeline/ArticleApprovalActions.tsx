@@ -36,12 +36,11 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
   const handleFinalApproval = async () => {
     setIsProcessing(true);
     try {
-      // Update article to set final approval timestamp and move directly to publishing
+      // Update article to set final approval timestamp only
       const { error } = await supabase
         .from('articles')
         .update({
-          final_approval_at: new Date().toISOString(),
-          workflow_stage: 'publishing' // Skip banner approval, go directly to publishing
+          final_approval_at: new Date().toISOString()
         })
         .eq('id', article.id);
 
@@ -49,7 +48,7 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
 
       toast({
         title: "Article Approved",
-        description: "Article approved successfully and moved to publishing queue.",
+        description: "Article approved successfully.",
         variant: "default"
       });
 
