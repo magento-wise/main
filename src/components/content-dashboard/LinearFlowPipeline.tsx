@@ -137,7 +137,7 @@ const LinearFlowPipeline: React.FC<LinearFlowPipelineProps> = ({
         <div className="hidden md:block">
           <div className="relative w-full">
             {/* Pipeline Container - Full Width Flex Layout */}
-            <div className="flex items-stretch justify-between w-full gap-6">
+            <div className="flex items-stretch justify-between w-full gap-6 min-h-[300px]">
               {stages.map((stageKey, index) => {
                 const config = stageConfig[stageKey as keyof typeof stageConfig];
                 const stageItems = groupedItems[stageKey] || [];
@@ -158,23 +158,23 @@ const LinearFlowPipeline: React.FC<LinearFlowPipelineProps> = ({
                               ${config.bgClass} ${config.glowClass}
                               border-2 transition-all duration-300 
                               cursor-pointer transform hover:scale-102 
-                              h-[280px] relative shadow-lg
+                              h-[300px] w-full relative shadow-lg flex flex-col
                             `}
                             onClick={() => onStageClick(stageKey)}
                           >
-                            <CardHeader className="pb-3">
-                              <CardTitle className={`${config.textClass} flex items-center gap-3 text-sm`}>
-                                <span className="text-xl">{config.emoji}</span>
+                            <CardHeader className="pb-3 flex-shrink-0">
+                              <CardTitle className={`${config.textClass} flex items-center gap-2 text-sm`}>
+                                <span className="text-lg">{config.emoji}</span>
                                 <IconComponent className="w-4 h-4" />
-                                <span className="flex-1 font-semibold leading-tight">{config.title}</span>
-                                <Badge className={`${config.badgeClass} text-sm px-2 py-1 font-bold`}>
+                                <span className="flex-1 font-semibold leading-tight text-xs">{config.title}</span>
+                                <Badge className={`${config.badgeClass} text-xs px-2 py-1 font-bold`}>
                                   {totalItems}
                                 </Badge>
                               </CardTitle>
-                              <p className="text-xs opacity-70 mt-1">{config.description}</p>
+                              <p className="text-xs opacity-70 mt-1 line-clamp-2">{config.description}</p>
                             </CardHeader>
                             
-                            <CardContent className="space-y-2 h-full pb-4">
+                            <CardContent className="flex-1 overflow-hidden p-4 pt-0">
                               {stageItems.length === 0 ? (
                                 <div className="text-center py-8 opacity-50">
                                   <span className="text-2xl block mb-2">{config.emoji}</span>
