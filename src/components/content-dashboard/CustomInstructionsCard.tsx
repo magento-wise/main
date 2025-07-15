@@ -128,7 +128,7 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
           user_id: userId,
           customer_id: customerId,
           prompt_type: 'content_generation',
-          prompt_name: 'Custom Content Generation Instructions',
+          prompt_name: `Custom Content Generation Instructions - ${articleId}`,
           custom_prompt_content: customInstructions,
           is_active: true,
           metadata: {
