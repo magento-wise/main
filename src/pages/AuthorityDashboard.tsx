@@ -22,7 +22,6 @@ import { PublishingModal } from '@/components/publishing/PublishingModal';
 import QuickPublishButton from '@/components/QuickPublishButton';
 import ArticleBannerPreview from '@/components/articles/ArticleBannerPreview';
 import { HeaderRegenerateBanner } from '@/components/header/HeaderRegenerateBanner';
-import LinearFlowPipeline from '@/components/content-dashboard/LinearFlowPipeline';
 
 // Utility function to format published date and time  
 const formatPublishedDateTime = (dateString: string | null): string => {
@@ -1192,30 +1191,34 @@ const AuthorityDashboard = () => {
         {/* Stats Overview - Pipeline Status Cards */}
         
 
-        {/* Section 2: Linear Flow Pipeline */}
+        {/* Section 2: Stage Navigation */}
         <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-6">
-          <h2 className="text-xl font-semibold text-white mb-6">Content Pipeline</h2>
-          <LinearFlowPipeline
-            groupedItems={{
-              awaiting_review: getArticlesByStage('review'),
-              final_approval: getArticlesByStage('final'),
-              publishing_queue: getArticlesByStage('queue'),
-              published: getArticlesByStage('published')
-            }}
-            onStageClick={(stage: string) => setActiveStage(stage as StageType)}
-            getStatusBadge={(status: string, stage: string) => (
-              <Badge 
-                className={`text-xs px-2 py-1 ${
-                  status === 'approved' ? 'bg-green-500/20 text-green-300 border-green-500/30' :
-                  status === 'pending' ? 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30' :
-                  status === 'generating' ? 'bg-blue-500/20 text-blue-300 border-blue-500/30' :
-                  'bg-gray-500/20 text-gray-300 border-gray-500/30'
-                }`}
-              >
-                {status}
-              </Badge>
-            )}
-          />
+          <h2 className="text-xl font-semibold text-white mb-4">Content Pipeline</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-4">
+            {stages.map(stage => {
+              const Icon = stage.icon;
+              const count = getArticleCountByStage(stage.id);
+              const isActive = activeStage === stage.id;
+              const colors = stageColors[stage.id];
+              return <button key={stage.id} onClick={() => setActiveStage(stage.id)} className={`
+                    p-4 rounded-lg border-2 transition-all duration-200 text-left hover:scale-102
+                    ${isActive ? `${colors.active} shadow-lg scale-105` : 'bg-white/5 border-white/20 hover:bg-white/10'}
+                  `}>
+                  <div className="flex items-center gap-2 mb-2">
+                    <Icon className={`w-4 h-4 ${isActive ? colors.text : 'text-white/60'}`} />
+                    <span className={`font-medium text-sm ${isActive ? colors.text : 'text-white/80'}`}>
+                      {stage.title}
+                    </span>
+                    {count > 0 && <span className={`text-xs px-2 py-1 rounded-full ${isActive ? 'bg-white/30' : 'bg-white/20'} ${isActive ? colors.text : 'text-white'}`}>
+                        {count}
+                      </span>}
+                  </div>
+                  <p className={`text-xs italic ${isActive ? colors.text : 'text-white/60'}`}>
+                    {stage.description}
+                  </p>
+                </button>;
+            })}
+          </div>
         </div>
 
         {/* Search Section */}
@@ -1300,8 +1303,8 @@ const AuthorityDashboard = () => {
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p>Banner Automation</p>
-                          </TooltipContent>
+                            <p>Regenerate Banner</p>
+                         </TooltipContent>
                        </Tooltip>
                      </div>}
                    
