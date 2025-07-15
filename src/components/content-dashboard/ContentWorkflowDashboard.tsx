@@ -152,7 +152,7 @@ const ContentWorkflowDashboard = () => {
     }))
   });
 
-  // Clean 4-Stage Pipeline Configuration
+  // Clean 4-Stage Pipeline Configuration (removed Approve & Banner stage)
   const stageConfig = {
     awaiting_review: {
       title: 'Awaiting Review',
@@ -170,19 +170,9 @@ const ContentWorkflowDashboard = () => {
       color: 'amber',
       bgClass: 'bg-amber-500/10 border-amber-500/20 hover:bg-amber-500/20 transition-all duration-200',
       textClass: 'text-amber-400',
-      description: 'Full articles generated and ready for review before banner creation',
+      description: 'Full articles generated and ready for final approval before publishing',
       emoji: '📖',
-      actions: ['review', 'approve_banner', 'regenerate', 'edit']
-    },
-    banner_approval: {
-      title: 'Approve & Banner',
-      icon: Image,
-      color: 'purple',
-      bgClass: 'bg-purple-500/10 border-purple-500/20 hover:bg-purple-500/20 transition-all duration-200',
-      textClass: 'text-purple-400',
-      description: 'AI-generated banner ready for final approval before publishing',
-      emoji: '🎨',
-      actions: ['view_banner', 'approve_publish', 'regenerate_banner']
+      actions: ['review', 'approve_publish', 'regenerate', 'edit']
     },
     publishing_queue: {
       title: 'Publishing Queue',
@@ -318,12 +308,12 @@ const ContentWorkflowDashboard = () => {
         description: "Creating a banner for your article and transitioning to banner approval stage...",
       });
 
-      console.log('📡 Step 2: Updating article workflow_stage to awaiting_banner_approval');
-      // Step 1: Update article workflow_stage to awaiting_banner_approval
+      console.log('📡 Step 2: Updating article workflow_stage to publishing');
+      // Step 1: Update article workflow_stage directly to publishing (skip banner approval)
       const { error: updateError } = await supabase
         .from('articles')
         .update({ 
-          workflow_stage: 'banner_approval',
+          workflow_stage: 'publishing',
           final_approval_at: new Date().toISOString()
         })
         .eq('id', itemId);
@@ -342,13 +332,13 @@ const ContentWorkflowDashboard = () => {
       console.log('✅ Banner generation initiated');
 
       toast({
-        title: "✅ Banner Generation Started!",
-        description: "Article moved to Banner Approval stage. Banner is being generated automatically.",
+        title: "✅ Article Approved!",
+        description: "Article moved directly to Publishing Queue and is ready for publishing.",
         duration: 6000
       });
       
-      // Switch to banner approval stage view
-      setStageFilter('banner_approval');
+      // Switch to publishing queue stage view
+      setStageFilter('publishing_queue');
       
       console.log('🔄 Step 4: Refreshing data');
       refresh();
@@ -890,14 +880,13 @@ const ContentWorkflowDashboard = () => {
               <SelectTrigger className="w-48 bg-white/10 border-white/20 text-white">
                 <SelectValue placeholder="Filter by stage" />
               </SelectTrigger>
-               <SelectContent>
-                 <SelectItem value="all">All Stages</SelectItem>
-                 <SelectItem value="awaiting_review">Awaiting Review</SelectItem>
-                 <SelectItem value="final_approval">Final Approval</SelectItem>
-                 <SelectItem value="banner_approval">Banner Approval</SelectItem>
-                 <SelectItem value="publishing_queue">Publishing Queue</SelectItem>
-                 <SelectItem value="published">Published</SelectItem>
-               </SelectContent>
+                <SelectContent>
+                  <SelectItem value="all">All Stages</SelectItem>
+                  <SelectItem value="awaiting_review">Awaiting Review</SelectItem>
+                  <SelectItem value="final_approval">Final Approval</SelectItem>
+                  <SelectItem value="publishing_queue">Publishing Queue</SelectItem>
+                  <SelectItem value="published">Published</SelectItem>
+                </SelectContent>
             </Select>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-48 bg-white/10 border-white/20 text-white">
@@ -1069,12 +1058,12 @@ const ContentWorkflowDashboard = () => {
             })()}
           </div>
         ) : (
-          // Multi-stage grid view with flowing arrows between stages
+          // Multi-stage grid view with flowing arrows between stages (4-stage pipeline)
           <div className="relative">
             {/* Flowing Arrow Animation Layer - visible on medium screens and up */}
-            <div className="absolute inset-0 hidden md:block pointer-events-none z-10">
+            <div className="absolute inset-0 hidden lg:block pointer-events-none z-10">
               {Object.keys(stageConfig).slice(0, -1).map((stage, index) => {
-                // Calculate position between cards
+                // Calculate position between cards (now 4 stages instead of 5)
                 const cardWidth = 100 / Object.keys(stageConfig).length;
                 const leftPosition = (index + 1) * cardWidth - (cardWidth * 0.1);
                 
@@ -1105,7 +1094,7 @@ const ContentWorkflowDashboard = () => {
               })}
             </div>
             
-            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-6 relative z-20">
+            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-6 relative z-20">
               
               {/* Enhanced CSS animation keyframes */}
               <style>{`
