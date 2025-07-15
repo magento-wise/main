@@ -47,8 +47,30 @@ ENHANCED_CONTENT: [Complete enhanced content following the blog post structure g
 export const EnhanceArticleButton = ({ articleId, isEnhanced, onEnhanced }: EnhanceArticleButtonProps) => {
   const [isEnhancing, setIsEnhancing] = useState(false);
 
-  const getClaudePrompt = async () => {
+  const getClaudePrompt = async (customer: any) => {
     try {
+      // First check for custom instructions for this specific article
+      const { data: customInstructions, error: customError } = await supabase
+        .from('user_prompt_overrides')
+        .select('custom_prompt_content')
+        .eq('user_id', customer.user_id)
+        .eq('customer_id', customer.id)
+        .eq('prompt_type', 'content_generation')
+        .eq('is_active', true)
+        .eq('metadata->>article_id', articleId)
+        .maybeSingle();
+
+      if (customError && customError.code !== 'PGRST116') {
+        console.error('Error fetching custom instructions:', customError);
+      }
+
+      // If custom instructions exist, use them
+      if (customInstructions?.custom_prompt_content) {
+        console.log('Using custom instructions for article enhancement');
+        return customInstructions.custom_prompt_content;
+      }
+
+      // Otherwise, fall back to global settings
       const { data: ownerConfigArray, error } = await supabase
         .from('owner_config')
         .select('global_settings')
@@ -107,8 +129,8 @@ export const EnhanceArticleButton = ({ articleId, isEnhanced, onEnhanced }: Enha
         language = settings.language || 'English';
       }
 
-      // Get the configurable Claude prompt
-      const basePrompt = await getClaudePrompt();
+      // Get the configurable Claude prompt (including custom instructions)
+      const basePrompt = await getClaudePrompt(customer);
       
       // Replace template variables
       const enhancementPrompt = basePrompt

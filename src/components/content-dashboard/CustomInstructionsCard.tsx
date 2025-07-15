@@ -121,6 +121,10 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
 
       if (deactivateError) throw deactivateError;
 
+      // Create a unique prompt name with timestamp to avoid constraint violation
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const uniquePromptName = `Custom Content Generation Instructions - ${articleId}-${timestamp}`;
+
       // Always insert a new record for this specific article
       const { error: insertError } = await supabase
         .from('user_prompt_overrides')
@@ -128,7 +132,7 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
           user_id: userId,
           customer_id: customerId,
           prompt_type: 'content_generation',
-          prompt_name: `Custom Content Generation Instructions - ${articleId}`,
+          prompt_name: uniquePromptName,
           custom_prompt_content: customInstructions,
           is_active: true,
           metadata: {
