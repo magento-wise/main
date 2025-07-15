@@ -104,7 +104,11 @@ export const useCustomInstructions = () => {
           .from('user_prompt_overrides')
           .update({
             custom_prompt_content: instructions,
-            updated_at: new Date().toISOString()
+            updated_at: new Date().toISOString(),
+            metadata: {
+              source: 'awaiting_final_approval_card',
+              updated_from: 'awaiting_final_approval_card'
+            }
           })
           .eq('id', existing.id);
 
@@ -119,7 +123,11 @@ export const useCustomInstructions = () => {
             custom_prompt_content: instructions,
             prompt_name: 'Content Generation Instructions',
             prompt_type: 'content_generation',
-            is_active: true
+            is_active: true,
+            metadata: {
+              source: 'awaiting_final_approval_card',
+              updated_from: 'awaiting_final_approval_card'
+            }
           });
 
         if (error) throw error;
