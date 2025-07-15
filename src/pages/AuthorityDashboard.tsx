@@ -681,6 +681,7 @@ const AuthorityDashboard = () => {
         }
         break;
       case 'reject':
+      case 'reject_article':
         // Handle rejection
         await handleRejection(itemId);
         break;

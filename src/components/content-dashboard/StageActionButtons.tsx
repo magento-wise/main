@@ -2,7 +2,7 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { Eye, FileText, Check, RefreshCw, Edit, Image, Send, Calendar, Settings, Trash2, ExternalLink, BarChart3, Share2, CheckCircle2, Download } from 'lucide-react';
+import { Eye, FileText, Check, RefreshCw, Edit, Image, Send, Calendar, Settings, Trash2, ExternalLink, BarChart3, Share2, CheckCircle2, Download, AlertTriangle } from 'lucide-react';
 import { WorkflowItem } from '@/hooks/useContentWorkflowData';
 interface StageActionButtonsProps {
   item: WorkflowItem;
@@ -104,6 +104,18 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
               </TooltipTrigger>
               <TooltipContent>
                 <p>Manual editing interface</p>
+              </TooltipContent>
+            </Tooltip>
+            
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button size="sm" variant="outline" onClick={() => onAction('reject_article', item.id)} disabled={isProcessing} className="text-red-400 border-red-400/30 hover:bg-red-500/10">
+                  <AlertTriangle className="w-4 h-4 mr-1" />
+                  Reject
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Reject article and remove from approval workflow</p>
               </TooltipContent>
             </Tooltip>
           </div>;
