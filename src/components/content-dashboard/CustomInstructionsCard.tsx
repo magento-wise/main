@@ -78,14 +78,29 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
         }
       };
 
-      const { error } = await supabase
+      // First, try to update existing record
+      const { error: updateError } = await supabase
         .from('user_prompt_overrides')
-        .upsert(promptData, {
-          onConflict: 'user_id,customer_id,prompt_type',
-          ignoreDuplicates: false
-        });
+        .update({
+          custom_prompt_content: customInstructions,
+          is_active: true,
+          metadata: {
+            source: 'dashboard',
+            updated_from: 'awaiting_final_approval_card'
+          }
+        })
+        .eq('user_id', userId)
+        .eq('customer_id', customerId)
+        .eq('prompt_type', 'content_generation');
 
-      if (error) throw error;
+      // If no rows were updated, insert a new record
+      if (updateError) {
+        const { error: insertError } = await supabase
+          .from('user_prompt_overrides')
+          .insert(promptData);
+        
+        if (insertError) throw insertError;
+      }
 
       setOriginalInstructions(customInstructions);
       setLastUpdated(new Date().toISOString());
