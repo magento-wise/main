@@ -81,6 +81,11 @@ const CustomizeAIInstructionsBlock: React.FC<CustomizeAIInstructionsBlockProps> 
           <Brain className="w-5 h-5 mr-2" />
           Customize AI Instructions
         </CardTitle>
+        <p className="text-gray-400 text-sm mt-2">
+          These are your custom AI instructions saved from the Dashboard's "Awaiting Final Approval" card. 
+          The most recent instruction is used to customize how AI generates content for all your future articles. 
+          Each instruction overrides the default prompts to match your specific requirements and writing style.
+        </p>
       </CardHeader>
       <CardContent>
         {isLoading ? (
