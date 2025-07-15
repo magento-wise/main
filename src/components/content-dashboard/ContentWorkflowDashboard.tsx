@@ -200,6 +200,16 @@ const ContentWorkflowDashboard = () => {
       description: 'Successfully published articles that are now live',
       emoji: '✅',
       actions: ['view_live', 'analytics', 'share']
+    },
+    rejected: {
+      title: 'Rejected Articles',
+      icon: AlertTriangle,
+      color: 'red',
+      bgClass: 'bg-red-500/10 border-red-500/20 hover:bg-red-500/20 transition-all duration-200',
+      textClass: 'text-red-400',
+      description: 'Articles that have been rejected and removed from the workflow',
+      emoji: '❌',
+      actions: ['view', 'delete']
     }
   };
 
@@ -829,8 +839,54 @@ const ContentWorkflowDashboard = () => {
              View
            </Button>
          );
-      default:
-        return null;
+       case 'rejected':
+         return (
+           <div className="flex gap-2">
+             <Button
+               onClick={() => setReviewArticle(item)}
+               disabled={isProcessing}
+               size="sm"
+               variant="outline"
+               className="border-red-500/20 text-red-400 hover:bg-red-500/10"
+               aria-label="Review Rejected Article"
+             >
+               <Eye className="w-4 h-4 mr-2" />
+               Review
+             </Button>
+             <AlertDialog>
+               <AlertDialogTrigger asChild>
+                 <Button
+                   size="sm"
+                   variant="outline"
+                   className="border-red-500/20 text-red-400 hover:bg-red-500/10"
+                   disabled={isProcessing}
+                   aria-label="Delete Rejected Article"
+                 >
+                   <Trash2 className="w-4 h-4" />
+                 </Button>
+               </AlertDialogTrigger>
+               <AlertDialogContent>
+                 <AlertDialogHeader>
+                   <AlertDialogTitle>Delete Rejected Article</AlertDialogTitle>
+                   <AlertDialogDescription>
+                     Are you sure you want to permanently delete this rejected article? This action cannot be undone.
+                   </AlertDialogDescription>
+                 </AlertDialogHeader>
+                 <AlertDialogFooter>
+                   <AlertDialogCancel>Cancel</AlertDialogCancel>
+                   <AlertDialogAction
+                     onClick={() => handleDeleteArticle(item.id)}
+                     className="bg-red-600 hover:bg-red-700"
+                   >
+                     Delete Forever
+                   </AlertDialogAction>
+                 </AlertDialogFooter>
+               </AlertDialogContent>
+             </AlertDialog>
+           </div>
+         );
+       default:
+         return null;
     }
   };
 
