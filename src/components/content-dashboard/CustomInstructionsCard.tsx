@@ -106,41 +106,52 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
     
     setIsSaving(true);
     try {
-      const promptData = {
-        user_id: userId,
-        customer_id: customerId,
-        prompt_type: 'content_generation',
-        prompt_name: 'Custom Content Generation Instructions',
-        custom_prompt_content: customInstructions,
-        is_active: true,
-        metadata: {
-          source: 'dashboard',
-          updated_from: 'awaiting_final_approval_card'
-        }
-      };
-
-      // First, try to update existing record
-      const { error: updateError } = await supabase
+      // First, check if a record exists
+      const { data: existingRecord, error: checkError } = await supabase
         .from('user_prompt_overrides')
-        .update({
-          custom_prompt_content: customInstructions,
-          is_active: true,
-          metadata: {
-            source: 'dashboard',
-            updated_from: 'awaiting_final_approval_card'
-          }
-        })
+        .select('id')
         .eq('user_id', userId)
         .eq('customer_id', customerId)
-        .eq('prompt_type', 'content_generation');
+        .eq('prompt_type', 'content_generation')
+        .maybeSingle();
 
-      // If no rows were updated, insert a new record
-      if (updateError) {
-        const { error: insertError } = await supabase
+      if (checkError && checkError.code !== 'PGRST116') {
+        throw checkError;
+      }
+
+      if (existingRecord) {
+        // Update existing record
+        const { error } = await supabase
           .from('user_prompt_overrides')
-          .insert(promptData);
-        
-        if (insertError) throw insertError;
+          .update({
+            custom_prompt_content: customInstructions,
+            is_active: true,
+            metadata: {
+              source: 'dashboard',
+              updated_from: 'awaiting_final_approval_card'
+            }
+          })
+          .eq('id', existingRecord.id);
+
+        if (error) throw error;
+      } else {
+        // Insert new record
+        const { error } = await supabase
+          .from('user_prompt_overrides')
+          .insert({
+            user_id: userId,
+            customer_id: customerId,
+            prompt_type: 'content_generation',
+            prompt_name: 'Custom Content Generation Instructions',
+            custom_prompt_content: customInstructions,
+            is_active: true,
+            metadata: {
+              source: 'dashboard',
+              updated_from: 'awaiting_final_approval_card'
+            }
+          });
+
+        if (error) throw error;
       }
 
       setOriginalInstructions(customInstructions);
