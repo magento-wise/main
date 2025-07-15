@@ -48,6 +48,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
 import { ArticlePreviewService } from '@/services/ArticlePreviewService';
 import { useAuth } from '@/hooks/useAuth';
+import LinearFlowPipeline from './LinearFlowPipeline';
 
 const ContentWorkflowDashboard = () => {
   const { items, stats, loading, error, lastUpdated, refresh } = useContentWorkflowData();
@@ -810,11 +811,11 @@ const ContentWorkflowDashboard = () => {
         </CardContent>
       </Card>
 
-      {/* Workflow Stages */}
-      <div className="max-w-7xl mx-auto">
+      {/* Workflow Stages - Full Width Linear Flow */}
+      <div className="w-full">
         {stageFilter !== 'all' ? (
           // Single stage view - show only the selected stage prominently
-          <div className="w-full">
+          <div className="w-full max-w-7xl mx-auto">
             {(() => {
               const config = stageConfig[stageFilter as keyof typeof stageConfig];
               const stageItems = groupedItems[stageFilter] || [];
@@ -940,116 +941,13 @@ const ContentWorkflowDashboard = () => {
             })()}
           </div>
         ) : (
-          // Multi-stage grid view with flowing arrows between stages (4-stage pipeline)
-          <div className="relative">
-            {/* Flowing Arrow Animation Layer - visible on medium screens and up */}
-            <div className="absolute inset-0 hidden lg:block pointer-events-none z-10">
-              {Object.keys(stageConfig).slice(0, -1).map((stage, index) => {
-                // Calculate position between cards (now 4 stages instead of 5)
-                const cardWidth = 100 / Object.keys(stageConfig).length;
-                const leftPosition = (index + 1) * cardWidth - (cardWidth * 0.1);
-                
-                return (
-                  <div
-                    key={`arrow-${stage}`}
-                    className="absolute top-1/2 transform -translate-y-1/2"
-                    style={{
-                      left: `${leftPosition}%`,
-                    }}
-                  >
-                    <div className="flex items-center">
-                      {/* Flowing line with animation */}
-                      <div className="relative w-16 h-1 mx-2">
-                        <div className="absolute inset-0 bg-gradient-to-r from-orange-400/30 to-purple-400/30 rounded-full"></div>
-                        <div 
-                          className="absolute top-0 h-1 w-4 bg-gradient-to-r from-orange-400 to-purple-400 rounded-full shadow-lg"
-                          style={{
-                            animation: 'flowArrow 2s ease-in-out infinite'
-                          }}
-                        ></div>
-                      </div>
-                      {/* Arrow head */}
-                      <ChevronRight className="w-6 h-6 text-orange-400 animate-pulse drop-shadow-lg" />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            
-            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-6 relative z-20">
-              
-              {/* Enhanced CSS animation keyframes */}
-              <style>{`
-                @keyframes flowArrow {
-                  0% { 
-                    left: 0; 
-                    opacity: 0.8; 
-                    transform: scale(1);
-                  }
-                  50% { 
-                    opacity: 1; 
-                    transform: scale(1.1);
-                  }
-                  100% { 
-                    left: calc(100% - 16px); 
-                    opacity: 0.3;
-                    transform: scale(1);
-                  }
-                }
-              `}</style>
-            {Object.entries(stageConfig).map(([stageKey, config]) => {
-              const stageItems = (groupedItems[stageKey] || []);
-              const totalItems = stageItems.length;
-              const IconComponent = config.icon;
-              
-              return (
-                <Card key={stageKey} className={`${config.bgClass} h-fit`}>
-                  <CardHeader className="pb-4">
-                    <CardTitle className={`${config.textClass} flex items-center gap-2`}>
-                      <span className="text-lg">{config.emoji}</span>
-                      <IconComponent className="w-5 h-5" />
-                      {config.title}
-                      <Badge className={`ml-auto ${config.textClass} bg-transparent border-current`}>
-                        {totalItems}
-                      </Badge>
-                    </CardTitle>
-                    <p className="text-xs text-white/60">{config.description}</p>
-                  </CardHeader>
-                  
-                  <CardContent className="space-y-3">
-                    {stageItems.length === 0 ? (
-                      <div className="text-center py-8 text-white/40">
-                        <span className="text-2xl block mb-2">{config.emoji}</span>
-                        <p className="text-sm">No items in {config.title.toLowerCase()}</p>
-                      </div>
-                    ) : (
-                      stageItems.slice(0, 3).map((item) => (
-                        <Card key={item.id} className="bg-white/5 border-white/10 hover:bg-white/10 transition-all">
-                          <CardContent className="p-3">
-                            <div className="space-y-2">
-                              <h4 className="text-white font-medium text-sm line-clamp-1">{item.title}</h4>
-                              <div className="flex items-center justify-between text-xs">
-                                {getStatusBadge(item.status, item.stage)}
-                                <span className="text-white/60">{item.time_in_stage}</span>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      ))
-                    )}
-                    
-                    {totalItems > 3 && (
-                      <div className="text-center py-2">
-                        <span className="text-xs text-white/60">
-                          and {totalItems - 3} more item{totalItems - 3 !== 1 ? 's' : ''}
-                        </span>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              );
-            })}
-            </div>
+          // Full-width Linear Flow Pipeline
+          <div className="w-full">
+            <LinearFlowPipeline
+              groupedItems={groupedItems}
+              onStageClick={setStageFilter}
+              getStatusBadge={getStatusBadge}
+            />
           </div>
         )}
       </div>
