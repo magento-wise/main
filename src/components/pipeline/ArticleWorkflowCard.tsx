@@ -137,6 +137,7 @@ const ArticleWorkflowCard: React.FC<ArticleWorkflowCardProps> = ({
   const progress = getProgressPercentage(article.workflow_stage);
   const qualityScore = getQualityScore();
   const strategicValue = getStrategicValue();
+  const isAwaitingFinalApproval = article.workflow_stage === 'awaiting_final_approval';
 
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all duration-300">
@@ -158,19 +159,21 @@ const ArticleWorkflowCard: React.FC<ArticleWorkflowCardProps> = ({
             </div>
           </div>
           
-          {/* Quality & Strategic Indicators */}
-          <div className="flex flex-col items-end gap-2">
-            <div className="flex items-center gap-2">
-              <Star className="w-4 h-4 text-yellow-400" />
-              <span className="text-sm text-white font-medium">{qualityScore}%</span>
+          {/* Quality & Strategic Indicators - Only for Final Approval */}
+          {isAwaitingFinalApproval && (
+            <div className="flex flex-col items-end gap-2">
+              <div className="flex items-center gap-2">
+                <Star className="w-4 h-4 text-yellow-400" />
+                <span className="text-sm text-white font-medium">{qualityScore}%</span>
+              </div>
+              <Badge 
+                variant={strategicValue === 'High' ? 'default' : strategicValue === 'Medium' ? 'secondary' : 'outline'}
+                className="text-xs"
+              >
+                {strategicValue} Value
+              </Badge>
             </div>
-            <Badge 
-              variant={strategicValue === 'High' ? 'default' : strategicValue === 'Medium' ? 'secondary' : 'outline'}
-              className="text-xs"
-            >
-              {strategicValue} Value
-            </Badge>
-          </div>
+          )}
         </div>
 
         {/* Progress Bar */}
@@ -189,160 +192,206 @@ const ArticleWorkflowCard: React.FC<ArticleWorkflowCardProps> = ({
       </CardHeader>
 
       <CardContent className="pt-0">
-        {/* Key Metrics Row */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-          <div className="bg-white/5 rounded-lg p-3 text-center">
-            <PlayCircle className="w-4 h-4 text-blue-400 mx-auto mb-1" />
-            <div className="text-xs text-gray-400">Duration</div>
-            <div className="text-sm text-white font-medium">{getYoutubeDuration()}</div>
-          </div>
-          
-          <div className="bg-white/5 rounded-lg p-3 text-center">
-            <Eye className="w-4 h-4 text-green-400 mx-auto mb-1" />
-            <div className="text-xs text-gray-400">Views</div>
-            <div className="text-sm text-white font-medium">{getYoutubeViews()}</div>
-          </div>
-          
-          <div className="bg-white/5 rounded-lg p-3 text-center">
-            <BookOpen className="w-4 h-4 text-orange-400 mx-auto mb-1" />
-            <div className="text-xs text-gray-400">Read Time</div>
-            <div className="text-sm text-white font-medium">{getEstimatedReadingTime(article.content)}</div>
-          </div>
-          
-          <div className="bg-white/5 rounded-lg p-3 text-center">
-            <Timer className="w-4 h-4 text-purple-400 mx-auto mb-1" />
-            <div className="text-xs text-gray-400">In Stage</div>
-            <div className="text-sm text-white font-medium">{getTimeInStage(article.created_at, article.full_article_generated_at)}</div>
-          </div>
-        </div>
-
-        {/* Expandable Details */}
-        <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
-          <CollapsibleTrigger asChild>
-            <Button variant="ghost" className="w-full justify-between text-gray-400 hover:text-white p-2">
-              <span className="text-sm">Detailed Information</span>
-              {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-            </Button>
-          </CollapsibleTrigger>
-          
-          <CollapsibleContent className="space-y-4 mt-4">
-            {/* Timeline Section */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-medium text-white">
-                <Calendar className="w-4 h-4 text-blue-400" />
-                Processing Timeline
+        {/* Detailed View - Only for Awaiting Final Approval */}
+        {isAwaitingFinalApproval ? (
+          <>
+            {/* Key Metrics Row */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+              <div className="bg-white/5 rounded-lg p-3 text-center">
+                <PlayCircle className="w-4 h-4 text-blue-400 mx-auto mb-1" />
+                <div className="text-xs text-gray-400">Duration</div>
+                <div className="text-sm text-white font-medium">{getYoutubeDuration()}</div>
               </div>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-gray-400">Video Upload:</span>
-                  <span className="text-white">{formatDate(article.created_at)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-400">Preview Created:</span>
-                  <span className="text-white">{formatDateTime(article.created_at)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-400">Article Generated:</span>
-                  <span className="text-white">{formatDateTime(article.full_article_generated_at)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-400">Processing Time:</span>
-                  <span className="text-white">
-                    {article.full_article_generated_at ? 
-                      `${Math.floor((new Date(article.full_article_generated_at).getTime() - new Date(article.created_at).getTime()) / (1000 * 60))} min` : 
-                      'Processing...'
-                    }
-                  </span>
-                </div>
+              <div className="bg-white/5 rounded-lg p-3 text-center">
+                <Eye className="w-4 h-4 text-green-400 mx-auto mb-1" />
+                <div className="text-xs text-gray-400">Views</div>
+                <div className="text-sm text-white font-medium">{getYoutubeViews()}</div>
+              </div>
+              
+              <div className="bg-white/5 rounded-lg p-3 text-center">
+                <BookOpen className="w-4 h-4 text-orange-400 mx-auto mb-1" />
+                <div className="text-xs text-gray-400">Read Time</div>
+                <div className="text-sm text-white font-medium">{getEstimatedReadingTime(article.content)}</div>
+              </div>
+              
+              <div className="bg-white/5 rounded-lg p-3 text-center">
+                <Timer className="w-4 h-4 text-purple-400 mx-auto mb-1" />
+                <div className="text-xs text-gray-400">In Stage</div>
+                <div className="text-sm text-white font-medium">{getTimeInStage(article.created_at, article.full_article_generated_at)}</div>
               </div>
             </div>
 
-            <Separator className="bg-white/10" />
-
-            {/* Content Analysis */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-medium text-white">
-                <BarChart3 className="w-4 h-4 text-green-400" />
-                Content Analysis
-              </div>
+            {/* Expandable Details */}
+            <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
+              <CollapsibleTrigger asChild>
+                <Button variant="ghost" className="w-full justify-between text-gray-400 hover:text-white p-2">
+                  <span className="text-sm">Detailed Information</span>
+                  {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                </Button>
+              </CollapsibleTrigger>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-gray-400">Word Count:</span>
-                  <span className="text-white">{getWordCount(article.content)}</span>
+              <CollapsibleContent className="space-y-4 mt-4">
+                {/* Timeline Section */}
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 text-sm font-medium text-white">
+                    <Calendar className="w-4 h-4 text-blue-400" />
+                    Processing Timeline
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Video Upload:</span>
+                      <span className="text-white">{formatDate(article.created_at)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Preview Created:</span>
+                      <span className="text-white">{formatDateTime(article.created_at)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Article Generated:</span>
+                      <span className="text-white">{formatDateTime(article.full_article_generated_at)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Processing Time:</span>
+                      <span className="text-white">
+                        {article.full_article_generated_at ? 
+                          `${Math.floor((new Date(article.full_article_generated_at).getTime() - new Date(article.created_at).getTime()) / (1000 * 60))} min` : 
+                          'Processing...'
+                        }
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-400">Quality Score:</span>
-                  <span className="text-green-400 font-medium">{qualityScore}%</span>
+
+                <Separator className="bg-white/10" />
+
+                {/* Content Analysis */}
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 text-sm font-medium text-white">
+                    <BarChart3 className="w-4 h-4 text-green-400" />
+                    Content Analysis
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Word Count:</span>
+                      <span className="text-white">{getWordCount(article.content)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Quality Score:</span>
+                      <span className="text-green-400 font-medium">{qualityScore}%</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Strategic Fit:</span>
+                      <span className={`font-medium ${
+                        strategicValue === 'High' ? 'text-green-400' : 
+                        strategicValue === 'Medium' ? 'text-yellow-400' : 'text-orange-400'
+                      }`}>
+                        {strategicValue}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Target Audience:</span>
+                      <span className="text-white">Tech Professionals</span>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-400">Strategic Fit:</span>
-                  <span className={`font-medium ${
-                    strategicValue === 'High' ? 'text-green-400' : 
-                    strategicValue === 'Medium' ? 'text-yellow-400' : 'text-orange-400'
-                  }`}>
-                    {strategicValue}
-                  </span>
+
+                <Separator className="bg-white/10" />
+
+                {/* Article Preview */}
+                {article.excerpt && (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 text-sm font-medium text-white">
+                      <FileText className="w-4 h-4 text-purple-400" />
+                      Article Preview
+                    </div>
+                    <div className="bg-white/5 rounded-lg p-3">
+                      <p className="text-sm text-gray-300 line-clamp-3 leading-relaxed">
+                        {article.excerpt || article.content?.substring(0, 200) + '...'}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                <Separator className="bg-white/10" />
+
+                {/* External Links */}
+                <div className="flex flex-wrap gap-2">
+                  {article.video_id && (
+                    <Button variant="outline" size="sm" asChild className="border-white/20 text-white hover:bg-white/10">
+                      <a 
+                        href={`https://youtube.com/watch?v=${article.video_id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2"
+                      >
+                        <PlayCircle className="w-3 h-3" />
+                        Watch Source Video
+                      </a>
+                    </Button>
+                  )}
+                  
+                  <Button variant="outline" size="sm" className="border-white/20 text-white hover:bg-white/10">
+                    <Globe className="w-3 h-3 mr-2" />
+                    Preview Article
+                  </Button>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-400">Target Audience:</span>
-                  <span className="text-white">Tech Professionals</span>
-                </div>
-              </div>
+              </CollapsibleContent>
+            </Collapsible>
+          </>
+        ) : (
+          /* Simplified View for Other Stages */
+          <div className="space-y-3">
+            {/* Basic Info */}
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-gray-400">Created:</span>
+              <span className="text-white">{formatDate(article.created_at)}</span>
             </div>
-
-            <Separator className="bg-white/10" />
-
-            {/* Article Preview */}
-            {article.excerpt && (
-              <div className="space-y-3">
-                <div className="flex items-center gap-2 text-sm font-medium text-white">
-                  <FileText className="w-4 h-4 text-purple-400" />
-                  Article Preview
-                </div>
-                <div className="bg-white/5 rounded-lg p-3">
-                  <p className="text-sm text-gray-300 line-clamp-3 leading-relaxed">
-                    {article.excerpt || article.content?.substring(0, 200) + '...'}
-                  </p>
-                </div>
+            
+            {article.full_article_generated_at && (
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-gray-400">Generated:</span>
+                <span className="text-white">{formatDateTime(article.full_article_generated_at)}</span>
               </div>
             )}
-
-            <Separator className="bg-white/10" />
-
-            {/* External Links */}
-            <div className="flex flex-wrap gap-2">
-              {article.video_id && (
-                <Button variant="outline" size="sm" asChild className="border-white/20 text-white hover:bg-white/10">
+            
+            {/* Time in current stage */}
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-gray-400">Time in Stage:</span>
+              <span className="text-white font-medium">{getTimeInStage(article.created_at, article.full_article_generated_at)}</span>
+            </div>
+            
+            {/* Quick link to source video */}
+            {article.video_id && (
+              <div className="pt-2">
+                <Button variant="outline" size="sm" asChild className="border-white/20 text-white hover:bg-white/10 w-full">
                   <a 
                     href={`https://youtube.com/watch?v=${article.video_id}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-2"
+                    className="flex items-center justify-center gap-2"
                   >
                     <PlayCircle className="w-3 h-3" />
-                    Watch Source Video
+                    View Source Video
                   </a>
                 </Button>
-              )}
-              
-              <Button variant="outline" size="sm" className="border-white/20 text-white hover:bg-white/10">
-                <Globe className="w-3 h-3 mr-2" />
-                Preview Article
-              </Button>
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
+              </div>
+            )}
+          </div>
+        )}
 
-        {/* Action Buttons */}
-        <div className="border-t border-white/10 pt-4 mt-4">
-          <ArticleApprovalActions
-            article={article}
-            userId={userId}
-            onUpdate={onUpdate}
-          />
-        </div>
+        {/* Action Buttons - Only show for Final Approval stage */}
+        {isAwaitingFinalApproval && (
+          <div className="border-t border-white/10 pt-4 mt-4">
+            <ArticleApprovalActions
+              article={article}
+              userId={userId}
+              onUpdate={onUpdate}
+            />
+          </div>
+        )}
       </CardContent>
     </Card>
   );
