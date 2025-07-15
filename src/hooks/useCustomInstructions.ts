@@ -84,16 +84,17 @@ export const useCustomInstructions = () => {
       return;
     }
 
-    console.log('🔄 Starting to save custom instructions:', {
+    console.log('🔥 SAVE FUNCTION CALLED with instructions:', {
       userId: user.id,
       instructionsLength: instructions.length,
-      instructions: instructions.substring(0, 100) + '...'
+      instructionsPreview: instructions.substring(0, 100) + '...'
     });
 
     try {
       setSaving(true);
 
-      // Get customer_id for this user
+      // Step 1: Get customer_id for this user
+      console.log('📡 Step 1: Looking up customer for user:', user.id);
       const { data: customer, error: customerError } = await supabase
         .from('customers')
         .select('id')
@@ -102,25 +103,40 @@ export const useCustomInstructions = () => {
 
       console.log('👤 Customer lookup result:', { customer, customerError });
 
-      if (customerError || !customer) {
-        console.error('❌ Customer error:', customerError);
+      if (customerError) {
+        console.error('❌ Customer lookup failed:', customerError);
+        throw new Error(`Customer lookup failed: ${customerError.message}`);
+      }
+
+      if (!customer) {
+        console.error('❌ No customer found for user:', user.id);
         throw new Error('No customer found for user');
       }
 
-      // Check if custom instructions already exist
+      console.log('✅ Customer found:', customer.id);
+
+      // Step 2: Check if custom instructions already exist
+      console.log('📡 Step 2: Checking for existing instructions');
       const { data: existing, error: existingError } = await supabase
         .from('user_prompt_overrides')
-        .select('id')
+        .select('id, custom_prompt_content')
         .eq('user_id', user.id)
         .eq('customer_id', customer.id)
         .eq('prompt_type', 'content_generation')
         .eq('is_active', true)
         .single();
 
-      console.log('🔍 Checking existing instructions:', { existing, existingError });
+      console.log('🔍 Existing instructions check:', { existing, existingError });
+
+      if (existingError && existingError.code !== 'PGRST116') {
+        console.error('❌ Error checking existing instructions:', existingError);
+        throw new Error(`Error checking existing instructions: ${existingError.message}`);
+      }
 
       if (existing) {
         console.log('✏️ Updating existing record with ID:', existing.id);
+        console.log('📝 Current content:', existing.custom_prompt_content?.substring(0, 50) + '...');
+        console.log('📝 New content:', instructions.substring(0, 50) + '...');
         
         // Update existing record
         const { error: updateError } = await supabase
@@ -130,18 +146,31 @@ export const useCustomInstructions = () => {
             updated_at: new Date().toISOString(),
             metadata: {
               source: 'awaiting_final_approval_card',
-              updated_from: 'awaiting_final_approval_card'
+              updated_from: 'awaiting_final_approval_card',
+              updated_at: new Date().toISOString()
             }
           })
           .eq('id', existing.id);
 
         console.log('✏️ Update result:', { updateError });
-        if (updateError) throw updateError;
+        if (updateError) {
+          console.error('❌ Update failed:', updateError);
+          throw updateError;
+        }
+        console.log('✅ Update successful');
       } else {
         console.log('➕ Creating new record');
+        console.log('📝 Data to insert:', {
+          user_id: user.id,
+          customer_id: customer.id,
+          custom_prompt_content: instructions.substring(0, 50) + '...',
+          prompt_name: 'Content Generation Instructions',
+          prompt_type: 'content_generation',
+          is_active: true
+        });
         
         // Create new record
-        const { error: insertError } = await supabase
+        const { error: insertError, data: insertData } = await supabase
           .from('user_prompt_overrides')
           .insert({
             user_id: user.id,
@@ -152,17 +181,24 @@ export const useCustomInstructions = () => {
             is_active: true,
             metadata: {
               source: 'awaiting_final_approval_card',
-              updated_from: 'awaiting_final_approval_card'
+              updated_from: 'awaiting_final_approval_card',
+              created_at: new Date().toISOString()
             }
-          });
+          })
+          .select();
 
-        console.log('➕ Insert result:', { insertError });
-        if (insertError) throw insertError;
+        console.log('➕ Insert result:', { insertError, insertData });
+        if (insertError) {
+          console.error('❌ Insert failed:', insertError);
+          throw insertError;
+        }
+        console.log('✅ Insert successful:', insertData);
       }
 
-      console.log('✅ Save operation completed successfully');
+      console.log('🎉 Save operation completed successfully');
 
-      // Refresh the data from the database to ensure it was saved correctly
+      // Step 3: Refresh the data from the database to ensure it was saved correctly
+      console.log('🔄 Step 3: Refreshing data from database');
       await loadCustomInstructions();
       
       toast({
@@ -171,7 +207,7 @@ export const useCustomInstructions = () => {
       });
 
     } catch (error) {
-      console.error('Error saving custom instructions:', error);
+      console.error('💥 Error saving custom instructions:', error);
       toast({
         title: "Error",
         description: `Failed to save custom instructions: ${error instanceof Error ? error.message : 'Unknown error'}`,
