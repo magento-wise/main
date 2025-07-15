@@ -4,7 +4,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { ChevronDown, ChevronUp, Brain, Save, Info } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
+import { ChevronDown, ChevronUp, Brain, Save, Info, History } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { format } from 'date-fns';
@@ -14,6 +15,13 @@ interface CustomInstructionsCardProps {
   customerId: string;
 }
 
+interface InstructionHistory {
+  id: string;
+  custom_prompt_content: string;
+  updated_at: string;
+  created_at: string;
+}
+
 const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId, customerId }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [customInstructions, setCustomInstructions] = useState('');
@@ -21,6 +29,8 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
+  const [instructionHistory, setInstructionHistory] = useState<InstructionHistory[]>([]);
+  const [isHistoryLoading, setIsHistoryLoading] = useState(false);
   const { toast } = useToast();
 
   const hasChanges = customInstructions !== originalInstructions;
@@ -58,6 +68,37 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
     };
 
     fetchCustomInstructions();
+  }, [userId, customerId]);
+
+  // Fetch instruction history
+  useEffect(() => {
+    const fetchInstructionHistory = async () => {
+      if (!userId || !customerId) return;
+      
+      setIsHistoryLoading(true);
+      try {
+        const { data, error } = await supabase
+          .from('user_prompt_overrides')
+          .select('id, custom_prompt_content, updated_at, created_at')
+          .eq('user_id', userId)
+          .eq('customer_id', customerId)
+          .eq('prompt_type', 'content_generation')
+          .order('created_at', { ascending: false })
+          .limit(10);
+
+        if (error) {
+          throw error;
+        }
+
+        setInstructionHistory(data || []);
+      } catch (error) {
+        console.error('Error fetching instruction history:', error);
+      } finally {
+        setIsHistoryLoading(false);
+      }
+    };
+
+    fetchInstructionHistory();
   }, [userId, customerId]);
 
   const handleSave = async () => {
@@ -104,6 +145,20 @@ const CustomInstructionsCard: React.FC<CustomInstructionsCardProps> = ({ userId,
 
       setOriginalInstructions(customInstructions);
       setLastUpdated(new Date().toISOString());
+      
+      // Refresh history after saving
+      const { data: historyData } = await supabase
+        .from('user_prompt_overrides')
+        .select('id, custom_prompt_content, updated_at, created_at')
+        .eq('user_id', userId)
+        .eq('customer_id', customerId)
+        .eq('prompt_type', 'content_generation')
+        .order('created_at', { ascending: false })
+        .limit(10);
+      
+      if (historyData) {
+        setInstructionHistory(historyData);
+      }
       
       toast({
         title: "Instructions Saved",
@@ -205,6 +260,40 @@ Example: 'Please always use an informal and friendly tone, use short bullet list
                 </Button>
               </div>
             </div>
+            
+            {/* Custom Instructions History */}
+            {instructionHistory.length > 0 && (
+              <div className="mt-6">
+                <Separator className="mb-4" />
+                <div className="flex items-center gap-2 mb-3">
+                  <History className="w-4 h-4 text-blue-600" />
+                  <span className="font-medium text-blue-900">Custom Instructions History</span>
+                </div>
+                <div className="space-y-3 max-h-60 overflow-y-auto">
+                  {isHistoryLoading ? (
+                    <div className="text-sm text-gray-500 text-center py-4">Loading history...</div>
+                  ) : (
+                    instructionHistory.map((instruction) => (
+                      <div key={instruction.id} className="p-3 bg-white rounded-lg border border-gray-200">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-xs text-gray-500">
+                            {format(new Date(instruction.created_at), 'MMM d, yyyy at h:mm a')}
+                          </span>
+                          {instruction.updated_at !== instruction.created_at && (
+                            <span className="text-xs text-amber-600">
+                              Updated: {format(new Date(instruction.updated_at), 'MMM d, yyyy at h:mm a')}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm text-gray-700 leading-relaxed">
+                          {instruction.custom_prompt_content}
+                        </p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </CardContent>
