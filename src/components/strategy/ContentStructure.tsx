@@ -6,6 +6,8 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { BookOpen, MessageCircle, FileText, Edit3, Globe } from 'lucide-react';
+import CustomizeAIInstructionsBlock from './CustomizeAIInstructionsBlock';
+import { useAuth } from '@/hooks/useAuth';
 
 interface ContentStructureProps {
   contentDepth: string;
@@ -14,6 +16,7 @@ interface ContentStructureProps {
   contentLength: string;
   language: string;
   customPrompt: string;
+  customerId: string;
   onContentDepthChange: (depth: string) => void;
   onCommunicationStyleChange: (style: string) => void;
   onCampaignStrategyChange: (strategy: string) => void;
@@ -29,6 +32,7 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
   contentLength,
   language,
   customPrompt,
+  customerId,
   onContentDepthChange,
   onCommunicationStyleChange,
   onCampaignStrategyChange,
@@ -36,6 +40,7 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
   onLanguageChange,
   onCustomPromptChange
 }) => {
+  const { user } = useAuth();
   return (
     <div className="space-y-6">
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
@@ -202,6 +207,14 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
           </div>
         </CardContent>
       </Card>
+
+      {/* Add Customize AI Instructions Block */}
+      {user && (
+        <CustomizeAIInstructionsBlock 
+          userId={user.id} 
+          customerId={customerId}
+        />
+      )}
 
       <Card className="bg-white/5 backdrop-blur-md border-white/10">
         <CardHeader>

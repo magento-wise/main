@@ -84,6 +84,7 @@ const ContentStrategyTabs = ({
           contentLength={settings.contentLength}
           language={settings.language}
           customPrompt={settings.customPrompt}
+          customerId={customer.id}
           onContentDepthChange={(depth) => onSettingChange('contentDepth', depth)}
           onCommunicationStyleChange={(style) => onSettingChange('communicationStyle', style)}
           onCampaignStrategyChange={(strategy) => onSettingChange('campaignStrategy', strategy)}
