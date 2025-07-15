@@ -53,9 +53,6 @@ const PipelineDashboard = () => {
 
   // Define stage configurations
   const stageConfig = {
-    input: { name: 'Video Input', color: 'blue', icon: Play },
-    analysis: { name: 'Analysis', color: 'cyan', icon: Loader },
-    approval: { name: 'Awaiting Review', color: 'orange', icon: Eye },
     final_approval: { name: 'Awaiting Final Approval', color: 'purple', icon: CheckCircle },
     publishing: { name: 'Publishing Queue', color: 'indigo', icon: Zap },
     complete: { name: 'Recently Published', color: 'green', icon: CheckCircle },
@@ -66,9 +63,6 @@ const PipelineDashboard = () => {
 
   const getThumbnailClass = (stage: string) => {
     const classes = {
-      input: 'bg-gradient-to-br from-blue-500 to-blue-700',
-      analysis: 'bg-gradient-to-br from-cyan-500 to-cyan-700',
-      approval: 'bg-gradient-to-br from-orange-500 to-orange-700',
       final_approval: 'bg-gradient-to-br from-purple-500 to-purple-700',
       publishing: 'bg-gradient-to-br from-indigo-500 to-indigo-700',
       complete: 'bg-gradient-to-br from-green-500 to-green-700',
