@@ -27,17 +27,24 @@ export const useCustomInstructions = () => {
   }, [user]);
 
   const loadCustomInstructions = async () => {
-    if (!user) return;
+    if (!user) {
+      console.log('❌ No user found for loading custom instructions');
+      return;
+    }
+
+    console.log('🔄 Loading custom instructions for user:', user.id);
 
     try {
       setLoading(true);
       
       // Get customer_id for this user
-      const { data: customer } = await supabase
+      const { data: customer, error: customerError } = await supabase
         .from('customers')
         .select('id')
         .eq('user_id', user.id)
         .single();
+
+      console.log('👤 Customer lookup for loading:', { customer, customerError });
 
       if (!customer) {
         console.warn('No customer found for user');
@@ -72,24 +79,36 @@ export const useCustomInstructions = () => {
   };
 
   const saveCustomInstructions = async (instructions: string) => {
-    if (!user) return;
+    if (!user) {
+      console.error('❌ No user found for saving custom instructions');
+      return;
+    }
+
+    console.log('🔄 Starting to save custom instructions:', {
+      userId: user.id,
+      instructionsLength: instructions.length,
+      instructions: instructions.substring(0, 100) + '...'
+    });
 
     try {
       setSaving(true);
 
       // Get customer_id for this user
-      const { data: customer } = await supabase
+      const { data: customer, error: customerError } = await supabase
         .from('customers')
         .select('id')
         .eq('user_id', user.id)
         .single();
 
-      if (!customer) {
+      console.log('👤 Customer lookup result:', { customer, customerError });
+
+      if (customerError || !customer) {
+        console.error('❌ Customer error:', customerError);
         throw new Error('No customer found for user');
       }
 
       // Check if custom instructions already exist
-      const { data: existing } = await supabase
+      const { data: existing, error: existingError } = await supabase
         .from('user_prompt_overrides')
         .select('id')
         .eq('user_id', user.id)
@@ -98,9 +117,13 @@ export const useCustomInstructions = () => {
         .eq('is_active', true)
         .single();
 
+      console.log('🔍 Checking existing instructions:', { existing, existingError });
+
       if (existing) {
+        console.log('✏️ Updating existing record with ID:', existing.id);
+        
         // Update existing record
-        const { error } = await supabase
+        const { error: updateError } = await supabase
           .from('user_prompt_overrides')
           .update({
             custom_prompt_content: instructions,
@@ -112,10 +135,13 @@ export const useCustomInstructions = () => {
           })
           .eq('id', existing.id);
 
-        if (error) throw error;
+        console.log('✏️ Update result:', { updateError });
+        if (updateError) throw updateError;
       } else {
+        console.log('➕ Creating new record');
+        
         // Create new record
-        const { error } = await supabase
+        const { error: insertError } = await supabase
           .from('user_prompt_overrides')
           .insert({
             user_id: user.id,
@@ -130,8 +156,11 @@ export const useCustomInstructions = () => {
             }
           });
 
-        if (error) throw error;
+        console.log('➕ Insert result:', { insertError });
+        if (insertError) throw insertError;
       }
+
+      console.log('✅ Save operation completed successfully');
 
       // Refresh the data from the database to ensure it was saved correctly
       await loadCustomInstructions();
