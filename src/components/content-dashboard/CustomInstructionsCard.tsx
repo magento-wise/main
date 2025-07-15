@@ -245,7 +245,7 @@ Example: 'Please always use an informal and friendly tone, use short bullet list
             <div className="flex items-center justify-between">
               <div className="text-sm text-gray-500">
                 {lastUpdated && (
-                  <span>Last updated: {format(new Date(lastUpdated), 'MMM d, yyyy at h:mm a')}</span>
+                  <span>Last updated: {format(new Date(lastUpdated), 'MMM d, yyyy \'at\' h:mm a')}</span>
                 )}
               </div>
               
@@ -286,16 +286,16 @@ Example: 'Please always use an informal and friendly tone, use short bullet list
                   ) : (
                     instructionHistory.map((instruction) => (
                       <div key={instruction.id} className="p-3 bg-white rounded-lg border border-gray-200">
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="text-xs text-gray-500">
-                            {format(new Date(instruction.created_at), 'MMM d, yyyy at h:mm a')}
-                          </span>
-                          {instruction.updated_at !== instruction.created_at && (
-                            <span className="text-xs text-amber-600">
-                              Updated: {format(new Date(instruction.updated_at), 'MMM d, yyyy at h:mm a')}
-                            </span>
-                          )}
-                        </div>
+                         <div className="flex items-center justify-between mb-2">
+                           <span className="text-xs text-gray-500">
+                             {format(new Date(instruction.created_at), 'MMM d, yyyy \'at\' h:mm a')}
+                           </span>
+                           {instruction.updated_at !== instruction.created_at && (
+                             <span className="text-xs text-amber-600">
+                               Updated: {format(new Date(instruction.updated_at), 'MMM d, yyyy \'at\' h:mm a')}
+                             </span>
+                           )}
+                         </div>
                         <p className="text-sm text-gray-700 leading-relaxed">
                           {instruction.custom_prompt_content}
                         </p>
