@@ -16,7 +16,10 @@ const AuthContainer = ({ children }: AuthContainerProps) => {
       <div className="w-full max-w-md">
         <div className="mb-6">
           <Button
-            onClick={() => navigate('/')}
+            onClick={() => {
+              console.log('Back to Home button clicked');
+              navigate('/');
+            }}
             variant="ghost"
             className="text-white hover:bg-white/10 mb-4"
           >
