@@ -147,14 +147,6 @@ const stages: Stage[] = [{
   borderColor: 'border-amber-400',
   textColor: 'text-amber-600'
 }, {
-  id: 'banner',
-  title: 'Approve & Banner',
-  description: 'Articles with AI-generated banners ready for final approval',
-  icon: ImageIcon,
-  bgColor: 'bg-purple-50',
-  borderColor: 'border-purple-400',
-  textColor: 'text-purple-600'
-}, {
   id: 'queue',
   title: 'Publishing Queue',
   description: 'Fully approved articles ready for WordPress publishing',
@@ -413,18 +405,11 @@ const AuthorityDashboard = () => {
           (a.content && a.workflow_stage === 'draft' && a.status === 'ready')
         ) || [];
         break;
-      case 'banner':
-        // Stage 3: Approve & Banner - articles with final approval, awaiting banner approval  
-        stageItems = articles?.filter(a => 
-          a.workflow_stage === 'awaiting_banner_approval'
-        ) || [];
-        break;
       case 'queue':
         // Stage 4: Publishing Queue - articles ready for publishing
         stageItems = articles?.filter(a => 
           a.workflow_stage === 'queued_for_publishing' || 
-          a.workflow_stage === 'publishing' ||
-          (a.workflow_stage === 'awaiting_banner_approval' && a.featured_image_url)
+          a.workflow_stage === 'publishing'
         ) || [];
         break;
       case 'published':
@@ -469,18 +454,11 @@ const AuthorityDashboard = () => {
           (a.content && a.workflow_stage === 'draft' && a.status === 'ready')
         ) || [];
         break;
-      case 'banner':
-        // Stage 3: Approve & Banner - articles with final approval, awaiting banner approval  
-        stageItems = articles?.filter(a => 
-          a.workflow_stage === 'awaiting_banner_approval'
-        ) || [];
-        break;
       case 'queue':
         // Stage 4: Publishing Queue - articles ready for publishing
         stageItems = articles?.filter(a => 
           a.workflow_stage === 'queued_for_publishing' || 
-          a.workflow_stage === 'publishing' ||
-          (a.workflow_stage === 'awaiting_banner_approval' && a.featured_image_url)
+          a.workflow_stage === 'publishing'
         ) || [];
         break;
       case 'published':
@@ -651,7 +629,7 @@ const AuthorityDashboard = () => {
           .from('articles')
           .update({
             final_approval_at: new Date().toISOString(),
-            workflow_stage: 'awaiting_banner_approval'
+            workflow_stage: 'publishing'
           })
           .eq('id', articleId);
         
@@ -710,7 +688,6 @@ const AuthorityDashboard = () => {
     switch (action) {
       case 'approve':
       case 'approve_article':
-      case 'approve_banner':
         await handleApproval(itemId);
         break;
         
@@ -951,7 +928,7 @@ const AuthorityDashboard = () => {
       const { error } = await supabase
         .from('articles')
         .update({
-          workflow_stage: 'awaiting_banner_approval'
+          workflow_stage: 'publishing'
         })
         .eq('id', removeConfirmItem);
 
@@ -1339,14 +1316,13 @@ const AuthorityDashboard = () => {
                            <div className="relative aspect-video rounded-lg overflow-hidden bg-gray-800">
                              <img 
                                src={
-                                 // Show generated banner in "Approve & Banner" stage if available
-                                 activeStage === 'banner' && item.featured_image_url 
-                                   ? item.featured_image_url 
-                                   : `https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`
-                               } 
-                               alt={
-                                 activeStage === 'banner' && item.featured_image_url 
-                                   ? `Generated banner for ${item.video_title || item.suggested_title || item.title}`
+                                  item.featured_image_url 
+                                    ? item.featured_image_url 
+                                    : `https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`
+                                } 
+                                alt={
+                                  item.featured_image_url 
+                                    ? `Generated banner for ${item.video_title || item.suggested_title || item.title}`
                                    : item.video_title || item.suggested_title || item.title
                                } 
                                className="w-full h-full object-cover" 

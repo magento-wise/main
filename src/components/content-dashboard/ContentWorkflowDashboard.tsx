@@ -152,7 +152,7 @@ const ContentWorkflowDashboard = () => {
     }))
   });
 
-  // Clean 4-Stage Pipeline Configuration (removed Approve & Banner stage)
+  // Clean 4-Stage Pipeline Configuration
   const stageConfig = {
     awaiting_review: {
       title: 'Awaiting Review',
