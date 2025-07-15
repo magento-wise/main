@@ -29,8 +29,16 @@ export const useYouTubeMonitoring = () => {
     try {
       console.log('🎬 Starting manual YouTube monitoring...');
       
+      // Get current user info
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        throw new Error('User not authenticated');
+      }
+      
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
         body: { 
+          userId: user.id,
+          userEmail: user.email,
           timestamp: new Date().toISOString(),
           manual: true 
         }
@@ -91,7 +99,19 @@ export const useYouTubeMonitoring = () => {
 
   const triggerScheduledCheck = async () => {
     try {
-      const { data, error } = await supabase.functions.invoke('schedule-youtube-monitor');
+      // Get current user info
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        throw new Error('User not authenticated');
+      }
+      
+      const { data, error } = await supabase.functions.invoke('schedule-youtube-monitor', {
+        body: { 
+          userId: user.id,
+          userEmail: user.email,
+          timestamp: new Date().toISOString()
+        }
+      });
       
       if (error) throw error;
       
