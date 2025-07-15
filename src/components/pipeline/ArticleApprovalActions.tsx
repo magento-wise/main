@@ -147,32 +147,17 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
         return {
           badge: <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/20">Awaiting Final Approval</Badge>,
           action: (
-            <div className="flex space-x-2">
-              <Button
-                onClick={handleRegenerateBanner}
-                variant="outline"
-                size="sm"
-                disabled={isProcessing}
-              >
-                {isProcessing ? (
-                  <Loader className="w-4 h-4 mr-2 animate-spin" />
-                ) : (
-                  <Image className="w-4 h-4 mr-2" />
-                )}
-                {isProcessing ? 'Generating...' : 'Generate Banner'}
-              </Button>
-              <Button
-                onClick={handleFinalApproval}
-                disabled={isProcessing}
-                className="bg-purple-600 hover:bg-purple-700 text-white"
-              >
-                {isProcessing ? (
-                  <><Loader className="w-4 h-4 mr-2 animate-spin" /> Processing...</>
-                ) : (
-                  <><CheckCircle className="w-4 h-4 mr-2" /> Approve Article</>
-                )}
-              </Button>
-            </div>
+            <Button
+              onClick={handleFinalApproval}
+              disabled={isProcessing}
+              className="bg-purple-600 hover:bg-purple-700 text-white"
+            >
+              {isProcessing ? (
+                <><Loader className="w-4 h-4 mr-2 animate-spin" /> Processing...</>
+              ) : (
+                <><CheckCircle className="w-4 h-4 mr-2" /> Approve Article</>
+              )}
+            </Button>
           )
         };
 
