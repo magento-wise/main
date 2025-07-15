@@ -1256,11 +1256,10 @@ const AuthorityDashboard = () => {
                   {!isLastStage && (
                     <div className="flex-shrink-0 hidden md:flex items-center justify-center mx-2">
                       <div className="flex items-center gap-1">
-                        {/* Animated dotted line */}
+                        {/* Animated dotted line - shortened by 30% */}
                         <div className="flex items-center gap-1">
                           <div className="w-1 h-1 bg-white/40 rounded-full flow-dot" style={{ animationDelay: '0ms' }}></div>
-                          <div className="w-1 h-1 bg-white/40 rounded-full flow-dot" style={{ animationDelay: '200ms' }}></div>
-                          <div className="w-1 h-1 bg-white/40 rounded-full flow-dot" style={{ animationDelay: '400ms' }}></div>
+                          <div className="w-1 h-1 bg-white/40 rounded-full flow-dot" style={{ animationDelay: '300ms' }}></div>
                           <div className="w-1 h-1 bg-white/40 rounded-full flow-dot" style={{ animationDelay: '600ms' }}></div>
                         </div>
                         {/* Arrow SVG */}
