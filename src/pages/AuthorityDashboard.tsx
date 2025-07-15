@@ -23,6 +23,21 @@ import QuickPublishButton from '@/components/QuickPublishButton';
 import ArticleBannerPreview from '@/components/articles/ArticleBannerPreview';
 import { HeaderRegenerateBanner } from '@/components/header/HeaderRegenerateBanner';
 
+// Custom CSS for pipeline animations
+const pipelineStyles = `
+  @keyframes flowPulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+  .flow-dot {
+    animation: flowPulse 2s ease-in-out infinite;
+  }
+  .flow-arrow {
+    animation: flowPulse 2s ease-in-out infinite;
+    animation-delay: 0.8s;
+  }
+`;
+
 // Utility function to format published date and time  
 const formatPublishedDateTime = (dateString: string | null): string => {
   if (!dateString) return 'Not published';
@@ -293,6 +308,16 @@ const AuthorityDashboard = () => {
     isOpen: false,
     article: null
   });
+
+  // Inject custom styles for pipeline animations
+  useEffect(() => {
+    const styleElement = document.createElement('style');
+    styleElement.textContent = pipelineStyles;
+    document.head.appendChild(styleElement);
+    return () => {
+      document.head.removeChild(styleElement);
+    };
+  }, []);
 
   // Toggle function for expanding/collapsing card details
   const toggleCardExpansion = (cardId: string) => {
@@ -1194,29 +1219,71 @@ const AuthorityDashboard = () => {
         {/* Section 2: Stage Navigation */}
         <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-6">
           <h2 className="text-xl font-semibold text-white mb-4">Content Pipeline</h2>
-          <div className="flex flex-wrap gap-4 justify-start">
-            {stages.map(stage => {
+          <div className="flex flex-wrap gap-4 justify-start items-center">
+            {stages.map((stage, index) => {
               const Icon = stage.icon;
               const count = getArticleCountByStage(stage.id);
               const isActive = activeStage === stage.id;
               const colors = stageColors[stage.id];
-              return <button key={stage.id} onClick={() => setActiveStage(stage.id)} className={`
-                    flex-1 min-w-[200px] max-w-[300px] p-4 rounded-lg border-2 transition-all duration-200 text-left hover:scale-102
-                    ${isActive ? `${colors.active} shadow-lg scale-105` : 'bg-white/5 border-white/20 hover:bg-white/10'}
-                  `}>
-                  <div className="flex items-center gap-2 mb-2">
-                    <Icon className={`w-4 h-4 ${isActive ? colors.text : 'text-white/60'}`} />
-                    <span className={`font-medium text-sm ${isActive ? colors.text : 'text-white/80'}`}>
-                      {stage.title}
-                    </span>
-                    {count > 0 && <span className={`text-xs px-2 py-1 rounded-full ${isActive ? 'bg-white/30' : 'bg-white/20'} ${isActive ? colors.text : 'text-white'}`}>
-                        {count}
-                      </span>}
-                  </div>
-                  <p className={`text-xs italic ${isActive ? colors.text : 'text-white/60'}`}>
-                    {stage.description}
-                  </p>
-                </button>;
+              const isLastStage = index === stages.length - 1;
+              
+              return (
+                <React.Fragment key={stage.id}>
+                  <button 
+                    onClick={() => setActiveStage(stage.id)} 
+                    className={`
+                      flex-1 min-w-[200px] max-w-[300px] p-4 rounded-lg border-2 transition-all duration-200 text-left hover:scale-102
+                      ${isActive ? `${colors.active} shadow-lg scale-105` : 'bg-white/5 border-white/20 hover:bg-white/10'}
+                    `}
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <Icon className={`w-4 h-4 ${isActive ? colors.text : 'text-white/60'}`} />
+                      <span className={`font-medium text-sm ${isActive ? colors.text : 'text-white/80'}`}>
+                        {stage.title}
+                      </span>
+                      {count > 0 && (
+                        <span className={`text-xs px-2 py-1 rounded-full ${isActive ? 'bg-white/30' : 'bg-white/20'} ${isActive ? colors.text : 'text-white'}`}>
+                          {count}
+                        </span>
+                      )}
+                    </div>
+                    <p className={`text-xs italic ${isActive ? colors.text : 'text-white/60'}`}>
+                      {stage.description}
+                    </p>
+                  </button>
+                  
+                  {/* Arrow Connector */}
+                  {!isLastStage && (
+                    <div className="flex-shrink-0 hidden md:flex items-center justify-center mx-2">
+                      <div className="flex items-center gap-1">
+                        {/* Animated dotted line */}
+                        <div className="flex items-center gap-1">
+                          <div className="w-1 h-1 bg-white/40 rounded-full flow-dot" style={{ animationDelay: '0ms' }}></div>
+                          <div className="w-1 h-1 bg-white/40 rounded-full flow-dot" style={{ animationDelay: '200ms' }}></div>
+                          <div className="w-1 h-1 bg-white/40 rounded-full flow-dot" style={{ animationDelay: '400ms' }}></div>
+                          <div className="w-1 h-1 bg-white/40 rounded-full flow-dot" style={{ animationDelay: '600ms' }}></div>
+                        </div>
+                        {/* Arrow SVG */}
+                        <svg 
+                          width="24" 
+                          height="24" 
+                          viewBox="0 0 24 24" 
+                          fill="none" 
+                          className="text-white/60 flow-arrow"
+                        >
+                          <path 
+                            d="M5 12h14m-7-7l7 7-7 7" 
+                            stroke="currentColor" 
+                            strokeWidth="2" 
+                            strokeLinecap="round" 
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </div>
+                    </div>
+                  )}
+                </React.Fragment>
+              );
             })}
           </div>
         </div>
