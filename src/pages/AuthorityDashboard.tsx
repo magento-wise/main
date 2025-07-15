@@ -1194,14 +1194,14 @@ const AuthorityDashboard = () => {
         {/* Section 2: Stage Navigation */}
         <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-6">
           <h2 className="text-xl font-semibold text-white mb-4">Content Pipeline</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-4">
+          <div className="flex flex-wrap gap-4 justify-start">
             {stages.map(stage => {
               const Icon = stage.icon;
               const count = getArticleCountByStage(stage.id);
               const isActive = activeStage === stage.id;
               const colors = stageColors[stage.id];
               return <button key={stage.id} onClick={() => setActiveStage(stage.id)} className={`
-                    p-4 rounded-lg border-2 transition-all duration-200 text-left hover:scale-102
+                    flex-1 min-w-[200px] max-w-[300px] p-4 rounded-lg border-2 transition-all duration-200 text-left hover:scale-102
                     ${isActive ? `${colors.active} shadow-lg scale-105` : 'bg-white/5 border-white/20 hover:bg-white/10'}
                   `}>
                   <div className="flex items-center gap-2 mb-2">
