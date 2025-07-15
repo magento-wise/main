@@ -10,8 +10,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Textarea } from '@/components/ui/textarea';
 import { ApproveButton, RejectButton } from '@/components/ui/action-buttons';
 import { useContentWorkflowData, WorkflowItem } from '@/hooks/useContentWorkflowData';
+import { useCustomInstructions } from '@/hooks/useCustomInstructions';
 import FixStuckArticles from './FixStuckArticles';
 import PublishingQueue from '@/components/publishing/PublishingQueue';
 import { useArticleBannerGeneration } from '@/hooks/useArticleBannerGeneration';
@@ -60,6 +62,11 @@ const ContentWorkflowDashboard = () => {
   const [processingActions, setProcessingActions] = useState<Set<string>>(new Set());
   const [reviewArticle, setReviewArticle] = useState<WorkflowItem | null>(null);
   const [showFullPublishingQueue, setShowFullPublishingQueue] = useState(false);
+  const [showCustomInstructions, setShowCustomInstructions] = useState(false);
+  const [tempCustomInstructions, setTempCustomInstructions] = useState('');
+
+  // Custom instructions hook
+  const { customInstructions, loading: instructionsLoading, saving: instructionsSaving, saveCustomInstructions } = useCustomInstructions();
 
   // Banner generation hook
   const { generateBannerForArticle, generatingArticles } = useArticleBannerGeneration({
@@ -626,6 +633,16 @@ const ContentWorkflowDashboard = () => {
         return (
           <div className="flex gap-2">
             <Button
+              onClick={() => setReviewArticle(item)}
+              disabled={isProcessing}
+              size="sm"
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+              aria-label="Review Article"
+            >
+              <Eye className="w-4 h-4 mr-2" />
+              Review Article
+            </Button>
+            <Button
               onClick={() => handleFinalApproval(item.id)}
               disabled={isProcessing}
               size="sm"
@@ -1173,27 +1190,106 @@ const ContentWorkflowDashboard = () => {
               </div>
             </DialogHeader>
             
+            <div className="flex gap-4 mb-4">
+              <Button
+                onClick={() => setShowCustomInstructions(false)}
+                variant={!showCustomInstructions ? "default" : "outline"}
+                size="sm"
+                className="bg-slate-700 hover:bg-slate-600 text-white"
+              >
+                <FileText className="w-4 h-4 mr-2" />
+                Article Content
+              </Button>
+              <Button
+                onClick={() => {
+                  setShowCustomInstructions(true);
+                  setTempCustomInstructions(customInstructions);
+                }}
+                variant={showCustomInstructions ? "default" : "outline"}
+                size="sm"
+                className="bg-indigo-600 hover:bg-indigo-700 text-white"
+              >
+                <Settings className="w-4 h-4 mr-2" />
+                Custom Instructions
+              </Button>
+            </div>
+
             <ScrollArea className="h-[60vh] mt-4">
-              <div className="prose prose-slate prose-invert max-w-none">
-                {reviewArticle.content ? (
-                  <div 
-                    className="text-slate-300 leading-relaxed whitespace-pre-line"
-                    dangerouslySetInnerHTML={{
-                      __html: reviewArticle.content
-                        ?.replace(/\n\n/g, '</p><p>')
-                        ?.replace(/^/, '<p>')
-                        ?.replace(/$/, '</p>')
-                        || ''
-                    }}
-                  />
-                ) : (
-                  <div className="text-center py-12 text-slate-400">
-                    <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                    <p className="text-lg font-medium mb-2">Article content not available</p>
-                    <p className="text-sm">The full article is still being generated or was not properly saved.</p>
+              {!showCustomInstructions ? (
+                <div className="prose prose-slate prose-invert max-w-none">
+                  {reviewArticle.content ? (
+                    <div 
+                      className="text-slate-300 leading-relaxed whitespace-pre-line"
+                      dangerouslySetInnerHTML={{
+                        __html: reviewArticle.content
+                          ?.replace(/\n\n/g, '</p><p>')
+                          ?.replace(/^/, '<p>')
+                          ?.replace(/$/, '</p>')
+                          || ''
+                      }}
+                    />
+                  ) : (
+                    <div className="text-center py-12 text-slate-400">
+                      <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                      <p className="text-lg font-medium mb-2">Article content not available</p>
+                      <p className="text-sm">The full article is still being generated or was not properly saved.</p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="bg-slate-800 rounded-lg p-4">
+                    <h3 className="text-slate-100 font-medium mb-2">Custom Content Generation Instructions</h3>
+                    <p className="text-slate-400 text-sm mb-4">
+                      Edit your custom instructions to improve future article generation. These instructions will be applied to all your content generation requests.
+                    </p>
+                    
+                    <div className="space-y-3">
+                      <Textarea
+                        value={tempCustomInstructions}
+                        onChange={(e) => setTempCustomInstructions(e.target.value)}
+                        placeholder="Add your custom instructions here... For example: 'Write in a conversational tone', 'Include more technical details', 'Focus on practical applications', etc."
+                        className="min-h-[200px] bg-slate-900 border-slate-600 text-slate-200 placeholder-slate-500 focus:border-indigo-500 focus:ring-indigo-500"
+                        disabled={instructionsSaving}
+                      />
+                      
+                      <div className="flex justify-between items-center">
+                        <div className="text-slate-500 text-sm">
+                          {instructionsLoading ? 'Loading...' : `${tempCustomInstructions.length} characters`}
+                        </div>
+                        <Button
+                          onClick={() => saveCustomInstructions(tempCustomInstructions)}
+                          disabled={instructionsSaving || instructionsLoading}
+                          size="sm"
+                          className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                        >
+                          {instructionsSaving ? (
+                            <>
+                              <Loader className="w-4 h-4 mr-2 animate-spin" />
+                              Saving...
+                            </>
+                          ) : (
+                            <>
+                              <Check className="w-4 h-4 mr-2" />
+                              Save Instructions
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </div>
                   </div>
-                )}
-              </div>
+                  
+                  <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
+                    <h4 className="text-blue-400 font-medium mb-2">💡 Tips for Better Instructions</h4>
+                    <ul className="text-blue-300 text-sm space-y-1 list-disc list-inside">
+                      <li>Be specific about tone and style (e.g., "Write in a professional yet approachable tone")</li>
+                      <li>Specify structure preferences (e.g., "Always include a clear introduction and conclusion")</li>
+                      <li>Add formatting requests (e.g., "Use bullet points for key takeaways")</li>
+                      <li>Include audience considerations (e.g., "Write for beginners in this field")</li>
+                    </ul>
+                  </div>
+                </div>
+              )}
             </ScrollArea>
 
             <div className="flex gap-2 pt-4 border-t border-slate-700">
