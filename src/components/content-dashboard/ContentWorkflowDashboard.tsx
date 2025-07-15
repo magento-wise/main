@@ -336,7 +336,7 @@ const ContentWorkflowDashboard = () => {
       }
 
       toast({
-        title: "✅ Article Approved & Banner Generated!",
+        title: "✅ Article Approved!",
         description: "Article moved to Publishing Queue with automatically generated banner.",
         duration: 6000
       });
@@ -350,7 +350,7 @@ const ContentWorkflowDashboard = () => {
       console.error('❌ Error in final approval:', error);
       toast({
         title: "Error",
-        description: "Failed to approve article and generate banner",
+        description: "Failed to approve article",
         variant: "destructive"
       });
     } finally {
@@ -501,7 +501,7 @@ const ContentWorkflowDashboard = () => {
     processing: { label: 'Processing', class: 'bg-blue-500/20 text-blue-400 animate-pulse' },
     awaiting_preview: { label: 'Awaiting Preview', class: 'bg-orange-500/20 text-orange-400' },
     generating_full_article: { label: 'Generating Article', class: 'bg-indigo-500/20 text-indigo-400 animate-pulse' },
-    preview_approved: { label: 'Banner Approved', class: 'bg-purple-500/20 text-purple-400' },
+    preview_approved: { label: 'Ready for Approval', class: 'bg-purple-500/20 text-purple-400' },
     awaiting_final_approval: { label: 'Awaiting Approval', class: 'bg-yellow-500/20 text-yellow-400' },
     ready_to_publish: { label: 'Ready to Publish', class: 'bg-cyan-500/20 text-cyan-400' },
     published: { label: 'Published', class: 'bg-green-500/20 text-green-400' },
@@ -582,7 +582,7 @@ const ContentWorkflowDashboard = () => {
               disabled={isProcessing}
               size="sm"
               className="bg-green-600 hover:bg-green-700 text-white"
-              aria-label="Approve & Generate Banner"
+              aria-label="Approve Article"
             >
               {isProcessing ? (
                 <>
@@ -592,7 +592,7 @@ const ContentWorkflowDashboard = () => {
               ) : (
                 <>
                   <CheckCircle2 className="w-4 h-4 mr-2" />
-                  Approve & Banner
+                  Approve Article
                 </>
               )}
             </Button>
@@ -609,6 +609,7 @@ const ContentWorkflowDashboard = () => {
             </Button>
           </div>
         );
+      case 'awaiting_review':
         return (
           <div className="flex gap-2">
             <ApproveButton
@@ -647,57 +648,6 @@ const ContentWorkflowDashboard = () => {
             </AlertDialog>
           </div>
         );
-        case 'final_approval':
-         console.log('🎯 DEBUG: Rendering final_approval buttons for item:', {
-           id: item.id,
-           title: item.title,
-           stage: item.stage,
-           status: item.status,
-           workflow_stage: item.workflow_stage
-         });
-         return (
-           <div className="flex gap-2 w-full">
-             <Button
-               size="sm"
-               variant="outline"
-               className="border-orange-500/30 text-orange-400 hover:bg-orange-500/10"
-               onClick={() => {
-                 console.log('↩️ Move Back button clicked for:', item.title);
-                 handleMoveBackToReview(item.id);
-               }}
-               disabled={isProcessing}
-               title="Move article back to review stage"
-             >
-               ↩️
-             </Button>
-             <Button
-               size="sm"
-               variant="outline"
-               className="border-blue-500/30 text-blue-400 hover:bg-blue-500/10 flex-1"
-               onClick={() => {
-                 console.log('👁️ Review button clicked for:', item.title);
-                 setReviewArticle(item);
-               }}
-             >
-               <Eye className="w-4 h-4 mr-1" />
-               Preview
-             </Button>
-              <Button
-                size="sm"
-                onClick={() => {
-                  console.log('🚀 Final Approval button clicked for item:', item.id, item.title);
-                  console.log('🔍 Current processing state:', isProcessing);
-                  console.log('🔍 Processing actions set:', processingActions);
-                  handleFinalApproval(item.id);
-                }}
-                disabled={isProcessing}
-                className="bg-green-600 hover:bg-green-700 text-white flex-1"
-              >
-                {isProcessing ? <Loader className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                Approve
-              </Button>
-           </div>
-         );
        case 'published':
          return (
            <Button
@@ -745,7 +695,7 @@ const ContentWorkflowDashboard = () => {
         
         {/* Progress Overview */}
         <div className="mt-6 max-w-6xl mx-auto">
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4 mb-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
             {Object.entries(stageConfig).map(([stageKey, config]) => {
               const count = stats[stageKey as keyof typeof stats];
               const IconComponent = config.icon;
