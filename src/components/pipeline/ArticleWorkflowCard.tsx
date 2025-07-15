@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import ArticleApprovalActions from './ArticleApprovalActions';
+import { supabase } from '@/integrations/supabase/client';
+import { showSuccessToast, showErrorToast } from '@/utils/toastUtils';
 import { 
   Clock, 
   CheckCircle, 
@@ -25,7 +27,9 @@ import {
   Target,
   BookOpen,
   Lightbulb,
-  Globe
+  Globe,
+  Wand2,
+  Loader2
 } from 'lucide-react';
 
 interface ArticleWorkflowCardProps {
@@ -40,6 +44,58 @@ const ArticleWorkflowCard: React.FC<ArticleWorkflowCardProps> = ({
   onUpdate 
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [bannerStatus, setBannerStatus] = useState<'idle' | 'loading' | 'ready'>('idle');
+  const [bannerUrl, setBannerUrl] = useState<string | null>(article.featured_image_url || null);
+
+  const handleBannerGeneration = async () => {
+    if (bannerStatus === 'loading') return;
+    
+    setBannerStatus('loading');
+    
+    try {
+      // Get customer ID from user
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', userId)
+        .single();
+      
+      if (!customer) {
+        throw new Error('Customer not found');
+      }
+      
+      // Call the auto-banner-generation edge function
+      const { data, error } = await supabase.functions.invoke('auto-banner-generation', {
+        body: {
+          articleId: article.id,
+          userId: userId,
+          customerId: customer.id
+        }
+      });
+      
+      if (error) {
+        throw error;
+      }
+      
+      if (data?.success && data?.bannerUrl) {
+        setBannerUrl(data.bannerUrl);
+        setBannerStatus('ready');
+        showSuccessToast('Banner Generated', 'Banner has been generated successfully!');
+        
+        // Trigger update to refresh the card
+        if (onUpdate) {
+          onUpdate();
+        }
+      } else {
+        throw new Error(data?.error || 'Failed to generate banner');
+      }
+      
+    } catch (error) {
+      console.error('Banner generation error:', error);
+      setBannerStatus('idle');
+      showErrorToast('Banner Generation Failed', error.message || 'An error occurred while generating the banner');
+    }
+  };
 
   const getStageIcon = (stage: string) => {
     switch (stage) {
@@ -159,10 +215,23 @@ const ArticleWorkflowCard: React.FC<ArticleWorkflowCardProps> = ({
             </div>
           </div>
           
-          {/* Quality & Strategic Indicators - Only for Final Approval */}
+          {/* Quality & Strategic Indicators + Banner Generation - Only for Final Approval */}
           {isAwaitingFinalApproval && (
-            <div className="flex flex-col items-end gap-2">
-              <div className="flex items-center gap-2">
+            <div className="flex flex-col items-end gap-2 relative">
+              {/* Banner Generation Icon */}
+              <div 
+                className="absolute top-0 right-0 w-6 h-6 bg-white/10 rounded-full flex items-center justify-center cursor-pointer hover:bg-white/20 transition-colors"
+                onClick={handleBannerGeneration}
+                title={bannerStatus === 'loading' ? 'Generating...' : 'Generate Banner'}
+              >
+                {bannerStatus === 'loading' ? (
+                  <Loader2 className="w-3 h-3 text-white animate-spin" />
+                ) : (
+                  <Wand2 className="w-3 h-3 text-white" />
+                )}
+              </div>
+              
+              <div className="flex items-center gap-2 mt-6">
                 <Star className="w-4 h-4 text-yellow-400" />
                 <span className="text-sm text-white font-medium">{qualityScore}%</span>
               </div>
@@ -219,6 +288,48 @@ const ArticleWorkflowCard: React.FC<ArticleWorkflowCardProps> = ({
                 <Timer className="w-4 h-4 text-purple-400 mx-auto mb-1" />
                 <div className="text-xs text-gray-400">In Stage</div>
                 <div className="text-sm text-white font-medium">{getTimeInStage(article.created_at, article.full_article_generated_at)}</div>
+              </div>
+            </div>
+
+            {/* Article Thumbnail Display */}
+            <div className="mb-4">
+              <div className="flex items-center gap-2 text-sm font-medium text-white mb-2">
+                <Image className="w-4 h-4 text-blue-400" />
+                {bannerUrl ? 'Generated Banner' : 'YouTube Preview'}
+              </div>
+              <div className="article-thumbnail bg-white/5 rounded-lg p-3 border border-white/10">
+                {bannerUrl ? (
+                  <div className="relative">
+                    <img 
+                      src={bannerUrl} 
+                      alt="Generated banner" 
+                      className="w-full h-32 object-cover rounded-lg"
+                    />
+                    <div className="absolute top-2 right-2 bg-green-500 text-white text-xs px-2 py-1 rounded-full">
+                      Generated
+                    </div>
+                  </div>
+                ) : (
+                  <div className="relative">
+                    <div className="w-full h-32 bg-gray-700/50 rounded-lg flex items-center justify-center">
+                      {article.video_id ? (
+                        <img 
+                          src={`https://img.youtube.com/vi/${article.video_id}/maxresdefault.jpg`}
+                          alt="YouTube thumbnail"
+                          className="w-full h-32 object-cover rounded-lg"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center text-gray-400">
+                          <PlayCircle className="w-8 h-8 mb-2" />
+                          <span className="text-sm">No thumbnail available</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="absolute top-2 right-2 bg-blue-500 text-white text-xs px-2 py-1 rounded-full">
+                      YouTube
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
