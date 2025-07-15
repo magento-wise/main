@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
+import { toast } from '@/hooks/use-toast';
 
 export interface CustomInstructions {
   id: string;
@@ -14,153 +14,141 @@ export interface CustomInstructions {
 }
 
 export const useCustomInstructions = () => {
-  const [customInstructions, setCustomInstructions] = useState<string>('');
-  const [originalInstructions, setOriginalInstructions] = useState<string>('');
-  const [loading, setLoading] = useState<boolean>(false);
-  const [saving, setSaving] = useState<boolean>(false);
-  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
-  const { toast } = useToast();
   const { user } = useAuth();
+  const [customInstructions, setCustomInstructions] = useState<string>('');
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  // Fetch custom instructions
-  const loadCustomInstructions = async () => {
-    if (!user) return;
-
-    setLoading(true);
-    try {
-      // Get customer ID first
-      const { data: customer, error: customerError } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (customerError) throw customerError;
-
-      // Get custom instructions
-      const { data, error } = await supabase
-        .from('user_prompt_overrides')
-        .select('custom_prompt_content, updated_at')
-        .eq('user_id', user.id)
-        .eq('customer_id', customer.id)
-        .eq('prompt_type', 'content_generation')
-        .eq('is_active', true)
-        .maybeSingle();
-
-      if (error && error.code !== 'PGRST116') {
-        throw error;
-      }
-
-      if (data) {
-        setCustomInstructions(data.custom_prompt_content || '');
-        setOriginalInstructions(data.custom_prompt_content || '');
-        setLastUpdated(data.updated_at);
-      }
-    } catch (error) {
-      console.error('Error loading custom instructions:', error);
-      toast({
-        title: "Load Failed",
-        description: "Failed to load your custom instructions. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Save custom instructions
-  const saveCustomInstructions = async (instructions: string): Promise<void> => {
-    if (!user) return;
-
-    setSaving(true);
-    try {
-      // Get customer ID first
-      const { data: customer, error: customerError } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
-
-      if (customerError) throw customerError;
-
-      const promptData = {
-        user_id: user.id,
-        customer_id: customer.id,
-        prompt_type: 'content_generation',
-        prompt_name: 'Custom Content Generation Instructions',
-        custom_prompt_content: instructions,
-        is_active: true,
-        metadata: {
-          source: 'strategy_page',
-          updated_from: 'custom_instructions_block'
-        }
-      };
-
-      // First, try to update existing record
-      const { error: updateError } = await supabase
-        .from('user_prompt_overrides')
-        .update({
-          custom_prompt_content: instructions,
-          is_active: true,
-          metadata: {
-            source: 'strategy_page',
-            updated_from: 'custom_instructions_block'
-          }
-        })
-        .eq('user_id', user.id)
-        .eq('customer_id', customer.id)
-        .eq('prompt_type', 'content_generation');
-
-      // If no rows were updated, insert a new record
-      if (updateError) {
-        const { error: insertError } = await supabase
-          .from('user_prompt_overrides')
-          .insert(promptData);
-        
-        if (insertError) throw insertError;
-      }
-
-      setCustomInstructions(instructions);
-      setOriginalInstructions(instructions);
-      setLastUpdated(new Date().toISOString());
-      
-      toast({
-        title: "Instructions Saved",
-        description: "Your custom AI instructions have been updated and will affect all future content generation.",
-      });
-    } catch (error) {
-      console.error('Error saving custom instructions:', error);
-      toast({
-        title: "Save Failed",
-        description: "Failed to save your custom instructions. Please try again.",
-        variant: "destructive",
-      });
-      throw error;
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  // Refresh instructions
-  const refreshInstructions = () => {
-    loadCustomInstructions();
-  };
-
+  // Load user's custom instructions on mount
   useEffect(() => {
     if (user) {
       loadCustomInstructions();
     }
   }, [user]);
 
+  const loadCustomInstructions = async () => {
+    if (!user) return;
+
+    try {
+      setLoading(true);
+      
+      // Get customer_id for this user
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (!customer) {
+        console.warn('No customer found for user');
+        return;
+      }
+
+      // Get user's custom instructions
+      const { data, error } = await supabase
+        .from('user_prompt_overrides')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('customer_id', customer.id)
+        .eq('prompt_type', 'content_generation')
+        .eq('is_active', true)
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .single();
+
+      if (error && error.code !== 'PGRST116') {
+        console.error('Error loading custom instructions:', error);
+        return;
+      }
+
+      if (data) {
+        setCustomInstructions(data.custom_prompt_content || '');
+      }
+    } catch (error) {
+      console.error('Error loading custom instructions:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const saveCustomInstructions = async (instructions: string) => {
+    if (!user) return;
+
+    try {
+      setSaving(true);
+
+      // Get customer_id for this user
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (!customer) {
+        throw new Error('No customer found for user');
+      }
+
+      // Check if custom instructions already exist
+      const { data: existing } = await supabase
+        .from('user_prompt_overrides')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('customer_id', customer.id)
+        .eq('prompt_type', 'content_generation')
+        .eq('is_active', true)
+        .single();
+
+      if (existing) {
+        // Update existing record
+        const { error } = await supabase
+          .from('user_prompt_overrides')
+          .update({
+            custom_prompt_content: instructions,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', existing.id);
+
+        if (error) throw error;
+      } else {
+        // Create new record
+        const { error } = await supabase
+          .from('user_prompt_overrides')
+          .insert({
+            user_id: user.id,
+            customer_id: customer.id,
+            custom_prompt_content: instructions,
+            prompt_name: 'Content Generation Instructions',
+            prompt_type: 'content_generation',
+            is_active: true
+          });
+
+        if (error) throw error;
+      }
+
+      setCustomInstructions(instructions);
+      
+      toast({
+        title: "✅ Custom Instructions Updated",
+        description: "Your content generation instructions have been saved successfully.",
+      });
+
+    } catch (error) {
+      console.error('Error saving custom instructions:', error);
+      toast({
+        title: "Error",
+        description: `Failed to save custom instructions: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        variant: "destructive"
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return {
     customInstructions,
-    setCustomInstructions,
-    originalInstructions,
     loading,
     saving,
-    lastUpdated,
     saveCustomInstructions,
-    refreshInstructions,
-    hasChanges: customInstructions !== originalInstructions,
+    refreshInstructions: loadCustomInstructions
   };
 };
