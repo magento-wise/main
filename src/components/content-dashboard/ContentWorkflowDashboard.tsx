@@ -1393,7 +1393,10 @@ const ContentWorkflowDashboard = () => {
                           {instructionsLoading ? 'Loading...' : `${tempCustomInstructions.length} characters`}
                         </div>
                         <Button
-                          onClick={() => saveCustomInstructions(tempCustomInstructions)}
+                          onClick={() => {
+                            console.log('🔥 BUTTON CLICKED - About to save custom instructions:', tempCustomInstructions);
+                            saveCustomInstructions(tempCustomInstructions);
+                          }}
                           disabled={instructionsSaving || instructionsLoading}
                           size="sm"
                           className="bg-indigo-600 hover:bg-indigo-700 text-white"
