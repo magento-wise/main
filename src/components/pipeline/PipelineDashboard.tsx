@@ -231,6 +231,11 @@ const PipelineDashboard = () => {
                   <h3 className="text-lg font-semibold text-white flex items-center">
                     <div className={`w-3 h-3 bg-${config.color}-500 rounded-full mr-2`}></div>
                     {config.name}
+                    {stage === 'publishing' && stageItems.length > 0 && (
+                      <div className="ml-2 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center animate-pulse">
+                        {stageItems.length}
+                      </div>
+                    )}
                   </h3>
                   <Badge className={`bg-${config.color}-500/20 text-${config.color}-400`}>
                     {stageItems.length}
