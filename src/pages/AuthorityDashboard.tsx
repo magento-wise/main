@@ -1338,10 +1338,12 @@ const AuthorityDashboard = () => {
                             </h5>
                             <div className="flex items-center gap-3 text-xs text-slate-400">
                               <span>{item.channel_name}</span>
-                              {item.video_duration && <>
+                              {item.video_duration && (
+                                <span>
                                   <span>•</span>
                                   <span>Duration: {formatVideoDuration(item.video_duration)}</span>
-                                </>}
+                                </span>
+                              )}
                               <span>•</span>
                               
                             </div>
@@ -1358,13 +1360,17 @@ const AuthorityDashboard = () => {
                           
                           {/* Expand/Collapse toggle for summary */}
                           {item.summary && item.summary.length > 150 && <button onClick={() => toggleCardExpansion(item.id)} className="flex items-center gap-1 mt-2 text-xs text-blue-400 hover:text-blue-300 transition-colors">
-                              {expandedCards.has(item.id) ? <>
+                              {expandedCards.has(item.id) ? (
+                                <span className="flex items-center gap-1">
                                   <ChevronUp className="w-3 h-3" />
                                   <span>Show Less</span>
-                                </> : <>
+                                </span>
+                              ) : (
+                                <span className="flex items-center gap-1">
                                   <ChevronDown className="w-3 h-3" />
                                   <span>Show More</span>
-                                </>}
+                                </span>
+                              )}
                             </button>}
                         </div>
 
@@ -1429,32 +1435,34 @@ const AuthorityDashboard = () => {
                                     </Button>
               </div> : activeStage !== 'published' && <div className="grid grid-cols-2 gap-2 mb-2">
                                  {/* Approve and Reject buttons for processing stage */}
-                                 {activeStage === 'processing' ? <>
-                                   <Button onClick={() => {
-                              toast({
-                                title: "Preview Approved",
-                                description: "Article preview has been approved"
-                              });
-                            }} size="sm" variant="ghost" style={{
-                              backgroundColor: '#dcfce7 !important',
-                              color: '#166534',
-                              borderRadius: '6px',
-                              padding: '8px 16px'
-                            }} className="transition-all duration-200 hover:!bg-green-200 !bg-green-50">
-                                     <CheckCircle2 className="w-4 h-4" />
-                                   </Button>
-                                   
-                                    <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" variant="ghost" style={{
-                              backgroundColor: '#fecaca !important',
-                              color: '#991b1b',
-                              borderRadius: '6px',
-                              padding: '8px 16px',
-                              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                              transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
-                            }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
-                                      <X className="w-4 h-4" />
+                                  {activeStage === 'processing' ? (
+                                    <div className="contents">
+                                      <Button onClick={() => {
+                               toast({
+                                 title: "Preview Approved",
+                                 description: "Article preview has been approved"
+                               });
+                             }} size="sm" variant="ghost" style={{
+                               backgroundColor: '#dcfce7 !important',
+                               color: '#166534',
+                               borderRadius: '6px',
+                               padding: '8px 16px'
+                             }} className="transition-all duration-200 hover:!bg-green-200 !bg-green-50">
+                                      <CheckCircle2 className="w-4 h-4" />
                                     </Button>
-                                  </> : activeStage === 'generation' ? <div className="col-span-2">
+                                    
+                                     <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" variant="ghost" style={{
+                               backgroundColor: '#fecaca !important',
+                               color: '#991b1b',
+                               borderRadius: '6px',
+                               padding: '8px 16px',
+                               transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                               transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
+                             }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
+                                       <X className="w-4 h-4" />
+                                     </Button>
+                                    </div>
+                                   ) : activeStage === 'generation' ? <div className="col-span-2">
                               <Button onClick={() => {
                               if (item.content) {
                                 setReviewArticle(item);
@@ -1469,10 +1477,12 @@ const AuthorityDashboard = () => {
                                 <FileText className="w-4 h-4 mr-2" />
                                 {item.content ? 'Review Article' : 'Generating...'}
                               </Button>
-                            </div> : <>
-                               {/* Stage Action Buttons Component */}
-                               <StageActionButtons item={item} stage={activeStage} onAction={handleStageAction} processingActions={processingActions} />
-                            </>}
+                             </div> : (
+                                <div className="col-span-2">
+                                  {/* Stage Action Buttons Component */}
+                                  <StageActionButtons item={item} stage={activeStage} onAction={handleStageAction} processingActions={processingActions} />
+                                </div>
+                             )}
                               </div>}
                              
                              {/* Bottom Row: Edit and More buttons - Hidden for published articles and processing stage */}
@@ -1501,11 +1511,12 @@ const AuthorityDashboard = () => {
                          </div>
                          
                          {/* Animation Overlays */}
-                         {approvingId === item.id && animationStep === 'transition' && <>
-                             {/* Floating Arrow Animation */}
-                             <div className="absolute inset-0 pointer-events-none">
-                               <div className="relative w-full h-full">
-                                 <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+                          {approvingId === item.id && animationStep === 'transition' && (
+                            <div className="absolute inset-0 pointer-events-none">
+                              {/* Floating Arrow Animation */}
+                              <div className="absolute inset-0 pointer-events-none">
+                                <div className="relative w-full h-full">
+                                  <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
                                    <div className="animate-bounce">
                                      <div className="flex items-center text-green-400">
                                        <div className="w-8 h-0.5 bg-green-400 rounded-full animate-pulse"></div>
@@ -1523,8 +1534,9 @@ const AuthorityDashboard = () => {
                                    <span className="font-medium">Moving to Article Generation...</span>
                                  </div>
                                </div>
+                              </div>
                              </div>
-                            </>}
+                          )}
                           
                           {/* Custom Instructions Card - only for final approval stage */}
                           {activeStage === 'final' && (
@@ -1549,10 +1561,12 @@ const AuthorityDashboard = () => {
             <DialogTitle className="text-white flex items-center gap-3">
               <FileText className="w-5 h-5 text-amber-400" />
               {reviewArticle?.title}
-              {reviewArticle?.channel_name && <>
+              {reviewArticle?.channel_name && (
+                <span>
                   <span>•</span>
                   <span>Channel: {reviewArticle.channel_name}</span>
-                </>}
+                </span>
+              )}
             </DialogTitle>
             <DialogDescription className="text-slate-300">
               Review the generated article content before publishing.
