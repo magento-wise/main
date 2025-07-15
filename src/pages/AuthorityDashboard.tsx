@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils';
 import ArticleGenerationProgress from '@/components/ArticleGenerationProgress';
 import { formatVideoDuration } from '@/utils/timeFormat';
 import { StageActionButtons } from '@/components/content-dashboard/StageActionButtons';
+import CustomInstructionsCard from '@/components/content-dashboard/CustomInstructionsCard';
 import { PublishingModal } from '@/components/publishing/PublishingModal';
 
 import ArticleBannerPreview from '@/components/articles/ArticleBannerPreview';
@@ -1523,8 +1524,16 @@ const AuthorityDashboard = () => {
                                  </div>
                                </div>
                              </div>
-                           </>}
-                       </CardContent>
+                            </>}
+                          
+                          {/* Custom Instructions Card - only for final approval stage */}
+                          {activeStage === 'final' && (
+                            <CustomInstructionsCard 
+                              userId={user?.id || ''} 
+                              customerId={customerId || ''} 
+                            />
+                          )}
+                        </CardContent>
                      </Card>;
             })}
           </div>
