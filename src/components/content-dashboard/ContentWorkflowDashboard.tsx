@@ -1069,8 +1069,30 @@ const ContentWorkflowDashboard = () => {
             })()}
           </div>
         ) : (
-          // Multi-stage grid view (when showing all stages)
-          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
+          // Multi-stage grid view with flowing arrows between stages
+          <div className="relative">
+            {/* Flowing Arrow Animation Layer */}
+            <div className="absolute inset-0 hidden 2xl:block pointer-events-none z-0">
+              {Object.keys(stageConfig).slice(0, -1).map((stage, index) => (
+                <div
+                  key={`arrow-${stage}`}
+                  className="absolute top-1/2 transform -translate-y-1/2"
+                  style={{
+                    left: `${((index + 1) * 20) - 10}%`,
+                  }}
+                >
+                  <div className="flex items-center">
+                    <div className="relative w-8 h-0.5">
+                      <div className="absolute inset-0 bg-gradient-to-r from-blue-400/30 to-purple-400/30 rounded-full"></div>
+                      <div className="absolute top-0 h-0.5 w-2 bg-gradient-to-r from-blue-400 to-purple-400 rounded-full animate-bounce"></div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-purple-400 animate-pulse" />
+                  </div>
+                </div>
+              ))}
+            </div>
+            
+            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-6 relative z-10">
             {Object.entries(stageConfig).map(([stageKey, config]) => {
               const stageItems = (groupedItems[stageKey] || []);
               const totalItems = stageItems.length;
@@ -1123,6 +1145,7 @@ const ContentWorkflowDashboard = () => {
                 </Card>
               );
             })}
+            </div>
           </div>
         )}
       </div>
