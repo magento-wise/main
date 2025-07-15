@@ -133,7 +133,8 @@ export const useCustomInstructions = () => {
         if (error) throw error;
       }
 
-      setCustomInstructions(instructions);
+      // Refresh the data from the database to ensure it was saved correctly
+      await loadCustomInstructions();
       
       toast({
         title: "✅ Custom Instructions Updated",

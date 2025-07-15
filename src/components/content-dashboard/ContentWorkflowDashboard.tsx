@@ -66,7 +66,7 @@ const ContentWorkflowDashboard = () => {
   const [tempCustomInstructions, setTempCustomInstructions] = useState('');
 
   // Custom instructions hook
-  const { customInstructions, loading: instructionsLoading, saving: instructionsSaving, saveCustomInstructions } = useCustomInstructions();
+  const { customInstructions, loading: instructionsLoading, saving: instructionsSaving, saveCustomInstructions, refreshInstructions } = useCustomInstructions();
 
   // Banner generation hook
   const { generateBannerForArticle, generatingArticles } = useArticleBannerGeneration({
@@ -85,6 +85,11 @@ const ContentWorkflowDashboard = () => {
   useEffect(() => {
     console.log('🎯 Stage filter changed to:', stageFilter);
   }, [stageFilter]);
+
+  // Sync tempCustomInstructions with customInstructions from the hook
+  useEffect(() => {
+    setTempCustomInstructions(customInstructions);
+  }, [customInstructions]);
 
   console.log('📊 ContentWorkflowDashboard Debug:', {
     userExists: !!user,
