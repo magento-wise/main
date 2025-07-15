@@ -5,10 +5,12 @@ import { User } from '@supabase/supabase-js';
 interface SidebarFooterProps {
   user: User | null;
   onSignOut: () => void;
+  hideToggle?: boolean;
 }
 export function SidebarFooter({
   user,
-  onSignOut
+  onSignOut,
+  hideToggle = false
 }: SidebarFooterProps) {
   const {
     state,
@@ -17,15 +19,17 @@ export function SidebarFooter({
   const isCollapsed = state === 'collapsed';
   return <SidebarFooterPrimitive className="border-t border-sidebar-border">
       <SidebarMenu>
-        {/* Collapse/Expand Button */}
-        <SidebarMenuItem>
-          <SidebarMenuButton onClick={toggleSidebar} className="text-sidebar-foreground hover:bg-sidebar-accent" tooltip={isCollapsed ? "Expand" : "Collapse"}>
-            {isCollapsed ? <ChevronsRight className="h-4 w-4 shrink-0" /> : <ChevronsLeft className="h-4 w-4 shrink-0" />}
-            <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
-              Collapse
-            </span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
+        {/* Collapse/Expand Button - only show on mobile */}
+        {!hideToggle && (
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={toggleSidebar} className="text-sidebar-foreground hover:bg-sidebar-accent" tooltip={isCollapsed ? "Expand" : "Collapse"}>
+              {isCollapsed ? <ChevronsRight className="h-4 w-4 shrink-0" /> : <ChevronsLeft className="h-4 w-4 shrink-0" />}
+              <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
+                Collapse
+              </span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        )}
         
         {/* Sign Out */}
         <SidebarMenuItem>

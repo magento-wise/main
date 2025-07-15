@@ -101,7 +101,7 @@ const AppContent = () => {
         <AppSidebar />
         <SidebarInset className="flex-1">
           <header className="flex h-8 shrink-0 items-center gap-2 border-b px-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-            <SidebarTrigger className="text-foreground hover:bg-accent" />
+            {/* Header content without manual trigger - sidebar now auto-expands on hover */}
           </header>
           <div className="flex-1 overflow-auto">
             <Routes>
