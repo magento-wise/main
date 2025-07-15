@@ -79,14 +79,14 @@ const AppContent = () => {
   }
   
   if (!user) {
-    console.log('App: No user found, showing auth page');
+    console.log('App: No user found, showing marketing page');
     // Not authenticated - render without sidebar
     return (
       <div className="min-h-screen w-full">
         <Routes>
-          <Route path="/" element={<Auth />} />
+          <Route path="/" element={<Index />} />
           <Route path="/auth" element={<Auth />} />
-          <Route path="*" element={<Auth />} />
+          <Route path="*" element={<Index />} />
         </Routes>
       </div>
     );
