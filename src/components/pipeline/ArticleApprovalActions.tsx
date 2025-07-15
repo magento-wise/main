@@ -36,40 +36,22 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
   const handleFinalApproval = async () => {
     setIsProcessing(true);
     try {
-      // Update article to set final approval timestamp
+      // Update article to set final approval timestamp and move directly to publishing
       const { error } = await supabase
         .from('articles')
         .update({
           final_approval_at: new Date().toISOString(),
-          workflow_stage: 'awaiting_banner_approval' // This will trigger banner generation
+          workflow_stage: 'publishing' // Skip banner approval, go directly to publishing
         })
         .eq('id', article.id);
 
       if (error) throw error;
 
-      // Trigger automatic banner generation
-      const { error: bannerError } = await supabase.functions.invoke('auto-banner-generation', {
-        body: {
-          articleId: article.id,
-          userId: userId,
-          customerId: article.customer_id
-        }
+      toast({
+        title: "Article Approved",
+        description: "Article approved successfully and moved to publishing queue.",
+        variant: "default"
       });
-
-      if (bannerError) {
-        console.error('Banner generation failed:', bannerError);
-        toast({
-          title: "Article Approved",
-          description: "Article approved but banner generation failed. You can generate it manually.",
-          variant: "default"
-        });
-      } else {
-        toast({
-          title: "Article Approved & Banner Generating",
-          description: "Article approved successfully. Banner is being generated automatically.",
-          variant: "default"
-        });
-      }
 
       onUpdate?.();
     } catch (error) {
@@ -173,7 +155,7 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
               {isProcessing ? (
                 <><Loader className="w-4 h-4 mr-2 animate-spin" /> Processing...</>
               ) : (
-                <><CheckCircle className="w-4 h-4 mr-2" /> Approve & Generate Banner</>
+                <><CheckCircle className="w-4 h-4 mr-2" /> Approve Article</>
               )}
             </Button>
           )
