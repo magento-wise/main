@@ -526,6 +526,49 @@ const ContentWorkflowDashboard = () => {
     }
   };
 
+  const handleRejectArticle = async (itemId: string, e?: React.MouseEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    
+    setProcessingActions(prev => new Set(prev).add(itemId));
+    
+    try {
+      console.log('🚫 Rejecting article:', itemId);
+      
+      const { error } = await supabase
+        .from('articles')
+        .update({ 
+          status: 'rejected',
+          workflow_stage: 'rejected'
+        })
+        .eq('id', itemId);
+
+      if (error) throw error;
+
+      toast({
+        title: "✅ Article Rejected",
+        description: "Article has been rejected and removed from the approval workflow."
+      });
+      
+      await refresh();
+    } catch (error) {
+      console.error('❌ Error rejecting article:', error);
+      toast({
+        title: "Error",
+        description: "Failed to reject article",
+        variant: "destructive"
+      });
+    } finally {
+      setProcessingActions(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(itemId);
+        return newSet;
+      });
+    }
+  };
+
   const handleManageChannel = (channelName: string) => {
     // Navigate to Channel Manager with pre-selected channel
     navigate(`/channels?channel=${encodeURIComponent(channelName)}`);
@@ -672,6 +715,37 @@ const ContentWorkflowDashboard = () => {
               <RefreshCw className="w-4 h-4 mr-2" />
               Back to Review
             </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="border-orange-500/20 text-orange-400 hover:bg-orange-500/10"
+                  disabled={isProcessing}
+                  aria-label="Reject Article"
+                >
+                  <AlertTriangle className="w-4 h-4 mr-2" />
+                  Reject
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Reject Article</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Are you sure you want to reject this article? This will remove it from the approval workflow and mark it as rejected.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => handleRejectArticle(item.id)}
+                    className="bg-orange-600 hover:bg-orange-700"
+                  >
+                    Reject Article
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button
