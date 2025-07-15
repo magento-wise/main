@@ -72,6 +72,24 @@ serve(async (req) => {
     const strategySettings = customer.strategy_settings || {};
     const brandSettings = customer.brand_settings || {};
     
+    // Fetch custom instructions from user_prompt_overrides
+    console.log('🎯 Fetching custom instructions for content generation...');
+    const { data: customInstructions, error: customInstructionsError } = await supabase
+      .from('user_prompt_overrides')
+      .select('custom_prompt_content, updated_at')
+      .eq('user_id', userId)
+      .eq('customer_id', customer.id)
+      .eq('prompt_type', 'content_generation')
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (customInstructionsError) {
+      console.error('❌ Error fetching custom instructions:', customInstructionsError);
+    }
+
+    const userCustomInstructions = customInstructions?.custom_prompt_content || null;
+    console.log('🎯 Custom instructions found:', userCustomInstructions ? '✅ Yes' : '❌ No');
+    
     await updateProgress(10, "Loading AI enhancement prompts...");
     
     // Get Claude enhancement prompt from platform defaults
@@ -111,6 +129,13 @@ REQUIREMENTS:
 5. Address the audience's challenges and aspirations
 6. Make it SEO-friendly with natural keyword usage
 7. Include a compelling introduction and conclusion
+
+${userCustomInstructions ? `
+**CUSTOM USER INSTRUCTIONS (HIGHEST PRIORITY):**
+${userCustomInstructions}
+
+**CRITICAL:** These custom instructions above must be followed precisely throughout the article generation process.
+` : ''}
 
 Write the complete article now:
 `;

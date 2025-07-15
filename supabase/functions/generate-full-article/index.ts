@@ -330,6 +330,24 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
   const brandVoice = customer.brand_settings?.brand_voice || 'Professional and engaging';
   const targetAudience = customer.audience_aspirations || 'General business audience';
   
+  // Fetch custom instructions from user_prompt_overrides
+  console.log('🎯 Fetching custom instructions for content generation...');
+  const { data: customInstructions, error: customInstructionsError } = await supabaseClient
+    .from('user_prompt_overrides')
+    .select('custom_prompt_content, updated_at')
+    .eq('user_id', userId)
+    .eq('customer_id', customer.id)
+    .eq('prompt_type', 'content_generation')
+    .eq('is_active', true)
+    .maybeSingle();
+
+  if (customInstructionsError) {
+    console.error('❌ Error fetching custom instructions:', customInstructionsError);
+  }
+
+  const userCustomInstructions = customInstructions?.custom_prompt_content || null;
+  console.log('🎯 Custom instructions found:', userCustomInstructions ? '✅ Yes' : '❌ No');
+  
   // Get Claude AI Enhancement Prompt from your prompt center
   console.log('🎯 Fetching Claude AI Enhancement Prompt from prompt center...');
   const { data: enhancementPromptData, error: promptError } = await supabaseClient
@@ -393,6 +411,13 @@ ${userAudienceProfile.techSavviness ? `- **Tech Savviness**: ${userAudienceProfi
 ${userCampaignStrategy ? `- **Campaign Strategy**: ${userCampaignStrategy}` : ''}
 ${userVisualDesign.business_industry ? `- **Industry**: ${userVisualDesign.business_industry}` : ''}
 
+${userCustomInstructions ? `
+**CUSTOM USER INSTRUCTIONS (PRIORITY):**
+${userCustomInstructions}
+
+**IMPORTANT:** These custom instructions above are the user's specific requirements and must be followed precisely throughout the article generation process. They override default settings and should be applied to the tone, style, content structure, and overall approach.
+` : ''}
+
 BRAND IDENTITY:
 - **Brand Voice**: ${brandVoice}
 - **Company**: ${customer.company || 'Professional services'}
@@ -400,7 +425,7 @@ ${userVisualDesign.brand_color_1 ? `- **Primary Brand Color**: ${userVisualDesig
 ${userVisualDesign.design_style ? `- **Design Style**: ${userVisualDesign.design_style}` : ''}
 
 ARTICLE GENERATION REQUIREMENTS:
-1. Write a complete, ready-to-publish article of 1800-2500 words
+1. ${userCustomInstructions ? 'FIRST: Apply the custom user instructions above as the primary guide' : 'Write a complete, ready-to-publish article of 1800-2500 words'}
 2. Create an engaging, SEO-optimized title that aligns with user's content goals
 3. Include a compelling introduction that hooks the specified target audience
 4. Structure with clear headings and subheadings
@@ -410,6 +435,7 @@ ARTICLE GENERATION REQUIREMENTS:
 8. Write in the specified communication style and brand voice
 9. Optimize for the user's target audience and professional level
 10. Make it valuable and shareable content that achieves the user's content goals
+${userCustomInstructions ? '11. ENSURE all custom instructions are implemented throughout the article' : ''}
 
 ARTICLE FORMAT:
 - Title: [Compelling, SEO-optimized title aligned with content goals]
@@ -442,7 +468,16 @@ ${userToneStyle.length > 0 ? `🎨 **Tone & Style**: ${userToneStyle.join(', ')}
 ${userMessageStyle.length > 0 ? `🧠 **Message Psychology**: ${userMessageStyle.join(', ')}` : ''}
 ${userCommunicationStyle ? `💬 **Communication Style**: ${userCommunicationStyle}` : ''}
 ${userContentDepth ? `📊 **Content Depth**: ${userContentDepth}` : ''}
-${userContentLength ? `📏 **Length Target**: ${userContentLength}` : ''}`;
+${userContentLength ? `📏 **Length Target**: ${userContentLength}` : ''}
+
+${userCustomInstructions ? `
+🎯 **CUSTOM USER INSTRUCTIONS (HIGHEST PRIORITY):**
+${userCustomInstructions}
+
+⚠️ **CRITICAL:** These custom instructions above must be implemented throughout the entire article generation process.
+` : ''}
+
+Generate the complete article now, ensuring it perfectly aligns with the user's personalized content strategy${userCustomInstructions ? ' and custom instructions' : ''}.`;
   } else {
     contextSection = `
 DIRECT ARTICLE GENERATION REQUEST:
@@ -455,12 +490,19 @@ ${userToneStyle.length > 0 ? `🎨 **Tone & Style**: ${userToneStyle.join(', ')}
 ${userMessageStyle.length > 0 ? `🧠 **Message Psychology**: ${userMessageStyle.join(', ')}` : ''}
 ${userCommunicationStyle ? `💬 **Communication Style**: ${userCommunicationStyle}` : ''}
 ${userContentDepth ? `📊 **Content Depth**: ${userContentDepth}` : ''}
-${userContentLength ? `📏 **Length Target**: ${userContentLength}` : ''}`;
+${userContentLength ? `📏 **Length Target**: ${userContentLength}` : ''}
+
+${userCustomInstructions ? `
+🎯 **CUSTOM USER INSTRUCTIONS (HIGHEST PRIORITY):**
+${userCustomInstructions}
+
+⚠️ **CRITICAL:** These custom instructions above must be implemented throughout the entire article generation process.
+` : ''}
+
+Generate the complete article now, ensuring it perfectly aligns with the user's personalized content strategy${userCustomInstructions ? ' and custom instructions' : ''}.`;
   }
 
-  const prompt = `${claudePrompt}${contextSection}
-
-Generate the complete article now, ensuring it perfectly aligns with the user's personalized content strategy.`;
+  const prompt = `${claudePrompt}${contextSection}`;
 
   // Generate article content with fallback system
   try {

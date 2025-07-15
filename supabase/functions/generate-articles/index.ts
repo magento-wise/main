@@ -55,6 +55,24 @@ serve(async (req) => {
       throw new Error('Failed to fetch customer settings');
     }
 
+    // Fetch custom instructions from user_prompt_overrides
+    console.log('🎯 Fetching custom instructions for content generation...');
+    const { data: customInstructions, error: customInstructionsError } = await supabaseClient
+      .from('user_prompt_overrides')
+      .select('custom_prompt_content, updated_at')
+      .eq('user_id', user_id)
+      .eq('customer_id', customer_id)
+      .eq('prompt_type', 'content_generation')
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (customInstructionsError) {
+      console.error('❌ Error fetching custom instructions:', customInstructionsError);
+    }
+
+    const userCustomInstructions = customInstructions?.custom_prompt_content || null;
+    console.log('🎯 Custom instructions found:', userCustomInstructions ? '✅ Yes' : '❌ No');
+
     // Extract language from strategy settings, default to English
     let customerLanguage = 'English';
     if (customer?.strategy_settings && typeof customer.strategy_settings === 'object') {
@@ -114,13 +132,20 @@ Requirements:
 - Include relevant subheadings (H2, H3)
 - Write for SEO optimization
 - Make it valuable for the target audience
-- Include practical insights and actionable advice
-- IMPORTANT: Write everything in ${finalLanguage}
+         - Include practical insights and actionable advice
+         - IMPORTANT: Write everything in ${finalLanguage}
+         
+         ${userCustomInstructions ? `
+         **CUSTOM USER INSTRUCTIONS (HIGHEST PRIORITY):**
+         ${userCustomInstructions}
+         
+         **CRITICAL:** These custom instructions above must be followed precisely throughout the article generation process.
+         ` : ''}
 
-Content Strategy Context:
-${customer?.strategy_settings ? JSON.stringify(customer.strategy_settings) : 'Focus on creating valuable, authoritative content'}
+         Content Strategy Context:
+         ${customer?.strategy_settings ? JSON.stringify(customer.strategy_settings) : 'Focus on creating valuable, authoritative content'}
 
-Generate only the article content without any preamble or explanations.
+         Generate only the article content without any preamble or explanations.
 `;
 
         // Generate article content using OpenAI
