@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import { FileText, DollarSign, Timer, TrendingUp, CheckCircle, CheckCircle2, Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play, Edit, User, ExternalLink, MoreVertical, Image as ImageIcon, List, Grid3X3, Calendar, Star, Trash2, RefreshCw, Settings, ChevronDown, ChevronUp, Info, X, Plus, Download, Palette } from 'lucide-react';
+import { useArticleBannerGeneration } from '@/hooks/useArticleBannerGeneration';
 import { useRealtimeData } from '@/hooks/useRealtimeData';
 import { toast } from '@/hooks/use-toast';
 import { useDirectApiGeneration } from '@/hooks/useDirectApiGeneration';
@@ -262,6 +263,17 @@ const AuthorityDashboard = () => {
     user
   } = useAuth();
   const navigate = useNavigate();
+  
+  // Banner generation hook
+  const { generateBannerForArticle, generatingArticles } = useArticleBannerGeneration({
+    onSuccess: (articleId, bannerUrl) => {
+      toast({
+        title: "Banner Generated",
+        description: "Article banner has been generated successfully",
+      });
+      refetch(); // Refresh the data to show the new banner
+    }
+  });
   const [stats, setStats] = useState<UserStats>({
     totalArticles: 0,
     approvedArticles: 0,
@@ -1302,12 +1314,36 @@ const AuthorityDashboard = () => {
                                    AI Banner
                                  </Badge>
                                </div>}
-                             {/* Play button overlay - only for YouTube thumbnails */}
-                             {(activeStage !== 'banner' || !item.featured_image_url) && <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity">
-                                 <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-                                   <Play className="w-6 h-6 text-white ml-1" />
-                                 </div>
-                               </div>}
+                              {/* Play button overlay - only for YouTube thumbnails */}
+                              {(activeStage !== 'banner' || !item.featured_image_url) && <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                                    <Play className="w-6 h-6 text-white ml-1" />
+                                  </div>
+                                </div>}
+                              
+                              {/* Banner Generation Icon - only for "final" stage */}
+                              {activeStage === 'final' && <div className="absolute top-2 left-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Button
+                                        size="sm"
+                                        variant="secondary"
+                                        onClick={() => generateBannerForArticle(item.id, item.title || item.suggested_title || 'Article')}
+                                        disabled={generatingArticles.has(item.id)}
+                                        className="bg-purple-600 hover:bg-purple-700 text-white border-0 h-8 w-8 p-0"
+                                      >
+                                        {generatingArticles.has(item.id) ? (
+                                          <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                        ) : (
+                                          <ImageIcon className="w-4 h-4" />
+                                        )}
+                                      </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      <p>{generatingArticles.has(item.id) ? 'Generating banner...' : 'Generate post banner'}</p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </div>}
                            </div>
                          </div>}
                       
