@@ -230,9 +230,16 @@ serve(async (req) => {
 })
 
 function generateBannerPrompt(article: any, bannerSettings: any, bannerPromptData: any): string {
-  // Start with custom base prompt if available (from /banner-prompt)
+  // Create a unique, article-specific base prompt
   let basePrompt = bannerPromptData?.base_prompt_template || 
-    `Create a professional, high-quality banner image for an article titled "${article.title}".`
+    `Create a professional, visually striking banner image for an article titled "${article.title}". The image should visually represent the article's topic and theme.`
+  
+  // If we have article content or excerpt, use it to make the prompt more specific
+  if (article.excerpt) {
+    basePrompt += ` Article context: ${article.excerpt.substring(0, 200)}.`
+  } else if (article.content) {
+    basePrompt += ` Article context: ${article.content.substring(0, 200)}.`
+  }
   
   // Add brand colors from banner settings (from /banner-settings)
   let colorPrompt = ""
@@ -275,7 +282,7 @@ function generateBannerPrompt(article: any, bannerSettings: any, bannerPromptDat
 
   // Add technical specifications from banner prompt (from /banner-prompt)  
   let techSpecs = bannerPromptData?.technical_specifications || 
-    " The image should be modern, clean, and professional. Aspect ratio 16:9. High resolution and suitable for web use."
+    " The image should be modern, clean, and professional. Do not include any text or words in the image. Aspect ratio 16:9. High resolution and suitable for web use."
 
   return basePrompt + colorPrompt + stylePrompt + businessPrompt + elementsPrompt + customInstructions + techSpecs
 }
