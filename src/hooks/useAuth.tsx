@@ -27,7 +27,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         // Set up auth state listener first
         const { data: { subscription } } = supabase.auth.onAuthStateChange(
           async (event, session) => {
-            console.log('Auth state change:', event, session?.user?.id);
+            console.log('Auth state change:', event, session?.user?.email || 'No user');
             
             if (!mounted) return;
 
@@ -44,12 +44,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             }
 
             if (event === 'SIGNED_IN') {
-              console.log('User signed in successfully:', session?.user?.email);
-              // Don't redirect here, let the Index component handle it
+              console.log('User signed in successfully via OAuth:', session?.user?.email);
+              // Force a small delay to ensure state is fully updated
+              setTimeout(() => {
+                if (mounted) {
+                  setLoading(false);
+                }
+              }, 100);
+            } else {
+              // Set loading to false after processing auth state
+              setLoading(false);
             }
-
-            // Set loading to false after processing auth state
-            setLoading(false);
           }
         );
 

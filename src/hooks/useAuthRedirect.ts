@@ -41,22 +41,51 @@ export const useAuthRedirect = () => {
           return;
         }
         
-        // Check if we're coming back from OAuth (Google/Apple login)
+        // Check if we're coming back from OAuth (Google/Apple login)  
         const hashParams = new URLSearchParams(window.location.hash.substring(1));
+        const urlParams = new URLSearchParams(window.location.search);
         const accessToken = hashParams.get('access_token');
         const refreshToken = hashParams.get('refresh_token');
+        const authCode = urlParams.get('code');
         
-        if (accessToken) {
-          console.log('OAuth tokens detected, setting session...');
-          // Let Supabase handle the OAuth callback
-          const { data, error } = await supabase.auth.getSession();
-          if (data.session) {
-            console.log('OAuth login successful, redirecting...');
-            // Clear the hash from URL
-            window.history.replaceState(null, '', window.location.pathname);
-            // Redirect to main app
-            navigate('/', { replace: true });
-            return;
+        if (accessToken || authCode) {
+          console.log('OAuth callback detected, processing...', { accessToken: !!accessToken, authCode: !!authCode });
+          try {
+            // For auth code flow, explicitly handle the exchange
+            if (authCode) {
+              console.log('Processing auth code flow...');
+              // Clear URL to prevent reprocessing
+              window.history.replaceState(null, '', window.location.pathname);
+              
+              // Force refresh session to trigger auth code exchange
+              await supabase.auth.refreshSession();
+              
+              // Wait for auth state to update
+              await new Promise(resolve => setTimeout(resolve, 2000));
+            }
+            
+            // Check for session after OAuth processing
+            const { data, error } = await supabase.auth.getSession();
+            console.log('Session check after OAuth:', data.session ? 'Session found' : 'No session');
+            
+            if (data.session) {
+              console.log('OAuth login successful, user:', data.session.user.email);
+              // Redirect to main app
+              navigate('/', { replace: true });
+              return;
+            } else {
+              console.log('No session found after OAuth, retrying...');
+              // Retry once more
+              await new Promise(resolve => setTimeout(resolve, 1000));
+              const { data: retryData } = await supabase.auth.getSession();
+              if (retryData.session) {
+                console.log('OAuth session found on retry');
+                navigate('/', { replace: true });
+                return;
+              }
+            }
+          } catch (error) {
+            console.error('OAuth processing error:', error);
           }
         }
 
