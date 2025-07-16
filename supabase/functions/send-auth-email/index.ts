@@ -35,7 +35,7 @@ const handler = async (req: Request): Promise<Response> => {
   try {
     // Validate authorization token from Supabase auth webhook
     const authSecret = req.headers.get("Authorization")?.replace("Bearer ", "");
-    if (authSecret !== Deno.env.get("SUPABASE_AUTH_HOOK_SECRET")) {
+    if (authSecret !== Deno.env.get("AUTH_HOOK_SECRET")) {
       return new Response("Unauthorized", { status: 401 });
     }
 
