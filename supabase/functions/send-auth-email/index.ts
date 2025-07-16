@@ -77,6 +77,13 @@ const handler = async (req: Request): Promise<Response> => {
       tokenHash = payload.user.token_hash || '';
       redirectTo = payload.user.redirect_to || '';
       siteUrl = payload.user.site_url || 'https://authorityrank.app';
+    } else if (payload.claims) {
+      // Handle auth hook payload structure
+      email = payload.claims.email || '';
+      emailActionType = 'signup';
+      tokenHash = '';
+      redirectTo = 'https://authorityrank.app/';
+      siteUrl = 'https://authorityrank.app';
     } else {
       console.error('❌ Unknown payload structure:', payload);
       // Try to extract email from any available field
