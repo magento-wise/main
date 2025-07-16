@@ -39,9 +39,52 @@ const handler = async (req: Request): Promise<Response> => {
     console.log('🔧 Webhook validation temporarily disabled for testing');
     
     const body = await req.text();
-    const payload: AuthEmailPayload = JSON.parse(body);
-    console.log('📧 Processing email for:', payload.record.email);
-    console.log('📧 Full payload:', JSON.stringify(payload, null, 2));
+    console.log('🔍 Raw request body:', body);
+    
+    let payload: any;
+    try {
+      payload = JSON.parse(body);
+    } catch (parseError) {
+      console.error('❌ Failed to parse JSON:', parseError);
+      return new Response(JSON.stringify({ error: "Invalid JSON payload" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
+    
+    console.log('🔍 Parsed payload structure:', JSON.stringify(payload, null, 2));
+    
+    // Handle different payload structures
+    let email: string;
+    let emailActionType: string;
+    let tokenHash: string;
+    let redirectTo: string;
+    let siteUrl: string;
+    
+    if (payload.record) {
+      // New webhook structure
+      email = payload.record.email;
+      emailActionType = payload.record.email_action_type;
+      tokenHash = payload.record.token_hash;
+      redirectTo = payload.record.redirect_to;
+      siteUrl = payload.record.site_url;
+    } else if (payload.user && payload.email_data) {
+      // Old webhook structure
+      email = payload.user.email;
+      emailActionType = payload.email_data.email_action_type;
+      tokenHash = payload.email_data.token_hash;
+      redirectTo = payload.email_data.redirect_to;
+      siteUrl = payload.email_data.site_url;
+    } else {
+      console.error('❌ Unknown payload structure:', payload);
+      return new Response(JSON.stringify({ error: "Unknown payload structure" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
+    
+    console.log('📧 Processing email for:', email);
+    console.log('📧 Email action type:', emailActionType);
     
     // Get sender email from configuration
     const { data: emailConfig, error: configError } = await supabase
@@ -56,14 +99,12 @@ const handler = async (req: Request): Promise<Response> => {
     
     const senderEmail = emailConfig?.setting_value || 'noreply@authorityrank.app';
     
-    const { email, email_action_type, token_hash, redirect_to, site_url } = payload.record;
-
     let subject = "";
     let htmlContent = "";
 
-    if (email_action_type === 'recovery') {
+    if (emailActionType === 'recovery') {
       subject = "Reset Your Password - AuthorityRank";
-      const resetUrl = `${site_url}/auth/v1/verify?token=${token_hash}&type=recovery&redirect_to=${redirect_to}`;
+      const resetUrl = `${siteUrl}/auth/v1/verify?token=${tokenHash}&type=recovery&redirect_to=${redirectTo}`;
       
       htmlContent = `
         <!DOCTYPE html>
@@ -110,9 +151,9 @@ const handler = async (req: Request): Promise<Response> => {
         </body>
         </html>
       `;
-    } else if (email_action_type === 'signup') {
+    } else if (emailActionType === 'signup') {
       subject = "Welcome to AuthorityRank - Confirm Your Email";
-      const confirmUrl = `${site_url}/auth/v1/verify?token=${token_hash}&type=signup&redirect_to=${redirect_to}`;
+      const confirmUrl = `${siteUrl}/auth/v1/verify?token=${tokenHash}&type=signup&redirect_to=${redirectTo}`;
       
       htmlContent = `
         <!DOCTYPE html>
@@ -163,7 +204,7 @@ const handler = async (req: Request): Promise<Response> => {
       htmlContent = `
         <h1>AuthorityRank</h1>
         <p>Please use the following link to complete your request:</p>
-        <p><a href="${site_url}/auth/v1/verify?token=${token_hash}&type=${email_action_type}&redirect_to=${redirect_to}">Click here</a></p>
+        <p><a href="${siteUrl}/auth/v1/verify?token=${tokenHash}&type=${emailActionType}&redirect_to=${redirectTo}">Click here</a></p>
         <p>Best regards,<br>The AuthorityRank Team</p>
       `;
     }
