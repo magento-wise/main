@@ -15,17 +15,18 @@ const corsHeaders = {
 };
 
 interface AuthEmailPayload {
-  user: {
-    email: string;
+  type: string;
+  table: string;
+  schema: string;
+  record: {
     id: string;
-  };
-  email_data: {
-    token: string;
+    email: string;
+    email_action_type: 'recovery' | 'signup' | 'invite' | 'magiclink';
     token_hash: string;
     redirect_to: string;
-    email_action_type: 'recovery' | 'signup' | 'invite' | 'magiclink';
     site_url: string;
   };
+  old_record: any;
 }
 
 const handler = async (req: Request): Promise<Response> => {
@@ -39,7 +40,9 @@ const handler = async (req: Request): Promise<Response> => {
     
     const body = await req.text();
     const payload: AuthEmailPayload = JSON.parse(body);
-    console.log('📧 Processing email for:', payload.user.email);
+    console.log('📧 Processing email for:', payload.record.email);
+    console.log('📧 Full payload:', JSON.stringify(payload, null, 2));
+    
     // Get sender email from configuration
     const { data: emailConfig, error: configError } = await supabase
       .from('email_configuration')
@@ -53,9 +56,7 @@ const handler = async (req: Request): Promise<Response> => {
     
     const senderEmail = emailConfig?.setting_value || 'noreply@authorityrank.app';
     
-    const { user, email_data } = payload;
-    const { email } = user;
-    const { token, token_hash, redirect_to, email_action_type, site_url } = email_data;
+    const { email, email_action_type, token_hash, redirect_to, site_url } = payload.record;
 
     let subject = "";
     let htmlContent = "";
