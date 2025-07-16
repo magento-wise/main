@@ -36,6 +36,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { HeaderRegenerateBanner } from '@/components/header/HeaderRegenerateBanner';
+import MonitoringStrip from '@/components/dashboard/MonitoringStrip';
 
 interface DashboardStats {
   totalArticles: number;
@@ -338,6 +339,9 @@ const Dashboard = () => {
             </Card>
           </CardContent>
         </Card>
+
+        {/* System Monitoring Strip */}
+        <MonitoringStrip />
 
         {/* Enhanced KPI Stats Grid - Only show when there's meaningful data */}
         {(stats.totalArticles > 0 || hasData) && (
