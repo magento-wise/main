@@ -33,32 +33,10 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    // For auth webhooks, we use the AUTHORITY_RANK_AUTH_TOKEN for validation
-    const authHeader = req.headers.get('authorization');
-    const expectedToken = Deno.env.get('AUTHORITY_RANK_AUTH_TOKEN');
-    
-    if (!authHeader || !expectedToken) {
-      console.error('Missing authorization header or AUTHORITY_RANK_AUTH_TOKEN');
-      return new Response(
-        JSON.stringify({ error: 'Unauthorized' }),
-        { 
-          status: 401, 
-          headers: { "Content-Type": "application/json", ...corsHeaders } 
-        }
-      );
-    }
-
-    // Extract token from "Bearer TOKEN" format
-    const token = authHeader.replace('Bearer ', '');
-    if (token !== expectedToken) {
-      console.error('Invalid authorization token');
-      return new Response(
-        JSON.stringify({ error: 'Unauthorized' }),
-        { 
-          status: 401, 
-          headers: { "Content-Type": "application/json", ...corsHeaders } 
-        }
-      );
+    // Validate authorization token from Supabase auth webhook
+    const authSecret = req.headers.get("Authorization")?.replace("Bearer ", "");
+    if (authSecret !== Deno.env.get("SUPABASE_AUTH_HOOK_SECRET")) {
+      return new Response("Unauthorized", { status: 401 });
     }
 
     console.log('✅ Authorization validated successfully');
