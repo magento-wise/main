@@ -54,30 +54,42 @@ const handler = async (req: Request): Promise<Response> => {
     
     console.log('🔍 Parsed payload structure:', JSON.stringify(payload, null, 2));
     
-    // Handle different payload structures
+    // Handle different payload structures from Supabase webhooks
     let email: string;
     let emailActionType: string;
     let tokenHash: string;
     let redirectTo: string;
     let siteUrl: string;
     
-    if (payload.record) {
-      // New webhook structure
-      email = payload.record.email;
-      emailActionType = payload.record.email_action_type;
-      tokenHash = payload.record.token_hash;
-      redirectTo = payload.record.redirect_to;
-      siteUrl = payload.record.site_url;
-    } else if (payload.user && payload.email_data) {
-      // Old webhook structure
-      email = payload.user.email;
-      emailActionType = payload.email_data.email_action_type;
-      tokenHash = payload.email_data.token_hash;
-      redirectTo = payload.email_data.redirect_to;
-      siteUrl = payload.email_data.site_url;
+    // For auth webhooks, the data comes in different structures
+    if (payload.type === 'INSERT' && payload.table === 'auth_flow_state') {
+      // Handle auth flow state webhook
+      const record = payload.record;
+      email = record.email || '';
+      emailActionType = record.auth_code_type || 'signup';
+      tokenHash = record.code_challenge || '';
+      redirectTo = record.redirect_to || '';
+      siteUrl = record.site_url || 'https://authorityrank.app';
+    } else if (payload.user) {
+      // Handle user-based webhook
+      email = payload.user.email || '';
+      emailActionType = payload.user.email_action_type || 'signup';
+      tokenHash = payload.user.token_hash || '';
+      redirectTo = payload.user.redirect_to || '';
+      siteUrl = payload.user.site_url || 'https://authorityrank.app';
     } else {
       console.error('❌ Unknown payload structure:', payload);
-      return new Response(JSON.stringify({ error: "Unknown payload structure" }), {
+      // Try to extract email from any available field
+      email = payload.email || payload.record?.email || '';
+      emailActionType = 'signup';
+      tokenHash = payload.token_hash || payload.record?.token_hash || '';
+      redirectTo = payload.redirect_to || payload.record?.redirect_to || '';
+      siteUrl = payload.site_url || payload.record?.site_url || 'https://authorityrank.app';
+    }
+    
+    if (!email) {
+      console.error('❌ No email found in payload');
+      return new Response(JSON.stringify({ error: "No email found in payload" }), {
         status: 400,
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
