@@ -10,10 +10,15 @@ export const SystemHealthIndicator: React.FC = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
+        // Update system health check first
+        await supabase.functions.invoke('system-health-update');
+        
         // Fetch system config
         const configResponse = await supabase
           .from('system_config')
           .select('enable_auto_monitoring, last_global_check')
+          .order('id', { ascending: false })
+          .limit(1)
           .single();
 
         if (configResponse.error) throw configResponse.error;
@@ -27,6 +32,11 @@ export const SystemHealthIndicator: React.FC = () => {
     };
 
     fetchData();
+    
+    // Set up interval to update every 5 minutes
+    const interval = setInterval(fetchData, 5 * 60 * 1000);
+    
+    return () => clearInterval(interval);
   }, []);
 
   const getHealthStatus = () => {

@@ -2625,6 +2625,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      update_system_health_check: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       user_has_privilege: {
         Args: {
           p_user_id: string

@@ -1,5 +1,8 @@
 project_id = "kwouztrxlpqynyzsxutq"
 
+[functions.system-health-update]
+verify_jwt = false
+
 [api]
 enabled = true
 port = 54321
