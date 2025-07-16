@@ -330,23 +330,38 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
   const brandVoice = customer.brand_settings?.brand_voice || 'Professional and engaging';
   const targetAudience = customer.audience_aspirations || 'General business audience';
   
-  // Fetch custom instructions from user_prompt_overrides
-  console.log('🎯 Fetching custom instructions for content generation...');
+  // Fetch ALL custom instructions from /strategy page
+  console.log('🎯 Fetching ALL custom instructions from /strategy page...');
   const { data: customInstructions, error: customInstructionsError } = await supabaseClient
     .from('user_prompt_overrides')
-    .select('custom_prompt_content, updated_at')
+    .select('custom_prompt_content, updated_at, metadata')
     .eq('user_id', userId)
     .eq('customer_id', customer.id)
     .eq('prompt_type', 'content_generation')
     .eq('is_active', true)
-    .maybeSingle();
+    .order('created_at', { ascending: false });
 
   if (customInstructionsError) {
     console.error('❌ Error fetching custom instructions:', customInstructionsError);
   }
 
-  const userCustomInstructions = customInstructions?.custom_prompt_content || null;
-  console.log('🎯 Custom instructions found:', userCustomInstructions ? '✅ Yes' : '❌ No');
+  // Extract user's personalized strategy settings first
+  const strategySettings = customer.strategy_settings || {};
+  console.log('🧠 User strategy settings found:', Object.keys(strategySettings).length > 0);
+  
+  // Combine ALL custom instructions from strategy page
+  const allCustomInstructions = customInstructions?.map(inst => inst.custom_prompt_content).filter(Boolean) || [];
+  console.log('🎯 Custom instructions found:', allCustomInstructions.length, 'active instructions');
+  
+  // Also get the free prompt from strategy settings
+  const strategyCustomPrompt = strategySettings.customPrompt || '';
+  if (strategyCustomPrompt) {
+    allCustomInstructions.push(strategyCustomPrompt);
+    console.log('🎯 Strategy custom prompt added');
+  }
+
+  // Combine all custom instructions
+  const userCustomInstructions = allCustomInstructions.length > 0 ? allCustomInstructions.join('\n\n') : null;
   
   // Get Claude AI Enhancement Prompt from your prompt center
   console.log('🎯 Fetching Claude AI Enhancement Prompt from prompt center...');
@@ -368,9 +383,7 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
     console.log('⚠️ No Claude enhancement prompt found in Prompt Center, using fallback');
   }
 
-  // Extract user's personalized strategy settings
-  const strategySettings = customer.strategy_settings || {};
-  console.log('🧠 User strategy settings found:', Object.keys(strategySettings).length > 0);
+  // Build comprehensive user strategy context (already defined above)
   
   // Build comprehensive user strategy context
   const userContentGoals = strategySettings.contentGoals || [];
