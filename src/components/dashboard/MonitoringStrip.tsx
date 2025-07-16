@@ -298,7 +298,7 @@ const MonitoringStrip: React.FC = () => {
 
           <div className="flex items-center gap-2">
             {smartAlerts.length > 0 && (
-              <Badge variant="outline" className="bg-yellow-500/20 text-yellow-300 border-yellow-500/30">
+              <Badge variant="warning" className="font-medium">
                 {smartAlerts.length} Alert{smartAlerts.length > 1 ? 's' : ''}
               </Badge>
             )}
