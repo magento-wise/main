@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "npm:resend@2.0.0";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+import { Webhook } from 'https://esm.sh/standardwebhooks@1.0.0';
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 const supabase = createClient(
@@ -33,19 +34,26 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
-    // Validate authorization token from Supabase auth webhook
-    const authSecret = req.headers.get("Authorization")?.replace("Bearer ", "");
+    // Validate webhook signature using standardwebhooks
     const hookSecret = Deno.env.get("AUTH_HOOK_SECRET");
-    
-    console.log('Received auth secret:', authSecret);
-    console.log('Expected hook secret:', hookSecret);
-    
-    if (authSecret !== hookSecret) {
-      console.error('Authorization failed - secrets do not match');
-      return new Response("Hook requires authorization token", { status: 500 });
+    if (!hookSecret) {
+      console.error('AUTH_HOOK_SECRET not found');
+      return new Response("Internal server error", { status: 500 });
     }
 
-    console.log('✅ Authorization validated successfully');
+    const body = await req.text();
+    const headers = Object.fromEntries(req.headers);
+    
+    const wh = new Webhook(hookSecret);
+    let payload: AuthEmailPayload;
+    
+    try {
+      payload = wh.verify(body, headers) as AuthEmailPayload;
+      console.log('✅ Webhook signature validated successfully');
+    } catch (err) {
+      console.error('❌ Webhook validation failed:', err);
+      return new Response("Hook requires authorization token", { status: 500 });
+    }
     // Get sender email from configuration
     const { data: emailConfig, error: configError } = await supabase
       .from('email_configuration')
@@ -56,10 +64,9 @@ const handler = async (req: Request): Promise<Response> => {
     if (configError) {
       console.error('Error fetching email config:', configError);
     }
-
+    
     const senderEmail = emailConfig?.setting_value || 'noreply@authorityrank.app';
     
-    const payload: AuthEmailPayload = await req.json();
     const { user, email_data } = payload;
     const { email } = user;
     const { token, token_hash, redirect_to, email_action_type, site_url } = email_data;
