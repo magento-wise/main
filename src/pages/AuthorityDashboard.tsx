@@ -422,14 +422,12 @@ const AuthorityDashboard = () => {
     });
     let stageItems: any[] = [];
     switch (stage) {
-      case 'review':
-        // Stage 1: Awaiting Review - article_previews with pending/processing status
-        stageItems = articlePreviews?.filter(item => (item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') && !item.approved_at && !item.moved_to_generation_at) || [];
-        console.log('Review items found:', stageItems.length, stageItems);
-        break;
-      case 'generation':
-        // Stage 1.5: Generating Articles - articles currently being generated
-        stageItems = articles?.filter(a => a.workflow_stage === 'queued_for_generation' || a.workflow_stage === 'full_generation' || a.workflow_stage === 'generating_full_article' || a.status === 'generating') || [];
+      case 'processing':
+        // Combined Stage: Processing - both article_previews and articles being generated
+        const reviewItems = articlePreviews?.filter(item => (item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') && !item.approved_at && !item.moved_to_generation_at) || [];
+        const generationItems = articles?.filter(a => a.workflow_stage === 'queued_for_generation' || a.workflow_stage === 'full_generation' || a.workflow_stage === 'generating_full_article' || a.status === 'generating') || [];
+        stageItems = [...reviewItems, ...generationItems];
+        console.log('Processing items found:', stageItems.length, 'reviews:', reviewItems.length, 'generation:', generationItems.length);
         break;
       case 'final':
         // Stage 2: Awaiting Final Approval - articles with content awaiting final approval (includes banner approval)
@@ -456,35 +454,39 @@ const AuthorityDashboard = () => {
 
   // Helper function to get article count by stage with search filtering
   const getArticleCountByStage = (stage: StageType) => {
-    let stageItems: any[] = [];
-    switch (stage) {
-      case 'review':
-        // Stage 1: Awaiting Review - article_previews with pending/processing status
-        stageItems = articlePreviews?.filter(item => (item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') && !item.approved_at && !item.moved_to_generation_at) || [];
-        break;
-      case 'generation':
-        // Stage 1.5: Generating Articles - articles currently being generated
-        stageItems = articles?.filter(a => a.workflow_stage === 'queued_for_generation' || a.workflow_stage === 'full_generation' || a.workflow_stage === 'generating_full_article' || a.status === 'generating') || [];
-        break;
-      case 'final':
-        // Stage 2: Awaiting Final Approval - articles with content awaiting final approval (includes banner approval)
-        stageItems = articles?.filter(a => a.workflow_stage === 'awaiting_final_approval' || a.workflow_stage === 'awaiting_banner_approval' || (a.content && a.workflow_stage === 'draft' && a.status === 'ready')) || [];
-        break;
-      case 'queue':
-        // Stage 3: Publishing Queue - articles ready for publishing
-        stageItems = articles?.filter(a => a.workflow_stage === 'queued_for_publishing' || a.workflow_stage === 'publishing') || [];
-        break;
-      case 'published':
-        // Stage 5: Recently Published - articles that are published
-        stageItems = articles?.filter(a => a.status === 'published') || [];
-        break;
-      default:
-        stageItems = [];
-    }
+    try {
+      let stageItems: any[] = [];
+      switch (stage) {
+        case 'processing':
+          // Combined Stage: Processing - both article_previews and articles being generated
+          const reviewItems = articlePreviews?.filter(item => (item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') && !item.approved_at && !item.moved_to_generation_at) || [];
+          const generationItems = articles?.filter(a => a.workflow_stage === 'queued_for_generation' || a.workflow_stage === 'full_generation' || a.workflow_stage === 'generating_full_article' || a.status === 'generating') || [];
+          stageItems = [...reviewItems, ...generationItems];
+          break;
+        case 'final':
+          // Stage 2: Awaiting Final Approval - articles with content awaiting final approval (includes banner approval)
+          stageItems = articles?.filter(a => a.workflow_stage === 'awaiting_final_approval' || a.workflow_stage === 'awaiting_banner_approval' || (a.content && a.workflow_stage === 'draft' && a.status === 'ready')) || [];
+          break;
+        case 'queue':
+          // Stage 3: Publishing Queue - articles ready for publishing
+          stageItems = articles?.filter(a => a.workflow_stage === 'queued_for_publishing' || a.workflow_stage === 'publishing') || [];
+          break;
+        case 'published':
+          // Stage 4: Published - articles that have been published
+          stageItems = articles?.filter(a => a.status === 'published' && a.published_at) || [];
+          break;
+        default:
+          stageItems = [];
+      }
 
-    // Apply search filter if query exists
-    const filteredItems = filterArticlesBySearch(stageItems);
-    return filteredItems.length;
+      // Apply search filter if query exists
+      const filteredItems = filterArticlesBySearch(stageItems);
+      return filteredItems.length;
+    } catch (error) {
+      console.error('Failed to get article count by stage:', error);
+      return 0;
+    }
+  };
   };
 
   // Pre-removal analysis: Count articles in "Awaiting Review" from this channel
@@ -1350,11 +1352,11 @@ const AuthorityDashboard = () => {
                       
                       {/* Content */}
                       <div className={`${viewMode === 'list' && item.video_id ? 'lg:col-span-10' : 'flex-1'}`}>
-                        <div className="flex items-center gap-3 mb-3">
-                          <div className={`w-2 h-2 rounded-full ${activeStage === 'processing' ? 'bg-slate-400' : activeStage === 'review' ? 'bg-blue-400' : activeStage === 'generation' ? 'bg-amber-400 animate-pulse' : activeStage === 'final' ? 'bg-green-400' : activeStage === 'queue' ? 'bg-indigo-400' : activeStage === 'published' ? 'bg-emerald-400' : 'bg-gray-400'}`} />
-                           <Badge variant="outline" className={`${activeStage === 'processing' ? 'text-slate-400 border-slate-600 bg-slate-900/30' : activeStage === 'review' ? 'text-blue-400 border-blue-600 bg-blue-900/30' : activeStage === 'generation' ? 'text-amber-400 border-amber-600 bg-amber-900/30' : activeStage === 'final' ? 'text-green-400 border-green-600 bg-green-900/30' : activeStage === 'queue' ? 'text-indigo-400 border-indigo-600 bg-indigo-900/30' : activeStage === 'published' ? 'text-emerald-400 border-emerald-600 bg-emerald-900/30' : 'text-gray-400 border-gray-600 bg-gray-900/30'}`}>
-                             {activeStage === 'processing' ? 'Processing' : activeStage === 'review' ? 'Ready for Review' : activeStage === 'generation' ? 'Generating' : activeStage === 'final' ? 'Final Review' : activeStage === 'queue' ? 'Publishing Queue' : activeStage === 'published' ? 'Published' : 'Active'}
-                           </Badge>
+                         <div className="flex items-center gap-3 mb-3">
+                           <div className={`w-2 h-2 rounded-full ${activeStage === 'processing' ? 'bg-blue-400' : activeStage === 'final' ? 'bg-green-400' : activeStage === 'queue' ? 'bg-indigo-400' : activeStage === 'published' ? 'bg-emerald-400' : 'bg-gray-400'}`} />
+                            <Badge variant="outline" className={`${activeStage === 'processing' ? 'text-blue-400 border-blue-600 bg-blue-900/30' : activeStage === 'final' ? 'text-green-400 border-green-600 bg-green-900/30' : activeStage === 'queue' ? 'text-indigo-400 border-indigo-600 bg-indigo-900/30' : activeStage === 'published' ? 'text-emerald-400 border-emerald-600 bg-emerald-900/30' : 'text-gray-400 border-gray-600 bg-gray-900/30'}`}>
+                              {activeStage === 'processing' ? 'Processing' : activeStage === 'final' ? 'Final Review' : activeStage === 'queue' ? 'Publishing Queue' : activeStage === 'published' ? 'Published' : 'Active'}
+                            </Badge>
                            <CustomInstructionsIndicator 
                              articleId={item.id} 
                              customerId={customerId || ''} 
@@ -1372,8 +1374,8 @@ const AuthorityDashboard = () => {
                           {item.suggested_title || item.title || item.video_title || 'Processing...'}
                         </h4>
                         
-                        {/* Original Video Information - Enhanced */}
-                        {activeStage === 'review' && item.video_title && <div className="mb-3 p-3 bg-slate-800/50 rounded-lg border border-slate-700/50">
+                         {/* Original Video Information - Enhanced */}
+                         {activeStage === 'processing' && item.video_title && <div className="mb-3 p-3 bg-slate-800/50 rounded-lg border border-slate-700/50">
                             <div className="flex items-center gap-2 mb-2">
                               <Play className="w-4 h-4 text-slate-400" />
                               <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Original Video</span>
@@ -1445,8 +1447,8 @@ const AuthorityDashboard = () => {
                         
                         
                         
-                         {/* Generation Progress for articles being generated */}
-                         {activeStage === 'generation' && item.status === 'generating_full_article' && <div className="mb-4">
+                          {/* Generation Progress for articles being generated */}
+                          {activeStage === 'processing' && item.status === 'generating_full_article' && <div className="mb-4">
                              <ArticleGenerationProgress articleId={item.id} customerId={customerId} onComplete={() => {
                           console.log('Article generation completed:', item.id);
                           refetch(); // Refresh data when generation completes
@@ -1455,7 +1457,7 @@ const AuthorityDashboard = () => {
                          
                           {/* New 2x3 Button Grid Layout */}
                           <div className="w-full">
-                            {activeStage === 'review' ? <div className="grid grid-cols-3 gap-2 mb-2">
+                            {activeStage === 'processing' ? <div className="grid grid-cols-3 gap-2 mb-2">
                                 {/* Icon buttons: Approve, Review, Reject */}
                                 <Button onClick={() => handleApproveWithAnimation(item)} disabled={approvingId === item.id} className={`px-4 py-2 rounded-md transition-all duration-500 transform ${approvingId === item.id && animationStep === 'initial' ? 'bg-green-200 text-green-800 border-green-300 scale-105 shadow-lg shadow-green-400/50' : 'bg-green-100 hover:bg-green-200 text-green-800 hover:scale-102'}`} size="sm" style={{
                             backgroundColor: '#dcfce7',
@@ -1509,7 +1511,7 @@ const AuthorityDashboard = () => {
                                        <X className="w-4 h-4" />
                                      </Button>
                                     </div>
-                                   ) : activeStage === 'generation' ? <div className="col-span-2">
+                                   ) : activeStage === 'processing' && item.content ? <div className="col-span-2">
                               <Button onClick={() => {
                               if (item.content) {
                                 setReviewArticle(item);
@@ -1534,14 +1536,14 @@ const AuthorityDashboard = () => {
                              
                              {/* Bottom Row: Edit and More buttons - Hidden for published articles and processing stage */}
                              {activeStage !== 'published' && activeStage !== 'processing' && <div className="grid grid-cols-2 gap-2">
-                                {/* Add retry button for stuck generation articles */}
-                                {activeStage === 'generation' && item.status === 'generating' && <Button onClick={() => handleManualGeneration(item.id, item.generation_article_id || item.id)} size="sm" variant="outline" className="border-amber-300 text-amber-700 hover:bg-amber-50" disabled={isGenerating && generatingArticleId === item.id}>
+                                 {/* Add retry button for stuck generation articles */}
+                                 {activeStage === 'processing' && item.status === 'generating' && <Button onClick={() => handleManualGeneration(item.id, item.generation_article_id || item.id)} size="sm" variant="outline" className="border-amber-300 text-amber-700 hover:bg-amber-50" disabled={isGenerating && generatingArticleId === item.id}>
                                     <RefreshCw className={cn("w-4 h-4 mr-1", isGenerating && generatingArticleId === item.id && "animate-spin")} />
                                     {isGenerating && generatingArticleId === item.id ? 'Generating...' : 'Retry'}
                                   </Button>}
                                
-                               {/* Add delete button for generation stage articles */}
-                               {activeStage === 'generation' && <Button onClick={() => handleDeleteArticle(item.id, item.title)} size="sm" variant="outline" className="border-red-300 text-red-700 hover:bg-red-50">
+                                {/* Add delete button for generation stage articles */}
+                                {activeStage === 'processing' && <Button onClick={() => handleDeleteArticle(item.id, item.title)} size="sm" variant="outline" className="border-red-300 text-red-700 hover:bg-red-50">
                                    <Trash2 className="w-4 h-4 mr-1" />
                                    Delete
                                  </Button>}
