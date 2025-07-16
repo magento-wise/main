@@ -230,59 +230,129 @@ serve(async (req) => {
 })
 
 function generateBannerPrompt(article: any, bannerSettings: any, bannerPromptData: any): string {
-  // Create a unique, article-specific base prompt
+  // Start with the user's custom base prompt template if available (from /banner-prompt page)
   let basePrompt = bannerPromptData?.base_prompt_template || 
-    `Create a professional, visually striking banner image for an article titled "${article.title}". The image should visually represent the article's topic and theme.`
+    `Create a professional banner image specifically for an article titled "${article.title}". The image should visually represent the article's topic and themes.`
   
-  // If we have article content or excerpt, use it to make the prompt more specific
-  if (article.excerpt) {
-    basePrompt += ` Article context: ${article.excerpt.substring(0, 200)}.`
-  } else if (article.content) {
-    basePrompt += ` Article context: ${article.content.substring(0, 200)}.`
+  // Replace article variables in the template
+  if (basePrompt.includes('{article_title}')) {
+    basePrompt = basePrompt.replace(/\{article_title\}/g, article.title || 'Untitled Article');
   }
   
-  // Add brand colors from banner settings (from /banner-settings)
-  let colorPrompt = ""
-  if (bannerSettings?.primary_brand_color) {
-    colorPrompt += ` Use ${bannerSettings.primary_brand_color} as the primary color.`
+  if (basePrompt.includes('{article_content}')) {
+    const content = article.content ? article.content.substring(0, 300) : article.excerpt || '';
+    basePrompt = basePrompt.replace(/\{article_content\}/g, content);
   }
-  if (bannerSettings?.secondary_brand_color) {
-    colorPrompt += ` Include ${bannerSettings.secondary_brand_color} as an accent color.`
+  
+  if (basePrompt.includes('{article_excerpt}')) {
+    basePrompt = basePrompt.replace(/\{article_excerpt\}/g, article.excerpt || '');
+  }
+  
+  // Replace banner settings variables
+  if (bannerSettings) {
+    if (basePrompt.includes('{design_style}')) {
+      basePrompt = basePrompt.replace(/\{design_style\}/g, bannerSettings.design_style || 'professional');
+    }
+    
+    if (basePrompt.includes('{visual_mood}')) {
+      basePrompt = basePrompt.replace(/\{visual_mood\}/g, bannerSettings.visual_mood || 'modern');
+    }
+    
+    if (basePrompt.includes('{banner_style}')) {
+      basePrompt = basePrompt.replace(/\{banner_style\}/g, bannerSettings.banner_style || 'clean');
+    }
+    
+    if (basePrompt.includes('{brand_colors}')) {
+      const colors = [];
+      if (bannerSettings.primary_brand_color) colors.push(bannerSettings.primary_brand_color);
+      if (bannerSettings.secondary_brand_color) colors.push(bannerSettings.secondary_brand_color);
+      if (bannerSettings.accent_color) colors.push(bannerSettings.accent_color);
+      basePrompt = basePrompt.replace(/\{brand_colors\}/g, colors.join(', ') || 'modern colors');
+    }
+    
+    if (basePrompt.includes('{color_intensity}')) {
+      basePrompt = basePrompt.replace(/\{color_intensity\}/g, bannerSettings.color_intensity || 'medium');
+    }
+    
+    if (basePrompt.includes('{complexity_level}')) {
+      basePrompt = basePrompt.replace(/\{complexity_level\}/g, bannerSettings.complexity_level || 'balanced');
+    }
+    
+    if (basePrompt.includes('{preferred_elements}')) {
+      const elements = bannerSettings.preferred_elements ? bannerSettings.preferred_elements.join(', ') : '';
+      basePrompt = basePrompt.replace(/\{preferred_elements\}/g, elements);
+    }
+    
+    if (basePrompt.includes('{avoid_elements}')) {
+      const avoidElements = bannerSettings.avoid_elements ? bannerSettings.avoid_elements.join(', ') : '';
+      basePrompt = basePrompt.replace(/\{avoid_elements\}/g, avoidElements);
+    }
+    
+    if (basePrompt.includes('{business_industry}')) {
+      basePrompt = basePrompt.replace(/\{business_industry\}/g, bannerSettings.business_industry || '');
+    }
+    
+    if (basePrompt.includes('{inspiration_keywords}')) {
+      const keywords = bannerSettings.inspiration_keywords ? bannerSettings.inspiration_keywords.join(', ') : '';
+      basePrompt = basePrompt.replace(/\{inspiration_keywords\}/g, keywords);
+    }
+  }
+  
+  // Replace custom prompt variable
+  if (basePrompt.includes('{custom_prompt}')) {
+    basePrompt = basePrompt.replace(/\{custom_prompt\}/g, bannerPromptData?.custom_instructions || '');
+  }
+  
+  // Replace technical specs variable
+  if (basePrompt.includes('{technical_specs}')) {
+    const techSpecs = bannerPromptData?.technical_specifications || 
+      'Create a horizontal banner image, high resolution, professional quality, no text overlays.';
+    basePrompt = basePrompt.replace(/\{technical_specs\}/g, techSpecs);
+  }
+  
+  // If the template doesn't use variables, append the settings as before (fallback)
+  if (!bannerPromptData?.base_prompt_template || 
+      (!basePrompt.includes('{') && !basePrompt.includes('}'))) {
+    
+    // Add brand colors
+    if (bannerSettings?.primary_brand_color) {
+      basePrompt += ` Use ${bannerSettings.primary_brand_color} as the primary color.`;
+    }
+    if (bannerSettings?.secondary_brand_color) {
+      basePrompt += ` Include ${bannerSettings.secondary_brand_color} as an accent color.`;
+    }
+
+    // Add style preferences
+    if (bannerSettings?.design_style) {
+      basePrompt += ` Style: ${bannerSettings.design_style}.`;
+    }
+    if (bannerSettings?.visual_mood) {
+      basePrompt += ` Mood: ${bannerSettings.visual_mood}.`;
+    }
+
+    // Add business context
+    if (bannerSettings?.business_industry) {
+      basePrompt += ` Industry context: ${bannerSettings.business_industry}.`;
+    }
+
+    // Add visual elements
+    if (bannerSettings?.preferred_elements && bannerSettings.preferred_elements.length > 0) {
+      basePrompt += ` Include elements: ${bannerSettings.preferred_elements.join(', ')}.`;
+    }
+    if (bannerSettings?.avoid_elements && bannerSettings.avoid_elements.length > 0) {
+      basePrompt += ` Avoid: ${bannerSettings.avoid_elements.join(', ')}.`;
+    }
+
+    // Add custom instructions
+    if (bannerPromptData?.custom_instructions) {
+      basePrompt += ` ${bannerPromptData.custom_instructions}`;
+    }
+
+    // Add technical specifications
+    const techSpecs = bannerPromptData?.technical_specifications || 
+      ' Create a horizontal banner image, high resolution, professional quality, no text overlays.';
+    basePrompt += techSpecs;
   }
 
-  // Add visual style preferences from banner settings
-  let stylePrompt = ""
-  if (bannerSettings?.design_style) {
-    stylePrompt += ` Style: ${bannerSettings.design_style}.`
-  }
-  if (bannerSettings?.visual_mood) {
-    stylePrompt += ` Mood: ${bannerSettings.visual_mood}.`
-  }
-
-  // Add business context from banner settings
-  let businessPrompt = ""
-  if (bannerSettings?.business_industry) {
-    businessPrompt += ` Industry context: ${bannerSettings.business_industry}.`
-  }
-
-  // Add visual elements preferences from banner settings
-  let elementsPrompt = ""
-  if (bannerSettings?.preferred_elements && bannerSettings.preferred_elements.length > 0) {
-    elementsPrompt += ` Include elements: ${bannerSettings.preferred_elements.join(', ')}.`
-  }
-  if (bannerSettings?.avoid_elements && bannerSettings.avoid_elements.length > 0) {
-    elementsPrompt += ` Avoid: ${bannerSettings.avoid_elements.join(', ')}.`
-  }
-
-  // Add custom instructions from banner prompt (from /banner-prompt)
-  let customInstructions = ""
-  if (bannerPromptData?.custom_instructions) {
-    customInstructions += ` ${bannerPromptData.custom_instructions}`
-  }
-
-  // Add technical specifications from banner prompt (from /banner-prompt)  
-  let techSpecs = bannerPromptData?.technical_specifications || 
-    " The image should be modern, clean, and professional. Do not include any text or words in the image. Aspect ratio 16:9. High resolution and suitable for web use."
-
-  return basePrompt + colorPrompt + stylePrompt + businessPrompt + elementsPrompt + customInstructions + techSpecs
+  return basePrompt;
 }
