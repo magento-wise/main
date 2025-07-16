@@ -34,19 +34,29 @@ const handler = async (req: Request): Promise<Response> => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  let payload: any; // Declare payload outside try block for error handling
+  
   try {
     // Temporarily disable webhook validation for testing
     console.log('🔧 Webhook validation temporarily disabled for testing');
     
     const body = await req.text();
     console.log('🔍 Raw request body:', body);
-    
-    let payload: any;
     try {
       payload = JSON.parse(body);
     } catch (parseError) {
       console.error('❌ Failed to parse JSON:', parseError);
-      return new Response(JSON.stringify({ error: "Invalid JSON payload" }), {
+      // Try to extract claims from raw body for auth hooks
+      let errorPayload = { error: "Invalid JSON payload" };
+      try {
+        const partialPayload = JSON.parse(body);
+        if (partialPayload.claims) {
+          errorPayload = { claims: partialPayload.claims };
+        }
+      } catch {
+        // Use default error payload
+      }
+      return new Response(JSON.stringify(errorPayload), {
         status: 400,
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
@@ -105,7 +115,9 @@ const handler = async (req: Request): Promise<Response> => {
     
     if (!email) {
       console.error('❌ No email found in payload');
-      return new Response(JSON.stringify({ error: "No email found in payload" }), {
+      // For auth hooks, we should still return claims even on error
+      const errorPayload = payload?.claims ? { claims: payload.claims } : { error: "No email found in payload" };
+      return new Response(JSON.stringify(errorPayload), {
         status: 400,
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
@@ -258,7 +270,10 @@ const handler = async (req: Request): Promise<Response> => {
 
     console.log("Auth email sent successfully:", emailResponse);
 
-    return new Response(JSON.stringify({ success: true }), {
+    // For auth hooks, we must return the original claims
+    const responsePayload = payload.claims ? { claims: payload.claims } : { success: true };
+    
+    return new Response(JSON.stringify(responsePayload), {
       status: 200,
       headers: {
         "Content-Type": "application/json",
@@ -267,8 +282,12 @@ const handler = async (req: Request): Promise<Response> => {
     });
   } catch (error: any) {
     console.error("Error sending auth email:", error);
+    
+    // For auth hooks, we should still return claims even on error
+    const errorPayload = payload?.claims ? { claims: payload.claims } : { error: error.message };
+    
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify(errorPayload),
       {
         status: 500,
         headers: { "Content-Type": "application/json", ...corsHeaders },
