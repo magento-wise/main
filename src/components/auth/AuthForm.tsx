@@ -240,7 +240,7 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
               type="button"
               onClick={onForgotPassword}
               variant="link"
-              className="text-blue-400 hover:text-blue-300 p-0 h-auto text-sm"
+              className="text-blue-400 hover:text-blue-300 p-0 h-auto text-sm bg-transparent hover:bg-transparent"
             >
               Forgot password?
             </Button>
