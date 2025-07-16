@@ -4,6 +4,7 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 import SecurityGuard from '@/components/security/SecurityGuard';
 import ContentWorkflowDashboard from '@/components/content-dashboard/ContentWorkflowDashboard';
+import { SystemHealthIndicator } from '@/components/dashboard/SystemHealthIndicator';
 
 const ContentPipelineDashboard = () => {
   const { user, loading } = useAuth();
@@ -33,7 +34,8 @@ const ContentPipelineDashboard = () => {
             <h1 className="text-2xl font-bold text-white">📊 Content Dashboard</h1>
             <p className="text-sm text-white/80">Real-time view of all pipeline stages</p>
           </div>
-            </header>
+          <SystemHealthIndicator />
+        </header>
 
         {/* Main content area */}
         <main className="flex-1 overflow-auto p-6">
