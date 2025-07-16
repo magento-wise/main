@@ -35,9 +35,8 @@ export interface WorkflowItem {
 }
 
 interface WorkflowStats {
-  awaiting_review: number;
+  processing: number;
   awaiting_final_approval: number;
-  full_generation: number;
   publishing_queue: number;
   published: number;
   total: number;
@@ -54,15 +53,15 @@ interface ContentWorkflowData {
 
 // Status mapping from database to workflow stages
 const statusToStageMap: Record<string, string> = {
-  // Article preview statuses
-  'processing': 'awaiting_review',
-  'pending': 'awaiting_review',
-  'awaiting_review': 'awaiting_review',
+  // Article preview statuses - all go to processing stage
+  'processing': 'processing',
+  'pending': 'processing',
+  'awaiting_review': 'processing',
   
-  // Article statuses (for generated content)
-  'queued': 'full_generation',
-  'generating': 'full_generation', 
-  'generating_full_article': 'full_generation',
+  // Article statuses (for generated content) - also go to processing stage
+  'queued': 'processing',
+  'generating': 'processing', 
+  'generating_full_article': 'processing',
   'ready': 'awaiting_final_approval', // Articles with content generated, ready for final approval
   'ready_for_review': 'awaiting_final_approval',
   'awaiting_final_approval': 'awaiting_final_approval',
@@ -77,9 +76,8 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
   const { user } = useAuth();
   const [items, setItems] = useState<WorkflowItem[]>([]);
   const [stats, setStats] = useState<WorkflowStats>({
-    awaiting_review: 0,
+    processing: 0,
     awaiting_final_approval: 0,
-    full_generation: 0,
     publishing_queue: 0,
     published: 0,
     total: 0
@@ -195,8 +193,8 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
       articlePreviews?.forEach(preview => {
         if (preview.status === 'rejected') return; // Skip rejected previews
         
-        // Map all non-rejected preview statuses to awaiting_review stage
-        const stage = 'awaiting_review';
+        // Map all non-rejected preview statuses to processing stage
+        const stage = 'processing';
         const status = preview.status || 'pending';
 
         console.log('📊 Processing article preview:', {
@@ -232,9 +230,9 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
         let stage: string;
         
         if (article.workflow_stage) {
-          stage = statusToStageMap[article.workflow_stage] || 'full_generation';
+          stage = statusToStageMap[article.workflow_stage] || 'processing';
         } else {
-          stage = statusToStageMap[article.status] || 'full_generation';
+          stage = statusToStageMap[article.status] || 'processing';
         }
         
         const analytics = (article.analytics_data as any) || {};
@@ -279,9 +277,8 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
 
       // Calculate stats
       const newStats: WorkflowStats = {
-        awaiting_review: workflowItems.filter(item => item.stage === 'awaiting_review').length,
+        processing: workflowItems.filter(item => item.stage === 'processing').length,
         awaiting_final_approval: workflowItems.filter(item => item.stage === 'awaiting_final_approval').length,
-        full_generation: workflowItems.filter(item => item.stage === 'full_generation').length,
         publishing_queue: workflowItems.filter(item => item.stage === 'publishing_queue').length,
         published: workflowItems.filter(item => item.stage === 'published').length,
         total: workflowItems.length
