@@ -1133,9 +1133,10 @@ const AuthorityDashboard = () => {
         </div>
       </div>;
   }
-  return <TooltipProvider>
+  return (
+    <TooltipProvider>
       <div className={`min-h-screen transition-all duration-300 p-6 ${stageColors[activeStage]?.mainBg || 'bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900'}`}>
-      <div className="max-w-[1440px] mx-auto space-y-6">
+        <div className="max-w-[1440px] mx-auto space-y-6">
         
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -1743,6 +1744,10 @@ const AuthorityDashboard = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </TooltipProvider>;
+        </div>
+      </div>
+    </TooltipProvider>
+  );
 };
+
 export default AuthorityDashboard;
