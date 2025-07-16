@@ -267,7 +267,7 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
           <Button
             onClick={onToggleMode}
             variant="link"
-            className="text-blue-400 hover:text-blue-300 p-0"
+            className="text-blue-400 hover:text-blue-300 p-0 bg-transparent hover:bg-transparent"
           >
             {isLogin ? 'Sign up here' : 'Sign in here'}
           </Button>
