@@ -124,8 +124,12 @@ Deno.serve(async (req) => {
       title: article.title,
       content: article.content || '',
       status: 'publish',
-      excerpt: article.excerpt || undefined,
-      categories: wpCredentials.wordpress_default_category ? [parseInt(wpCredentials.wordpress_default_category)] : undefined
+      excerpt: article.excerpt || undefined
+    }
+
+    // Only add categories if we have a valid category ID
+    if (wpCredentials.wordpress_default_category && !isNaN(parseInt(wpCredentials.wordpress_default_category))) {
+      postData.categories = [parseInt(wpCredentials.wordpress_default_category)]
     }
 
     // Apply custom publishing settings if they exist
