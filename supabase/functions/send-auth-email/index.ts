@@ -87,6 +87,15 @@ const handler = async (req: Request): Promise<Response> => {
       siteUrl = payload.site_url || payload.record?.site_url || 'https://authorityrank.app';
     }
     
+    // Override URLs to use the correct development environment
+    siteUrl = 'https://34d8a2b9-3de9-4b29-818e-992520375927.lovableproject.com';
+    if (!redirectTo) {
+      redirectTo = 'https://34d8a2b9-3de9-4b29-818e-992520375927.lovableproject.com/';
+    }
+    
+    // Log the extracted values for debugging
+    console.log('🔍 Extracted values:', { email, emailActionType, tokenHash, redirectTo, siteUrl });
+    
     if (!email) {
       console.error('❌ No email found in payload');
       return new Response(JSON.stringify({ error: "No email found in payload" }), {
@@ -165,7 +174,15 @@ const handler = async (req: Request): Promise<Response> => {
       `;
     } else if (emailActionType === 'signup') {
       subject = "Welcome to AuthorityRank - Confirm Your Email";
-      const confirmUrl = `${siteUrl}/auth/v1/verify?token=${tokenHash}&type=signup&redirect_to=${redirectTo}`;
+      
+      // If we have a token, create a verification link; otherwise, create a simple welcome
+      let confirmUrl: string;
+      if (tokenHash) {
+        confirmUrl = `${siteUrl}/auth/v1/verify?token=${tokenHash}&type=signup&redirect_to=${redirectTo}`;
+      } else {
+        // Fallback: direct user to login page
+        confirmUrl = `${siteUrl}/auth`;
+      }
       
       htmlContent = `
         <!DOCTYPE html>
@@ -180,20 +197,20 @@ const handler = async (req: Request): Promise<Response> => {
           </div>
           
           <div style="background: white; padding: 30px; border-radius: 0 0 10px 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
-            <h2 style="color: #333; margin-top: 0;">Confirm Your Email Address</h2>
+            <h2 style="color: #333; margin-top: 0;">${tokenHash ? 'Confirm Your Email Address' : 'Welcome to AuthorityRank!'}</h2>
             
             <p>Hello,</p>
             
-            <p>Thank you for joining AuthorityRank! To complete your registration, please confirm your email address by clicking the button below:</p>
+            <p>Thank you for joining AuthorityRank! ${tokenHash ? 'To complete your registration, please confirm your email address by clicking the button below:' : 'Your account has been created successfully.'}</p>
             
             <div style="text-align: center; margin: 30px 0;">
-              <a href="${confirmUrl}" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Confirm Email Address</a>
+              <a href="${confirmUrl}" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">${tokenHash ? 'Confirm Email Address' : 'Login to Your Account'}</a>
             </div>
             
             <p>Or copy and paste this link into your browser:</p>
             <p style="background: #f5f5f5; padding: 10px; border-radius: 5px; word-break: break-all; font-size: 14px;">${confirmUrl}</p>
             
-            <p><strong>This link will expire in 24 hours for security reasons.</strong></p>
+            ${tokenHash ? '<p><strong>This link will expire in 24 hours for security reasons.</strong></p>' : ''}
             
             <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
             
@@ -213,10 +230,14 @@ const handler = async (req: Request): Promise<Response> => {
     } else {
       // Default handling for other email types
       subject = "AuthorityRank - Action Required";
+      const actionUrl = tokenHash ? 
+        `${siteUrl}/auth/v1/verify?token=${tokenHash}&type=${emailActionType}&redirect_to=${redirectTo}` : 
+        `${siteUrl}/auth`;
+      
       htmlContent = `
         <h1>AuthorityRank</h1>
         <p>Please use the following link to complete your request:</p>
-        <p><a href="${siteUrl}/auth/v1/verify?token=${tokenHash}&type=${emailActionType}&redirect_to=${redirectTo}">Click here</a></p>
+        <p><a href="${actionUrl}">Click here</a></p>
         <p>Best regards,<br>The AuthorityRank Team</p>
       `;
     }
