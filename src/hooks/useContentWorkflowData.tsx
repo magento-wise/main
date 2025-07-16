@@ -37,7 +37,6 @@ export interface WorkflowItem {
 interface WorkflowStats {
   awaiting_review: number;
   awaiting_final_approval: number;
-  awaiting_banner_approval: number;
   full_generation: number;
   publishing_queue: number;
   published: number;
@@ -67,8 +66,8 @@ const statusToStageMap: Record<string, string> = {
   'ready': 'awaiting_final_approval', // Articles with content generated, ready for final approval
   'ready_for_review': 'awaiting_final_approval',
   'awaiting_final_approval': 'awaiting_final_approval',
-  'approved': 'awaiting_banner_approval',
-  'awaiting_banner_approval': 'awaiting_banner_approval',
+  'approved': 'awaiting_final_approval', // When user approves article, banner will be generated automatically
+  'awaiting_banner_approval': 'awaiting_final_approval', // Combined with final approval
   'queued_for_publishing': 'publishing_queue',
   'ready_to_publish': 'publishing_queue',
   'published': 'published'
@@ -80,7 +79,6 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
   const [stats, setStats] = useState<WorkflowStats>({
     awaiting_review: 0,
     awaiting_final_approval: 0,
-    awaiting_banner_approval: 0,
     full_generation: 0,
     publishing_queue: 0,
     published: 0,
@@ -283,7 +281,6 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
       const newStats: WorkflowStats = {
         awaiting_review: workflowItems.filter(item => item.stage === 'awaiting_review').length,
         awaiting_final_approval: workflowItems.filter(item => item.stage === 'awaiting_final_approval').length,
-        awaiting_banner_approval: workflowItems.filter(item => item.stage === 'awaiting_banner_approval').length,
         full_generation: workflowItems.filter(item => item.stage === 'full_generation').length,
         publishing_queue: workflowItems.filter(item => item.stage === 'publishing_queue').length,
         published: workflowItems.filter(item => item.stage === 'published').length,
