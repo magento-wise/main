@@ -26,6 +26,7 @@ import { PublishingModal } from '@/components/publishing/PublishingModal';
 import ArticleBannerPreview from '@/components/articles/ArticleBannerPreview';
 import { HeaderRegenerateBanner } from '@/components/header/HeaderRegenerateBanner';
 import { SystemHealthIndicator } from '@/components/dashboard/SystemHealthIndicator';
+import MonitoringStrip from '@/components/dashboard/MonitoringStrip';
 
 // Custom CSS for pipeline animations
 const pipelineStyles = `
@@ -1195,6 +1196,10 @@ const AuthorityDashboard = () => {
 
         {/* Stats Overview - Pipeline Status Cards */}
         
+
+        
+        {/* System Monitoring Strip */}
+        <MonitoringStrip />
 
         {/* Section 2: Stage Navigation */}
         <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-6">
