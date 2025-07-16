@@ -25,6 +25,7 @@ import { PublishingModal } from '@/components/publishing/PublishingModal';
 
 import ArticleBannerPreview from '@/components/articles/ArticleBannerPreview';
 import { HeaderRegenerateBanner } from '@/components/header/HeaderRegenerateBanner';
+import { SystemHealthIndicator } from '@/components/dashboard/SystemHealthIndicator';
 
 // Custom CSS for pipeline animations
 const pipelineStyles = `
@@ -1153,7 +1154,8 @@ const AuthorityDashboard = () => {
             <h1 className="text-4xl font-bold text-white mb-2">Content Dashboard</h1>
             <p className="text-xl text-blue-100">Welcome back, {userName}</p>
           </div>
-          <div className="flex gap-4">
+          <div className="flex items-center gap-4">
+            <SystemHealthIndicator />
             <HeaderRegenerateBanner onRegenerate={() => window.location.reload()} />
             <Button onClick={() => navigate('/dashboard')} className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold">
               <Eye className="w-5 h-5 mr-2" />
