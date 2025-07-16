@@ -86,6 +86,9 @@ verify_jwt = false
 [functions.validate-apple-pay-merchant]
 verify_jwt = false
 
+[functions.validate-custom-prompts]
+verify_jwt = false
+
 [edge-runtime]
 enabled = true
 ip_version = "ipv4"

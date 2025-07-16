@@ -230,9 +230,23 @@ serve(async (req) => {
 })
 
 function generateBannerPrompt(article: any, bannerSettings: any, bannerPromptData: any): string {
-  // Start with the user's custom base prompt template if available (from /banner-prompt page)
-  let basePrompt = bannerPromptData?.base_prompt_template || 
-    `Create a professional banner image specifically for an article titled "${article.title}". The image should visually represent the article's topic and themes.`
+  // ENFORCE: Only use custom banner prompt template from your /banner-prompt page
+  if (!bannerPromptData?.base_prompt_template) {
+    console.error('❌ No banner prompt template found in /banner-prompt page');
+    throw new Error(`
+CONFIGURATION ERROR: No banner prompt template found in your /banner-prompt page.
+
+Please configure the required banner prompt:
+1. Go to /banner-prompt (admin only)
+2. Create a base prompt template with variables like {article_title}, {design_style}, etc.
+3. Set it as active
+
+The system will ONLY use your custom banner prompts - no hardcoded fallbacks.
+`);
+  }
+
+  let basePrompt = bannerPromptData.base_prompt_template;
+  console.log('✅ Using banner prompt template from your /banner-prompt page (no fallback)');
   
   // Replace article variables in the template
   if (basePrompt.includes('{article_title}')) {
@@ -310,49 +324,7 @@ function generateBannerPrompt(article: any, bannerSettings: any, bannerPromptDat
     basePrompt = basePrompt.replace(/\{technical_specs\}/g, techSpecs);
   }
   
-  // If the template doesn't use variables, append the settings as before (fallback)
-  if (!bannerPromptData?.base_prompt_template || 
-      (!basePrompt.includes('{') && !basePrompt.includes('}'))) {
-    
-    // Add brand colors
-    if (bannerSettings?.primary_brand_color) {
-      basePrompt += ` Use ${bannerSettings.primary_brand_color} as the primary color.`;
-    }
-    if (bannerSettings?.secondary_brand_color) {
-      basePrompt += ` Include ${bannerSettings.secondary_brand_color} as an accent color.`;
-    }
-
-    // Add style preferences
-    if (bannerSettings?.design_style) {
-      basePrompt += ` Style: ${bannerSettings.design_style}.`;
-    }
-    if (bannerSettings?.visual_mood) {
-      basePrompt += ` Mood: ${bannerSettings.visual_mood}.`;
-    }
-
-    // Add business context
-    if (bannerSettings?.business_industry) {
-      basePrompt += ` Industry context: ${bannerSettings.business_industry}.`;
-    }
-
-    // Add visual elements
-    if (bannerSettings?.preferred_elements && bannerSettings.preferred_elements.length > 0) {
-      basePrompt += ` Include elements: ${bannerSettings.preferred_elements.join(', ')}.`;
-    }
-    if (bannerSettings?.avoid_elements && bannerSettings.avoid_elements.length > 0) {
-      basePrompt += ` Avoid: ${bannerSettings.avoid_elements.join(', ')}.`;
-    }
-
-    // Add custom instructions
-    if (bannerPromptData?.custom_instructions) {
-      basePrompt += ` ${bannerPromptData.custom_instructions}`;
-    }
-
-    // Add technical specifications
-    const techSpecs = bannerPromptData?.technical_specifications || 
-      ' Create a horizontal banner image, high resolution, professional quality, no text overlays.';
-    basePrompt += techSpecs;
-  }
+  // Removed fallback logic - now strictly uses your custom template with variables
 
   return basePrompt;
 }
