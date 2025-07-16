@@ -218,16 +218,8 @@ const MonitoringStrip: React.FC = () => {
   };
 
   const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'healthy':
-        return 'border-green-500/30 bg-green-500/10';
-      case 'warning':
-        return 'border-yellow-500/30 bg-yellow-500/10';
-      case 'error':
-        return 'border-red-500/30 bg-red-500/10';
-      default:
-        return 'border-gray-500/30 bg-gray-500/10';
-    }
+    // Always use dark gray background with white text
+    return 'border-gray-600 bg-gray-800';
   };
 
   const formatTimeAgo = (timestamp: string) => {
@@ -246,11 +238,11 @@ const MonitoringStrip: React.FC = () => {
 
   if (loading) {
     return (
-      <Card className="bg-slate-800/90 backdrop-blur-md border-slate-700/50 mb-6">
+      <Card className="bg-gray-800 backdrop-blur-md border-gray-600 mb-6">
         <CardContent className="p-4">
           <div className="flex items-center gap-2">
             <RefreshCw className="w-4 h-4 text-blue-400 animate-spin" />
-            <span className="text-slate-300">Loading system status...</span>
+            <span className="text-white">Loading system status...</span>
           </div>
         </CardContent>
       </Card>
@@ -265,7 +257,7 @@ const MonitoringStrip: React.FC = () => {
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
               {getStatusIcon(systemStatus.overall)}
-              <span className="font-medium text-foreground">
+              <span className="font-medium text-white">
                 System Status: {systemStatus.overall === 'healthy' ? 'All Systems Operational' : 
                                 systemStatus.overall === 'warning' ? 'Minor Issues Detected' : 
                                 'System Issues Detected'}
@@ -275,21 +267,21 @@ const MonitoringStrip: React.FC = () => {
             <div className="flex items-center gap-6">
               <div className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-blue-400" />
-                <span className="text-sm text-slate-300">
+                <span className="text-sm text-white">
                   {pipelineStats.generationStage + pipelineStats.finalApproval + pipelineStats.bannerApproval + pipelineStats.publishingQueue} In Progress
                 </span>
               </div>
               
               <div className="flex items-center gap-2">
                 <Youtube className="w-4 h-4 text-red-400" />
-                <span className="text-sm text-slate-300">
+                <span className="text-sm text-white">
                   {channels.filter(c => c.status === 'active').length}/{channels.length} Channels Active
                 </span>
               </div>
               
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-green-400" />
-                <span className="text-sm text-slate-300">
+                <span className="text-sm text-white">
                   Updated {formatTimeAgo(systemStatus.lastCheck)}
                 </span>
               </div>
@@ -307,7 +299,7 @@ const MonitoringStrip: React.FC = () => {
               variant="ghost"
               size="sm"
               onClick={() => setIsExpanded(!isExpanded)}
-              className="text-slate-300 hover:bg-slate-700/50"
+              className="text-white hover:bg-gray-700/50"
             >
               {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
               {isExpanded ? 'Less' : 'More'}
@@ -317,11 +309,11 @@ const MonitoringStrip: React.FC = () => {
 
         {/* Expanded Details */}
         {isExpanded && (
-          <div className="mt-6 space-y-4 border-t border-slate-700/50 pt-4">
+          <div className="mt-6 space-y-4 border-t border-gray-600 pt-4">
             {/* Smart Alerts */}
             {smartAlerts.length > 0 && (
               <div className="space-y-2">
-                <h4 className="text-sm font-medium text-foreground mb-2">System Insights</h4>
+                <h4 className="text-sm font-medium text-white mb-2">System Insights</h4>
                 {smartAlerts.map((alert, index) => (
                   <div key={index} className={`p-3 rounded-lg border ${
                     alert.type === 'error' ? 'bg-red-500/10 border-red-500/30' :
@@ -329,7 +321,7 @@ const MonitoringStrip: React.FC = () => {
                     'bg-blue-500/10 border-blue-500/30'
                   }`}>
                     <div className="flex items-start justify-between">
-                      <p className="text-sm text-slate-200">{alert.message}</p>
+                      <p className="text-sm text-white">{alert.message}</p>
                       {alert.action && (
                         <Button
                           size="sm"
@@ -350,44 +342,44 @@ const MonitoringStrip: React.FC = () => {
             <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
               <div className="text-center">
                 <div className="text-2xl font-bold text-blue-400">{pipelineStats.awaitingReview}</div>
-                <div className="text-xs text-slate-400">Awaiting Review</div>
+                <div className="text-xs text-white">Awaiting Review</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-purple-400">{pipelineStats.generationStage}</div>
-                <div className="text-xs text-slate-400">Generation Stage</div>
+                <div className="text-xs text-white">Generation Stage</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-amber-400">{pipelineStats.finalApproval}</div>
-                <div className="text-xs text-slate-400">Final Approval</div>
+                <div className="text-xs text-white">Final Approval</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-pink-400">{pipelineStats.bannerApproval}</div>
-                <div className="text-xs text-slate-400">Banner Approval</div>
+                <div className="text-xs text-white">Banner Approval</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-green-400">{pipelineStats.publishingQueue}</div>
-                <div className="text-xs text-slate-400">Publishing Queue</div>
+                <div className="text-xs text-white">Publishing Queue</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-emerald-400">{pipelineStats.recentlyPublished}</div>
-                <div className="text-xs text-slate-400">Recently Published</div>
+                <div className="text-xs text-white">Recently Published</div>
               </div>
             </div>
 
             {/* Channel Status */}
             {channels.length > 0 && (
               <div className="space-y-2">
-                <h4 className="text-sm font-medium text-foreground">YouTube Channels</h4>
+                <h4 className="text-sm font-medium text-white">YouTube Channels</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   {channels.map((channel) => (
-                    <div key={channel.id} className="flex items-center justify-between p-2 bg-slate-700/30 rounded">
+                    <div key={channel.id} className="flex items-center justify-between p-2 bg-gray-700/50 rounded">
                       <div className="flex items-center gap-2">
                         <div className={`w-2 h-2 rounded-full ${
                           channel.status === 'active' ? 'bg-green-400' : 'bg-red-400'
                         }`} />
-                        <span className="text-sm text-slate-300">{channel.name}</span>
+                        <span className="text-sm text-white">{channel.name}</span>
                       </div>
-                      <div className="text-xs text-slate-400">
+                      <div className="text-xs text-white">
                         {channel.videosProcessed} videos • {formatTimeAgo(channel.lastSync)}
                       </div>
                     </div>
