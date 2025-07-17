@@ -87,7 +87,7 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
                   className="text-purple-400 border-purple-400/30 hover:bg-purple-500/10"
                 >
                   {isProcessing ? <RefreshCw className="w-4 h-4 mr-1 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-1" />}
-                  🔄 Regenerate Article
+                  Regenerate Article
                 </Button>
               </TooltipTrigger>
               <TooltipContent>

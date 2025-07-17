@@ -1605,7 +1605,7 @@ const AuthorityDashboard = () => {
                                     }}
                                   >
                                     {processingActions.has(item.id) ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
-                                    🔄 Regenerate Article
+                                    Regenerate Article
                                   </Button>
                                 </div>
                               ) : (
