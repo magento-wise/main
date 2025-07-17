@@ -155,6 +155,16 @@ export default {
 						transform: 'translateX(400%)',
 						opacity: '0'
 					}
+				},
+				'slide-in-right': {
+					'0%': {
+						transform: 'translateX(100%)',
+						opacity: '0'
+					},
+					'100%': {
+						transform: 'translateX(0)',
+						opacity: '1'
+					}
 				}
 			},
 			animation: {
@@ -163,7 +173,8 @@ export default {
 				'shimmer': 'shimmer 1.5s ease-in-out infinite',
 				'fade-in': 'fade-in 0.3s ease-out',
 				'scale-in': 'scale-in 0.2s ease-out',
-				'flow-right': 'flow-right 2s ease-in-out infinite'
+				'flow-right': 'flow-right 2s ease-in-out infinite',
+				'slide-in-right': 'slide-in-right 0.3s ease-out'
 			},
 			animationDelay: {
 				'300': '300ms',

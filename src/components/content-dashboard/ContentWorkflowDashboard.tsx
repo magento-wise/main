@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
+import { useProcessingNotifications } from '@/components/notifications/ProcessingNotifications';
 
 const ContentWorkflowDashboard = () => {
   const { user } = useAuth();
@@ -14,6 +15,7 @@ const ContentWorkflowDashboard = () => {
   const [processingActions, setProcessingActions] = useState<Set<string>>(new Set());
   const [locallyApprovedIds, setLocallyApprovedIds] = useState<Set<string>>(new Set());
   const [disappearingIds, setDisappearingIds] = useState<Set<string>>(new Set());
+  const { addNotification, updateNotification } = useProcessingNotifications();
 
   const handleAction = async (action: string, itemId: string) => {
     if (!user) {
@@ -81,6 +83,10 @@ const ContentWorkflowDashboard = () => {
   const handleApprovePreview = async (previewId: string) => {
     console.log('Starting seamless approval for preview:', previewId);
     
+    // Get the preview item for notification details
+    const previewItem = items.find(item => item.id === previewId);
+    const articleTitle = previewItem?.title || 'Unknown Article';
+    
     // 🚀 INSTANT FRONTEND RESPONSE - No waiting for backend
     
     // 1. Immediately mark as disappearing with animation
@@ -89,11 +95,13 @@ const ContentWorkflowDashboard = () => {
     // 2. Mark as locally approved to prevent reappearance
     setLocallyApprovedIds(prev => new Set([...prev, previewId]));
     
-    // 3. Show instant success feedback
-    toast({
-      title: '✅ Sent to Generation Queue',
-      description: 'We\'ll notify you once it\'s ready in "Full Article Generation".',
-      duration: 3000
+    // 3. Show processing notification with progress
+    const notificationId = addNotification({
+      title: `📝 ${articleTitle}`,
+      message: 'Generating full article content...',
+      type: 'processing',
+      estimatedTime: 30, // 30 seconds estimated
+      autoClose: false
     });
     
     // 4. Remove from disappearing set after animation completes
@@ -122,17 +130,18 @@ const ContentWorkflowDashboard = () => {
         if (updateError) {
           console.error('Background database update error:', updateError);
           
+          // Update notification to show error
+          updateNotification(notificationId, {
+            type: 'error',
+            message: 'Failed to approve article. Please try again.',
+            autoClose: true
+          });
+          
           // Revert local state on error
           setLocallyApprovedIds(prev => {
             const newSet = new Set(prev);
             newSet.delete(previewId);
             return newSet;
-          });
-          
-          toast({
-            title: 'Background Processing Failed',
-            description: 'There was an issue with the approval. Please try again.',
-            variant: 'destructive'
           });
           
           // Refresh to get current state
@@ -142,11 +151,12 @@ const ContentWorkflowDashboard = () => {
         
         console.log('Background processing completed successfully for:', previewId);
         
-        // Optional: Show background completion notification
-        toast({
-          title: '🎉 Article Generation Started',
-          description: 'Background processing completed. Article is now in the generation queue.',
-          duration: 2000
+        // Update notification to show success
+        updateNotification(notificationId, {
+          type: 'success',
+          message: 'Article generation completed! Now in "Full Article Review".',
+          autoClose: true,
+          progress: 100
         });
         
         // Refresh data to show updated state
@@ -155,17 +165,18 @@ const ContentWorkflowDashboard = () => {
       } catch (error) {
         console.error('Background processing error:', error);
         
+        // Update notification to show error
+        updateNotification(notificationId, {
+          type: 'error',
+          message: 'An error occurred during processing. Please try again.',
+          autoClose: true
+        });
+        
         // Revert local state on error
         setLocallyApprovedIds(prev => {
           const newSet = new Set(prev);
           newSet.delete(previewId);
           return newSet;
-        });
-        
-        toast({
-          title: 'Background Processing Error',
-          description: 'There was an error processing your approval. Please try again.',
-          variant: 'destructive'
         });
         
         refresh();

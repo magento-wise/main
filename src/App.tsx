@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar";
 import OnboardingProvider from "./components/onboarding/OnboardingProvider";
 import { AuthProvider, useAuth } from "./hooks/useAuth";
+import { ProcessingNotificationProvider } from "./components/notifications/ProcessingNotifications";
 import DebugInfo from "./components/debug/DebugInfo";
 import SecurityGuard from "./components/security/SecurityGuard";
 import AppSidebar from "./components/AppSidebar";
@@ -197,16 +198,18 @@ const AppContent = () => {
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <DebugInfo />
-        <BrowserRouter>
-          <OnboardingProvider>
-            <AppContent />
-          </OnboardingProvider>
-        </BrowserRouter>
-      </TooltipProvider>
+      <ProcessingNotificationProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <DebugInfo />
+          <BrowserRouter>
+            <OnboardingProvider>
+              <AppContent />
+            </OnboardingProvider>
+          </BrowserRouter>
+        </TooltipProvider>
+      </ProcessingNotificationProvider>
     </AuthProvider>
   </QueryClientProvider>
 );
