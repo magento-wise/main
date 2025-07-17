@@ -40,12 +40,21 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button size="sm" onClick={() => onAction('approve', item.id)} disabled={isProcessing} className="bg-green-600 hover:bg-green-700 text-white">
-                  {isProcessing ? <RefreshCw className="w-4 h-4 mr-1 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-1" />}
-                  Approve
+                  {isProcessing ? (
+                    <div className="flex items-center">
+                      <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
+                      <span className="text-xs">Generating...</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center">
+                      <CheckCircle2 className="w-4 h-4 mr-1" />
+                      <span>Approve</span>
+                    </div>
+                  )}
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>Approve preview and generate full article</p>
+                <p>{isProcessing ? 'Generating article in background (Est. 20s)' : 'Approve preview and generate full article'}</p>
               </TooltipContent>
             </Tooltip>
             
@@ -98,8 +107,17 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button size="sm" onClick={() => onAction('approve_article', item.id)} disabled={isProcessing} className="bg-green-600 hover:bg-green-700 text-white">
-                  {isProcessing ? <RefreshCw className="w-4 h-4 mr-1 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-1" />}
-                  Approve Article
+                  {isProcessing ? (
+                    <div className="flex items-center">
+                      <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
+                      <span className="text-xs">Processing...</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center">
+                      <CheckCircle2 className="w-4 h-4 mr-1" />
+                      <span>Approve Article</span>
+                    </div>
+                  )}
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
@@ -149,8 +167,17 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button size="sm" onClick={() => onAction('approve_banner', item.id)} disabled={isProcessing} className="bg-green-600 hover:bg-green-700 text-white">
-                  {isProcessing ? <RefreshCw className="w-4 h-4 mr-1 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-1" />}
-                  Approve Banner
+                  {isProcessing ? (
+                    <div className="flex items-center">
+                      <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
+                      <span className="text-xs">Processing...</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center">
+                      <CheckCircle2 className="w-4 h-4 mr-1" />
+                      <span>Approve Banner</span>
+                    </div>
+                  )}
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
@@ -188,8 +215,17 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button size="sm" onClick={() => onAction('publish_now', item.id)} disabled={isProcessing} className="bg-blue-600 hover:bg-blue-700 text-white">
-                  {isProcessing ? <RefreshCw className="w-4 h-4 mr-1 animate-spin" /> : <Send className="w-4 h-4 mr-1" />}
-                  Publish Now
+                  {isProcessing ? (
+                    <div className="flex items-center">
+                      <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
+                      <span className="text-xs">Publishing...</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center">
+                      <Send className="w-4 h-4 mr-1" />
+                      <span>Publish Now</span>
+                    </div>
+                  )}
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
@@ -274,9 +310,11 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
       {getActionButtons()}
       
       {/* Processing indicator */}
-      {isProcessing && <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-          <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-          <span>Processing...</span>
-        </div>}
+      {isProcessing && (
+        <div className="mt-2 flex items-center gap-2 text-sm text-yellow-300 bg-yellow-500/10 rounded-lg p-2 border border-yellow-500/20">
+          <div className="w-4 h-4 border-2 border-yellow-400 border-t-transparent rounded-full animate-spin" />
+          <span>Processing in background...</span>
+        </div>
+      )}
     </div>;
 };

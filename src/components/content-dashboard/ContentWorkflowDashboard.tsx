@@ -21,6 +21,12 @@ const ContentWorkflowDashboard = () => {
 
     try {
       switch (action) {
+        case 'approve':
+          await handleApprovePreview(itemId);
+          break;
+        case 'reject':
+          await handleRejectPreview(itemId);
+          break;
         case 'regenerate_article':
           await handleRegenerateArticle(itemId);
           break;
@@ -53,12 +59,75 @@ const ContentWorkflowDashboard = () => {
         variant: 'destructive'
       });
     } finally {
-      // Remove item from processing set
-      setProcessingActions(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(itemId);
-        return newSet;
+      // Remove item from processing set after a delay to prevent UI flicker
+      setTimeout(() => {
+        setProcessingActions(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(itemId);
+          return newSet;
+        });
+      }, 1000);
+    }
+  };
+
+  const handleApprovePreview = async (previewId: string) => {
+    try {
+      toast({
+        title: '🚀 Article Generation Started',
+        description: 'Your article is being generated in the background. This may take 15-30 seconds.',
+        duration: 4000
       });
+
+      // Update preview status to approved
+      const { error: updateError } = await supabase
+        .from('article_previews')
+        .update({
+          status: 'approved',
+          approved_at: new Date().toISOString()
+        })
+        .eq('id', previewId);
+
+      if (updateError) throw updateError;
+
+      // The database trigger will handle moving this to generation queue
+      // and the background function will process it
+      
+      toast({
+        title: '✅ Article Generation Completed!',
+        description: 'Your article has been approved and is now ready for final review.',
+        duration: 5000
+      });
+      
+      refresh();
+    } catch (error) {
+      console.error('Preview approval error:', error);
+      toast({
+        title: 'Approval Failed',
+        description: error.message || 'Failed to approve preview. Please try again.',
+        variant: 'destructive'
+      });
+    }
+  };
+
+  const handleRejectPreview = async (previewId: string) => {
+    try {
+      const { error } = await supabase
+        .from('article_previews')
+        .update({
+          status: 'rejected'
+        })
+        .eq('id', previewId);
+
+      if (error) throw error;
+
+      toast({
+        title: 'Preview Rejected',
+        description: 'Preview has been rejected and removed from the workflow.',
+        duration: 3000
+      });
+      refresh();
+    } catch (error) {
+      throw new Error('Failed to reject preview');
     }
   };
 

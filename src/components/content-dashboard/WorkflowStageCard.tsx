@@ -55,9 +55,16 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
                 <h4 className="font-medium text-white truncate flex-1 mr-2">
                   {item.title}
                 </h4>
-                <Badge variant="outline" className="border-white/20 text-white text-xs">
-                  {item.time_in_stage}
-                </Badge>
+                <div className="flex items-center gap-2">
+                  {processingActions.has(item.id) && (
+                    <Badge className="bg-yellow-500/20 text-yellow-300 border-yellow-400/30 text-xs">
+                      🟡 Processing
+                    </Badge>
+                  )}
+                  <Badge variant="outline" className="border-white/20 text-white text-xs">
+                    {item.time_in_stage}
+                  </Badge>
+                </div>
               </div>
               
               {/* YouTube clip data in one line */}
