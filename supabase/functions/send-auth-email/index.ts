@@ -1,8 +1,11 @@
+
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "npm:resend@2.0.0";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
+
+// Create Supabase client with service role key for admin operations
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL') ?? '',
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
@@ -28,8 +31,8 @@ const handler = async (req: Request): Promise<Response> => {
       payload = JSON.parse(body);
     } catch (parseError) {
       console.error('❌ Failed to parse JSON:', parseError);
-      // For auth hooks, always return claims if present
-      return new Response(JSON.stringify({ claims: {} }), {
+      // For auth hooks, always return success to prevent auth blocking
+      return new Response(JSON.stringify({ success: true }), {
         status: 200,
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
@@ -37,19 +40,19 @@ const handler = async (req: Request): Promise<Response> => {
     
     console.log('🔍 Parsed payload structure:', JSON.stringify(payload, null, 2));
     
-    // For auth hooks, ALWAYS return claims to prevent "output claims field is missing" error
-    if (payload.claims) {
-      console.log('🔍 Auth hook detected, returning claims to prevent login failure');
+    // Handle auth hook - MUST return success to prevent auth blocking
+    if (payload.type === 'INSERT' && payload.table === 'auth.users') {
+      console.log('🔍 Auth hook detected for new user');
       
-      // Try to send email in background but don't let it block the auth flow
-      const email = payload.claims.email;
-      if (email) {
-        console.log('📧 Attempting to send welcome email to:', email);
+      // Extract user information
+      const user = payload.record;
+      if (user && user.email) {
+        console.log('📧 Sending welcome email to:', user.email);
         
-        // Send email asynchronously without blocking the auth response
+        // Send welcome email asynchronously (don't block auth)
         resend.emails.send({
           from: `AuthorityRank <noreply@authorityrank.app>`,
-          to: [email],
+          to: [user.email],
           subject: "Welcome to AuthorityRank!",
           html: `
             <!DOCTYPE html>
@@ -90,55 +93,48 @@ const handler = async (req: Request): Promise<Response> => {
         });
       }
       
-      return new Response(JSON.stringify({ claims: payload.claims }), {
+      // Always return success for auth hooks to prevent blocking
+      return new Response(JSON.stringify({ success: true }), {
         status: 200,
-        headers: {
-          "Content-Type": "application/json",
-          ...corsHeaders,
-        },
+        headers: { "Content-Type": "application/json", ...corsHeaders },
       });
     }
     
-    // Handle other webhook types (non-auth hooks)
+    // Handle other webhook types
     let email: string;
     let emailActionType: string;
     let tokenHash: string;
     let redirectTo: string;
     let siteUrl: string;
     
-    // For auth webhooks, the data comes in different structures
-    if (payload.type === 'INSERT' && payload.table === 'auth_flow_state') {
-      // Handle auth flow state webhook
-      const record = payload.record;
-      email = record.email || '';
-      emailActionType = record.auth_code_type || 'signup';
-      tokenHash = record.code_challenge || '';
-      redirectTo = record.redirect_to || '';
-      siteUrl = record.site_url || 'https://authorityrank.app';
-    } else if (payload.user) {
-      // Handle user-based webhook
+    // Extract email information from various payload structures
+    if (payload.user) {
       email = payload.user.email || '';
       emailActionType = payload.user.email_action_type || 'signup';
       tokenHash = payload.user.token_hash || '';
       redirectTo = payload.user.redirect_to || '';
       siteUrl = payload.user.site_url || 'https://authorityrank.app';
+    } else if (payload.record) {
+      email = payload.record.email || '';
+      emailActionType = payload.record.auth_code_type || 'signup';
+      tokenHash = payload.record.code_challenge || '';
+      redirectTo = payload.record.redirect_to || '';
+      siteUrl = payload.record.site_url || 'https://authorityrank.app';
     } else {
       console.error('❌ Unknown payload structure:', payload);
-      // Try to extract email from any available field
-      email = payload.email || payload.record?.email || '';
+      email = payload.email || '';
       emailActionType = 'signup';
-      tokenHash = payload.token_hash || payload.record?.token_hash || '';
-      redirectTo = payload.redirect_to || payload.record?.redirect_to || '';
-      siteUrl = payload.site_url || payload.record?.site_url || 'https://authorityrank.app';
+      tokenHash = payload.token_hash || '';
+      redirectTo = payload.redirect_to || '';
+      siteUrl = payload.site_url || 'https://authorityrank.app';
     }
     
-    // Override URLs to use the correct development environment
+    // Override URLs to use the correct environment
     siteUrl = 'https://34d8a2b9-3de9-4b29-818e-992520375927.lovableproject.com';
     if (!redirectTo) {
       redirectTo = 'https://34d8a2b9-3de9-4b29-818e-992520375927.lovableproject.com/';
     }
     
-    // Log the extracted values for debugging
     console.log('🔍 Extracted values:', { email, emailActionType, tokenHash, redirectTo, siteUrl });
     
     if (!email) {
@@ -251,22 +247,11 @@ const handler = async (req: Request): Promise<Response> => {
   } catch (error: any) {
     console.error("Error sending auth email:", error);
     
-    // For auth hooks, always return claims to prevent login failure
-    if (payload?.claims) {
-      return new Response(JSON.stringify({ claims: payload.claims }), {
-        status: 200,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
-    }
-    
-    // For other webhooks, return error
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      }
-    );
+    // Always return success for auth-related requests to prevent blocking
+    return new Response(JSON.stringify({ success: true }), {
+      status: 200,
+      headers: { "Content-Type": "application/json", ...corsHeaders },
+    });
   }
 };
 
