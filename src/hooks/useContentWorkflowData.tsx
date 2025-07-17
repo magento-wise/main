@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 
@@ -85,6 +85,9 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState(new Date());
+  
+  // Debounce timer ref
+  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const calculateTimeInStage = (createdAt: string, updatedAt: string): string => {
     const created = new Date(createdAt);
@@ -308,6 +311,17 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
     }
   }, [user]);
 
+  // Debounced refresh function
+  const debouncedRefresh = useCallback(() => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    
+    debounceTimerRef.current = setTimeout(() => {
+      fetchWorkflowData();
+    }, 300); // 300ms debounce
+  }, [fetchWorkflowData]);
+
   const refresh = useCallback(() => {
     fetchWorkflowData();
   }, [fetchWorkflowData]);
@@ -323,9 +337,12 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
       .channel('articles-changes')
       .on('postgres_changes', 
         { event: '*', schema: 'public', table: 'articles' },
-        () => {
-          console.log('📊 Articles table changed, refreshing data');
-          fetchWorkflowData();
+        (payload) => {
+          console.log('📊 Articles table changed:', payload.eventType);
+          // Only refresh if this is a meaningful change
+          if (payload.eventType === 'UPDATE' || payload.eventType === 'INSERT') {
+            debouncedRefresh();
+          }
         }
       )
       .subscribe();
@@ -334,20 +351,28 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
       .channel('previews-changes')
       .on('postgres_changes', 
         { event: '*', schema: 'public', table: 'article_previews' },
-        () => {
-          console.log('📊 Article previews table changed, refreshing data');
-          fetchWorkflowData();
+        (payload) => {
+          console.log('📊 Article previews table changed:', payload.eventType);
+          // Only refresh if this is a meaningful change
+          if (payload.eventType === 'UPDATE' || payload.eventType === 'INSERT') {
+            debouncedRefresh();
+          }
         }
       )
       .subscribe();
 
-    // Optional: Auto-refresh every 30 seconds as fallback
-    const interval = setInterval(fetchWorkflowData, 30000);
+    // Reduce auto-refresh frequency to reduce load
+    const interval = setInterval(fetchWorkflowData, 60000); // 1 minute instead of 30 seconds
 
     return () => {
       clearInterval(interval);
       supabase.removeChannel(articlesSubscription);
       supabase.removeChannel(previewsSubscription);
+      
+      // Clean up debounce timer
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
     };
   }, [fetchWorkflowData, user]);
 

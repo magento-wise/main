@@ -143,9 +143,6 @@ const ContentWorkflowDashboard = () => {
             newSet.delete(previewId);
             return newSet;
           });
-          
-          // Refresh to get current state
-          refresh();
           return;
         }
         
@@ -159,8 +156,7 @@ const ContentWorkflowDashboard = () => {
           progress: 100
         });
         
-        // Refresh data to show updated state
-        refresh();
+        // No refresh needed - real-time subscription will handle updates
         
       } catch (error) {
         console.error('Background processing error:', error);
@@ -178,14 +174,15 @@ const ContentWorkflowDashboard = () => {
           newSet.delete(previewId);
           return newSet;
         });
-        
-        refresh();
       }
     }, 100); // Small delay to let UI update first
   };
 
   const handleRejectPreview = async (previewId: string) => {
     try {
+      // Optimistically remove from local state
+      setLocallyApprovedIds(prev => new Set([...prev, previewId]));
+      
       const { error } = await supabase
         .from('article_previews')
         .update({
@@ -200,8 +197,14 @@ const ContentWorkflowDashboard = () => {
         description: 'Preview has been rejected and removed from the workflow.',
         duration: 3000
       });
-      refresh();
+      // No refresh needed - real-time subscription will handle updates
     } catch (error) {
+      // Revert optimistic update on error
+      setLocallyApprovedIds(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(previewId);
+        return newSet;
+      });
       throw new Error('Failed to reject preview');
     }
   };
@@ -241,7 +244,7 @@ const ContentWorkflowDashboard = () => {
           description: 'Your article has been regenerated with improved content and is ready for review.',
           duration: 5000
         });
-        refresh();
+        // No refresh needed - real-time subscription will handle updates
       } else {
         throw new Error(data.error || 'Regeneration failed');
       }
@@ -272,7 +275,7 @@ const ContentWorkflowDashboard = () => {
         description: 'Article approved and moved to banner generation stage.',
         duration: 3000
       });
-      refresh();
+      // No refresh needed - real-time subscription will handle updates
     } catch (error) {
       throw new Error('Failed to approve article');
     }
@@ -295,7 +298,7 @@ const ContentWorkflowDashboard = () => {
         description: 'Article has been rejected and removed from the workflow.',
         duration: 3000
       });
-      refresh();
+      // No refresh needed - real-time subscription will handle updates
     } catch (error) {
       throw new Error('Failed to reject article');
     }
@@ -317,7 +320,7 @@ const ContentWorkflowDashboard = () => {
         description: 'Article moved to publishing queue successfully.',
         duration: 3000
       });
-      refresh();
+      // No refresh needed - real-time subscription will handle updates
     } catch (error) {
       throw new Error('Failed to approve banner');
     }
@@ -349,7 +352,7 @@ const ContentWorkflowDashboard = () => {
         description: 'A new banner is being generated for this article.',
         duration: 3000
       });
-      refresh();
+      // No refresh needed - real-time subscription will handle updates
     } catch (error) {
       throw new Error('Failed to regenerate banner');
     }
@@ -373,7 +376,7 @@ const ContentWorkflowDashboard = () => {
         description: 'Article has been published successfully.',
         duration: 3000
       });
-      refresh();
+      // No refresh needed - real-time subscription will handle updates
     } catch (error) {
       throw new Error('Failed to publish article');
     }
