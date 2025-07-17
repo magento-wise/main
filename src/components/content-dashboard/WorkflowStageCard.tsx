@@ -1,0 +1,87 @@
+
+import React from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { WorkflowItem } from '@/hooks/useContentWorkflowData';
+import { StageActionButtons } from './StageActionButtons';
+
+interface WorkflowStageCardProps {
+  title: string;
+  stage: string;
+  items: WorkflowItem[];
+  onAction: (action: string, itemId: string) => void;
+  processingActions: Set<string>;
+  color: string;
+}
+
+export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
+  title,
+  stage,
+  items,
+  onAction,
+  processingActions,
+  color
+}) => {
+  const getColorClasses = (color: string) => {
+    switch (color) {
+      case 'blue': return 'border-blue-500/30 bg-blue-500/5';
+      case 'amber': return 'border-amber-500/30 bg-amber-500/5';
+      case 'pink': return 'border-pink-500/30 bg-pink-500/5';
+      case 'indigo': return 'border-indigo-500/30 bg-indigo-500/5';
+      case 'green': return 'border-green-500/30 bg-green-500/5';
+      default: return 'border-white/10 bg-white/5';
+    }
+  };
+
+  return (
+    <Card className={`backdrop-blur-md ${getColorClasses(color)}`}>
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-lg font-semibold text-white">{title}</CardTitle>
+          <Badge variant="secondary" className="bg-white/10 text-white border-white/20">
+            {items.length}
+          </Badge>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {items.length === 0 ? (
+          <div className="text-center py-8 text-gray-400">
+            <p className="text-sm">No items in this stage</p>
+          </div>
+        ) : (
+          items.map((item) => (
+            <div key={item.id} className="bg-white/5 rounded-lg p-4 border border-white/10">
+              <div className="flex items-start justify-between mb-2">
+                <h4 className="font-medium text-white truncate flex-1 mr-2">
+                  {item.title}
+                </h4>
+                <Badge variant="outline" className="border-white/20 text-white text-xs">
+                  {item.time_in_stage}
+                </Badge>
+              </div>
+              
+              {item.channel_name && (
+                <p className="text-sm text-gray-400 mb-2">
+                  📺 {item.channel_name}
+                </p>
+              )}
+              
+              {item.summary && (
+                <p className="text-sm text-gray-300 mb-3 line-clamp-2">
+                  {item.summary}
+                </p>
+              )}
+              
+              <StageActionButtons
+                item={item}
+                stage={stage}
+                onAction={onAction}
+                processingActions={processingActions}
+              />
+            </div>
+          ))
+        )}
+      </CardContent>
+    </Card>
+  );
+};

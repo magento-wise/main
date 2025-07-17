@@ -68,23 +68,11 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
               <TooltipTrigger asChild>
                 <Button size="sm" onClick={() => onAction('review_article', item.id)} className="bg-amber-600 hover:bg-amber-700 text-white font-medium">
                   <FileText className="w-4 h-4 mr-1" />
-                  View Full Article
+                  Review Article
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
                 <p>Read the complete generated article content</p>
-              </TooltipContent>
-            </Tooltip>
-            
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button size="sm" onClick={() => onAction('approve_article', item.id)} disabled={isProcessing} className="bg-green-600 hover:bg-green-700 text-white">
-                  {isProcessing ? <RefreshCw className="w-4 h-4 mr-1 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-1" />}
-                  Approve Article
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Approve article and trigger banner generation</p>
               </TooltipContent>
             </Tooltip>
             
@@ -103,6 +91,18 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
               </TooltipTrigger>
               <TooltipContent>
                 <p>Regenerate the article with improved AI enhancement</p>
+              </TooltipContent>
+            </Tooltip>
+            
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button size="sm" onClick={() => onAction('approve_article', item.id)} disabled={isProcessing} className="bg-green-600 hover:bg-green-700 text-white">
+                  {isProcessing ? <RefreshCw className="w-4 h-4 mr-1 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-1" />}
+                  Approve Article
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Approve article and trigger banner generation</p>
               </TooltipContent>
             </Tooltip>
             

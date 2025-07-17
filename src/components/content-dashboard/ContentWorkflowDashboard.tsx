@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useContentWorkflowData } from '@/hooks/useContentWorkflowData';
 import { WorkflowStageCard } from './WorkflowStageCard';
@@ -11,7 +10,7 @@ import { toast } from '@/hooks/use-toast';
 
 const ContentWorkflowDashboard = () => {
   const { user } = useAuth();
-  const { data, isLoading, refetch } = useContentWorkflowData();
+  const { items, stats, loading, error, refresh } = useContentWorkflowData();
   const [processingActions, setProcessingActions] = useState<Set<string>>(new Set());
 
   const handleAction = async (action: string, itemId: string) => {
@@ -98,7 +97,7 @@ const ContentWorkflowDashboard = () => {
           description: 'Your article has been regenerated with improved content and is ready for review.',
           duration: 5000
         });
-        refetch();
+        refresh();
       } else {
         throw new Error(data.error || 'Regeneration failed');
       }
@@ -129,7 +128,7 @@ const ContentWorkflowDashboard = () => {
         description: 'Article approved and moved to banner generation stage.',
         duration: 3000
       });
-      refetch();
+      refresh();
     } catch (error) {
       throw new Error('Failed to approve article');
     }
@@ -152,7 +151,7 @@ const ContentWorkflowDashboard = () => {
         description: 'Article has been rejected and removed from the workflow.',
         duration: 3000
       });
-      refetch();
+      refresh();
     } catch (error) {
       throw new Error('Failed to reject article');
     }
@@ -174,7 +173,7 @@ const ContentWorkflowDashboard = () => {
         description: 'Article moved to publishing queue successfully.',
         duration: 3000
       });
-      refetch();
+      refresh();
     } catch (error) {
       throw new Error('Failed to approve banner');
     }
@@ -206,7 +205,7 @@ const ContentWorkflowDashboard = () => {
         description: 'A new banner is being generated for this article.',
         duration: 3000
       });
-      refetch();
+      refresh();
     } catch (error) {
       throw new Error('Failed to regenerate banner');
     }
@@ -230,7 +229,7 @@ const ContentWorkflowDashboard = () => {
         description: 'Article has been published successfully.',
         duration: 3000
       });
-      refetch();
+      refresh();
     } catch (error) {
       throw new Error('Failed to publish article');
     }
@@ -246,7 +245,7 @@ const ContentWorkflowDashboard = () => {
     });
   };
 
-  if (isLoading) {
+  if (loading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="flex items-center gap-2 text-white">
@@ -257,17 +256,22 @@ const ContentWorkflowDashboard = () => {
     );
   }
 
-  if (!data) {
+  if (error) {
     return (
       <div className="text-center text-white">
-        <p>No pipeline data available</p>
+        <p>Error loading pipeline data: {error}</p>
       </div>
     );
   }
 
-  const totalArticles = Object.values(data.stages).flat().length;
-  const completedArticles = data.stages.published?.length || 0;
-  const completionRate = totalArticles > 0 ? Math.round((completedArticles / totalArticles) * 100) : 0;
+  // Group items by stage
+  const stageGroups = {
+    review: items.filter(item => item.stage === 'processing'),
+    final: items.filter(item => item.stage === 'awaiting_final_approval'),
+    banner: items.filter(item => item.stage === 'awaiting_banner_approval'),
+    queue: items.filter(item => item.stage === 'publishing_queue'),
+    published: items.filter(item => item.stage === 'published')
+  };
 
   return (
     <div className="space-y-6">
@@ -280,7 +284,7 @@ const ContentWorkflowDashboard = () => {
             </div>
             <div>
               <p className="text-sm text-gray-400">Total Articles</p>
-              <p className="text-2xl font-bold text-white">{totalArticles}</p>
+              <p className="text-2xl font-bold text-white">{stats.total}</p>
             </div>
           </CardContent>
         </Card>
@@ -292,7 +296,7 @@ const ContentWorkflowDashboard = () => {
             </div>
             <div>
               <p className="text-sm text-gray-400">Published</p>
-              <p className="text-2xl font-bold text-white">{completedArticles}</p>
+              <p className="text-2xl font-bold text-white">{stats.published}</p>
             </div>
           </CardContent>
         </Card>
@@ -304,7 +308,9 @@ const ContentWorkflowDashboard = () => {
             </div>
             <div>
               <p className="text-sm text-gray-400">Completion Rate</p>
-              <p className="text-2xl font-bold text-white">{completionRate}%</p>
+              <p className="text-2xl font-bold text-white">
+                {stats.total > 0 ? Math.round((stats.published / stats.total) * 100) : 0}%
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -315,7 +321,7 @@ const ContentWorkflowDashboard = () => {
         <WorkflowStageCard
           title="📝 Preview Review"
           stage="review"
-          items={data.stages.review || []}
+          items={stageGroups.review}
           onAction={handleAction}
           processingActions={processingActions}
           color="blue"
@@ -324,7 +330,7 @@ const ContentWorkflowDashboard = () => {
         <WorkflowStageCard
           title="📄 Final Approval"
           stage="final"
-          items={data.stages.final || []}
+          items={stageGroups.final}
           onAction={handleAction}
           processingActions={processingActions}
           color="amber"
@@ -333,7 +339,7 @@ const ContentWorkflowDashboard = () => {
         <WorkflowStageCard
           title="🎨 Banner Approval"
           stage="banner"
-          items={data.stages.banner || []}
+          items={stageGroups.banner}
           onAction={handleAction}
           processingActions={processingActions}
           color="pink"
@@ -342,7 +348,7 @@ const ContentWorkflowDashboard = () => {
         <WorkflowStageCard
           title="📤 Publishing Queue"
           stage="queue"
-          items={data.stages.queue || []}
+          items={stageGroups.queue}
           onAction={handleAction}
           processingActions={processingActions}
           color="indigo"
@@ -351,7 +357,7 @@ const ContentWorkflowDashboard = () => {
         <WorkflowStageCard
           title="✅ Published"
           stage="published"
-          items={data.stages.published || []}
+          items={stageGroups.published}
           onAction={handleAction}
           processingActions={processingActions}
           color="green"
@@ -361,7 +367,7 @@ const ContentWorkflowDashboard = () => {
       {/* Refresh Button */}
       <div className="flex justify-center">
         <Button
-          onClick={() => refetch()}
+          onClick={() => refresh()}
           variant="outline"
           className="bg-white/5 border-white/20 text-white hover:bg-white/10"
         >
