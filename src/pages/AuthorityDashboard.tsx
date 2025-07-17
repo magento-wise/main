@@ -1081,11 +1081,16 @@ const AuthorityDashboard = () => {
         .from('article_previews')
         .select('generation_article_id')
         .eq('id', itemId)
-        .single();
+        .maybeSingle();
 
       if (fetchError) {
         console.error('Error fetching updated preview:', fetchError);
         throw fetchError;
+      }
+
+      if (!updatedPreview) {
+        console.error('Preview not found after update:', itemId);
+        throw new Error('Preview not found after update');
       }
 
       // Trigger automatic article generation if article was created
