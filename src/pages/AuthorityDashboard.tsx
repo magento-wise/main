@@ -1387,7 +1387,7 @@ const AuthorityDashboard = () => {
                                 </div>}
                               
                               {/* Banner Generation Icon - only for "awaiting_final_approval" stage */}
-                              {activeStage === 'awaiting_final_approval' && <div className="absolute top-2 left-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                              {activeStage === 'awaiting_final_approval' && <div className="absolute top-2 left-2">
                                   <Tooltip>
                                     <TooltipTrigger asChild>
                                       <Button
