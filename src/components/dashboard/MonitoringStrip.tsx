@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -55,6 +56,7 @@ interface SmartAlert {
 
 const MonitoringStrip: React.FC = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [isExpanded, setIsExpanded] = useState(false);
   const [systemStatus, setSystemStatus] = useState<SystemStatus>({
     overall: 'healthy',
@@ -186,26 +188,9 @@ const MonitoringStrip: React.FC = () => {
           message: `${inactiveChannels.length} YouTube channels haven't synced recently. This may affect new content discovery.`,
           action: {
             label: 'Sync Channels',
-            onClick: async () => {
-              try {
-                const { data, error } = await supabase.functions.invoke('youtube-monitor', {
-                  body: { 
-                    action: 'sync_channels',
-                    customerId: customer?.id 
-                  }
-                });
-
-                if (error) {
-                  throw error;
-                }
-
-                // Refresh the data after sync
-                fetchSystemData();
-              } catch (error) {
-                console.error('Error syncing channels:', error);
-                // Fallback to channels page if sync fails
-                window.location.href = '/channels';
-              }
+            onClick: () => {
+              // Redirect to channel manager page with sync trigger
+              navigate('/channels?sync=true');
             }
           }
         });

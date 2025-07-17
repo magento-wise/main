@@ -26,9 +26,10 @@ interface YouTubeChannel {
 interface ChannelManagerProps {
   customerId: string;
   onStatsUpdate?: () => void;
+  isExternalSync?: boolean;
 }
 
-const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpdate }) => {
+const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpdate, isExternalSync = false }) => {
   const [channels, setChannels] = useState<YouTubeChannel[]>([]);
   const [loading, setLoading] = useState(true);
   
