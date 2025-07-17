@@ -206,6 +206,7 @@ Requirements:
             content: generatedContent,
             excerpt: excerpt,
             status: 'pending',
+            workflow_stage: 'awaiting_final_approval',
             channel_name: preview.channel_name,
             video_id: preview.video_id,
           })
@@ -221,7 +222,7 @@ Requirements:
         const { error: updateError } = await supabaseClient
           .from('article_previews')
           .update({ 
-            status: 'processed',
+            status: 'published',
             article_id: article.id 
           })
           .eq('id', preview.id);
