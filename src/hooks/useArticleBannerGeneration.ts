@@ -59,10 +59,17 @@ export const useArticleBannerGeneration = (options: UseArticleBannerGenerationOp
       });
 
       if (error) {
+        console.error('Banner generation error details:', error);
         throw new Error(`Banner generation failed: ${error.message}`);
       }
 
+      if (!data) {
+        console.error('Banner generation response is empty');
+        throw new Error('Banner generation failed: No response from server');
+      }
+      
       if (!data.success) {
+        console.error('Banner generation response:', data);
         throw new Error(data.error || 'Banner generation failed');
       }
 
