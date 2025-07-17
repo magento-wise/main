@@ -22,6 +22,11 @@ enabled = false
 client_id = ""
 secret = ""
 
+[auth.hook.send-auth-email]
+enabled = true
+url = "https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/send-auth-email"
+secrets = ["AUTH_HOOK_SECRET"]
+
 [db]
 port = 54322
 

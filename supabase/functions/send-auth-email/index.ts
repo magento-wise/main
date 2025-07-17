@@ -16,29 +16,14 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const authHookSecret = Deno.env.get("AUTH_HOOK_SECRET");
-
 const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    // Validate auth hook secret if provided
-    if (authHookSecret) {
-      const authHeader = req.headers.get("authorization");
-      if (!authHeader || !authHeader.includes(authHookSecret)) {
-        console.log("⚠️ Invalid or missing auth hook secret");
-        // Still return success for auth hooks to prevent blocking
-        return new Response(JSON.stringify({ success: true }), {
-          status: 200,
-          headers: { "Content-Type": "application/json", ...corsHeaders },
-        });
-      }
-    }
-
     const body = await req.text();
-    console.log('🔍 Raw request body:', body);
+    console.log('🔍 Auth hook request received:', body);
     
     let payload: any;
     try {
@@ -230,16 +215,19 @@ const handler = async (req: Request): Promise<Response> => {
       `;
     }
 
-    // Send email asynchronously
-    const emailResponse = await resend.emails.send({
+    // Send email asynchronously (don't block auth)
+    resend.emails.send({
       from: `AuthorityRank <${senderEmail}>`,
       to: [email],
       subject,
       html: htmlContent,
+    }).then(emailResponse => {
+      console.log("📧 Email sent successfully:", emailResponse);
+    }).catch(emailError => {
+      console.error('❌ Failed to send email:', emailError);
     });
 
-    console.log("📧 Email sent successfully:", emailResponse);
-
+    // Always return success for auth operations to prevent blocking
     return new Response(JSON.stringify({ success: true }), {
       status: 200,
       headers: {
