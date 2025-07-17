@@ -1076,42 +1076,62 @@ const AuthorityDashboard = () => {
       }).eq('id', itemId);
       if (error) throw error;
 
-      // Trigger automatic article generation
-      console.log('Triggering article generation for preview:', itemId);
-      try {
-        // Get customer language setting
-        const customerLanguage = customerData?.strategy_settings?.language || 'auto-detect';
-        const {
-          data: generationData,
-          error: generationError
-        } = await supabase.functions.invoke('generate-articles', {
-          body: {
-            user_id: user?.id,
-            customer_id: customerId,
-            preview_ids: [itemId],
-            isFullArticle: true,
-            language: customerLanguage
+      // Fetch the updated preview to get the generation_article_id
+      const { data: updatedPreview, error: fetchError } = await supabase
+        .from('article_previews')
+        .select('generation_article_id')
+        .eq('id', itemId)
+        .single();
+
+      if (fetchError) {
+        console.error('Error fetching updated preview:', fetchError);
+        throw fetchError;
+      }
+
+      // Trigger automatic article generation if article was created
+      if (updatedPreview?.generation_article_id) {
+        console.log('Triggering article generation for article:', updatedPreview.generation_article_id);
+        try {
+          // Get customer language setting
+          const customerLanguage = customerData?.strategy_settings?.language || 'auto-detect';
+          const {
+            data: generationData,
+            error: generationError
+          } = await supabase.functions.invoke('unified-article-generation', {
+            body: {
+              user_id: user?.id,
+              customer_id: customerId,
+              article_id: updatedPreview.generation_article_id,
+              language: customerLanguage
+            }
+          });
+          if (generationError) {
+            console.error('Error triggering article generation:', generationError);
+            toast({
+              title: "Warning",
+              description: "Article approved but automatic generation failed. You can manually generate it later.",
+              variant: "destructive"
+            });
+          } else {
+            console.log('Article generation triggered successfully:', generationData);
+            toast({
+              title: "Generation Started",
+              description: "Full article generation has started and will be completed shortly."
+            });
           }
-        });
-        if (generationError) {
-          console.error('Error triggering article generation:', generationError);
+        } catch (error) {
+          console.error('Exception during article generation:', error);
           toast({
-            title: "Warning",
-            description: "Article approved but automatic generation failed. You can manually generate it later.",
+            title: "Generation Error",
+            description: "Failed to start article generation. Please try again.",
             variant: "destructive"
           });
-        } else {
-          console.log('Article generation triggered successfully:', generationData);
-          toast({
-            title: "Generation Started",
-            description: "Full article generation has started and will be completed shortly."
-          });
         }
-      } catch (error) {
-        console.error('Exception during article generation:', error);
+      } else {
+        console.log('No article was created for this preview');
         toast({
-          title: "Generation Error",
-          description: "Failed to start article generation. Please try again.",
+          title: "Warning",
+          description: "Article approved but no article was created in the queue.",
           variant: "destructive"
         });
       }
