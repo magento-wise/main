@@ -1582,20 +1582,48 @@ const AuthorityDashboard = () => {
                                      </Button>
                                     </div>
                                    ) : (item.status === 'generating_full_article' || item.content) ? <div className="col-span-2">
-                              <Button onClick={() => {
-                              if (item.content) {
-                                setReviewArticle(item);
-                              } else {
-                                // Show a message that content is being generated
-                                console.log("Article is being generated. Please wait...");
-                              }
-                            }} className="w-full bg-amber-600 hover:bg-amber-700" size="sm" style={{
-                              borderRadius: '6px',
-                              padding: '8px 12px'
-                            }}>
-                                <FileText className="w-4 h-4 mr-2" />
-                                {item.content ? 'Review Article' : 'Generating...'}
-                              </Button>
+                              {activeStage === 'awaiting_final_approval' && item.content ? (
+                                <div className="flex gap-2">
+                                  <Button onClick={() => {
+                                    setReviewArticle(item);
+                                  }} className="bg-amber-600 hover:bg-amber-700" size="sm" style={{
+                                    borderRadius: '6px',
+                                    padding: '8px 12px'
+                                  }}>
+                                    <FileText className="w-4 h-4 mr-2" />
+                                    Review Article
+                                  </Button>
+                                  <Button 
+                                    onClick={() => handleStageAction('regenerate_article', item.id)} 
+                                    disabled={processingActions.has(item.id)}
+                                    variant="outline" 
+                                    size="sm" 
+                                    className="text-purple-400 border-purple-400/30 hover:bg-purple-500/10"
+                                    style={{
+                                      borderRadius: '6px',
+                                      padding: '8px 12px'
+                                    }}
+                                  >
+                                    {processingActions.has(item.id) ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
+                                    🔄 Regenerate Article
+                                  </Button>
+                                </div>
+                              ) : (
+                                <Button onClick={() => {
+                                if (item.content) {
+                                  setReviewArticle(item);
+                                } else {
+                                  // Show a message that content is being generated
+                                  console.log("Article is being generated. Please wait...");
+                                }
+                              }} className="w-full bg-amber-600 hover:bg-amber-700" size="sm" style={{
+                                borderRadius: '6px',
+                                padding: '8px 12px'
+                              }}>
+                                  <FileText className="w-4 h-4 mr-2" />
+                                  {item.content ? 'Review Article' : 'Generating...'}
+                                </Button>
+                              )}
                              </div> : (
                                 <div className="col-span-2">
                                   {/* Stage Action Buttons Component */}
