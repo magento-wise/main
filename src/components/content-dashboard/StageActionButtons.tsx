@@ -63,6 +63,7 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
           </div>;
 
       case 'final':
+      case 'awaiting_final_approval':
         return <div className="flex gap-2 flex-wrap">
             <Tooltip>
               <TooltipTrigger asChild>
