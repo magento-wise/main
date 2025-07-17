@@ -115,6 +115,7 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
     }
 
     try {
+      console.log('📊 DEBUG: Starting fetchWorkflowData...');
       setLoading(true);
       setError(null);
 
@@ -300,13 +301,20 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
         return acc;
       }, {} as Record<string, number>));
 
+      console.log('📊 DEBUG: Setting items and stats, about to trigger re-render');
       setItems(workflowItems);
       setStats(newStats);
       setLastUpdated(new Date());
+      console.log('📊 DEBUG: Re-render triggered successfully');
     } catch (err) {
-      console.error('Error fetching workflow data:', err);
+      console.error('📊 DEBUG: Error in fetchWorkflowData:', err);
+      console.error('📊 DEBUG: Error details:', {
+        error: err instanceof Error ? err.message : err,
+        stack: err instanceof Error ? err.stack : undefined
+      });
       setError(err instanceof Error ? err.message : 'Failed to fetch workflow data');
     } finally {
+      console.log('📊 DEBUG: fetchWorkflowData completed');
       setLoading(false);
     }
   }, [user]);

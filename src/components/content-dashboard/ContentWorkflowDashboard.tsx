@@ -23,52 +23,74 @@ const ContentWorkflowDashboard = () => {
       return;
     }
 
-    console.log('handleAction called with:', { action, itemId, userId: user.id });
+    console.log('🔧 DEBUG: handleAction called with:', { action, itemId, userId: user.id });
+    console.log('🔧 DEBUG: Current page location:', window.location.href);
 
     // Add item to processing set
     setProcessingActions(prev => new Set([...prev, itemId]));
 
     try {
+      console.log('🔧 DEBUG: About to execute action:', action);
+      
       switch (action) {
         case 'approve':
-          console.log('Routing to handleApprovePreview for item:', itemId);
+          console.log('🔧 DEBUG: Routing to handleApprovePreview for item:', itemId);
           await handleApprovePreview(itemId);
           break;
         case 'reject':
+          console.log('🔧 DEBUG: Executing reject action');
           await handleRejectPreview(itemId);
           break;
         case 'regenerate_article':
+          console.log('🔧 DEBUG: Executing regenerate_article action');
           await handleRegenerateArticle(itemId);
           break;
         case 'approve_article':
+          console.log('🔧 DEBUG: Executing approve_article action');
           await handleApproveArticle(itemId);
           break;
         case 'reject_article':
+          console.log('🔧 DEBUG: Executing reject_article action');
           await handleRejectArticle(itemId);
           break;
         case 'approve_banner':
+          console.log('🔧 DEBUG: Executing approve_banner action');
           await handleApproveBanner(itemId);
           break;
         case 'regenerate_banner':
+          console.log('🔧 DEBUG: Executing regenerate_banner action');
           await handleRegenerateBanner(itemId);
           break;
         case 'publish_now':
+          console.log('🔧 DEBUG: Executing publish_now action');
           await handlePublishNow(itemId);
           break;
         case 'view_live':
+          console.log('🔧 DEBUG: Executing view_live action');
           await handleViewLive(itemId);
           break;
         default:
-          console.log(`Action ${action} not implemented yet`);
+          console.log('🔧 DEBUG: Action not implemented:', action);
       }
+      
+      console.log('🔧 DEBUG: Action completed successfully:', action);
+      console.log('🔧 DEBUG: Page location after action:', window.location.href);
+      
     } catch (error) {
-      console.error(`Error handling ${action}:`, error);
+      console.error('🔧 DEBUG: Error in action handler:', error);
+      console.error('🔧 DEBUG: Error details:', {
+        action,
+        itemId,
+        error: error instanceof Error ? error.message : error
+      });
+      
       toast({
         title: 'Action Failed',
         description: `Failed to ${action.replace('_', ' ')}. Please try again.`,
         variant: 'destructive'
       });
     } finally {
+      console.log('🔧 DEBUG: Cleaning up processing state for:', itemId);
       // Remove item from processing set after a delay to prevent UI flicker
       setTimeout(() => {
         setProcessingActions(prev => {

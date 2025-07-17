@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -56,6 +57,7 @@ interface SmartAlert {
 
 const MonitoringStrip: React.FC = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [isExpanded, setIsExpanded] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [systemStatus, setSystemStatus] = useState<SystemStatus>({
@@ -210,7 +212,7 @@ const MonitoringStrip: React.FC = () => {
           message: 'No articles currently in review. The system is monitoring your YouTube channels for new content.',
           action: {
             label: 'Check Channels',
-            onClick: () => window.location.href = '/channels'
+            onClick: () => navigate('/channels')
           }
         });
       }
@@ -222,7 +224,7 @@ const MonitoringStrip: React.FC = () => {
           message: `${stats.bannerApproval} articles waiting for banner approval. This may slow down your content pipeline.`,
           action: {
             label: 'Approve Banners',
-            onClick: () => window.location.href = '/dashboard'
+            onClick: () => navigate('/content-dashboard')
           }
         });
       }
