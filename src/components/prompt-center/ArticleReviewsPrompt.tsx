@@ -14,7 +14,7 @@ For the provided video transcript and metadata, create a detailed JSON response 
 {
   "suggested_title": "SEO-optimized article title that captures the main value proposition",
   "summary": "2-3 sentence summary highlighting the key insights and business value",
-  "strategic_value": "Brief explanation of why this content would be valuable for the target audience",
+  "strategic_value": "SPECIFIC and ACTIONABLE strategic analysis that includes: 1) What unique value this content provides, 2) Which specific business goals it supports, 3) Why your audience would choose this over competitors' content, 4) Expected engagement/conversion potential, 5) Clear recommendation (APPROVE/REJECT) with reasoning",
   "key_points": [
     "Main takeaway 1",
     "Main takeaway 2", 
