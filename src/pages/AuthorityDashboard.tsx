@@ -623,6 +623,9 @@ const AuthorityDashboard = () => {
         if (approvalError) throw approvalError;
         console.log('🎯 Article preview approved successfully');
         
+        // Wait a moment for the database transaction to complete
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
         // Call the generate-articles function to create the full article
         const {
           data: generationResult,
@@ -637,7 +640,8 @@ const AuthorityDashboard = () => {
         
         if (generationError) {
           console.error('🎯 Error generating article:', generationError);
-          throw new Error('Failed to generate article: ' + generationError.message);
+          console.error('🎯 Full error details:', JSON.stringify(generationError, null, 2));
+          throw new Error('Failed to generate article: ' + (generationError.message || 'Unknown error'));
         }
         
         console.log('🎯 Article generation triggered successfully:', generationResult);
