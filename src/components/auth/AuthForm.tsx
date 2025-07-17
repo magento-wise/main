@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -10,14 +9,16 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import GoogleSignInButton from './GoogleSignInButton';
 import AppleSignInButton from './AppleSignInButton';
-
 interface AuthFormProps {
   isLogin: boolean;
   onToggleMode: () => void;
   onForgotPassword: () => void;
 }
-
-const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) => {
+const AuthForm = ({
+  isLogin,
+  onToggleMode,
+  onForgotPassword
+}: AuthFormProps) => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -26,14 +27,14 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
     fullName: '',
     username: ''
   });
-
   const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
   };
-
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    
     if (!formData.email || !formData.password) {
       toast({
         title: "Missing information",
@@ -42,16 +43,15 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
       });
       return;
     }
-
     setLoading(true);
-
     try {
       console.log('Attempting sign up with email:', formData.email.trim());
-
       const redirectUrl = `${window.location.origin}/dashboard`;
       console.log('Sign up redirect URL:', redirectUrl);
-
-      const { data, error } = await supabase.auth.signUp({
+      const {
+        data,
+        error
+      } = await supabase.auth.signUp({
         email: formData.email.trim(),
         password: formData.password,
         options: {
@@ -62,25 +62,21 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
           }
         }
       });
-
       if (error) {
         console.error('Sign up error:', error);
         throw error;
       }
-
       console.log('Sign up response:', data);
-
       if (data.user && !data.user.email_confirmed_at) {
         toast({
           title: "Check your email",
-          description: "We've sent you a confirmation link. Click it to complete your registration.",
+          description: "We've sent you a confirmation link. Click it to complete your registration."
         });
       } else if (data.user) {
         toast({
           title: "Account created successfully!",
-          description: "Welcome! Redirecting you...",
+          description: "Welcome! Redirecting you..."
         });
-        
         setTimeout(() => {
           navigate('/dashboard');
         }, 1500);
@@ -88,7 +84,6 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
     } catch (error: any) {
       console.error('Sign up error:', error);
       let errorMessage = error.message;
-      
       if (error.message?.includes('User already registered')) {
         errorMessage = 'An account with this email already exists. Try signing in instead.';
       } else if (error.message?.includes('Password should be at least')) {
@@ -96,7 +91,6 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
       } else if (error.message?.includes('Invalid email')) {
         errorMessage = 'Please enter a valid email address.';
       }
-      
       toast({
         title: "Error creating account",
         description: errorMessage,
@@ -106,10 +100,8 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
       setLoading(false);
     }
   };
-
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    
     if (!formData.email || !formData.password) {
       toast({
         title: "Missing information",
@@ -118,29 +110,26 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
       });
       return;
     }
-
     setLoading(true);
-
     try {
       console.log('Attempting sign in with email:', formData.email.trim());
-
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const {
+        data,
+        error
+      } = await supabase.auth.signInWithPassword({
         email: formData.email.trim(),
-        password: formData.password,
+        password: formData.password
       });
-
       if (error) {
         console.error('Sign in error:', error);
         throw error;
       }
-
       if (data.user) {
         console.log('Sign in successful:', data.user.id);
         toast({
           title: "Welcome back!",
-          description: "Redirecting you...",
+          description: "Redirecting you..."
         });
-        
         setTimeout(() => {
           navigate('/dashboard');
         }, 1000);
@@ -148,7 +137,6 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
     } catch (error: any) {
       console.error('Sign in error:', error);
       let errorMessage = error.message;
-      
       if (error.message?.includes('Invalid login credentials')) {
         errorMessage = 'Invalid email or password. Please check your credentials and try again.';
       } else if (error.message?.includes('Email not confirmed')) {
@@ -156,7 +144,6 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
       } else if (error.message?.includes('Too many requests')) {
         errorMessage = 'Too many login attempts. Please wait a moment and try again.';
       }
-      
       toast({
         title: "Error signing in",
         description: errorMessage,
@@ -166,9 +153,7 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
       setLoading(false);
     }
   };
-
-  return (
-    <div className="space-y-4">
+  return <div className="space-y-4">
       <div className="space-y-3">
         <GoogleSignInButton disabled={loading} />
         <AppleSignInButton disabled={loading} />
@@ -182,76 +167,34 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
       </div>
 
       <form onSubmit={isLogin ? handleSignIn : handleSignUp} className="space-y-4">
-        {!isLogin && (
-          <>
+        {!isLogin && <>
             <div>
               <Label htmlFor="fullName" className="text-white">Full Name</Label>
-              <Input
-                id="fullName"
-                value={formData.fullName}
-                onChange={(e) => handleInputChange('fullName', e.target.value)}
-                className="bg-white/10 border-white/20 text-white placeholder-gray-400"
-                placeholder="Enter your full name"
-              />
+              <Input id="fullName" value={formData.fullName} onChange={e => handleInputChange('fullName', e.target.value)} className="bg-white/10 border-white/20 text-white placeholder-gray-400" placeholder="Enter your full name" />
             </div>
             <div>
               <Label htmlFor="username" className="text-white">Username</Label>
-              <Input
-                id="username"
-                value={formData.username}
-                onChange={(e) => handleInputChange('username', e.target.value)}
-                className="bg-white/10 border-white/20 text-white placeholder-gray-400"
-                placeholder="Choose a username"
-              />
+              <Input id="username" value={formData.username} onChange={e => handleInputChange('username', e.target.value)} className="bg-white/10 border-white/20 text-white placeholder-gray-400" placeholder="Choose a username" />
             </div>
-          </>
-        )}
+          </>}
         
         <div>
           <Label htmlFor="email" className="text-white">Email</Label>
-          <Input
-            id="email"
-            type="email"
-            value={formData.email}
-            onChange={(e) => handleInputChange('email', e.target.value)}
-            className="bg-white/10 border-white/20 text-white placeholder-gray-400"
-            placeholder="Enter your email"
-            required
-          />
+          <Input id="email" type="email" value={formData.email} onChange={e => handleInputChange('email', e.target.value)} className="bg-white/10 border-white/20 text-white placeholder-gray-400" placeholder="Enter your email" required />
         </div>
         
         <div>
           <Label htmlFor="password" className="text-white">Password</Label>
-          <Input
-            id="password"
-            type="password"
-            value={formData.password}
-            onChange={(e) => handleInputChange('password', e.target.value)}
-            className="bg-white/10 border-white/20 text-white placeholder-gray-400"
-            placeholder="Enter your password"
-            required
-            minLength={6}
-          />
+          <Input id="password" type="password" value={formData.password} onChange={e => handleInputChange('password', e.target.value)} className="bg-white/10 border-white/20 text-white placeholder-gray-400" placeholder="Enter your password" required minLength={6} />
         </div>
 
-        {isLogin && (
-          <div className="text-right">
-            <Button
-              type="button"
-              onClick={onForgotPassword}
-              variant="link"
-              className="text-blue-400 hover:text-blue-300 p-0 h-auto text-sm bg-transparent hover:bg-transparent"
-            >
+        {isLogin && <div className="text-right">
+            <Button type="button" onClick={onForgotPassword} variant="link" className="text-blue-400 hover:text-blue-300 p-0 h-auto text-sm bg-transparent hover:bg-transparent">
               Forgot password?
             </Button>
-          </div>
-        )}
+          </div>}
 
-        <Button 
-          type="submit" 
-          className="w-full bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white font-semibold py-3"
-          disabled={loading}
-        >
+        <Button type="submit" className="w-full hover:from-blue-600 hover:to-purple-600 text-white font-semibold py-3" disabled={loading}>
           {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
           {isLogin ? 'Sign In' : 'Create Account'}
         </Button>
@@ -264,17 +207,11 @@ const AuthForm = ({ isLogin, onToggleMode, onForgotPassword }: AuthFormProps) =>
           <p className="text-gray-400 text-sm">
             {isLogin ? "Don't have an account?" : "Already have an account?"}
           </p>
-          <Button
-            onClick={onToggleMode}
-            variant="link"
-            className="text-blue-400 hover:text-blue-300 p-0 bg-transparent hover:bg-transparent"
-          >
+          <Button onClick={onToggleMode} variant="link" className="text-blue-400 hover:text-blue-300 p-0 bg-slate-50">
             {isLogin ? 'Sign up here' : 'Sign in here'}
           </Button>
         </div>
       </div>
-    </div>
-  );
+    </div>;
 };
-
 export default AuthForm;
