@@ -21,12 +21,11 @@ const handler = async (req: Request): Promise<Response> => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  let payload: any;
-  
   try {
     const body = await req.text();
     console.log('🔍 Raw request body:', body);
     
+    let payload: any;
     try {
       payload = JSON.parse(body);
     } catch (parseError) {
@@ -38,13 +37,12 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
     
-    console.log('🔍 Parsed payload structure:', JSON.stringify(payload, null, 2));
+    console.log('🔍 Parsed payload:', JSON.stringify(payload, null, 2));
     
-    // Handle auth hook - MUST return success to prevent auth blocking
+    // Handle auth hook for new user registration - MUST return success
     if (payload.type === 'INSERT' && payload.table === 'auth.users') {
       console.log('🔍 Auth hook detected for new user');
       
-      // Extract user information
       const user = payload.record;
       if (user && user.email) {
         console.log('📧 Sending welcome email to:', user.email);
@@ -100,12 +98,12 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
     
-    // Handle other webhook types
-    let email: string;
-    let emailActionType: string;
-    let tokenHash: string;
-    let redirectTo: string;
-    let siteUrl: string;
+    // Handle regular auth events (signin, password reset, etc.)
+    let email: string = '';
+    let emailActionType: string = 'signup';
+    let tokenHash: string = '';
+    let redirectTo: string = '';
+    let siteUrl: string = '';
     
     // Extract email information from various payload structures
     if (payload.user) {
@@ -121,9 +119,8 @@ const handler = async (req: Request): Promise<Response> => {
       redirectTo = payload.record.redirect_to || '';
       siteUrl = payload.record.site_url || 'https://authorityrank.app';
     } else {
-      console.error('❌ Unknown payload structure:', payload);
       email = payload.email || '';
-      emailActionType = 'signup';
+      emailActionType = payload.email_action_type || 'signup';
       tokenHash = payload.token_hash || '';
       redirectTo = payload.redirect_to || '';
       siteUrl = payload.site_url || 'https://authorityrank.app';
@@ -135,29 +132,23 @@ const handler = async (req: Request): Promise<Response> => {
       redirectTo = 'https://34d8a2b9-3de9-4b29-818e-992520375927.lovableproject.com/';
     }
     
-    console.log('🔍 Extracted values:', { email, emailActionType, tokenHash, redirectTo, siteUrl });
+    console.log('🔍 Processing email for:', email, 'Type:', emailActionType);
     
+    // Skip processing if no email (but still return success)
     if (!email) {
-      console.error('❌ No email found in payload');
+      console.log('⚠️ No email found in payload, skipping');
       return new Response(JSON.stringify({ success: true }), {
         status: 200,
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
     }
     
-    console.log('📧 Processing email for:', email);
-    console.log('📧 Email action type:', emailActionType);
-    
     // Get sender email from configuration
-    const { data: emailConfig, error: configError } = await supabase
+    const { data: emailConfig } = await supabase
       .from('email_configuration')
       .select('setting_value')
       .eq('setting_key', 'sender_email')
       .single();
-
-    if (configError) {
-      console.error('Error fetching email config:', configError);
-    }
     
     const senderEmail = emailConfig?.setting_value || 'noreply@authorityrank.app';
     
@@ -201,10 +192,6 @@ const handler = async (req: Request): Promise<Response> => {
             <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
             
             <p style="color: #666; font-size: 14px;">
-              If you're having trouble clicking the button, copy and paste the URL above into your web browser.
-            </p>
-            
-            <p style="color: #666; font-size: 14px;">
               Best regards,<br>
               The AuthorityRank Team<br>
               <a href="mailto:support@authorityrank.app" style="color: #667eea;">support@authorityrank.app</a>
@@ -228,6 +215,7 @@ const handler = async (req: Request): Promise<Response> => {
       `;
     }
 
+    // Send email asynchronously
     const emailResponse = await resend.emails.send({
       from: `AuthorityRank <${senderEmail}>`,
       to: [email],
@@ -235,7 +223,7 @@ const handler = async (req: Request): Promise<Response> => {
       html: htmlContent,
     });
 
-    console.log("Auth email sent successfully:", emailResponse);
+    console.log("📧 Email sent successfully:", emailResponse);
 
     return new Response(JSON.stringify({ success: true }), {
       status: 200,
@@ -245,7 +233,7 @@ const handler = async (req: Request): Promise<Response> => {
       },
     });
   } catch (error: any) {
-    console.error("Error sending auth email:", error);
+    console.error("❌ Error in send-auth-email:", error);
     
     // Always return success for auth-related requests to prevent blocking
     return new Response(JSON.stringify({ success: true }), {
