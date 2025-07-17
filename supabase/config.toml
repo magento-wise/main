@@ -1,23 +1,32 @@
-project_id = "kwouztrxlpqynyzsxutq"
 
-[functions.system-health-update]
-verify_jwt = false
+project_id = "kwouztrxlpqynyzsxutq"
 
 [api]
 enabled = true
 port = 54321
-schemas = ["public", "storage", "graphql_public"]
+schemas = ["public", "graphql_public"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
 
-[db]
+[auth]
 enabled = true
+port = 54324
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["https://localhost:3000"]
+jwt_expiry = 3600
+refresh_token_rotation_enabled = true
+security_update_password_require_reauthentication = true
+
+[auth.external.google]
+enabled = false
+client_id = ""
+secret = ""
+
+[db]
 port = 54322
-shadow_port = 54320
-major_version = 15
 
 [db.pooler]
-enabled = true
+enabled = false
 port = 54329
 pool_mode = "transaction"
 default_pool_size = 20
@@ -25,81 +34,42 @@ max_client_conn = 100
 
 [realtime]
 enabled = true
-ip_version = "ipv4"
 port = 54323
 
 [studio]
 enabled = true
-port = 54324
-api_url = "http://127.0.0.1:54321"
-openai_api_key = "env(OPENAI_API_KEY)"
+port = 54323
 
 [inbucket]
 enabled = true
-port = 54325
-smtp_port = 54326
-pop3_port = 54327
+port = 54324
 
 [storage]
 enabled = true
-file_size_limit = "50MiB"
-features = "upload-resumability,upload-limits,upload-verification"
+port = 54325
 
-[auth]
+[edge_runtime]
 enabled = true
-site_url = "http://127.0.0.1:3000"
-additional_redirect_urls = ["https://kwouztrxlpqynyzsxutq.supabase.co"]
-jwt_expiry = 3600
-enable_signup = true
-enable_confirmations = false
+port = 54326
 
-[functions.analyze-website]
-verify_jwt = false
+[[edge_runtime.policy]]
+resources = ["**"]
+allowed_ips = ["127.0.0.1", "::1"]
+
+[analytics]
+enabled = false
+port = 54327
+vector_port = 54328
+backend = "postgres"
 
 [functions.generate-articles]
-verify_jwt = false
-
-[functions.generate-full-article]
 verify_jwt = false
 
 [functions.unified-article-generation]
 verify_jwt = false
 
-[functions.reset-youtube-quotas]
+[functions.auto-banner-generation]
 verify_jwt = false
 
-[functions.schedule-youtube-monitor]
+[functions.regenerate-article]
 verify_jwt = false
-
-[functions.sync-content-strategy]
-verify_jwt = false
-
-[functions.youtube-monitor]
-verify_jwt = false
-
-[functions.youtube-monitor-test]
-verify_jwt = false
-
-[functions.find-relevant-channels]
-verify_jwt = false
-
-[functions.process-apple-pay-payment]
-verify_jwt = false
-
-[functions.validate-apple-pay-merchant]
-verify_jwt = false
-
-[functions.validate-custom-prompts]
-verify_jwt = false
-
-[functions.send-auth-email]
-verify_jwt = false
-
-[functions.process-queued-articles]
-verify_jwt = false
-
-[edge-runtime]
-enabled = true
-ip_version = "ipv4"
-port = 54330
-inspector_port = 54331

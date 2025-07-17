@@ -1,15 +1,18 @@
+
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Eye, FileText, Check, RefreshCw, Edit, Image, Send, Calendar, Settings, Trash2, ExternalLink, BarChart3, Share2, CheckCircle2, Download, AlertTriangle } from 'lucide-react';
 import { WorkflowItem } from '@/hooks/useContentWorkflowData';
+
 interface StageActionButtonsProps {
   item: WorkflowItem;
   stage: string;
   onAction: (action: string, itemId: string) => void;
   processingActions: Set<string>;
 }
+
 export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
   item,
   stage,
@@ -17,6 +20,7 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
   processingActions
 }) => {
   const isProcessing = processingActions.has(item.id);
+
   const getActionButtons = () => {
     switch (stage) {
       case 'review':
@@ -57,6 +61,7 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
               </TooltipContent>
             </Tooltip>
           </div>;
+
       case 'final':
         return <div className="flex gap-2 flex-wrap">
             <Tooltip>
@@ -85,13 +90,19 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
             
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button size="sm" variant="outline" onClick={() => onAction('regenerate', item.id)} disabled={isProcessing} className="text-blue-400 border-blue-400/30 hover:bg-blue-500/10">
-                  <RefreshCw className="w-4 h-4 mr-1" />
-                  Regenerate
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  onClick={() => onAction('regenerate_article', item.id)} 
+                  disabled={isProcessing} 
+                  className="text-purple-400 border-purple-400/30 hover:bg-purple-500/10"
+                >
+                  {isProcessing ? <RefreshCw className="w-4 h-4 mr-1 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-1" />}
+                  🔄 Regenerate Article
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>Generate new version with AI</p>
+                <p>Regenerate the article with improved AI enhancement</p>
               </TooltipContent>
             </Tooltip>
             
@@ -119,21 +130,39 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
               </TooltipContent>
             </Tooltip>
           </div>;
+
       case 'banner':
         return <div className="flex gap-2 flex-wrap">
             <Tooltip>
               <TooltipTrigger asChild>
-                
+                <Button size="sm" variant="outline" onClick={() => onAction('view_banner', item.id)} className="text-pink-400 border-pink-400/30 hover:bg-pink-500/10">
+                  <Image className="w-4 h-4 mr-1" />
+                  View Banner
+                </Button>
               </TooltipTrigger>
               <TooltipContent>
                 <p>Preview AI-generated banner</p>
               </TooltipContent>
             </Tooltip>
             
-            
             <Tooltip>
               <TooltipTrigger asChild>
-                
+                <Button size="sm" onClick={() => onAction('approve_banner', item.id)} disabled={isProcessing} className="bg-green-600 hover:bg-green-700 text-white">
+                  {isProcessing ? <RefreshCw className="w-4 h-4 mr-1 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-1" />}
+                  Approve Banner
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Approve banner and move to publishing queue</p>
+              </TooltipContent>
+            </Tooltip>
+
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button size="sm" variant="outline" onClick={() => onAction('regenerate_banner', item.id)} disabled={isProcessing} className="text-blue-400 border-blue-400/30 hover:bg-blue-500/10">
+                  <RefreshCw className="w-4 h-4 mr-1" />
+                  Regenerate
+                </Button>
               </TooltipTrigger>
               <TooltipContent>
                 <p>Generate new banner with different style</p>
@@ -142,13 +171,17 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
 
             <Tooltip>
               <TooltipTrigger asChild>
-                
+                <Button size="sm" variant="outline" onClick={() => onAction('download_banner', item.id)} className="text-green-400 border-green-400/30 hover:bg-green-500/10">
+                  <Download className="w-4 h-4 mr-1" />
+                  Download
+                </Button>
               </TooltipTrigger>
               <TooltipContent>
                 <p>Download banner image</p>
               </TooltipContent>
             </Tooltip>
           </div>;
+
       case 'queue':
         return <div className="flex gap-2 flex-wrap">
             <Tooltip>
@@ -199,6 +232,7 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
               </TooltipContent>
             </Tooltip>
           </div>;
+
       case 'published':
         return <div className="flex gap-2 flex-wrap">
             <Badge variant="secondary" className="bg-emerald-100 text-emerald-800 border-emerald-200 px-3 py-1">
@@ -229,10 +263,12 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
               </TooltipContent>
             </Tooltip>
           </div>;
+
       default:
         return null;
     }
   };
+
   return <div className="mt-4">
       {getActionButtons()}
       
