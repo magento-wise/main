@@ -10,10 +10,12 @@ interface Article {
   video_id?: string;
   channel_name?: string;
   status: 'pending' | 'approved' | 'published' | 'rejected';
+  workflow_stage: 'draft' | 'processing' | 'awaiting_final_approval' | 'awaiting_banner_approval' | 'generating_banner' | 'publishing' | 'published';
   featured_image_url?: string;
   wordpress_post_id?: number;
   created_at: string;
   published_at?: string;
+  final_approval_at?: string;
   analytics_data?: {
     strategy_settings_used?: any;
     generation_metadata?: any;
@@ -148,6 +150,7 @@ export const useArticleOperations = (
           .from('articles')
           .update({ 
             status: newStatus,
+            workflow_stage: 'published',
             wordpress_post_id: publishResult.data?.id,
             published_at: new Date().toISOString()
           })
@@ -180,6 +183,7 @@ export const useArticleOperations = (
           articleItem.id === id ? { 
             ...articleItem, 
             status: newStatus,
+            workflow_stage: newStatus === 'published' ? 'published' : articleItem.workflow_stage,
             published_at: newStatus === 'published' ? new Date().toISOString() : articleItem.published_at
           } : articleItem
         )

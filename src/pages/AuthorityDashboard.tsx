@@ -80,7 +80,7 @@ interface UserStats {
   thisMonthCount: number;
   weeklyImprovement: number;
 }
-type StageType = 'processing' | 'final' | 'queue' | 'published';
+type StageType = 'draft' | 'processing' | 'awaiting_final_approval' | 'awaiting_banner_approval' | 'generating_banner' | 'publishing' | 'published';
 interface Stage {
   id: StageType;
   title: string;
@@ -92,6 +92,13 @@ interface Stage {
 }
 // Stage color mapping with dynamic backgrounds
 const stageColors = {
+  draft: {
+    bg: 'bg-gradient-to-br from-gray-800/5 to-gray-900/5',
+    border: 'border-gray-400',
+    text: 'text-gray-400',
+    card: 'border-gray-400/50 bg-gray-500/10',
+    active: 'bg-gray-500/20 border-gray-500',
+  },
   processing: {
     bg: 'bg-gradient-to-br from-slate-800/5 to-slate-900/5',
     border: 'border-slate-400',
