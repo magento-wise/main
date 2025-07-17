@@ -14,7 +14,12 @@ const ContentWorkflowDashboard = () => {
   const [processingActions, setProcessingActions] = useState<Set<string>>(new Set());
 
   const handleAction = async (action: string, itemId: string) => {
-    if (!user) return;
+    if (!user) {
+      console.log('No user found, skipping action');
+      return;
+    }
+
+    console.log('handleAction called with:', { action, itemId, userId: user.id });
 
     // Add item to processing set
     setProcessingActions(prev => new Set([...prev, itemId]));
@@ -22,6 +27,7 @@ const ContentWorkflowDashboard = () => {
     try {
       switch (action) {
         case 'approve':
+          console.log('Routing to handleApprovePreview for item:', itemId);
           await handleApprovePreview(itemId);
           break;
         case 'reject':
@@ -72,6 +78,8 @@ const ContentWorkflowDashboard = () => {
 
   const handleApprovePreview = async (previewId: string) => {
     try {
+      console.log('Approving preview:', previewId);
+      
       toast({
         title: '🚀 Article Generation Started',
         description: 'Your article is being generated in the background. This may take 15-30 seconds.',
@@ -87,7 +95,12 @@ const ContentWorkflowDashboard = () => {
         })
         .eq('id', previewId);
 
-      if (updateError) throw updateError;
+      if (updateError) {
+        console.error('Database update error:', updateError);
+        throw updateError;
+      }
+      
+      console.log('Preview approved successfully, refreshing data...');
 
       // The database trigger will handle moving this to generation queue
       // and the background function will process it
