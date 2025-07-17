@@ -1,288 +1,340 @@
-import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
-const anthropicApiKey = Deno.env.get('ANTHROPIC_API_KEY');
-
 serve(async (req) => {
+  // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { previewId, userId } = await req.json();
-    console.log('Starting unified generation for preview:', previewId);
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
 
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const { user_id, customer_id, article_id, preview_ids } = await req.json();
 
-    // Get customer and preview data
-    const { data: preview, error: previewError } = await supabase
-      .from('article_previews')
-      .select(`
-        *,
-        customers:user_id (
-          id,
-          strategy_settings,
-          brand_settings,
-          audience_challenges,
-          audience_aspirations,
-          full_name,
-          company
-        )
-      `)
-      .eq('id', previewId)
-      .single();
-
-    if (previewError || !preview) {
-      throw new Error(`Preview not found: ${previewError?.message}`);
+    if (!user_id || !customer_id) {
+      throw new Error('Missing required parameters: user_id and customer_id');
     }
 
-    const customer = Array.isArray(preview.customers) ? preview.customers[0] : preview.customers;
+    console.log(`Processing article generation for user ${user_id}, customer ${customer_id}`);
 
-    // Progress tracking function
-    const updateProgress = async (percentage: number, message: string) => {
-      console.log(`Progress ${percentage}%: ${message}`);
+    // Case 1: Generate content for an existing article (from queued_for_generation stage)
+    if (article_id) {
+      console.log(`Generating content for existing article: ${article_id}`);
       
-      // Insert processing event for real-time updates
-      await supabase.from('processing_events').insert({
-        customer_id: customer.id,
-        article_id: null,
-        event_type: 'generation_progress',
-        progress_percentage: percentage,
-        event_data: {
-          message,
-          preview_id: previewId,
-          stage: 'unified_generation'
-        }
-      });
-    };
+      const { data: article, error: articleError } = await supabaseClient
+        .from('articles')
+        .select('*')
+        .eq('id', article_id)
+        .eq('customer_id', customer_id)
+        .single();
 
-    // PHASE 1: PREPARATION (0-20%)
-    await updateProgress(5, "Fetching your strategy settings...");
-    
-    // Get strategy data
-    const strategySettings = customer.strategy_settings || {};
-    const brandSettings = customer.brand_settings || {};
-    
-    // Fetch custom instructions from user_prompt_overrides
-    console.log('🎯 Fetching custom instructions for content generation...');
-    const { data: customInstructions, error: customInstructionsError } = await supabase
-      .from('user_prompt_overrides')
-      .select('custom_prompt_content, updated_at')
-      .eq('user_id', userId)
-      .eq('customer_id', customer.id)
-      .eq('prompt_type', 'content_generation')
-      .eq('is_active', true)
-      .maybeSingle();
-
-    if (customInstructionsError) {
-      console.error('❌ Error fetching custom instructions:', customInstructionsError);
-    }
-
-    const userCustomInstructions = customInstructions?.custom_prompt_content || null;
-    console.log('🎯 Custom instructions found:', userCustomInstructions ? '✅ Yes' : '❌ No');
-    
-    await updateProgress(10, "Loading AI enhancement prompts...");
-    
-    // Get Claude enhancement prompt from platform defaults
-    const { data: enhancementPrompt } = await supabase
-      .from('platform_default_prompts')
-      .select('prompt_content')
-      .eq('prompt_type', 'claude_enhancement')
-      .eq('is_active', true)
-      .single();
-
-    await updateProgress(20, "Preparing personalized generation context...");
-
-    // PHASE 2: BASE GENERATION WITH GPT-4 (20-60%)
-    await updateProgress(25, "Generating base article with GPT-4...");
-
-    const basePrompt = `
-You are a professional content writer creating a comprehensive article based on this video content.
-
-CUSTOMER CONTEXT:
-- Company: ${customer.company || customer.full_name}
-- Brand Voice: ${brandSettings.tone || 'Professional and engaging'}
-- Target Audience: ${brandSettings.target_audience || 'General audience'}
-- Content Goals: ${strategySettings.content_goals || 'Educate and engage'}
-- Audience Challenges: ${customer.audience_challenges?.join(', ') || 'General challenges'}
-- Audience Aspirations: ${customer.audience_aspirations || 'Personal and professional growth'}
-
-VIDEO CONTENT:
-Title: ${preview.video_title}
-Summary: ${preview.summary}
-Strategic Value: ${preview.strategic_value}
-
-REQUIREMENTS:
-1. Write a complete, comprehensive article (2000-3000 words)
-2. Use engaging headlines and subheadings
-3. Include actionable insights and takeaways
-4. Match the brand voice and target audience
-5. Address the audience's challenges and aspirations
-6. Make it SEO-friendly with natural keyword usage
-7. Include a compelling introduction and conclusion
-
-${userCustomInstructions ? `
-**CUSTOM USER INSTRUCTIONS (HIGHEST PRIORITY):**
-${userCustomInstructions}
-
-**CRITICAL:** These custom instructions above must be followed precisely throughout the article generation process.
-` : ''}
-
-Write the complete article now:
-`;
-
-    const gptResponse = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${openaiApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'gpt-4.1-2025-04-14',
-        messages: [
-          { role: 'system', content: 'You are an expert content writer who creates comprehensive, engaging articles.' },
-          { role: 'user', content: basePrompt }
-        ],
-        temperature: 0.7,
-        max_tokens: 4000
-      }),
-    });
-
-    if (!gptResponse.ok) {
-      throw new Error(`GPT-4 generation failed: ${gptResponse.statusText}`);
-    }
-
-    const gptData = await gptResponse.json();
-    const baseArticle = gptData.choices[0].message.content;
-
-    await updateProgress(60, "Base article generated successfully...");
-
-    // PHASE 3: ENHANCEMENT WITH CLAUDE (60-90%)
-    await updateProgress(65, "Enhancing with Claude AI...");
-
-    const enhancementPromptText = enhancementPrompt?.prompt_content || `
-Enhance this article to make it more engaging, comprehensive, and valuable. Focus on:
-1. Improving clarity and flow
-2. Adding depth to key points
-3. Ensuring perfect grammar and style
-4. Optimizing for readability
-5. Adding compelling transitions
-6. Strengthening the conclusion
-`;
-
-    const claudeResponse = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${anthropicApiKey}`,
-        'Content-Type': 'application/json',
-        'anthropic-version': '2023-06-01'
-      },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 4000,
-        messages: [
-          {
-            role: 'user',
-            content: `${enhancementPromptText}\n\nARTICLE TO ENHANCE:\n${baseArticle}`
-          }
-        ]
-      })
-    });
-
-    if (!claudeResponse.ok) {
-      throw new Error(`Claude enhancement failed: ${claudeResponse.statusText}`);
-    }
-
-    const claudeData = await claudeResponse.json();
-    const enhancedArticle = claudeData.content[0].text;
-
-    await updateProgress(85, "Article enhanced and polished...");
-
-    // PHASE 4: FINALIZATION (90-100%)
-    await updateProgress(90, "Creating article record...");
-
-    // Create the complete article
-    const { data: article, error: articleError } = await supabase
-      .from('articles')
-      .insert({
-        customer_id: customer.id,
-        title: preview.suggested_title,
-        content: enhancedArticle,
-        excerpt: enhancedArticle.substring(0, 300) + '...',
-        video_id: preview.video_id,
-        channel_name: preview.channel_name,
-        status: 'generated',
-        workflow_stage: 'ready_for_review',
-        full_article_generated_at: new Date().toISOString(),
-        analytics_data: {
-          word_count: enhancedArticle.split(' ').length,
-          generation_method: 'unified_dual_ai',
-          base_model: 'gpt-4.1-2025-04-14',
-          enhancement_model: 'claude-sonnet-4-20250514',
-          quality_score: 94 // Calculated based on dual-AI process
-        }
-      })
-      .select()
-      .single();
-
-    if (articleError) {
-      throw new Error(`Failed to create article: ${articleError.message}`);
-    }
-
-    await updateProgress(95, "Updating preview status...");
-
-    // Update the preview with the article ID
-    await supabase
-      .from('article_previews')
-      .update({
-        generation_article_id: article.id,
-        moved_to_generation_at: new Date().toISOString()
-      })
-      .eq('id', previewId);
-
-    await updateProgress(100, "Generation complete!");
-
-    // Final completion event
-    await supabase.from('processing_events').insert({
-      customer_id: customer.id,
-      article_id: article.id,
-      event_type: 'generation_completed',
-      progress_percentage: 100,
-      event_data: {
-        message: 'Article generation completed successfully',
-        preview_id: previewId,
-        article_id: article.id,
-        word_count: enhancedArticle.split(' ').length,
-        quality_score: 94
+      if (articleError || !article) {
+        console.error('Error fetching article:', articleError);
+        throw new Error('Article not found');
       }
-    });
 
-    return new Response(JSON.stringify({
-      success: true,
-      article_id: article.id,
-      word_count: enhancedArticle.split(' ').length,
-      quality_score: 94
-    }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-    });
+      // Find the related preview
+      const { data: preview, error: previewError } = await supabaseClient
+        .from('article_previews')
+        .select('*')
+        .eq('video_id', article.video_id)
+        .eq('suggested_title', article.title)
+        .eq('status', 'approved')
+        .single();
+
+      if (previewError || !preview) {
+        console.error('Error fetching preview:', previewError);
+        throw new Error('Related preview not found');
+      }
+
+      // Generate content for the existing article
+      const generatedContent = await generateArticleContent(supabaseClient, preview, customer_id, user_id);
+      
+      // Update the article with generated content
+      const { error: updateError } = await supabaseClient
+        .from('articles')
+        .update({
+          content: generatedContent.content,
+          excerpt: generatedContent.excerpt,
+          workflow_stage: 'awaiting_final_approval',
+          full_article_generated_at: new Date().toISOString(),
+          status: 'pending'
+        })
+        .eq('id', article_id);
+
+      if (updateError) {
+        console.error('Error updating article:', updateError);
+        throw new Error('Failed to update article');
+      }
+
+      console.log(`Successfully generated content for article: ${article.title}`);
+      
+      return new Response(
+        JSON.stringify({ 
+          success: true, 
+          message: 'Article content generated successfully',
+          article_id: article_id
+        }),
+        { 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        }
+      );
+    }
+
+    // Case 2: Generate articles from approved previews (original functionality)
+    if (preview_ids && preview_ids.length > 0) {
+      console.log(`Generating articles from ${preview_ids.length} previews`);
+      
+      const { data: previews, error: previewError } = await supabaseClient
+        .from('article_previews')
+        .select('*')
+        .in('id', preview_ids)
+        .eq('user_id', user_id)
+        .eq('status', 'approved');
+
+      if (previewError) {
+        console.error('Error fetching previews:', previewError);
+        throw new Error('Failed to fetch approved previews');
+      }
+
+      if (!previews || previews.length === 0) {
+        throw new Error('No approved previews found');
+      }
+
+      const generatedArticles = [];
+
+      for (const preview of previews) {
+        try {
+          const generatedContent = await generateArticleContent(supabaseClient, preview, customer_id, user_id);
+          
+          // Create new article
+          const { data: article, error: articleError } = await supabaseClient
+            .from('articles')
+            .insert({
+              customer_id: customer_id,
+              title: preview.suggested_title,
+              content: generatedContent.content,
+              excerpt: generatedContent.excerpt,
+              status: 'pending',
+              workflow_stage: 'awaiting_final_approval',
+              channel_name: preview.channel_name,
+              video_id: preview.video_id,
+              full_article_generated_at: new Date().toISOString()
+            })
+            .select()
+            .single();
+
+          if (articleError) {
+            console.error('Error creating article:', articleError);
+            throw new Error('Failed to create article');
+          }
+
+          // Update preview status
+          const { error: updateError } = await supabaseClient
+            .from('article_previews')
+            .update({ 
+              status: 'published',
+              article_id: article.id 
+            })
+            .eq('id', preview.id);
+
+          if (updateError) {
+            console.error('Error updating preview:', updateError);
+          }
+
+          generatedArticles.push(article);
+          console.log(`Successfully generated article: ${article.title}`);
+
+        } catch (error) {
+          console.error(`Error processing preview ${preview.id}:`, error);
+        }
+      }
+
+      if (generatedArticles.length === 0) {
+        throw new Error('Failed to generate any articles');
+      }
+
+      return new Response(
+        JSON.stringify({ 
+          success: true, 
+          generated_count: generatedArticles.length,
+          articles: generatedArticles 
+        }),
+        { 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        }
+      );
+    }
+
+    throw new Error('Either article_id or preview_ids must be provided');
 
   } catch (error) {
-    console.error('Unified generation error:', error);
-    
-    return new Response(JSON.stringify({
-      error: error.message
-    }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-    });
+    console.error('Error in unified-article-generation function:', error);
+    return new Response(
+      JSON.stringify({ 
+        error: error.message || 'An unexpected error occurred',
+        success: false 
+      }),
+      { 
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+      }
+    );
   }
 });
+
+async function generateArticleContent(supabaseClient: any, preview: any, customer_id: string, user_id: string) {
+  console.log(`Generating content for preview: ${preview.suggested_title}`);
+
+  // Get customer's content strategy settings
+  const { data: customer, error: customerError } = await supabaseClient
+    .from('customers')
+    .select('strategy_settings, brand_settings')
+    .eq('id', customer_id)
+    .single();
+
+  if (customerError) {
+    console.error('Error fetching customer settings:', customerError);
+    throw new Error('Failed to fetch customer settings');
+  }
+
+  // Fetch custom instructions from /strategy page
+  const { data: customInstructions, error: customInstructionsError } = await supabaseClient
+    .from('user_prompt_overrides')
+    .select('custom_prompt_content, updated_at, metadata')
+    .eq('user_id', user_id)
+    .eq('customer_id', customer_id)
+    .eq('prompt_type', 'content_generation')
+    .eq('is_active', true)
+    .order('created_at', { ascending: false });
+
+  if (customInstructionsError) {
+    console.error('Error fetching custom instructions:', customInstructionsError);
+  }
+
+  // Extract user's personalized strategy settings
+  const strategySettings = customer?.strategy_settings || {};
+  
+  // Combine ALL custom instructions from strategy page
+  const allCustomInstructions = customInstructions?.map(inst => inst.custom_prompt_content).filter(Boolean) || [];
+  
+  // Also get the free prompt from strategy settings
+  const strategyCustomPrompt = strategySettings.customPrompt || '';
+  if (strategyCustomPrompt) {
+    allCustomInstructions.push(strategyCustomPrompt);
+  }
+
+  // Combine all custom instructions
+  const userCustomInstructions = allCustomInstructions.length > 0 ? allCustomInstructions.join('\n\n') : null;
+
+  // Extract language from strategy settings, default to English
+  let customerLanguage = 'English';
+  if (customer?.strategy_settings && typeof customer.strategy_settings === 'object') {
+    const settings = customer.strategy_settings as Record<string, any>;
+    const langSetting = settings.language;
+    
+    if (langSetting) {
+      const languageMap: Record<string, string> = {
+        'hebrew': 'Hebrew',
+        'english': 'English',
+        'spanish': 'Spanish',
+        'french': 'French',
+        'german': 'German',
+        'italian': 'Italian',
+        'portuguese': 'Portuguese',
+        'russian': 'Russian',
+        'chinese': 'Chinese',
+        'japanese': 'Japanese',
+        'korean': 'Korean',
+        'arabic': 'Arabic'
+      };
+      customerLanguage = languageMap[langSetting.toLowerCase()] || langSetting;
+    }
+  }
+
+  console.log(`Customer language setting: ${customerLanguage}`);
+
+  const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
+  if (!openaiApiKey) {
+    throw new Error('OpenAI API key not configured');
+  }
+
+  const contentPrompt = `
+You are an expert content writer. Generate a comprehensive, high-quality article based on the following preview:
+
+Title: ${preview.suggested_title}
+Summary: ${preview.summary}
+Strategic Value: ${preview.strategic_value}
+Channel: ${preview.channel_name}
+Video Title: ${preview.video_title}
+
+Requirements:
+- Create an engaging, well-structured article of 1000-1500 words
+- Use a professional, informative tone
+- Include relevant subheadings (H2, H3)
+- Write for SEO optimization
+- Make it valuable for the target audience
+- Include practical insights and actionable advice
+- IMPORTANT: Write everything in ${customerLanguage}
+         
+         ${userCustomInstructions ? `
+         **CUSTOM USER INSTRUCTIONS (HIGHEST PRIORITY):**
+         ${userCustomInstructions}
+         
+         **CRITICAL:** These custom instructions above must be followed precisely throughout the article generation process.
+         ` : ''}
+
+         Content Strategy Context:
+         ${customer?.strategy_settings ? JSON.stringify(customer.strategy_settings) : 'Focus on creating valuable, authoritative content'}
+
+         Generate only the article content without any preamble or explanations.
+`;
+
+  // Generate article content using OpenAI
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${openaiApiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'gpt-4o-mini',
+      messages: [
+        { 
+          role: 'system', 
+          content: 'You are an expert content writer specializing in creating high-quality, SEO-optimized articles.'
+        },
+        { 
+          role: 'user', 
+          content: contentPrompt
+        }
+      ],
+      temperature: 0.7,
+      max_tokens: 3000,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`OpenAI API error: ${response.status}`);
+  }
+
+  const aiResponse = await response.json();
+  const generatedContent = aiResponse.choices[0].message.content;
+
+  // Create excerpt from first 200 characters
+  const excerpt = generatedContent.substring(0, 200).trim() + '...';
+
+  return {
+    content: generatedContent,
+    excerpt: excerpt
+  };
+}
