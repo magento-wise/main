@@ -12,6 +12,8 @@ const ContentWorkflowDashboard = () => {
   const { user } = useAuth();
   const { items, stats, loading, error, refresh } = useContentWorkflowData();
   const [processingActions, setProcessingActions] = useState<Set<string>>(new Set());
+  const [locallyApprovedIds, setLocallyApprovedIds] = useState<Set<string>>(new Set());
+  const [disappearingIds, setDisappearingIds] = useState<Set<string>>(new Set());
 
   const handleAction = async (action: string, itemId: string) => {
     if (!user) {
@@ -77,49 +79,98 @@ const ContentWorkflowDashboard = () => {
   };
 
   const handleApprovePreview = async (previewId: string) => {
-    try {
-      console.log('Approving preview:', previewId);
-      
-      toast({
-        title: '🚀 Article Generation Started',
-        description: 'Your article is being generated in the background. This may take 15-30 seconds.',
-        duration: 4000
+    console.log('Starting seamless approval for preview:', previewId);
+    
+    // 🚀 INSTANT FRONTEND RESPONSE - No waiting for backend
+    
+    // 1. Immediately mark as disappearing with animation
+    setDisappearingIds(prev => new Set([...prev, previewId]));
+    
+    // 2. Mark as locally approved to prevent reappearance
+    setLocallyApprovedIds(prev => new Set([...prev, previewId]));
+    
+    // 3. Show instant success feedback
+    toast({
+      title: '✅ Sent to Generation Queue',
+      description: 'We\'ll notify you once it\'s ready in "Full Article Generation".',
+      duration: 3000
+    });
+    
+    // 4. Remove from disappearing set after animation completes
+    setTimeout(() => {
+      setDisappearingIds(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(previewId);
+        return newSet;
       });
+    }, 500); // Match animation duration
+    
+    // 🔄 BACKGROUND PROCESSING - Continue asynchronously
+    setTimeout(async () => {
+      try {
+        console.log('Starting background processing for:', previewId);
+        
+        // Update preview status to approved in background
+        const { error: updateError } = await supabase
+          .from('article_previews')
+          .update({
+            status: 'approved',
+            approved_at: new Date().toISOString()
+          })
+          .eq('id', previewId);
 
-      // Update preview status to approved
-      const { error: updateError } = await supabase
-        .from('article_previews')
-        .update({
-          status: 'approved',
-          approved_at: new Date().toISOString()
-        })
-        .eq('id', previewId);
-
-      if (updateError) {
-        console.error('Database update error:', updateError);
-        throw updateError;
+        if (updateError) {
+          console.error('Background database update error:', updateError);
+          
+          // Revert local state on error
+          setLocallyApprovedIds(prev => {
+            const newSet = new Set(prev);
+            newSet.delete(previewId);
+            return newSet;
+          });
+          
+          toast({
+            title: 'Background Processing Failed',
+            description: 'There was an issue with the approval. Please try again.',
+            variant: 'destructive'
+          });
+          
+          // Refresh to get current state
+          refresh();
+          return;
+        }
+        
+        console.log('Background processing completed successfully for:', previewId);
+        
+        // Optional: Show background completion notification
+        toast({
+          title: '🎉 Article Generation Started',
+          description: 'Background processing completed. Article is now in the generation queue.',
+          duration: 2000
+        });
+        
+        // Refresh data to show updated state
+        refresh();
+        
+      } catch (error) {
+        console.error('Background processing error:', error);
+        
+        // Revert local state on error
+        setLocallyApprovedIds(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(previewId);
+          return newSet;
+        });
+        
+        toast({
+          title: 'Background Processing Error',
+          description: 'There was an error processing your approval. Please try again.',
+          variant: 'destructive'
+        });
+        
+        refresh();
       }
-      
-      console.log('Preview approved successfully, refreshing data...');
-
-      // The database trigger will handle moving this to generation queue
-      // and the background function will process it
-      
-      toast({
-        title: '✅ Article Generation Completed!',
-        description: 'Your article has been approved and is now ready for final review.',
-        duration: 5000
-      });
-      
-      refresh();
-    } catch (error) {
-      console.error('Preview approval error:', error);
-      toast({
-        title: 'Approval Failed',
-        description: error.message || 'Failed to approve preview. Please try again.',
-        variant: 'destructive'
-      });
-    }
+    }, 100); // Small delay to let UI update first
   };
 
   const handleRejectPreview = async (previewId: string) => {
@@ -346,9 +397,12 @@ const ContentWorkflowDashboard = () => {
     );
   }
 
-  // Group items by stage
+  // Group items by stage with local state filtering
   const stageGroups = {
-    review: items.filter(item => item.stage === 'processing'),
+    review: items.filter(item => 
+      item.stage === 'processing' && 
+      !locallyApprovedIds.has(item.id) // Filter out locally approved items
+    ),
     final: items.filter(item => item.stage === 'awaiting_final_approval'),
     banner: items.filter(item => item.stage === 'awaiting_banner_approval'),
     queue: items.filter(item => item.stage === 'publishing_queue'),
@@ -406,6 +460,7 @@ const ContentWorkflowDashboard = () => {
           items={stageGroups.review}
           onAction={handleAction}
           processingActions={processingActions}
+          disappearingIds={disappearingIds}
           color="blue"
         />
         
@@ -415,6 +470,7 @@ const ContentWorkflowDashboard = () => {
           items={stageGroups.final}
           onAction={handleAction}
           processingActions={processingActions}
+          disappearingIds={new Set()}
           color="amber"
         />
         
@@ -424,6 +480,7 @@ const ContentWorkflowDashboard = () => {
           items={stageGroups.banner}
           onAction={handleAction}
           processingActions={processingActions}
+          disappearingIds={new Set()}
           color="pink"
         />
         
@@ -433,6 +490,7 @@ const ContentWorkflowDashboard = () => {
           items={stageGroups.queue}
           onAction={handleAction}
           processingActions={processingActions}
+          disappearingIds={new Set()}
           color="indigo"
         />
         
@@ -442,6 +500,7 @@ const ContentWorkflowDashboard = () => {
           items={stageGroups.published}
           onAction={handleAction}
           processingActions={processingActions}
+          disappearingIds={new Set()}
           color="green"
         />
       </div>

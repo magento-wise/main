@@ -11,6 +11,7 @@ interface WorkflowStageCardProps {
   items: WorkflowItem[];
   onAction: (action: string, itemId: string) => void;
   processingActions: Set<string>;
+  disappearingIds?: Set<string>;
   color: string;
 }
 
@@ -20,6 +21,7 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
   items,
   onAction,
   processingActions,
+  disappearingIds = new Set(),
   color
 }) => {
   const getColorClasses = (color: string) => {
@@ -49,8 +51,15 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
             <p className="text-sm">No items in this stage</p>
           </div>
         ) : (
-          items.map((item) => (
-            <div key={item.id} className="bg-white/5 rounded-lg p-4 border border-white/10">
+          items.map((item) => {
+            const isDisappearing = disappearingIds.has(item.id);
+            return (
+            <div 
+              key={item.id} 
+              className={`bg-white/5 rounded-lg p-4 border border-white/10 transition-all duration-500 ${
+                isDisappearing ? 'opacity-0 scale-95 transform translate-y-2' : 'opacity-100 scale-100'
+              }`}
+            >
               <div className="flex items-start justify-between mb-2">
                 <h4 className="font-medium text-white truncate flex-1 mr-2">
                   {item.title}
@@ -102,7 +111,8 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
                 processingActions={processingActions}
               />
             </div>
-          ))
+            );
+          })
         )}
       </CardContent>
     </Card>
