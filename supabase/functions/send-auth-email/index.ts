@@ -16,12 +16,27 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+const authHookSecret = Deno.env.get("AUTH_HOOK_SECRET");
+
 const handler = async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
+    // Validate auth hook secret if provided
+    if (authHookSecret) {
+      const authHeader = req.headers.get("authorization");
+      if (!authHeader || !authHeader.includes(authHookSecret)) {
+        console.log("⚠️ Invalid or missing auth hook secret");
+        // Still return success for auth hooks to prevent blocking
+        return new Response(JSON.stringify({ success: true }), {
+          status: 200,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        });
+      }
+    }
+
     const body = await req.text();
     console.log('🔍 Raw request body:', body);
     
