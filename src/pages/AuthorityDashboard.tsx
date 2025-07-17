@@ -273,7 +273,7 @@ const AuthorityDashboard = () => {
         title: "Banner Generated",
         description: "Article banner has been generated successfully",
       });
-      refetch(); // Refresh the data to show the new banner
+      // Real-time subscriptions will handle data updates automatically
     }
   });
   const [stats, setStats] = useState<UserStats>({
@@ -549,8 +549,7 @@ const AuthorityDashboard = () => {
         description: `${channelName} removed. ${awaitingReviewCount} pending articles cleared. Approved articles will continue processing.`
       });
 
-      // Refresh the data
-      refetch();
+      // Real-time subscriptions will handle data updates automatically
     } catch (error: any) {
       console.error('Error removing channel:', error);
       toast({
@@ -646,9 +645,10 @@ const AuthorityDashboard = () => {
           duration: 5000
         });
       }
-
-      // Trigger immediate data refresh
-      refetch();
+      
+      console.log('🔧 DEBUG: Approval process completed successfully');
+      console.log('🔧 DEBUG: Page location after approval:', window.location.href);
+      // Real-time subscriptions will handle data updates automatically
     } catch (error) {
       console.error('🎯 Error in approval process:', error);
       toast({
@@ -668,14 +668,17 @@ const AuthorityDashboard = () => {
 
   // Action handler for StageActionButtons
   const handleStageAction = async (action: string, itemId: string) => {
-    console.log('🎯 Stage action:', action, 'for item:', itemId);
+    console.log('🔧 DEBUG: Authority Dashboard stage action:', action, 'for item:', itemId);
+    console.log('🔧 DEBUG: Current page location:', window.location.href);
     switch (action) {
       case 'approve':
       case 'approve_article':
+        console.log('🔧 DEBUG: Executing approve action');
         await handleApproval(itemId);
         break;
       case 'preview':
       case 'review_article':
+        console.log('🔧 DEBUG: Executing preview action');
         const article = getArticlesByStage(activeStage).find(a => a.id === itemId);
         if (article) {
           setReviewArticle(article);
@@ -683,10 +686,12 @@ const AuthorityDashboard = () => {
         break;
       case 'reject':
       case 'reject_article':
+        console.log('🔧 DEBUG: Executing reject action');
         // Handle rejection
         await handleRejection(itemId);
         break;
       case 'view_banner':
+        console.log('🔧 DEBUG: Executing view_banner action');
         // Handle banner viewing
         const bannerArticle = getArticlesByStage(activeStage).find(a => a.id === itemId);
         if (bannerArticle) {
@@ -749,8 +754,7 @@ const AuthorityDashboard = () => {
               description: "Your article has been regenerated with improved content and is ready for review.",
               duration: 5000
             });
-            // Refresh data to show updated content
-            refetch();
+            // Real-time subscriptions will handle data updates automatically
           } else {
             throw new Error(data?.error || 'Regeneration failed');
           }
@@ -815,8 +819,7 @@ const AuthorityDashboard = () => {
               description: "Your banner is being regenerated. This may take a moment."
             });
 
-            // Refresh data to show updated status
-            refetch();
+            // Real-time subscriptions will handle data updates automatically
           }
         } catch (error: any) {
           console.error('Banner regeneration failed:', error);
@@ -894,7 +897,7 @@ const AuthorityDashboard = () => {
           description: "Article has been rejected and removed from final approval."
         });
       }
-      refetch();
+      // Real-time subscriptions will handle data updates automatically
     } catch (error) {
       console.error('Error rejecting article:', error);
       toast({
@@ -948,8 +951,7 @@ const AuthorityDashboard = () => {
           description: `Article has been published to ${customer.wordpress_url}`
         });
 
-        // Refresh data
-        refetch();
+        // Real-time subscriptions will handle data updates automatically
       } else {
         throw new Error(data.error || 'Publishing failed');
       }
@@ -984,7 +986,7 @@ const AuthorityDashboard = () => {
         title: "Removed from queue",
         description: "Article has been moved back to banner approval stage"
       });
-      refetch();
+      // Real-time subscriptions will handle data updates automatically
     } catch (error: any) {
       console.error('Remove error:', error);
       toast({
@@ -1006,7 +1008,7 @@ const AuthorityDashboard = () => {
       return;
     }
     await generateArticle(articleId, previewId, user.id, () => {
-      refetch(); // Refresh the data on success
+      // Real-time subscriptions will handle data updates automatically
     });
   };
 
@@ -1033,8 +1035,7 @@ const AuthorityDashboard = () => {
         description: `"${title}" has been successfully deleted.`
       });
 
-      // Refresh the data
-      refetch();
+      // Real-time subscriptions will handle data updates automatically
     } catch (error) {
       console.error('Exception during article deletion:', error);
       toast({
@@ -1124,8 +1125,7 @@ const AuthorityDashboard = () => {
       // Wait for card transition
       await new Promise(resolve => setTimeout(resolve, 500));
 
-      // Refresh data to update counters after animation completes
-      refetch();
+      // Real-time subscriptions will handle data updates automatically
     } catch (error: any) {
       console.error('Error approving article:', error);
       toast({
@@ -1177,9 +1177,7 @@ const AuthorityDashboard = () => {
       // Step 3: Complete animation
       setRejectAnimationStep('complete');
 
-      // Wait a bit more then refresh data
-      await new Promise(resolve => setTimeout(resolve, 200));
-      refetch();
+      // Real-time subscriptions will handle data updates automatically
     } catch (error: any) {
       console.error('Error rejecting article:', error);
       toast({
@@ -1299,7 +1297,7 @@ const AuthorityDashboard = () => {
             </h2>
             <div className="flex gap-2">
               <Button onClick={() => {
-                refetch();
+                // Real-time subscriptions will handle data updates automatically
                 toast({
                   title: "Refreshing Data",
                   description: "Content dashboard data has been refreshed"
@@ -1521,7 +1519,7 @@ const AuthorityDashboard = () => {
                          {activeStage === 'processing' && item.status === 'generating_full_article' && <div className="mb-4">
                              <ArticleGenerationProgress articleId={item.id} customerId={customerId} onComplete={() => {
                           console.log('Article generation completed:', item.id);
-                          refetch(); // Refresh data when generation completes
+                          // Real-time subscriptions will handle data updates automatically
                         }} />
                            </div>}
                          
@@ -1785,7 +1783,7 @@ const AuthorityDashboard = () => {
         type: null,
         item: null
       });
-      refetch();
+      // Real-time subscriptions will handle data updates automatically
     }} />
 
       {/* Banner View Modal */}
@@ -1813,7 +1811,7 @@ const AuthorityDashboard = () => {
                     This article doesn't have a banner yet. Generate one to see it here.
                   </p>
                   <ArticleBannerPreview articleId={bannerViewModal.article.id} articleTitle={bannerViewModal.article.title} articleSummary={bannerViewModal.article.excerpt || ''} channelName={bannerViewModal.article.channel_name} onBannerGenerated={() => {
-              refetch();
+              // Real-time subscriptions will handle data updates automatically
               setBannerViewModal({
                 isOpen: false,
                 article: null
