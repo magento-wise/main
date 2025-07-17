@@ -156,6 +156,7 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
         channels={channels}
         onChannelToggle={handleChannelToggle}
         onChannelRemove={handleChannelRemove}
+        onChannelsUpdated={loadChannels}
       />
       {/* Debug info */}
       {process.env.NODE_ENV === 'development' && (

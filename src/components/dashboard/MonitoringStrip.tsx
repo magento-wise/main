@@ -186,7 +186,27 @@ const MonitoringStrip: React.FC = () => {
           message: `${inactiveChannels.length} YouTube channels haven't synced recently. This may affect new content discovery.`,
           action: {
             label: 'Sync Channels',
-            onClick: () => window.location.href = '/channels'
+            onClick: async () => {
+              try {
+                const { data, error } = await supabase.functions.invoke('youtube-monitor', {
+                  body: { 
+                    action: 'sync_channels',
+                    customerId: customer?.id 
+                  }
+                });
+
+                if (error) {
+                  throw error;
+                }
+
+                // Refresh the data after sync
+                fetchSystemData();
+              } catch (error) {
+                console.error('Error syncing channels:', error);
+                // Fallback to channels page if sync fails
+                window.location.href = '/channels';
+              }
+            }
           }
         });
       }

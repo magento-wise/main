@@ -2,7 +2,9 @@
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Youtube, Grid3X3, List } from 'lucide-react';
+import { Youtube, Grid3X3, List, RefreshCw } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from '@/hooks/use-toast';
 import ChannelCard from './ChannelCard';
 import ChannelListItem from './ChannelListItem';
 
@@ -28,10 +30,57 @@ interface ChannelListProps {
   channels: YouTubeChannel[];
   onChannelToggle: (channelId: string, active: boolean) => void;
   onChannelRemove: (channelId: string) => void;
+  onChannelsUpdated?: () => void;
 }
 
-const ChannelList = ({ channels, onChannelToggle, onChannelRemove }: ChannelListProps) => {
+const ChannelList = ({ channels, onChannelToggle, onChannelRemove, onChannelsUpdated }: ChannelListProps) => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  const handleSyncChannels = async () => {
+    if (channels.length === 0) {
+      toast({
+        title: "No channels to sync",
+        description: "Add some YouTube channels first",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsSyncing(true);
+    
+    try {
+      const { data, error } = await supabase.functions.invoke('youtube-monitor', {
+        body: { 
+          action: 'sync_channels',
+          customerId: channels[0].customer_id 
+        }
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Channels synced successfully!",
+        description: `Updated ${channels.length} channels with latest data`,
+      });
+
+      // Trigger a refresh of the channels
+      if (onChannelsUpdated) {
+        onChannelsUpdated();
+      }
+    } catch (error: any) {
+      console.error('Error syncing channels:', error);
+      toast({
+        title: "Sync failed",
+        description: error.message || "Failed to sync channels",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSyncing(false);
+    }
+  };
 
   if (channels.length === 0) {
     return (
@@ -50,14 +99,36 @@ const ChannelList = ({ channels, onChannelToggle, onChannelRemove }: ChannelList
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-xl lg:text-2xl font-bold text-white mb-3 flex items-center">
-            <Youtube className="w-5 h-5 lg:w-6 lg:h-6 mr-3 text-red-500" />
-            Approved YouTube Channels for Your Content
-          </h2>
-          <p className="text-base lg:text-lg text-gray-300">
-            Manage your active YouTube channels and their content generation settings
-          </p>
+        <div className="flex-1">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-xl lg:text-2xl font-bold text-white mb-3 flex items-center">
+                <Youtube className="w-5 h-5 lg:w-6 lg:h-6 mr-3 text-red-500" />
+                Approved YouTube Channels for Your Content
+              </h2>
+              <p className="text-base lg:text-lg text-gray-300">
+                Manage your active YouTube channels and their content generation settings
+              </p>
+            </div>
+            
+            <Button
+              onClick={handleSyncChannels}
+              disabled={isSyncing || channels.length === 0}
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+            >
+              {isSyncing ? (
+                <>
+                  <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                  Syncing...
+                </>
+              ) : (
+                <>
+                  <RefreshCw className="w-4 h-4 mr-2" />
+                  Sync Channels
+                </>
+              )}
+            </Button>
+          </div>
         </div>
         
         {/* View Toggle */}
