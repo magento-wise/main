@@ -408,6 +408,25 @@ const ContentWorkflowDashboard = () => {
     );
   }
 
+  // Clean up locallyApprovedIds when items move to different stages
+  React.useEffect(() => {
+    setLocallyApprovedIds(prev => {
+      const newSet = new Set(prev);
+      let changed = false;
+      
+      // Remove items that are no longer in processing stage
+      for (const id of prev) {
+        const item = items.find(i => i.id === id);
+        if (!item || item.stage !== 'processing') {
+          newSet.delete(id);
+          changed = true;
+        }
+      }
+      
+      return changed ? newSet : prev;
+    });
+  }, [items]);
+
   // Group items by stage with local state filtering
   const stageGroups = {
     review: items.filter(item => 
