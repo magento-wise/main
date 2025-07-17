@@ -622,6 +622,25 @@ const AuthorityDashboard = () => {
         }).eq('id', articleId);
         if (approvalError) throw approvalError;
         console.log('🎯 Article preview approved successfully');
+        
+        // Call the generate-articles function to create the full article
+        const {
+          data: generationResult,
+          error: generationError
+        } = await supabase.functions.invoke('generate-articles', {
+          body: {
+            user_id: user?.id,
+            customer_id: customerId,
+            preview_ids: [articleId]
+          }
+        });
+        
+        if (generationError) {
+          console.error('🎯 Error generating article:', generationError);
+          throw new Error('Failed to generate article: ' + generationError.message);
+        }
+        
+        console.log('🎯 Article generation triggered successfully:', generationResult);
         toast({
           title: "Preview Approved! 🎉",
           description: "Full article generation has been triggered automatically.",
