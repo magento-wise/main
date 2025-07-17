@@ -23,82 +23,23 @@ const handler = async (req: Request): Promise<Response> => {
 
   try {
     const body = await req.text();
-    console.log('🔍 Auth hook request received:', body);
+    console.log('🔍 Processing auth email request');
     
     let payload: any;
     try {
       payload = JSON.parse(body);
     } catch (parseError) {
       console.error('❌ Failed to parse JSON:', parseError);
-      // For auth hooks, always return success to prevent auth blocking
+      // Always return success for auth operations to prevent blocking
       return new Response(JSON.stringify({ success: true }), {
         status: 200,
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
     }
     
-    console.log('🔍 Parsed payload:', JSON.stringify(payload, null, 2));
+    console.log('🔍 Payload type:', payload.type);
     
-    // Handle auth hook for new user registration - MUST return success
-    if (payload.type === 'INSERT' && payload.table === 'auth.users') {
-      console.log('🔍 Auth hook detected for new user');
-      
-      const user = payload.record;
-      if (user && user.email) {
-        console.log('📧 Sending welcome email to:', user.email);
-        
-        // Send welcome email asynchronously (don't block auth)
-        resend.emails.send({
-          from: `AuthorityRank <noreply@authorityrank.app>`,
-          to: [user.email],
-          subject: "Welcome to AuthorityRank!",
-          html: `
-            <!DOCTYPE html>
-            <html>
-            <head>
-              <meta charset="utf-8">
-              <title>Welcome to AuthorityRank</title>
-            </head>
-            <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-              <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
-                <h1 style="color: white; margin: 0; font-size: 28px;">Welcome to AuthorityRank!</h1>
-              </div>
-              
-              <div style="background: white; padding: 30px; border-radius: 0 0 10px 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
-                <h2 style="color: #333; margin-top: 0;">Welcome to AuthorityRank!</h2>
-                
-                <p>Hello,</p>
-                
-                <p>Thank you for joining AuthorityRank! Your account has been created successfully.</p>
-                
-                <div style="text-align: center; margin: 30px 0;">
-                  <a href="https://34d8a2b9-3de9-4b29-818e-992520375927.lovableproject.com/" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Get Started</a>
-                </div>
-                
-                <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
-                
-                <p style="color: #666; font-size: 14px;">
-                  Best regards,<br>
-                  The AuthorityRank Team<br>
-                  <a href="mailto:support@authorityrank.app" style="color: #667eea;">support@authorityrank.app</a>
-                </p>
-              </div>
-            </body>
-            </html>
-          `,
-        }).catch(emailError => {
-          console.error('❌ Failed to send welcome email:', emailError);
-        });
-      }
-      
-      // Always return success for auth hooks to prevent blocking
-      return new Response(JSON.stringify({ success: true }), {
-        status: 200,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
-    }
-    
-    // Handle regular auth events (signin, password reset, etc.)
+    // Handle different payload structures
     let email: string = '';
     let emailActionType: string = 'signup';
     let tokenHash: string = '';
@@ -126,31 +67,16 @@ const handler = async (req: Request): Promise<Response> => {
       siteUrl = payload.site_url || 'https://authorityrank.app';
     }
     
-    // Override URLs to use the correct environment
-    siteUrl = 'https://34d8a2b9-3de9-4b29-818e-992520375927.lovableproject.com';
-    if (!redirectTo) {
-      redirectTo = 'https://34d8a2b9-3de9-4b29-818e-992520375927.lovableproject.com/';
-    }
-    
-    console.log('🔍 Processing email for:', email, 'Type:', emailActionType);
-    
-    // Skip processing if no email (but still return success)
+    // Skip processing if no email
     if (!email) {
-      console.log('⚠️ No email found in payload, skipping');
+      console.log('⚠️ No email found in payload, skipping email send');
       return new Response(JSON.stringify({ success: true }), {
         status: 200,
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
     }
     
-    // Get sender email from configuration
-    const { data: emailConfig } = await supabase
-      .from('email_configuration')
-      .select('setting_value')
-      .eq('setting_key', 'sender_email')
-      .single();
-    
-    const senderEmail = emailConfig?.setting_value || 'noreply@authorityrank.app';
+    console.log('📧 Sending email to:', email, 'Type:', emailActionType);
     
     let subject = "";
     let htmlContent = "";
@@ -176,26 +102,45 @@ const handler = async (req: Request): Promise<Response> => {
             
             <p>Hello,</p>
             
-            <p>We received a request to reset your password for your AuthorityRank account. If you didn't make this request, you can safely ignore this email.</p>
-            
-            <p>To reset your password, click the button below:</p>
+            <p>We received a request to reset your password for your AuthorityRank account.</p>
             
             <div style="text-align: center; margin: 30px 0;">
               <a href="${resetUrl}" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Reset Password</a>
             </div>
             
-            <p>Or copy and paste this link into your browser:</p>
-            <p style="background: #f5f5f5; padding: 10px; border-radius: 5px; word-break: break-all; font-size: 14px;">${resetUrl}</p>
+            <p>Best regards,<br>The AuthorityRank Team</p>
+          </div>
+        </body>
+        </html>
+      `;
+    } else if (emailActionType === 'signup') {
+      subject = "Welcome to AuthorityRank!";
+      const confirmUrl = `${siteUrl}/auth/v1/verify?token=${tokenHash}&type=signup&redirect_to=${redirectTo}`;
+      
+      htmlContent = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <title>Welcome to AuthorityRank</title>
+        </head>
+        <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
+            <h1 style="color: white; margin: 0; font-size: 28px;">Welcome to AuthorityRank!</h1>
+          </div>
+          
+          <div style="background: white; padding: 30px; border-radius: 0 0 10px 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+            <h2 style="color: #333; margin-top: 0;">Confirm Your Email</h2>
             
-            <p><strong>This link will expire in 24 hours for security reasons.</strong></p>
+            <p>Hello,</p>
             
-            <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
+            <p>Thank you for joining AuthorityRank! Please confirm your email address to complete your registration.</p>
             
-            <p style="color: #666; font-size: 14px;">
-              Best regards,<br>
-              The AuthorityRank Team<br>
-              <a href="mailto:support@authorityrank.app" style="color: #667eea;">support@authorityrank.app</a>
-            </p>
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${confirmUrl}" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">Confirm Email</a>
+            </div>
+            
+            <p>Best regards,<br>The AuthorityRank Team</p>
           </div>
         </body>
         </html>
@@ -217,7 +162,7 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Send email asynchronously (don't block auth)
     resend.emails.send({
-      from: `AuthorityRank <${senderEmail}>`,
+      from: `AuthorityRank <noreply@authorityrank.app>`,
       to: [email],
       subject,
       html: htmlContent,
