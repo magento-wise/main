@@ -696,6 +696,79 @@ const AuthorityDashboard = () => {
           });
         }
         break;
+      case 'regenerate_article':
+        // Handle article regeneration
+        if (!user) {
+          toast({
+            title: "Authentication Required",
+            description: "Please log in to regenerate articles.",
+            variant: "destructive"
+          });
+          return;
+        }
+        const articleToRegenerateContent = getArticlesByStage(activeStage).find(a => a.id === itemId);
+        if (!articleToRegenerateContent) {
+          toast({
+            title: "Article Not Found",
+            description: "Could not find the article to regenerate.",
+            variant: "destructive"
+          });
+          return;
+        }
+        setProcessingActions(prev => new Set(prev).add(itemId));
+        
+        // Show initial toast with processing indicator
+        toast({
+          title: 'Regenerating Article',
+          description: 'Please wait while we regenerate your article with improved AI...',
+          duration: 3000
+        });
+        
+        try {
+          // Call the regenerate-article edge function
+          const {
+            data,
+            error
+          } = await supabase.functions.invoke('regenerate-article', {
+            body: {
+              articleId: itemId,
+              userId: user.id,
+              customerId: customerId
+            }
+          });
+          if (error) {
+            console.error('Article regeneration failed:', error);
+            toast({
+              title: "Regeneration Failed",
+              description: error.message || "Failed to regenerate article. Please try again.",
+              variant: "destructive"
+            });
+          } else if (data?.success) {
+            toast({
+              title: "✅ Article Regenerated Successfully!",
+              description: "Your article has been regenerated with improved content and is ready for review.",
+              duration: 5000
+            });
+            // Refresh data to show updated content
+            refetch();
+          } else {
+            throw new Error(data?.error || 'Regeneration failed');
+          }
+        } catch (error: any) {
+          console.error('Article regeneration failed:', error);
+          toast({
+            title: "Regeneration Failed",
+            description: error.message || "Failed to regenerate article. Please try again.",
+            variant: "destructive"
+          });
+        } finally {
+          setProcessingActions(prev => {
+            const newSet = new Set(prev);
+            newSet.delete(itemId);
+            return newSet;
+          });
+        }
+        break;
       case 'regenerate':
       case 'regenerate_banner':
         // Handle banner regeneration
