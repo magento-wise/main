@@ -9,11 +9,13 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import GoogleSignInButton from './GoogleSignInButton';
 import AppleSignInButton from './AppleSignInButton';
+
 interface AuthFormProps {
   isLogin: boolean;
   onToggleMode: () => void;
   onForgotPassword: () => void;
 }
+
 const AuthForm = ({
   isLogin,
   onToggleMode,
@@ -27,12 +29,14 @@ const AuthForm = ({
     fullName: '',
     username: ''
   });
+
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => ({
       ...prev,
       [field]: value
     }));
   };
+
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.email || !formData.password) {
@@ -100,6 +104,7 @@ const AuthForm = ({
       setLoading(false);
     }
   };
+
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.email || !formData.password) {
@@ -153,6 +158,7 @@ const AuthForm = ({
       setLoading(false);
     }
   };
+
   return <div className="space-y-4">
       <div className="space-y-3">
         <GoogleSignInButton disabled={loading} />
@@ -189,7 +195,12 @@ const AuthForm = ({
         </div>
 
         {isLogin && <div className="text-right">
-            <Button type="button" onClick={onForgotPassword} variant="link" className="text-blue-400 hover:text-blue-300 p-0 h-auto text-sm bg-transparent hover:bg-transparent">
+            <Button 
+              type="button" 
+              onClick={onForgotPassword} 
+              variant="ghost" 
+              className="text-blue-400 hover:text-blue-300 hover:bg-blue-500/20 p-2 h-auto text-sm rounded-md transition-all duration-200"
+            >
               Forgot password?
             </Button>
           </div>}
@@ -207,11 +218,16 @@ const AuthForm = ({
           <p className="text-gray-400 text-sm">
             {isLogin ? "Don't have an account?" : "Already have an account?"}
           </p>
-          <Button onClick={onToggleMode} variant="link" className="text-blue-400 hover:text-blue-300 p-0 bg-slate-50">
+          <Button 
+            onClick={onToggleMode} 
+            variant="outline" 
+            className="bg-white/10 border-white/30 text-blue-400 hover:bg-white/20 hover:border-white/40 hover:text-blue-300 px-4 py-2 rounded-md transition-all duration-200"
+          >
             {isLogin ? 'Sign up here' : 'Sign in here'}
           </Button>
         </div>
       </div>
     </div>;
 };
+
 export default AuthForm;
