@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -21,6 +20,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { toast } from '@/hooks/use-toast';
 
 interface SystemStatus {
   overall: 'healthy' | 'warning' | 'error';
@@ -56,8 +56,8 @@ interface SmartAlert {
 
 const MonitoringStrip: React.FC = () => {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const [isExpanded, setIsExpanded] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [systemStatus, setSystemStatus] = useState<SystemStatus>({
     overall: 'healthy',
     lastCheck: new Date().toISOString(),
@@ -82,6 +82,53 @@ const MonitoringStrip: React.FC = () => {
       return () => clearInterval(interval);
     }
   }, [user]);
+
+  const triggerYouTubeSync = async () => {
+    if (syncing) return;
+    
+    setSyncing(true);
+    
+    try {
+      toast({
+        title: "YouTube Sync Started",
+        description: "Scanning your YouTube channels for new content...",
+      });
+
+      // Call the YouTube monitor edge function
+      const response = await fetch('https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/youtube-monitor', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt3b3V6dHJ4bHBxeW55enN4dXRxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDg5MzM4NDgsImV4cCI6MjA2NDUwOTg0OH0.fa0KL3tXe8wfkXa0scHYbKAF6o2JS25f8t3KInSqZ5k`,
+        },
+        body: JSON.stringify({
+          userId: user?.id,
+          trigger: 'manual_sync'
+        })
+      });
+
+      if (response.ok) {
+        toast({
+          title: "Sync Completed",
+          description: "YouTube channels have been synchronized successfully.",
+        });
+        
+        // Refresh the system data after sync
+        fetchSystemData();
+      } else {
+        throw new Error('Sync failed');
+      }
+    } catch (error) {
+      console.error('YouTube sync error:', error);
+      toast({
+        title: "Sync Error",
+        description: "Failed to synchronize YouTube channels. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const fetchSystemData = async () => {
     try {
@@ -187,10 +234,10 @@ const MonitoringStrip: React.FC = () => {
           type: 'warning',
           message: `${inactiveChannels.length} YouTube channels haven't synced recently. This may affect new content discovery.`,
           action: {
-            label: 'Sync Channels',
+            label: syncing ? 'Syncing...' : 'Sync Channels',
             onClick: () => {
-              // Redirect to channel manager page with sync trigger
-              navigate('/channels?sync=true');
+              // Trigger YouTube sync directly
+              triggerYouTubeSync();
             }
           }
         });
