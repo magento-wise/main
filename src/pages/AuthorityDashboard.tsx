@@ -1298,20 +1298,20 @@ const AuthorityDashboard = () => {
                           }
                         }} />
                               {/* Banner indicator for final stage with banner */}
-                              {activeStage === 'final' && item.featured_image_url && <div className="absolute top-2 right-2">
+                              {activeStage === 'awaiting_final_approval' && item.featured_image_url && <div className="absolute top-2 right-2">
                                   <Badge className="bg-purple-600 text-white text-xs">
                                     AI Banner
                                   </Badge>
                                 </div>}
                                {/* Play button overlay - only for YouTube thumbnails */}
-                               {(activeStage !== 'final' || !item.featured_image_url) && <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity">
+                               {(activeStage !== 'awaiting_final_approval' || !item.featured_image_url) && <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity">
                                   <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
                                     <Play className="w-6 h-6 text-white ml-1" />
                                   </div>
                                 </div>}
                               
-                              {/* Banner Generation Icon - only for "final" stage */}
-                              {activeStage === 'final' && <div className="absolute top-2 left-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                              {/* Banner Generation Icon - only for "awaiting_final_approval" stage */}
+                              {activeStage === 'awaiting_final_approval' && <div className="absolute top-2 left-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                   <Tooltip>
                                     <TooltipTrigger asChild>
                                       <Button
@@ -1347,9 +1347,9 @@ const AuthorityDashboard = () => {
                       {/* Content */}
                       <div className={`${viewMode === 'list' && item.video_id ? 'lg:col-span-10' : 'flex-1'}`}>
                         <div className="flex items-center gap-3 mb-3">
-                          <div className={`w-2 h-2 rounded-full ${activeStage === 'processing' ? 'bg-blue-400 animate-pulse' : activeStage === 'final' ? 'bg-green-400' : activeStage === 'queue' ? 'bg-indigo-400' : activeStage === 'published' ? 'bg-emerald-400' : 'bg-gray-400'}`} />
-                           <Badge variant="outline" className={`${activeStage === 'processing' ? 'text-blue-400 border-blue-600 bg-blue-900/30' : activeStage === 'final' ? 'text-green-400 border-green-600 bg-green-900/30' : activeStage === 'queue' ? 'text-indigo-400 border-indigo-600 bg-indigo-900/30' : activeStage === 'published' ? 'text-emerald-400 border-emerald-600 bg-emerald-900/30' : 'text-gray-400 border-gray-600 bg-gray-900/30'}`}>
-                             {activeStage === 'processing' ? 'Processing & Generation' : activeStage === 'final' ? 'Final Review' : activeStage === 'queue' ? 'Publishing Queue' : activeStage === 'published' ? 'Published' : 'Active'}
+                          <div className={`w-2 h-2 rounded-full ${activeStage === 'processing' ? 'bg-blue-400 animate-pulse' : activeStage === 'awaiting_final_approval' ? 'bg-green-400' : activeStage === 'publishing' ? 'bg-indigo-400' : activeStage === 'published' ? 'bg-emerald-400' : 'bg-gray-400'}`} />
+                           <Badge variant="outline" className={`${activeStage === 'processing' ? 'text-blue-400 border-blue-600 bg-blue-900/30' : activeStage === 'awaiting_final_approval' ? 'text-green-400 border-green-600 bg-green-900/30' : activeStage === 'publishing' ? 'text-indigo-400 border-indigo-600 bg-indigo-900/30' : activeStage === 'published' ? 'text-emerald-400 border-emerald-600 bg-emerald-900/30' : 'text-gray-400 border-gray-600 bg-gray-900/30'}`}>
+                             {activeStage === 'processing' ? 'Processing & Generation' : activeStage === 'awaiting_final_approval' ? 'Final Review' : activeStage === 'publishing' ? 'Publishing Queue' : activeStage === 'published' ? 'Published' : 'Active'}
                            </Badge>
                            <CustomInstructionsIndicator 
                              articleId={item.id} 
@@ -1582,7 +1582,7 @@ const AuthorityDashboard = () => {
                           )}
                           
                            {/* Custom Instructions Card - only for final approval stage */}
-                           {activeStage === 'final' && (
+                           {activeStage === 'awaiting_final_approval' && (
                              <CustomInstructionsCard 
                                userId={user?.id || ''} 
                                customerId={customerId || ''} 
