@@ -72,7 +72,7 @@ Remember: Write everything in ${config.customer.strategy_settings?.language || '
       console.log(`📝 Calling Claude enhancement for article ${config.articleId}`);
 
       // Call Claude via Supabase Edge Function
-      const { data, error } = await supabase.functions.invoke('generate-articles', {
+      const { data, error } = await supabase.functions.invoke('unified-article-generation', {
         body: {
           prompt: enhancementPrompt,
           maxTokens: 3000,

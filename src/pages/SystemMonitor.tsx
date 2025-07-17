@@ -194,7 +194,7 @@ const SystemMonitor = () => {
     try {
       console.log('📝 Triggering article generation...');
       
-      const { data, error } = await supabase.functions.invoke('generate-articles', {
+      const { data, error } = await supabase.functions.invoke('unified-article-generation', {
         body: { timestamp: new Date().toISOString() }
       });
 

@@ -363,8 +363,8 @@ CONTENT: [Full article content with proper headings and structure]
 
 Make the content valuable, engaging, and actionable for readers.`;
 
-      // Call the generate-articles function
-      const { data, error } = await supabase.functions.invoke('generate-articles', {
+      // Call the unified-article-generation function
+      const { data, error } = await supabase.functions.invoke('unified-article-generation', {
         body: {
           prompt: prompt,
           maxTokens: 3000,

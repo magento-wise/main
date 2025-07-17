@@ -358,8 +358,8 @@ Return the response as JSON in this format:
         previewIdToUse = newPreview.id;
       }
 
-      // Call the proper generate-articles edge function that includes custom prompts
-      const { data: result, error: generationError } = await supabase.functions.invoke('generate-articles', {
+      // Call the proper unified-article-generation edge function that includes custom prompts
+      const { data: result, error: generationError } = await supabase.functions.invoke('unified-article-generation', {
         body: {
           user_id: userId,
           customer_id: customer.id,

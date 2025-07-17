@@ -221,8 +221,8 @@ Make the content valuable, engaging, actionable, and optimized for search engine
 
       await updateProgress(90, 'Finalizing Content');
 
-      // Call the generate-articles function
-      const { data, error } = await supabase.functions.invoke('generate-articles', {
+      // Call the unified-article-generation function
+      const { data, error } = await supabase.functions.invoke('unified-article-generation', {
         body: {
           prompt: prompt,
           maxTokens: 3000,

@@ -150,7 +150,7 @@ export const EnhanceArticleButton = ({ articleId, isEnhanced, onEnhanced }: Enha
         .replace(/\{\{article\.content\}\}/g, article.content);
 
       // Call Claude enhancement
-      const { data, error } = await supabase.functions.invoke('generate-articles', {
+      const { data, error } = await supabase.functions.invoke('unified-article-generation', {
         body: {
           prompt: enhancementPrompt,
           maxTokens: 3000,
