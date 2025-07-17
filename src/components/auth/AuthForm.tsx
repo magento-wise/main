@@ -178,7 +178,7 @@ const AuthForm = ({
             </div>
           </>}
         
-        <div>
+        <div className="text-base bg-black/0">
           <Label htmlFor="email" className="text-white">Email</Label>
           <Input id="email" type="email" value={formData.email} onChange={e => handleInputChange('email', e.target.value)} className="bg-white/10 border-white/20 text-white placeholder-gray-400" placeholder="Enter your email" required />
         </div>
@@ -194,7 +194,7 @@ const AuthForm = ({
             </Button>
           </div>}
 
-        <Button type="submit" className="w-full hover:from-blue-600 hover:to-purple-600 text-white font-semibold py-3" disabled={loading}>
+        <Button type="submit" className="w-full bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white font-semibold py-3" disabled={loading}>
           {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
           {isLogin ? 'Sign In' : 'Create Account'}
         </Button>
