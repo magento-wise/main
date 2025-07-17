@@ -22,6 +22,13 @@ const handler = async (req: Request): Promise<Response> => {
   }
 
   try {
+    // Log auth header for debugging
+    const authHeader = req.headers.get('authorization');
+    console.log('🔍 Auth header present:', !!authHeader);
+    
+    // Always proceed with processing for auth hooks
+    // The hook is configured in Supabase dashboard and will be authenticated there
+    
     const body = await req.text();
     console.log('🔍 Processing auth email request');
     
@@ -30,8 +37,8 @@ const handler = async (req: Request): Promise<Response> => {
       payload = JSON.parse(body);
     } catch (parseError) {
       console.error('❌ Failed to parse JSON:', parseError);
-      // Always return success for auth operations to prevent blocking
-      return new Response(JSON.stringify({ success: true }), {
+      // Return empty claims for auth hooks
+      return new Response(JSON.stringify({ claims: {} }), {
         status: 200,
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
@@ -70,7 +77,7 @@ const handler = async (req: Request): Promise<Response> => {
     // Skip processing if no email
     if (!email) {
       console.log('⚠️ No email found in payload, skipping email send');
-      return new Response(JSON.stringify({ success: true }), {
+      return new Response(JSON.stringify({ claims: {} }), {
         status: 200,
         headers: { "Content-Type": "application/json", ...corsHeaders },
       });
@@ -172,8 +179,16 @@ const handler = async (req: Request): Promise<Response> => {
       console.error('❌ Failed to send email:', emailError);
     });
 
-    // Always return success for auth operations to prevent blocking
-    return new Response(JSON.stringify({ success: true }), {
+    // For auth hooks, return the claims format expected by Supabase
+    const response = {
+      claims: {
+        // Pass through any existing claims from the payload
+        ...(payload.claims || {}),
+        // Add any custom claims if needed
+      }
+    };
+    
+    return new Response(JSON.stringify(response), {
       status: 200,
       headers: {
         "Content-Type": "application/json",
@@ -183,8 +198,8 @@ const handler = async (req: Request): Promise<Response> => {
   } catch (error: any) {
     console.error("❌ Error in send-auth-email:", error);
     
-    // Always return success for auth-related requests to prevent blocking
-    return new Response(JSON.stringify({ success: true }), {
+    // Return empty claims for auth hooks even on error
+    return new Response(JSON.stringify({ claims: {} }), {
       status: 200,
       headers: { "Content-Type": "application/json", ...corsHeaders },
     });
