@@ -24,7 +24,6 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { SystemHealthIndicator } from "@/components/dashboard/SystemHealthIndicator";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
 
 // Using the actual database types from the schema
 type ArticleRow = {
