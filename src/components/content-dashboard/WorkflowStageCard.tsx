@@ -60,11 +60,27 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
                 </Badge>
               </div>
               
-              {item.channel_name && (
-                <p className="text-sm text-gray-400 mb-2">
-                  📺 {item.channel_name}
-                </p>
-              )}
+              {/* YouTube clip data in one line */}
+              <div className="text-xs text-gray-400 mb-2 flex flex-wrap gap-3">
+                {item.channel_name && (
+                  <span className="flex items-center gap-1">
+                    📺 {item.channel_name}
+                  </span>
+                )}
+                {item.video_published_at && (
+                  <span className="flex items-center gap-1">
+                    📅 {new Date(item.video_published_at).toLocaleDateString()}
+                  </span>
+                )}
+                {item.video_duration && (
+                  <span className="flex items-center gap-1">
+                    ⏱️ {item.video_duration}
+                  </span>
+                )}
+                <span className="flex items-center gap-1">
+                  🔍 {new Date(item.created_at).toLocaleDateString()}
+                </span>
+              </div>
               
               {item.summary && (
                 <p className="text-sm text-gray-300 mb-3 line-clamp-2">
