@@ -613,7 +613,7 @@ const AuthorityDashboard = () => {
 
       // Handle different approval types based on current stage
       if (activeStage === 'processing') {
-        // Approve article preview and trigger full article generation
+        // Approve article preview and let the database trigger handle the rest
         const {
           error: approvalError
         } = await supabase.from('article_previews').update({
@@ -623,32 +623,12 @@ const AuthorityDashboard = () => {
         if (approvalError) throw approvalError;
         console.log('🎯 Article preview approved successfully');
         
-        // Wait a moment for the database transaction to complete
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        // Call the generate-articles function to create the full article
-        const {
-          data: generationResult,
-          error: generationError
-        } = await supabase.functions.invoke('generate-articles', {
-          body: {
-            user_id: user?.id,
-            customer_id: customerId,
-            preview_ids: [articleId]
-          }
-        });
-        
-        if (generationError) {
-          console.error('🎯 Error generating article:', generationError);
-          console.error('🎯 Full error details:', JSON.stringify(generationError, null, 2));
-          throw new Error('Failed to generate article: ' + (generationError.message || 'Unknown error'));
-        }
-        
-        console.log('🎯 Article generation triggered successfully:', generationResult);
+        // The database trigger will automatically create the article and move it to generation
+        console.log('🎯 Database trigger will handle article generation automatically');
         toast({
           title: "Preview Approved! 🎉",
-          description: "Full article generation has been triggered automatically.",
-          duration: 5000
+          description: "Article will be automatically moved to generation stage.",
+          duration: 3000
         });
       } else if (activeStage === 'awaiting_final_approval') {
         // Approve full article and trigger banner generation, then move to publishing queue
