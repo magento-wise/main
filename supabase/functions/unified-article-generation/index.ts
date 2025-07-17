@@ -277,6 +277,11 @@ Strategic Value: ${preview.strategic_value}
 Channel: ${preview.channel_name}
 Video Title: ${preview.video_title}
 
+MANDATORY LANGUAGE REQUIREMENT: 
+🔴 CRITICAL: Write EVERYTHING in ${customerLanguage}. This is non-negotiable.
+🔴 ALL text must be in ${customerLanguage} - no exceptions.
+🔴 If you see this instruction, you MUST respond exclusively in ${customerLanguage}.
+
 Requirements:
 - Create an engaging, well-structured article of 1000-1500 words
 - Use a professional, informative tone
@@ -284,7 +289,7 @@ Requirements:
 - Write for SEO optimization
 - Make it valuable for the target audience
 - Include practical insights and actionable advice
-- IMPORTANT: Write everything in ${customerLanguage}
+- LANGUAGE: ${customerLanguage} (ABSOLUTE REQUIREMENT)
          
          ${userCustomInstructions ? `
          **CUSTOM USER INSTRUCTIONS (HIGHEST PRIORITY):**
@@ -297,6 +302,7 @@ Requirements:
          ${customer?.strategy_settings ? JSON.stringify(customer.strategy_settings) : 'Focus on creating valuable, authoritative content'}
 
          Generate only the article content without any preamble or explanations.
+         REMEMBER: Write everything in ${customerLanguage}!
 `;
 
   // Generate article content using OpenAI
@@ -307,11 +313,18 @@ Requirements:
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'gpt-4o-mini',
+      model: 'gpt-4.1-2025-04-14',
       messages: [
         { 
           role: 'system', 
-          content: 'You are an expert content writer specializing in creating high-quality, SEO-optimized articles.'
+          content: `You are an expert content writer specializing in creating high-quality, SEO-optimized articles. 
+
+CRITICAL LANGUAGE REQUIREMENT: You MUST write ALL content in ${customerLanguage}. This is absolutely mandatory.
+- Every single word, sentence, and paragraph must be in ${customerLanguage}
+- Do not mix languages under any circumstances
+- If you cannot write in ${customerLanguage}, clearly state this limitation
+
+Your expertise includes understanding cultural nuances and writing styles appropriate for ${customerLanguage}-speaking audiences.`
         },
         { 
           role: 'user', 
