@@ -230,7 +230,13 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
         let stage: string;
         
         if (article.workflow_stage) {
-          stage = statusToStageMap[article.workflow_stage] || 'processing';
+          // Special case: if article has content but is still in queued_for_generation, 
+          // it should be in awaiting_final_approval stage
+          if (article.workflow_stage === 'queued_for_generation' && article.content) {
+            stage = 'awaiting_final_approval';
+          } else {
+            stage = statusToStageMap[article.workflow_stage] || 'processing';
+          }
         } else {
           stage = statusToStageMap[article.status] || 'processing';
         }
