@@ -61,7 +61,7 @@ import AbuseProtection from "./pages/AbuseProtection";
 import UserWorkflowMonitor from "./pages/admin/UserWorkflowMonitor";
 import DevDebugDashboard from "./pages/DevDebugDashboard";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient(); // Build restart
 
 const AppContent = () => {
   const { user, loading } = useAuth();
