@@ -1067,38 +1067,57 @@ const AuthorityDashboard = () => {
       setAnimationStep('complete');
 
       // Update the database (move to generation)
-      const {
-        error
-      } = await supabase.from('article_previews').update({
-        status: 'approved',
-        approved_at: new Date().toISOString(),
-        moved_to_generation_at: new Date().toISOString()
-      }).eq('id', itemId);
-      if (error) throw error;
+      const { error } = await supabase
+        .from('article_previews')
+        .update({
+          status: 'approved',
+          approved_at: new Date().toISOString(),
+        }).eq('id', itemId);
+      
+      if (error) {
+        console.error('Error updating preview status:', error);
+        throw new Error(`Failed to approve article: ${error.message}`);
+      }
 
       // Add a small delay to ensure trigger has completed
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await new Promise(resolve => setTimeout(resolve, 1000));
       
       // Fetch the updated preview to get the generation_article_id
       const { data: updatedPreview, error: fetchError } = await supabase
         .from('article_previews')
-        .select('generation_article_id, status')
+        .select('generation_article_id, status, moved_to_generation_at')
         .eq('id', itemId)
         .maybeSingle();
 
       if (fetchError) {
         console.error('Error fetching updated preview:', fetchError);
-        throw fetchError;
+        throw new Error(`Failed to verify article approval: ${fetchError.message}`);
       }
 
       if (!updatedPreview) {
         console.error('Preview not found after update:', itemId);
-        throw new Error('Preview not found after update - this preview may have been removed');
+        // Check if preview exists at all
+        const { data: checkPreview } = await supabase
+          .from('article_previews')
+          .select('id, status')
+          .eq('id', itemId)
+          .maybeSingle();
+        
+        if (!checkPreview) {
+          throw new Error('Preview no longer exists - it may have been deleted');
+        } else {
+          throw new Error(`Preview exists but approval failed. Current status: ${checkPreview.status}`);
+        }
       }
 
       if (updatedPreview.status !== 'approved') {
         console.error('Preview status not updated correctly:', updatedPreview.status);
-        throw new Error('Preview status update failed');
+        throw new Error(`Approval failed - status is ${updatedPreview.status} instead of approved`);
+      }
+
+      if (!updatedPreview.generation_article_id) {
+        console.error('No generation_article_id set by trigger');
+        throw new Error('Article creation failed - trigger did not execute properly');
       }
 
       // Trigger automatic article generation if article was created
