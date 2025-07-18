@@ -22,20 +22,32 @@ const SecurityGuard = ({
   const { user, loading } = useAuth();
 
   // Check owner status
-  const { data: ownerConfig, isLoading: ownerLoading } = useQuery({
+  const { data: ownerConfig, isLoading: ownerLoading, error: ownerError } = useQuery({
     queryKey: ['ownerConfig', user?.id],
     queryFn: async () => {
       if (!user) return null;
+      console.log('🔍 Checking owner status for user:', user.id);
+      
       const { data, error } = await supabase
         .from('owner_config')
         .select('*')
         .eq('owner_user_id', user.id)
-        .maybeSingle();
+        .single();
       
-      if (error) throw error;
+      if (error) {
+        console.log('❌ Owner check error:', error);
+        if (error.code === 'PGRST116') {
+          // No rows found
+          return null;
+        }
+        throw error;
+      }
+      
+      console.log('✅ Owner config found:', data);
       return data;
     },
-    enabled: !!user && requireOwner
+    enabled: !!user && requireOwner,
+    retry: 1
   });
 
   // Check customer status
