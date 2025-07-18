@@ -1083,11 +1083,14 @@ const AuthorityDashboard = () => {
       await new Promise(resolve => setTimeout(resolve, 1000));
       
       // Fetch the updated preview to get the generation_article_id
+      console.log('Fetching updated preview for ID:', itemId);
       const { data: updatedPreview, error: fetchError } = await supabase
         .from('article_previews')
-        .select('generation_article_id, status, moved_to_generation_at')
+        .select('generation_article_id, status, moved_to_generation_at, user_id')
         .eq('id', itemId)
         .maybeSingle();
+
+      console.log('Fetch result:', { updatedPreview, fetchError });
 
       if (fetchError) {
         console.error('Error fetching updated preview:', fetchError);
@@ -1096,17 +1099,24 @@ const AuthorityDashboard = () => {
 
       if (!updatedPreview) {
         console.error('Preview not found after update:', itemId);
-        // Check if preview exists at all
+        
+        // Check current user
+        const { data: { user } } = await supabase.auth.getUser();
+        console.log('Current user:', user?.id);
+        
+        // Check if preview exists at all (with current user context)
         const { data: checkPreview } = await supabase
           .from('article_previews')
-          .select('id, status')
+          .select('id, status, user_id')
           .eq('id', itemId)
           .maybeSingle();
         
+        console.log('Preview check result:', checkPreview);
+        
         if (!checkPreview) {
-          throw new Error('Preview no longer exists - it may have been deleted');
+          throw new Error(`Preview with ID ${itemId} not found. This may be due to permissions or the preview may have been deleted.`);
         } else {
-          throw new Error(`Preview exists but approval failed. Current status: ${checkPreview.status}`);
+          throw new Error(`Preview exists (status: ${checkPreview.status}, user: ${checkPreview.user_id}) but you don't have permission to access it after approval. Current user: ${user?.id}`);
         }
       }
 
