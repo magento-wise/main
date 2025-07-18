@@ -2662,6 +2662,10 @@ export type Database = {
         Args: { p_user_id: string; p_customer_id: string }
         Returns: boolean
       }
+      is_owner: {
+        Args: { user_id?: string }
+        Returns: boolean
+      }
       log_audit_action: {
         Args: {
           p_action: string
