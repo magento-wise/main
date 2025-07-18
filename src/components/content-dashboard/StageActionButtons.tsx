@@ -3,7 +3,7 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { Eye, FileText, Check, RefreshCw, Edit, Image, Send, Calendar, Settings, Trash2, ExternalLink, BarChart3, Share2, CheckCircle2, Download, AlertTriangle } from 'lucide-react';
+import { Eye, FileText, Check, RefreshCw, Edit, Image, Send, Calendar, Settings, Trash2, ExternalLink, BarChart3, Share2, CheckCircle2, Download, AlertTriangle, Clock } from 'lucide-react';
 import { WorkflowItem } from '@/hooks/useContentWorkflowData';
 
 interface StageActionButtonsProps {
@@ -269,6 +269,77 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
               </TooltipContent>
             </Tooltip>
           </div>;
+
+      case 'processing':
+        // Check if this is a preview or an article
+        if (item.summary) {
+          // This is a preview - show preview actions
+          return <div className="flex gap-2 flex-wrap">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button size="sm" variant="outline" onClick={() => onAction('preview', item.id)} className="text-blue-400 border-blue-400/30 hover:bg-blue-500/10">
+                    <Eye className="w-4 h-4 mr-1" />
+                    Preview
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>View article preview and strategic analysis</p>
+                </TooltipContent>
+              </Tooltip>
+              
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button size="sm" onClick={() => onAction('approve', item.id)} disabled={isProcessing} className="bg-green-600 hover:bg-green-700 text-white">
+                    {isProcessing ? (
+                      <div className="flex items-center">
+                        <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
+                        <span className="text-xs">Generating...</span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center">
+                        <CheckCircle2 className="w-4 h-4 mr-1" />
+                        <span>Approve</span>
+                      </div>
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>{isProcessing ? 'Generating article in background (Est. 20s)' : 'Approve preview and generate full article'}</p>
+                </TooltipContent>
+              </Tooltip>
+              
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button size="sm" variant="outline" onClick={() => onAction('reject', item.id)} disabled={isProcessing} className="text-red-400 border-red-400/30 hover:bg-red-500/10">
+                    <Trash2 className="w-4 h-4 mr-1" />
+                    Reject
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Reject this preview permanently</p>
+                </TooltipContent>
+              </Tooltip>
+            </div>;
+        } else {
+          // This is an article in generation queue - show waiting status
+          return <div className="flex gap-2 flex-wrap">
+              <Badge variant="secondary" className="bg-blue-100 text-blue-800 border-blue-200 px-3 py-1">
+                🤖 Generating Article...
+              </Badge>
+              
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button size="sm" variant="outline" disabled className="text-gray-400 border-gray-400/30">
+                    <Clock className="w-4 h-4 mr-1" />
+                    In Queue
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Article is being generated. Please wait...</p>
+                </TooltipContent>
+              </Tooltip>
+            </div>;
+        }
 
       case 'published':
         return <div className="flex gap-2 flex-wrap">
