@@ -1076,10 +1076,13 @@ const AuthorityDashboard = () => {
       }).eq('id', itemId);
       if (error) throw error;
 
+      // Add a small delay to ensure trigger has completed
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
       // Fetch the updated preview to get the generation_article_id
       const { data: updatedPreview, error: fetchError } = await supabase
         .from('article_previews')
-        .select('generation_article_id')
+        .select('generation_article_id, status')
         .eq('id', itemId)
         .maybeSingle();
 
@@ -1090,7 +1093,12 @@ const AuthorityDashboard = () => {
 
       if (!updatedPreview) {
         console.error('Preview not found after update:', itemId);
-        throw new Error('Preview not found after update');
+        throw new Error('Preview not found after update - this preview may have been removed');
+      }
+
+      if (updatedPreview.status !== 'approved') {
+        console.error('Preview status not updated correctly:', updatedPreview.status);
+        throw new Error('Preview status update failed');
       }
 
       // Trigger automatic article generation if article was created
