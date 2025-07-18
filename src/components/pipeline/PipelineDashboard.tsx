@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import ArticleWorkflowCard from './ArticleWorkflowCard';
+import ContentPreviewCard from './ContentPreviewCard';
 
 const PipelineDashboard = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -53,16 +54,18 @@ const PipelineDashboard = () => {
 
   // Define stage configurations
   const stageConfig = {
+    awaiting_review: { name: 'Awaiting Review', color: 'orange', icon: Eye },
     final_approval: { name: 'Awaiting Final Approval', color: 'purple', icon: CheckCircle },
     publishing: { name: 'Publishing Queue', color: 'indigo', icon: Zap },
     complete: { name: 'Recently Published', color: 'green', icon: CheckCircle },
-    unknown: { name: 'Processing', color: 'gray', icon: Activity }
+    unknown: { name: 'Processing & Generation', color: 'gray', icon: Activity }
   };
 
   const stages = Object.keys(stageConfig);
 
   const getThumbnailClass = (stage: string) => {
     const classes = {
+      awaiting_review: 'bg-gradient-to-br from-orange-500 to-orange-700',
       final_approval: 'bg-gradient-to-br from-purple-500 to-purple-700',
       publishing: 'bg-gradient-to-br from-indigo-500 to-indigo-700',
       complete: 'bg-gradient-to-br from-green-500 to-green-700',
@@ -243,6 +246,14 @@ const PipelineDashboard = () => {
                 </div>
                 
                 {stageItems.map((item) => (
+                  // Use ContentPreviewCard for awaiting_review stage
+                  stage === 'awaiting_review' ? (
+                    <ContentPreviewCard
+                      key={item.id}
+                      item={item.metadata.originalData}
+                      onUpdate={refresh}
+                    />
+                  ) : 
                   // Use ArticleWorkflowCard for final_approval stage
                   stage === 'final_approval' && user ? (
                     <ArticleWorkflowCard
