@@ -29,6 +29,19 @@ export const useRealTimeWorkflowUpdates = ({ customerId, onUpdate }: UseRealTime
       .on(
         'postgres_changes',
         {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'article_previews',
+          filter: `user_id=eq.${customerId}`
+        },
+        (payload) => {
+          console.log('Article preview updated:', payload);
+          onUpdate();
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
           event: 'INSERT',
           schema: 'public',
           table: 'processing_events',
