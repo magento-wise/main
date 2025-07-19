@@ -344,7 +344,10 @@ const ContentWorkflowDashboard = () => {
         duration: 3000
       });
       
-      // No refresh needed - real-time subscription will handle updates
+      // Force refresh to immediately update the UI
+      setTimeout(() => {
+        refresh();
+      }, 500);
     } catch (error) {
       console.error('❌ Reject preview error:', error);
       console.error('❌ Error stack:', error instanceof Error ? error.stack : 'No stack');
@@ -511,9 +514,10 @@ const ContentWorkflowDashboard = () => {
         duration: 3000
       });
 
-      // Refresh to update the UI
-      console.log('🔧 Refreshing data...');
-      refresh();
+      // Force refresh to immediately update the UI
+      setTimeout(() => {
+        refresh();
+      }, 500);
       
     } catch (error) {
       console.error('❌ Reject article error:', error);
