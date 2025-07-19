@@ -2,15 +2,15 @@ import { useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 interface UseRealTimeWorkflowUpdatesProps {
-  customerId: string;
+  customerId: string; // This is actually the user ID from the caller
   onUpdate: () => void;
 }
 
-export const useRealTimeWorkflowUpdates = ({ customerId, onUpdate }: UseRealTimeWorkflowUpdatesProps) => {
+export const useRealTimeWorkflowUpdates = ({ customerId: userId, onUpdate }: UseRealTimeWorkflowUpdatesProps) => {
   useEffect(() => {
-    console.log('Setting up real-time workflow updates for customer:', customerId);
+    console.log('Setting up real-time workflow updates for user:', userId);
 
-    // Listen for article workflow changes
+    // Listen for article workflow changes - need to get customer_id from user_id
     const articlesChannel = supabase
       .channel('article-workflow-updates')
       .on(
@@ -18,12 +18,22 @@ export const useRealTimeWorkflowUpdates = ({ customerId, onUpdate }: UseRealTime
         {
           event: 'UPDATE',
           schema: 'public',
-          table: 'articles',
-          filter: `customer_id=eq.${customerId}`
+          table: 'articles'
+          // Don't filter here, we'll filter in the callback based on user ownership
         },
-        (payload) => {
+        (payload: any) => {
           console.log('🔄 Article workflow updated:', payload);
-          onUpdate();
+          // Check if this article belongs to this user by checking customer relationship
+          supabase
+            .from('customers')
+            .select('id')
+            .eq('user_id', userId)
+            .single()
+            .then(({ data: customer }) => {
+              if (customer && payload.new?.customer_id === customer.id) {
+                onUpdate();
+              }
+            });
         }
       )
       .on(
@@ -32,9 +42,9 @@ export const useRealTimeWorkflowUpdates = ({ customerId, onUpdate }: UseRealTime
           event: '*', // Listen to all events (INSERT, UPDATE, DELETE)
           schema: 'public',
           table: 'article_previews',
-          filter: `user_id=eq.${customerId}`
+          filter: `user_id=eq.${userId}`
         },
-        (payload) => {
+        (payload: any) => {
           console.log('🔄 Article preview changed:', payload);
           onUpdate();
         }
@@ -44,15 +54,25 @@ export const useRealTimeWorkflowUpdates = ({ customerId, onUpdate }: UseRealTime
         {
           event: 'INSERT',
           schema: 'public',
-          table: 'processing_events',
-          filter: `customer_id=eq.${customerId}`
+          table: 'processing_events'
+          // Don't filter here, we'll filter in the callback
         },
-        (payload) => {
+        (payload: any) => {
           console.log('🔄 Processing event:', payload);
-          // Only trigger update for completion events to avoid too many refreshes
-          if (payload.new.event_type?.includes('completed') || payload.new.event_type?.includes('failed')) {
-            onUpdate();
-          }
+          // Check if this event belongs to this user
+          supabase
+            .from('customers')
+            .select('id')
+            .eq('user_id', userId)
+            .single()
+            .then(({ data: customer }) => {
+              if (customer && payload.new?.customer_id === customer.id) {
+                // Only trigger update for completion events to avoid too many refreshes
+                if (payload.new?.event_type?.includes('completed') || payload.new?.event_type?.includes('failed')) {
+                  onUpdate();
+                }
+              }
+            });
         }
       )
       .subscribe((status) => {
@@ -67,12 +87,22 @@ export const useRealTimeWorkflowUpdates = ({ customerId, onUpdate }: UseRealTime
         {
           event: '*',
           schema: 'public',
-          table: 'publishing_queue',
-          filter: `customer_id=eq.${customerId}`
+          table: 'publishing_queue'
+          // Don't filter here, we'll filter in the callback
         },
-        (payload) => {
+        (payload: any) => {
           console.log('Publishing queue updated:', payload);
-          onUpdate();
+          // Check if this publishing item belongs to this user
+          supabase
+            .from('customers')
+            .select('id')
+            .eq('user_id', userId)
+            .single()
+            .then(({ data: customer }) => {
+              if (customer && payload.new?.customer_id === customer.id) {
+                onUpdate();
+              }
+            });
         }
       )
       .subscribe();
@@ -82,5 +112,5 @@ export const useRealTimeWorkflowUpdates = ({ customerId, onUpdate }: UseRealTime
       supabase.removeChannel(articlesChannel);
       supabase.removeChannel(publishingChannel);
     };
-  }, [customerId, onUpdate]);
+  }, [userId, onUpdate]);
 };
