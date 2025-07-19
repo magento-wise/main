@@ -98,6 +98,41 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
                 </span>
               </div>
               
+              {/* Banner/Thumbnail Display for Final Approval Stage */}
+              {stage === 'awaiting_final_approval' && (
+                <div className="mb-3">
+                  <div className="relative">
+                    {item.featured_image_url ? (
+                      <div className="relative">
+                        <img 
+                          src={item.featured_image_url} 
+                          alt="Generated banner" 
+                          className="w-full h-24 object-cover rounded-lg"
+                        />
+                        <div className="absolute top-1 right-1 bg-green-500 text-white text-xs px-2 py-1 rounded-full">
+                          Generated Banner
+                        </div>
+                      </div>
+                    ) : item.video_id ? (
+                      <div className="relative">
+                        <img 
+                          src={`https://img.youtube.com/vi/${item.video_id}/maxresdefault.jpg`}
+                          alt="YouTube thumbnail"
+                          className="w-full h-24 object-cover rounded-lg"
+                        />
+                        <div className="absolute top-1 right-1 bg-blue-500 text-white text-xs px-2 py-1 rounded-full">
+                          YouTube
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="w-full h-24 bg-gray-700/50 rounded-lg flex items-center justify-center">
+                        <span className="text-gray-400 text-sm">No thumbnail</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
               {item.summary && (
                 <p className="text-sm text-gray-300 mb-3 line-clamp-2">
                   {item.summary}
