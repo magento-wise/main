@@ -50,8 +50,20 @@ const ContentWorkflowDashboard = () => {
           }
           break;
         case 'reject':
-          console.log('🔧 DEBUG: Executing reject action');
-          await handleRejectPreview(itemId);
+          console.log('🔧 DEBUG: Processing reject action for item:', itemId);
+          
+          // Check if this is an article or a preview
+          const itemToReject = items.find(item => item.id === itemId);
+          
+          if (itemToReject?.stage === 'queued_for_generation' || itemToReject?.stage === 'awaiting_final_approval' || itemToReject?.stage === 'awaiting_banner_approval') {
+            // This is an article that needs to be rejected
+            console.log('🔧 DEBUG: Rejecting article:', itemId);
+            await handleRejectArticle(itemId);
+          } else {
+            // This is a preview that needs to be rejected
+            console.log('🔧 DEBUG: Rejecting preview:', itemId);
+            await handleRejectPreview(itemId);
+          }
           break;
         case 'regenerate_article':
           console.log('🔧 DEBUG: Executing regenerate_article action');
@@ -409,11 +421,19 @@ const ContentWorkflowDashboard = () => {
 
       toast({
         title: 'Article Rejected',
-        description: 'Article has been rejected and removed from the workflow.',
+        description: 'Article removed from queue',
         duration: 3000
       });
-      // No refresh needed - real-time subscription will handle updates
+
+      // Refresh to update the UI (the real-time subscription will handle this, but refresh ensures immediate update)
+      refresh();
     } catch (error) {
+      console.error('Reject article error:', error);
+      toast({
+        title: 'Rejection Failed',
+        description: 'Failed to reject article. Please try again.',
+        variant: 'destructive'
+      });
       throw new Error('Failed to reject article');
     }
   };
