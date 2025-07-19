@@ -244,9 +244,9 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
           } else if (article.workflow_stage === 'awaiting_final_approval') {
             stage = 'awaiting_final_approval';
           } else if (article.workflow_stage === 'awaiting_banner_approval') {
-            stage = 'awaiting_final_approval'; // Combine banner approval with final approval for UI
+            stage = 'awaiting_banner_approval'; // Keep articles in banner approval stage
           } else if (article.workflow_stage === 'generating_banner') {
-            stage = 'awaiting_final_approval'; // Show as awaiting final approval while banner generates
+            stage = 'generating_banner'; // Show generating banner status
           } else if (article.workflow_stage === 'publishing' || article.workflow_stage === 'queued_for_publishing') {
             stage = 'publishing_queue';
           } else if (article.workflow_stage === 'published') {

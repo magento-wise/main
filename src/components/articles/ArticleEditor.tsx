@@ -209,8 +209,19 @@ const ArticleEditor: React.FC<ArticleEditorProps> = ({
   const handleApprove = async () => {
     if (!article?.id) return;
 
+    console.log('🔄 ARTICLE EDITOR APPROVAL: Starting approval for article:', article.id);
     setSaving(true);
+    
     try {
+      // Log before update
+      const { data: beforeUpdate } = await supabase
+        .from('articles')
+        .select('id, title, workflow_stage, final_approval_at')
+        .eq('id', article.id)
+        .single();
+      
+      console.log('🔄 ARTICLE EDITOR APPROVAL: Article state before update:', beforeUpdate);
+
       const { error } = await supabase
         .from('articles')
         .update({
@@ -220,13 +231,26 @@ const ArticleEditor: React.FC<ArticleEditorProps> = ({
         })
         .eq('id', article.id);
 
-      if (error) throw error;
+      if (error) {
+        console.error('❌ ARTICLE EDITOR APPROVAL: Database update failed:', error);
+        throw error;
+      }
+
+      // Log after update
+      const { data: afterUpdate } = await supabase
+        .from('articles')
+        .select('id, title, workflow_stage, final_approval_at')
+        .eq('id', article.id)
+        .single();
+      
+      console.log('✅ ARTICLE EDITOR APPROVAL: Article state after update:', afterUpdate);
 
       toast({
         title: "Article Approved",
         description: "Article has been approved and moved to banner generation.",
       });
 
+      console.log('✅ ARTICLE EDITOR APPROVAL: Approval completed successfully');
       onSave?.(article);
     } catch (error) {
       console.error('Error approving article:', error);

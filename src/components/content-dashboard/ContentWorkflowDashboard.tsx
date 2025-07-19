@@ -281,7 +281,18 @@ const ContentWorkflowDashboard = () => {
   };
 
   const handleApproveArticle = async (articleId: string) => {
+    console.log('🔄 APPROVAL FLOW: Starting approval for article:', articleId);
+    
     try {
+      // Log before update
+      const { data: beforeUpdate } = await supabase
+        .from('articles')
+        .select('id, title, workflow_stage, final_approval_at')
+        .eq('id', articleId)
+        .single();
+      
+      console.log('🔄 APPROVAL FLOW: Article state before update:', beforeUpdate);
+
       const { error } = await supabase
         .from('articles')
         .update({
@@ -290,7 +301,19 @@ const ContentWorkflowDashboard = () => {
         })
         .eq('id', articleId);
 
-      if (error) throw error;
+      if (error) {
+        console.error('❌ APPROVAL FLOW: Database update failed:', error);
+        throw error;
+      }
+
+      // Log after update
+      const { data: afterUpdate } = await supabase
+        .from('articles')
+        .select('id, title, workflow_stage, final_approval_at')
+        .eq('id', articleId)
+        .single();
+      
+      console.log('✅ APPROVAL FLOW: Article state after update:', afterUpdate);
 
       toast({
         title: 'Article Approved',
@@ -298,8 +321,16 @@ const ContentWorkflowDashboard = () => {
         duration: 3000
       });
       // No refresh needed - real-time subscription will handle updates
+      console.log('✅ APPROVAL FLOW: Approval completed successfully');
+
     } catch (error) {
-      throw new Error('Failed to approve article');
+      console.error('❌ APPROVAL FLOW: Error during approval:', error);
+      toast({
+        title: 'Approval Failed',
+        description: 'Failed to approve article. Please try again.',
+        variant: 'destructive',
+        duration: 5000
+      });
     }
   };
 

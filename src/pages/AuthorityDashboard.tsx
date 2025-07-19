@@ -430,12 +430,12 @@ const AuthorityDashboard = () => {
         console.log('Processing items found:', stageItems.length, stageItems);
         break;
       case 'awaiting_final_approval':
-        // Stage 2: Awaiting Final Approval - articles with content awaiting final approval (includes banner approval)
-        stageItems = articles?.filter(a => a.workflow_stage === 'awaiting_final_approval' || a.workflow_stage === 'awaiting_banner_approval' || (a.content && a.workflow_stage === 'draft' && a.status === 'ready')) || [];
+        // Stage 2: Awaiting Final Approval - only articles truly awaiting final approval
+        stageItems = articles?.filter(a => a.workflow_stage === 'awaiting_final_approval' || (a.content && a.workflow_stage === 'draft' && a.status === 'ready')) || [];
         break;
       case 'publishing':
-        // Stage 3: Publishing Queue - articles ready for publishing
-        stageItems = articles?.filter(a => a.workflow_stage === 'queued_for_publishing' || a.workflow_stage === 'publishing') || [];
+        // Stage 3: Publishing Queue - articles ready for publishing (includes banner approval stage)
+        stageItems = articles?.filter(a => a.workflow_stage === 'queued_for_publishing' || a.workflow_stage === 'publishing' || a.workflow_stage === 'awaiting_banner_approval' || a.workflow_stage === 'generating_banner') || [];
         break;
       case 'published':
         // Stage 5: Recently Published - articles that are published
@@ -463,8 +463,8 @@ const AuthorityDashboard = () => {
         stageItems = [...previewItems, ...generationItems];
         break;
       case 'awaiting_final_approval':
-        // Stage 2: Awaiting Final Approval - articles with content awaiting final approval (includes banner approval)
-        stageItems = articles?.filter(a => a.workflow_stage === 'awaiting_final_approval' || a.workflow_stage === 'awaiting_banner_approval' || (a.content && a.workflow_stage === 'draft' && a.status === 'ready')) || [];
+        // Stage 2: Awaiting Final Approval - only articles truly awaiting final approval
+        stageItems = articles?.filter(a => a.workflow_stage === 'awaiting_final_approval' || (a.content && a.workflow_stage === 'draft' && a.status === 'ready')) || [];
         break;
       case 'publishing':
         // Stage 3: Publishing Queue - articles ready for publishing
