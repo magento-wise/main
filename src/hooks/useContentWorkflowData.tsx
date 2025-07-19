@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
+import { useRealTimeWorkflowUpdates } from './useRealTimeWorkflowUpdates';
 
 export interface WorkflowItem {
   id: string;
@@ -348,6 +349,12 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
   const refresh = useCallback(() => {
     fetchWorkflowData();
   }, [fetchWorkflowData]);
+
+  // Set up real-time updates for workflow processing
+  useRealTimeWorkflowUpdates({
+    customerId: user?.id || '',
+    onUpdate: debouncedRefresh
+  });
 
   // Initial fetch and real-time subscriptions
   useEffect(() => {

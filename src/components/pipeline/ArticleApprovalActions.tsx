@@ -37,28 +37,31 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
   const handleFinalApproval = async () => {
     setIsProcessing(true);
     try {
-      // Update article to set final approval timestamp only
-      const { error } = await supabase
-        .from('articles')
-        .update({
-          final_approval_at: new Date().toISOString()
-        })
-        .eq('id', article.id);
+      // Call background processor for decoupled processing
+      const { error } = await supabase.functions.invoke('article-workflow-processor', {
+        body: {
+          articleId: article.id,
+          action: 'final_approval',
+          userId: userId,
+          customerId: article.customer_id
+        }
+      });
 
       if (error) throw error;
 
       toast({
-        title: "Article Approved",
-        description: "Article approved successfully.",
+        title: "Processing Started",
+        description: "Article approval is being processed in the background.",
         variant: "default"
       });
 
+      // Immediate UI update - optimistically remove from current stage
       onUpdate?.();
     } catch (error) {
       console.error('Final approval failed:', error);
       toast({
         title: "Approval Failed",
-        description: "Failed to approve article. Please try again.",
+        description: "Failed to start approval process. Please try again.",
         variant: "destructive"
       });
     } finally {
@@ -69,18 +72,20 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
   const handleBannerApproval = async () => {
     setIsProcessing(true);
     try {
-      const { error } = await supabase
-        .from('articles')
-        .update({
-          workflow_stage: 'publishing' // This will move to publishing queue
-        })
-        .eq('id', article.id);
+      const { error } = await supabase.functions.invoke('article-workflow-processor', {
+        body: {
+          articleId: article.id,
+          action: 'banner_approval',
+          userId: userId,
+          customerId: article.customer_id
+        }
+      });
 
       if (error) throw error;
 
       toast({
-        title: "Banner Approved",
-        description: "Article moved to publishing queue successfully.",
+        title: "Processing Started",
+        description: "Banner approval is being processed in the background.",
         variant: "default"
       });
 
@@ -89,7 +94,7 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
       console.error('Banner approval failed:', error);
       toast({
         title: "Banner Approval Failed",
-        description: "Failed to approve banner. Please try again.",
+        description: "Failed to start banner approval process. Please try again.",
         variant: "destructive"
       });
     } finally {
@@ -100,18 +105,20 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
   const handleMoveToPublishing = async () => {
     setIsProcessing(true);
     try {
-      const { error } = await supabase
-        .from('articles')
-        .update({
-          workflow_stage: 'publishing'
-        })
-        .eq('id', article.id);
+      const { error } = await supabase.functions.invoke('article-workflow-processor', {
+        body: {
+          articleId: article.id,
+          action: 'move_to_publishing',
+          userId: userId,
+          customerId: article.customer_id
+        }
+      });
 
       if (error) throw error;
 
       toast({
-        title: "Moved to Publishing Queue",
-        description: "Article has been moved to the publishing queue successfully.",
+        title: "Processing Started",
+        description: "Article is being moved to publishing queue in the background.",
         variant: "default"
       });
 
@@ -120,7 +127,7 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
       console.error('Move to publishing failed:', error);
       toast({
         title: "Move Failed",
-        description: "Failed to move article to publishing queue. Please try again.",
+        description: "Failed to start move to publishing process. Please try again.",
         variant: "destructive"
       });
     } finally {
@@ -131,31 +138,20 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
   const handleRegenerateBanner = async () => {
     setIsProcessing(true);
     try {
-      // Reset banner status and regenerate
-      const { error: updateError } = await supabase
-        .from('articles')
-        .update({
-          workflow_stage: 'generating_banner',
-          featured_image_url: null
-        })
-        .eq('id', article.id);
-
-      if (updateError) throw updateError;
-
-      // Trigger banner regeneration
-      const { error: bannerError } = await supabase.functions.invoke('auto-banner-generation', {
+      const { error } = await supabase.functions.invoke('article-workflow-processor', {
         body: {
           articleId: article.id,
+          action: 'regenerate_banner',
           userId: userId,
           customerId: article.customer_id
         }
       });
 
-      if (bannerError) throw bannerError;
+      if (error) throw error;
 
       toast({
-        title: "Banner Regeneration Started",
-        description: "A new banner is being generated for this article.",
+        title: "Processing Started",
+        description: "Banner regeneration is being processed in the background.",
         variant: "default"
       });
 
@@ -164,7 +160,7 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
       console.error('Banner regeneration failed:', error);
       toast({
         title: "Regeneration Failed",
-        description: "Failed to regenerate banner. Please try again.",
+        description: "Failed to start banner regeneration process. Please try again.",
         variant: "destructive"
       });
     } finally {
