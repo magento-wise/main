@@ -26,7 +26,7 @@ const SecurityGuard = ({
     queryKey: ['ownerConfig', user?.id],
     queryFn: async () => {
       if (!user) return null;
-      console.log('🔍 Checking owner status for user:', user.id);
+      console.log('🔍 SecurityGuard: Checking owner status for user:', user.id, user.email);
       
       const { data, error } = await supabase
         .from('owner_config')
@@ -35,15 +35,16 @@ const SecurityGuard = ({
         .single();
       
       if (error) {
-        console.log('❌ Owner check error:', error);
+        console.log('❌ SecurityGuard: Owner check error:', error);
         if (error.code === 'PGRST116') {
           // No rows found
+          console.log('❌ SecurityGuard: No owner config found for user:', user.id);
           return null;
         }
         throw error;
       }
       
-      console.log('✅ Owner config found:', data);
+      console.log('✅ SecurityGuard: Owner config found:', data);
       return data;
     },
     enabled: !!user && requireOwner,
@@ -100,6 +101,11 @@ const SecurityGuard = ({
 
   // Check owner access
   if (requireOwner && !ownerConfig) {
+    console.log('❌ SecurityGuard: REDIRECTING - Owner access required but no owner config found');
+    console.log('❌ SecurityGuard: User:', user?.email, user?.id);
+    console.log('❌ SecurityGuard: ownerConfig:', ownerConfig);
+    console.log('❌ SecurityGuard: Redirecting to:', redirectTo);
+    
     // Log unauthorized access attempt
     logAuditAction(
       'UNAUTHORIZED_OWNER_ACCESS_ATTEMPT',

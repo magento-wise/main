@@ -19,6 +19,8 @@ export function SidebarNavigation() {
   
   // Check if current user is the owner
   const isOwner = user?.email === 'yacov@ygl.co.il';
+  
+  console.log('🔍 SidebarNavigation: User:', user?.email, 'isOwner:', isOwner);
 
   return (
     <SidebarContent>
