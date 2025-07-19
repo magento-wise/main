@@ -34,8 +34,20 @@ const ContentWorkflowDashboard = () => {
       
       switch (action) {
         case 'approve':
-          console.log('🔧 DEBUG: Routing to handleApprovePreview for item:', itemId);
-          await handleApprovePreview(itemId);
+          console.log('🔧 DEBUG: Processing approve action for item:', itemId);
+          
+          // Check if this is an article (in queued_for_generation stage) or an actual preview
+          const item = items.find(item => item.id === itemId);
+          
+          if (item?.stage === 'queued_for_generation') {
+            // This is an article that needs generation triggered
+            console.log('🔧 DEBUG: Triggering article generation for article:', itemId);
+            await handleTriggerGeneration(itemId);
+          } else {
+            // This is an actual preview that needs approval
+            console.log('🔧 DEBUG: Routing to handleApprovePreview for preview:', itemId);
+            await handleApprovePreview(itemId);
+          }
           break;
         case 'reject':
           console.log('🔧 DEBUG: Executing reject action');
@@ -198,6 +210,55 @@ const ContentWorkflowDashboard = () => {
         });
       }
     }, 100); // Small delay to let UI update first
+  };
+
+  const handleTriggerGeneration = async (articleId: string) => {
+    try {
+      // Get customer data
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', user!.id)
+        .single();
+
+      if (!customer) {
+        throw new Error('Customer not found');
+      }
+
+      toast({
+        title: 'Generating Article',
+        description: 'Starting article generation process...',
+        duration: 3000
+      });
+
+      // Call the unified article generation function
+      const { data, error } = await supabase.functions.invoke('unified-article-generation', {
+        body: {
+          user_id: user!.id,
+          customer_id: customer.id,
+          article_id: articleId
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.success) {
+        toast({
+          title: '✅ Article Generation Started!',
+          description: 'Your article is being generated and will appear in the next stage when complete.',
+          duration: 5000
+        });
+      } else {
+        throw new Error(data.error || 'Generation failed');
+      }
+    } catch (error) {
+      console.error('Article generation error:', error);
+      toast({
+        title: 'Generation Failed',
+        description: error.message || 'Failed to start article generation. Please try again.',
+        variant: 'destructive'
+      });
+    }
   };
 
   const handleRejectPreview = async (previewId: string) => {
@@ -489,6 +550,7 @@ const ContentWorkflowDashboard = () => {
       item.stage === 'processing' && 
       !locallyApprovedIds.has(item.id) // Filter out locally approved items
     ),
+    generation: items.filter(item => item.stage === 'queued_for_generation'),
     final: items.filter(item => item.stage === 'awaiting_final_approval'),
     banner: items.filter(item => item.stage === 'awaiting_banner_approval'),
     queue: items.filter(item => item.stage === 'publishing_queue'),
@@ -548,6 +610,16 @@ const ContentWorkflowDashboard = () => {
           processingActions={processingActions}
           disappearingIds={disappearingIds}
           color="blue"
+        />
+        
+        <WorkflowStageCard
+          title="⚡ Article Generation"
+          stage="generation"
+          items={stageGroups.generation}
+          onAction={handleAction}
+          processingActions={processingActions}
+          disappearingIds={new Set()}
+          color="purple"
         />
         
         <WorkflowStageCard
