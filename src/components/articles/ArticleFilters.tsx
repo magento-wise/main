@@ -54,7 +54,7 @@ export const ArticleFilters = ({
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
               <Input
-                placeholder="Search articles by title, content, or channel..."
+                placeholder="Search articles by title, content, channel, or status..."
                 value={searchValue}
                 onChange={(e) => onSearchChange(e.target.value)}
                 className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400"

@@ -122,12 +122,15 @@ const ArticleList = ({
     setLocalRefreshTrigger(prev => prev + 1);
   };
 
+  // Enhanced search with better filtering logic
   const filteredArticles = articles.filter(article => {
     const searchTerm = searchValue.toLowerCase();
-    return (
-      article.title.toLowerCase().includes(searchTerm) ||
-      (article.content && article.content.toLowerCase().includes(searchTerm))
-    );
+    const titleMatch = article.title.toLowerCase().includes(searchTerm);
+    const contentMatch = article.content && article.content.toLowerCase().includes(searchTerm);
+    const channelMatch = article.channel_name && article.channel_name.toLowerCase().includes(searchTerm);
+    const statusMatch = article.status.toLowerCase().includes(searchTerm);
+    
+    return titleMatch || contentMatch || channelMatch || statusMatch;
   });
 
   if (loading) {
