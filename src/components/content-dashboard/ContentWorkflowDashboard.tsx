@@ -38,8 +38,12 @@ const ContentWorkflowDashboard = () => {
           
           // Check if this is an article (in queued_for_generation stage) or an actual preview
           const item = items.find(item => item.id === itemId);
+          console.log('🔧 DEBUG: Found item for approval:', item);
+          console.log('🔧 DEBUG: Item stage:', item?.stage);
+          console.log('🔧 DEBUG: Item type check - has workflow_stage?', 'workflow_stage' in (item || {}));
           
-          if (item?.stage === 'queued_for_generation') {
+          // Check if this item has workflow_stage (articles) vs stage (previews)
+          if (item && ('workflow_stage' in item || item?.stage === 'queued_for_generation')) {
             // This is an article that needs generation triggered
             console.log('🔧 DEBUG: Triggering article generation for article:', itemId);
             await handleTriggerGeneration(itemId);
