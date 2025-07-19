@@ -127,90 +127,74 @@ const ContentWorkflowDashboard = () => {
   };
 
   const handleApprovePreview = async (previewId: string) => {
-    console.log('Starting seamless approval for preview:', previewId);
+    console.log('🚨 APPROVE PREVIEW CALLED:', previewId);
     
-    // Get the preview item for notification details
-    const previewItem = items.find(item => item.id === previewId);
-    const articleTitle = previewItem?.title || 'Unknown Article';
-    
-    // 🚀 INSTANT FRONTEND RESPONSE - No waiting for backend
-    
-    // 1. Immediately mark as disappearing with animation
-    setDisappearingIds(prev => new Set([...prev, previewId]));
-    
-    // 2. Mark as locally approved to prevent reappearance
-    setLocallyApprovedIds(prev => new Set([...prev, previewId]));
-    
-    // 3. Show processing notification with progress
-    const notificationId = addNotification({
-      title: `📝 ${articleTitle}`,
-      message: 'Generating full article content...',
-      type: 'processing',
-      estimatedTime: 30, // 30 seconds estimated
-      autoClose: false
-    });
-    
-    // 4. Remove from disappearing set after animation completes
-    setTimeout(() => {
-      setDisappearingIds(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(previewId);
-        return newSet;
+    try {
+      console.log('🔧 Starting preview approval for:', previewId);
+      console.log('🔧 User ID:', user?.id);
+      console.log('🔧 Supabase client available:', !!supabase);
+      
+      // Verify user authentication
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      console.log('🔧 Current authenticated user:', currentUser?.id);
+      
+      if (!currentUser) {
+        throw new Error('User not authenticated');
+      }
+      
+      // Get the preview item for notification details
+      const previewItem = items.find(item => item.id === previewId);
+      const articleTitle = previewItem?.title || 'Unknown Article';
+      
+      console.log('🔧 Found preview item:', previewItem);
+      
+      // 🚀 INSTANT FRONTEND RESPONSE - No waiting for backend
+      
+      // 1. Immediately mark as disappearing with animation
+      setDisappearingIds(prev => new Set([...prev, previewId]));
+      
+      // 2. Mark as locally approved to prevent reappearance
+      setLocallyApprovedIds(prev => new Set([...prev, previewId]));
+      
+      // 3. Show processing notification with progress
+      const notificationId = addNotification({
+        title: `📝 ${articleTitle}`,
+        message: 'Generating full article content...',
+        type: 'processing',
+        estimatedTime: 30, // 30 seconds estimated
+        autoClose: false
       });
-    }, 500); // Match animation duration
-    
-    // 🔄 BACKGROUND PROCESSING - Continue asynchronously
-    setTimeout(async () => {
-      try {
-        console.log('Starting background processing for:', previewId);
-        
-        // Update preview status to approved in background
-        const { error: updateError } = await supabase
-          .from('article_previews')
-          .update({
-            status: 'approved',
-            approved_at: new Date().toISOString()
-          })
-          .eq('id', previewId);
-
-        if (updateError) {
-          console.error('Background database update error:', updateError);
-          
-          // Update notification to show error
-          updateNotification(notificationId, {
-            type: 'error',
-            message: 'Failed to approve article. Please try again.',
-            autoClose: true
-          });
-          
-          // Revert local state on error
-          setLocallyApprovedIds(prev => {
-            const newSet = new Set(prev);
-            newSet.delete(previewId);
-            return newSet;
-          });
-          return;
-        }
-        
-        console.log('Background processing completed successfully for:', previewId);
-        
-        // Update notification to show success
-        updateNotification(notificationId, {
-          type: 'success',
-          message: 'Article generation completed! Now in "Full Article Review".',
-          autoClose: true,
-          progress: 100
+      
+      // 4. Remove from disappearing set after animation completes
+      setTimeout(() => {
+        setDisappearingIds(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(previewId);
+          return newSet;
         });
-        
-        // No refresh needed - real-time subscription will handle updates
-        
-      } catch (error) {
-        console.error('Background processing error:', error);
+      }, 500); // Match animation duration
+      
+      console.log('🔧 Making database request to approve preview...');
+      
+      // Update preview status to approved
+      const { data, error: updateError } = await supabase
+        .from('article_previews')
+        .update({
+          status: 'approved',
+          approved_at: new Date().toISOString()
+        })
+        .eq('id', previewId)
+        .select();
+
+      console.log('🔧 Database response:', { data, error: updateError });
+
+      if (updateError) {
+        console.error('❌ Database error:', updateError);
         
         // Update notification to show error
         updateNotification(notificationId, {
           type: 'error',
-          message: 'An error occurred during processing. Please try again.',
+          message: 'Failed to approve article. Please try again.',
           autoClose: true
         });
         
@@ -220,8 +204,47 @@ const ContentWorkflowDashboard = () => {
           newSet.delete(previewId);
           return newSet;
         });
+        
+        throw updateError;
       }
-    }, 100); // Small delay to let UI update first
+      
+      console.log('✅ Preview approved successfully:', data);
+      
+      // Update notification to show success
+      updateNotification(notificationId, {
+        type: 'success',
+        message: 'Article generation completed! Now in "Full Article Review".',
+        autoClose: true,
+        progress: 100
+      });
+      
+      toast({
+        title: 'Preview Approved',
+        description: 'Article generation completed! Now in "Full Article Review".',
+        duration: 3000
+      });
+      
+      // No refresh needed - real-time subscription will handle updates
+      
+    } catch (error) {
+      console.error('❌ Approve preview error:', error);
+      console.error('❌ Error stack:', error instanceof Error ? error.stack : 'No stack');
+      
+      toast({
+        title: 'Approval Failed',
+        description: error instanceof Error ? error.message : 'Failed to approve preview. Please try again.',
+        variant: 'destructive'
+      });
+      
+      // Revert local state on error
+      setLocallyApprovedIds(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(previewId);
+        return newSet;
+      });
+      
+      throw error;
+    }
   };
 
   const handleTriggerGeneration = async (articleId: string) => {
@@ -274,33 +297,68 @@ const ContentWorkflowDashboard = () => {
   };
 
   const handleRejectPreview = async (previewId: string) => {
+    console.log('🚨 REJECT PREVIEW CALLED:', previewId);
+    
     try {
+      console.log('🔧 Starting preview rejection for:', previewId);
+      console.log('🔧 User ID:', user?.id);
+      console.log('🔧 Supabase client available:', !!supabase);
+      
+      // Verify user authentication
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      console.log('🔧 Current authenticated user:', currentUser?.id);
+      
+      if (!currentUser) {
+        throw new Error('User not authenticated');
+      }
+      
       // Optimistically remove from local state
       setLocallyApprovedIds(prev => new Set([...prev, previewId]));
       
-      const { error } = await supabase
+      console.log('🔧 Making database request to reject preview...');
+      
+      const { data, error } = await supabase
         .from('article_previews')
         .update({
           status: 'rejected'
         })
-        .eq('id', previewId);
+        .eq('id', previewId)
+        .select();
 
-      if (error) throw error;
+      console.log('🔧 Database response:', { data, error });
+
+      if (error) {
+        console.error('❌ Database error:', error);
+        throw error;
+      }
+
+      console.log('✅ Preview rejected successfully:', data);
 
       toast({
         title: 'Preview Rejected',
         description: 'Preview has been rejected and removed from the workflow.',
         duration: 3000
       });
+      
       // No refresh needed - real-time subscription will handle updates
     } catch (error) {
+      console.error('❌ Reject preview error:', error);
+      console.error('❌ Error stack:', error instanceof Error ? error.stack : 'No stack');
+      
       // Revert optimistic update on error
       setLocallyApprovedIds(prev => {
         const newSet = new Set(prev);
         newSet.delete(previewId);
         return newSet;
       });
-      throw new Error('Failed to reject preview');
+      
+      toast({
+        title: 'Rejection Failed',
+        description: error instanceof Error ? error.message : 'Failed to reject preview. Please try again.',
+        variant: 'destructive'
+      });
+      
+      throw error;
     }
   };
 
@@ -408,16 +466,40 @@ const ContentWorkflowDashboard = () => {
   };
 
   const handleRejectArticle = async (articleId: string) => {
+    console.log('🚨 REJECT ARTICLE CALLED:', articleId);
+    
     try {
-      const { error } = await supabase
+      console.log('🔧 Starting article rejection for:', articleId);
+      console.log('🔧 User ID:', user?.id);
+      console.log('🔧 Supabase client available:', !!supabase);
+      
+      // Verify user authentication
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      console.log('🔧 Current authenticated user:', currentUser?.id);
+      
+      if (!currentUser) {
+        throw new Error('User not authenticated');
+      }
+      
+      console.log('🔧 Making database request to reject article...');
+      
+      const { data, error } = await supabase
         .from('articles')
         .update({
           workflow_stage: 'rejected',
           status: 'rejected'
         })
-        .eq('id', articleId);
+        .eq('id', articleId)
+        .select();
 
-      if (error) throw error;
+      console.log('🔧 Database response:', { data, error });
+
+      if (error) {
+        console.error('❌ Database error:', error);
+        throw error;
+      }
+
+      console.log('✅ Article rejected successfully:', data);
 
       toast({
         title: 'Article Rejected',
@@ -425,16 +507,21 @@ const ContentWorkflowDashboard = () => {
         duration: 3000
       });
 
-      // Refresh to update the UI (the real-time subscription will handle this, but refresh ensures immediate update)
+      // Refresh to update the UI
+      console.log('🔧 Refreshing data...');
       refresh();
+      
     } catch (error) {
-      console.error('Reject article error:', error);
+      console.error('❌ Reject article error:', error);
+      console.error('❌ Error stack:', error instanceof Error ? error.stack : 'No stack');
+      
       toast({
         title: 'Rejection Failed',
-        description: 'Failed to reject article. Please try again.',
+        description: error instanceof Error ? error.message : 'Failed to reject article. Please try again.',
         variant: 'destructive'
       });
-      throw new Error('Failed to reject article');
+      
+      throw error;
     }
   };
 

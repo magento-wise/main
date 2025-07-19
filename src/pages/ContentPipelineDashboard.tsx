@@ -4,7 +4,6 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/AppSidebar';
 import SecurityGuard from '@/components/security/SecurityGuard';
 import ContentWorkflowDashboard from '@/components/content-dashboard/ContentWorkflowDashboard';
-import AccessDebugger from '@/components/debug/AccessDebugger';
 import { SystemHealthIndicator } from '@/components/dashboard/SystemHealthIndicator';
 
 const ContentPipelineDashboard = () => {
@@ -40,7 +39,6 @@ const ContentPipelineDashboard = () => {
 
         {/* Main content area */}
         <main className="flex-1 overflow-auto p-6">
-          <AccessDebugger />
           <ContentWorkflowDashboard />
         </main>
       </div>
