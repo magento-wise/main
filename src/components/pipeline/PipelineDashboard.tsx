@@ -26,11 +26,23 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import ArticleWorkflowCard from './ArticleWorkflowCard';
 import ContentPreviewCard from './ContentPreviewCard';
+import PipelineStageIndicator from './PipelineStageIndicator';
+import { usePipelineTransitions } from '@/hooks/usePipelineTransitions';
 
 const PipelineDashboard = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedChannel, setSelectedChannel] = useState('all');
+  const [selectedArticleId, setSelectedArticleId] = useState<string | null>(null);
+  const [isTransitionPanelOpen, setIsTransitionPanelOpen] = useState(false);
   const { user } = useAuth();
+
+  const { transitionState, initiateTransition } = usePipelineTransitions(
+    'awaiting_review',
+    (newStage, oldStage) => {
+      console.log(`Article transitioned from ${oldStage} to ${newStage}`);
+      refresh(); // Refresh data after transition
+    }
+  );
   
   // Use real pipeline data service
   const { 
@@ -245,63 +257,99 @@ const PipelineDashboard = () => {
                   </Badge>
                 </div>
                 
-                {stageItems.map((item) => (
-                  // Use ContentPreviewCard for awaiting_review stage
-                  stage === 'awaiting_review' ? (
-                    <ContentPreviewCard
+                {stageItems.map((item) => {
+                  const isSelected = selectedArticleId === item.id;
+                  
+                  return (
+                    <div 
                       key={item.id}
-                      item={item.metadata.originalData}
-                      onUpdate={refresh}
-                    />
-                  ) : 
-                  // Use ArticleWorkflowCard for final_approval stage
-                  stage === 'final_approval' && user ? (
-                    <ArticleWorkflowCard
-                      key={item.id}
-                      article={item.metadata.originalData}
-                      userId={user.id}
-                      onUpdate={refresh}
-                    />
-                  ) : (
-                    <Card key={item.id} className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg cursor-grab active:cursor-grabbing">
-                      <CardContent className="p-4">
-                        <div className={`w-full h-24 ${getThumbnailClass(stage)} rounded-lg mb-3 flex items-center justify-center group relative`}>
-                          <IconComponent className="w-6 h-6 text-white" />
-                          {item.progress && item.progress > 0 && item.progress < 100 && (
-                            <div className="absolute bottom-1 left-1 right-1">
-                              <div className="w-full bg-black/30 rounded-full h-1">
-                                <div 
-                                  className="bg-white h-1 rounded-full transition-all duration-300"
-                                  style={{ width: `${item.progress}%` }}
-                                ></div>
+                      className={`transition-all duration-300 ${
+                        isSelected ? 'ring-2 ring-blue-400/50 scale-105 shadow-lg' : ''
+                      }`}
+                      onClick={() => {
+                        setSelectedArticleId(item.id);
+                        setIsTransitionPanelOpen(true);
+                      }}
+                    >
+                      {// Use ContentPreviewCard for awaiting_review stage
+                      stage === 'awaiting_review' ? (
+                        <ContentPreviewCard
+                          item={item.metadata.originalData}
+                          onUpdate={() => {
+                            refresh();
+                            // Simulate stage transition when updating
+                            initiateTransition('awaiting_review', 'final_approval');
+                          }}
+                        />
+                      ) : 
+                      // Use ArticleWorkflowCard for final_approval stage
+                      stage === 'final_approval' && user ? (
+                        <ArticleWorkflowCard
+                          article={item.metadata.originalData}
+                          userId={user.id}
+                          onUpdate={() => {
+                            refresh();
+                            // Simulate stage transition when updating
+                            initiateTransition('final_approval', 'publishing');
+                          }}
+                        />
+                      ) : (
+                        <Card className={`bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg cursor-pointer ${
+                          isSelected ? 'ring-2 ring-blue-400/50 bg-white/15' : ''
+                        }`}>
+                          <CardContent className="p-4">
+                            <div className={`w-full h-24 ${getThumbnailClass(stage)} rounded-lg mb-3 flex items-center justify-center group relative overflow-hidden`}>
+                              <IconComponent className="w-6 h-6 text-white" />
+                              
+                              {/* Processing animation overlay */}
+                              {transitionState.isTransitioning && isSelected && (
+                                <div className="absolute inset-0 bg-blue-500/30 flex items-center justify-center">
+                                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
+                                </div>
+                              )}
+                              
+                              {item.progress && item.progress > 0 && item.progress < 100 && (
+                                <div className="absolute bottom-1 left-1 right-1">
+                                  <div className="w-full bg-black/30 rounded-full h-1">
+                                    <div 
+                                      className="bg-white h-1 rounded-full transition-all duration-300"
+                                      style={{ width: `${item.progress}%` }}
+                                    ></div>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                            <div className="space-y-2">
+                              <h4 className="text-white text-sm font-medium line-clamp-2">
+                                {item.title}
+                              </h4>
+                              <div className="flex items-center justify-between text-xs text-gray-400">
+                                <span>{item.channelName || 'Unknown Channel'}</span>
+                                <span>{new Date(item.createdAt).toLocaleDateString()}</span>
+                              </div>
+                              {item.progress !== undefined && (
+                                <div className="space-y-1">
+                                  <div className="flex justify-between text-xs text-gray-400">
+                                    <span>{item.status}</span>
+                                    <span>{item.progress}%</span>
+                                  </div>
+                                </div>
+                              )}
+                              <div className="flex items-center justify-between">
+                                <Badge className={`bg-${config.color}-500/20 text-${config.color}-400`}>
+                                  {item.status}
+                                </Badge>
+                                {isSelected && (
+                                  <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></div>
+                                )}
                               </div>
                             </div>
-                          )}
-                        </div>
-                        <div className="space-y-2">
-                          <h4 className="text-white text-sm font-medium line-clamp-2">
-                            {item.title}
-                          </h4>
-                          <div className="flex items-center justify-between text-xs text-gray-400">
-                            <span>{item.channelName || 'Unknown Channel'}</span>
-                            <span>{new Date(item.createdAt).toLocaleDateString()}</span>
-                          </div>
-                          {item.progress !== undefined && (
-                            <div className="space-y-1">
-                              <div className="flex justify-between text-xs text-gray-400">
-                                <span>{item.status}</span>
-                                <span>{item.progress}%</span>
-                              </div>
-                            </div>
-                          )}
-                          <Badge className={`bg-${config.color}-500/20 text-${config.color}-400`}>
-                            {item.status}
-                          </Badge>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )
-                ))}
+                          </CardContent>
+                        </Card>
+                      )}
+                    </div>
+                  );
+                })}
                 
                 {stageItems.length === 0 && (
                   <div className="text-center py-8 text-gray-500">
@@ -316,6 +364,41 @@ const PipelineDashboard = () => {
         </div>
       )}
 
+      {/* Stage Transition Panel */}
+      {isTransitionPanelOpen && selectedArticleId && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-slate-900 rounded-xl border border-white/10 shadow-2xl max-w-md w-full max-h-[80vh] overflow-hidden">
+            <div className="p-4 border-b border-white/10 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-white">Pipeline Progress</h3>
+              <Button 
+                size="sm" 
+                variant="ghost" 
+                onClick={() => setIsTransitionPanelOpen(false)}
+                className="text-gray-400 hover:text-white"
+              >
+                ✕
+              </Button>
+            </div>
+            <div className="p-4 overflow-y-auto">
+              <PipelineStageIndicator
+                currentStage={transitionState.currentStage}
+                previousStage={transitionState.previousStage}
+                progress={transitionState.progress}
+                isTransitioning={transitionState.isTransitioning}
+                articleTitle={
+                  items.find(item => item.id === selectedArticleId)?.title ||
+                  items.find(item => item.id === selectedArticleId)?.metadata?.originalData?.suggested_title ||
+                  'Article'
+                }
+                onTransitionComplete={() => {
+                  console.log('Transition completed for article:', selectedArticleId);
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Bottom Status Bar */}
       <Card className="bg-white/5 backdrop-blur-md border-white/10 fixed bottom-4 left-4 right-4 mx-auto max-w-6xl">
         <CardContent className="p-4">
@@ -325,6 +408,12 @@ const PipelineDashboard = () => {
               <span>Total Items: <span className="text-blue-400">{overview.total}</span></span>
               <span>Tables: <span className="text-purple-400">{tables.length} discovered</span></span>
               <span>Last Updated: <span className="text-gray-400">{lastUpdated.toLocaleTimeString()}</span></span>
+              {transitionState.isTransitioning && (
+                <span className="flex items-center">
+                  <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse mr-2"></div>
+                  <span className="text-blue-400">Processing transition...</span>
+                </span>
+              )}
             </div>
             <div className="flex items-center space-x-2">
               <Button size="sm" onClick={refresh} variant="outline" className="border-white/20 text-white hover:bg-white/10">
@@ -335,6 +424,16 @@ const PipelineDashboard = () => {
                 <Settings className="w-4 h-4 mr-2" />
                 Pipeline Settings
               </Button>
+              {selectedArticleId && (
+                <Button 
+                  size="sm" 
+                  onClick={() => setIsTransitionPanelOpen(true)}
+                  className="bg-blue-600 hover:bg-blue-700 text-white"
+                >
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  View Progress
+                </Button>
+              )}
             </div>
           </div>
         </CardContent>
