@@ -22,20 +22,20 @@ export const useRealTimeWorkflowUpdates = ({ customerId, onUpdate }: UseRealTime
           filter: `customer_id=eq.${customerId}`
         },
         (payload) => {
-          console.log('Article workflow updated:', payload);
+          console.log('🔄 Article workflow updated:', payload);
           onUpdate();
         }
       )
       .on(
         'postgres_changes',
         {
-          event: 'UPDATE',
+          event: '*', // Listen to all events (INSERT, UPDATE, DELETE)
           schema: 'public',
           table: 'article_previews',
           filter: `user_id=eq.${customerId}`
         },
         (payload) => {
-          console.log('Article preview updated:', payload);
+          console.log('🔄 Article preview changed:', payload);
           onUpdate();
         }
       )
@@ -48,7 +48,7 @@ export const useRealTimeWorkflowUpdates = ({ customerId, onUpdate }: UseRealTime
           filter: `customer_id=eq.${customerId}`
         },
         (payload) => {
-          console.log('Processing event:', payload);
+          console.log('🔄 Processing event:', payload);
           // Only trigger update for completion events to avoid too many refreshes
           if (payload.new.event_type?.includes('completed') || payload.new.event_type?.includes('failed')) {
             onUpdate();
@@ -56,7 +56,7 @@ export const useRealTimeWorkflowUpdates = ({ customerId, onUpdate }: UseRealTime
         }
       )
       .subscribe((status) => {
-        console.log('Real-time subscription status:', status);
+        console.log('🔄 Real-time subscription status:', status);
       });
 
     // Listen for publishing queue changes
