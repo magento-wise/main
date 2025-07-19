@@ -156,6 +156,8 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
             analytics_data
           `)
           .eq('customer_id', customer.id)
+          .not('status', 'in', '(rejected)')
+          .not('workflow_stage', 'in', '(rejected)')
           .order('created_at', { ascending: false }),
         
         supabase
@@ -230,24 +232,36 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
       articles?.forEach(article => {
         if (!article.status) return; // Skip drafts without status
         
-        // Determine stage based on workflow_stage first, then status
+        // Determine stage based on workflow_stage and content presence
         let stage: string;
         
         if (article.workflow_stage) {
-          // Special case: if article has content but is still in queued_for_generation, 
-          // it should be in awaiting_final_approval stage
+          // Use workflow_stage as primary determinant for stage mapping
           if (article.workflow_stage === 'queued_for_generation' && article.content) {
+            // Content exists but workflow_stage hasn't been updated yet - move to final approval
             stage = 'awaiting_final_approval';
+          } else if (article.workflow_stage === 'awaiting_final_approval') {
+            stage = 'awaiting_final_approval';
+          } else if (article.workflow_stage === 'awaiting_banner_approval') {
+            stage = 'awaiting_final_approval'; // Combine banner approval with final approval for UI
+          } else if (article.workflow_stage === 'generating_banner') {
+            stage = 'awaiting_final_approval'; // Show as awaiting final approval while banner generates
+          } else if (article.workflow_stage === 'publishing' || article.workflow_stage === 'queued_for_publishing') {
+            stage = 'publishing_queue';
+          } else if (article.workflow_stage === 'published') {
+            stage = 'published';
           } else {
+            // Default mapping for other workflow stages
             stage = statusToStageMap[article.workflow_stage] || 'processing';
           }
         } else {
+          // Fallback to status-based mapping
           stage = statusToStageMap[article.status] || 'processing';
         }
         
         const analytics = (article.analytics_data as any) || {};
         
-        // Determine updated timestamp based on stage
+        // Determine updated timestamp based on stage progression
         let updatedAt = article.created_at;
         if (article.full_article_generated_at) updatedAt = article.full_article_generated_at;
         if (article.final_approval_at) updatedAt = article.final_approval_at;
@@ -258,6 +272,7 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
           title: article.title,
           status: article.status,
           workflow_stage: article.workflow_stage,
+          has_content: !!article.content,
           determined_stage: stage
         });
 
