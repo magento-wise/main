@@ -25,6 +25,7 @@ export interface WorkflowItem {
   // Additional fields for generated articles
   content?: string;
   excerpt?: string;
+  featured_image_url?: string;
   word_count?: number;
   quality_score?: number;
   reading_time_minutes?: number;
@@ -149,6 +150,7 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
             workflow_stage,
             channel_name,
             video_id,
+            featured_image_url,
             created_at,
             queued_for_generation_at,
             full_article_generated_at,
@@ -288,6 +290,7 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
           video_id: article.video_id,
           content: article.content,
           excerpt: article.excerpt,
+          featured_image_url: article.featured_image_url,
           word_count: analytics.word_count as number,
           quality_score: analytics.quality_score as number,
           reading_time_minutes: analytics.reading_time_minutes as number,
