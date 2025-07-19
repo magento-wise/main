@@ -47,6 +47,11 @@ const ArticleWorkflowCard: React.FC<ArticleWorkflowCardProps> = ({
   const [bannerStatus, setBannerStatus] = useState<'idle' | 'loading' | 'ready'>('idle');
   const [bannerUrl, setBannerUrl] = useState<string | null>(article.featured_image_url || null);
 
+  // Update banner URL when article.featured_image_url changes
+  React.useEffect(() => {
+    setBannerUrl(article.featured_image_url || null);
+  }, [article.featured_image_url]);
+
   const handleBannerGeneration = async () => {
     if (bannerStatus === 'loading') return;
     
