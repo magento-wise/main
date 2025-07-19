@@ -156,12 +156,12 @@ serve(async (req) => {
       })
       .eq('id', bannerRecord.id)
 
-    // Update article with banner URL and move to banner approval stage
+    // Update article with banner URL and move to publishing stage
     await supabaseClient
       .from('articles')
       .update({
         featured_image_url: bannerUrl,
-        workflow_stage: 'awaiting_banner_approval'
+        workflow_stage: 'publishing'
       })
       .eq('id', articleId)
 
