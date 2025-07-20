@@ -366,7 +366,7 @@ const AIToolAPIs = () => {
         healthyCount,
         totalCount: groupKeys.length
       };
-    }).filter(group => group.totalCount > 0);
+    }); // Show all groups even if they have no keys
   };
 
   const serviceGroups = organizeApiKeysByGroups();
@@ -461,43 +461,33 @@ const AIToolAPIs = () => {
 
         {/* Service Groups */}
         <div className="space-y-6">
-          {serviceGroups.length === 0 ? (
-            <Card className="bg-white/5 backdrop-blur-md border-white/10">
-              <CardContent className="text-center py-12">
-                <Key className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-white mb-2">No API Keys Found</h3>
-                <p className="text-gray-300 mb-4">
-                  {searchQuery ? 'No API keys match your search criteria.' : 'Add your first API key to get started.'}
-                </p>
-                <Button 
-                  className="bg-primary"
-                  onClick={() => setIsConnectModalOpen(true)}
-                >
-                  <Plus className="w-4 h-4 mr-2" />
-                  Add API Key
-                </Button>
-              </CardContent>
-            </Card>
-          ) : (
-            serviceGroups.map((group) => (
-              <Card key={group.name} className="bg-white/5 backdrop-blur-md border-white/10">
-                {/* Group Header */}
-                <div className="bg-white/5 p-4 border-b border-white/10">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <group.icon className="w-6 h-6 text-blue-400" />
-                      <div>
-                        <h3 className="font-semibold text-white flex items-center gap-2">
-                          {group.name}
-                          <Badge variant="outline" className="border-white/20 text-gray-300">
-                            {group.totalCount} keys
-                          </Badge>
-                        </h3>
-                        <p className="text-sm text-gray-400">{group.description}</p>
-                      </div>
+          {serviceGroups.map((group) => (
+            <Card key={group.name} className="bg-white/5 backdrop-blur-md border-white/10">
+              {/* Group Header */}
+              <div className="bg-white/5 p-4 border-b border-white/10">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <group.icon className="w-6 h-6 text-blue-400" />
+                    <div>
+                      <h3 className="font-semibold text-white flex items-center gap-2">
+                        {group.name}
+                        <Badge variant="outline" className="border-white/20 text-gray-300">
+                          {group.totalCount} keys
+                        </Badge>
+                      </h3>
+                      <p className="text-sm text-gray-400">{group.description}</p>
                     </div>
+                  </div>
                     <div className="flex gap-2">
-                      <Badge 
+                      <Button
+                        size="sm"
+                        onClick={() => setIsConnectModalOpen(true)}
+                        className="bg-green-600 hover:bg-green-700 text-white"
+                      >
+                        <Plus className="w-4 h-4 mr-1" />
+                        Add
+                      </Button>
+                      <Badge
                         variant={group.healthyCount === group.totalCount ? 'default' : 'destructive'}
                         className={group.healthyCount === group.totalCount ? 'bg-green-600' : ''}
                       >
@@ -586,11 +576,19 @@ const AIToolAPIs = () => {
                       </div>
                     </div>
                   ))}
+                  
+                  {/* Show empty state for groups with no keys */}
+                  {group.keys.length === 0 && (
+                    <div className="p-6 text-center text-gray-400">
+                      <Key className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                      <p className="text-sm">No API keys configured for this service</p>
+                      <p className="text-xs mt-1">Click "Add" to get started</p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
-            ))
-          )}
-        </div>
+            ))}
+          </div>
 
         {/* Integration Test Component */}
         <ApiKeyIntegrationTest />
