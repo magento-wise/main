@@ -111,6 +111,11 @@ export const useRealtimeData = (customerId: string): RealtimeData => {
               case 'INSERT':
                 return [payload.new, ...current];
               case 'UPDATE':
+                // If preview is approved, remove it from the list since it moves to articles
+                if (payload.new.status === 'approved' || payload.new.approved_at) {
+                  return current.filter(preview => preview.id !== payload.new.id);
+                }
+                // Otherwise just update the preview
                 return current.map(preview => 
                   preview.id === payload.new.id ? payload.new : preview
                 );

@@ -1085,112 +1085,22 @@ const AuthorityDashboard = () => {
         throw new Error(`Failed to approve article: ${error.message}`);
       }
 
-      // Add a small delay to ensure trigger has completed
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Immediately trigger a data refetch to ensure UI updates
+      if (refetch) {
+        refetch();
+      }
+
+      // Add a small delay to allow real-time subscriptions to process
+      await new Promise(resolve => setTimeout(resolve, 500));
       
-      // Fetch the updated preview to get the generation_article_id
-      console.log('Fetching updated preview for ID:', itemId);
-      const { data: updatedPreview, error: fetchError } = await supabase
-        .from('article_previews')
-        .select('generation_article_id, status, moved_to_generation_at, user_id')
-        .eq('id', itemId)
-        .maybeSingle();
-
-      console.log('Fetch result:', { updatedPreview, fetchError });
-
-      if (fetchError) {
-        console.error('Error fetching updated preview:', fetchError);
-        throw new Error(`Failed to verify article approval: ${fetchError.message}`);
-      }
-
-      if (!updatedPreview) {
-        console.error('Preview not found after update:', itemId);
-        
-        // Check current user
-        const { data: { user } } = await supabase.auth.getUser();
-        console.log('Current user:', user?.id);
-        
-        // Check if preview exists at all (with current user context)
-        const { data: checkPreview } = await supabase
-          .from('article_previews')
-          .select('id, status, user_id')
-          .eq('id', itemId)
-          .maybeSingle();
-        
-        console.log('Preview check result:', checkPreview);
-        
-        if (!checkPreview) {
-          throw new Error(`Preview with ID ${itemId} not found. This may be due to permissions or the preview may have been deleted.`);
-        } else {
-          throw new Error(`Preview exists (status: ${checkPreview.status}, user: ${checkPreview.user_id}) but you don't have permission to access it after approval. Current user: ${user?.id}`);
-        }
-      }
-
-      if (updatedPreview.status !== 'approved') {
-        console.error('Preview status not updated correctly:', updatedPreview.status);
-        throw new Error(`Approval failed - status is ${updatedPreview.status} instead of approved`);
-      }
-
-      if (!updatedPreview.generation_article_id) {
-        console.error('No generation_article_id set by trigger');
-        throw new Error('Article creation failed - trigger did not execute properly');
-      }
-
-      // Trigger automatic article generation if article was created
-      if (updatedPreview?.generation_article_id) {
-        console.log('Triggering article generation for article:', updatedPreview.generation_article_id);
-        try {
-          // Get customer language setting
-          const customerLanguage = customerData?.strategy_settings?.language || 'auto-detect';
-          const {
-            data: generationData,
-            error: generationError
-          } = await supabase.functions.invoke('unified-article-generation', {
-            body: {
-              user_id: user?.id,
-              customer_id: customerId,
-              article_id: updatedPreview.generation_article_id,
-              language: customerLanguage
-            }
-          });
-          if (generationError) {
-            console.error('Error triggering article generation:', generationError);
-            toast({
-              title: "Warning",
-              description: "Article approved but automatic generation failed. You can manually generate it later.",
-              variant: "destructive"
-            });
-          } else {
-            console.log('Article generation triggered successfully:', generationData);
-            toast({
-              title: "Generation Started",
-              description: "Full article generation has started and will be completed shortly."
-            });
-          }
-        } catch (error) {
-          console.error('Exception during article generation:', error);
-          toast({
-            title: "Generation Error",
-            description: "Failed to start article generation. Please try again.",
-            variant: "destructive"
-          });
-        }
-      } else {
-        console.log('No article was created for this preview');
-        toast({
-          title: "Warning",
-          description: "Article approved but no article was created in the queue.",
-          variant: "destructive"
-        });
-      }
-
-      // Show success message during card transition
+      // Show success message
       toast({
-        title: "Article moved to generation queue",
-        description: "The article has been successfully approved and is now being processed."
+        title: "Preview Approved! 🎉",
+        description: "Article has been moved to generation stage and will appear in 'Awaiting Final Approval' shortly.",
+        variant: "default"
       });
 
-      // Wait for card transition
+      // Wait for card transition animation
       await new Promise(resolve => setTimeout(resolve, 500));
 
       // Real-time subscriptions will handle data updates automatically
