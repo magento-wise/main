@@ -296,21 +296,32 @@ const Dashboard = () => {
           <div className="absolute inset-0 bg-gradient-to-r from-yellow-400/5 to-orange-500/5"></div>
           
           <CardContent className="p-8 relative z-10">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h1 className="text-4xl font-bold text-foreground mb-2 flex items-center gap-3">
-                  {stats.totalArticles > 0 ? '🎉 Amazing Progress' : '🚀 Getting Started'}, {userName}!
-                  <Trophy className="w-8 h-8 text-yellow-400 animate-pulse" />
-                </h1>
-                <p className="text-xl text-yellow-100">{getMotivationalMessage()}</p>
+              <div className="flex items-center justify-between">
+                <div>
+                  <h1 className="text-4xl font-bold text-foreground mb-2 flex items-center gap-3">
+                    {stats.totalArticles > 0 ? '🎉 Amazing Progress' : '🚀 Getting Started'}, {userName}!
+                    <Trophy className="w-8 h-8 text-yellow-400 animate-pulse" />
+                  </h1>
+                  <p className="text-xl text-yellow-100">{getMotivationalMessage()}</p>
+                </div>
+                <div className="flex flex-col items-end gap-3">
+                  <div className="text-right">
+                    <Badge className="bg-yellow-500/20 text-yellow-300 text-lg px-4 py-2 mb-2 border border-yellow-500/30">
+                      🏆 {getAuthorityLevelName(authorityLevel)}
+                    </Badge>
+                    <p className="text-yellow-200">Level {authorityLevel}/100</p>
+                  </div>
+                  {user?.email === 'yacov@ygl.co.il' && (
+                    <Button
+                      onClick={() => navigate('/strategy-backup')}
+                      variant="outline"
+                      className="border-yellow-400/50 text-yellow-300 hover:bg-yellow-500/20"
+                    >
+                      Access Backup Version
+                    </Button>
+                  )}
+                </div>
               </div>
-              <div className="text-right">
-                <Badge className="bg-yellow-500/20 text-yellow-300 text-lg px-4 py-2 mb-2 border border-yellow-500/30">
-                  🏆 {getAuthorityLevelName(authorityLevel)}
-                </Badge>
-                <p className="text-yellow-200">Level {authorityLevel}/100</p>
-              </div>
-            </div>
             
             {/* Elevated Progress Section */}
             <Card className="bg-white/10 backdrop-blur-sm border-white/20 shadow-xl">
