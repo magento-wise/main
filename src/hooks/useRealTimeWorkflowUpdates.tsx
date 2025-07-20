@@ -8,7 +8,12 @@ interface UseRealTimeWorkflowUpdatesProps {
 
 export const useRealTimeWorkflowUpdates = ({ customerId: userId, onUpdate }: UseRealTimeWorkflowUpdatesProps) => {
   useEffect(() => {
-    console.log('Setting up real-time workflow updates for user:', userId);
+    if (!userId) {
+      console.log('🔍 DEBUGGING: No user ID provided for real-time updates');
+      return;
+    }
+
+    console.log('🔄 DEBUGGING: Setting up real-time subscriptions for user:', userId);
 
     // Listen for article workflow changes - need to get customer_id from user_id
     const articlesChannel = supabase
@@ -22,7 +27,13 @@ export const useRealTimeWorkflowUpdates = ({ customerId: userId, onUpdate }: Use
           // Don't filter here, we'll filter in the callback based on user ownership
         },
         (payload: any) => {
-          console.log('🔄 Article workflow updated:', payload);
+          console.log('🔔 DEBUGGING: Article workflow updated:', {
+            eventType: payload.eventType,
+            oldRecord: payload.old,
+            newRecord: payload.new,
+            timestamp: new Date().toISOString()
+          });
+          
           // Check if this article belongs to this user by checking customer relationship
           supabase
             .from('customers')
@@ -31,7 +42,10 @@ export const useRealTimeWorkflowUpdates = ({ customerId: userId, onUpdate }: Use
             .single()
             .then(({ data: customer }) => {
               if (customer && payload.new?.customer_id === customer.id) {
+                console.log('🔄 DEBUGGING: Article update belongs to user, triggering refresh');
                 onUpdate();
+              } else {
+                console.log('🔍 DEBUGGING: Article update does not belong to user, ignoring');
               }
             });
         }
@@ -45,7 +59,35 @@ export const useRealTimeWorkflowUpdates = ({ customerId: userId, onUpdate }: Use
           filter: `user_id=eq.${userId}`
         },
         (payload: any) => {
-          console.log('🔄 Article preview changed:', payload);
+          console.log('🔔 DEBUGGING: Article preview changed:', {
+            eventType: payload.eventType,
+            previewId: payload.new?.id || payload.old?.id,
+            oldStatus: payload.old?.status,
+            newStatus: payload.new?.status,
+            oldApprovedAt: payload.old?.approved_at,
+            newApprovedAt: payload.new?.approved_at,
+            timestamp: new Date().toISOString()
+          });
+
+          // Check for suspicious status reverts
+          if (payload.eventType === 'UPDATE' && payload.old && payload.new) {
+            const oldStatus = payload.old?.status;
+            const newStatus = payload.new?.status;
+            
+            if (oldStatus === 'approved' && newStatus === 'pending') {
+              console.error('🚨 DEBUGGING: CRITICAL - APPROVAL REVERT DETECTED!', {
+                previewId: payload.new?.id,
+                oldStatus,
+                newStatus,
+                oldApprovedAt: payload.old?.approved_at,
+                newApprovedAt: payload.new?.approved_at,
+                timestamp: new Date().toISOString(),
+                payload: payload
+              });
+            }
+          }
+
+          console.log('🔄 DEBUGGING: Triggering onUpdate from preview change');
           onUpdate();
         }
       )
@@ -58,7 +100,12 @@ export const useRealTimeWorkflowUpdates = ({ customerId: userId, onUpdate }: Use
           // Don't filter here, we'll filter in the callback
         },
         (payload: any) => {
-          console.log('🔄 Processing event:', payload);
+          console.log('🔔 DEBUGGING: Processing event:', {
+            eventType: payload.eventType,
+            newRecord: payload.new,
+            timestamp: new Date().toISOString()
+          });
+          
           // Check if this event belongs to this user
           supabase
             .from('customers')
@@ -69,14 +116,19 @@ export const useRealTimeWorkflowUpdates = ({ customerId: userId, onUpdate }: Use
               if (customer && payload.new?.customer_id === customer.id) {
                 // Only trigger update for completion events to avoid too many refreshes
                 if (payload.new?.event_type?.includes('completed') || payload.new?.event_type?.includes('failed')) {
+                  console.log('🔄 DEBUGGING: Processing event belongs to user and is completion/failure, triggering refresh');
                   onUpdate();
+                } else {
+                  console.log('🔍 DEBUGGING: Processing event belongs to user but is not completion/failure, ignoring');
                 }
+              } else {
+                console.log('🔍 DEBUGGING: Processing event does not belong to user, ignoring');
               }
             });
         }
       )
       .subscribe((status) => {
-        console.log('🔄 Real-time subscription status:', status);
+        console.log('📡 DEBUGGING: Article workflow subscription status:', status);
       });
 
     // Listen for publishing queue changes
@@ -91,7 +143,13 @@ export const useRealTimeWorkflowUpdates = ({ customerId: userId, onUpdate }: Use
           // Don't filter here, we'll filter in the callback
         },
         (payload: any) => {
-          console.log('Publishing queue updated:', payload);
+          console.log('🔔 DEBUGGING: Publishing queue updated:', {
+            eventType: payload.eventType,
+            newRecord: payload.new,
+            oldRecord: payload.old,
+            timestamp: new Date().toISOString()
+          });
+          
           // Check if this publishing item belongs to this user
           supabase
             .from('customers')
@@ -100,15 +158,20 @@ export const useRealTimeWorkflowUpdates = ({ customerId: userId, onUpdate }: Use
             .single()
             .then(({ data: customer }) => {
               if (customer && payload.new?.customer_id === customer.id) {
+                console.log('🔄 DEBUGGING: Publishing queue update belongs to user, triggering refresh');
                 onUpdate();
+              } else {
+                console.log('🔍 DEBUGGING: Publishing queue update does not belong to user, ignoring');
               }
             });
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        console.log('📡 DEBUGGING: Publishing queue subscription status:', status);
+      });
 
     return () => {
-      console.log('Cleaning up real-time subscriptions');
+      console.log('🔌 DEBUGGING: Cleaning up real-time subscriptions for user:', userId);
       supabase.removeChannel(articlesChannel);
       supabase.removeChannel(publishingChannel);
     };

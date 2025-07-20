@@ -132,27 +132,34 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
 
   const fetchWorkflowData = useCallback(async () => {
     if (!user) {
-      console.log('📊 No user found, cannot fetch workflow data');
+      console.log('🔍 DEBUGGING: No user found, cannot fetch workflow data');
       return;
     }
 
     try {
-      console.log('📊 Starting fetchWorkflowData...');
+      console.log('📊 DEBUGGING: Starting fetchWorkflowData for user:', user.id);
       setLoading(true);
       setError(null);
 
       // Get customer ID for the current user
-      const { data: customer } = await supabase
+      console.log('🔍 DEBUGGING: Fetching customer data...');
+      const { data: customer, error: customerError } = await supabase
         .from('customers')
         .select('id')
         .eq('user_id', user.id)
         .single();
 
+      if (customerError) {
+        console.error('❌ DEBUGGING: Customer fetch error:', customerError);
+        throw customerError;
+      }
+
       if (!customer) {
+        console.error('❌ DEBUGGING: No customer found for user:', user.id);
         throw new Error('Customer not found');
       }
 
-      console.log('📊 Found customer:', customer.id);
+      console.log('✅ DEBUGGING: Found customer:', customer.id);
 
       // Fetch articles and article_previews with clear separation
       const [{ data: articles, error: articlesError }, { data: articlePreviews, error: previewsError }] = await Promise.all([
@@ -197,17 +204,33 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
             updated_at,
             generation_article_id
           `)
-          .eq('user_id', user.id)
-          .eq('status', 'pending')  // ONLY pending previews for Processing stage
-          .is('generation_article_id', null)  // Not yet linked to an article
-          .order('created_at', { ascending: false })
+           .eq('user_id', user.id)
+           .eq('status', 'pending')  // ONLY pending previews for Processing stage
+           .is('generation_article_id', null)  // Not yet linked to an article
+           .order('created_at', { ascending: false })
       ]);
 
-      if (articlesError) throw articlesError;
-      if (previewsError) throw previewsError;
+      if (articlesError) {
+        console.error('❌ DEBUGGING: Articles fetch error:', articlesError);
+        throw articlesError;
+      }
+      if (previewsError) {
+        console.error('❌ DEBUGGING: Previews fetch error:', previewsError);
+        throw previewsError;
+      }
 
-      console.log('📊 Raw articles data:', articles?.length || 0, 'articles');
-      console.log('📊 Raw article previews data:', articlePreviews?.length || 0, 'previews');
+      console.log('📊 DEBUGGING: Raw data fetched:', {
+        articles: articles?.length || 0,
+        previews: articlePreviews?.length || 0,
+        articlesData: articles?.map(a => ({ id: a.id, title: a.title, workflow_stage: a.workflow_stage, status: a.status })) || [],
+        previewsData: articlePreviews?.map(p => ({ id: p.id, title: p.suggested_title, status: p.status, generation_article_id: p.generation_article_id })) || []
+      });
+
+      // Verify that we have ONLY pending previews with no article links
+      const invalidPreviews = articlePreviews?.filter(p => p.status !== 'pending' || p.generation_article_id !== null) || [];
+      if (invalidPreviews.length > 0) {
+        console.warn('⚠️ DEBUGGING: Found invalid previews that should not be included:', invalidPreviews);
+      }
 
       // Transform data to workflow items
       const workflowItems: WorkflowItem[] = [];
