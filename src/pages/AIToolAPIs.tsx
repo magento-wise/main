@@ -415,11 +415,11 @@ const AIToolAPIs = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
+      <div className="p-6">
         <div className="max-w-7xl mx-auto">
           <div className="text-center py-12">
-            <RefreshCw className="w-8 h-8 animate-spin text-white mx-auto mb-4" />
-            <p className="text-white">Loading API keys...</p>
+            <RefreshCw className="w-8 h-8 animate-spin text-primary mx-auto mb-4" />
+            <p className="text-muted-foreground">Loading API keys...</p>
           </div>
         </div>
       </div>
@@ -427,35 +427,33 @@ const AIToolAPIs = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Enhanced Header */}
-        <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-lg p-6">
+    <div className="p-6 space-y-6">
+      {/* Enhanced Header */}
+      <Card className="bg-card/95 backdrop-blur-md border">
+        <CardContent className="p-6">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h1 className="text-3xl font-bold text-white mb-2">AI Tool APIs</h1>
-              <p className="text-gray-300">Manage your AI service API keys for content generation</p>
+              <h1 className="text-3xl font-bold mb-2">AI Tool APIs</h1>
+              <p className="text-muted-foreground">Manage your AI service API keys for content generation</p>
             </div>
             
             <div className="flex gap-3">
               <Button 
                 onClick={runManualValidation}
                 disabled={refreshing}
-                className="bg-blue-600 hover:bg-blue-700"
+                variant="outline"
               >
                 <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
                 {refreshing ? 'Syncing...' : 'Validate All'}
               </Button>
               <Button 
-                variant="outline" 
-                className="border-white/20 text-white"
+                variant="outline"
                 onClick={syncFromAuthorityRank}
               >
                 <ExternalLink className="w-4 h-4 mr-2" />
                 Sync from Authority Rank
               </Button>
               <Button 
-                className="bg-primary"
                 onClick={() => setIsConnectModalOpen(true)}
               >
                 <Plus className="w-4 h-4 mr-2" />
@@ -466,185 +464,185 @@ const AIToolAPIs = () => {
           
           {/* System Status Overview */}
           <div className="flex flex-wrap gap-4">
-            <Badge variant="outline" className="flex items-center gap-2 px-3 py-1 border-green-500/30 text-green-400">
+            <Badge variant="outline" className="flex items-center gap-2 px-3 py-1">
               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
               {activeKeys} Active
             </Badge>
-            <Badge variant="outline" className="flex items-center gap-2 px-3 py-1 border-red-500/30 text-red-400">
+            <Badge variant="outline" className="flex items-center gap-2 px-3 py-1">
               <div className="w-2 h-2 bg-red-500 rounded-full"></div>
               {failedKeys} Failed
             </Badge>
-            <Badge variant="outline" className="flex items-center gap-2 px-3 py-1 border-blue-500/30 text-blue-400">
+            <Badge variant="outline" className="flex items-center gap-2 px-3 py-1">
               <Activity className="w-3 h-3" />
               {totalKeys} Total Keys
             </Badge>
-            <Badge variant="outline" className="flex items-center gap-2 px-3 py-1 border-white/20 text-gray-300">
+            <Badge variant="outline" className="flex items-center gap-2 px-3 py-1">
               <Clock className="w-3 h-3" />
               Last sync: {lastSyncTime ? new Date(lastSyncTime).toLocaleString() : 'Never'}
             </Badge>
           </div>
-        </div>
+        </CardContent>
+      </Card>
 
-        {/* Search and Filters */}
-        <div className="bg-white/5 backdrop-blur-md border border-white/10 rounded-lg p-4">
+      {/* Search and Filters */}
+      <Card>
+        <CardContent className="p-4">
           <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-3 text-gray-400" />
+            <Search className="w-4 h-4 absolute left-3 top-3 text-muted-foreground" />
             <Input
               placeholder="Search API keys by provider or name..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 bg-white/10 border-white/20 text-white placeholder:text-gray-400"
+              className="pl-10"
             />
           </div>
-        </div>
+        </CardContent>
+      </Card>
 
-        {/* Service Groups */}
-        <div className="space-y-6">
-          {serviceGroups.map((group) => (
-            <Card key={group.name} className="bg-white/5 backdrop-blur-md border-white/10">
-              {/* Group Header */}
-              <div className="bg-white/5 p-4 border-b border-white/10">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <group.icon className="w-6 h-6 text-blue-400" />
-                    <div>
-                      <h3 className="font-semibold text-white flex items-center gap-2">
-                        {group.name}
-                        <Badge variant="outline" className="border-white/20 text-gray-300">
-                          {group.totalCount} keys
-                        </Badge>
-                      </h3>
-                      <p className="text-sm text-gray-400">{group.description}</p>
-                    </div>
-                  </div>
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        onClick={() => setIsConnectModalOpen(true)}
-                        className="bg-green-600 hover:bg-green-700 text-white"
-                      >
-                        <Plus className="w-4 h-4 mr-1" />
-                        Add
-                      </Button>
-                      <Badge
-                        variant={group.healthyCount === group.totalCount ? 'default' : 'destructive'}
-                        className={group.healthyCount === group.totalCount ? 'bg-green-600' : ''}
-                      >
-                        {group.healthyCount === group.totalCount ? '✅ All Active' : '❌ Issues Detected'}
+      {/* Service Groups */}
+      <div className="space-y-6">
+        {serviceGroups.map((group) => (
+          <Card key={group.name}>
+            {/* Group Header */}
+            <CardHeader className="border-b">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <group.icon className="w-6 h-6 text-primary" />
+                  <div>
+                    <h3 className="font-semibold flex items-center gap-2">
+                      {group.name}
+                      <Badge variant="outline">
+                        {group.totalCount} keys
                       </Badge>
+                    </h3>
+                    <p className="text-sm text-muted-foreground">{group.description}</p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    onClick={() => setIsConnectModalOpen(true)}
+                    variant="outline"
+                  >
+                    <Plus className="w-4 h-4 mr-1" />
+                    Add
+                  </Button>
+                  <Badge
+                    variant={group.healthyCount === group.totalCount ? 'default' : 'destructive'}
+                  >
+                    {group.healthyCount === group.totalCount ? '✅ All Active' : '❌ Issues Detected'}
+                  </Badge>
+                </div>
+              </div>
+            </CardHeader>
+
+            {/* API Keys List */}
+            <CardContent className="p-0">
+              {group.keys.map((apiKey) => (
+                <div key={apiKey.id} className="p-4 border-b last:border-b-0 hover:bg-muted/50 transition-colors">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3 flex-1">
+                      {getStatusIcon(apiKey.validation_status)}
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="font-medium">
+                            {apiKey.api_name || `${apiKey.api_provider.charAt(0).toUpperCase()}${apiKey.api_provider.slice(1)} Key`}
+                          </span>
+                          <Badge variant={getStatusBadgeVariant(apiKey.validation_status)}>
+                            {getStatusText(apiKey.validation_status)}
+                          </Badge>
+                          {apiKey.failure_count && apiKey.failure_count > 0 && (
+                            <Badge variant="destructive">
+                              {apiKey.failure_count} failures
+                            </Badge>
+                          )}
+                        </div>
+                        
+                        <div className="flex items-center gap-2 mb-2">
+                          <code className="text-sm bg-muted px-2 py-1 rounded font-mono">
+                            {maskApiKey(apiKey.api_key, showKeys[apiKey.id])}
+                          </code>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => toggleKeyVisibility(apiKey.id)}
+                            className="h-6 w-6 p-0"
+                          >
+                            {showKeys[apiKey.id] ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                          </Button>
+                        </div>
+                        
+                        <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                          <span>Added: {new Date(apiKey.created_at).toLocaleDateString()}</span>
+                          {apiKey.usage_count > 0 && (
+                            <span>Used {apiKey.usage_count} times</span>
+                          )}
+                          {apiKey.last_used_at && (
+                            <span>Last used: {new Date(apiKey.last_used_at).toLocaleDateString()}</span>
+                          )}
+                          {apiKey.response_time_ms && (
+                            <span>Response time: {apiKey.response_time_ms}ms</span>
+                          )}
+                        </div>
+                        
+                        {apiKey.error_message && (
+                          <div className="mt-2 text-xs text-destructive bg-destructive/10 px-2 py-1 rounded">
+                            {apiKey.error_message}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => testApiKey(apiKey.id, apiKey.api_provider)}
+                        disabled={testingKey === apiKey.id}
+                      >
+                        <TestTube className={`w-4 h-4 ${testingKey === apiKey.id ? 'animate-spin' : ''}`} />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => deleteApiKey(apiKey.id)}
+                        className="text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </div>
                   </div>
                 </div>
-
-                {/* API Keys List */}
-                <CardContent className="p-0">
-                  {group.keys.map((apiKey) => (
-                    <div key={apiKey.id} className="p-4 border-b border-white/5 hover:bg-white/5 transition-colors">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3 flex-1">
-                          {getStatusIcon(apiKey.validation_status)}
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className="font-medium text-white">
-                                {apiKey.api_name || `${apiKey.api_provider.charAt(0).toUpperCase()}${apiKey.api_provider.slice(1)} Key`}
-                              </span>
-                              <Badge variant={getStatusBadgeVariant(apiKey.validation_status)}>
-                                {getStatusText(apiKey.validation_status)}
-                              </Badge>
-                              {apiKey.failure_count && apiKey.failure_count > 0 && (
-                                <Badge variant="destructive">
-                                  {apiKey.failure_count} failures
-                                </Badge>
-                              )}
-                            </div>
-                            
-                            <div className="flex items-center gap-2 mb-2">
-                              <code className="text-sm bg-white/10 px-2 py-1 rounded font-mono text-gray-300">
-                                {maskApiKey(apiKey.api_key, showKeys[apiKey.id])}
-                              </code>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => toggleKeyVisibility(apiKey.id)}
-                                className="h-6 w-6 p-0 text-gray-400 hover:text-white"
-                              >
-                                {showKeys[apiKey.id] ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                              </Button>
-                            </div>
-                            
-                            <div className="flex items-center gap-4 text-xs text-gray-400">
-                              <span>Added: {new Date(apiKey.created_at).toLocaleDateString()}</span>
-                              {apiKey.usage_count > 0 && (
-                                <span>Used {apiKey.usage_count} times</span>
-                              )}
-                              {apiKey.last_used_at && (
-                                <span>Last used: {new Date(apiKey.last_used_at).toLocaleDateString()}</span>
-                              )}
-                              {apiKey.response_time_ms && (
-                                <span>Response time: {apiKey.response_time_ms}ms</span>
-                              )}
-                            </div>
-                            
-                            {apiKey.error_message && (
-                              <div className="mt-2 text-xs text-red-400 bg-red-500/10 px-2 py-1 rounded">
-                                {apiKey.error_message}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                        
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => testApiKey(apiKey.id, apiKey.api_provider)}
-                            disabled={testingKey === apiKey.id}
-                            className="text-blue-400 hover:text-blue-300"
-                          >
-                            <TestTube className={`w-4 h-4 ${testingKey === apiKey.id ? 'animate-spin' : ''}`} />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => deleteApiKey(apiKey.id)}
-                            className="text-red-400 hover:text-red-300"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                  
-                  {/* Show empty state for groups with no keys */}
-                  {group.keys.length === 0 && (
-                    <div className="p-6 text-center text-gray-400">
-                      <Key className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                      <p className="text-sm">No API keys configured for this service</p>
-                      <p className="text-xs mt-1">Click "Add" to get started</p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-
-        {/* Integration Test Component */}
-        <ApiKeyIntegrationTest />
-
-        {/* Diagnostic Queries */}
-        <DiagnosticQueries />
-
-        {/* Fallback Monitoring */}
-        <FallbackMonitoring />
-
-        {/* Connect Integration Modal */}
-        <ConnectIntegrationModal
-          isOpen={isConnectModalOpen}
-          onClose={() => setIsConnectModalOpen(false)}
-          onIntegrationAdded={handleIntegrationAdded}
-        />
+              ))}
+              
+              {/* Show empty state for groups with no keys */}
+              {group.keys.length === 0 && (
+                <div className="p-6 text-center text-muted-foreground">
+                  <Key className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">No API keys configured for this service</p>
+                  <p className="text-xs mt-1">Click "Add" to get started</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        ))}
       </div>
+
+      {/* Integration Test Component */}
+      <ApiKeyIntegrationTest />
+
+      {/* Diagnostic Queries */}
+      <DiagnosticQueries />
+
+      {/* Fallback Monitoring */}
+      <FallbackMonitoring />
+
+      {/* Connect Integration Modal */}
+      <ConnectIntegrationModal
+        isOpen={isConnectModalOpen}
+        onClose={() => setIsConnectModalOpen(false)}
+        onIntegrationAdded={handleIntegrationAdded}
+      />
     </div>
   );
 };
