@@ -51,7 +51,7 @@ export const ChannelsTab = ({ channelsData, channelsLoading }: ChannelsTabProps)
                   href={channel.channel_url} 
                   target="_blank" 
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-red-400 hover:text-red-300 text-sm mb-2 transition-colors"
+                  className="inline-flex items-center gap-1 text-blue-400 hover:text-blue-300 text-sm mb-2 transition-colors underline"
                 >
                   <ExternalLink className="w-3 h-3" />
                   Visit YouTube Channel
