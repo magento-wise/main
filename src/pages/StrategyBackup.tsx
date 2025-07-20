@@ -88,6 +88,14 @@ const StrategyBackup = () => {
             <div className="flex items-center gap-4">
               <Button
                 variant="ghost"
+                onClick={() => navigate('/dashboard')}
+                className="text-white hover:bg-white/10 mr-3"
+              >
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back to Current Site
+              </Button>
+              <Button
+                variant="ghost"
                 onClick={() => navigate('/backup')}
                 className="text-white hover:bg-white/10"
               >
