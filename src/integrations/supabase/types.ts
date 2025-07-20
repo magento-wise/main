@@ -478,6 +478,7 @@ export type Database = {
           enhanced_at: string | null
           enhanced_by: string | null
           excerpt: string | null
+          featured_image_url: string | null
           final_approval_at: string | null
           full_article_generated_at: string | null
           id: string
@@ -490,6 +491,7 @@ export type Database = {
           source_channel_id: string | null
           status: Database["public"]["Enums"]["content_status"] | null
           title: string
+          video_id: string | null
           video_uuid: string | null
           wordpress_post_id: number | null
           workflow_stage: string | null
@@ -504,6 +506,7 @@ export type Database = {
           enhanced_at?: string | null
           enhanced_by?: string | null
           excerpt?: string | null
+          featured_image_url?: string | null
           final_approval_at?: string | null
           full_article_generated_at?: string | null
           id?: string
@@ -516,6 +519,7 @@ export type Database = {
           source_channel_id?: string | null
           status?: Database["public"]["Enums"]["content_status"] | null
           title: string
+          video_id?: string | null
           video_uuid?: string | null
           wordpress_post_id?: number | null
           workflow_stage?: string | null
@@ -530,6 +534,7 @@ export type Database = {
           enhanced_at?: string | null
           enhanced_by?: string | null
           excerpt?: string | null
+          featured_image_url?: string | null
           final_approval_at?: string | null
           full_article_generated_at?: string | null
           id?: string
@@ -542,6 +547,7 @@ export type Database = {
           source_channel_id?: string | null
           status?: Database["public"]["Enums"]["content_status"] | null
           title?: string
+          video_id?: string | null
           video_uuid?: string | null
           wordpress_post_id?: number | null
           workflow_stage?: string | null
@@ -1522,6 +1528,7 @@ export type Database = {
           id: string
           last_login: string | null
           monthly_token_limit: number | null
+          subscription_tier: string | null
           token_balance: number | null
           total_tokens_purchased: number | null
           total_tokens_used: number | null
@@ -1535,6 +1542,7 @@ export type Database = {
           id: string
           last_login?: string | null
           monthly_token_limit?: number | null
+          subscription_tier?: string | null
           token_balance?: number | null
           total_tokens_purchased?: number | null
           total_tokens_used?: number | null
@@ -1548,6 +1556,7 @@ export type Database = {
           id?: string
           last_login?: string | null
           monthly_token_limit?: number | null
+          subscription_tier?: string | null
           token_balance?: number | null
           total_tokens_purchased?: number | null
           total_tokens_used?: number | null
@@ -1777,6 +1786,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      service_usage: {
+        Row: {
+          content_type: string
+          cost_usd: number | null
+          created_at: string | null
+          id: string
+          metadata: Json | null
+          service_type: string
+          tokens_used: number | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          content_type: string
+          cost_usd?: number | null
+          created_at?: string | null
+          id?: string
+          metadata?: Json | null
+          service_type: string
+          tokens_used?: number | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          content_type?: string
+          cost_usd?: number | null
+          created_at?: string | null
+          id?: string
+          metadata?: Json | null
+          service_type?: string
+          tokens_used?: number | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       support_tickets: {
         Row: {
