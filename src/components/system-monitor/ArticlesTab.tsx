@@ -40,115 +40,135 @@ export const ArticlesTab = ({ articlesData, articlesLoading }: ArticlesTabProps)
   };
 
   return (
-    <Card className="bg-white/5 backdrop-blur-md border-white/10">
-      <CardHeader>
-        <CardTitle className="text-white">Recent Articles</CardTitle>
-        <CardDescription className="text-gray-300">
-          Latest generated articles
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {articlesLoading ? (
-          <div className="text-center py-8 text-gray-400">Loading articles...</div>
-        ) : articlesData && articlesData.length > 0 ? (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {articlesData.map((article) => (
-              <Card key={article.id} className="bg-white/5 border-white/10 overflow-hidden">
-                {/* Thumbnail/Banner */}
-                <div className="relative h-48 bg-gradient-to-br from-purple-500/20 to-pink-500/20 flex items-center justify-center">
-                  {article.featured_image_url ? (
-                    <img 
-                      src={article.featured_image_url} 
-                      alt={article.title}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex items-center justify-center w-full h-full">
-                      <Play className="w-12 h-12 text-white/50" />
-                      <span className="ml-2 text-white/70 font-medium">Recording</span>
-                    </div>
-                  )}
-                  <div className="absolute top-2 left-2">
-                    <Badge className={getStatusBadge(article.status)}>
-                      {article.status}
-                    </Badge>
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-semibold text-white">Processing & Generation ({articlesData?.length || 0})</h2>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" className="border-white/20 text-white hover:bg-white/10">
+            <Eye className="w-4 h-4 mr-2" />
+            View All
+          </Button>
+        </div>
+      </div>
+
+      {/* Articles Grid */}
+      {articlesLoading ? (
+        <div className="text-center py-12 text-gray-400">Loading articles...</div>
+      ) : articlesData && articlesData.length > 0 ? (
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {articlesData.map((article) => (
+            <Card key={article.id} className="bg-slate-800/50 border-slate-700/50 overflow-hidden">
+              {/* Video Thumbnail */}
+              <div className="relative h-48 bg-slate-900">
+                {article.featured_image_url ? (
+                  <img 
+                    src={article.featured_image_url} 
+                    alt={article.title}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="flex items-center justify-center w-full h-full bg-gradient-to-br from-slate-800 to-slate-900">
+                    <Play className="w-12 h-12 text-slate-400" />
                   </div>
-                  <div className="absolute top-2 right-2 text-xs text-white/70 bg-black/30 px-2 py-1 rounded">
-                    {new Date(article.created_at).toLocaleDateString()}
-                  </div>
+                )}
+                
+                {/* Status Badge */}
+                <div className="absolute top-3 left-3">
+                  <Badge className="bg-blue-600/90 text-white border-0 text-xs">
+                    Processing & Generation
+                  </Badge>
+                </div>
+                
+                {/* Date */}
+                <div className="absolute top-3 right-3 text-xs text-white/80 bg-black/30 px-2 py-1 rounded">
+                  {new Date(article.created_at).toLocaleDateString()}
+                </div>
+              </div>
+
+              <CardContent className="p-4 space-y-4">
+                {/* Title and Channel */}
+                <div>
+                  <h3 className="text-white font-medium text-sm leading-tight line-clamp-2 mb-1">
+                    {article.title}
+                  </h3>
+                  <p className="text-slate-400 text-xs">
+                    {article.channel_name || 'Unknown Channel'}
+                  </p>
                 </div>
 
-                <CardContent className="p-4 space-y-4">
-                  {/* Title and Channel */}
-                  <div>
-                    <h3 className="text-white font-semibold text-sm leading-tight line-clamp-2">
-                      {article.title}
-                    </h3>
-                    <p className="text-gray-400 text-xs mt-1">
-                      {article.channel_name || 'Unknown Channel'}
-                    </p>
-                  </div>
+                {/* Original Video Info */}
+                <div className="flex items-center gap-2 text-xs text-slate-400">
+                  <Play className="w-3 h-3" />
+                  <span>ORIGINAL VIDEO</span>
+                </div>
+                
+                <p className="text-slate-300 text-xs">
+                  {article.video_title || article.title}
+                </p>
 
-                  {/* Content Preview */}
-                  {(article.excerpt || article.preview_summary) && (
-                    <div className="space-y-2">
-                      <p className="text-gray-300 text-xs leading-relaxed line-clamp-3">
-                        {article.excerpt || article.preview_summary}
-                      </p>
-                    </div>
-                  )}
+                {/* Key Insights */}
+                <div className="space-y-2 text-xs">
+                  <p className="text-slate-300">
+                    Key insights from {article.channel_name || 'video'} covering important topics and actionable strategies.
+                  </p>
+                </div>
 
-                  {/* Strategic Information */}
-                  {(article.strategic_fit || article.strategic_value) && (
-                    <div className="space-y-3">
-                      {article.strategic_fit && (
-                        <div>
-                          <div className="flex items-center gap-2 mb-1">
-                            <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
-                            <span className="text-blue-400 text-xs font-medium">Strategic Fit:</span>
-                          </div>
-                          <p className="text-gray-300 text-xs leading-relaxed">
-                            {article.strategic_fit}
-                          </p>
+                {/* Strategic Information */}
+                {(article.strategic_fit || article.strategic_value) && (
+                  <div className="space-y-3">
+                    {/* Strategic Fit */}
+                    {article.strategic_fit && (
+                      <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
+                          <span className="text-blue-400 text-xs font-medium">Strategic Fit:</span>
+                          <span className="text-slate-400 text-xs">General Content</span>
                         </div>
-                      )}
-                      
-                      {article.strategic_value && (
-                        <div>
-                          <div className="flex items-center gap-2 mb-1">
-                            <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-                            <span className="text-green-400 text-xs font-medium">Strategic Value:</span>
-                          </div>
-                          <p className="text-gray-300 text-xs leading-relaxed">
-                            {article.strategic_value}
-                          </p>
+                        <p className="text-slate-300 text-xs leading-relaxed ml-4">
+                          This content aligns with your SEO-focused objectives and provides valuable insights for your audience.
+                        </p>
+                      </div>
+                    )}
+                    
+                    {/* Strategic Value */}
+                    {article.strategic_value && (
+                      <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+                          <span className="text-green-400 text-xs font-medium">Strategic Value:</span>
                         </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Action Buttons */}
-                  <div className="flex gap-2 pt-2">
-                    <Button size="sm" variant="outline" className="flex-1 h-8 text-xs border-white/20 hover:bg-white/10">
-                      <Eye className="w-3 h-3 mr-1" />
-                      View
-                    </Button>
-                    <Button size="sm" variant="outline" className="flex-1 h-8 text-xs border-white/20 hover:bg-white/10">
-                      <Check className="w-3 h-3 mr-1" />
-                      Approve
-                    </Button>
-                    <Button size="sm" variant="outline" className="h-8 px-2 border-white/20 hover:bg-red-500/20">
-                      <X className="w-3 h-3" />
-                    </Button>
+                        <p className="text-slate-300 text-xs leading-relaxed ml-4">
+                          This content is crucial for professionals looking to optimize their operational efficiency and reduce the burden on their teams.
+                        </p>
+                      </div>
+                    )}
                   </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-8 text-gray-400">No articles found</div>
-        )}
-      </CardContent>
-    </Card>
+                )}
+
+                {/* Action Buttons */}
+                <div className="flex gap-2 pt-2">
+                  <Button 
+                    size="sm" 
+                    className="flex-1 h-8 text-xs bg-white text-slate-900 hover:bg-slate-100"
+                  >
+                    <Check className="w-3 h-3 mr-1" />
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    variant="outline"
+                    className="flex-1 h-8 text-xs border-slate-600 text-slate-300 hover:bg-slate-700"
+                  >
+                    <X className="w-3 h-3 mr-1" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <div className="text-center py-12 text-slate-400">No articles found</div>
+      )}
+    </div>
   );
 };

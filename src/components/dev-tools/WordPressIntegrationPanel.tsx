@@ -47,8 +47,8 @@ const WordPressIntegrationPanel = () => {
 
     try {
       const { data, error } = await supabase
-        .from('user_wp_credentials')
-        .select('*')
+        .from('customers')
+        .select('wordpress_url, wordpress_username, wordpress_password')
         .eq('user_id', user.id)
         .single();
 
@@ -59,10 +59,10 @@ const WordPressIntegrationPanel = () => {
 
       if (data) {
         setCredentials({
-          wp_url: data.wp_url || '',
-          wp_username: data.wp_username || '',
-          wp_password: data.wp_password || '',
-          status: (data.status as 'connected' | 'disconnected') || 'disconnected'
+          wp_url: data.wordpress_url || '',
+          wp_username: data.wordpress_username || '',
+          wp_password: data.wordpress_password || '',
+          status: data.wordpress_url ? 'connected' : 'disconnected'
         });
       }
     } catch (error) {
@@ -113,22 +113,7 @@ const WordPressIntegrationPanel = () => {
       if (response.ok || response.status === 401) {
         // 401 is expected if we don't have read permissions, but it means the endpoint exists
         
-        // Store credentials in both user_wp_credentials and customers tables
-        const { error: wpCredError } = await supabase
-          .from('user_wp_credentials')
-          .upsert({
-            user_id: user.id,
-            wp_url: formattedUrl,
-            wp_username: credentials.wp_username,
-            wp_password: credentials.wp_password,
-            status: 'connected'
-          });
-
-        if (wpCredError) {
-          throw new Error(`Failed to store credentials: ${wpCredError.message}`);
-        }
-
-        // Also store in customers table for compatibility with other parts of the app
+        // Store credentials in customers table
         const { error: customerError } = await supabase
           .from('customers')
           .update({
@@ -144,7 +129,6 @@ const WordPressIntegrationPanel = () => {
 
         if (customerError) {
           console.warn('Warning: Failed to update customer table:', customerError.message);
-          // Don't throw error here as the main credentials are saved
         }
 
         setCredentials(prev => ({ ...prev, wp_url: formattedUrl, status: 'connected' }));
@@ -183,17 +167,7 @@ const WordPressIntegrationPanel = () => {
     if (!user) return;
 
     try {
-      // Update user_wp_credentials table
-      const { error: wpCredError } = await supabase
-        .from('user_wp_credentials')
-        .update({ status: 'disconnected' })
-        .eq('user_id', user.id);
-
-      if (wpCredError) {
-        console.error('Error disconnecting from user_wp_credentials:', wpCredError);
-      }
-
-      // Also clear customers table WordPress fields
+      // Clear customers table WordPress fields
       const { error: customerError } = await supabase
         .from('customers')
         .update({

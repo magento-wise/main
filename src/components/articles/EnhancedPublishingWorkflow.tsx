@@ -187,17 +187,14 @@ const EnhancedPublishingWorkflow: React.FC<EnhancedPublishingWorkflowProps> = ({
         .update({ status: 'processing' })
         .eq('id', item.id);
 
-      // Get WordPress credentials
-      const { data: wpCredentials, error: wpError } = await supabase
-        .from('user_wp_credentials')
-        .select('*')
+      // Get WordPress credentials from customers table
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('wordpress_url, wordpress_username, wordpress_password')
         .eq('user_id', user?.id)
-        .eq('status', 'connected')
-        .order('updated_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .single();
 
-      if (wpError || !wpCredentials) {
+      if (customerError || !customer?.wordpress_url) {
         throw new Error('WordPress connection not found. Please connect your WordPress site first.');
       }
 
@@ -215,8 +212,8 @@ const EnhancedPublishingWorkflow: React.FC<EnhancedPublishingWorkflowProps> = ({
       }
 
       // Make WordPress API request
-      const cleanUrl = wpCredentials.wp_url.replace(/\/$/, '');
-      const credentials = btoa(`${wpCredentials.wp_username}:${wpCredentials.wp_password}`);
+      const cleanUrl = customer.wordpress_url.replace(/\/$/, '');
+      const credentials = btoa(`${customer.wordpress_username}:${customer.wordpress_password}`);
 
       const response = await fetch(`${cleanUrl}/wp-json/wp/v2/posts`, {
         method: 'POST',
