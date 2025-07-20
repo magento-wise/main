@@ -2816,7 +2816,7 @@ export type Database = {
         }[]
       }
       get_video_info_for_banner: {
-        Args: { banner_id: string }
+        Args: { p_banner_id: string }
         Returns: {
           video_id: string
           video_title: string
