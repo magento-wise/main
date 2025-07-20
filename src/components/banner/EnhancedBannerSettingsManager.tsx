@@ -218,6 +218,12 @@ const EnhancedBannerSettingsManager: React.FC = () => {
 
   const updateSetting = (key: keyof ExtendedBannerSettings, value: any) => {
     setLocalSettings(prev => ({ ...prev, [key]: value }));
+    
+    // Auto-save for color settings to ensure persistence
+    if (key === 'primary_brand_color' || key === 'secondary_brand_color' || key === 'accent_color') {
+      const updatedSettings = { ...localSettings, [key]: value };
+      saveBannerSettings(updatedSettings);
+    }
   };
 
   const addToArray = (key: keyof ExtendedBannerSettings, value: string) => {
