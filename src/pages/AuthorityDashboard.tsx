@@ -1059,13 +1059,10 @@ const AuthorityDashboard = () => {
       // Step 3: Card Transition (0.5 seconds)
       setAnimationStep('complete');
 
-      // Update the database (move to generation)
-      const { error } = await supabase
-        .from('article_previews')
-        .update({
-          status: 'approved',
-          approved_at: new Date().toISOString(),
-        }).eq('id', itemId);
+      // Use atomic RPC function to avoid tuple modification conflicts
+      const { error } = await supabase.rpc('approve_preview_safely', { 
+        preview_id: itemId 
+      });
       
       if (error) {
         console.error('Error updating preview status:', error);
