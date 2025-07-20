@@ -394,7 +394,6 @@ export type Database = {
           user_id: string
           video_duration: string | null
           video_id: string
-          video_uuid: string | null
         }
         Insert: {
           approved_at?: string | null
@@ -414,7 +413,6 @@ export type Database = {
           user_id: string
           video_duration?: string | null
           video_id: string
-          video_uuid?: string | null
         }
         Update: {
           approved_at?: string | null
@@ -434,7 +432,6 @@ export type Database = {
           user_id?: string
           video_duration?: string | null
           video_id?: string
-          video_uuid?: string | null
         }
         Relationships: [
           {
@@ -2510,7 +2507,6 @@ export type Database = {
           monitoring_enabled: boolean | null
           processing_priority: number | null
           subscriber_count: number | null
-          user_id: string | null
           video_count: number | null
         }
         Insert: {
@@ -2533,7 +2529,6 @@ export type Database = {
           monitoring_enabled?: boolean | null
           processing_priority?: number | null
           subscriber_count?: number | null
-          user_id?: string | null
           video_count?: number | null
         }
         Update: {
@@ -2556,10 +2551,16 @@ export type Database = {
           monitoring_enabled?: boolean | null
           processing_priority?: number | null
           subscriber_count?: number | null
-          user_id?: string | null
           video_count?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "fk_youtube_channels_customer"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "youtube_channels_customer_id_fkey"
             columns: ["customer_id"]
