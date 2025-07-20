@@ -133,7 +133,8 @@ const ApprovedArticles = () => {
       // Map previews to our interface with enhanced data
       const mappedPreviews: ApprovedArticle[] = (previews || []).map(preview => ({
         ...preview,
-        status: preview.article_id ? 'generated' : 'approved',
+        status: preview.generation_article_id ? 'generated' : 'approved',
+        article_id: preview.generation_article_id || '', // Use generation_article_id
         word_count_target: 800 + Math.floor(Math.random() * 400), // 800-1200 words
         seo_score: 85 + Math.floor(Math.random() * 15), // 85-100
         readability_score: 75 + Math.floor(Math.random() * 25), // 75-100
@@ -276,10 +277,10 @@ Make the content valuable, engaging, actionable, and optimized for search engine
 
         if (articleError) throw articleError;
 
-        // Update the preview with the article_id
+        // Update the preview with the generation_article_id
         await supabase
           .from('article_previews')
-          .update({ article_id: articleData.id })
+          .update({ generation_article_id: articleData.id })
           .eq('id', article.id);
 
         await updateProgress(100, 'Generation Complete');

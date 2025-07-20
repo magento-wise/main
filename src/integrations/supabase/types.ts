@@ -355,7 +355,6 @@ export type Database = {
       article_previews: {
         Row: {
           approved_at: string | null
-          article_id: string | null
           channel_name: string | null
           client_feedback: string | null
           created_at: string
@@ -376,7 +375,6 @@ export type Database = {
         }
         Insert: {
           approved_at?: string | null
-          article_id?: string | null
           channel_name?: string | null
           client_feedback?: string | null
           created_at?: string
@@ -397,7 +395,6 @@ export type Database = {
         }
         Update: {
           approved_at?: string | null
-          article_id?: string | null
           channel_name?: string | null
           client_feedback?: string | null
           created_at?: string
@@ -2720,6 +2717,16 @@ export type Database = {
           p_privilege: Database["public"]["Enums"]["user_privilege"]
         }
         Returns: boolean
+      }
+      validate_article_preview_consistency: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          preview_id: string
+          article_id: string
+          video_id_match: boolean
+          channel_match: boolean
+          status_issue: string
+        }[]
       }
     }
     Enums: {

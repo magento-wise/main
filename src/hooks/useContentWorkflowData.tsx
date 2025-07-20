@@ -154,7 +154,7 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
 
       console.log('📊 Found customer:', customer.id);
 
-      // Fetch both articles and article_previews
+      // Fetch articles and article_previews with clear separation
       const [{ data: articles, error: articlesError }, { data: articlePreviews, error: previewsError }] = await Promise.all([
         supabase
           .from('articles')
@@ -198,9 +198,8 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
             generation_article_id
           `)
           .eq('user_id', user.id)
-          .in('status', ['processing', 'pending', 'awaiting_review'])
-          .is('approved_at', null)
-          .is('moved_to_generation_at', null)
+          .eq('status', 'pending')  // ONLY pending previews for Processing stage
+          .is('generation_article_id', null)  // Not yet linked to an article
           .order('created_at', { ascending: false })
       ]);
 

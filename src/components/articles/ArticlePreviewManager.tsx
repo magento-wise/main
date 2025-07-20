@@ -437,10 +437,10 @@ Make the content valuable, engaging, and actionable for readers.`;
           throw articleError;
         }
 
-        // Update the preview with the article_id
+        // Update the preview with the generation_article_id
         await supabase
           .from('article_previews')
-          .update({ article_id: articleData.id })
+          .update({ generation_article_id: articleData.id })
           .eq('id', preview.id);
 
         showSuccessToast(
