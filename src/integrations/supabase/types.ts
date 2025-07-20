@@ -603,6 +603,63 @@ export type Database = {
         }
         Relationships: []
       }
+      backups: {
+        Row: {
+          backup_name: string
+          backup_size: number | null
+          created_at: string
+          created_by: string
+          download_expires_at: string | null
+          error_message: string | null
+          file_url: string | null
+          id: string
+          includes_api_config: boolean
+          includes_data: boolean
+          includes_prompts: boolean
+          includes_schema: boolean
+          includes_triggers: boolean
+          metadata: Json | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          backup_name: string
+          backup_size?: number | null
+          created_at?: string
+          created_by: string
+          download_expires_at?: string | null
+          error_message?: string | null
+          file_url?: string | null
+          id?: string
+          includes_api_config?: boolean
+          includes_data?: boolean
+          includes_prompts?: boolean
+          includes_schema?: boolean
+          includes_triggers?: boolean
+          metadata?: Json | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          backup_name?: string
+          backup_size?: number | null
+          created_at?: string
+          created_by?: string
+          download_expires_at?: string | null
+          error_message?: string | null
+          file_url?: string | null
+          id?: string
+          includes_api_config?: boolean
+          includes_data?: boolean
+          includes_prompts?: boolean
+          includes_schema?: boolean
+          includes_triggers?: boolean
+          metadata?: Json | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       banner_analytics: {
         Row: {
           ai_service_used: string | null

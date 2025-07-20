@@ -222,6 +222,12 @@ export const developerItems = [
     description: 'System backup and restore'
   },
   {
+    title: '🔄 Backup System',
+    url: '/developer/backup',
+    icon: Archive,
+    description: 'Full system backup with one-click generation'
+  },
+  {
     title: 'Strategy Backup',
     url: '/strategy-backup',
     icon: Database,

@@ -36,6 +36,7 @@ import SystemMonitor from "./pages/SystemMonitor";
 import Admin from "./pages/Admin";
 import Backup from "./pages/Backup";
 import StrategyBackup from "./pages/StrategyBackup";
+import SystemBackup from "./pages/developer/SystemBackup";
 import PipelineDashboard from "./pages/PipelineDashboard";
 import ContentPipelineDashboard from "./pages/ContentPipelineDashboard";
 import ArticlePipeline from "./pages/ArticlePipeline";
@@ -171,6 +172,11 @@ const AppContent = () => {
                 </SecurityGuard>
               } />
               <Route path="/backup" element={<Backup />} />
+              <Route path="/developer/backup" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <SystemBackup />
+                </SecurityGuard>
+              } />
               <Route path="/strategy-backup" element={<StrategyBackup />} />
               <Route path="/pipeline-dashboard" element={<PipelineDashboard />} />
               <Route path="/social-media" element={<SocialMedia />} />
