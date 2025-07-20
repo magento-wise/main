@@ -430,8 +430,11 @@ const AuthorityDashboard = () => {
         console.log('Processing items found:', stageItems.length, stageItems);
         break;
       case 'awaiting_final_approval':
-        // Stage 2: Awaiting Final Approval - only articles truly awaiting final approval
-        stageItems = articles?.filter(a => a.workflow_stage === 'awaiting_final_approval' || (a.content && a.workflow_stage === 'draft' && a.status === 'ready')) || [];
+        // Stage 2: Awaiting Final Approval - articles with content ready for final approval
+        stageItems = articles?.filter(a => 
+          a.workflow_stage === 'awaiting_final_approval' || 
+          (a.content && !a.final_approval_at && (a.workflow_stage === 'full_generation' || a.workflow_stage === 'draft'))
+        ) || [];
         break;
       case 'publishing':
         // Stage 3: Publishing Queue - articles ready for publishing (includes banner approval stage)
@@ -454,6 +457,7 @@ const AuthorityDashboard = () => {
 
   // Helper function to get article count by stage with search filtering
   const getArticleCountByStage = (stage: StageType) => {
+    console.log(`🔢 Calculating count for stage: ${stage}, articles: ${articles?.length}, previews: ${articlePreviews?.length}`);
     let stageItems: any[] = [];
     switch (stage) {
       case 'processing':
@@ -463,8 +467,11 @@ const AuthorityDashboard = () => {
         stageItems = [...previewItems, ...generationItems];
         break;
       case 'awaiting_final_approval':
-        // Stage 2: Awaiting Final Approval - only articles truly awaiting final approval
-        stageItems = articles?.filter(a => a.workflow_stage === 'awaiting_final_approval' || (a.content && a.workflow_stage === 'draft' && a.status === 'ready')) || [];
+        // Stage 2: Awaiting Final Approval - articles with content ready for final approval
+        stageItems = articles?.filter(a => 
+          a.workflow_stage === 'awaiting_final_approval' || 
+          (a.content && !a.final_approval_at && (a.workflow_stage === 'full_generation' || a.workflow_stage === 'draft'))
+        ) || [];
         break;
       case 'publishing':
         // Stage 3: Publishing Queue - articles ready for publishing
@@ -480,6 +487,7 @@ const AuthorityDashboard = () => {
 
     // Apply search filter if query exists
     const filteredItems = filterArticlesBySearch(stageItems);
+    console.log(`🔢 Stage ${stage} count: ${filteredItems.length}`, { stageItems: stageItems.length, filtered: filteredItems.length });
     return filteredItems.length;
   };
 
@@ -1223,7 +1231,7 @@ const AuthorityDashboard = () => {
               const isLastStage = index === stages.length - 1;
               return (
                 <button 
-                  key={stage.id}
+                  key={`${stage.id}-${count}-${articles?.length}-${articlePreviews?.length}`}
                   onClick={() => setActiveStage(stage.id)} 
                   className={`
                     w-full p-4 rounded-lg border-2 transition-all duration-200 text-left hover:scale-102
@@ -1269,7 +1277,7 @@ const AuthorityDashboard = () => {
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-semibold text-white flex items-center gap-2">
               <span>{stages.find(s => s.id === activeStage)?.title}</span>
-              <span className="transition-all duration-300 ease-in-out transform" key={getArticleCountByStage(activeStage)}>
+              <span className="transition-all duration-300 ease-in-out transform" key={`${activeStage}-${articles?.length}-${articlePreviews?.length}`}>
                 ({getArticleCountByStage(activeStage)})
               </span>
             </h2>
