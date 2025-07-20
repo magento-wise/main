@@ -59,7 +59,7 @@ const OnboardingOverlay = () => {
       // Call the website analysis function
       const { data, error } = await supabase.functions.invoke('analyze-website-enhanced', {
         body: {
-          websiteUrl: websiteUrl.trim(),
+          url: websiteUrl.trim(),
           userId: user.id
         }
       });
