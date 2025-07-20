@@ -287,7 +287,6 @@ export type Database = {
           generation_status: string | null
           id: string
           updated_at: string | null
-          user_id: string
         }
         Insert: {
           actual_image_size?: string | null
@@ -310,7 +309,6 @@ export type Database = {
           generation_status?: string | null
           id?: string
           updated_at?: string | null
-          user_id: string
         }
         Update: {
           actual_image_size?: string | null
@@ -333,7 +331,6 @@ export type Database = {
           generation_status?: string | null
           id?: string
           updated_at?: string | null
-          user_id?: string
         }
         Relationships: [
           {
@@ -358,6 +355,7 @@ export type Database = {
           channel_name: string | null
           client_feedback: string | null
           created_at: string
+          customer_id: string
           generation_article_id: string | null
           id: string
           moved_to_generation_at: string | null
@@ -378,6 +376,7 @@ export type Database = {
           channel_name?: string | null
           client_feedback?: string | null
           created_at?: string
+          customer_id: string
           generation_article_id?: string | null
           id?: string
           moved_to_generation_at?: string | null
@@ -398,6 +397,7 @@ export type Database = {
           channel_name?: string | null
           client_feedback?: string | null
           created_at?: string
+          customer_id?: string
           generation_article_id?: string | null
           id?: string
           moved_to_generation_at?: string | null
@@ -414,6 +414,13 @@ export type Database = {
           video_url?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "article_previews_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "article_previews_generation_article_id_fkey"
             columns: ["generation_article_id"]
