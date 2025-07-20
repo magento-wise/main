@@ -12,13 +12,18 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders })
   }
 
+  let articleId, userId, customerId;
+  
   try {
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    const { articleId, userId, customerId } = await req.json()
+    const requestData = await req.json()
+    articleId = requestData.articleId
+    userId = requestData.userId 
+    customerId = requestData.customerId
     
     if (!articleId || !userId || !customerId) {
       throw new Error('Missing required parameters: articleId, userId, customerId')
@@ -45,8 +50,8 @@ serve(async (req) => {
       .eq('customer_id', customerId)
       .maybeSingle()
 
-    // Fetch user's custom banner prompts (from /banner-prompt)
-    const { data: bannerPromptData } = await supabaseClient
+    // Fetch user's custom banner prompts (from /banner-prompt) - try user-specific first, then platform default
+    let { data: bannerPromptData } = await supabaseClient
       .from('banner_generation_prompts')
       .select('base_prompt_template, custom_instructions, technical_specifications')
       .eq('user_id', userId)
@@ -54,6 +59,20 @@ serve(async (req) => {
       .eq('is_active', true)
       .order('updated_at', { ascending: false })
       .maybeSingle()
+
+    // If no user-specific prompt found, try to get any active template
+    if (!bannerPromptData) {
+      console.log('No user-specific banner prompt found, trying platform defaults...')
+      const { data: defaultPromptData } = await supabaseClient
+        .from('banner_generation_prompts')
+        .select('base_prompt_template, custom_instructions, technical_specifications')
+        .eq('is_active', true)
+        .order('updated_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      
+      bannerPromptData = defaultPromptData
+    }
 
     // Fetch user's API key (prefer user's own key)
     let openaiApiKey = Deno.env.get('OPENAI_API_KEY') // Fallback to system key
@@ -196,7 +215,6 @@ serve(async (req) => {
     
     // Try to update banner record with error if we have the data
     try {
-      const { articleId } = await req.json()
       if (articleId) {
         const supabaseClient = createClient(
           Deno.env.get('SUPABASE_URL') ?? '',
