@@ -8,26 +8,7 @@ import { Eye, ExternalLink, Youtube, Edit, Trash2, Sparkles } from 'lucide-react
 import { EnhanceArticleButton } from './EnhanceArticleButton';
 import { extractVideoUrl } from '@/utils/contentUtils';
 import { useArticleBannerGeneration } from '@/hooks/useArticleBannerGeneration';
-
-interface Article {
-  id: string;
-  title: string;
-  content?: string;
-  excerpt?: string;
-  video_id?: string;
-  channel_name?: string;
-  status: 'pending' | 'approved' | 'published' | 'rejected';
-  featured_image_url?: string;
-  wordpress_post_id?: number;
-  created_at: string;
-  published_at?: string;
-  enhanced_by?: string;
-  enhanced_at?: string;
-  analytics_data?: {
-    strategy_settings_used?: any;
-    generation_metadata?: any;
-  };
-}
+import { Article } from '@/types/article';
 
 interface ArticleTableProps {
   articles: Article[];
@@ -136,7 +117,7 @@ export const ArticleTable = ({
                   </div>
                 </TableCell>
                 <TableCell className="text-gray-300">
-                  {article.channel_name || 'Unknown'}
+                  {article.video_id || 'Unknown'}
                 </TableCell>
                 <TableCell>
                   {videoUrl ? (
@@ -151,7 +132,7 @@ export const ArticleTable = ({
                         <Youtube className="w-4 h-4" />
                       </Button>
                       <span className="text-gray-400 text-xs truncate max-w-[100px]">
-                        {article.channel_name || 'YouTube'}
+                        {article.video_id || 'YouTube'}
                       </span>
                     </div>
                   ) : (

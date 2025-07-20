@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { ArticleTable } from './ArticleTable';
 import { BulkActionsBar } from './BulkActionsBar';
@@ -30,16 +29,17 @@ const ArticleList = ({
   onTotalCountChange,
   onFilteredCountChange
 }: ArticleListProps) => {
-  const [isAllSelected, setIsAllSelected] = useState(false);
-  const [previewArticle, setPreviewArticle] = useState<Article | null>(null);
-  const [localRefreshTrigger, setLocalRefreshTrigger] = useState(0);
+  const [selectedArticles, setSelectedArticles] = useState<string[]>([]);
+  const [filteredArticles, setFilteredArticles] = useState<Article[]>([]);
+  const [channelOptions, setChannelOptions] = useState<any[]>([]);
 
   const {
     articles,
     setArticles,
     loading,
     error,
-    customerWordPressUrl
+    customerWordPressUrl,
+    loadArticles
   } = useArticleData({
     customerId,
     publishingMode,
@@ -47,97 +47,121 @@ const ArticleList = ({
     statusFilter,
     channelFilter,
     dateRangeFilter,
-    refreshTrigger: refreshTrigger + localRefreshTrigger,
+    refreshTrigger,
     onTotalCountChange,
     onFilteredCountChange
   });
 
-  const {
-    selectedArticles,
-    setSelectedArticles,
-    handleBulkStatusUpdate,
-    handleBulkDelete,
-    handleBulkExport
-  } = useBulkArticleOperations(articles, setArticles);
+  const { publishToWordPress, loading: isPublishing } = useArticleOperations();
+  const { enhanceMultipleArticles, publishMultipleToWordPress } = useBulkArticleOperations();
 
-  const { handleStatusUpdate } = useArticleOperations(setArticles, setSelectedArticles);
-
+  // Filter articles based on search
   useEffect(() => {
-    if (articles.length > 0) {
-      const allSelected = articles.every(article => selectedArticles.includes(article.id));
-      setIsAllSelected(allSelected);
-    } else {
-      setIsAllSelected(false);
+    if (!searchValue.trim()) {
+      setFilteredArticles(articles);
+      return;
     }
-  }, [articles, selectedArticles]);
+
+    const filtered = articles.filter(article => {
+      const titleMatch = article.title.toLowerCase().includes(searchValue.toLowerCase());
+      const contentMatch = article.content && article.content.toLowerCase().includes(searchValue.toLowerCase());
+      const videoMatch = article.video_id && article.video_id.toLowerCase().includes(searchValue);
+
+      return titleMatch || contentMatch || videoMatch;
+    });
+
+    setFilteredArticles(filtered);
+  }, [articles, searchValue]);
+
+  // Update channel options for filtering
+  useEffect(() => {
+    const uniqueChannels = Array.from(new Set(articles.map(article => article.video_id).filter(Boolean)));
+    setChannelOptions(['all', ...uniqueChannels.map(channel => ({ value: channel!, label: channel! }))]);
+  }, [articles]);
+
+  const handleSearch = (searchTerm: string) => {
+    if (!searchTerm.trim()) {
+      setFilteredArticles(articles);
+      return;
+    }
+
+    const filtered = articles.filter(article => {
+      const titleMatch = article.title.toLowerCase().includes(searchTerm.toLowerCase());
+      const contentMatch = article.content && article.content.toLowerCase().includes(searchTerm.toLowerCase());
+      const videoMatch = article.video_id && article.video_id.toLowerCase().includes(searchTerm);
+
+      return titleMatch || contentMatch || videoMatch;
+    });
+
+    setFilteredArticles(filtered);
+  };
 
   const handleToggleSelection = (id: string) => {
-    setSelectedArticles(prev => {
-      if (prev.includes(id)) {
-        return prev.filter(articleId => articleId !== id);
-      } else {
-        return [...prev, id];
-      }
-    });
+    setSelectedArticles(prev => 
+      prev.includes(id) 
+        ? prev.filter(articleId => articleId !== id)
+        : [...prev, id]
+    );
   };
 
   const handleToggleSelectAll = () => {
-    if (isAllSelected) {
+    if (selectedArticles.length === filteredArticles.length) {
       setSelectedArticles([]);
     } else {
-      const allArticleIds = articles.map(article => article.id);
-      setSelectedArticles(allArticleIds);
+      setSelectedArticles(filteredArticles.map(article => article.id));
     }
   };
 
   const handleViewArticle = (article: Article) => {
-    console.log('=== ARTICLE LIST DEBUG ===');
-    console.log('handleViewArticle called with:', article);
-    console.log('Setting preview article...');
-    setPreviewArticle(article);
-    console.log('Preview article set');
-    console.log('=== END ARTICLE LIST DEBUG ===');
+    console.log('Viewing article:', article);
   };
 
-  const handleRefresh = () => {
-    setLocalRefreshTrigger(prev => prev + 1);
+  const handleStatusUpdate = (id: string, status: Article['status']) => {
+    setArticles(prevArticles => 
+      prevArticles.map(article => 
+        article.id === id ? { ...article, status } : article
+      )
+    );
   };
 
-  // Enhanced search with better filtering logic
-  const filteredArticles = articles.filter(article => {
-    const searchTerm = searchValue.toLowerCase();
-    const titleMatch = article.title.toLowerCase().includes(searchTerm);
-    const contentMatch = article.content && article.content.toLowerCase().includes(searchTerm);
-    const channelMatch = article.video_id && article.video_id.toLowerCase().includes(searchTerm);
-    const statusMatch = article.status.toLowerCase().includes(searchTerm);
-    
-    return titleMatch || contentMatch || channelMatch || statusMatch;
-  });
+  const isAllSelected = selectedArticles.length === filteredArticles.length && filteredArticles.length > 0;
 
   if (loading) {
-    return <div className="text-center text-gray-400">Loading articles...</div>;
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-purple-600 mx-auto mb-4"></div>
+          <p className="text-white">Loading articles...</p>
+        </div>
+      </div>
+    );
   }
 
   if (error) {
-    return <div className="text-center text-red-500">Error: {error}</div>;
-  }
-
-  if (articles.length === 0) {
-    return <div className="text-center text-gray-400">No articles found.</div>;
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center text-red-400">
+          <p>Error loading articles: {error}</p>
+          <button 
+            onClick={loadArticles}
+            className="mt-4 px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {selectedArticles.length > 0 && (
         <BulkActionsBar
           selectedCount={selectedArticles.length}
-          selectedArticles={selectedArticles}
+          onEnhanceSelected={() => enhanceMultipleArticles(selectedArticles)}
+          onPublishSelected={() => publishMultipleToWordPress(selectedArticles)}
           onClearSelection={() => setSelectedArticles([])}
-          onBulkApprove={(ids) => handleBulkStatusUpdate('approved')}
-          onBulkReject={(ids) => handleBulkStatusUpdate('rejected')}
-          onBulkDelete={handleBulkDelete}
-          onBulkExport={handleBulkExport}
-          publishingMode={publishingMode as 'automatic' | 'manual'}
+          isProcessing={isPublishing}
         />
       )}
 
@@ -148,13 +172,11 @@ const ArticleList = ({
         onToggleSelectAll={handleToggleSelectAll}
         onViewArticle={handleViewArticle}
         onStatusUpdate={handleStatusUpdate}
-        publishingMode={publishingMode as 'automatic' | 'manual'}
+        publishingMode={publishingMode}
         isAllSelected={isAllSelected}
         customerWordPressUrl={customerWordPressUrl}
-        onRefresh={handleRefresh}
+        onRefresh={loadArticles}
       />
-
-      {/* ArticlePreviewModal removed - this was incorrect usage */}
     </div>
   );
 };

@@ -48,7 +48,7 @@ interface PublishingQueueArticle {
   scheduled_publish_date: string | null;
   auto_publish_enabled: boolean;
   video_title: string; // Updated to use video_title from view
-  featured_image_url: string | null;
+  featured_image_url?: string | null; // Made optional
 }
 
 interface PublishingQueueItem {
