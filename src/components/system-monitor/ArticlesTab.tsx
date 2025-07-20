@@ -1,6 +1,8 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Play, Eye, X, Check } from 'lucide-react';
 
 interface Article {
   id: string;
@@ -9,6 +11,14 @@ interface Article {
   created_at: string;
   customer_id: string;
   channel_name: string;
+  content?: string;
+  excerpt?: string;
+  featured_image_url?: string;
+  video_title?: string;
+  video_url?: string;
+  preview_summary?: string;
+  strategic_value?: string;
+  strategic_fit?: string;
 }
 
 interface ArticlesTabProps {
@@ -41,29 +51,98 @@ export const ArticlesTab = ({ articlesData, articlesLoading }: ArticlesTabProps)
         {articlesLoading ? (
           <div className="text-center py-8 text-gray-400">Loading articles...</div>
         ) : articlesData && articlesData.length > 0 ? (
-          <div className="space-y-3">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {articlesData.map((article) => (
-              <div
-                key={article.id}
-                className="flex items-center justify-between p-4 bg-white/5 rounded-lg border border-white/10"
-              >
-                <div className="flex-1">
-                  <div className="flex items-center gap-3">
+              <Card key={article.id} className="bg-white/5 border-white/10 overflow-hidden">
+                {/* Thumbnail/Banner */}
+                <div className="relative h-48 bg-gradient-to-br from-purple-500/20 to-pink-500/20 flex items-center justify-center">
+                  {article.featured_image_url ? (
+                    <img 
+                      src={article.featured_image_url} 
+                      alt={article.title}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex items-center justify-center w-full h-full">
+                      <Play className="w-12 h-12 text-white/50" />
+                      <span className="ml-2 text-white/70 font-medium">Recording</span>
+                    </div>
+                  )}
+                  <div className="absolute top-2 left-2">
                     <Badge className={getStatusBadge(article.status)}>
                       {article.status}
                     </Badge>
-                    <div>
-                      <p className="text-white font-medium">{article.title}</p>
-                      <p className="text-gray-400 text-sm">
-                        {article.channel_name || 'Unknown Channel'}
-                      </p>
-                    </div>
+                  </div>
+                  <div className="absolute top-2 right-2 text-xs text-white/70 bg-black/30 px-2 py-1 rounded">
+                    {new Date(article.created_at).toLocaleDateString()}
                   </div>
                 </div>
-                <div className="text-right text-sm text-gray-400">
-                  <p>{new Date(article.created_at).toLocaleString()}</p>
-                </div>
-              </div>
+
+                <CardContent className="p-4 space-y-4">
+                  {/* Title and Channel */}
+                  <div>
+                    <h3 className="text-white font-semibold text-sm leading-tight line-clamp-2">
+                      {article.title}
+                    </h3>
+                    <p className="text-gray-400 text-xs mt-1">
+                      {article.channel_name || 'Unknown Channel'}
+                    </p>
+                  </div>
+
+                  {/* Content Preview */}
+                  {(article.excerpt || article.preview_summary) && (
+                    <div className="space-y-2">
+                      <p className="text-gray-300 text-xs leading-relaxed line-clamp-3">
+                        {article.excerpt || article.preview_summary}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Strategic Information */}
+                  {(article.strategic_fit || article.strategic_value) && (
+                    <div className="space-y-3">
+                      {article.strategic_fit && (
+                        <div>
+                          <div className="flex items-center gap-2 mb-1">
+                            <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
+                            <span className="text-blue-400 text-xs font-medium">Strategic Fit:</span>
+                          </div>
+                          <p className="text-gray-300 text-xs leading-relaxed">
+                            {article.strategic_fit}
+                          </p>
+                        </div>
+                      )}
+                      
+                      {article.strategic_value && (
+                        <div>
+                          <div className="flex items-center gap-2 mb-1">
+                            <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+                            <span className="text-green-400 text-xs font-medium">Strategic Value:</span>
+                          </div>
+                          <p className="text-gray-300 text-xs leading-relaxed">
+                            {article.strategic_value}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Action Buttons */}
+                  <div className="flex gap-2 pt-2">
+                    <Button size="sm" variant="outline" className="flex-1 h-8 text-xs border-white/20 hover:bg-white/10">
+                      <Eye className="w-3 h-3 mr-1" />
+                      View
+                    </Button>
+                    <Button size="sm" variant="outline" className="flex-1 h-8 text-xs border-white/20 hover:bg-white/10">
+                      <Check className="w-3 h-3 mr-1" />
+                      Approve
+                    </Button>
+                    <Button size="sm" variant="outline" className="h-8 px-2 border-white/20 hover:bg-red-500/20">
+                      <X className="w-3 h-3" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
             ))}
           </div>
         ) : (
