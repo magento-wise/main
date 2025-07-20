@@ -47,7 +47,7 @@ interface PublishingQueueArticle {
   final_approval_at: string;
   scheduled_publish_date: string | null;
   auto_publish_enabled: boolean;
-  channel_name: string;
+  video_title: string; // Updated to use video_title from view
   featured_image_url: string | null;
 }
 
@@ -100,7 +100,7 @@ const PublishingQueue = () => {
         .from('publishing_queue')
         .select(`
           *,
-          article:articles(*)
+          article:articles_with_video_info(*)
         `)
         .eq('user_id', user?.id)
         .order('scheduled_date', { ascending: true });
@@ -475,7 +475,7 @@ const PublishingQueue = () => {
                             📄 {item.article.title}
                           </h3>
                           <div className="flex items-center gap-4 text-sm text-gray-400 mb-2">
-                            <span>🎬 Source: {item.article.channel_name}</span>
+                            <span>🎬 Source: {item.article.video_title}</span>
                             <span>⏱️ Added: {formatDate(item.created_at)}</span>
                             <span>📝 Status: {item.article.workflow_stage}</span>
                           </div>

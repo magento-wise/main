@@ -32,10 +32,7 @@ interface Article {
   title: string;
   content?: string;
   excerpt?: string;
-  video_id?: string;
-  channel_name?: string;
   status: 'draft' | 'pending' | 'approved' | 'published' | 'rejected';
-  featured_image_url?: string;
   wordpress_post_id?: number;
   created_at: string;
   published_at?: string;
@@ -43,6 +40,14 @@ interface Article {
   enhanced_at?: string;
   workflow_stage?: string;
   final_approval_at?: string;
+  banner_id?: string;
+  preview_id?: string;
+  // Video info comes from preview relationship
+  video_id?: string;
+  video_title?: string;
+  video_url?: string;
+  // Banner info comes from banner relationship
+  featured_image_url?: string;
   customer_id: string;
 }
 
@@ -65,8 +70,7 @@ const ArticleEditor: React.FC<ArticleEditorProps> = ({
     title: article?.title || '',
     content: article?.content || '',
     excerpt: article?.excerpt || '',
-    status: article?.status || 'draft',
-    featured_image_url: article?.featured_image_url || ''
+    status: article?.status || 'draft'
   });
   
   const [saving, setSaving] = useState(false);
@@ -111,7 +115,6 @@ const ArticleEditor: React.FC<ArticleEditorProps> = ({
             content: formData.content,
             excerpt: formData.excerpt,
             status: formData.status,
-            featured_image_url: formData.featured_image_url,
             enhanced_at: new Date().toISOString()
           })
           .eq('id', article.id)
@@ -130,7 +133,7 @@ const ArticleEditor: React.FC<ArticleEditorProps> = ({
             content: formData.content,
             excerpt: formData.excerpt,
             status: formData.status,
-            featured_image_url: formData.featured_image_url,
+            
             workflow_stage: 'draft'
           })
           .select()
@@ -304,10 +307,10 @@ const ArticleEditor: React.FC<ArticleEditorProps> = ({
               <FileText className="w-4 h-4" />
               {wordCount} words
             </div>
-            {article?.channel_name && (
+            {article?.video_title && (
               <div className="flex items-center gap-1">
                 <User className="w-4 h-4" />
-                {article.channel_name}
+                {article.video_title}
               </div>
             )}
             <div className="flex items-center gap-1">
@@ -324,9 +327,9 @@ const ArticleEditor: React.FC<ArticleEditorProps> = ({
             </div>
           )}
           
-          {formData.featured_image_url && (
+          {article?.featured_image_url && (
             <img 
-              src={formData.featured_image_url} 
+              src={article.featured_image_url} 
               alt={formData.title}
               className="w-full max-w-2xl mx-auto rounded-lg mb-6"
             />
@@ -390,23 +393,22 @@ const ArticleEditor: React.FC<ArticleEditorProps> = ({
             />
           </div>
 
-          {/* Featured Image */}
-          <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              Featured Image URL
-            </label>
-            <div className="flex gap-2">
-              <Input
-                value={formData.featured_image_url}
-                onChange={(e) => setFormData(prev => ({ ...prev, featured_image_url: e.target.value }))}
-                placeholder="https://example.com/image.jpg"
-                className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 flex-1"
-              />
-              <Button variant="outline" className="border-white/20 text-white hover:bg-white/10">
-                <ImageIcon className="w-4 h-4" />
-              </Button>
+          {/* Featured Image - Read Only (comes from banner) */}
+          {article?.featured_image_url && (
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-300 mb-2">
+                Featured Image (Generated Banner)
+              </label>
+              <div className="bg-white/5 border border-white/10 rounded-lg p-3">
+                <img 
+                  src={article.featured_image_url} 
+                  alt="Generated banner"
+                  className="w-full max-w-xs rounded"
+                />
+                <p className="text-xs text-gray-400 mt-2">Banner generated automatically</p>
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Status */}
           <div className="mb-4">

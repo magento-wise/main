@@ -24,7 +24,7 @@ interface QueuedArticle {
   id: string;
   title: string;
   excerpt: string;
-  channel_name: string;
+  video_title: string; // Updated to use video_title from view
   created_at: string;
   scheduled_publish_at: string | null;
   status: string;
@@ -94,8 +94,8 @@ export const PublishingControls: React.FC<PublishingControlsProps> = ({
       if (!customer) return;
 
       const { data: articles, error } = await supabase
-        .from('articles')
-        .select('id, title, excerpt, channel_name, created_at, scheduled_publish_at, status, customer_id')
+        .from('articles_with_video_info')
+        .select('id, title, excerpt, video_title, created_at, scheduled_publish_at, status, customer_id')
         .eq('customer_id', customer.id)
         .eq('status', 'approved')
         .order('created_at', { ascending: false });
@@ -369,7 +369,7 @@ export const PublishingControls: React.FC<PublishingControlsProps> = ({
                         <div className="flex items-center gap-4 text-sm text-blue-200 mb-2">
                           <span className="flex items-center gap-1">
                             <Youtube className="w-4 h-4" />
-                            {article.channel_name}
+                            {article.video_title}
                           </span>
                           <span className="flex items-center gap-1">
                             <Calendar className="w-4 h-4" />
