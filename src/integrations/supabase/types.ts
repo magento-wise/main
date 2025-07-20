@@ -284,7 +284,9 @@ export type Database = {
           generation_duration_ms: number | null
           generation_settings: Json | null
           generation_started_at: string | null
-          generation_status: string | null
+          generation_status:
+            | Database["public"]["Enums"]["content_status"]
+            | null
           id: string
           is_featured: boolean | null
           updated_at: string | null
@@ -307,7 +309,9 @@ export type Database = {
           generation_duration_ms?: number | null
           generation_settings?: Json | null
           generation_started_at?: string | null
-          generation_status?: string | null
+          generation_status?:
+            | Database["public"]["Enums"]["content_status"]
+            | null
           id?: string
           is_featured?: boolean | null
           updated_at?: string | null
@@ -330,7 +334,9 @@ export type Database = {
           generation_duration_ms?: number | null
           generation_settings?: Json | null
           generation_started_at?: string | null
-          generation_status?: string | null
+          generation_status?:
+            | Database["public"]["Enums"]["content_status"]
+            | null
           id?: string
           is_featured?: boolean | null
           updated_at?: string | null
@@ -361,7 +367,7 @@ export type Database = {
           generation_article_id: string | null
           id: string
           moved_to_generation_at: string | null
-          status: string
+          status: Database["public"]["Enums"]["content_status"]
           strategic_fit: string | null
           strategic_value: string
           suggested_title: string
@@ -380,7 +386,7 @@ export type Database = {
           generation_article_id?: string | null
           id?: string
           moved_to_generation_at?: string | null
-          status?: string
+          status?: Database["public"]["Enums"]["content_status"]
           strategic_fit?: string | null
           strategic_value: string
           suggested_title: string
@@ -399,7 +405,7 @@ export type Database = {
           generation_article_id?: string | null
           id?: string
           moved_to_generation_at?: string | null
-          status?: string
+          status?: Database["public"]["Enums"]["content_status"]
           strategic_fit?: string | null
           strategic_value?: string
           suggested_title?: string
@@ -455,7 +461,7 @@ export type Database = {
           scheduled_publish_at: string | null
           scheduled_publish_date: string | null
           source_channel_id: string | null
-          status: string | null
+          status: Database["public"]["Enums"]["content_status"] | null
           title: string
           video_id: string | null
           video_uuid: string | null
@@ -482,7 +488,7 @@ export type Database = {
           scheduled_publish_at?: string | null
           scheduled_publish_date?: string | null
           source_channel_id?: string | null
-          status?: string | null
+          status?: Database["public"]["Enums"]["content_status"] | null
           title: string
           video_id?: string | null
           video_uuid?: string | null
@@ -509,7 +515,7 @@ export type Database = {
           scheduled_publish_at?: string | null
           scheduled_publish_date?: string | null
           source_channel_id?: string | null
-          status?: string | null
+          status?: Database["public"]["Enums"]["content_status"] | null
           title?: string
           video_id?: string | null
           video_uuid?: string | null
@@ -2809,6 +2815,15 @@ export type Database = {
       }
     }
     Enums: {
+      content_status:
+        | "draft"
+        | "pending"
+        | "approved"
+        | "rejected"
+        | "generating"
+        | "completed"
+        | "published"
+        | "failed"
       customer_plan: "free" | "premium" | "ltd"
       platform_type: "google_business_profile" | "facebook" | "yelp"
       review_rating: "ONE" | "TWO" | "THREE" | "FOUR" | "FIVE"
@@ -2970,6 +2985,16 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      content_status: [
+        "draft",
+        "pending",
+        "approved",
+        "rejected",
+        "generating",
+        "completed",
+        "published",
+        "failed",
+      ],
       customer_plan: ["free", "premium", "ltd"],
       platform_type: ["google_business_profile", "facebook", "yelp"],
       review_rating: ["ONE", "TWO", "THREE", "FOUR", "FIVE"],
