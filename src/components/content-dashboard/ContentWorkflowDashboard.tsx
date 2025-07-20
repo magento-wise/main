@@ -332,8 +332,8 @@ const ContentWorkflowDashboard = () => {
         throw new Error('User not authenticated');
       }
       
-      // Optimistically remove from local state
-      setLocallyApprovedIds(prev => new Set([...prev, previewId]));
+      // Optimistically remove from local state immediately
+      setDisappearingIds(prev => new Set([...prev, previewId]));
       
       console.log('🔧 Making database request to reject preview...');
       
@@ -349,6 +349,12 @@ const ContentWorkflowDashboard = () => {
 
       if (error) {
         console.error('❌ Database error:', error);
+        // Revert the disappearing state on error
+        setDisappearingIds(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(previewId);
+          return newSet;
+        });
         throw error;
       }
 
@@ -361,15 +367,13 @@ const ContentWorkflowDashboard = () => {
       });
       
       // Force refresh to immediately update the UI
-      setTimeout(() => {
-        refresh();
-      }, 500);
+      refresh();
     } catch (error) {
       console.error('❌ Reject preview error:', error);
       console.error('❌ Error stack:', error instanceof Error ? error.stack : 'No stack');
       
       // Revert optimistic update on error
-      setLocallyApprovedIds(prev => {
+      setDisappearingIds(prev => {
         const newSet = new Set(prev);
         newSet.delete(previewId);
         return newSet;
