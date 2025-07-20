@@ -46,7 +46,7 @@ const ApiKeyIntegrationTest = () => {
 
       const { data: userApiKeys, error: apiKeysError } = await supabase
         .from('user_api_keys')
-        .select('id, api_provider, LEFT(api_key, 10) || \'...\' as key_preview, is_active, created_at, user_id')
+        .select('id, api_provider, api_key, is_active, created_at, user_id')
         .eq('user_id', user?.id)
         .eq('is_active', true);
 
@@ -58,11 +58,17 @@ const ApiKeyIntegrationTest = () => {
           data: apiKeysError
         });
       } else {
+        // Create key previews in JavaScript instead of SQL
+        const keysWithPreviews = userApiKeys.map(key => ({
+          ...key,
+          key_preview: key.api_key.substring(0, 10) + '...'
+        }));
+        
         testResults.push({
           step: '1. API Keys Storage',
           status: userApiKeys.length > 0 ? 'success' : 'warning',
           message: `Found ${userApiKeys.length} active API keys in database`,
-          data: userApiKeys
+          data: keysWithPreviews
         });
       }
 
