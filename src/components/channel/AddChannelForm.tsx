@@ -64,11 +64,13 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
 
         // Provide more specific error messages based on the error type
         if (error.message?.includes('quota exceeded')) {
-          throw new Error('YouTube API quota exceeded. Please try again later or contact support.');
+          throw new Error('YouTube API quota exceeded. Please check that you have added your YouTube API key in AI Tools settings, then try again.');
         } else if (error.message?.includes('invalid API key')) {
-          throw new Error('YouTube API configuration error. Please contact support.');
+          throw new Error('YouTube API configuration error. Please check your YouTube API key in AI Tools settings.');
         } else if (error.message?.includes('Edge Function returned a non-2xx status code')) {
-          throw new Error('Channel validation service is temporarily unavailable. Please try again in a few minutes.');
+          throw new Error('Channel validation service is temporarily unavailable. Please ensure you have added your YouTube API key in AI Tools settings and try again.');
+        } else if (error.message?.includes('No API key available')) {
+          throw new Error('Please add your YouTube API key in AI Tools settings before adding channels.');
         } else {
           throw new Error(error.message || 'Failed to validate channel');
         }
