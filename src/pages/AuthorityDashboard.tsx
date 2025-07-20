@@ -612,18 +612,12 @@ const AuthorityDashboard = () => {
 
       // Handle different approval types based on current stage
       if (activeStage === 'processing') {
-        // Approve article preview and let the database trigger handle the rest
-        const {
-          error: approvalError
-        } = await supabase.from('article_previews').update({
-          status: 'approved',
-          approved_at: new Date().toISOString()
-        }).eq('id', articleId);
+        // Use atomic RPC function to avoid tuple modification conflicts
+        const { error: approvalError } = await supabase.rpc('approve_preview_safely', { 
+          preview_id: articleId 
+        });
         if (approvalError) throw approvalError;
-        console.log('🎯 Article preview approved successfully');
-        
-        // The database trigger will automatically create the article and move it to generation
-        console.log('🎯 Database trigger will handle article generation automatically');
+        console.log('🎯 Article preview approved successfully via RPC function');
         toast({
           title: "Preview Approved! 🎉",
           description: "Article will be automatically moved to generation stage.",
@@ -873,11 +867,10 @@ const AuthorityDashboard = () => {
     setProcessingActions(prev => new Set(prev).add(articleId));
     try {
       if (activeStage === 'processing') {
-        const {
-          error
-        } = await supabase.from('article_previews').update({
-          status: 'rejected'
-        }).eq('id', articleId);
+        const { error } = await supabase
+          .from('article_previews')
+          .update({ status: 'rejected' })
+          .eq('id', articleId);
         if (error) throw error;
         toast({
           title: "Article Rejected",
@@ -1222,11 +1215,10 @@ const AuthorityDashboard = () => {
       await new Promise(resolve => setTimeout(resolve, 500));
 
       // Update the database (set status to rejected)
-      const {
-        error
-      } = await supabase.from('article_previews').update({
-        status: 'rejected'
-      }).eq('id', itemId);
+      const { error } = await supabase
+        .from('article_previews')
+        .update({ status: 'rejected' })
+        .eq('id', itemId);
       if (error) throw error;
 
       // Show success message
