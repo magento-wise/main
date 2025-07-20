@@ -62,6 +62,25 @@ export class ArticlePreviewService {
   ): Promise<void> {
     console.log('Updating preview status:', { previewId, status, feedback });
     
+    // First check if the preview still exists
+    const { data: existingPreview, error: checkError } = await supabase
+      .from('article_previews')
+      .select('id, status')
+      .eq('id', previewId)
+      .single();
+
+    if (checkError || !existingPreview) {
+      console.warn('Preview not found or already processed:', previewId);
+      // Return silently instead of throwing error for better UX
+      return;
+    }
+
+    // If preview is already in the target status, no need to update
+    if (existingPreview.status === status) {
+      console.log('Preview already in target status:', status);
+      return;
+    }
+    
     if (status === 'approved') {
       // Use the safe approval function for approved status to prevent concurrency issues
       const { data, error } = await supabase.rpc('approve_preview_safely', {
@@ -69,6 +88,11 @@ export class ArticlePreviewService {
       });
 
       if (error) {
+        // Handle "Preview not found" errors gracefully
+        if (error.message?.includes('Preview not found')) {
+          console.warn('Preview no longer exists, skipping approval:', previewId);
+          return;
+        }
         console.error('Error approving preview safely:', error);
         throw error;
       }
