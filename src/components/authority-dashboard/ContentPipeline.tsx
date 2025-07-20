@@ -222,19 +222,25 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
           setRealTimeUpdates(prev => [...prev, { ...payload, timestamp: Date.now() }]);
           
           if (payload.eventType === 'UPDATE') {
-            setLocalArticlePreviews(prev => 
-              prev.map(item => 
-                item.id === payload.new.id ? { ...item, ...payload.new } : item
-              )
-            );
-            
-            // Show visual feedback for real-time updates
+            // If status becomes 'approved', remove from previews since it's moving to articles
             if (payload.new.status === 'approved') {
+              setLocalArticlePreviews(prev => 
+                prev.filter(item => item.id !== payload.new.id)
+              );
+              
+              // Show visual feedback for real-time updates
               toast({
                 title: "✅ Real-time Update",
                 description: `Article "${payload.new.suggested_title}" approved and moved to generation stage`,
                 variant: "default"
               });
+            } else {
+              // For other status updates, just update the item
+              setLocalArticlePreviews(prev => 
+                prev.map(item => 
+                  item.id === payload.new.id ? { ...item, ...payload.new } : item
+                )
+              );
             }
           } else if (payload.eventType === 'INSERT') {
             // Prevent duplicates on INSERT
