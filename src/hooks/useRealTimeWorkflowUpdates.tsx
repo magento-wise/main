@@ -64,16 +64,30 @@ export const useRealTimeWorkflowUpdates = ({ customerId: userId, onUpdate }: Use
             previewId: payload.new?.id || payload.old?.id,
             oldStatus: payload.old?.status,
             newStatus: payload.new?.status,
+            oldGenerationArticleId: payload.old?.generation_article_id,
+            newGenerationArticleId: payload.new?.generation_article_id,
             oldApprovedAt: payload.old?.approved_at,
             newApprovedAt: payload.new?.approved_at,
             timestamp: new Date().toISOString()
           });
 
-          // Check for suspicious status reverts
+          // CRITICAL: Check for successful approval and linking
           if (payload.eventType === 'UPDATE' && payload.old && payload.new) {
             const oldStatus = payload.old?.status;
             const newStatus = payload.new?.status;
+            const oldArticleId = payload.old?.generation_article_id;
+            const newArticleId = payload.new?.generation_article_id;
             
+            // Success case: preview approved and linked to article
+            if (oldStatus === 'pending' && newStatus === 'approved' && !oldArticleId && newArticleId) {
+              console.log('✅ DEBUGGING: SUCCESSFUL APPROVAL & LINKING!', {
+                previewId: payload.new?.id,
+                linkedArticleId: newArticleId,
+                timestamp: new Date().toISOString()
+              });
+            }
+            
+            // Error case: approval revert (should no longer happen)
             if (oldStatus === 'approved' && newStatus === 'pending') {
               console.error('🚨 DEBUGGING: CRITICAL - APPROVAL REVERT DETECTED!', {
                 previewId: payload.new?.id,
