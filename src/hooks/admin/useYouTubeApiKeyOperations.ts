@@ -26,7 +26,7 @@ export const useYouTubeApiKeyOperations = () => {
     }
   };
 
-  const saveApiKey = async (apiKey: string, onSuccess: () => void) => {
+  const saveApiKey = async (apiKey: string, onSuccess: () => void, isSystemBackup: boolean = false) => {
     if (!apiKey.trim()) {
       toast({
         title: "Error",
@@ -65,7 +65,7 @@ export const useYouTubeApiKeyOperations = () => {
         .from('youtube_api_keys')
         .insert({
           api_key: apiKey.trim(),
-          daily_quota_limit: 10000,
+          daily_quota_limit: isSystemBackup ? 999999 : 10000, // Unlimited for system backup
           is_active: true
         });
 
@@ -73,7 +73,9 @@ export const useYouTubeApiKeyOperations = () => {
 
       toast({
         title: "Success",
-        description: "Valid YouTube API key saved successfully"
+        description: isSystemBackup 
+          ? "System backup YouTube API key saved successfully with unlimited quota"
+          : "Valid YouTube API key saved successfully"
       });
 
       onSuccess();

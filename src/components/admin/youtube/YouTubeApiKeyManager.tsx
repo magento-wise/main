@@ -26,10 +26,10 @@ export const YouTubeApiKeyManager = () => {
     }
   });
 
-  const handleSaveApiKey = (apiKey: string) => {
+  const handleSaveApiKey = (apiKey: string, isSystemBackup: boolean = false) => {
     saveApiKey(apiKey, () => {
       refetchApiKeys();
-    });
+    }, isSystemBackup);
   };
 
   const handleDeleteApiKey = (keyId: string) => {
@@ -49,12 +49,29 @@ export const YouTubeApiKeyManager = () => {
           Manage YouTube Data API v3 keys for video monitoring and content generation
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <YouTubeApiKeyForm
-          onSave={handleSaveApiKey}
-          isValidating={isValidating}
-          isSaving={isSaving}
-        />
+      <CardContent className="space-y-6">
+        <div className="bg-orange-500/10 border border-orange-500/20 rounded-lg p-4">
+          <h4 className="text-orange-300 font-medium mb-2">System Backup API Keys</h4>
+          <p className="text-orange-200/70 text-sm mb-3">
+            Add unlimited quota backup keys for system-wide use when user keys are exhausted.
+          </p>
+          <YouTubeApiKeyForm
+            onSave={(apiKey) => handleSaveApiKey(apiKey, true)}
+            isValidating={isValidating}
+            isSaving={isSaving}
+            buttonText="Add System Backup Key"
+            buttonClassName="bg-orange-600 hover:bg-orange-700"
+          />
+        </div>
+
+        <div>
+          <h4 className="text-white font-medium mb-3">Regular API Keys</h4>
+          <YouTubeApiKeyForm
+            onSave={(apiKey) => handleSaveApiKey(apiKey, false)}
+            isValidating={isValidating}
+            isSaving={isSaving}
+          />
+        </div>
         
         <YouTubeApiKeyList
           apiKeys={apiKeysData || []}

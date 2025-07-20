@@ -9,9 +9,17 @@ interface YouTubeApiKeyFormProps {
   onSave: (apiKey: string) => void;
   isValidating: boolean;
   isSaving: boolean;
+  buttonText?: string;
+  buttonClassName?: string;
 }
 
-export const YouTubeApiKeyForm = ({ onSave, isValidating, isSaving }: YouTubeApiKeyFormProps) => {
+export const YouTubeApiKeyForm = ({ 
+  onSave, 
+  isValidating, 
+  isSaving, 
+  buttonText = 'Save API Key',
+  buttonClassName = 'bg-green-600 hover:bg-green-700'
+}: YouTubeApiKeyFormProps) => {
   const [apiKey, setApiKey] = useState('');
 
   const handleSave = () => {
@@ -41,7 +49,7 @@ export const YouTubeApiKeyForm = ({ onSave, isValidating, isSaving }: YouTubeApi
         <Button 
           onClick={handleSave} 
           disabled={isProcessing || !apiKey.trim()}
-          className="w-full bg-green-600 hover:bg-green-700 text-white"
+          className={`w-full text-white ${buttonClassName}`}
         >
           {isValidating ? (
             <>
@@ -54,7 +62,7 @@ export const YouTubeApiKeyForm = ({ onSave, isValidating, isSaving }: YouTubeApi
               Saving...
             </>
           ) : (
-            'Save API Key'
+            buttonText
           )}
         </Button>
       </div>
