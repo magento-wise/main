@@ -2563,6 +2563,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      approve_preview_safely: {
+        Args: { preview_id: string }
+        Returns: Json
+      }
       bytea_to_text: {
         Args: { data: string }
         Returns: string
