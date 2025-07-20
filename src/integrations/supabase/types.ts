@@ -286,6 +286,7 @@ export type Database = {
           generation_started_at: string | null
           generation_status: string | null
           id: string
+          is_featured: boolean | null
           updated_at: string | null
         }
         Insert: {
@@ -308,6 +309,7 @@ export type Database = {
           generation_started_at?: string | null
           generation_status?: string | null
           id?: string
+          is_featured?: boolean | null
           updated_at?: string | null
         }
         Update: {
@@ -330,6 +332,7 @@ export type Database = {
           generation_started_at?: string | null
           generation_status?: string | null
           id?: string
+          is_featured?: boolean | null
           updated_at?: string | null
         }
         Relationships: [
@@ -435,6 +438,7 @@ export type Database = {
         Row: {
           analytics_data: Json | null
           auto_publish_enabled: boolean | null
+          banner_id: string | null
           content: string | null
           created_at: string | null
           customer_id: string
@@ -461,6 +465,7 @@ export type Database = {
         Insert: {
           analytics_data?: Json | null
           auto_publish_enabled?: boolean | null
+          banner_id?: string | null
           content?: string | null
           created_at?: string | null
           customer_id: string
@@ -487,6 +492,7 @@ export type Database = {
         Update: {
           analytics_data?: Json | null
           auto_publish_enabled?: boolean | null
+          banner_id?: string | null
           content?: string | null
           created_at?: string | null
           customer_id?: string
@@ -511,6 +517,13 @@ export type Database = {
           workflow_stage?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "articles_banner_id_fkey"
+            columns: ["banner_id"]
+            isOneToOne: false
+            referencedRelation: "article_banners"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "articles_customer_id_fkey"
             columns: ["customer_id"]
@@ -2660,6 +2673,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      get_article_featured_image: {
+        Args: { article_uuid: string }
+        Returns: string
+      }
       get_user_privileges: {
         Args: { p_user_id: string }
         Returns: {
@@ -2752,6 +2769,10 @@ export type Database = {
       process_payment: {
         Args: { user_id: string; amount: number }
         Returns: undefined
+      }
+      set_featured_banner: {
+        Args: { article_uuid: string; banner_uuid: string }
+        Returns: boolean
       }
       text_to_bytea: {
         Args: { data: string }
