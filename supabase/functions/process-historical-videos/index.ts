@@ -47,7 +47,8 @@ serve(async (req) => {
       channel_name,
       batch_mode = false,
       max_videos_per_batch = 10,
-      batch_number = 1
+      batch_number = 1,
+      user_id // Add user_id parameter
     } = await req.json();
 
     if (!channel_id || !customer_id || !channel_name) {
@@ -56,9 +57,36 @@ serve(async (req) => {
 
     console.log(`Processing historical videos for channel: ${channel_name} (${channel_id}), batch: ${batch_number}, mode: ${batch_mode ? 'batch' : 'full'}`);
 
-    const youtubeApiKey = Deno.env.get('YOUTUBE_API_KEY');
+    // Try to get user's YouTube API key first
+    let youtubeApiKey: string | null = null;
+    
+    if (user_id) {
+      console.log('🔍 Looking for user YouTube API key...');
+      const { data: userApiKey, error: keyError } = await supabaseClient
+        .from('user_api_keys')
+        .select('api_key')
+        .eq('user_id', user_id)
+        .eq('api_provider', 'youtube')
+        .eq('is_active', true)
+        .maybeSingle();
+
+      if (keyError) {
+        console.error('❌ Error fetching user API key:', keyError);
+      } else if (userApiKey?.api_key) {
+        youtubeApiKey = userApiKey.api_key;
+        console.log('🔑 Using user YouTube API key:', youtubeApiKey.substring(0, 10) + '...');
+      } else {
+        console.log('⚠️ No user YouTube API key found, will use system key');
+      }
+    }
+
+    // Fallback to system YouTube API key
     if (!youtubeApiKey) {
-      throw new Error('YouTube API key not configured');
+      youtubeApiKey = Deno.env.get('YOUTUBE_API_KEY');
+      if (!youtubeApiKey) {
+        throw new Error('YouTube API key not configured. Please add your YouTube API key in the AI Tools settings.');
+      }
+      console.log('🔑 Using system YouTube API key:', youtubeApiKey.substring(0, 10) + '...');
     }
 
     const openaiApiKey = Deno.env.get('OPENAI_API_KEY');

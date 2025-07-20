@@ -523,7 +523,8 @@ const ChannelCard = ({
         time_range_days: days,
         channel_name: channel.channel_name,
         batch_mode: true,
-        max_videos_per_batch: 10
+        max_videos_per_batch: 10,
+        user_id: user?.id // Add user_id parameter
       }
     });
 
@@ -592,7 +593,8 @@ const ChannelCard = ({
             channel_name: channel.channel_name,
             batch_mode: true,
             max_videos_per_batch: batchSize,
-            batch_number: batchNumber
+            batch_number: batchNumber,
+            user_id: user?.id // Add user_id parameter
           }
         });
 
