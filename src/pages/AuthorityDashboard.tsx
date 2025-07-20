@@ -1066,6 +1066,22 @@ const AuthorityDashboard = () => {
       
       if (error) {
         console.error('Error updating preview status:', error);
+        
+        // Handle the case where preview no longer exists (already processed)
+        if (error.message?.includes('Preview not found')) {
+          toast({
+            title: "Preview Already Processed",
+            description: "This article preview has already been approved and moved to the next stage.",
+            variant: "default"
+          });
+          
+          // Force refresh the data to sync UI state
+          if (refetch) {
+            refetch();
+          }
+          return; // Exit early, don't throw error
+        }
+        
         throw new Error(`Failed to approve article: ${error.message}`);
       }
 
