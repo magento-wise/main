@@ -33,4 +33,5 @@ export interface ArticleWithVideoInfo extends Article {
   preview_summary?: string;
   strategic_value?: string;
   strategic_fit?: string;
+  featured_image_url?: string;
 }
