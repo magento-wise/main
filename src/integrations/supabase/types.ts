@@ -378,6 +378,7 @@ export type Database = {
       article_previews: {
         Row: {
           approved_at: string | null
+          channel_name: string | null
           client_feedback: string | null
           created_at: string
           customer_id: string
@@ -397,6 +398,7 @@ export type Database = {
         }
         Insert: {
           approved_at?: string | null
+          channel_name?: string | null
           client_feedback?: string | null
           created_at?: string
           customer_id: string
@@ -416,6 +418,7 @@ export type Database = {
         }
         Update: {
           approved_at?: string | null
+          channel_name?: string | null
           client_feedback?: string | null
           created_at?: string
           customer_id?: string
