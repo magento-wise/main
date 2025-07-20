@@ -155,7 +155,7 @@ export const ArticlePreviewListItem = ({
                   className="text-blue-400 hover:text-blue-300 hover:underline cursor-pointer transition-colors"
                   title="Go to Channels Settings"
                 >
-                  {preview.channel_name}
+            Unknown Channel
                 </button>
               </div>
               <div className="flex items-center gap-1">
@@ -277,7 +277,7 @@ export const ArticlePreviewListItem = ({
               articleId={preview.id}
               articleTitle={preview.suggested_title}
               articleSummary={preview.summary}
-              channelName={preview.channel_name}
+              channelName="Unknown Channel"
               onBannerGenerated={(bannerUrl) => {
                 console.log('Banner generated for preview:', bannerUrl);
                 toast({

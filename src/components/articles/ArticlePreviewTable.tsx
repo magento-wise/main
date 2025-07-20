@@ -266,7 +266,7 @@ export const ArticlePreviewTable = ({
                     <h4 className="text-white text-sm font-medium truncate" title={preview.video_title || 'Unknown Video'}>
                       {preview.video_title || 'Unknown Video'}
                     </h4>
-                    <p className="text-gray-400 text-xs">{preview.channel_name || 'Unknown Channel'}</p>
+                    <p className="text-gray-400 text-xs">Unknown Channel</p>
                     {(preview as any).video_duration && (
                       <div className="flex items-center mt-1">
                         <span className="text-xs text-blue-400 bg-blue-400/10 px-2 py-0.5 rounded">

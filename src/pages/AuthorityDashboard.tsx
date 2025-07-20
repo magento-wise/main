@@ -509,7 +509,7 @@ const AuthorityDashboard = () => {
       const {
         data: awaitingReviewArticles,
         error
-      } = await supabase.from('article_previews').select('id').eq('channel_name', channelName).eq('status', 'pending').eq('user_id', user?.id);
+      } = await supabase.from('article_previews').select('id').eq('status', 'pending').eq('user_id', user?.id);
       if (error) throw error;
       return awaitingReviewArticles?.length || 0;
     } catch (error) {
@@ -545,7 +545,7 @@ const AuthorityDashboard = () => {
       const {
         data: awaitingReviewArticles,
         error: countError
-      } = await supabase.from('article_previews').select('id').eq('channel_name', channelName).eq('status', 'pending').eq('user_id', user?.id);
+      } = await supabase.from('article_previews').select('id').eq('status', 'pending').eq('user_id', user?.id);
       if (countError) throw countError;
       const awaitingReviewCount = awaitingReviewArticles?.length || 0;
 
@@ -553,7 +553,7 @@ const AuthorityDashboard = () => {
       if (awaitingReviewCount > 0) {
         const {
           error: deleteArticlesError
-        } = await supabase.from('article_previews').delete().eq('channel_name', channelName).eq('status', 'pending').eq('user_id', user?.id);
+        } = await supabase.from('article_previews').delete().eq('status', 'pending').eq('user_id', user?.id);
         if (deleteArticlesError) throw deleteArticlesError;
       }
 

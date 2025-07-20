@@ -134,10 +134,13 @@ const ApprovedArticles = () => {
       const mappedPreviews: ApprovedArticle[] = (previews || []).map(preview => ({
         ...preview,
         status: preview.generation_article_id ? 'generated' : 'approved',
-        article_id: preview.generation_article_id || '', // Use generation_article_id
-        word_count_target: 800 + Math.floor(Math.random() * 400), // 800-1200 words
-        seo_score: 85 + Math.floor(Math.random() * 15), // 85-100
-        readability_score: 75 + Math.floor(Math.random() * 25), // 75-100
+        article_id: preview.generation_article_id || '',
+        video_title: 'Unknown Video',
+        channel_name: 'Unknown Channel',
+        video_url: '',
+        word_count_target: 800 + Math.floor(Math.random() * 400),
+        seo_score: 85 + Math.floor(Math.random() * 15),
+        readability_score: 75 + Math.floor(Math.random() * 25),
         generation_progress: 0,
         current_phase: '',
         estimated_completion: ''
@@ -147,7 +150,7 @@ const ApprovedArticles = () => {
 
       // Load generated articles
       const { data: articles, error: articlesError } = await supabase
-        .from('articles')
+        .from('articles_with_video_info')
         .select('*')
         .eq('customer_id', customerId)
         .in('status', ['pending', 'published'])
@@ -155,9 +158,9 @@ const ApprovedArticles = () => {
 
       if (articlesError) throw articlesError;
 
-      // Separate by status
-      const pending = articles?.filter(a => a.status === 'pending') || [];
-      const published = articles?.filter(a => a.status === 'published') || [];
+      // Separate by status with proper type casting
+      const pending = (articles?.filter(a => a.status === 'pending') || []) as any[];
+      const published = (articles?.filter(a => a.status === 'published') || []) as any[];
 
       setGeneratedArticles(pending);
       setPublishedArticles(published);

@@ -4,29 +4,33 @@ import { supabase } from '@/integrations/supabase/client';
 export interface ArticlePreview {
   id?: string;
   user_id: string;
+  customer_id: string;
   video_id: string;
-  channel_name?: string;
+  video_uuid?: string;
+  video_duration?: string;
   video_title?: string;
   video_url?: string;
   suggested_title: string;
   summary: string;
   strategic_value: string;
   strategic_fit?: string;
-  status: 'processing' | 'pending' | 'approved' | 'publishing' | 'published' | 'rejected';
+  status: 'draft' | 'pending' | 'approved' | 'rejected' | 'generating' | 'completed' | 'published' | 'failed';
   client_feedback?: string;
   created_at?: string;
   updated_at?: string;
   approved_at?: string;
+  moved_to_generation_at?: string;
+  generation_article_id?: string;
   article_id?: string;
   preview_data?: string; // JSON string containing AI-generated preview data
 }
 
 // Type guard function to safely cast database results
-function validatePreviewStatus(status: string): 'processing' | 'pending' | 'approved' | 'publishing' | 'published' | 'rejected' {
-  if (status === 'processing' || status === 'pending' || status === 'approved' || status === 'publishing' || status === 'published' || status === 'rejected') {
-    return status as 'processing' | 'pending' | 'approved' | 'publishing' | 'published' | 'rejected';
+function validatePreviewStatus(status: string): 'draft' | 'pending' | 'approved' | 'rejected' | 'generating' | 'completed' | 'published' | 'failed' {
+  if (status === 'draft' || status === 'pending' || status === 'approved' || status === 'rejected' || status === 'generating' || status === 'completed' || status === 'published' || status === 'failed') {
+    return status as 'draft' | 'pending' | 'approved' | 'rejected' | 'generating' | 'completed' | 'published' | 'failed';
   }
-  return 'processing'; // Default fallback
+  return 'pending'; // Default fallback
 }
 
 function mapDatabaseToPreview(dbResult: any): ArticlePreview {
@@ -127,9 +131,20 @@ export class ArticlePreviewService {
     const { data, error } = await supabase
       .from('article_previews')
       .insert({
-        ...previewData,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
+        video_id: previewData.video_id,
+        suggested_title: previewData.suggested_title,
+        summary: previewData.summary,
+        strategic_value: previewData.strategic_value,
+        strategic_fit: previewData.strategic_fit,
+        status: previewData.status,
+        user_id: previewData.user_id,
+        customer_id: previewData.customer_id,
+        video_uuid: previewData.video_uuid || null,
+        video_duration: previewData.video_duration || null,
+        client_feedback: previewData.client_feedback || null,
+        approved_at: previewData.approved_at || null,
+        moved_to_generation_at: previewData.moved_to_generation_at || null,
+        generation_article_id: previewData.generation_article_id || null
       })
       .select()
       .single();

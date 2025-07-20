@@ -58,8 +58,8 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
       // Type cast the status field to ensure it matches our interface
       const typedPreviews: ArticlePreview[] = (data || []).map(preview => ({
         ...preview,
-        status: preview.status as 'processing' | 'pending' | 'approved' | 'publishing' | 'published' | 'rejected'
-      }));
+        status: preview.status === 'generating' ? 'pending' : preview.status
+      } as ArticlePreview));
       
       setPreviews(typedPreviews);
       
@@ -352,7 +352,7 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
 TITLE: ${preview.suggested_title}
 SUMMARY: ${preview.summary}
 VIDEO: ${preview.video_title}
-CHANNEL: ${preview.channel_name}
+CHANNEL: Unknown Channel
 STRATEGIC VALUE: ${preview.strategic_value}
 
 Please create a full, detailed article that expands on this summary. The article should be at least 800 words and include:
@@ -377,7 +377,7 @@ Make the content valuable, engaging, and actionable for readers.`;
           videoData: {
             title: preview.video_title,
             url: preview.video_url,
-            channel: preview.channel_name
+            channel: 'Unknown Channel'
           }
         }
       });
@@ -425,7 +425,7 @@ Make the content valuable, engaging, and actionable for readers.`;
             excerpt: excerpt,
             content: articleContent,
             status: 'pending',
-            channel_name: preview.channel_name,
+            // channel_name not supported in current schema
             video_id: preview.video_id,
             source_channel_id: null // We don't have this info from previews
           })
@@ -469,15 +469,15 @@ Make the content valuable, engaging, and actionable for readers.`;
       preview.suggested_title.toLowerCase().includes(query) ||
       preview.summary.toLowerCase().includes(query) ||
       preview.video_title?.toLowerCase().includes(query) ||
-      preview.channel_name?.toLowerCase().includes(query) ||
+      'unknown channel'.toLowerCase().includes(query) ||
       preview.strategic_value?.toLowerCase().includes(query)
     );
   };
 
-  const processingPreviews = filterPreviews(previews.filter(p => p.status === 'processing'));
+  const processingPreviews = filterPreviews(previews.filter(p => p.status === 'generating'));
   const pendingPreviews = filterPreviews(previews.filter(p => p.status === 'pending'));
   const approvedPreviews = filterPreviews(previews.filter(p => p.status === 'approved'));
-  const publishingPreviews = filterPreviews(previews.filter(p => p.status === 'publishing'));
+  const publishingPreviews = filterPreviews(previews.filter(p => p.status === 'completed'));
   const publishedPreviews = filterPreviews(previews.filter(p => p.status === 'published'));
   const rejectedPreviews = filterPreviews(previews.filter(p => p.status === 'rejected'));
 

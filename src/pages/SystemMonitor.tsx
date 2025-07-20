@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
+import { ArticleWithVideoInfo } from '@/types/article';
 import SecurityGuard from '@/components/security/SecurityGuard';
 
 // Import the new components
@@ -108,13 +109,13 @@ const SystemMonitor = () => {
     queryKey: ['recentArticles'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('articles')
+        .from('articles_with_video_info')
         .select('*')
         .order('created_at', { ascending: false })
         .limit(20);
       
       if (error) throw error;
-      return data as Article[];
+      return data as ArticleWithVideoInfo[];
     },
     refetchInterval: 15000 // Refresh every 15 seconds
   });
@@ -272,7 +273,7 @@ const SystemMonitor = () => {
             </TabsContent>
 
             <TabsContent value="articles">
-              <ArticlesTab articlesData={articlesData} articlesLoading={articlesLoading} />
+              <ArticlesTab articlesData={articlesData as any} articlesLoading={articlesLoading} />
             </TabsContent>
 
             <TabsContent value="channels">

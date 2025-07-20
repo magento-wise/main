@@ -138,7 +138,7 @@ export const ArticlePreviewModal = ({
                       className="text-blue-400 hover:text-blue-300 hover:underline cursor-pointer transition-colors truncate"
                       title="Go to Channels Settings"
                     >
-                      {preview.channel_name}
+                       Unknown Channel
                     </button>
                   </div>
                   <div className="flex items-center gap-1">
@@ -197,7 +197,7 @@ export const ArticlePreviewModal = ({
                     className="text-blue-400 hover:text-blue-300 hover:underline cursor-pointer transition-colors"
                     title="Go to Channels Settings"
                   >
-                    {preview.channel_name}
+                    Unknown Channel
                   </button></span>
                   <span>Video ID: {preview.video_id}</span>
                   {preview.created_at && (

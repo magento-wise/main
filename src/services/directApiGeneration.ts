@@ -337,14 +337,14 @@ Return the response as JSON in this format:
         const { data: newPreview, error: previewError } = await supabase
           .from('article_previews')
           .insert({
-            video_id: article.video_id,
-            channel_name: article.channel_name,
+            video_id: 'manual',
             suggested_title: article.title,
             summary: 'Manual generation',
             strategic_value: 'Manual generation',
             strategic_fit: 'Manual generation',
             status: 'approved',
             user_id: userId,
+            customer_id: article.customer_id,
             generation_article_id: articleId
           })
           .select('id')
