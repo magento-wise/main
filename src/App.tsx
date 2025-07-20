@@ -60,6 +60,7 @@ import ChannelRecommendationsNew from "./pages/ChannelRecommendationsNew";
 import AbuseProtection from "./pages/AbuseProtection";
 import UserWorkflowMonitor from "./pages/admin/UserWorkflowMonitor";
 import DevDebugDashboard from "./pages/DevDebugDashboard";
+import DatabaseDocumentation from "./pages/DatabaseDocumentation";
 
 const queryClient = new QueryClient(); // Build restart
 
@@ -187,6 +188,7 @@ const AppContent = () => {
               <Route path="/channel-recommendations-new" element={<ChannelRecommendationsNew />} />
               
               <Route path="/abuse-protection" element={<AbuseProtection />} />
+              <Route path="/docs/database" element={<DatabaseDocumentation />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </div>

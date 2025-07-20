@@ -210,6 +210,12 @@ export const developerItems = [
     description: 'System protection and abuse monitoring'
   },
   {
+    title: 'Database Docs',
+    url: '/docs/database',
+    icon: Database,
+    description: 'Complete database schema and workflow documentation'
+  },
+  {
     title: 'System Backup',
     url: '/backup',
     icon: Archive,
