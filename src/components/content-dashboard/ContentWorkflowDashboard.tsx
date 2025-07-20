@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useContentWorkflowData } from '@/hooks/useContentWorkflowData';
+import { useArticlePipeline } from '@/hooks/useArticlePipeline';
 import { WorkflowStageCard } from './WorkflowStageCard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { RefreshCw, TrendingUp, Clock, CheckCircle } from 'lucide-react';
@@ -12,6 +13,7 @@ import { useProcessingNotifications } from '@/components/notifications/Processin
 const ContentWorkflowDashboard = () => {
   const { user } = useAuth();
   const { items, stats, loading, error, refresh } = useContentWorkflowData();
+  const pipeline = useArticlePipeline(refresh);
   const [processingActions, setProcessingActions] = useState<Set<string>>(new Set());
   const [locallyApprovedIds, setLocallyApprovedIds] = useState<Set<string>>(new Set());
   const [disappearingIds, setDisappearingIds] = useState<Set<string>>(new Set());
@@ -450,34 +452,33 @@ const ContentWorkflowDashboard = () => {
       
       console.log('🔄 APPROVAL FLOW: Article state before update:', beforeUpdate);
 
-      const { error } = await supabase
+      // Critical fix: Update with atomic transaction
+      const { data, error } = await supabase
         .from('articles')
         .update({
           final_approval_at: new Date().toISOString(),
-          workflow_stage: 'awaiting_banner_approval'
+          workflow_stage: 'awaiting_banner_approval', // Move to banner approval stage
+          status: 'approved' // Update status to approved
         })
-        .eq('id', articleId);
+        .eq('id', articleId)
+        .select('id, title, workflow_stage, final_approval_at')
+        .single();
 
       if (error) {
         console.error('❌ APPROVAL FLOW: Database update failed:', error);
         throw error;
       }
 
-      // Log after update
-      const { data: afterUpdate } = await supabase
-        .from('articles')
-        .select('id, title, workflow_stage, final_approval_at')
-        .eq('id', articleId)
-        .single();
-      
-      console.log('✅ APPROVAL FLOW: Article state after update:', afterUpdate);
+      console.log('✅ APPROVAL FLOW: Article state after update:', data);
 
       toast({
         title: 'Article Approved',
         description: 'Article approved and moved to banner generation stage.',
         duration: 3000
       });
-      // No refresh needed - real-time subscription will handle updates
+
+      // Force immediate refresh to update UI
+      refresh();
       console.log('✅ APPROVAL FLOW: Approval completed successfully');
 
     } catch (error) {
@@ -496,12 +497,9 @@ const ContentWorkflowDashboard = () => {
     
     try {
       console.log('🔧 Starting article rejection for:', articleId);
-      console.log('🔧 User ID:', user?.id);
-      console.log('🔧 Supabase client available:', !!supabase);
-      
+
       // Verify user authentication
       const { data: { user: currentUser } } = await supabase.auth.getUser();
-      console.log('🔧 Current authenticated user:', currentUser?.id);
       
       if (!currentUser) {
         throw new Error('User not authenticated');
@@ -509,6 +507,7 @@ const ContentWorkflowDashboard = () => {
       
       console.log('🔧 Making database request to reject article...');
       
+      // Critical fix: Use atomic update with immediate verification
       const { data, error } = await supabase
         .from('articles')
         .update({
@@ -516,7 +515,8 @@ const ContentWorkflowDashboard = () => {
           status: 'rejected'
         })
         .eq('id', articleId)
-        .select();
+        .select('id, title, workflow_stage, status')
+        .single();
 
       console.log('🔧 Database response:', { data, error });
 
@@ -533,22 +533,17 @@ const ContentWorkflowDashboard = () => {
         duration: 3000
       });
 
-      // Force refresh to immediately update the UI
-      setTimeout(() => {
-        refresh();
-      }, 500);
+      // Force immediate refresh to update UI
+      refresh();
       
     } catch (error) {
       console.error('❌ Reject article error:', error);
-      console.error('❌ Error stack:', error instanceof Error ? error.stack : 'No stack');
       
       toast({
         title: 'Rejection Failed',
         description: error instanceof Error ? error.message : 'Failed to reject article. Please try again.',
         variant: 'destructive'
       });
-      
-      throw error;
     }
   };
 

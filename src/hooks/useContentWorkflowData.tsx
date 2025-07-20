@@ -39,6 +39,7 @@ export interface WorkflowItem {
 interface WorkflowStats {
   processing: number;
   awaiting_final_approval: number;
+  awaiting_banner_approval: number;
   publishing_queue: number;
   published: number;
   total: number;
@@ -53,25 +54,43 @@ interface ContentWorkflowData {
   refresh: () => void;
 }
 
-// Status mapping from database to workflow stages
-const statusToStageMap: Record<string, string> = {
-  // Article preview statuses - all go to processing stage
-  'processing': 'processing',
-  'pending': 'processing',
-  'awaiting_review': 'processing',
-  
-  // Article statuses (for generated content) - also go to processing stage
-  'queued': 'processing',
-  'generating': 'processing', 
-  'generating_full_article': 'processing',
-  'ready': 'awaiting_final_approval', // Articles with content generated, ready for final approval
-  'ready_for_review': 'awaiting_final_approval',
-  'awaiting_final_approval': 'awaiting_final_approval',
-  'approved': 'awaiting_final_approval', // When user approves article, banner will be generated automatically
-  'awaiting_banner_approval': 'awaiting_final_approval', // Combined with final approval
-  'queued_for_publishing': 'publishing_queue',
-  'ready_to_publish': 'publishing_queue',
-  'published': 'published'
+// Clear and simple workflow stage mapping
+const getWorkflowStage = (article: any): string => {
+  // If no workflow_stage is set, determine from content and timestamps
+  if (!article.workflow_stage) {
+    if (article.content && article.full_article_generated_at) {
+      return 'awaiting_final_approval';
+    }
+    return 'processing';
+  }
+
+  // Direct mapping of workflow_stage to display stages
+  switch (article.workflow_stage) {
+    case 'queued_for_generation':
+    case 'generating_full_article':
+      return 'processing';
+    
+    case 'awaiting_final_approval':
+      return 'awaiting_final_approval';
+    
+    case 'awaiting_banner_approval':
+    case 'generating_banner':
+      return 'awaiting_banner_approval';
+    
+    case 'publishing':
+    case 'queued_for_publishing':
+      return 'publishing_queue';
+    
+    case 'published':
+      return 'published';
+    
+    default:
+      // If content exists but stage is unclear, assume awaiting approval
+      if (article.content && article.full_article_generated_at) {
+        return 'awaiting_final_approval';
+      }
+      return 'processing';
+  }
 };
 
 export const useContentWorkflowData = (): ContentWorkflowData => {
@@ -80,6 +99,7 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
   const [stats, setStats] = useState<WorkflowStats>({
     processing: 0,
     awaiting_final_approval: 0,
+    awaiting_banner_approval: 0,
     publishing_queue: 0,
     published: 0,
     total: 0
@@ -112,16 +132,14 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
 
   const fetchWorkflowData = useCallback(async () => {
     if (!user) {
-      console.log('📊 Debug: No user found, cannot fetch workflow data');
+      console.log('📊 No user found, cannot fetch workflow data');
       return;
     }
 
     try {
-      console.log('📊 DEBUG: Starting fetchWorkflowData...');
+      console.log('📊 Starting fetchWorkflowData...');
       setLoading(true);
       setError(null);
-
-      console.log('📊 Debug: Fetching workflow data for user:', user.id);
 
       // Get customer ID for the current user
       const { data: customer } = await supabase
@@ -131,13 +149,12 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
         .single();
 
       if (!customer) {
-        console.log('📊 Debug: No customer found for user:', user.id);
         throw new Error('Customer not found');
       }
 
-      console.log('📊 Debug: Found customer:', customer.id);
+      console.log('📊 Found customer:', customer.id);
 
-      // Fetch both articles and article_previews data to create comprehensive workflow view
+      // Fetch both articles and article_previews
       const [{ data: articles, error: articlesError }, { data: articlePreviews, error: previewsError }] = await Promise.all([
         supabase
           .from('articles')
@@ -159,8 +176,8 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
             analytics_data
           `)
           .eq('customer_id', customer.id)
-          .not('status', 'in', '(rejected)')
-          .not('workflow_stage', 'in', '(rejected)')
+          .not('status', 'eq', 'rejected')
+          .not('workflow_stage', 'eq', 'rejected')
           .order('created_at', { ascending: false }),
         
         supabase
@@ -190,34 +207,23 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
       if (articlesError) throw articlesError;
       if (previewsError) throw previewsError;
 
-      console.log('📊 Debug: Raw articles data:', articles);
-      console.log('📊 Debug: Raw article previews data:', articlePreviews);
-      console.log('📊 Debug: Articles count:', articles?.length || 0);
-      console.log('📊 Debug: Article previews count:', articlePreviews?.length || 0);
+      console.log('📊 Raw articles data:', articles?.length || 0, 'articles');
+      console.log('📊 Raw article previews data:', articlePreviews?.length || 0, 'previews');
 
       // Transform data to workflow items
       const workflowItems: WorkflowItem[] = [];
 
-      // Process article previews (only for awaiting_review stage)
+      // Process article previews - all go to processing stage
       articlePreviews?.forEach(preview => {
-        if (preview.status === 'rejected') return; // Skip rejected previews
+        if (preview.status === 'rejected') return;
         
-        // Map all non-rejected preview statuses to processing stage
-        const stage = 'processing';
-        const status = preview.status || 'pending';
-
-        console.log('📊 Processing article preview:', {
-          id: preview.id,
-          title: preview.suggested_title,
-          status: preview.status,
-          stage: stage
-        });
+        console.log('📊 Processing preview:', preview.id, preview.suggested_title);
 
         workflowItems.push({
           id: preview.id,
           title: preview.suggested_title,
-          stage,
-          status,
+          stage: 'processing',
+          status: preview.status || 'pending',
           channel_name: preview.channel_name,
           video_url: preview.video_url,
           video_id: preview.video_id,
@@ -226,43 +232,16 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
           summary: preview.summary,
           strategic_value: preview.strategic_value,
           created_at: preview.created_at,
-          updated_at: preview.updated_at,
+          updated_at: preview.updated_at || preview.created_at,
           time_in_stage: calculateTimeInStage(preview.created_at, preview.updated_at || preview.created_at)
         });
       });
 
-      // Process articles (for generation, approval, and publishing stages)
+      // Process articles with clear stage determination
       articles?.forEach(article => {
-        if (!article.status) return; // Skip drafts without status
+        if (!article.title) return; // Skip invalid articles
         
-        // Determine stage based on workflow_stage and content presence
-        let stage: string;
-        
-        if (article.workflow_stage) {
-          // Use workflow_stage as primary determinant for stage mapping
-          if (article.workflow_stage === 'queued_for_generation' && article.content) {
-            // Content exists but workflow_stage hasn't been updated yet - move to final approval
-            stage = 'awaiting_final_approval';
-          } else if (article.workflow_stage === 'awaiting_final_approval') {
-            stage = 'awaiting_final_approval';
-          } else if (article.workflow_stage === 'awaiting_banner_approval') {
-            stage = 'awaiting_banner_approval'; // Keep articles in banner approval stage
-          } else if (article.workflow_stage === 'generating_banner') {
-            stage = 'generating_banner'; // Show generating banner status
-          } else if (article.workflow_stage === 'publishing' || article.workflow_stage === 'queued_for_publishing') {
-            stage = 'publishing_queue';
-          } else if (article.workflow_stage === 'published') {
-            stage = 'published';
-          } else {
-            // Default mapping for other workflow stages
-            stage = statusToStageMap[article.workflow_stage] || 'processing';
-          }
-        } else {
-          // Fallback to status-based mapping
-          stage = statusToStageMap[article.status] || 'processing';
-        }
-        
-        const analytics = (article.analytics_data as any) || {};
+        const stage = getWorkflowStage(article);
         
         // Determine updated timestamp based on stage progression
         let updatedAt = article.created_at;
@@ -273,11 +252,13 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
         console.log('📊 Processing article:', {
           id: article.id,
           title: article.title,
-          status: article.status,
           workflow_stage: article.workflow_stage,
+          status: article.status,
           has_content: !!article.content,
           determined_stage: stage
         });
+
+        const analytics = (article.analytics_data as any) || {};
 
         workflowItems.push({
           id: article.id,
@@ -308,32 +289,23 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
       const newStats: WorkflowStats = {
         processing: workflowItems.filter(item => item.stage === 'processing').length,
         awaiting_final_approval: workflowItems.filter(item => item.stage === 'awaiting_final_approval').length,
+        awaiting_banner_approval: workflowItems.filter(item => item.stage === 'awaiting_banner_approval').length,
         publishing_queue: workflowItems.filter(item => item.stage === 'publishing_queue').length,
         published: workflowItems.filter(item => item.stage === 'published').length,
         total: workflowItems.length
       };
 
-      console.log('📊 Debug: Final stats:', newStats);
-      console.log('📊 Debug: StatusToStageMap:', statusToStageMap);
-      console.log('📊 Debug: Workflow items by stage:', workflowItems.reduce((acc, item) => {
-        acc[item.stage] = (acc[item.stage] || 0) + 1;
-        return acc;
-      }, {} as Record<string, number>));
-
-      console.log('📊 DEBUG: Setting items and stats, about to trigger re-render');
+      console.log('📊 Final stats:', newStats);
+      console.log('📊 Setting items and stats, triggering re-render');
+      
       setItems(workflowItems);
       setStats(newStats);
       setLastUpdated(new Date());
-      console.log('📊 DEBUG: Re-render triggered successfully');
+
     } catch (err) {
-      console.error('📊 DEBUG: Error in fetchWorkflowData:', err);
-      console.error('📊 DEBUG: Error details:', {
-        error: err instanceof Error ? err.message : err,
-        stack: err instanceof Error ? err.stack : undefined
-      });
+      console.error('📊 Error in fetchWorkflowData:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch workflow data');
     } finally {
-      console.log('📊 DEBUG: fetchWorkflowData completed');
       setLoading(false);
     }
   }, [user]);
@@ -353,7 +325,7 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
     fetchWorkflowData();
   }, [fetchWorkflowData]);
 
-  // Set up real-time updates for workflow processing
+  // Set up real-time updates
   useRealTimeWorkflowUpdates({
     customerId: user?.id || '',
     onUpdate: debouncedRefresh
@@ -365,40 +337,40 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
     
     if (!user) return;
 
-    // Set up real-time subscriptions for both tables
+    // Set up real-time subscriptions with proper filtering
     const articlesSubscription = supabase
-      .channel('articles-changes')
+      .channel('articles-workflow-changes')
       .on('postgres_changes', 
-        { event: '*', schema: 'public', table: 'articles' },
+        { 
+          event: '*', 
+          schema: 'public', 
+          table: 'articles',
+          filter: `customer_id=in.(${user.id})`
+        },
         (payload) => {
-          console.log('📊 Articles table changed:', payload.eventType);
-          // Only refresh if this is a meaningful change
-          if (payload.eventType === 'UPDATE' || payload.eventType === 'INSERT') {
-            debouncedRefresh();
-          }
+          console.log('📊 Articles table changed:', payload.eventType, (payload.new as any)?.id);
+          debouncedRefresh();
         }
       )
       .subscribe();
 
     const previewsSubscription = supabase
-      .channel('previews-changes')
+      .channel('previews-workflow-changes')
       .on('postgres_changes', 
-        { event: '*', schema: 'public', table: 'article_previews' },
+        { 
+          event: '*', 
+          schema: 'public', 
+          table: 'article_previews',
+          filter: `user_id=eq.${user.id}`
+        },
         (payload) => {
-          console.log('📊 Article previews table changed:', payload.eventType);
-          // Only refresh if this is a meaningful change
-          if (payload.eventType === 'UPDATE' || payload.eventType === 'INSERT') {
-            debouncedRefresh();
-          }
+          console.log('📊 Article previews table changed:', payload.eventType, (payload.new as any)?.id);
+          debouncedRefresh();
         }
       )
       .subscribe();
 
-    // Reduce auto-refresh frequency to reduce load
-    const interval = setInterval(fetchWorkflowData, 60000); // 1 minute instead of 30 seconds
-
     return () => {
-      clearInterval(interval);
       supabase.removeChannel(articlesSubscription);
       supabase.removeChannel(previewsSubscription);
       
@@ -407,7 +379,7 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
         clearTimeout(debounceTimerRef.current);
       }
     };
-  }, [fetchWorkflowData, user]);
+  }, [fetchWorkflowData, user, debouncedRefresh]);
 
   return {
     items,
