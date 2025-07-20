@@ -67,7 +67,7 @@ const DebugInfo = () => {
       ).join(' ');
       
       setErrors(prev => [...prev.slice(-19), {
-        id: Date.now().toString(),
+        id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
         message,
         timestamp: new Date(),
         source: 'console',
@@ -83,7 +83,7 @@ const DebugInfo = () => {
       ).join(' ');
       
       setErrors(prev => [...prev.slice(-19), {
-        id: Date.now().toString(),
+        id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
         message,
         timestamp: new Date(),
         source: 'console',
@@ -96,7 +96,7 @@ const DebugInfo = () => {
     // Capture unhandled errors
     const handleError = (event: ErrorEvent) => {
       setErrors(prev => [...prev.slice(-19), {
-        id: Date.now().toString(),
+        id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
         message: event.message,
         stack: event.error?.stack,
         timestamp: new Date(),
@@ -107,7 +107,7 @@ const DebugInfo = () => {
 
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
       setErrors(prev => [...prev.slice(-19), {
-        id: Date.now().toString(),
+        id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
         message: `Unhandled Promise Rejection: ${event.reason}`,
         timestamp: new Date(),
         source: 'runtime',
