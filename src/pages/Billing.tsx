@@ -144,7 +144,7 @@ const Billing = () => {
                       </TableHeader>
                       <TableBody>
                         <TableRow className="border-gray-700">
-                          <TableCell className="text-gray-300 font-medium">Articles Per Monthe</TableCell>
+                          <TableCell className="text-gray-300 font-medium">Articles Per Month</TableCell>
                           {pricingPlans.map((plan) => (
                             <TableCell key={plan.name} className="text-center">
                               <span className="text-white font-semibold text-lg">{plan.postsPerMonth}</span>
