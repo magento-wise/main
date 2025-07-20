@@ -32,17 +32,21 @@ serve(async (req) => {
     // First try to get user's YouTube API key if userId is provided
     if (userId) {
       console.log('🔍 Looking for user YouTube API key...');
-      const { data: userApiKey } = await supabase
+      const { data: userApiKey, error: keyError } = await supabase
         .from('user_api_keys')
         .select('api_key')
         .eq('user_id', userId)
         .eq('api_provider', 'youtube')
         .eq('is_active', true)
-        .single();
+        .maybeSingle();
 
-      if (userApiKey?.api_key) {
+      if (keyError) {
+        console.error('❌ Error fetching user API key:', keyError);
+      } else if (userApiKey?.api_key) {
         apiKey = userApiKey.api_key;
-        console.log('🔑 Using user YouTube API key');
+        console.log('🔑 Using user YouTube API key:', apiKey.substring(0, 10) + '...');
+      } else {
+        console.log('⚠️ No user YouTube API key found, will use system key');
       }
     }
 
