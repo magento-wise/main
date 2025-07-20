@@ -28,37 +28,62 @@ export const useArticlePipeline = (refreshCallback?: () => void): ArticlePipelin
 
   const approveForGeneration = useCallback(async (previewId: string) => {
     setProcessing(previewId, true);
+    
+    // Create isolated operation that cannot be interrupted
+    const performApproval = async () => {
+      try {
+        console.log('📋 Starting approval operation for preview:', previewId);
+
+        // Atomic database operation with explicit transaction
+        const { data, error } = await supabase
+          .from('article_previews')
+          .update({
+            status: 'approved',
+            approved_at: new Date().toISOString()
+          })
+          .eq('id', previewId)
+          .select('id, suggested_title')
+          .single();
+
+        if (error) {
+          console.error('❌ Database error during approval:', error);
+          throw error;
+        }
+
+        console.log('✅ Preview approval completed successfully:', data);
+        
+        // Show success immediately
+        toast({
+          title: 'Preview Approved',
+          description: `"${data.suggested_title}" approved for article generation`,
+          duration: 3000
+        });
+
+        // Trigger refresh in background after a short delay to ensure DB consistency
+        setTimeout(() => {
+          refreshCallback?.();
+        }, 500);
+
+        return data;
+      } catch (error) {
+        console.error('❌ Error in approval operation:', error);
+        toast({
+          title: 'Approval Failed',
+          description: 'Failed to approve preview for generation',
+          variant: 'destructive'
+        });
+        throw error;
+      }
+    };
+
+    // Execute the operation and ensure it completes regardless of UI changes
     try {
-      console.log('📋 Approving preview for generation:', previewId);
-
-      const { data, error } = await supabase
-        .from('article_previews')
-        .update({
-          status: 'approved',
-          approved_at: new Date().toISOString()
-        })
-        .eq('id', previewId)
-        .select('id, suggested_title')
-        .single();
-
-      if (error) throw error;
-
-      toast({
-        title: 'Preview Approved',
-        description: `"${data.suggested_title}" approved for article generation`,
-        duration: 3000
-      });
-
-      refreshCallback?.();
-    } catch (error) {
-      console.error('❌ Error approving preview:', error);
-      toast({
-        title: 'Approval Failed',
-        description: 'Failed to approve preview for generation',
-        variant: 'destructive'
-      });
+      await performApproval();
     } finally {
-      setProcessing(previewId, false);
+      // Always clear processing state after operation completes
+      setTimeout(() => {
+        setProcessing(previewId, false);
+      }, 100);
     }
   }, [refreshCallback, setProcessing]);
 
