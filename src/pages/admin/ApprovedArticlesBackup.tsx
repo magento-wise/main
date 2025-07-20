@@ -330,23 +330,20 @@ Make the content valuable, engaging, actionable, and optimized for search engine
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('User not authenticated');
 
-      // Get the most recent active WordPress connection
-      const { data: wpCredentials, error: wpError } = await supabase
-        .from('user_wp_credentials')
-        .select('*')
+      // Get WordPress credentials from customers table
+      const { data: customer, error: wpError } = await supabase
+        .from('customers')
+        .select('wordpress_url, wordpress_username, wordpress_password')
         .eq('user_id', user.id)
-        .eq('status', 'connected')
-        .order('updated_at', { ascending: false })
-        .limit(1)
         .single();
 
-      if (wpError || !wpCredentials) {
+      if (wpError || !customer || !customer.wordpress_url) {
         throw new Error('WordPress connection not found. Please connect your WordPress site in Settings → Integrations first.');
       }
 
       // Clean URL and prepare authentication
-      const cleanUrl = wpCredentials.wp_url.replace(/\/$/, '');
-      const credentials = btoa(`${wpCredentials.wp_username}:${wpCredentials.wp_password}`);
+      const cleanUrl = customer.wordpress_url.replace(/\/$/, '');
+      const credentials = btoa(`${customer.wordpress_username}:${customer.wordpress_password}`);
 
       // Prepare post data with WordPress settings
       const postData: any = {

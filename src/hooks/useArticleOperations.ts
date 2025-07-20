@@ -6,42 +6,39 @@ import { Article } from '@/types/article';
 // New WordPress publishing function that works with the DevTools approach
 const publishToWordPressNew = async (articleData: { title: string; content: string; excerpt?: string }) => {
   try {
-    // Get WordPress credentials from user_wp_credentials table (new approach)
+    // Get WordPress credentials from customers table
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('User not authenticated');
 
     console.log('Fetching WordPress credentials for user:', user.id);
 
-    // Get the most recent active WordPress connection
-    const { data: wpCredentials, error: wpError } = await supabase
-      .from('user_wp_credentials')
-      .select('*')
+    // Get customer WordPress credentials
+    const { data: customer, error: wpError } = await supabase
+      .from('customers')
+      .select('wordpress_url, wordpress_username, wordpress_password')
       .eq('user_id', user.id)
-      .eq('status', 'connected')
-      .order('updated_at', { ascending: false })
-      .limit(1)
       .single();
 
-    console.log('WordPress credentials query result:', { wpCredentials, wpError });
+    console.log('WordPress credentials query result:', { customer, wpError });
 
     if (wpError) {
       console.error('Error fetching WordPress credentials:', wpError);
       throw new Error(`Database error: ${wpError.message}`);
     }
 
-    if (!wpCredentials) {
+    if (!customer || !customer.wordpress_url) {
       throw new Error('WordPress connection not found. Please connect your WordPress site in Integrations page first.');
     }
 
     console.log('Using WordPress credentials:', {
-      url: wpCredentials.wp_url,
-      username: wpCredentials.wp_username,
-      hasPassword: !!wpCredentials.wp_password
+      url: customer.wordpress_url,
+      username: customer.wordpress_username,
+      hasPassword: !!customer.wordpress_password
     });
 
     // Clean URL and prepare authentication
-    const cleanUrl = wpCredentials.wp_url.replace(/\/$/, '');
-    const credentials = btoa(`${wpCredentials.wp_username}:${wpCredentials.wp_password}`);
+    const cleanUrl = customer.wordpress_url.replace(/\/$/, '');
+    const credentials = btoa(`${customer.wordpress_username}:${customer.wordpress_password}`);
 
     // Prepare post data with proper typing
     const postData: { title: string; content: string; status: string; excerpt?: string } = {

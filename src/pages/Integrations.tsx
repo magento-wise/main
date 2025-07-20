@@ -32,11 +32,7 @@ const Integrations = () => {
 
       if (error) throw error;
 
-      // Also clear the user_wp_credentials table
-      await supabase
-        .from('user_wp_credentials')
-        .delete()
-        .eq('user_id', user.id);
+      // WordPress credentials are now in customers table - already cleared above
 
       toast({
         title: "WordPress Connection Reset",
