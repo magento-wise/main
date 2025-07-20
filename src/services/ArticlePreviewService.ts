@@ -62,11 +62,26 @@ export class ArticlePreviewService {
   ): Promise<void> {
     console.log('Updating preview status:', { previewId, status, feedback });
     
+    if (status === 'approved') {
+      // Use the safe approval function for approved status to prevent concurrency issues
+      const { data, error } = await supabase.rpc('approve_preview_safely', {
+        preview_id: previewId
+      });
+
+      if (error) {
+        console.error('Error approving preview safely:', error);
+        throw error;
+      }
+
+      console.log('Preview approved safely:', data);
+      return;
+    }
+
+    // For rejected status, use direct update
     const updateData: any = { 
       status,
       updated_at: new Date().toISOString(),
-      ...(feedback && { client_feedback: feedback }),
-      ...(status === 'approved' && { approved_at: new Date().toISOString() })
+      ...(feedback && { client_feedback: feedback })
     };
 
     const { error } = await supabase
