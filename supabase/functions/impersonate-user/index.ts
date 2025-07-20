@@ -59,19 +59,35 @@ serve(async (req) => {
       )
     }
 
-    // Check if the current user is an owner
+    // Check if the current user is an owner using a more direct approach
     const { data: ownerConfig, error: ownerError } = await supabaseClient
       .from('owner_config')
-      .select('*')
+      .select('owner_user_id')
       .eq('owner_user_id', currentUser.id)
-      .single()
+      .limit(1)
 
-    console.log('👑 Owner check:', !!ownerConfig, ownerError)
+    console.log('👑 Owner check results:', {
+      ownerConfig,
+      ownerError,
+      currentUserId: currentUser.id,
+      foundOwner: !!ownerConfig && ownerConfig.length > 0
+    })
 
-    if (ownerError || !ownerConfig) {
-      console.log('❌ Not an owner')
+    if (ownerError) {
+      console.log('❌ Owner check error:', ownerError)
       return new Response(
-        JSON.stringify({ success: false, error: 'Only owners can impersonate users' }),
+        JSON.stringify({ success: false, error: 'Database error checking owner status: ' + ownerError.message }),
+        { 
+          status: 500, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        }
+      )
+    }
+
+    if (!ownerConfig || ownerConfig.length === 0) {
+      console.log('❌ Not an owner - no records found')
+      return new Response(
+        JSON.stringify({ success: false, error: 'Only owners can impersonate users. User not found in owner config.' }),
         { 
           status: 403, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
