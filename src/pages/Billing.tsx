@@ -76,15 +76,16 @@ const Billing = () => {
   }
 
   return (
-    <div className="flex-1 flex flex-col">
-      <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Billing</h1>
-          <p className="text-sm text-gray-300">Manage your subscription and billing</p>
-        </div>
-      </header>
+    <div className="min-h-screen bg-gradient-to-br from-blue-800 to-blue-900">
+      <div className="flex-1 flex flex-col">
+        <header className="h-16 border-b border-white/20 bg-white/10 backdrop-blur-md flex items-center justify-between px-6">
+          <div>
+            <h1 className="text-2xl font-bold text-white">Billing</h1>
+            <p className="text-sm text-white/80">Manage your subscription and billing</p>
+          </div>
+        </header>
 
-      <main className="flex-1 p-6">
+        <main className="flex-1 p-6">
         <div className="max-w-6xl mx-auto space-y-8">
               {/* Pricing Plans Table */}
               <Card className="bg-white/10 border-white/20">
@@ -383,7 +384,8 @@ const Billing = () => {
                 </CardContent>
               </Card>
         </div>
-      </main>
+        </main>
+      </div>
     </div>
   );
 };
