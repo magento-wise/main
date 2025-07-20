@@ -32,42 +32,45 @@ export const ChannelsTab = ({ channelsData, channelsLoading }: ChannelsTabProps)
         {channelsLoading ? (
           <div className="text-center py-8 text-gray-400">Loading channels...</div>
         ) : channelsData && channelsData.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {channelsData.map((channel) => (
-              <div
-                key={channel.id}
-                className="p-4 bg-white/5 rounded-lg border border-white/10"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <Youtube className="w-4 h-4 text-red-500" />
-                    <h3 className="text-white font-medium">{channel.channel_name}</h3>
-                  </div>
-                  <Badge variant={channel.monitoring_enabled ? "default" : "secondary"}>
-                    {channel.monitoring_enabled ? 'Active' : 'Inactive'}
-                  </Badge>
-                </div>
-                <a 
-                  href={channel.channel_url} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-white hover:text-gray-300 text-sm mb-2 transition-colors underline"
+          <>
+            {console.log('🔍 Channels data:', channelsData)}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {channelsData.map((channel) => (
+                <div
+                  key={channel.id}
+                  className="p-4 bg-white/5 rounded-lg border border-white/10"
                 >
-                  <ExternalLink className="w-3 h-3" />
-                  Visit YouTube Channel
-                </a>
-                <p className="text-gray-400 text-sm mb-2">
-                  Subscribers: {channel.subscriber_count?.toLocaleString() || 'Unknown'}
-                </p>
-                <p className="text-gray-400 text-sm">
-                  Articles Generated: {channel.articles_generated || 0}
-                </p>
-                <p className="text-gray-400 text-sm">
-                  Last Checked: {channel.last_checked_at ? new Date(channel.last_checked_at).toLocaleString() : 'Never'}
-                </p>
-              </div>
-            ))}
-          </div>
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-2">
+                      <Youtube className="w-4 h-4 text-red-500" />
+                      <h3 className="text-white font-medium">{channel.channel_name}</h3>
+                    </div>
+                    <Badge variant={channel.monitoring_enabled ? "default" : "secondary"}>
+                      {channel.monitoring_enabled ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </div>
+                  <a 
+                    href={channel.channel_url} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-white hover:text-gray-300 text-sm mb-2 transition-colors underline"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    Visit YouTube Channel
+                  </a>
+                  <p className="text-gray-400 text-sm mb-2">
+                    Subscribers: {channel.subscriber_count?.toLocaleString() || 'Unknown'}
+                  </p>
+                  <p className="text-gray-400 text-sm">
+                    Articles Generated: {channel.articles_generated || 0}
+                  </p>
+                  <p className="text-gray-400 text-sm">
+                    Last Checked: {channel.last_checked_at ? new Date(channel.last_checked_at).toLocaleString() : 'Never'}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </>
         ) : (
           <div className="text-center py-8 text-gray-400">No active channels</div>
         )}
