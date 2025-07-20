@@ -424,7 +424,7 @@ const AuthorityDashboard = () => {
     switch (stage) {
       case 'processing':
         // Stage 1: Processing & Generation - includes previews awaiting approval only
-        const previewItems = articlePreviews?.filter(item => (item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') && !item.approved_at && !item.moved_to_generation_at) || [];
+        const previewItems = articlePreviews?.filter(item => (item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') && !item.approved_at && !item.moved_to_generation_at && item.status !== 'rejected') || [];
         // Articles that are queued_for_generation without content should stay here briefly, but move to awaiting_final_approval when content is ready
         const generationItems = articles?.filter(a => 
           (a.workflow_stage === 'queued_for_generation' && !a.content) || 
@@ -468,7 +468,7 @@ const AuthorityDashboard = () => {
     switch (stage) {
       case 'processing':
         // Stage 1: Processing & Generation - includes previews awaiting approval only
-        const previewItems = articlePreviews?.filter(item => (item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') && !item.approved_at && !item.moved_to_generation_at) || [];
+        const previewItems = articlePreviews?.filter(item => (item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') && !item.approved_at && !item.moved_to_generation_at && item.status !== 'rejected') || [];
         // Articles that are queued_for_generation without content should stay here briefly, but move to awaiting_final_approval when content is ready
         const generationItems = articles?.filter(a => 
           (a.workflow_stage === 'queued_for_generation' && !a.content) || 
