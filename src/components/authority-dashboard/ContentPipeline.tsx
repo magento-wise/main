@@ -35,6 +35,7 @@ interface ArticlePreview {
   status: string;
   strategic_value: string;
   created_at: string;
+  video_duration?: string;
 }
 
 interface ContentQueueItem {
@@ -43,6 +44,8 @@ interface ContentQueueItem {
   status: string;
   transcript: string;
   created_at: string;
+  video_duration?: string;
+  processed_at?: string;
 }
 
 interface ContentPipelineProps {
@@ -1000,6 +1003,26 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                 <Badge className="bg-yellow-500/20 text-yellow-300 text-sm shrink-0 ml-2 font-bold">
                   +{potentialXP} XP
                 </Badge>
+              )}
+            </div>
+            
+            {/* Clip Data Information - Duration, Upload Date, Processing Date */}
+            <div className="flex items-center gap-4 text-xs text-white/70 font-mono">
+              {item.video_duration && (
+                <span className="flex items-center gap-1">
+                  <Clock className="w-3 h-3" />
+                  Duration: {item.video_duration}
+                </span>
+              )}
+              <span className="flex items-center gap-1">
+                <ArrowRight className="w-3 h-3" />
+                Uploaded: {new Date(item.created_at).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' })}
+              </span>
+              {(isQueueItem && item.processed_at) && (
+                <span className="flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3" />
+                  Processed: {new Date(item.processed_at).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' })}
+                </span>
               )}
             </div>
             
