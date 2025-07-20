@@ -39,23 +39,23 @@ const Billing = () => {
   const pricingPlans = [
     {
       name: "STARTER",
-      price: 29,
-      postsPerMonth: 5,
+      price: 79,
+      postsPerMonth: 10,
       youtubeChannels: 3,
       automation: true,
       popular: false
     },
     {
       name: "GROWTH",
-      price: 49,
-      postsPerMonth: 10,
+      price: 119,
+      postsPerMonth: 20,
       youtubeChannels: 5,
       automation: true,
       popular: false
     },
     {
       name: "PROFESSIONAL",
-      price: 79,
+      price: 159,
       postsPerMonth: 30,
       youtubeChannels: 15,
       automation: true,
