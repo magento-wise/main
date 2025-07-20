@@ -248,30 +248,69 @@ const AIToolAPIs = () => {
     if (!user) return;
 
     try {
-      const { error } = await supabase
+      // First check if a key already exists for this provider
+      const { data: existingKey } = await supabase
         .from('user_api_keys')
-        .insert({
-          user_id: user.id,
-          api_provider: integration.type,
-          api_key: integration.apiKey,
-          api_name: integration.name,
-          is_active: true
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('api_provider', integration.type)
+        .eq('api_name', integration.name)
+        .maybeSingle();
+
+      if (existingKey) {
+        // Update existing key instead of inserting
+        const { error } = await supabase
+          .from('user_api_keys')
+          .update({
+            api_key: integration.apiKey,
+            is_active: true,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', existingKey.id);
+
+        if (error) throw error;
+
+        toast({
+          title: "API Key Updated",
+          description: `${integration.name} API key has been successfully updated and will be validated.`
         });
+      } else {
+        // Insert new key
+        const { error } = await supabase
+          .from('user_api_keys')
+          .insert({
+            user_id: user.id,
+            api_provider: integration.type,
+            api_key: integration.apiKey,
+            api_name: integration.name,
+            is_active: true
+          });
 
-      if (error) throw error;
+        if (error) throw error;
 
-      toast({
-        title: "API Key Added",
-        description: `${integration.name} API key has been successfully added and will be validated.`
-      });
+        toast({
+          title: "API Key Added",
+          description: `${integration.name} API key has been successfully added and will be validated.`
+        });
+      }
 
       setIsConnectModalOpen(false);
       await loadApiKeysWithValidation();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error adding API key:', error);
+      
+      let errorMessage = "There was an error adding your API key. Please try again.";
+      
+      // Handle specific error types
+      if (error?.code === '23505') {
+        errorMessage = `An API key for ${integration.name} already exists. Please delete the existing key first or use a different service name.`;
+      } else if (error?.message?.includes('duplicate')) {
+        errorMessage = `An API key for ${integration.name} already exists. Please delete the existing key first.`;
+      }
+      
       toast({
         title: "Failed to Add API Key",
-        description: "There was an error adding your API key. Please try again.",
+        description: errorMessage,
         variant: "destructive"
       });
     }
