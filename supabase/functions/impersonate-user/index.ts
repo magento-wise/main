@@ -12,6 +12,8 @@ serve(async (req) => {
   }
 
   try {
+    console.log('🎭 Impersonate-user function called')
+    
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
@@ -25,7 +27,10 @@ serve(async (req) => {
 
     // Get the authorization header
     const authHeader = req.headers.get('Authorization')
+    console.log('🔑 Auth header present:', !!authHeader)
+    
     if (!authHeader) {
+      console.log('❌ No authorization header')
       return new Response(
         JSON.stringify({ success: false, error: 'No authorization header' }),
         { 
@@ -40,7 +45,11 @@ serve(async (req) => {
       authHeader.replace('Bearer ', '')
     )
 
+    console.log('👤 Current user:', currentUser?.id, currentUser?.email)
+    console.log('🔒 Auth error:', authError)
+
     if (authError || !currentUser) {
+      console.log('❌ Authentication failed')
       return new Response(
         JSON.stringify({ success: false, error: 'Authentication failed' }),
         { 
@@ -57,7 +66,10 @@ serve(async (req) => {
       .eq('owner_user_id', currentUser.id)
       .single()
 
+    console.log('👑 Owner check:', !!ownerConfig, ownerError)
+
     if (ownerError || !ownerConfig) {
+      console.log('❌ Not an owner')
       return new Response(
         JSON.stringify({ success: false, error: 'Only owners can impersonate users' }),
         { 
@@ -68,8 +80,10 @@ serve(async (req) => {
     }
 
     const { userId } = await req.json()
+    console.log('🎯 Target user ID:', userId)
 
     if (!userId) {
+      console.log('❌ No user ID provided')
       return new Response(
         JSON.stringify({ success: false, error: 'User ID is required' }),
         { 
@@ -82,7 +96,10 @@ serve(async (req) => {
     // Verify the target user exists
     const { data: targetUser, error: targetUserError } = await supabaseClient.auth.admin.getUserById(userId)
 
+    console.log('👤 Target user found:', !!targetUser?.user, targetUserError)
+
     if (targetUserError || !targetUser.user) {
+      console.log('❌ Target user not found')
       return new Response(
         JSON.stringify({ success: false, error: 'Target user not found' }),
         { 
@@ -101,7 +118,10 @@ serve(async (req) => {
       }
     })
 
+    console.log('🔗 Token generation:', !!tokenData, tokenError)
+
     if (tokenError || !tokenData) {
+      console.log('❌ Failed to generate token')
       return new Response(
         JSON.stringify({ success: false, error: 'Failed to generate impersonation token' }),
         { 
@@ -126,6 +146,7 @@ serve(async (req) => {
         }
       })
 
+    console.log('✅ Impersonation successful')
     return new Response(
       JSON.stringify({ 
         success: true, 
@@ -139,9 +160,9 @@ serve(async (req) => {
     )
 
   } catch (error) {
-    console.error('Error in impersonate-user function:', error)
+    console.error('❌ Error in impersonate-user function:', error)
     return new Response(
-      JSON.stringify({ success: false, error: 'Internal server error' }),
+      JSON.stringify({ success: false, error: 'Internal server error: ' + error.message }),
       { 
         status: 500, 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
