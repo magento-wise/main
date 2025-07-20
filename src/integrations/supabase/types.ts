@@ -2057,75 +2057,93 @@ export type Database = {
       user_banner_settings: {
         Row: {
           accent_color: string | null
+          accent_color_custom: boolean | null
           ai_service_settings: Json | null
           avoid_elements: string[] | null
           banner_style: string | null
           brand_color_usage: string | null
           business_industry: string | null
+          business_industry_custom: boolean | null
           color_intensity: string | null
           complexity_level: string | null
           created_at: string | null
           customer_id: string
           default_ai_service: string | null
           design_style: string | null
+          design_style_custom: boolean | null
           id: string
           image_quality_level: string | null
           inspiration_keywords: string[] | null
           preferred_elements: string[] | null
           primary_brand_color: string | null
+          primary_color_custom: boolean | null
           secondary_brand_color: string | null
+          secondary_color_custom: boolean | null
           updated_at: string | null
           user_id: string
           visual_elements: string[] | null
           visual_mood: string | null
+          visual_mood_custom: boolean | null
         }
         Insert: {
           accent_color?: string | null
+          accent_color_custom?: boolean | null
           ai_service_settings?: Json | null
           avoid_elements?: string[] | null
           banner_style?: string | null
           brand_color_usage?: string | null
           business_industry?: string | null
+          business_industry_custom?: boolean | null
           color_intensity?: string | null
           complexity_level?: string | null
           created_at?: string | null
           customer_id: string
           default_ai_service?: string | null
           design_style?: string | null
+          design_style_custom?: boolean | null
           id?: string
           image_quality_level?: string | null
           inspiration_keywords?: string[] | null
           preferred_elements?: string[] | null
           primary_brand_color?: string | null
+          primary_color_custom?: boolean | null
           secondary_brand_color?: string | null
+          secondary_color_custom?: boolean | null
           updated_at?: string | null
           user_id: string
           visual_elements?: string[] | null
           visual_mood?: string | null
+          visual_mood_custom?: boolean | null
         }
         Update: {
           accent_color?: string | null
+          accent_color_custom?: boolean | null
           ai_service_settings?: Json | null
           avoid_elements?: string[] | null
           banner_style?: string | null
           brand_color_usage?: string | null
           business_industry?: string | null
+          business_industry_custom?: boolean | null
           color_intensity?: string | null
           complexity_level?: string | null
           created_at?: string | null
           customer_id?: string
           default_ai_service?: string | null
           design_style?: string | null
+          design_style_custom?: boolean | null
           id?: string
           image_quality_level?: string | null
           inspiration_keywords?: string[] | null
           preferred_elements?: string[] | null
           primary_brand_color?: string | null
+          primary_color_custom?: boolean | null
           secondary_brand_color?: string | null
+          secondary_color_custom?: boolean | null
           updated_at?: string | null
           user_id?: string
           visual_elements?: string[] | null
           visual_mood?: string | null
+          visual_mood_custom?: boolean | null
         }
         Relationships: [
           {

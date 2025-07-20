@@ -24,6 +24,13 @@ export interface UserBannerSettings {
   visual_elements?: string[];
   default_ai_service?: string;
   ai_service_settings?: any;
+  // Customization tracking fields
+  primary_color_custom?: boolean;
+  secondary_color_custom?: boolean;
+  accent_color_custom?: boolean;
+  design_style_custom?: boolean;
+  visual_mood_custom?: boolean;
+  business_industry_custom?: boolean;
 }
 
 export const useBannerSettings = () => {

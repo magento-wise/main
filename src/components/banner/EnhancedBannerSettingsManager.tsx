@@ -25,6 +25,13 @@ interface ExtendedBannerSettings extends UserBannerSettings {
   visual_elements?: string[];
   default_ai_service?: string;
   ai_service_settings?: any;
+  // Customization tracking fields
+  primary_color_custom?: boolean;
+  secondary_color_custom?: boolean;
+  accent_color_custom?: boolean;
+  design_style_custom?: boolean;
+  visual_mood_custom?: boolean;
+  business_industry_custom?: boolean;
 }
 
 const EnhancedBannerSettingsManager: React.FC = () => {
@@ -78,6 +85,35 @@ const EnhancedBannerSettingsManager: React.FC = () => {
             title: "Settings Auto-Populated! 🎨",
             description: "We've filled your banner settings based on your website analysis.",
           });
+        } else if (bannerSettings && data?.website_analysis_data) {
+          // Only populate fields that haven't been customized by the user
+          const websiteData = data.website_analysis_data;
+          const autoSettings = generateBannerSettingsFromWebsiteData(websiteData);
+          const updatedSettings = { ...bannerSettings };
+          
+          // Only populate colors if not customized
+          if (!bannerSettings.primary_color_custom && autoSettings.primary_brand_color) {
+            updatedSettings.primary_brand_color = autoSettings.primary_brand_color;
+          }
+          if (!bannerSettings.secondary_color_custom && autoSettings.secondary_brand_color) {
+            updatedSettings.secondary_brand_color = autoSettings.secondary_brand_color;
+          }
+          if (!bannerSettings.accent_color_custom && autoSettings.accent_color) {
+            updatedSettings.accent_color = autoSettings.accent_color;
+          }
+          
+          // Only populate other fields if not customized
+          if (!bannerSettings.design_style_custom && autoSettings.design_style) {
+            updatedSettings.design_style = autoSettings.design_style;
+          }
+          if (!bannerSettings.visual_mood_custom && autoSettings.visual_mood) {
+            updatedSettings.visual_mood = autoSettings.visual_mood;
+          }
+          if (!bannerSettings.business_industry_custom && autoSettings.business_industry) {
+            updatedSettings.business_industry = autoSettings.business_industry;
+          }
+          
+          setLocalSettings(updatedSettings);
         }
       } catch (error) {
         console.error('Error fetching customer data:', error);
@@ -217,11 +253,28 @@ const EnhancedBannerSettingsManager: React.FC = () => {
   };
 
   const updateSetting = (key: keyof ExtendedBannerSettings, value: any) => {
-    setLocalSettings(prev => ({ ...prev, [key]: value }));
+    const updates: Partial<ExtendedBannerSettings> = { [key]: value };
+    
+    // Mark field as customized by user
+    if (key === 'primary_brand_color') {
+      updates.primary_color_custom = true;
+    } else if (key === 'secondary_brand_color') {
+      updates.secondary_color_custom = true;
+    } else if (key === 'accent_color') {
+      updates.accent_color_custom = true;
+    } else if (key === 'design_style') {
+      updates.design_style_custom = true;
+    } else if (key === 'visual_mood') {
+      updates.visual_mood_custom = true;
+    } else if (key === 'business_industry') {
+      updates.business_industry_custom = true;
+    }
+    
+    setLocalSettings(prev => ({ ...prev, ...updates }));
     
     // Auto-save for color settings to ensure persistence
     if (key === 'primary_brand_color' || key === 'secondary_brand_color' || key === 'accent_color') {
-      const updatedSettings = { ...localSettings, [key]: value };
+      const updatedSettings = { ...localSettings, ...updates };
       saveBannerSettings(updatedSettings);
     }
   };
@@ -570,9 +623,14 @@ const EnhancedBannerSettingsManager: React.FC = () => {
           </CardTitle>
           <CardDescription className="text-gray-400">
             Specify what elements to include or avoid in your banners
-            {hasAutoPopulated && (
+            {hasAutoPopulated && !localSettings.primary_color_custom && !localSettings.secondary_color_custom && !localSettings.accent_color_custom && (
               <span className="block mt-2 px-3 py-2 bg-blue-600/20 text-blue-300 rounded-lg text-sm">
                 ✨ Auto-populated from your website analysis data during onboarding
+              </span>
+            )}
+            {(localSettings.primary_color_custom || localSettings.secondary_color_custom || localSettings.accent_color_custom) && (
+              <span className="block mt-2 px-3 py-2 bg-green-600/20 text-green-300 rounded-lg text-sm">
+                ✅ Your brand colors have been saved and will not be overwritten by auto-detection
               </span>
             )}
           </CardDescription>
