@@ -238,9 +238,9 @@ const WordPressPublisher = () => {
                     </div>
                     
                     <div>
-                      <Label htmlFor="wp_username">WordPress Username *</Label>
+                      <Label htmlFor="wordpress_username">WordPress Username *</Label>
                       <Input
-                        id="wp_username"
+                        id="wordpress_username"
                         type="text"
                         placeholder="Your WordPress username"
                         value={credentials.username}
@@ -250,9 +250,9 @@ const WordPressPublisher = () => {
                     </div>
 
                     <div>
-                      <Label htmlFor="wp_password">Application Password *</Label>
+                      <Label htmlFor="wordpress_password">Application Password *</Label>
                       <Input
-                        id="wp_password"
+                        id="wordpress_password"
                         type="password"
                         placeholder="Your WordPress password"
                         value={credentials.password}

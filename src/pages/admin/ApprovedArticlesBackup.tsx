@@ -326,7 +326,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
   const publishToWordPress = async (article: GeneratedArticle) => {
     setPublishingArticles(prev => new Set(prev).add(article.id));
     try {
-      // Get WordPress credentials from user_wp_credentials table
+      // Get WordPress credentials from customers table
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('User not authenticated');
 

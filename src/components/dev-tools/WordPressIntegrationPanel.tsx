@@ -14,18 +14,18 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 
 interface WordPressCredentials {
-  wp_url: string;
-  wp_username: string;
-  wp_password: string;
+  wordpress_url: string;
+  wordpress_username: string;
+  wordpress_password: string;
   status: 'connected' | 'disconnected';
 }
 
 const WordPressIntegrationPanel = () => {
   const { user } = useAuth();
   const [credentials, setCredentials] = useState<WordPressCredentials>({
-    wp_url: '',
-    wp_username: '',
-    wp_password: '',
+    wordpress_url: '',
+    wordpress_username: '',
+    wordpress_password: '',
     status: 'disconnected'
   });
   
@@ -59,9 +59,9 @@ const WordPressIntegrationPanel = () => {
 
       if (data) {
         setCredentials({
-          wp_url: data.wordpress_url || '',
-          wp_username: data.wordpress_username || '',
-          wp_password: data.wordpress_password || '',
+          wordpress_url: data.wordpress_url || '',
+          wordpress_username: data.wordpress_username || '',
+          wordpress_password: data.wordpress_password || '',
           status: data.wordpress_url ? 'connected' : 'disconnected'
         });
       }
@@ -80,7 +80,7 @@ const WordPressIntegrationPanel = () => {
       return;
     }
 
-    if (!credentials.wp_url || !credentials.wp_username || !credentials.wp_password) {
+    if (!credentials.wordpress_url || !credentials.wordpress_username || !credentials.wordpress_password) {
       toast({
         title: "Missing Information",
         description: "Please fill in all required fields.",
@@ -90,7 +90,7 @@ const WordPressIntegrationPanel = () => {
     }
 
     // Basic URL validation - format URL like your code
-    let formattedUrl = credentials.wp_url;
+    let formattedUrl = credentials.wordpress_url;
     if (!formattedUrl.startsWith('http://') && !formattedUrl.startsWith('https://')) {
       formattedUrl = 'https://' + formattedUrl;
     }
@@ -100,7 +100,7 @@ const WordPressIntegrationPanel = () => {
     try {
       // Test connection to WordPress REST API - using your approach
       const testUrl = `${formattedUrl}/wp-json/wp/v2/posts`;
-      const authCredentials = btoa(`${credentials.wp_username}:${credentials.wp_password}`);
+      const authCredentials = btoa(`${credentials.wordpress_username}:${credentials.wordpress_password}`);
       
       const response = await fetch(testUrl, {
         method: 'GET',
@@ -118,8 +118,8 @@ const WordPressIntegrationPanel = () => {
           .from('customers')
           .update({
             wordpress_url: formattedUrl,
-            wordpress_username: credentials.wp_username,
-            wordpress_password: credentials.wp_password,
+            wordpress_username: credentials.wordpress_username,
+            wordpress_password: credentials.wordpress_password,
             wordpress_default_category: 'blog',
             publishing_mode: 'manual',
             automation_status: 'active',
@@ -131,7 +131,7 @@ const WordPressIntegrationPanel = () => {
           console.warn('Warning: Failed to update customer table:', customerError.message);
         }
 
-        setCredentials(prev => ({ ...prev, wp_url: formattedUrl, status: 'connected' }));
+        setCredentials(prev => ({ ...prev, wordpress_url: formattedUrl, status: 'connected' }));
 
         toast({
           title: "Connection Successful! ✅",
@@ -218,8 +218,8 @@ const WordPressIntegrationPanel = () => {
     setIsPublishing(true);
 
     try {
-      const cleanUrl = credentials.wp_url.replace(/\/$/, '');
-      const authCredentials = btoa(`${credentials.wp_username}:${credentials.wp_password}`);
+      const cleanUrl = credentials.wordpress_url.replace(/\/$/, '');
+      const authCredentials = btoa(`${credentials.wordpress_username}:${credentials.wordpress_password}`);
 
       const postData = {
         title: postTitle,
@@ -256,7 +256,7 @@ const WordPressIntegrationPanel = () => {
 
       toast({
         title: "Article Published! 🚀",
-        description: `Your article has been published to ${credentials.wp_url}`,
+        description: `Your article has been published to ${credentials.wordpress_url}`,
       });
 
       // Clear the form
@@ -318,32 +318,32 @@ const WordPressIntegrationPanel = () => {
           {!isConnected ? (
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="wp_url" className="text-white">Website URL *</Label>
+                <Label htmlFor="wordpress_url" className="text-white">Website URL *</Label>
                 <Input
-                  id="wp_url"
+                  id="wordpress_url"
                   type="url"
                   placeholder="https://myblog.com"
-                  value={credentials.wp_url}
-                  onChange={(e) => setCredentials(prev => ({ ...prev, wp_url: e.target.value }))}
+                  value={credentials.wordpress_url}
+                  onChange={(e) => setCredentials(prev => ({ ...prev, wordpress_url: e.target.value }))}
                   className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 transition-all duration-200 focus:ring-2 focus:ring-blue-500"
                 />
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="wp_username" className="text-white">WordPress Username *</Label>
+                <Label htmlFor="wordpress_username" className="text-white">WordPress Username *</Label>
                 <Input
-                  id="wp_username"
+                  id="wordpress_username"
                   type="text"
                   placeholder="Your WordPress username"
-                  value={credentials.wp_username}
-                  onChange={(e) => setCredentials(prev => ({ ...prev, wp_username: e.target.value }))}
+                  value={credentials.wordpress_username}
+                  onChange={(e) => setCredentials(prev => ({ ...prev, wordpress_username: e.target.value }))}
                   className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 transition-all duration-200 focus:ring-2 focus:ring-blue-500"
                 />
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <Label htmlFor="wp_password" className="text-white">Application Password *</Label>
+                  <Label htmlFor="wordpress_password" className="text-white">Application Password *</Label>
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger>
@@ -356,11 +356,11 @@ const WordPressIntegrationPanel = () => {
                   </TooltipProvider>
                 </div>
                 <Input
-                  id="wp_password"
+                  id="wordpress_password"
                   type="password"
                   placeholder="Your WordPress password"
-                  value={credentials.wp_password}
-                  onChange={(e) => setCredentials(prev => ({ ...prev, wp_password: e.target.value }))}
+                  value={credentials.wordpress_password}
+                  onChange={(e) => setCredentials(prev => ({ ...prev, wordpress_password: e.target.value }))}
                   className="bg-white/10 border-white/20 text-white placeholder:text-gray-400 transition-all duration-200 focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -389,7 +389,7 @@ const WordPressIntegrationPanel = () => {
                 <CheckCircle className="w-5 h-5 text-green-400" />
                 <div>
                   <p className="font-medium text-green-300">Successfully Connected!</p>
-                  <p className="text-sm text-green-400">{credentials.wp_url}</p>
+                  <p className="text-sm text-green-400">{credentials.wordpress_url}</p>
                 </div>
               </div>
               <Button
