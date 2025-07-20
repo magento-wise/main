@@ -1,11 +1,12 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Youtube } from 'lucide-react';
+import { Youtube, ExternalLink } from 'lucide-react';
 
 interface Channel {
   id: string;
   channel_name: string;
+  channel_url: string;
   monitoring_enabled: boolean;
   subscriber_count: number;
   articles_generated: number;
@@ -46,6 +47,15 @@ export const ChannelsTab = ({ channelsData, channelsLoading }: ChannelsTabProps)
                     {channel.monitoring_enabled ? 'Active' : 'Inactive'}
                   </Badge>
                 </div>
+                <a 
+                  href={channel.channel_url} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-red-400 hover:text-red-300 text-sm mb-2 transition-colors"
+                >
+                  <ExternalLink className="w-3 h-3" />
+                  Visit YouTube Channel
+                </a>
                 <p className="text-gray-400 text-sm mb-2">
                   Subscribers: {channel.subscriber_count?.toLocaleString() || 'Unknown'}
                 </p>
