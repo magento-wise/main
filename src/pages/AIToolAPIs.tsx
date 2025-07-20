@@ -415,7 +415,7 @@ const AIToolAPIs = () => {
 
   if (loading) {
     return (
-      <div className="min-h-full bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100 p-6">
+      <div className="min-h-full bg-gradient-to-br from-blue-400 via-blue-200 to-slate-100 p-6">
         <div className="max-w-7xl mx-auto">
           <div className="text-center py-12">
             <RefreshCw className="w-8 h-8 animate-spin text-primary mx-auto mb-4" />
@@ -427,9 +427,9 @@ const AIToolAPIs = () => {
   }
 
   return (
-    <div className="min-h-full bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100 p-6 space-y-6">
+    <div className="min-h-full bg-gradient-to-br from-blue-400 via-blue-200 to-slate-100 p-6 space-y-6">
       {/* Enhanced Header */}
-      <Card className="bg-card/95 backdrop-blur-md border">
+      <Card className="bg-white/80 backdrop-blur-md border border-white/20 shadow-lg">
         <CardContent className="p-6">
           <div className="flex items-center justify-between mb-4">
             <div>
@@ -485,7 +485,7 @@ const AIToolAPIs = () => {
       </Card>
 
       {/* Search and Filters */}
-      <Card>
+      <Card className="bg-white/80 backdrop-blur-md border border-white/20 shadow-lg">
         <CardContent className="p-4">
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-3 text-muted-foreground" />
@@ -502,7 +502,7 @@ const AIToolAPIs = () => {
       {/* Service Groups */}
       <div className="space-y-6">
         {serviceGroups.map((group) => (
-          <Card key={group.name}>
+          <Card key={group.name} className="bg-white/80 backdrop-blur-md border border-white/20 shadow-lg">
             {/* Group Header */}
             <CardHeader className="border-b">
               <div className="flex items-center justify-between">
