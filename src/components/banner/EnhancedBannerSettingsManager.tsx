@@ -318,30 +318,75 @@ const EnhancedBannerSettingsManager: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <Label className="text-white">Primary Brand Color</Label>
-              <Input
-                type="color"
-                value={localSettings.primary_brand_color || '#6366f1'}
-                onChange={(e) => updateSetting('primary_brand_color', e.target.value)}
-                className="bg-white/5 border-white/20 h-12"
-              />
+              <div className="flex gap-2">
+                <Input
+                  type="color"
+                  value={localSettings.primary_brand_color || '#6366f1'}
+                  onChange={(e) => updateSetting('primary_brand_color', e.target.value)}
+                  className="bg-white/5 border-white/20 h-12 w-16 flex-shrink-0"
+                />
+                <Input
+                  type="text"
+                  value={localSettings.primary_brand_color || '#6366f1'}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    // Allow typing and validate hex color format
+                    if (value.match(/^#[0-9A-Fa-f]{0,6}$/)) {
+                      updateSetting('primary_brand_color', value);
+                    }
+                  }}
+                  placeholder="#004aad"
+                  className="bg-white/5 border-white/20 text-white flex-1"
+                />
+              </div>
             </div>
             <div>
               <Label className="text-white">Secondary Brand Color</Label>
-              <Input
-                type="color"
-                value={localSettings.secondary_brand_color || '#8b5cf6'}
-                onChange={(e) => updateSetting('secondary_brand_color', e.target.value)}
-                className="bg-white/5 border-white/20 h-12"
-              />
+              <div className="flex gap-2">
+                <Input
+                  type="color"
+                  value={localSettings.secondary_brand_color || '#8b5cf6'}
+                  onChange={(e) => updateSetting('secondary_brand_color', e.target.value)}
+                  className="bg-white/5 border-white/20 h-12 w-16 flex-shrink-0"
+                />
+                <Input
+                  type="text"
+                  value={localSettings.secondary_brand_color || '#8b5cf6'}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    // Allow typing and validate hex color format
+                    if (value.match(/^#[0-9A-Fa-f]{0,6}$/)) {
+                      updateSetting('secondary_brand_color', value);
+                    }
+                  }}
+                  placeholder="#8b5cf6"
+                  className="bg-white/5 border-white/20 text-white flex-1"
+                />
+              </div>
             </div>
             <div>
               <Label className="text-white">Accent Color</Label>
-              <Input
-                type="color"
-                value={localSettings.accent_color || '#f59e0b'}
-                onChange={(e) => updateSetting('accent_color', e.target.value)}
-                className="bg-white/5 border-white/20 h-12"
-              />
+              <div className="flex gap-2">
+                <Input
+                  type="color"
+                  value={localSettings.accent_color || '#f59e0b'}
+                  onChange={(e) => updateSetting('accent_color', e.target.value)}
+                  className="bg-white/5 border-white/20 h-12 w-16 flex-shrink-0"
+                />
+                <Input
+                  type="text"
+                  value={localSettings.accent_color || '#f59e0b'}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    // Allow typing and validate hex color format
+                    if (value.match(/^#[0-9A-Fa-f]{0,6}$/)) {
+                      updateSetting('accent_color', value);
+                    }
+                  }}
+                  placeholder="#f59e0b"
+                  className="bg-white/5 border-white/20 text-white flex-1"
+                />
+              </div>
             </div>
           </div>
           
