@@ -423,9 +423,14 @@ const AuthorityDashboard = () => {
     let stageItems: any[] = [];
     switch (stage) {
       case 'processing':
-        // Stage 1: Processing & Generation - includes both previews and articles being generated
+        // Stage 1: Processing & Generation - includes previews awaiting approval only
         const previewItems = articlePreviews?.filter(item => (item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') && !item.approved_at && !item.moved_to_generation_at) || [];
-        const generationItems = articles?.filter(a => a.workflow_stage === 'queued_for_generation' || a.workflow_stage === 'full_generation' || a.workflow_stage === 'generating_full_article' || a.status === 'generating') || [];
+        // Articles that are queued_for_generation without content should stay here briefly, but move to awaiting_final_approval when content is ready
+        const generationItems = articles?.filter(a => 
+          (a.workflow_stage === 'queued_for_generation' && !a.content) || 
+          a.workflow_stage === 'generating_full_article' || 
+          a.status === 'generating'
+        ) || [];
         stageItems = [...previewItems, ...generationItems];
         console.log('Processing items found:', stageItems.length, stageItems);
         break;
@@ -433,6 +438,7 @@ const AuthorityDashboard = () => {
         // Stage 2: Awaiting Final Approval - articles with content ready for final approval
         stageItems = articles?.filter(a => 
           a.workflow_stage === 'awaiting_final_approval' || 
+          (a.workflow_stage === 'queued_for_generation' && a.content) ||
           (a.content && !a.final_approval_at && (a.workflow_stage === 'full_generation' || a.workflow_stage === 'draft'))
         ) || [];
         break;
@@ -461,15 +467,21 @@ const AuthorityDashboard = () => {
     let stageItems: any[] = [];
     switch (stage) {
       case 'processing':
-        // Stage 1: Processing & Generation - includes both previews and articles being generated
+        // Stage 1: Processing & Generation - includes previews awaiting approval only
         const previewItems = articlePreviews?.filter(item => (item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') && !item.approved_at && !item.moved_to_generation_at) || [];
-        const generationItems = articles?.filter(a => a.workflow_stage === 'queued_for_generation' || a.workflow_stage === 'full_generation' || a.workflow_stage === 'generating_full_article' || a.status === 'generating') || [];
+        // Articles that are queued_for_generation without content should stay here briefly, but move to awaiting_final_approval when content is ready
+        const generationItems = articles?.filter(a => 
+          (a.workflow_stage === 'queued_for_generation' && !a.content) || 
+          a.workflow_stage === 'generating_full_article' || 
+          a.status === 'generating'
+        ) || [];
         stageItems = [...previewItems, ...generationItems];
         break;
       case 'awaiting_final_approval':
         // Stage 2: Awaiting Final Approval - articles with content ready for final approval
         stageItems = articles?.filter(a => 
           a.workflow_stage === 'awaiting_final_approval' || 
+          (a.workflow_stage === 'queued_for_generation' && a.content) ||
           (a.content && !a.final_approval_at && (a.workflow_stage === 'full_generation' || a.workflow_stage === 'draft'))
         ) || [];
         break;
