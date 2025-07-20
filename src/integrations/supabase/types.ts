@@ -352,7 +352,6 @@ export type Database = {
       article_previews: {
         Row: {
           approved_at: string | null
-          channel_name: string | null
           client_feedback: string | null
           created_at: string
           customer_id: string
@@ -368,12 +367,10 @@ export type Database = {
           user_id: string
           video_duration: string | null
           video_id: string
-          video_title: string | null
-          video_url: string | null
+          video_uuid: string | null
         }
         Insert: {
           approved_at?: string | null
-          channel_name?: string | null
           client_feedback?: string | null
           created_at?: string
           customer_id: string
@@ -389,12 +386,10 @@ export type Database = {
           user_id: string
           video_duration?: string | null
           video_id: string
-          video_title?: string | null
-          video_url?: string | null
+          video_uuid?: string | null
         }
         Update: {
           approved_at?: string | null
-          channel_name?: string | null
           client_feedback?: string | null
           created_at?: string
           customer_id?: string
@@ -410,8 +405,7 @@ export type Database = {
           user_id?: string
           video_duration?: string | null
           video_id?: string
-          video_title?: string | null
-          video_url?: string | null
+          video_uuid?: string | null
         }
         Relationships: [
           {
@@ -428,13 +422,19 @@ export type Database = {
             referencedRelation: "articles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "article_previews_video_uuid_fkey"
+            columns: ["video_uuid"]
+            isOneToOne: false
+            referencedRelation: "videos"
+            referencedColumns: ["id"]
+          },
         ]
       }
       articles: {
         Row: {
           analytics_data: Json | null
           auto_publish_enabled: boolean | null
-          channel_name: string | null
           content: string | null
           created_at: string | null
           customer_id: string
@@ -454,13 +454,13 @@ export type Database = {
           status: string | null
           title: string
           video_id: string | null
+          video_uuid: string | null
           wordpress_post_id: number | null
           workflow_stage: string | null
         }
         Insert: {
           analytics_data?: Json | null
           auto_publish_enabled?: boolean | null
-          channel_name?: string | null
           content?: string | null
           created_at?: string | null
           customer_id: string
@@ -480,13 +480,13 @@ export type Database = {
           status?: string | null
           title: string
           video_id?: string | null
+          video_uuid?: string | null
           wordpress_post_id?: number | null
           workflow_stage?: string | null
         }
         Update: {
           analytics_data?: Json | null
           auto_publish_enabled?: boolean | null
-          channel_name?: string | null
           content?: string | null
           created_at?: string | null
           customer_id?: string
@@ -506,6 +506,7 @@ export type Database = {
           status?: string | null
           title?: string
           video_id?: string | null
+          video_uuid?: string | null
           wordpress_post_id?: number | null
           workflow_stage?: string | null
         }
@@ -522,6 +523,13 @@ export type Database = {
             columns: ["source_channel_id"]
             isOneToOne: false
             referencedRelation: "youtube_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "articles_video_uuid_fkey"
+            columns: ["video_uuid"]
+            isOneToOne: false
+            referencedRelation: "videos"
             referencedColumns: ["id"]
           },
         ]
@@ -2398,6 +2406,45 @@ export type Database = {
           wp_password?: string
           wp_url?: string
           wp_username?: string
+        }
+        Relationships: []
+      }
+      videos: {
+        Row: {
+          channel_id: string | null
+          channel_name: string | null
+          created_at: string
+          duration: string | null
+          id: string
+          title: string | null
+          transcript: string | null
+          updated_at: string
+          url: string | null
+          video_id: string
+        }
+        Insert: {
+          channel_id?: string | null
+          channel_name?: string | null
+          created_at?: string
+          duration?: string | null
+          id?: string
+          title?: string | null
+          transcript?: string | null
+          updated_at?: string
+          url?: string | null
+          video_id: string
+        }
+        Update: {
+          channel_id?: string | null
+          channel_name?: string | null
+          created_at?: string
+          duration?: string | null
+          id?: string
+          title?: string | null
+          transcript?: string | null
+          updated_at?: string
+          url?: string | null
+          video_id?: string
         }
         Relationships: []
       }
