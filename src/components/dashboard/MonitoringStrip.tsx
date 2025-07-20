@@ -183,7 +183,7 @@ const MonitoringStrip: React.FC = () => {
 
       // Process pipeline stats
       const stats: PipelineStats = {
-        awaitingReview: previews?.filter(p => p.status === 'processing').length || 0,
+        awaitingReview: previews?.filter(p => p.status === 'generating').length || 0,
         generationStage: articles?.filter(a => a.workflow_stage === 'queued_for_generation' || a.workflow_stage === 'generating').length || 0,
         finalApproval: articles?.filter(a => a.workflow_stage === 'awaiting_final_approval').length || 0,
         bannerApproval: articles?.filter(a => a.workflow_stage === 'awaiting_banner_approval').length || 0,

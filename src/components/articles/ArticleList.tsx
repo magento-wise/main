@@ -5,26 +5,7 @@ import { BulkActionsBar } from './BulkActionsBar';
 import { useArticleData } from '@/hooks/useArticleData';
 import { useBulkArticleOperations } from '@/hooks/useBulkArticleOperations';
 import { useArticleOperations } from '@/hooks/useArticleOperations';
-
-interface Article {
-  id: string;
-  title: string;
-  content?: string;
-  excerpt?: string;
-  video_id?: string;
-  channel_name?: string;
-  status: 'pending' | 'approved' | 'published' | 'rejected';
-  featured_image_url?: string;
-  wordpress_post_id?: number;
-  created_at: string;
-  published_at?: string;
-  enhanced_by?: string;
-  enhanced_at?: string;
-  analytics_data?: {
-    strategy_settings_used?: any;
-    generation_metadata?: any;
-  };
-}
+import { Article } from '@/types/article';
 
 interface ArticleListProps {
   customerId: string;
@@ -127,7 +108,7 @@ const ArticleList = ({
     const searchTerm = searchValue.toLowerCase();
     const titleMatch = article.title.toLowerCase().includes(searchTerm);
     const contentMatch = article.content && article.content.toLowerCase().includes(searchTerm);
-    const channelMatch = article.channel_name && article.channel_name.toLowerCase().includes(searchTerm);
+    const channelMatch = article.video_id && article.video_id.toLowerCase().includes(searchTerm);
     const statusMatch = article.status.toLowerCase().includes(searchTerm);
     
     return titleMatch || contentMatch || channelMatch || statusMatch;

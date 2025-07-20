@@ -74,7 +74,7 @@ const ProcessingDashboard: React.FC = () => {
 
       articlesData?.forEach((article) => {
         if (article.status === 'pending') newStats.pending++;
-        else if (article.status === 'processing') newStats.processing++;
+        else if (article.status === 'generating') newStats.processing++;
         else if (article.status === 'published') newStats.completed++;
         else newStats.error++;
       });

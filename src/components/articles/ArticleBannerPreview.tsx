@@ -41,11 +41,20 @@ const ArticleBannerPreview: React.FC<ArticleBannerPreviewProps> = ({
     if (!user?.id) return;
     
     try {
+      // Get customer ID first
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+      
+      if (!customer) return;
+
       const { data, error } = await supabase
         .from('article_banners')
         .select('*')
         .eq('article_id', articleId)
-        .eq('user_id', user.id)
+        .eq('customer_id', customer.id)
         .eq('generation_status', 'completed')
         .order('created_at', { ascending: false })
         .limit(1)
