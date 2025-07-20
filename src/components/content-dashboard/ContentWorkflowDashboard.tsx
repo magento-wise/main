@@ -201,15 +201,10 @@ const ContentWorkflowDashboard = () => {
       
       console.log('🔧 Making database request to approve preview...');
       
-      // Update preview status to approved
-      const { data, error: updateError } = await supabase
-        .from('article_previews')
-        .update({
-          status: 'approved',
-          approved_at: new Date().toISOString()
-        })
-        .eq('id', previewId)
-        .select();
+      // Use the atomic approval function to avoid trigger conflicts
+      const { data, error: updateError } = await supabase.rpc('approve_preview_safely', {
+        preview_id: previewId
+      });
 
       console.log('🔧 Database response:', { data, error: updateError });
 
