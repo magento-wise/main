@@ -17,6 +17,25 @@ const ContentWorkflowDashboard = () => {
   const [disappearingIds, setDisappearingIds] = useState<Set<string>>(new Set());
   const { addNotification, updateNotification } = useProcessingNotifications();
 
+  // Clean up locallyApprovedIds when items move to different stages
+  React.useEffect(() => {
+    setLocallyApprovedIds(prev => {
+      const newSet = new Set(prev);
+      let changed = false;
+      
+      // Remove items that are no longer in processing stage
+      for (const id of prev) {
+        const item = items.find(i => i.id === id);
+        if (!item || item.stage !== 'processing') {
+          newSet.delete(id);
+          changed = true;
+        }
+      }
+      
+      return changed ? newSet : prev;
+    });
+  }, [items]);
+
   const handleAction = async (action: string, itemId: string) => {
     if (!user) {
       console.log('No user found, skipping action');
@@ -639,25 +658,6 @@ const ContentWorkflowDashboard = () => {
       </div>
     );
   }
-
-  // Clean up locallyApprovedIds when items move to different stages
-  React.useEffect(() => {
-    setLocallyApprovedIds(prev => {
-      const newSet = new Set(prev);
-      let changed = false;
-      
-      // Remove items that are no longer in processing stage
-      for (const id of prev) {
-        const item = items.find(i => i.id === id);
-        if (!item || item.stage !== 'processing') {
-          newSet.delete(id);
-          changed = true;
-        }
-      }
-      
-      return changed ? newSet : prev;
-    });
-  }, [items]);
 
   // Group items by stage with local state filtering
   const stageGroups = {
