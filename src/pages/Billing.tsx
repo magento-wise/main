@@ -55,7 +55,7 @@ const Billing = () => {
     },
     {
       name: "PROFESSIONAL",
-      price: 79,
+      price: 159,
       postsPerMonth: 15,
       youtubeChannels: 10,
       automation: true,
