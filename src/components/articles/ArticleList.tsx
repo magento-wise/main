@@ -29,7 +29,6 @@ const ArticleList = ({
   onTotalCountChange,
   onFilteredCountChange
 }: ArticleListProps) => {
-  const [selectedArticles, setSelectedArticles] = useState<string[]>([]);
   const [filteredArticles, setFilteredArticles] = useState<Article[]>([]);
   const [channelOptions, setChannelOptions] = useState<any[]>([]);
 
@@ -52,8 +51,26 @@ const ArticleList = ({
     onFilteredCountChange
   });
 
-  const { publishToWordPress, loading: isPublishing } = useArticleOperations();
-  const { enhanceMultipleArticles, publishMultipleToWordPress } = useBulkArticleOperations();
+  const {
+    handleStatusUpdate
+  } = useArticleOperations(setArticles, () => {});
+
+  const {
+    selectedArticles,
+    setSelectedArticles,
+    handleBulkStatusUpdate,
+    handleBulkDelete,
+    handleBulkExport
+  } = useBulkArticleOperations(articles, setArticles);
+
+  // Bulk action handlers
+  const handleBulkApprove = async (ids: string[]) => {
+    await handleBulkStatusUpdate('approved');
+  };
+
+  const handleBulkReject = async (ids: string[]) => {
+    await handleBulkStatusUpdate('rejected');
+  };
 
   // Filter articles based on search
   useEffect(() => {
@@ -116,14 +133,6 @@ const ArticleList = ({
     console.log('Viewing article:', article);
   };
 
-  const handleStatusUpdate = (id: string, status: Article['status']) => {
-    setArticles(prevArticles => 
-      prevArticles.map(article => 
-        article.id === id ? { ...article, status } : article
-      )
-    );
-  };
-
   const isAllSelected = selectedArticles.length === filteredArticles.length && filteredArticles.length > 0;
 
   if (loading) {
@@ -158,10 +167,13 @@ const ArticleList = ({
       {selectedArticles.length > 0 && (
         <BulkActionsBar
           selectedCount={selectedArticles.length}
-          onEnhanceSelected={() => enhanceMultipleArticles(selectedArticles)}
-          onPublishSelected={() => publishMultipleToWordPress(selectedArticles)}
+          selectedArticles={selectedArticles}
           onClearSelection={() => setSelectedArticles([])}
-          isProcessing={isPublishing}
+          onBulkApprove={handleBulkApprove}
+          onBulkReject={handleBulkReject}
+          onBulkDelete={() => handleBulkDelete(selectedArticles)}
+          onBulkExport={() => handleBulkExport(selectedArticles)}
+          publishingMode={publishingMode as 'automatic' | 'manual'}
         />
       )}
 
@@ -172,7 +184,7 @@ const ArticleList = ({
         onToggleSelectAll={handleToggleSelectAll}
         onViewArticle={handleViewArticle}
         onStatusUpdate={handleStatusUpdate}
-        publishingMode={publishingMode}
+        publishingMode={publishingMode as 'automatic' | 'manual'}
         isAllSelected={isAllSelected}
         customerWordPressUrl={customerWordPressUrl}
         onRefresh={loadArticles}

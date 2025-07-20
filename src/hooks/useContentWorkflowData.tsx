@@ -164,7 +164,7 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
       // Fetch articles and article_previews with clear separation
       const [{ data: articles, error: articlesError }, { data: articlePreviews, error: previewsError }] = await Promise.all([
         supabase
-          .from('articles')
+          .from('articles_with_video_info')
           .select(`
             id,
             title,
@@ -172,9 +172,9 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
             excerpt,
             status,
             workflow_stage,
-            channel_name,
             video_id,
-            featured_image_url,
+            video_title,
+            video_url,
             created_at,
             queued_for_generation_at,
             full_article_generated_at,
@@ -193,16 +193,17 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
             id,
             suggested_title,
             status,
-            channel_name,
             video_id,
-            video_title,
-            video_url,
             summary,
             strategic_value,
             video_duration,
             created_at,
             updated_at,
-            generation_article_id
+            generation_article_id,
+            videos!article_previews_video_uuid_fkey(
+              title,
+              url
+            )
           `)
            .eq('user_id', user.id)
            .eq('status', 'pending')  // ONLY pending previews for Processing stage
@@ -241,15 +242,16 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
         
         console.log('📊 Processing preview:', preview.id, preview.suggested_title);
 
+        const videoInfo = (preview as any).videos;
+        
         workflowItems.push({
           id: preview.id,
           title: preview.suggested_title,
           stage: 'processing',
           status: preview.status || 'pending',
-          channel_name: preview.channel_name,
-          video_url: preview.video_url,
+          video_url: videoInfo?.url,
           video_id: preview.video_id,
-          video_title: preview.video_title,
+          video_title: videoInfo?.title,
           video_duration: preview.video_duration,
           summary: preview.summary,
           strategic_value: preview.strategic_value,
@@ -288,12 +290,11 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
           stage,
           status: article.status,
           workflow_stage: article.workflow_stage,
-          channel_name: article.channel_name,
-          video_url: article.video_id ? `https://youtube.com/watch?v=${article.video_id}` : undefined,
+          video_url: article.video_url,
           video_id: article.video_id,
+          video_title: article.video_title,
           content: article.content,
           excerpt: article.excerpt,
-          featured_image_url: article.featured_image_url,
           word_count: analytics.word_count as number,
           quality_score: analytics.quality_score as number,
           reading_time_minutes: analytics.reading_time_minutes as number,

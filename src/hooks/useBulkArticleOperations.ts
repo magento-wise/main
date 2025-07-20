@@ -2,24 +2,7 @@
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
-
-interface Article {
-  id: string;
-  title: string;
-  content?: string;
-  excerpt?: string;
-  video_id?: string;
-  channel_name?: string;
-  status: 'pending' | 'approved' | 'published' | 'rejected';
-  featured_image_url?: string;
-  wordpress_post_id?: number;
-  created_at: string;
-  published_at?: string;
-  analytics_data?: {
-    strategy_settings_used?: any;
-    generation_metadata?: any;
-  };
-}
+import { Article } from '@/types/article';
 
 export const useBulkArticleOperations = (
   articles: Article[],

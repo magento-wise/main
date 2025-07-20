@@ -275,7 +275,7 @@ Return the response as JSON in this format:
         title: content.title,
         content: content.content,
         excerpt: content.excerpt,
-        status: 'ready', // Valid status value from constraint
+        status: 'completed', // Valid status value from constraint
         workflow_stage: 'awaiting_final_approval',
         full_article_generated_at: new Date().toISOString()
       })
@@ -383,7 +383,7 @@ Return the response as JSON in this format:
       await supabase
         .from('articles')
         .update({ 
-          status: 'error',
+          status: 'failed',
           workflow_stage: 'error'
         })
         .eq('id', articleId);

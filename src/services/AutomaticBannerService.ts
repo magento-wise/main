@@ -113,7 +113,7 @@ export class AutomaticBannerService {
     try {
       const { error } = await supabase
         .from('articles')
-        .update({ featured_image_url: bannerUrl })
+        .update({ workflow_stage: 'banner_generated' })
         .eq('id', articleId);
 
       if (error) {

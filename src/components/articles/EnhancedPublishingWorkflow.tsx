@@ -27,13 +27,10 @@ interface Article {
   content: string;
   excerpt: string;
   status: string;
-  channel_name?: string;
-  video_id?: string;
   customer_id: string;
   created_at: string;
   published_at?: string;
   wordpress_post_id?: number;
-  featured_image_url?: string;
 }
 
 interface BannerInfo {
@@ -99,13 +96,10 @@ const EnhancedPublishingWorkflow: React.FC<EnhancedPublishingWorkflowProps> = ({
             content,
             excerpt,
             status,
-            channel_name,
-            video_id,
             customer_id,
             created_at,
             published_at,
-            wordpress_post_id,
-            featured_image_url
+            wordpress_post_id
           )
         `)
         .eq('customer_id', customerId)
@@ -247,8 +241,7 @@ const EnhancedPublishingWorkflow: React.FC<EnhancedPublishingWorkflowProps> = ({
         .update({ 
           status: 'published',
           published_at: new Date().toISOString(),
-          wordpress_post_id: result.id,
-          featured_image_url: item.banner?.banner_url || null
+          wordpress_post_id: result.id
         })
         .eq('id', item.article.id);
 
@@ -396,9 +389,7 @@ const EnhancedPublishingWorkflow: React.FC<EnhancedPublishingWorkflowProps> = ({
                           {getStatusText(item.status)}
                         </Badge>
                       </div>
-                      {item.article?.channel_name && (
-                        <span>Channel: {item.article.channel_name}</span>
-                      )}
+                      <span>Article ID: {item.article?.id}</span>
                       <span>Scheduled: {new Date(item.scheduled_date).toLocaleString()}</span>
                     </div>
                     
