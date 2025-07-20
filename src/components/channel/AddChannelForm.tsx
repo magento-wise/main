@@ -47,12 +47,16 @@ const AddChannelForm: React.FC<AddChannelFormProps> = ({
   const validateChannelWithBackend = async (channelId: string): Promise<ChannelValidationResult> => {
     console.log('🔍 Starting backend validation for channel:', channelId);
     try {
+      // Get current user to pass to edge function
+      const { data: { user } } = await supabase.auth.getUser();
+      
       const {
         data,
         error
       } = await supabase.functions.invoke('validate-youtube-channel', {
         body: {
-          channelId
+          channelId,
+          userId: user?.id
         }
       });
       if (error) {

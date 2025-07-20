@@ -14,7 +14,7 @@ serve(async (req) => {
   }
 
   try {
-    const { channelId } = await req.json();
+    const { channelId, userId } = await req.json();
     
     if (!channelId) {
       throw new Error('Channel ID is required');
@@ -27,20 +27,41 @@ serve(async (req) => {
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    // Get system YouTube API key
-    const apiKey = Deno.env.get('YOUTUBE_API_KEY');
-    if (!apiKey) {
-      console.error('❌ System YouTube API key not configured');
-      return new Response(JSON.stringify({
-        success: false,
-        error: 'YouTube API key not configured'
-      }), {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      });
+    let apiKey: string | null = null;
+
+    // First try to get user's YouTube API key if userId is provided
+    if (userId) {
+      console.log('🔍 Looking for user YouTube API key...');
+      const { data: userApiKey } = await supabase
+        .from('user_api_keys')
+        .select('api_key')
+        .eq('user_id', userId)
+        .eq('api_provider', 'youtube')
+        .eq('is_active', true)
+        .single();
+
+      if (userApiKey?.api_key) {
+        apiKey = userApiKey.api_key;
+        console.log('🔑 Using user YouTube API key');
+      }
     }
 
-    console.log(`🔑 Using system YouTube API key: ${apiKey.substring(0, 10)}...`);
+    // Fallback to system YouTube API key
+    if (!apiKey) {
+      apiKey = Deno.env.get('YOUTUBE_API_KEY');
+      if (!apiKey) {
+        console.error('❌ No YouTube API key available (system or user)');
+        return new Response(JSON.stringify({
+          success: false,
+          error: 'YouTube API key not configured. Please add your YouTube API key in the AI Tools settings.',
+          message: 'No API key available'
+        }), {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        });
+      }
+      console.log(`🔑 Using system YouTube API key: ${apiKey.substring(0, 10)}...`);
+    }
 
     try {
       let actualChannelId = channelId;
