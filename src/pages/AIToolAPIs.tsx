@@ -415,7 +415,7 @@ const AIToolAPIs = () => {
 
   if (loading) {
     return (
-      <div className="p-6">
+      <div className="min-h-full bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100 p-6">
         <div className="max-w-7xl mx-auto">
           <div className="text-center py-12">
             <RefreshCw className="w-8 h-8 animate-spin text-primary mx-auto mb-4" />
@@ -427,7 +427,7 @@ const AIToolAPIs = () => {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="min-h-full bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100 p-6 space-y-6">
       {/* Enhanced Header */}
       <Card className="bg-card/95 backdrop-blur-md border">
         <CardContent className="p-6">
