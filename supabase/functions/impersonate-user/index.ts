@@ -139,7 +139,7 @@ serve(async (req) => {
       type: 'magiclink',
       email: targetUser.user.email!,
       options: {
-        redirectTo: `${req.headers.get('origin') || 'http://localhost:3000'}/`,
+        redirectTo: `${req.headers.get('origin') || 'http://localhost:3000'}/dashboard`,
       }
     })
 
