@@ -1041,6 +1041,7 @@ const AuthorityDashboard = () => {
 
   // Handle approval with animation sequence
   const handleApproveWithAnimation = async (item: any) => {
+    console.log('🔍 Starting handleApproveWithAnimation for item:', item.id);
     const itemId = item.id;
     setApprovingId(itemId);
     try {
