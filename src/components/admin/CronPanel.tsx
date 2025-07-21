@@ -9,6 +9,7 @@ import WaitingQueueTable from './cron/WaitingQueueTable';
 import CronScheduleOverview from './cron/CronScheduleOverview';
 import CronStatusCards from './cron/CronStatusCards';
 import YouTubeQuotaManager from './YouTubeQuotaManager';
+import AccountCleanupManager from './AccountCleanupManager';
 
 const CronPanel = () => {
   return (
@@ -30,6 +31,9 @@ const CronPanel = () => {
 
       {/* YouTube Quota Manager */}
       <YouTubeQuotaManager />
+
+      {/* Account Cleanup Manager */}
+      <AccountCleanupManager />
 
       {/* Schedule Overview */}
       <CronScheduleOverview />
