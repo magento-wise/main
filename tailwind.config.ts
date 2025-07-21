@@ -20,7 +20,7 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				sans: ['Source Sans Pro', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+				sans: ['Wix Madefor Text', 'ui-sans-serif', 'system-ui', 'sans-serif'],
 			},
 			colors: {
 				border: 'hsl(var(--border))',
