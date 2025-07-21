@@ -373,17 +373,18 @@ const ProcessingDashboard: React.FC = () => {
               .eq('id', itemId);
             
             toast({
-              title: 'Article Rejected',
-              description: 'Article removed from queue',
+              title: 'Preview Rejected',
+              description: 'Preview removed from queue',
               duration: 3000
             });
           } else {
-            // This is an article - update articles table
+            // This is an article - update articles table with both status and workflow_stage
             console.log('🔄 Rejecting article:', itemId);
             await supabase
               .from('articles')
               .update({ 
                 status: 'rejected',
+                workflow_stage: 'rejected',
                 rejected_at: new Date().toISOString(),
                 source_video_id: item.video_id || null
               })
@@ -431,8 +432,12 @@ const ProcessingDashboard: React.FC = () => {
   const filterArticlesByStatus = (status: string) => {
     switch (status) {
       case 'processing':
-        // Only show pending articles in Processing & Generation tab
-        return articles.filter(a => a.status === 'pending');
+        // Show pending articles and articles in generation workflow, BUT exclude rejected ones
+        return articles.filter(a => 
+          (a.status === 'pending' || a.workflow_stage === 'queued_for_generation') && 
+          a.status !== 'rejected' && 
+          a.workflow_stage !== 'rejected'
+        );
       case 'completed':
         return articles.filter(a => 
           a.status === 'published' || 
@@ -441,7 +446,7 @@ const ProcessingDashboard: React.FC = () => {
         );
       case 'rejected':
         // Only show rejected articles in Rejected Articles tab
-        return articles.filter(a => a.status === 'rejected');
+        return articles.filter(a => a.status === 'rejected' || a.workflow_stage === 'rejected');
       case 'approved':
         // Future: Approved articles tab
         return articles.filter(a => a.status === 'approved');
