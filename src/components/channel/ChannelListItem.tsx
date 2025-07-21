@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Youtube, Trash2, ExternalLink, Users, Video, Calendar } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 interface YouTubeChannel {
@@ -152,9 +153,26 @@ const ChannelListItem = ({
 
         {/* Status */}
         <div className="lg:col-span-2 flex justify-center">
-          <Badge className={`${channel.active_status ? 'bg-green-500/20 text-green-400 border-green-500/30' : 'bg-gray-500/20 text-black border-gray-500/30'}`}>
-            {channel.active_status ? 'Active' : 'Paused'}
-          </Badge>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="flex items-center gap-2">
+                  {channel.active_status && (
+                    <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" 
+                         style={{
+                           animation: 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite'
+                         }} />
+                  )}
+                  <Badge className={`${channel.active_status ? 'bg-green-500/20 text-green-400 border-green-500/30' : 'bg-gray-500/20 text-black border-gray-500/30'}`}>
+                    {channel.active_status ? 'Active' : 'Paused'}
+                  </Badge>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{channel.active_status ? 'Monitoring active — scanning for new videos' : 'Monitoring paused'}</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </div>
 
         {/* Controls */}
