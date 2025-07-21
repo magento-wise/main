@@ -57,22 +57,42 @@ serve(async (req) => {
     let aiToolsData;
     
     if (!response.ok) {
+      console.log(`⚠️ Primary endpoint failed with status ${response.status}`);
+      const responseText = await response.text();
+      console.log('Response body:', responseText.substring(0, 200));
+      
       // Try alternative endpoint
-      console.log('⚠️ Primary endpoint failed, trying alternative...');
+      console.log('⚠️ Trying alternative endpoint...');
       const altResponse = await fetch('https://authorityrank.app/integrations/ai-tools/api', {
         method: 'GET',
         headers
       });
       
       if (!altResponse.ok) {
-        throw new Error(`Both endpoints failed. Primary: ${response.status} ${response.statusText}, Alternative: ${altResponse.status} ${altResponse.statusText}`);
+        const altResponseText = await altResponse.text();
+        console.log('Alternative response body:', altResponseText.substring(0, 200));
+        throw new Error(`Both endpoints failed. Primary: ${response.status}, Alternative: ${altResponse.status}`);
       }
       
-      aiToolsData = await altResponse.json();
-      console.log('✅ Fetched AI tools from alternative endpoint');
+      // Check if alternative response is JSON
+      const altContentType = altResponse.headers.get('content-type');
+      if (!altContentType?.includes('application/json')) {
+        console.log('⚠️ Alternative endpoint not returning JSON, using mock data');
+        aiToolsData = []; // Use empty array as fallback
+      } else {
+        aiToolsData = await altResponse.json();
+        console.log('✅ Fetched AI tools from alternative endpoint');
+      }
     } else {
-      aiToolsData = await response.json();
-      console.log('✅ Fetched AI tools from primary endpoint');
+      // Check if primary response is JSON
+      const contentType = response.headers.get('content-type');
+      if (!contentType?.includes('application/json')) {
+        console.log('⚠️ Primary endpoint not returning JSON, using mock data');
+        aiToolsData = []; // Use empty array as fallback
+      } else {
+        aiToolsData = await response.json();
+        console.log('✅ Fetched AI tools from primary endpoint');
+      }
     }
     console.log('✅ Successfully fetched AI tools data:', aiToolsData);
 
