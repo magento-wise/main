@@ -1,6 +1,7 @@
 import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { YouTubeService } from '@/services/providers/YouTubeService';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -28,6 +29,7 @@ interface ArticlePreview {
   created_at: string;
   user_id: string;
   customer_id: string;
+  youtube_upload_date?: string;
 }
 
 interface NewSuggestionsContentProps {
@@ -41,6 +43,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
   const [approvingId, setApprovingId] = React.useState<string | null>(null);
   const [processingIds, setProcessingIds] = React.useState<Set<string>>(new Set()); // Track processing articles
   const [completedIds, setCompletedIds] = React.useState<Set<string>>(new Set()); // Track articles ready to disappear
+  const [videoUploadDates, setVideoUploadDates] = React.useState<Record<string, string>>({});
   const { bulkApprove, bulkReject, bulkDelete } = useBulkActions('new_suggestions');
 
   // Fetch pending article previews
@@ -67,6 +70,37 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
         .order('created_at', { ascending: false });
 
       if (error) throw error;
+      
+      // Fetch YouTube upload dates for videos we don't have cached
+      const previewsWithUploadDates = data as ArticlePreview[];
+      const videosToFetch = previewsWithUploadDates.filter(preview => 
+        preview.video_id && !videoUploadDates[preview.video_id]
+      );
+      
+      // Fetch upload dates in parallel for videos we don't have
+      if (videosToFetch.length > 0) {
+        const uploadDatePromises = videosToFetch.map(async (preview) => {
+          try {
+            const videoDetails = await YouTubeService.getVideoDetails(preview.video_id);
+            return { 
+              video_id: preview.video_id, 
+              upload_date: videoDetails.snippet.publishedAt 
+            };
+          } catch (error) {
+            console.error(`Failed to fetch upload date for video ${preview.video_id}:`, error);
+            return { video_id: preview.video_id, upload_date: null };
+          }
+        });
+        
+        const uploadDates = await Promise.all(uploadDatePromises);
+        const newUploadDates = { ...videoUploadDates };
+        uploadDates.forEach(({ video_id, upload_date }) => {
+          if (upload_date) {
+            newUploadDates[video_id] = upload_date;
+          }
+        });
+        setVideoUploadDates(newUploadDates);
+      }
       
       // Check if any processing articles are now complete
       const currentProcessingIds = Array.from(processingIds);
@@ -353,20 +387,22 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                         </CardTitle>
                       </div>
                       
-                      <div className="flex items-center space-x-4 text-sm text-[#A5A5A5]">
-                        <div className="flex items-center space-x-1">
-                          <Play className="h-3 w-3" />
-                          <span>{preview.channel_name}</span>
-                        </div>
-                        <div className="flex items-center space-x-1">
-                          <Clock className="h-3 w-3" />
-                          <span>{formatDuration(preview.video_duration)}</span>
-                        </div>
-                        <div className="flex items-center space-x-1">
-                          <Calendar className="h-3 w-3" />
-                          <span>{formatDate(preview.created_at)}</span>
-                        </div>
-                      </div>
+                       <div className="flex items-center space-x-4 text-sm text-[#A5A5A5]">
+                         <div className="flex items-center space-x-1">
+                           <Play className="h-3 w-3" />
+                           <span>{preview.channel_name}</span>
+                         </div>
+                         <div className="flex items-center space-x-1">
+                           <Clock className="h-3 w-3" />
+                           <span>{formatDuration(preview.video_duration)}</span>
+                         </div>
+                         {videoUploadDates[preview.video_id] && (
+                           <div className="flex items-center space-x-1">
+                             <Calendar className="h-3 w-3" />
+                             <span>{formatDate(videoUploadDates[preview.video_id])}</span>
+                           </div>
+                         )}
+                       </div>
                     </div>
                   </div>
                 </CardHeader>
