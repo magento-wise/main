@@ -233,35 +233,42 @@ const UniversalAPIKeyManager = () => {
 
   if (loading) {
     return (
-      <div className="p-6 space-y-6">
+      <div 
+        className="min-h-screen p-6 space-y-6" 
+        style={{ background: 'linear-gradient(to bottom, #2B2B2B, #1A1A1A)' }}
+      >
         <div className="flex items-center gap-2">
-          <RefreshCw className="h-6 w-6 animate-spin" />
-          <h1 className="text-2xl font-bold">Loading Universal API Key Manager...</h1>
+          <RefreshCw className="h-6 w-6 animate-spin text-white" />
+          <h1 className="text-2xl font-bold text-white">Loading Universal API Key Manager...</h1>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div 
+      className="min-h-screen p-6 space-y-6" 
+      style={{ background: 'linear-gradient(to bottom, #2B2B2B, #1A1A1A)' }}
+    >
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Universal API Key Manager</h1>
-          <p className="text-muted-foreground">Manage and monitor API keys across all providers with automatic rotation</p>
+          <h1 className="text-2xl font-bold text-white">Universal API Key Manager</h1>
+          <p className="text-gray-300">Manage and monitor API keys across all providers with automatic rotation</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
             onClick={loadAllData}
-            variant="outline"
+            variant="secondary"
             disabled={loading}
+            className="bg-white/10 hover:bg-white/20 text-white border-white/20 font-semibold"
           >
             <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </Button>
           <Dialog open={addKeyDialog} onOpenChange={setAddKeyDialog}>
             <DialogTrigger asChild>
-              <Button>
+              <Button className="bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-lg">
                 <Plus className="h-4 w-4 mr-2" />
                 Add API Key
               </Button>
@@ -339,48 +346,48 @@ const UniversalAPIKeyManager = () => {
       {/* Overview Stats */}
       {overallStats && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Card>
+          <Card className="bg-white/95 shadow-lg">
             <CardContent className="p-4">
               <div className="flex items-center gap-2">
-                <Activity className="h-5 w-5 text-primary" />
+                <Activity className="h-5 w-5 text-blue-600" />
                 <div>
-                  <p className="text-2xl font-bold">{overallStats.totalKeys}</p>
-                  <p className="text-sm text-muted-foreground">Total Keys</p>
+                  <p className="text-2xl font-bold text-gray-900">{overallStats.totalKeys}</p>
+                  <p className="text-sm text-gray-600 font-medium">Total Keys</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="bg-white/95 shadow-lg">
             <CardContent className="p-4">
               <div className="flex items-center gap-2">
-                <Bot className="h-5 w-5 text-primary" />
+                <Bot className="h-5 w-5 text-blue-600" />
                 <div>
-                  <p className="text-2xl font-bold">{overallStats.totalProviders}</p>
-                  <p className="text-sm text-muted-foreground">Providers</p>
+                  <p className="text-2xl font-bold text-gray-900">{overallStats.totalProviders}</p>
+                  <p className="text-sm text-gray-600 font-medium">Providers</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="bg-white/95 shadow-lg">
             <CardContent className="p-4">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5 text-green-500" />
+                <CheckCircle2 className="h-5 w-5 text-green-600" />
                 <div>
-                  <p className="text-2xl font-bold">{overallStats.healthyProviders}</p>
-                  <p className="text-sm text-muted-foreground">Healthy</p>
+                  <p className="text-2xl font-bold text-gray-900">{overallStats.healthyProviders}</p>
+                  <p className="text-sm text-gray-600 font-medium">Healthy</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="bg-white/95 shadow-lg">
             <CardContent className="p-4">
               <div className="flex items-center gap-2">
-                <BarChart3 className="h-5 w-5 text-primary" />
+                <BarChart3 className="h-5 w-5 text-blue-600" />
                 <div>
-                  <p className="text-2xl font-bold">
+                  <p className="text-2xl font-bold text-gray-900">
                     {Math.round((overallStats.healthyProviders / Math.max(overallStats.totalProviders, 1)) * 100)}%
                   </p>
-                  <p className="text-sm text-muted-foreground">Health Rate</p>
+                  <p className="text-sm text-gray-600 font-medium">Health Rate</p>
                 </div>
               </div>
             </CardContent>
@@ -392,17 +399,17 @@ const UniversalAPIKeyManager = () => {
       <div className="flex items-center gap-4">
         <div className="flex-1">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-300 h-4 w-4" />
             <Input
               placeholder="Search providers or keys..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
+              className="pl-10 bg-gray-800/80 border-gray-600 text-gray-100 placeholder-gray-400 focus:border-gray-500"
             />
           </div>
         </div>
         <Select value={selectedProvider} onValueChange={(value) => setSelectedProvider(value as ApiProvider | 'all')}>
-          <SelectTrigger className="w-48">
+          <SelectTrigger className="w-48 bg-gray-800/80 border-gray-600 text-gray-100">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -428,35 +435,35 @@ const UniversalAPIKeyManager = () => {
           const stats = overallStats?.providerStats?.find((p: ProviderStats) => p.provider === provider);
           
           return (
-            <Card key={provider}>
+            <Card key={provider} className="bg-white/95 shadow-xl">
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className={`p-2 rounded-lg ${config.color}`}>
+                    <div className={`p-2 rounded-lg ${config.color} shadow-md`}>
                       <config.icon className="h-5 w-5 text-white" />
                     </div>
                     <div>
-                      <CardTitle className="flex items-center gap-2">
+                      <CardTitle className="flex items-center gap-2 text-gray-900 font-bold">
                         {config.name}
-                        <Badge variant="outline">
+                        <Badge variant="outline" className="font-semibold">
                           {keys.length} key{keys.length !== 1 ? 's' : ''}
                         </Badge>
                       </CardTitle>
-                      <CardDescription>{config.description}</CardDescription>
+                      <CardDescription className="text-gray-600 font-medium">{config.description}</CardDescription>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     {stats && (
                       <div className="text-right">
-                        <div className="text-sm font-medium">
+                        <div className="text-sm font-bold text-gray-900">
                           Daily: {stats.totalDailyUsage.toLocaleString()}
                         </div>
-                        <div className="text-xs text-muted-foreground">
+                        <div className="text-xs text-gray-600 font-medium">
                           Monthly: {stats.totalMonthlyUsage.toLocaleString()}
                         </div>
                       </div>
                     )}
-                    <Badge className={getStatusColor(keys.filter(k => k.status === 'active').length > 0 ? 'active' : 'inactive')}>
+                    <Badge className={`${getStatusColor(keys.filter(k => k.status === 'active').length > 0 ? 'active' : 'inactive')} font-bold text-white shadow-md`}>
                       {keys.filter(k => k.status === 'active').length} Active
                     </Badge>
                   </div>
@@ -464,33 +471,33 @@ const UniversalAPIKeyManager = () => {
               </CardHeader>
               <CardContent>
                 {keys.length === 0 ? (
-                  <div className="text-center py-8 text-muted-foreground">
+                  <div className="text-center py-8 text-gray-500">
                     <Bot className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                    <p>No API keys configured for this provider</p>
+                    <p className="font-medium">No API keys configured for this provider</p>
                   </div>
                 ) : (
                   <div className="space-y-4">
                     {keys.map((key, index) => (
-                      <div key={key.id} className="p-4 border rounded-lg">
+                      <div key={key.id} className="p-4 border border-gray-200 rounded-lg bg-gray-50/80">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-3">
                             {getStatusIcon(key.status)}
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="font-medium">Key #{index + 1}</span>
-                                <Badge variant={key.status === 'active' ? 'default' : 'secondary'}>
+                                <span className="font-bold text-gray-900">Key #{index + 1}</span>
+                                <Badge variant={key.status === 'active' ? 'default' : 'secondary'} className="font-semibold">
                                   {key.status}
                                 </Badge>
                               </div>
-                              <div className="text-sm text-muted-foreground">
+                              <div className="text-sm text-gray-600 font-medium">
                                 {showKeys[key.id] ? key.api_key : maskApiKey(key.api_key)}
                                 <Button
                                   variant="ghost"
                                   size="sm"
                                   onClick={() => setShowKeys(prev => ({ ...prev, [key.id]: !prev[key.id] }))}
-                                  className="ml-2 h-6 w-6 p-0"
+                                  className="ml-2 h-6 w-6 p-0 hover:bg-gray-200"
                                 >
-                                  {showKeys[key.id] ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                                  {showKeys[key.id] ? <EyeOff className="h-3 w-3 text-gray-600" /> : <Eye className="h-3 w-3 text-gray-600" />}
                                 </Button>
                               </div>
                             </div>
@@ -501,24 +508,27 @@ const UniversalAPIKeyManager = () => {
                               size="sm"
                               onClick={() => handleTestKey(key.id)}
                               disabled={testingKey === key.id}
+                              className="bg-white border-gray-300 hover:bg-gray-100 font-semibold"
                             >
                               {testingKey === key.id ? (
-                                <RefreshCw className="h-4 w-4 animate-spin" />
+                                <RefreshCw className="h-4 w-4 animate-spin text-gray-700" />
                               ) : (
-                                <TestTube className="h-4 w-4" />
+                                <TestTube className="h-4 w-4 text-gray-700" />
                               )}
                             </Button>
                             <Button
                               variant="outline"
                               size="sm"
                               onClick={() => handleUpdateKeyStatus(key.id, key.status === 'active' ? 'disabled' : 'active')}
+                              className="bg-white border-gray-300 hover:bg-gray-100 font-semibold"
                             >
-                              {key.status === 'active' ? <Shield className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
+                              {key.status === 'active' ? <Shield className="h-4 w-4 text-gray-700" /> : <CheckCircle2 className="h-4 w-4 text-gray-700" />}
                             </Button>
                             <Button
                               variant="destructive"
                               size="sm"
                               onClick={() => handleDeleteKey(key.id)}
+                              className="bg-red-600 hover:bg-red-700 font-semibold shadow-md"
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -528,25 +538,25 @@ const UniversalAPIKeyManager = () => {
                         {/* Usage Stats */}
                         <div className="mt-3 grid grid-cols-2 gap-4">
                           <div>
-                            <div className="text-xs text-muted-foreground mb-1">Daily Usage</div>
+                            <div className="text-xs text-gray-600 mb-1 font-semibold">Daily Usage</div>
                             <div className="flex items-center gap-2">
                               <Progress 
                                 value={(key.daily_usage / key.daily_limit) * 100} 
                                 className="flex-1 h-2" 
                               />
-                              <span className="text-xs font-mono">
+                              <span className="text-xs font-mono font-bold text-gray-800">
                                 {key.daily_usage.toLocaleString()}/{key.daily_limit.toLocaleString()}
                               </span>
                             </div>
                           </div>
                           <div>
-                            <div className="text-xs text-muted-foreground mb-1">Monthly Usage</div>
+                            <div className="text-xs text-gray-600 mb-1 font-semibold">Monthly Usage</div>
                             <div className="flex items-center gap-2">
                               <Progress 
                                 value={(key.monthly_usage / key.monthly_limit) * 100} 
                                 className="flex-1 h-2" 
                               />
-                              <span className="text-xs font-mono">
+                              <span className="text-xs font-mono font-bold text-gray-800">
                                 {key.monthly_usage.toLocaleString()}/{key.monthly_limit.toLocaleString()}
                               </span>
                             </div>
@@ -554,7 +564,7 @@ const UniversalAPIKeyManager = () => {
                         </div>
                         
                         {/* Additional Info */}
-                        <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
+                        <div className="mt-2 flex items-center justify-between text-xs text-gray-600 font-medium">
                           <span>Errors: {key.error_count}</span>
                           <span>
                             {key.last_used_at ? `Last used: ${new Date(key.last_used_at).toLocaleString()}` : 'Never used'}
@@ -563,7 +573,7 @@ const UniversalAPIKeyManager = () => {
 
                         {/* Error Info */}
                         {key.metadata?.last_error && (
-                          <div className="mt-2 p-2 bg-destructive/10 border border-destructive/20 rounded text-xs">
+                          <div className="mt-2 p-2 bg-red-50 border border-red-200 rounded text-xs text-red-800">
                             <strong>Last Error:</strong> {key.metadata.last_error.substring(0, 100)}...
                           </div>
                         )}
