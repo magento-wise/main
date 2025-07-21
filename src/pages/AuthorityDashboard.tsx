@@ -92,6 +92,14 @@ interface Stage {
 }
 // Stage color mapping with dynamic backgrounds
 const stageColors = {
+  new_suggestions: {
+    bg: 'bg-gradient-to-br from-yellow-800/5 to-yellow-900/5',
+    border: 'border-yellow-400',
+    text: 'text-yellow-400',
+    card: 'border-yellow-400/50 bg-yellow-500/10',
+    active: 'bg-yellow-500/20 border-yellow-500',
+    mainBg: 'bg-gradient-to-br from-yellow-900 via-yellow-800 to-yellow-900'
+  },
   draft: {
     bg: 'bg-gradient-to-br from-gray-800/5 to-gray-900/5',
     border: 'border-gray-400',
