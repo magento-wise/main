@@ -26,6 +26,7 @@ import {
   Shield,
   Activity
 } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
@@ -102,6 +103,8 @@ const AIToolAPIs = () => {
   const [testingKey, setTestingKey] = useState<string | null>(null);
   const [lastSyncTime, setLastSyncTime] = useState<string | null>(null);
   const [isConnectModalOpen, setIsConnectModalOpen] = useState(false);
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
+  const [deleting, setDeleting] = useState(false);
 
   // Load API keys with validation data
   useEffect(() => {
@@ -242,6 +245,66 @@ const AIToolAPIs = () => {
         variant: "destructive"
       });
     }
+  };
+
+  const bulkDeleteApiKeys = async () => {
+    if (selectedKeys.size === 0) return;
+    
+    setDeleting(true);
+    try {
+      const { error } = await supabase
+        .from('user_api_keys')
+        .delete()
+        .in('id', Array.from(selectedKeys));
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: `Deleted ${selectedKeys.size} API key${selectedKeys.size > 1 ? 's' : ''} successfully`
+      });
+
+      setSelectedKeys(new Set());
+      await loadApiKeysWithValidation();
+    } catch (error) {
+      console.error('Error deleting API keys:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete API keys",
+        variant: "destructive"
+      });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const toggleSelectKey = (keyId: string) => {
+    setSelectedKeys(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(keyId)) {
+        newSet.delete(keyId);
+      } else {
+        newSet.add(keyId);
+      }
+      return newSet;
+    });
+  };
+
+  const toggleSelectAllInGroup = (groupKeys: ApiKeyWithValidation[]) => {
+    const groupKeyIds = groupKeys.map(key => key.id);
+    const allSelected = groupKeyIds.every(id => selectedKeys.has(id));
+    
+    setSelectedKeys(prev => {
+      const newSet = new Set(prev);
+      if (allSelected) {
+        // Deselect all in group
+        groupKeyIds.forEach(id => newSet.delete(id));
+      } else {
+        // Select all in group
+        groupKeyIds.forEach(id => newSet.add(id));
+      }
+      return newSet;
+    });
   };
 
   const handleIntegrationAdded = async (integration: { name: string; type: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'xai' | 'resend' | 'youtube'; apiKey: string }) => {
@@ -433,34 +496,44 @@ const AIToolAPIs = () => {
        <Card className="bg-white/80 backdrop-blur-md border border-white/20 shadow-lg">
          <CardContent className="p-6">
            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
-             <div className="flex-1">
-               <h1 className="text-3xl font-bold mb-2">AI Tool APIs</h1>
-               <p className="text-muted-foreground">Manage your AI service API keys for content generation</p>
+              <div className="flex-1">
+                <h1 className="text-3xl font-bold mb-2">AI Tool APIs</h1>
+                <p className="text-muted-foreground">Manage your AI service API keys for content generation</p>
+              </div>
+              
+              <div className="flex flex-wrap gap-3">
+               {selectedKeys.size > 0 && (
+                 <Button 
+                   onClick={bulkDeleteApiKeys}
+                   disabled={deleting}
+                   variant="destructive"
+                 >
+                   <Trash2 className={`w-4 h-4 mr-2 ${deleting ? 'animate-spin' : ''}`} />
+                   Delete {selectedKeys.size} Selected
+                 </Button>
+               )}
+               <Button 
+                 onClick={runManualValidation}
+                 disabled={refreshing}
+                 variant="outline"
+               >
+                 <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+                 {refreshing ? 'Syncing...' : 'Validate All'}
+               </Button>
+               <Button 
+                 variant="outline"
+                 onClick={syncFromAuthorityRank}
+               >
+                 <ExternalLink className="w-4 h-4 mr-2" />
+                 Sync from Authority Rank
+               </Button>
+               <Button 
+                 onClick={() => setIsConnectModalOpen(true)}
+               >
+                 <Plus className="w-4 h-4 mr-2" />
+                 Add API Key
+               </Button>
              </div>
-             
-             <div className="flex flex-wrap gap-3">
-              <Button 
-                onClick={runManualValidation}
-                disabled={refreshing}
-                variant="outline"
-              >
-                <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-                {refreshing ? 'Syncing...' : 'Validate All'}
-              </Button>
-              <Button 
-                variant="outline"
-                onClick={syncFromAuthorityRank}
-              >
-                <ExternalLink className="w-4 h-4 mr-2" />
-                Sync from Authority Rank
-              </Button>
-              <Button 
-                onClick={() => setIsConnectModalOpen(true)}
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Add API Key
-              </Button>
-            </div>
           </div>
           
            {/* System Status Overview */}
@@ -506,44 +579,61 @@ const AIToolAPIs = () => {
            <Card key={group.name} className="bg-white/80 backdrop-blur-md border border-white/20 shadow-lg">
              {/* Group Header */}
              <CardHeader className="border-b">
-               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <group.icon className="w-6 h-6 text-primary" />
-                  <div>
-                    <h3 className="font-semibold flex items-center gap-2">
-                      {group.name}
-                      <Badge variant="outline">
-                        {group.totalCount} keys
-                      </Badge>
-                    </h3>
-                    <p className="text-sm text-muted-foreground">{group.description}</p>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    onClick={() => setIsConnectModalOpen(true)}
-                    variant="outline"
-                  >
-                    <Plus className="w-4 h-4 mr-1" />
-                    Add
-                  </Button>
-                  <Badge
-                    variant={group.healthyCount === group.totalCount ? 'default' : 'destructive'}
-                  >
-                    {group.healthyCount === group.totalCount ? '✅ All Active' : '❌ Issues Detected'}
-                  </Badge>
-                </div>
-              </div>
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                 <div className="flex items-center gap-3">
+                   {group.keys.length > 0 && (
+                     <Checkbox
+                       checked={group.keys.every(key => selectedKeys.has(key.id))}
+                       onCheckedChange={() => toggleSelectAllInGroup(group.keys)}
+                       className="flex-shrink-0"
+                     />
+                   )}
+                   <group.icon className="w-6 h-6 text-primary" />
+                   <div>
+                     <h3 className="font-semibold flex items-center gap-2">
+                       {group.name}
+                       <Badge variant="outline">
+                         {group.totalCount} keys
+                       </Badge>
+                       {selectedKeys.size > 0 && group.keys.some(key => selectedKeys.has(key.id)) && (
+                         <Badge variant="secondary">
+                           {group.keys.filter(key => selectedKeys.has(key.id)).length} selected
+                         </Badge>
+                       )}
+                     </h3>
+                     <p className="text-sm text-muted-foreground">{group.description}</p>
+                   </div>
+                 </div>
+                 <div className="flex gap-2">
+                   <Button
+                     size="sm"
+                     onClick={() => setIsConnectModalOpen(true)}
+                     variant="outline"
+                   >
+                     <Plus className="w-4 h-4 mr-1" />
+                     Add
+                   </Button>
+                   <Badge
+                     variant={group.healthyCount === group.totalCount ? 'default' : 'destructive'}
+                   >
+                     {group.healthyCount === group.totalCount ? '✅ All Active' : '❌ Issues Detected'}
+                   </Badge>
+                 </div>
+               </div>
             </CardHeader>
 
             {/* API Keys List */}
              <CardContent className="p-0">
                {group.keys.map((apiKey) => (
-                 <div key={apiKey.id} className="p-4 border-b last:border-b-0 hover:bg-muted/50 transition-colors">
-                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div className="flex items-center gap-3 flex-1">
-                      {getStatusIcon(apiKey.validation_status)}
+                  <div key={apiKey.id} className="p-4 border-b last:border-b-0 hover:bg-muted/50 transition-colors">
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                     <div className="flex items-center gap-3 flex-1">
+                       <Checkbox
+                         checked={selectedKeys.has(apiKey.id)}
+                         onCheckedChange={() => toggleSelectKey(apiKey.id)}
+                         className="flex-shrink-0"
+                       />
+                       {getStatusIcon(apiKey.validation_status)}
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
                           <span className="font-medium">
