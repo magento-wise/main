@@ -12,24 +12,9 @@ export interface EnhancementConfig {
 
 export class ArticleEnhancementService {
   static async shouldEnhanceArticle(userId: string): Promise<boolean> {
-    try {
-      const { data: customer, error } = await supabase
-        .from('customers')
-        .select('auto_enhance, plan')
-        .eq('user_id', userId)
-        .single();
-
-      if (error || !customer) {
-        console.log('Customer not found or error:', error);
-        return false;
-      }
-
-      // Only enhance for premium customers with auto_enhance enabled
-      return customer.plan === 'premium' && customer.auto_enhance === true;
-    } catch (error) {
-      console.error('Error checking enhancement eligibility:', error);
-      return false;
-    }
+    // Enhancement is now enabled for ALL customers to match edge function behavior
+    // This ensures consistent enhancement availability across the application
+    return true;
   }
 
   static async enhanceArticle(config: EnhancementConfig): Promise<{
