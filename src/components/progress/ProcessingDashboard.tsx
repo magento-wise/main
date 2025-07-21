@@ -358,12 +358,31 @@ const ProcessingDashboard: React.FC = () => {
           break;
           
         case 'reject':
-          // Check if this item has preview_id field or comes from article_previews
-          const isPreview = !item.preview_id && item.video_duration; // Previews don't have preview_id but have video_duration
+          // Properly identify articles vs previews based on workflow_stage
+          // Articles have workflow_stage values like 'queued_for_generation', 'awaiting_final_approval', etc.
+          // Previews don't have workflow_stage 
+          const isArticle = item.workflow_stage && ['queued_for_generation', 'awaiting_final_approval', 'awaiting_banner_approval', 'generating_banner', 'publishing'].includes(item.workflow_stage);
           
-          if (isPreview) {
+          if (isArticle) {
+            // This is an article - update articles table with both status and workflow_stage
+            console.log('🔄 Rejecting article:', itemId, 'Current workflow_stage:', item.workflow_stage);
+            await supabase
+              .from('articles')
+              .update({ 
+                status: 'rejected',
+                workflow_stage: 'rejected',
+                rejected_at: new Date().toISOString()
+              })
+              .eq('id', itemId);
+            
+            toast({
+              title: 'Article Rejected',
+              description: 'Article removed from queue',
+              duration: 3000
+            });
+          } else {
             // This is a preview - update article_previews table
-            console.log('🔄 Rejecting preview:', itemId);
+            console.log('🔄 Rejecting preview:', itemId, 'Current status:', item.status);
             await supabase
               .from('article_previews')
               .update({ 
@@ -375,24 +394,6 @@ const ProcessingDashboard: React.FC = () => {
             toast({
               title: 'Preview Rejected',
               description: 'Preview removed from queue',
-              duration: 3000
-            });
-          } else {
-            // This is an article - update articles table with both status and workflow_stage
-            console.log('🔄 Rejecting article:', itemId);
-            await supabase
-              .from('articles')
-              .update({ 
-                status: 'rejected',
-                workflow_stage: 'rejected',
-                rejected_at: new Date().toISOString(),
-                source_video_id: item.video_id || null
-              })
-              .eq('id', itemId);
-            
-            toast({
-              title: 'Article Rejected',
-              description: 'Article removed from queue',
               duration: 3000
             });
           }
