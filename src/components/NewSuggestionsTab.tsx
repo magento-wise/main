@@ -322,48 +322,49 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                   )}
                   
                   <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-3 flex-1">
-                      {/* Bulk Selection Checkbox */}
-                      <BulkSelectionCheckbox 
-                        itemId={preview.id} 
-                        variant="list"
-                        className="flex-shrink-0"
-                      />
-                      <div className="flex-1 space-y-3">
-                        {/* YouTube Thumbnail */}
-                        {preview.video_id && (
-                          <div className="relative w-full">
-                            <img 
-                              src={`https://img.youtube.com/vi/${preview.video_id}/maxresdefault.jpg`}
-                              alt="YouTube thumbnail"
-                              className="w-full h-32 object-cover rounded-lg"
-                              onError={(e) => {
-                                // Fallback to lower resolution if maxresdefault fails
-                                e.currentTarget.src = `https://img.youtube.com/vi/${preview.video_id}/hqdefault.jpg`;
-                              }}
-                            />
-                            <div className="absolute top-2 right-2 bg-blue-500 text-white text-xs px-2 py-1 rounded-full">
-                              YouTube
-                            </div>
+                    <div className="flex-1 space-y-3">
+                      {/* YouTube Thumbnail */}
+                      {preview.video_id && (
+                        <div className="relative w-full">
+                          <img 
+                            src={`https://img.youtube.com/vi/${preview.video_id}/maxresdefault.jpg`}
+                            alt="YouTube thumbnail"
+                            className="w-full h-32 object-cover rounded-lg"
+                            onError={(e) => {
+                              // Fallback to lower resolution if maxresdefault fails
+                              e.currentTarget.src = `https://img.youtube.com/vi/${preview.video_id}/hqdefault.jpg`;
+                            }}
+                          />
+                          <div className="absolute top-2 right-2 bg-blue-500 text-white text-xs px-2 py-1 rounded-full">
+                            YouTube
                           </div>
-                        )}
-                        
-                        <CardTitle className="text-base font-medium text-[#F2F2F2] line-clamp-2">
+                        </div>
+                      )}
+                      
+                      {/* Title with Checkbox */}
+                      <div className="flex items-start gap-3">
+                        <BulkSelectionCheckbox 
+                          itemId={preview.id} 
+                          variant="list"
+                          className="flex-shrink-0 mt-1"
+                        />
+                        <CardTitle className="text-base font-medium text-[#F2F2F2] line-clamp-2 flex-1">
                           {preview.video_title}
                         </CardTitle>
-                        <div className="flex items-center space-x-4 text-sm text-[#A5A5A5]">
-                          <div className="flex items-center space-x-1">
-                            <Play className="h-3 w-3" />
-                            <span>{preview.channel_name}</span>
-                          </div>
-                          <div className="flex items-center space-x-1">
-                            <Clock className="h-3 w-3" />
-                            <span>{formatDuration(preview.video_duration)}</span>
-                          </div>
-                          <div className="flex items-center space-x-1">
-                            <Calendar className="h-3 w-3" />
-                            <span>{formatDate(preview.created_at)}</span>
-                          </div>
+                      </div>
+                      
+                      <div className="flex items-center space-x-4 text-sm text-[#A5A5A5]">
+                        <div className="flex items-center space-x-1">
+                          <Play className="h-3 w-3" />
+                          <span>{preview.channel_name}</span>
+                        </div>
+                        <div className="flex items-center space-x-1">
+                          <Clock className="h-3 w-3" />
+                          <span>{formatDuration(preview.video_duration)}</span>
+                        </div>
+                        <div className="flex items-center space-x-1">
+                          <Calendar className="h-3 w-3" />
+                          <span>{formatDate(preview.created_at)}</span>
                         </div>
                       </div>
                     </div>
