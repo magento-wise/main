@@ -10,6 +10,9 @@ import { useArticlePipeline } from '@/hooks/useArticlePipeline';
 import { Button } from '@/components/ui/button';
 import { ScriptSummarySection } from '@/components/content-dashboard/ScriptSummarySection';
 import { toast } from '@/hooks/use-toast';
+import LoadingIndicator from '@/components/ui/loading-indicator';
+import ProcessingOverlay from '@/components/ui/processing-overlay';
+import ActionButton from '@/components/ui/action-button';
 
 interface Article {
   id: string;
@@ -47,8 +50,22 @@ const ProcessingDashboard: React.FC = () => {
   });
   const [activeTab, setActiveTab] = useState('processing');
   const [isLoading, setIsLoading] = useState(true);
+  const [tabLoading, setTabLoading] = useState(false);
   const [processingActions, setProcessingActions] = useState<Set<string>>(new Set());
   const pipeline = useArticlePipeline(() => fetchArticles());
+
+  // Handle tab switching with loading state
+  const handleTabChange = async (newTab: string) => {
+    if (newTab === activeTab) return;
+    
+    setTabLoading(true);
+    setActiveTab(newTab);
+    
+    // Simulate slight delay for smooth UX
+    setTimeout(() => {
+      setTabLoading(false);
+    }, 400);
+  };
 
   // Function to check if article already exists to prevent re-suggestion
   const checkExistingArticle = async (sourceVideoId: string): Promise<boolean> => {
@@ -472,6 +489,7 @@ const ProcessingDashboard: React.FC = () => {
   if (isLoading) {
     return (
       <div className="space-y-6">
+        {/* Loading skeleton for stats */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           {[...Array(4)].map((_, i) => (
             <Card key={i}>
@@ -483,6 +501,15 @@ const ProcessingDashboard: React.FC = () => {
               </CardContent>
             </Card>
           ))}
+        </div>
+        
+        {/* Loading indicator for main content */}
+        <div className="flex items-center justify-center min-h-[400px]">
+          <LoadingIndicator 
+            variant="default" 
+            size="lg" 
+            message="Loading articles and processing data..." 
+          />
         </div>
       </div>
     );

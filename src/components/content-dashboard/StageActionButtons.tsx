@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Eye, FileText, Check, RefreshCw, Edit, Image, Send, Calendar, Settings, Trash2, ExternalLink, BarChart3, Share2, CheckCircle2, Download, AlertTriangle, Clock, X } from 'lucide-react';
 import { WorkflowItem } from '@/hooks/useContentWorkflowData';
+import ActionButton from '@/components/ui/action-button';
 
 interface StageActionButtonsProps {
   item: WorkflowItem;
@@ -39,19 +40,16 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
             
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button size="sm" onClick={() => onAction('approve', item.id)} disabled={isProcessing} className="bg-green-600 hover:bg-green-700 text-white">
-                  {isProcessing ? (
-                    <div className="flex items-center">
-                      <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
-                      <span className="text-xs">Generating...</span>
-                    </div>
-                  ) : (
-                    <div className="flex items-center">
-                      <CheckCircle2 className="w-4 h-4 mr-1" />
-                      <span>Approve</span>
-                    </div>
-                  )}
-                </Button>
+                <ActionButton 
+                  size="sm" 
+                  onClick={() => onAction('approve', item.id)} 
+                  loading={isProcessing}
+                  loadingText="Generating..."
+                  className="bg-green-600 hover:bg-green-700 text-white"
+                >
+                  <CheckCircle2 className="w-4 h-4 mr-1" />
+                  Approve
+                </ActionButton>
               </TooltipTrigger>
               <TooltipContent>
                 <p>{isProcessing ? 'Generating article in background (Est. 20s)' : 'Approve preview and generate full article'}</p>
@@ -94,16 +92,17 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
             
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button 
+                <ActionButton
                   size="sm" 
                   variant="outline" 
                   onClick={() => onAction('regenerate_article', item.id)} 
-                  disabled={isProcessing} 
+                  loading={isProcessing}
+                  loadingText="Regenerating..."
                   className="text-purple-400 border-purple-400/30 hover:bg-purple-500/10"
                 >
-                  {isProcessing ? <RefreshCw className="w-4 h-4 mr-1 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-1" />}
+                  <RefreshCw className="w-4 h-4 mr-1" />
                   Regenerate Article
-                </Button>
+                </ActionButton>
               </TooltipTrigger>
               <TooltipContent>
                 <p>Regenerate the article with improved AI enhancement</p>
@@ -129,19 +128,16 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
             
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button size="sm" onClick={() => onAction('approve_article', item.id)} disabled={isProcessing} className="bg-green-600 hover:bg-green-700 text-white">
-                  {isProcessing ? (
-                    <div className="flex items-center">
-                      <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
-                      <span className="text-xs">Processing...</span>
-                    </div>
-                  ) : (
-                    <div className="flex items-center">
-                      <CheckCircle2 className="w-4 h-4 mr-1" />
-                      <span>Approve Article</span>
-                    </div>
-                  )}
-                </Button>
+                <ActionButton 
+                  size="sm" 
+                  onClick={() => onAction('approve_article', item.id)} 
+                  loading={isProcessing}
+                  loadingText="Processing..."
+                  className="bg-green-600 hover:bg-green-700 text-white"
+                >
+                  <CheckCircle2 className="w-4 h-4 mr-1" />
+                  Approve Article
+                </ActionButton>
               </TooltipTrigger>
               <TooltipContent>
                 <p>Approve article and trigger banner generation</p>

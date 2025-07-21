@@ -10,6 +10,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
 import { useProcessingNotifications } from '@/components/notifications/ProcessingNotifications';
+import LoadingIndicator from '@/components/ui/loading-indicator';
+import ProcessingOverlay from '@/components/ui/processing-overlay';
+import ActionButton from '@/components/ui/action-button';
 import { ArticleReviewPage } from '@/components/review/ArticleReviewPage';
 
 const ContentWorkflowDashboard = () => {
@@ -20,6 +23,8 @@ const ContentWorkflowDashboard = () => {
   const [locallyApprovedIds, setLocallyApprovedIds] = useState<Set<string>>(new Set());
   const [disappearingIds, setDisappearingIds] = useState<Set<string>>(new Set());
   const [rejectingIds, setRejectingIds] = useState<Set<string>>(new Set());
+  const [activeTab, setActiveTab] = useState('processing');
+  const [tabLoading, setTabLoading] = useState(false);
   const { addNotification, updateNotification } = useProcessingNotifications();
 
   // Clean up locallyApprovedIds when items move to different stages
@@ -40,6 +45,19 @@ const ContentWorkflowDashboard = () => {
       return changed ? newSet : prev;
     });
   }, [items]);
+
+  // Handle tab switching with loading state
+  const handleTabChange = async (newTab: string) => {
+    if (newTab === activeTab) return;
+    
+    setTabLoading(true);
+    setActiveTab(newTab);
+    
+    // Simulate slight delay for smooth UX
+    setTimeout(() => {
+      setTabLoading(false);
+    }, 300);
+  };
 
   const handleAction = async (action: string, itemId: string) => {
     if (!user) {

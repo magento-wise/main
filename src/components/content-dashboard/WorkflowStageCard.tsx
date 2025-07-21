@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { WorkflowItem } from '@/hooks/useContentWorkflowData';
 import { StageActionButtons } from './StageActionButtons';
 import { ScriptSummarySection } from './ScriptSummarySection';
+import ProcessingOverlay from '@/components/ui/processing-overlay';
 
 interface WorkflowStageCardProps {
   title: string;
@@ -54,15 +55,23 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
         ) : (
           items.map((item) => {
             const isDisappearing = disappearingIds.has(item.id);
+            const isProcessing = processingActions.has(item.id);
             return (
-            <div 
-              key={item.id} 
-              className={`bg-white/5 rounded-lg p-4 border border-white/10 transition-all duration-400 ease-out ${
-                isDisappearing 
-                  ? 'opacity-0 scale-[0.97] bg-red-500/5 border-red-500/20' 
-                  : 'opacity-100 scale-100'
-              }`}
+            <ProcessingOverlay
+              key={item.id}
+              isVisible={isProcessing}
+              message="Processing action..."
+              variant="processing"
             >
+              <div 
+                className={`bg-white/5 rounded-lg p-4 border border-white/10 transition-all duration-400 ease-out ${
+                  isDisappearing 
+                    ? 'opacity-0 scale-[0.97] bg-red-500/5 border-red-500/20' 
+                    : isProcessing
+                    ? 'border-blue-500/50 shadow-blue-500/20 shadow-lg'
+                    : 'opacity-100 scale-100'
+                }`}
+              >
               <div className="flex items-start justify-between mb-2">
                 <h4 className="font-medium text-white truncate flex-1 mr-2">
                   {item.title}
@@ -154,8 +163,9 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
                 stage={stage}
                 onAction={onAction}
                 processingActions={processingActions}
-              />
-            </div>
+                />
+              </div>
+            </ProcessingOverlay>
             );
           })
         )}
