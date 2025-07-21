@@ -431,6 +431,10 @@ const AuthorityDashboard = () => {
     });
     let stageItems: any[] = [];
     switch (stage) {
+      case 'new_suggestions':
+        // New Suggestions - pending article previews
+        stageItems = articlePreviews?.filter(item => item.status === 'pending') || [];
+        break;
       case 'processing':
         // Stage 1: Processing & Generation - includes previews awaiting approval only
         const previewItems = articlePreviews?.filter(item => (item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') && !item.approved_at && !item.moved_to_generation_at && item.status !== 'rejected') || [];
@@ -475,6 +479,10 @@ const AuthorityDashboard = () => {
     console.log(`🔢 Calculating count for stage: ${stage}, articles: ${articles?.length}, previews: ${articlePreviews?.length}`);
     let stageItems: any[] = [];
     switch (stage) {
+      case 'new_suggestions':
+        // New Suggestions - pending article previews
+        stageItems = articlePreviews?.filter(item => item.status === 'pending') || [];
+        break;
       case 'processing':
         // Stage 1: Processing & Generation - includes previews awaiting approval only
         const previewItems = articlePreviews?.filter(item => (item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') && !item.approved_at && !item.moved_to_generation_at && item.status !== 'rejected') || [];
