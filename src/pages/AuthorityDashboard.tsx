@@ -1201,7 +1201,7 @@ const AuthorityDashboard = () => {
     }
   };
   if (loading || realtimeLoading) {
-    return <div className="min-h-screen bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900 flex items-center justify-center">
+    return <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-16 w-16 border-4 border-blue-400 border-t-transparent mx-auto mb-4"></div>
           <p className="text-xl text-white font-semibold">Loading Dashboard...</p>
@@ -1209,7 +1209,7 @@ const AuthorityDashboard = () => {
       </div>;
   }
   return <TooltipProvider>
-      <div className={`min-h-screen transition-all duration-300 p-6 ${stageColors[activeStage]?.mainBg || 'bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900'}`}>
+      <div className="min-h-screen transition-all duration-300 p-6 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
       <div className="max-w-[1440px] mx-auto space-y-6">
         
         {/* Header */}
