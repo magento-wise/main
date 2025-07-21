@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext, createContext } from 'react';
-import { X, Clock, CheckCircle, AlertCircle, Loader2 } from 'lucide-react';
+import { X, Clock, CheckCircle, AlertCircle, Loader2, Copy, Check } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -122,6 +122,18 @@ const NotificationCard: React.FC<{
 }> = ({ notification, onRemove, index }) => {
   const [timeElapsed, setTimeElapsed] = useState(0);
   const [progress, setProgress] = useState(0);
+  const [isCopied, setIsCopied] = useState(false);
+
+  const copyToClipboard = async () => {
+    const text = `${notification.title}\n${notification.message}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setIsCopied(true);
+      setTimeout(() => setIsCopied(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy notification: ', err);
+    }
+  };
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -193,20 +205,35 @@ const NotificationCard: React.FC<{
           
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between">
-              <h4 className="text-sm font-medium text-white truncate">
+              <h4 className="text-sm font-medium text-white truncate select-text">
                 {notification.title}
               </h4>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onRemove}
-                className="h-6 w-6 p-0 hover:bg-white/10 text-white/70 hover:text-white"
-              >
-                <X className="h-3 w-3" />
-              </Button>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={copyToClipboard}
+                  className="h-6 w-6 p-0 hover:bg-white/10 text-white/70 hover:text-white"
+                  title="Copy message"
+                >
+                  {isCopied ? (
+                    <Check className="h-3 w-3 text-green-400" />
+                  ) : (
+                    <Copy className="h-3 w-3" />
+                  )}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onRemove}
+                  className="h-6 w-6 p-0 hover:bg-white/10 text-white/70 hover:text-white"
+                >
+                  <X className="h-3 w-3" />
+                </Button>
+              </div>
             </div>
             
-            <p className="text-xs text-white/80 mt-1 leading-tight">
+            <p className="text-xs text-white/80 mt-1 leading-tight select-text">
               {notification.message}
             </p>
             

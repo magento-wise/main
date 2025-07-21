@@ -27,7 +27,7 @@ export function Toaster() {
     }
   }
 
-  const getErrorText = (title: any, description: any) => {
+  const getToastText = (title: any, description: any) => {
     const titleText = typeof title === 'string' ? title : ''
     const descText = typeof description === 'string' ? description : ''
     return [titleText, descText].filter(Boolean).join('\n')
@@ -36,24 +36,23 @@ export function Toaster() {
   return (
     <ToastProvider>
       {toasts.map(function ({ id, title, description, action, variant, ...props }) {
-        const isError = variant === 'destructive'
-        const errorText = isError ? getErrorText(title, description) : ''
+        const toastText = getToastText(title, description)
         const isCopied = copiedIds.includes(id)
         
         return (
           <Toast key={id} variant={variant} {...props}>
-            <div className="grid gap-1 flex-1">
-              {title && <ToastTitle>{title}</ToastTitle>}
+            <div className="grid gap-1 flex-1 select-text">
+              {title && <ToastTitle className="select-text">{title}</ToastTitle>}
               {description && (
-                <ToastDescription>{description}</ToastDescription>
+                <ToastDescription className="select-text">{description}</ToastDescription>
               )}
             </div>
             <div className="flex items-center gap-2">
-              {isError && errorText && (
+              {toastText && (
                 <ToastAction
-                  altText="Copy error message"
-                  onClick={() => copyToClipboard(errorText, id)}
-                  className="h-8 w-8 p-0 hover:bg-red-700/20"
+                  altText="Copy message"
+                  onClick={() => copyToClipboard(toastText, id)}
+                  className="h-8 w-8 p-0 hover:bg-muted/20"
                 >
                   {isCopied ? (
                     <Check className="h-3 w-3 text-green-400" />
