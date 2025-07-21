@@ -27,7 +27,6 @@ import ArticleBannerPreview from '@/components/articles/ArticleBannerPreview';
 import { HeaderRegenerateBanner } from '@/components/header/HeaderRegenerateBanner';
 import { SystemHealthIndicator } from '@/components/dashboard/SystemHealthIndicator';
 import MonitoringStrip from '@/components/dashboard/MonitoringStrip';
-import ProcessingDashboard from '@/components/progress/ProcessingDashboard';
 
 // Custom CSS for pipeline animations
 const pipelineStyles = `
@@ -1287,62 +1286,59 @@ const AuthorityDashboard = () => {
 
         {/* Section 3: Content Display */}
         <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-6">
-          {activeStage === 'processing' ? (
-            <ProcessingDashboard />
-          ) : (
-            <>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-semibold text-white flex items-center gap-2">
-                  <span>{stages.find(s => s.id === activeStage)?.title}</span>
-                  <span className="transition-all duration-300 ease-in-out transform" key={`${activeStage}-${articles?.length}-${articlePreviews?.length}`}>
-                    ({getArticleCountByStage(activeStage)})
-                  </span>
-                </h2>
-                <div className="flex gap-2">
-                  <Button onClick={() => {
-                    // Real-time subscriptions will handle data updates automatically
-                    toast({
-                      title: "Refreshing Data",
-                      description: "Content dashboard data has been refreshed"
-                    });
-                  }} variant="outline" size="sm" className="border-white/30 text-white hover:bg-white/10">
-                    <RefreshCw className="w-4 h-4" />
-                  </Button>
-                  <div className="flex bg-white/10 rounded-lg p-1">
-                    <Button onClick={() => setViewMode('list')} variant={viewMode === 'list' ? 'default' : 'ghost'} size="sm" className={`
-                        ${viewMode === 'list' ? 'bg-white/20 text-white' : 'text-white/70 hover:text-white hover:bg-white/10'}
-                      `}>
-                      <List className="w-4 h-4" />
-                    </Button>
-                    <Button onClick={() => setViewMode('grid')} variant={viewMode === 'grid' ? 'default' : 'ghost'} size="sm" className={`
-                        ${viewMode === 'grid' ? 'bg-white/20 text-white' : 'text-white/70 hover:text-white hover:bg-white/10'}
-                      `}>
-                      <Grid3X3 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                    <Button onClick={() => navigate('/dashboard')} variant="outline" className="border-white/30 text-white hover:bg-white/10" size="sm">
-                      <Eye className="w-4 h-4 mr-2" />
-                      View All
-                    </Button>
-                                   </div>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-semibold text-white flex items-center gap-2">
+              <span>{stages.find(s => s.id === activeStage)?.title}</span>
+              <span className="transition-all duration-300 ease-in-out transform" key={`${activeStage}-${articles?.length}-${articlePreviews?.length}`}>
+                ({getArticleCountByStage(activeStage)})
+              </span>
+            </h2>
+            <div className="flex gap-2">
+              <Button onClick={() => {
+                // Real-time subscriptions will handle data updates automatically
+                toast({
+                  title: "Refreshing Data",
+                  description: "Content dashboard data has been refreshed"
+                });
+              }} variant="outline" size="sm" className="border-white/30 text-white hover:bg-white/10">
+                <RefreshCw className="w-4 h-4" />
+              </Button>
+              <div className="flex bg-white/10 rounded-lg p-1">
+                <Button onClick={() => setViewMode('list')} variant={viewMode === 'list' ? 'default' : 'ghost'} size="sm" className={`
+                    ${viewMode === 'list' ? 'bg-white/20 text-white' : 'text-white/70 hover:text-white hover:bg-white/10'}
+                  `}>
+                  <List className="w-4 h-4" />
+                </Button>
+                <Button onClick={() => setViewMode('grid')} variant={viewMode === 'grid' ? 'default' : 'ghost'} size="sm" className={`
+                    ${viewMode === 'grid' ? 'bg-white/20 text-white' : 'text-white/70 hover:text-white hover:bg-white/10'}
+                  `}>
+                  <Grid3X3 className="w-4 h-4" />
+                </Button>
               </div>
-            <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
-              {getArticlesByStage(activeStage).length === 0 ? <div className="col-span-full">
-                  <div className="text-center py-12">
-                    <Search className="mx-auto h-12 w-12 text-slate-400 mb-4" />
-                    <h3 className="text-lg font-medium text-white mb-2">
-                      {searchQuery ? 'No results found' : 'No articles in this stage'}
-                    </h3>
-                    <p className="text-slate-400 mb-4">
-                      {searchQuery ? `No articles match "${searchQuery}" in this stage.` : `There are currently no articles in the ${stages.find(s => s.id === activeStage)?.title} stage.`}
-                    </p>
-                    {searchQuery && <Button onClick={() => setSearchQuery('')} variant="outline" className="border-white/30 text-white hover:bg-white/10">
-                        Clear search
-                      </Button>}
-                  </div>
-                </div> : getArticlesByStage(activeStage).map((item, index) => {
+                <Button onClick={() => navigate('/dashboard')} variant="outline" className="border-white/30 text-white hover:bg-white/10" size="sm">
+                  <Eye className="w-4 h-4 mr-2" />
+                  View All
+                </Button>
+                               </div>
+          </div>
+          
+          <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
+            {getArticlesByStage(activeStage).length === 0 ? <div className="col-span-full">
+                <div className="text-center py-12">
+                  <Search className="mx-auto h-12 w-12 text-slate-400 mb-4" />
+                  <h3 className="text-lg font-medium text-white mb-2">
+                    {searchQuery ? 'No results found' : 'No articles in this stage'}
+                  </h3>
+                  <p className="text-slate-400 mb-4">
+                    {searchQuery ? `No articles match "${searchQuery}" in this stage.` : `There are currently no articles in the ${stages.find(s => s.id === activeStage)?.title} stage.`}
+                  </p>
+                  {searchQuery && <Button onClick={() => setSearchQuery('')} variant="outline" className="border-white/30 text-white hover:bg-white/10">
+                      Clear search
+                    </Button>}
+                </div>
+              </div> : getArticlesByStage(activeStage).map((item, index) => {
               const stageConfig = stages.find(s => s.id === activeStage);
-              return <Card key={item.id || index} className={`bg-slate-800/90 relative ${activeStage === 'awaiting_final_approval' ? 'border-green-500/50 shadow-lg shadow-green-500/20' : activeStage === 'publishing' ? 'border-indigo-500/50 shadow-lg shadow-indigo-500/20' : activeStage === 'published' ? 'border-emerald-500/50 shadow-lg shadow-emerald-500/20' : 'border-white/10'} group hover:shadow-lg hover:shadow-${activeStage === 'awaiting_final_approval' ? 'green' : activeStage === 'publishing' ? 'indigo' : activeStage === 'published' ? 'emerald' : 'white'}-500/30 transition-all duration-200 ${approvingId === item.id ? animationStep === 'initial' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'transition' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'complete' ? 'animate-fade-out' : '' : ''} ${approvingId === item.id && animationStep === 'complete' ? 'animate-[slideOut_0.5s_ease-in-out_forwards] opacity-0 translate-x-full' : ''} ${rejectingId === item.id ? rejectAnimationStep === 'initial' ? 'border-red-400 shadow-red-400/50 shadow-lg animate-pulse' : rejectAnimationStep === 'fadeOut' ? 'animate-[fadeOutSlideUp_0.5s_ease-in-out_forwards] opacity-0 -translate-y-4 scale-95' : rejectAnimationStep === 'complete' ? 'hidden' : '' : ''}`} style={{
+              return <Card key={item.id || index} className={`bg-slate-800/90 relative ${activeStage === 'processing' ? 'border-blue-500/50 shadow-lg shadow-blue-500/20' : activeStage === 'awaiting_final_approval' ? 'border-green-500/50 shadow-lg shadow-green-500/20' : activeStage === 'publishing' ? 'border-indigo-500/50 shadow-lg shadow-indigo-500/20' : activeStage === 'published' ? 'border-emerald-500/50 shadow-lg shadow-emerald-500/20' : 'border-white/10'} group hover:shadow-lg hover:shadow-${activeStage === 'processing' ? 'blue' : activeStage === 'awaiting_final_approval' ? 'green' : activeStage === 'publishing' ? 'indigo' : activeStage === 'published' ? 'emerald' : 'white'}-500/30 transition-all duration-200 ${approvingId === item.id ? animationStep === 'initial' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'transition' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'complete' ? 'animate-fade-out' : '' : ''} ${approvingId === item.id && animationStep === 'complete' ? 'animate-[slideOut_0.5s_ease-in-out_forwards] opacity-0 translate-x-full' : ''} ${rejectingId === item.id ? rejectAnimationStep === 'initial' ? 'border-red-400 shadow-red-400/50 shadow-lg animate-pulse' : rejectAnimationStep === 'fadeOut' ? 'animate-[fadeOutSlideUp_0.5s_ease-in-out_forwards] opacity-0 -translate-y-4 scale-95' : rejectAnimationStep === 'complete' ? 'hidden' : '' : ''}`} style={{
                 transition: approvingId === item.id && animationStep === 'complete' || rejectingId === item.id && rejectAnimationStep === 'fadeOut' ? 'all 0.5s ease-in-out' : 'all 0.2s ease-in-out'
               }}>
                     {/* Channel Management Icon - Top Right Corner */}
@@ -1423,9 +1419,9 @@ const AuthorityDashboard = () => {
                       {/* Content */}
                       <div className={`${viewMode === 'list' && item.video_id ? 'lg:col-span-10' : 'flex-1'}`}>
                         <div className="flex items-center gap-3 mb-3">
-                          <div className={`w-2 h-2 rounded-full ${activeStage === 'awaiting_final_approval' ? 'bg-green-400' : activeStage === 'publishing' ? 'bg-indigo-400' : activeStage === 'published' ? 'bg-emerald-400' : 'bg-gray-400'}`} />
-                           <Badge variant="outline" className={`${activeStage === 'awaiting_final_approval' ? 'text-green-400 border-green-600 bg-green-900/30' : activeStage === 'publishing' ? 'text-indigo-400 border-indigo-600 bg-indigo-900/30' : activeStage === 'published' ? 'text-emerald-400 border-emerald-600 bg-emerald-900/30' : 'text-gray-400 border-gray-600 bg-gray-900/30'}`}>
-                             {activeStage === 'awaiting_final_approval' ? 'Final Review' : activeStage === 'publishing' ? 'Publishing Queue' : activeStage === 'published' ? 'Published' : 'Active'}
+                          <div className={`w-2 h-2 rounded-full ${activeStage === 'processing' ? 'bg-blue-400 animate-pulse' : activeStage === 'awaiting_final_approval' ? 'bg-green-400' : activeStage === 'publishing' ? 'bg-indigo-400' : activeStage === 'published' ? 'bg-emerald-400' : 'bg-gray-400'}`} />
+                           <Badge variant="outline" className={`${activeStage === 'processing' ? 'text-blue-400 border-blue-600 bg-blue-900/30' : activeStage === 'awaiting_final_approval' ? 'text-green-400 border-green-600 bg-green-900/30' : activeStage === 'publishing' ? 'text-indigo-400 border-indigo-600 bg-indigo-900/30' : activeStage === 'published' ? 'text-emerald-400 border-emerald-600 bg-emerald-900/30' : 'text-gray-400 border-gray-600 bg-gray-900/30'}`}>
+                             {activeStage === 'processing' ? 'Processing & Generation' : activeStage === 'awaiting_final_approval' ? 'Final Review' : activeStage === 'publishing' ? 'Publishing Queue' : activeStage === 'published' ? 'Published' : 'Active'}
                            </Badge>
                            <CustomInstructionsIndicator 
                              articleId={item.id} 
@@ -1445,7 +1441,7 @@ const AuthorityDashboard = () => {
                         </h4>
                         
                          {/* Original Video Information - Enhanced */}
-                        {false && <div className="mb-3 p-3 bg-slate-800/50 rounded-lg border border-slate-700/50">
+                        {activeStage === 'processing' && item.video_title && <div className="mb-3 p-3 bg-slate-800/50 rounded-lg border border-slate-700/50">
                             <div className="flex items-center gap-2 mb-2">
                               <Play className="w-4 h-4 text-slate-400" />
                               <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Original Video</span>
@@ -1518,7 +1514,7 @@ const AuthorityDashboard = () => {
                         
                         
                          {/* Generation Progress for articles being generated */}
-                         {false && <div className="mb-4">
+                         {activeStage === 'processing' && item.status === 'generating_full_article' && <div className="mb-4">
                              <ArticleGenerationProgress articleId={item.id} customerId={customerId} onComplete={() => {
                           console.log('Article generation completed:', item.id);
                           // Real-time subscriptions will handle data updates automatically
@@ -1527,7 +1523,7 @@ const AuthorityDashboard = () => {
                          
                           {/* New 2x3 Button Grid Layout */}
                            <div className="w-full">
-                             {false ? <div className="grid grid-cols-3 gap-2 mb-2">
+                             {activeStage === 'processing' && item.status !== 'generating_full_article' ? <div className="grid grid-cols-3 gap-2 mb-2">
                                 {/* Icon buttons: Approve, Review, Reject */}
                                 <Button onClick={() => handleApproveWithAnimation(item)} disabled={approvingId === item.id} className={`px-4 py-2 rounded-md transition-all duration-500 transform ${approvingId === item.id && animationStep === 'initial' ? 'bg-green-200 text-green-800 border-green-300 scale-105 shadow-lg shadow-green-400/50' : 'bg-green-100 hover:bg-green-200 text-green-800 hover:scale-102'}`} size="sm" style={{
                             backgroundColor: '#dcfce7',
@@ -1554,7 +1550,7 @@ const AuthorityDashboard = () => {
                                     </Button>
               </div> : activeStage !== 'published' && <div className="grid grid-cols-2 gap-2 mb-2">
                                  {/* Approve and Reject buttons for processing stage */}
-                                  {false ? (
+                                  {activeStage === 'processing' ? (
                                     <div className="contents">
                                       <Button onClick={() => {
                                toast({
@@ -1635,13 +1631,13 @@ const AuthorityDashboard = () => {
                               {/* Bottom Row: Edit and More buttons - Hidden for published articles and processing stage */}
                               {activeStage !== 'published' && <div className="grid grid-cols-2 gap-2">
                                  {/* Add retry button for stuck generation articles */}
-                                 {false && <Button onClick={() => handleManualGeneration(item.id, item.generation_article_id || item.id)} size="sm" variant="outline" className="border-amber-300 text-amber-700 hover:bg-amber-50" disabled={isGenerating && generatingArticleId === item.id}>
+                                 {activeStage === 'processing' && item.status === 'generating' && <Button onClick={() => handleManualGeneration(item.id, item.generation_article_id || item.id)} size="sm" variant="outline" className="border-amber-300 text-amber-700 hover:bg-amber-50" disabled={isGenerating && generatingArticleId === item.id}>
                                      <RefreshCw className={cn("w-4 h-4 mr-1", isGenerating && generatingArticleId === item.id && "animate-spin")} />
                                      {isGenerating && generatingArticleId === item.id ? 'Generating...' : 'Retry'}
                                    </Button>}
                                
                                {/* Add delete button for generation stage articles */}
-                               {false && <Button onClick={() => handleDeleteArticle(item.id, item.title)} size="sm" variant="outline" className="border-red-300 text-red-700 hover:bg-red-50">
+                               {activeStage === 'processing' && item.status === 'generating' && <Button onClick={() => handleDeleteArticle(item.id, item.title)} size="sm" variant="outline" className="border-red-300 text-red-700 hover:bg-red-50">
                                    <Trash2 className="w-4 h-4 mr-1" />
                                    Delete
                                  </Button>}
@@ -1692,13 +1688,11 @@ const AuthorityDashboard = () => {
                                customerId={customerId || ''} 
                                articleId={item.id}
                              />
-                            )}
-                         </CardContent>
-                      </Card>;
+                           )}
+                        </CardContent>
+                     </Card>;
             })}
-            </div>
-            </>
-          )}
+          </div>
         </div>
 
       </div>
