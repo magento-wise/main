@@ -2616,6 +2616,7 @@ export type Database = {
           monitoring_enabled: boolean | null
           processing_priority: number | null
           subscriber_count: number | null
+          updated_at: string | null
           video_count: number | null
         }
         Insert: {
@@ -2639,6 +2640,7 @@ export type Database = {
           monitoring_enabled?: boolean | null
           processing_priority?: number | null
           subscriber_count?: number | null
+          updated_at?: string | null
           video_count?: number | null
         }
         Update: {
@@ -2662,6 +2664,7 @@ export type Database = {
           monitoring_enabled?: boolean | null
           processing_priority?: number | null
           subscriber_count?: number | null
+          updated_at?: string | null
           video_count?: number | null
         }
         Relationships: [
