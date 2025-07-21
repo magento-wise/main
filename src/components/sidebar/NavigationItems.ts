@@ -90,6 +90,12 @@ export const ownerOnlyItems = [
     description: 'Trigger the welcome onboarding popup for new users'
   },
   {
+    title: 'Billing Plans',
+    url: '/dashboard/owner/billing-plans',
+    icon: CreditCard,
+    description: 'Manage billing plans and pricing tiers'
+  },
+  {
     title: 'Email',
     url: '/admin/email',
     icon: Mail,
