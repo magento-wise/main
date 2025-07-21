@@ -9,6 +9,9 @@ interface ScriptSummarySectionProps {
 export const ScriptSummarySection: React.FC<ScriptSummarySectionProps> = ({ summary }) => {
   const [isExpanded, setIsExpanded] = useState(false);
 
+  // Debug logging
+  console.log('🔍 ScriptSummarySection rendered with summary:', summary ? `"${summary.slice(0, 50)}..."` : 'NO SUMMARY');
+
   // Don't render if no summary available
   if (!summary) return null;
 
