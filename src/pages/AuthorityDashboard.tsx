@@ -11,6 +11,8 @@ import { useRealtimeData } from '@/hooks/useRealtimeData';
 import { toast } from '@/hooks/use-toast';
 import { useDirectApiGeneration } from '@/hooks/useDirectApiGeneration';
 import { NewSuggestionsTab } from '@/components/NewSuggestionsTab';
+import { ProcessingIndicator } from '@/components/ui/ProcessingIndicator';
+import { useBackgroundProcessingStatus } from '@/hooks/useBackgroundProcessingStatus';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
@@ -300,6 +302,9 @@ const AuthorityDashboard = () => {
   const [userName, setUserName] = useState('');
   const [loading, setLoading] = useState(true);
   const [activeStage, setActiveStage] = useState<StageType>('new_suggestions');
+  
+  // Background processing status
+  const processingStatus = useBackgroundProcessingStatus();
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
   const [removingChannel, setRemovingChannel] = useState<string | null>(null);
   const [approvingId, setApprovingId] = useState<string | null>(null);
@@ -1339,27 +1344,36 @@ const AuthorityDashboard = () => {
               const colors = stageColors[stage.id];
               const isLastStage = index === stages.length - 1;
               return (
-                <button 
-                  key={`${stage.id}-${count}-${articles?.length}-${articlePreviews?.length}`}
-                  onClick={() => setActiveStage(stage.id)} 
-                  className={`
-                    w-full p-4 rounded-lg border-2 transition-all duration-200 text-left hover:scale-102
-                    ${isActive ? `${colors.active} shadow-lg scale-105` : 'bg-white/5 border-white/20 hover:bg-white/10'}
-                  `}
-                >
-                  <div className="flex items-center gap-2 mb-2">
-                    <Icon className={`w-4 h-4 ${isActive ? colors.text : 'text-white/60'}`} />
-                    <span className={`font-medium text-sm ${isActive ? colors.text : 'text-white/80'}`}>
-                      {stage.title}
-                    </span>
-                    {count > 0 && <span className={`text-xs px-2 py-1 rounded-full ${isActive ? 'bg-white/30' : 'bg-white/20'} ${isActive ? colors.text : 'text-white'}`}>
-                        {count}
-                      </span>}
-                  </div>
-                  <p className={`text-xs italic ${isActive ? colors.text : 'text-white/60'}`}>
-                    {stage.description}
-                  </p>
-                </button>
+                <div className="relative">
+                  <button 
+                    key={`${stage.id}-${count}-${articles?.length}-${articlePreviews?.length}`}
+                    onClick={() => setActiveStage(stage.id)} 
+                    className={`
+                      w-full p-4 rounded-lg border-2 transition-all duration-200 text-left hover:scale-102
+                      ${isActive ? `${colors.active} shadow-lg scale-105` : 'bg-white/5 border-white/20 hover:bg-white/10'}
+                    `}
+                  >
+                    <div className="flex items-center gap-2 mb-2">
+                      <Icon className={`w-4 h-4 ${isActive ? colors.text : 'text-white/60'}`} />
+                      <span className={`font-medium text-sm ${isActive ? colors.text : 'text-white/80'}`}>
+                        {stage.title}
+                      </span>
+                      {count > 0 && <span className={`text-xs px-2 py-1 rounded-full ${isActive ? 'bg-white/30' : 'bg-white/20'} ${isActive ? colors.text : 'text-white'}`}>
+                          {count}
+                        </span>}
+                    </div>
+                    <p className={`text-xs italic ${isActive ? colors.text : 'text-white/60'}`}>
+                      {stage.description}
+                    </p>
+                  </button>
+                  
+                  {/* Processing Indicator */}
+                  <ProcessingIndicator 
+                    isProcessing={processingStatus[stage.id]}
+                    size="sm"
+                    className="absolute top-2 right-2"
+                  />
+                </div>
               );
             })}
           </div>

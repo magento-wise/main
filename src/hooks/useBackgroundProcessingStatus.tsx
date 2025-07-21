@@ -1,0 +1,127 @@
+import { useState, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+
+export interface ProcessingStatus {
+  new_suggestions: boolean;
+  awaiting_final_approval: boolean; 
+  publishing: boolean;
+  published: boolean;
+}
+
+export const useBackgroundProcessingStatus = () => {
+  const [processingStatus, setProcessingStatus] = useState<ProcessingStatus>({
+    new_suggestions: false,
+    awaiting_final_approval: false,
+    publishing: false,
+    published: false
+  });
+
+  const [lastActivity, setLastActivity] = useState<Record<string, number>>({});
+
+  const checkProcessingStatus = async () => {
+    try {
+      // Check for recent video processing activity (last 5 minutes)
+      const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+      
+      // Check for pending previews being processed
+      const { data: recentPreviews } = await supabase
+        .from('article_previews')
+        .select('status, created_at')
+        .eq('status', 'pending')
+        .gte('created_at', fiveMinutesAgo);
+
+      // Check for articles in generation stage
+      const { data: generatingArticles } = await supabase
+        .from('articles')
+        .select('workflow_stage, status')
+        .in('workflow_stage', ['queued_for_generation', 'generating_banner'])
+        .eq('status', 'pending');
+
+      // Check for articles in publishing queue
+      const { data: publishingArticles } = await supabase
+        .from('publishing_queue')
+        .select('status')
+        .eq('status', 'pending');
+
+      // Check for banner generation activity
+      const { data: generatingBanners } = await supabase
+        .from('article_banners')
+        .select('generation_status')
+        .eq('generation_status', 'generating');
+
+      setProcessingStatus({
+        new_suggestions: (recentPreviews?.length || 0) > 0,
+        awaiting_final_approval: (generatingArticles?.length || 0) > 0 || (generatingBanners?.length || 0) > 0,
+        publishing: (publishingArticles?.length || 0) > 0,
+        published: false // Published items don't need processing indicator
+      });
+
+      // Update last activity timestamps
+      const now = Date.now();
+      const newLastActivity = { ...lastActivity };
+      
+      if ((recentPreviews?.length || 0) > 0) newLastActivity.new_suggestions = now;
+      if ((generatingArticles?.length || 0) > 0 || (generatingBanners?.length || 0) > 0) newLastActivity.awaiting_final_approval = now;
+      if ((publishingArticles?.length || 0) > 0) newLastActivity.publishing = now;
+      
+      setLastActivity(newLastActivity);
+
+    } catch (error) {
+      console.error('Error checking processing status:', error);
+    }
+  };
+
+  useEffect(() => {
+    // Initial check
+    checkProcessingStatus();
+
+    // Set up interval to check every 30 seconds
+    const interval = setInterval(checkProcessingStatus, 30000);
+
+    // Set up real-time subscriptions for immediate updates
+    const subscriptions = [
+      // Listen to article_previews changes
+      supabase
+        .channel('previews_processing')
+        .on('postgres_changes', 
+          { event: '*', schema: 'public', table: 'article_previews' },
+          () => checkProcessingStatus()
+        )
+        .subscribe(),
+
+      // Listen to articles changes  
+      supabase
+        .channel('articles_processing')
+        .on('postgres_changes',
+          { event: '*', schema: 'public', table: 'articles' },
+          () => checkProcessingStatus()
+        )
+        .subscribe(),
+
+      // Listen to publishing queue changes
+      supabase
+        .channel('publishing_processing')
+        .on('postgres_changes',
+          { event: '*', schema: 'public', table: 'publishing_queue' },
+          () => checkProcessingStatus()
+        )
+        .subscribe(),
+
+      // Listen to banner generation changes
+      supabase
+        .channel('banners_processing') 
+        .on('postgres_changes',
+          { event: '*', schema: 'public', table: 'article_banners' },
+          () => checkProcessingStatus()
+        )
+        .subscribe()
+    ];
+
+    return () => {
+      clearInterval(interval);
+      subscriptions.forEach(sub => sub.unsubscribe());
+    };
+  }, [lastActivity]);
+
+  return processingStatus;
+};
