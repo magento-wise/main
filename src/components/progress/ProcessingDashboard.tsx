@@ -154,22 +154,25 @@ const ProcessingDashboard: React.FC = () => {
 
       // Add previews (pending, approved, rejected)
       previewsData?.forEach(preview => {
-        allItems.push({
-          id: preview.id,
-          title: preview.suggested_title,
-          status: preview.status,
-          workflow_stage: preview.status === 'pending' ? 'processing' : preview.status,
-          created_at: preview.created_at,
-          customer_id: customer.id,
-          summary: preview.summary,
-          strategic_value: preview.strategic_value,
-          video_id: preview.video_id,
-          video_title: preview.suggested_title, // Use suggested_title as video_title fallback
-          channel_name: preview.channel_name,
-          video_duration: preview.video_duration,
-          approved_at: preview.approved_at,
-          rejected_at: preview.rejected_at
-        });
+        // Only add if not already linked to an article to avoid duplicates
+        if (!preview.generation_article_id) {
+          allItems.push({
+            id: preview.id,
+            title: preview.suggested_title,
+            status: preview.status,
+            workflow_stage: preview.status === 'pending' ? 'processing' : preview.status,
+            created_at: preview.created_at,
+            customer_id: customer.id,
+            summary: preview.summary,
+            strategic_value: preview.strategic_value,
+            video_id: preview.video_id,
+            video_title: preview.suggested_title, // Use suggested_title as video_title fallback
+            channel_name: preview.channel_name,
+            video_duration: preview.video_duration,
+            approved_at: preview.approved_at,
+            rejected_at: preview.rejected_at
+          });
+        }
       });
 
       // Add articles in various stages
