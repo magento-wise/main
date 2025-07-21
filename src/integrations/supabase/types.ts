@@ -867,6 +867,48 @@ export type Database = {
         }
         Relationships: []
       }
+      billing_plans: {
+        Row: {
+          active: boolean
+          created_at: string
+          description: string | null
+          id: string
+          max_articles_per_month: number
+          max_channels: number
+          max_users: number
+          name: string
+          price_usd: number
+          scan_frequency_minutes: number
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          max_articles_per_month?: number
+          max_channels?: number
+          max_users?: number
+          name: string
+          price_usd: number
+          scan_frequency_minutes?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          max_articles_per_month?: number
+          max_channels?: number
+          max_users?: number
+          name?: string
+          price_usd?: number
+          scan_frequency_minutes?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       channel_preferences: {
         Row: {
           channel_id: string
@@ -1003,6 +1045,7 @@ export type Database = {
           id: string
           next_publish_date: string | null
           plan: Database["public"]["Enums"]["customer_plan"]
+          plan_id: string | null
           publishing_interval_days: number | null
           publishing_mode: string | null
           publishing_time: string | null
@@ -1032,6 +1075,7 @@ export type Database = {
           id?: string
           next_publish_date?: string | null
           plan?: Database["public"]["Enums"]["customer_plan"]
+          plan_id?: string | null
           publishing_interval_days?: number | null
           publishing_mode?: string | null
           publishing_time?: string | null
@@ -1061,6 +1105,7 @@ export type Database = {
           id?: string
           next_publish_date?: string | null
           plan?: Database["public"]["Enums"]["customer_plan"]
+          plan_id?: string | null
           publishing_interval_days?: number | null
           publishing_mode?: string | null
           publishing_time?: string | null
@@ -1075,7 +1120,15 @@ export type Database = {
           wordpress_username?: string | null
           youtube_api_key?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "customers_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "billing_plans"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       daily_banner_previews: {
         Row: {
@@ -2702,6 +2755,47 @@ export type Database = {
           },
         ]
       }
+      user_plan_overrides: {
+        Row: {
+          articles_per_month_override: number | null
+          created_at: string
+          id: string
+          max_channels_override: number | null
+          plan_id: string
+          scan_frequency_override: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          articles_per_month_override?: number | null
+          created_at?: string
+          id?: string
+          max_channels_override?: number | null
+          plan_id: string
+          scan_frequency_override?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          articles_per_month_override?: number | null
+          created_at?: string
+          id?: string
+          max_channels_override?: number | null
+          plan_id?: string
+          scan_frequency_override?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_plan_overrides_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "billing_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_privileges: {
         Row: {
           created_at: string | null
@@ -2856,11 +2950,13 @@ export type Database = {
           last_checked_at: string | null
           last_error_alert_sent_at: string | null
           last_monitoring_error: string | null
+          last_scan_at: string | null
           last_video_processed: string | null
           min_views_threshold: number | null
           monitoring_enabled: boolean | null
           monitoring_status: string | null
           next_retry_at: string | null
+          next_scan_at: string | null
           processing_priority: number | null
           retry_attempts: number | null
           subscriber_count: number | null
@@ -2885,11 +2981,13 @@ export type Database = {
           last_checked_at?: string | null
           last_error_alert_sent_at?: string | null
           last_monitoring_error?: string | null
+          last_scan_at?: string | null
           last_video_processed?: string | null
           min_views_threshold?: number | null
           monitoring_enabled?: boolean | null
           monitoring_status?: string | null
           next_retry_at?: string | null
+          next_scan_at?: string | null
           processing_priority?: number | null
           retry_attempts?: number | null
           subscriber_count?: number | null
@@ -2914,11 +3012,13 @@ export type Database = {
           last_checked_at?: string | null
           last_error_alert_sent_at?: string | null
           last_monitoring_error?: string | null
+          last_scan_at?: string | null
           last_video_processed?: string | null
           min_views_threshold?: number | null
           monitoring_enabled?: boolean | null
           monitoring_status?: string | null
           next_retry_at?: string | null
+          next_scan_at?: string | null
           processing_priority?: number | null
           retry_attempts?: number | null
           subscriber_count?: number | null
@@ -3094,6 +3194,15 @@ export type Database = {
       get_article_featured_image: {
         Args: { article_uuid: string }
         Returns: string
+      }
+      get_user_effective_limits: {
+        Args: { p_user_id: string }
+        Returns: {
+          max_channels: number
+          max_articles_per_month: number
+          scan_frequency_minutes: number
+          plan_name: string
+        }[]
       }
       get_user_privileges: {
         Args: { p_user_id: string }

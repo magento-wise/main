@@ -29,6 +29,8 @@ import Strategy from "./pages/Strategy";
 import BannerSettings from "./pages/BannerSettings";
 import Channels from "./pages/Channels";
 import Billing from "./pages/Billing";
+import BillingPlans from "./pages/BillingPlans";
+import YouTubeScanControl from "./pages/YouTubeScanControl";
 import Settings from "./pages/Settings";
 import Integrations from "./pages/Integrations";
 import Support from "./pages/Support";
@@ -122,8 +124,10 @@ const AppContent = () => {
               <Route path="/strategy" element={<Strategy />} />
               <Route path="/banner-settings" element={<BannerSettings />} />
               <Route path="/channels" element={<Channels />} />
-              <Route path="/billing" element={<Billing />} />
-              <Route path="/settings" element={<Settings />} />
+          <Route path="/billing" element={<Billing />} />
+          <Route path="/billing-plans" element={<BillingPlans />} />
+          <Route path="/youtube-scan-control" element={<YouTubeScanControl />} />
+          <Route path="/settings" element={<Settings />} />
               <Route path="/integrations" element={<Integrations />} />
               <Route path="/integrations/ai-tools" element={<AIToolAPIs />} />
               <Route path="/support" element={<Support />} />
