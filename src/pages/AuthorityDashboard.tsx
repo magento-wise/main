@@ -1635,31 +1635,48 @@ const AuthorityDashboard = () => {
                                     </div>
                                    ) : (item.status === 'generating_full_article' || item.content) ? <div className="col-span-2">
                               {activeStage === 'awaiting_final_approval' && item.content ? (
-                                <div className="flex gap-2">
-                                  <Button onClick={() => {
-                                    setReviewArticle(item);
-                                  }} className="bg-amber-600 hover:bg-amber-700" size="sm" style={{
-                                    borderRadius: '6px',
-                                    padding: '8px 12px'
-                                  }}>
-                                    <FileText className="w-4 h-4 mr-2" />
-                                    Review Article
-                                  </Button>
-                                  <Button 
-                                    onClick={() => handleStageAction('regenerate_article', item.id)} 
-                                    disabled={processingActions.has(item.id)}
-                                    variant="outline" 
-                                    size="sm" 
-                                    className="text-purple-400 border-purple-400/30 hover:bg-purple-500/10"
-                                    style={{
-                                      borderRadius: '6px',
-                                      padding: '8px 12px'
-                                    }}
-                                  >
-                                    {processingActions.has(item.id) ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
-                                    Regenerate Article
-                                  </Button>
-                                </div>
+                                 <div className="flex gap-2">
+                                   <Button onClick={() => {
+                                     setReviewArticle(item);
+                                   }} className="bg-amber-600 hover:bg-amber-700" size="sm" style={{
+                                     borderRadius: '6px',
+                                     padding: '8px 12px'
+                                   }}>
+                                     <FileText className="w-4 h-4 mr-2" />
+                                     Review Article
+                                   </Button>
+                                   <Button 
+                                     onClick={() => handleStageAction('regenerate_article', item.id)} 
+                                     disabled={processingActions.has(item.id)}
+                                     variant="outline" 
+                                     size="sm" 
+                                     className="text-purple-400 border-purple-400/30 hover:bg-purple-500/10"
+                                     style={{
+                                       borderRadius: '6px',
+                                       padding: '8px 12px'
+                                     }}
+                                   >
+                                     {processingActions.has(item.id) ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
+                                     Regenerate Article
+                                   </Button>
+                                   <Button 
+                                     onClick={() => handleRejectWithAnimation(item)} 
+                                     disabled={rejectingId === item.id || approvingId === item.id} 
+                                     size="sm" 
+                                     variant="ghost" 
+                                     style={{
+                                       backgroundColor: '#fecaca',
+                                       color: '#991b1b',
+                                       borderRadius: '6px',
+                                       padding: '8px 12px',
+                                       transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                       transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
+                                     }} 
+                                     className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}
+                                   >
+                                     <X className="w-4 h-4" />
+                                   </Button>
+                                 </div>
                               ) : (
                                 <Button onClick={() => {
                                 if (item.content) {
