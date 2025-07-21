@@ -44,7 +44,7 @@ export const BulkSelectionCheckbox: React.FC<BulkSelectionCheckboxProps> = ({
         onCheckedChange={handleCheckedChange}
         disabled={disabled || isProcessing}
         className={cn(
-          "h-5 w-5 border-2 transition-all duration-200",
+          "h-3 w-3 border-2 transition-all duration-200",
           variant === 'grid' && "bg-background/90",
           isSelected(itemId) && "border-primary bg-primary",
           "hover:scale-110 hover:shadow-sm",
