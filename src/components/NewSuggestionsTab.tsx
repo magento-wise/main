@@ -217,7 +217,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
             const isExpanded = expandedCards.has(preview.id);
             
             return (
-              <Card key={preview.id} className="border-accent/30 bg-accent/5 relative">
+              <Card key={preview.id} className="relative border border-[#2C2F38] bg-[#1B1F2A] shadow-lg">
                 {/* Bulk Selection Checkbox */}
                 <BulkSelectionCheckbox 
                   itemId={preview.id} 
@@ -227,10 +227,10 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                 <CardHeader>
                   <div className="flex items-start justify-between">
                     <div className="flex-1 space-y-2">
-                      <CardTitle className="text-base font-medium text-foreground line-clamp-2">
+                      <CardTitle className="text-base font-medium text-[#F2F2F2] line-clamp-2">
                         {preview.video_title}
                       </CardTitle>
-                      <div className="flex items-center space-x-4 text-sm text-muted-foreground">
+                      <div className="flex items-center space-x-4 text-sm text-[#A5A5A5]">
                         <div className="flex items-center space-x-1">
                           <Play className="h-3 w-3" />
                           <span>{preview.channel_name}</span>
@@ -251,8 +251,8 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                 <CardContent className="space-y-4">
                   {/* Summary */}
                   <div>
-                    <h5 className="text-sm font-medium text-foreground mb-1">Summary</h5>
-                    <p className="text-sm text-muted-foreground line-clamp-3">
+                    <h5 className="text-sm font-medium text-[#F2F2F2] mb-1">Summary</h5>
+                    <p className="text-sm text-[#DADADA] line-clamp-3">
                       {preview.summary}
                     </p>
                   </div>
@@ -260,14 +260,14 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                   {/* Strategic Fit & Value */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <h5 className="text-sm font-medium text-foreground mb-1">Strategic Fit</h5>
-                      <p className="text-sm text-muted-foreground">
+                      <h5 className="text-sm font-medium text-[#F2F2F2] mb-1">Strategic Fit</h5>
+                      <p className="text-sm text-[#DADADA]">
                         {preview.strategic_fit}
                       </p>
                     </div>
                     <div>
-                      <h5 className="text-sm font-medium text-foreground mb-1">Strategic Value</h5>
-                      <p className="text-sm text-muted-foreground">
+                      <h5 className="text-sm font-medium text-[#F2F2F2] mb-1">Strategic Value</h5>
+                      <p className="text-sm text-[#DADADA]">
                         {preview.strategic_value}
                       </p>
                     </div>
@@ -275,23 +275,23 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
 
                   {/* Script Summary (Collapsible) */}
                   <Collapsible open={isExpanded} onOpenChange={() => toggleExpanded(preview.id)}>
-                    <CollapsibleTrigger className="flex items-center justify-between w-full text-left">
-                      <h5 className="text-sm font-medium text-foreground">Script Summary</h5>
+                    <CollapsibleTrigger className="flex items-center justify-between w-full text-left text-[#56CCF2] hover:underline">
+                      <h5 className="text-sm font-medium">Script Summary</h5>
                       {isExpanded ? (
-                        <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                        <ChevronUp className="h-4 w-4 text-[#56CCF2]" />
                       ) : (
-                        <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                        <ChevronDown className="h-4 w-4 text-[#56CCF2]" />
                       )}
                     </CollapsibleTrigger>
                     <CollapsibleContent className="mt-2">
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-sm text-[#DADADA]">
                         {preview.summary} {/* Using summary as script summary for now */}
                       </p>
                     </CollapsibleContent>
                   </Collapsible>
 
                   {/* Action Buttons */}
-                  <div className="flex items-center justify-center space-x-3 pt-4 border-t border-border">
+                  <div className="flex items-center justify-center space-x-3 pt-4 border-t border-[#2C2F38]">
                     <Button
                       onClick={() => approveMutation.mutate(preview.id)}
                       disabled={approveMutation.isPending}
