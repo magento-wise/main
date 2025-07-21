@@ -1722,22 +1722,45 @@ const AuthorityDashboard = () => {
                                      <X className="w-4 h-4" />
                                    </Button>
                                  </div>
-                              ) : (
-                                <Button onClick={() => {
-                                if (item.content) {
-                                  setReviewArticle(item);
-                                } else {
-                                  // Show a message that content is being generated
-                                  console.log("Article is being generated. Please wait...");
-                                }
-                              }} className="w-full bg-amber-600 hover:bg-amber-700" size="sm" style={{
-                                borderRadius: '6px',
-                                padding: '8px 12px'
-                              }}>
-                                  <FileText className="w-4 h-4 mr-2" />
-                                  {item.content ? 'Review Article' : 'Generating...'}
-                                </Button>
-                              )}
+                               ) : (
+                                 <div className="flex gap-2">
+                                   <Button onClick={() => {
+                                   if (item.content) {
+                                     setReviewArticle(item);
+                                   } else {
+                                     // Show a message that content is being generated
+                                     console.log("Article is being generated. Please wait...");
+                                   }
+                                 }} className="bg-amber-600 hover:bg-amber-700" size="sm" style={{
+                                   borderRadius: '6px',
+                                   padding: '8px 12px'
+                                 }}>
+                                     <FileText className="w-4 h-4 mr-2" />
+                                     {item.content ? 'Review Article' : 'Generating...'}
+                                   </Button>
+                                   
+                                   {/* Add reject X button for publishing stage */}
+                                   {activeStage === 'publishing' && (
+                                     <Button 
+                                       onClick={() => handleRejectWithAnimation(item)} 
+                                       disabled={rejectingId === item.id || approvingId === item.id} 
+                                       size="sm" 
+                                       variant="ghost" 
+                                       style={{
+                                         backgroundColor: '#fecaca',
+                                         color: '#991b1b',
+                                         borderRadius: '6px',
+                                         padding: '8px 12px',
+                                         transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                         transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
+                                       }} 
+                                       className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}
+                                     >
+                                       <X className="w-4 h-4" />
+                                     </Button>
+                                   )}
+                                 </div>
+                               )}
                              </div> : (
                                 <div className="col-span-2">
                                   {/* Stage Action Buttons Component */}
