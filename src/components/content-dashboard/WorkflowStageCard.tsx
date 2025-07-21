@@ -101,11 +101,12 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
                 </span>
               </div>
               
-              {/* Banner/Thumbnail Display for Final Approval Stage */}
-              {stage === 'awaiting_final_approval' && (
+              {/* Banner/Thumbnail Display for Final Approval and New Suggestions Stages */}
+              {(stage === 'awaiting_final_approval' || stage === 'new_suggestions') && (
                 <div className="mb-3">
                   <div className="relative">
-                    {item.featured_image_url ? (
+                    {/* Show generated banner only for final approval stage */}
+                    {stage === 'awaiting_final_approval' && item.featured_image_url ? (
                       <div className="relative">
                         <img 
                           src={item.featured_image_url} 
@@ -122,6 +123,10 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
                           src={`https://img.youtube.com/vi/${item.video_id}/maxresdefault.jpg`}
                           alt="YouTube thumbnail"
                           className="w-full h-24 object-cover rounded-lg"
+                          onError={(e) => {
+                            // Fallback to lower resolution if maxresdefault fails
+                            e.currentTarget.src = `https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`;
+                          }}
                         />
                         <div className="absolute top-1 right-1 bg-blue-500 text-white text-xs px-2 py-1 rounded-full">
                           YouTube
