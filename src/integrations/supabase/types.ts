@@ -2009,6 +2009,36 @@ export type Database = {
         }
         Relationships: []
       }
+      system_health_checks: {
+        Row: {
+          check_type: string
+          created_at: string | null
+          details: Json | null
+          error_message: string | null
+          id: string
+          next_check_at: string | null
+          status: string
+        }
+        Insert: {
+          check_type: string
+          created_at?: string | null
+          details?: Json | null
+          error_message?: string | null
+          id?: string
+          next_check_at?: string | null
+          status?: string
+        }
+        Update: {
+          check_type?: string
+          created_at?: string | null
+          details?: Json | null
+          error_message?: string | null
+          id?: string
+          next_check_at?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       system_logs: {
         Row: {
           action: string
