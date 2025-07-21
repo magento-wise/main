@@ -83,6 +83,54 @@ export type Database = {
         }
         Relationships: []
       }
+      agent_hooks: {
+        Row: {
+          config: Json
+          created_at: string
+          customer_id: string | null
+          description: string | null
+          display_name: string
+          hook_name: string
+          hook_type: string
+          id: string
+          is_enabled: boolean
+          last_triggered_at: string | null
+          trigger_count: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          config?: Json
+          created_at?: string
+          customer_id?: string | null
+          description?: string | null
+          display_name: string
+          hook_name: string
+          hook_type: string
+          id?: string
+          is_enabled?: boolean
+          last_triggered_at?: string | null
+          trigger_count?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          customer_id?: string | null
+          description?: string | null
+          display_name?: string
+          hook_name?: string
+          hook_type?: string
+          id?: string
+          is_enabled?: boolean
+          last_triggered_at?: string | null
+          trigger_count?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       ai_service_pricing: {
         Row: {
           currency: string | null
@@ -1373,6 +1421,51 @@ export type Database = {
         }
         Relationships: []
       }
+      job_history: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          customer_id: string | null
+          duration_ms: number | null
+          error_message: string | null
+          id: string
+          job_id: string | null
+          job_type: string
+          result_data: Json | null
+          started_at: string
+          status: Database["public"]["Enums"]["job_status"]
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          customer_id?: string | null
+          duration_ms?: number | null
+          error_message?: string | null
+          id?: string
+          job_id?: string | null
+          job_type: string
+          result_data?: Json | null
+          started_at: string
+          status: Database["public"]["Enums"]["job_status"]
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          customer_id?: string | null
+          duration_ms?: number | null
+          error_message?: string | null
+          id?: string
+          job_id?: string | null
+          job_type?: string
+          result_data?: Json | null
+          started_at?: string
+          status?: Database["public"]["Enums"]["job_status"]
+          user_id?: string
+        }
+        Relationships: []
+      }
       limit_templates: {
         Row: {
           cooldown_minutes: number | null
@@ -1783,6 +1876,48 @@ export type Database = {
           },
         ]
       }
+      recurring_jobs: {
+        Row: {
+          created_at: string
+          cron_schedule: string
+          customer_id: string | null
+          id: string
+          is_active: boolean
+          job_data: Json
+          job_type: string
+          last_run_at: string | null
+          next_run_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          cron_schedule: string
+          customer_id?: string | null
+          id?: string
+          is_active?: boolean
+          job_data?: Json
+          job_type: string
+          last_run_at?: string | null
+          next_run_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          cron_schedule?: string
+          customer_id?: string | null
+          id?: string
+          is_active?: boolean
+          job_data?: Json
+          job_type?: string
+          last_run_at?: string | null
+          next_run_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       reviews: {
         Row: {
           comment: string | null
@@ -1848,6 +1983,60 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      scheduled_jobs: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          customer_id: string | null
+          error_message: string | null
+          id: string
+          job_data: Json
+          job_type: string
+          max_retries: number
+          priority: Database["public"]["Enums"]["job_priority"]
+          retry_count: number
+          scheduled_for: string
+          started_at: string | null
+          status: Database["public"]["Enums"]["job_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          customer_id?: string | null
+          error_message?: string | null
+          id?: string
+          job_data?: Json
+          job_type: string
+          max_retries?: number
+          priority?: Database["public"]["Enums"]["job_priority"]
+          retry_count?: number
+          scheduled_for: string
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["job_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          customer_id?: string | null
+          error_message?: string | null
+          id?: string
+          job_data?: Json
+          job_type?: string
+          max_retries?: number
+          priority?: Database["public"]["Enums"]["job_priority"]
+          retry_count?: number
+          scheduled_for?: string
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["job_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       seo_keywords: {
         Row: {
@@ -3053,6 +3242,14 @@ export type Database = {
         | "published"
         | "failed"
       customer_plan: "free" | "premium" | "ltd"
+      job_priority: "low" | "normal" | "high" | "critical"
+      job_status:
+        | "pending"
+        | "running"
+        | "completed"
+        | "failed"
+        | "cancelled"
+        | "scheduled"
       platform_type: "google_business_profile" | "facebook" | "yelp"
       review_rating: "ONE" | "TWO" | "THREE" | "FOUR" | "FIVE"
       user_privilege:
@@ -3239,6 +3436,15 @@ export const Constants = {
         "failed",
       ],
       customer_plan: ["free", "premium", "ltd"],
+      job_priority: ["low", "normal", "high", "critical"],
+      job_status: [
+        "pending",
+        "running",
+        "completed",
+        "failed",
+        "cancelled",
+        "scheduled",
+      ],
       platform_type: ["google_business_profile", "facebook", "yelp"],
       review_rating: ["ONE", "TWO", "THREE", "FOUR", "FIVE"],
       user_privilege: [
