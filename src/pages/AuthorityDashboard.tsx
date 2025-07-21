@@ -1278,6 +1278,11 @@ const AuthorityDashboard = () => {
       // Step 3: Complete animation
       setRejectAnimationStep('complete');
 
+      // Force immediate data refetch to update UI
+      if (refetch) {
+        refetch();
+      }
+
       // Real-time subscriptions will handle data updates automatically
     } catch (error: any) {
       console.error('Error rejecting article:', error);
