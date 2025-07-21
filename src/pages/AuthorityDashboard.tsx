@@ -1207,20 +1207,44 @@ const AuthorityDashboard = () => {
       // Wait for fade out animation
       await new Promise(resolve => setTimeout(resolve, 500));
 
-      // Update the database (set status to rejected)
-      const { error } = await supabase
-        .from('article_previews')
-        .update({ 
-          status: 'rejected',
-          rejected_at: new Date().toISOString()
-        })
-        .eq('id', itemId);
+      // Determine which table to update based on item properties
+      let currentStage = 'New Suggestions';
+      let error: any;
+      
+      // If item has workflow_stage, it's an article, not a preview
+      if (item.workflow_stage) {
+        currentStage = item.workflow_stage === 'awaiting_final_approval' ? 'Final Approval' : 
+                     item.workflow_stage === 'awaiting_banner_approval' ? 'Banner Approval' :
+                     item.workflow_stage === 'publishing' ? 'Publishing' : 'Unknown';
+
+        // Update articles table
+        const result = await supabase
+          .from('articles')
+          .update({ 
+            status: 'rejected',
+            rejected_at: new Date().toISOString(),
+            rejected_from_stage: item.workflow_stage
+          })
+          .eq('id', itemId);
+        error = result.error;
+      } else {
+        // Update article_previews table
+        const result = await supabase
+          .from('article_previews')
+          .update({ 
+            status: 'rejected',
+            rejected_at: new Date().toISOString()
+          })
+          .eq('id', itemId);
+        error = result.error;
+      }
+      
       if (error) throw error;
 
       // Show success message
       toast({
         title: "Article Rejected",
-        description: "Article moved to Rejected Bin (from New Suggestions)",
+        description: `Article moved to Rejected Bin (from ${currentStage})`,
         variant: "destructive"
       });
 
