@@ -26,13 +26,15 @@ interface Article {
   channel_name?: string;
   video_duration?: string;
   preview_id?: string;
+  approved_at?: string;
+  rejected_at?: string;
 }
 
 interface ProcessingStats {
   pending: number;
   processing: number;
   completed: number;
-  error: number;
+  rejected: number;
 }
 
 const ProcessingDashboard: React.FC = () => {
@@ -41,7 +43,7 @@ const ProcessingDashboard: React.FC = () => {
     pending: 0,
     processing: 0,
     completed: 0,
-    error: 0
+    rejected: 0
   });
   const [activeTab, setActiveTab] = useState('processing');
   const [isLoading, setIsLoading] = useState(true);
@@ -63,9 +65,9 @@ const ProcessingDashboard: React.FC = () => {
 
       console.log('Processing items found:', 'Fetching...');
 
-      // Fetch both articles and previews with proper joins
+      // Fetch all articles and previews (including rejected ones for statistics)
       const [{ data: articlesData, error: articlesError }, { data: previewsData, error: previewsError }] = await Promise.all([
-        // Get articles with video info and preview data
+        // Get all articles with video info and preview data
         supabase
           .from('articles_with_video_info')
           .select(`
@@ -84,10 +86,9 @@ const ProcessingDashboard: React.FC = () => {
             preview_id
           `)
           .eq('customer_id', customer.id)
-          .not('status', 'eq', 'rejected')
           .order('created_at', { ascending: false }),
         
-        // Get pending previews not yet linked to articles  
+        // Get all previews including rejected ones for statistics
         supabase
           .from('article_previews')
           .select(`
@@ -100,11 +101,11 @@ const ProcessingDashboard: React.FC = () => {
             summary,
             strategic_value,
             created_at,
+            approved_at,
+            rejected_at,
             generation_article_id
           `)
           .eq('user_id', user.id)
-          .eq('status', 'pending')
-          .is('generation_article_id', null)
           .order('created_at', { ascending: false })
       ]);
 
@@ -114,13 +115,13 @@ const ProcessingDashboard: React.FC = () => {
       // Combine and transform data
       const allItems: Article[] = [];
 
-      // Add pending previews to processing stage
+      // Add previews (pending, approved, rejected)
       previewsData?.forEach(preview => {
         allItems.push({
           id: preview.id,
           title: preview.suggested_title,
-          status: 'pending',
-          workflow_stage: 'processing',
+          status: preview.status,
+          workflow_stage: preview.status === 'pending' ? 'processing' : preview.status,
           created_at: preview.created_at,
           customer_id: customer.id,
           summary: preview.summary,
@@ -128,7 +129,9 @@ const ProcessingDashboard: React.FC = () => {
           video_id: preview.video_id,
           video_title: preview.suggested_title, // Use suggested_title as video_title fallback
           channel_name: preview.channel_name,
-          video_duration: preview.video_duration
+          video_duration: preview.video_duration,
+          approved_at: preview.approved_at,
+          rejected_at: preview.rejected_at
         });
       });
 
@@ -155,30 +158,41 @@ const ProcessingDashboard: React.FC = () => {
 
       setArticles(allItems);
 
-      // Calculate stats based on workflow stages
+      // Calculate stats based on status
       const newStats = {
         pending: 0,
         processing: 0,
         completed: 0,
-        error: 0
+        rejected: 0
       };
 
       allItems.forEach((article) => {
-        switch (article.workflow_stage) {
-          case 'queued_for_generation':
-          case 'generating_full_article':
+        switch (article.status) {
+          case 'pending':
+            newStats.pending++;
+            break;
+          case 'approved':
+          case 'generating':
+          case 'queued':
             newStats.processing++;
             break;
           case 'published':
+          case 'completed':
             newStats.completed++;
             break;
           case 'rejected':
-          case 'error':
-            newStats.error++;
+            newStats.rejected++;
             break;
           default:
-            if (article.status === 'pending') newStats.pending++;
-            else newStats.processing++;
+            // Handle workflow_stage based classification for edge cases
+            if (article.workflow_stage === 'queued_for_generation' || 
+                article.workflow_stage === 'generating_full_article') {
+              newStats.processing++;
+            } else if (article.workflow_stage === 'published') {
+              newStats.completed++;
+            } else {
+              newStats.pending++;
+            }
         }
       });
 
@@ -218,7 +232,7 @@ const ProcessingDashboard: React.FC = () => {
         throw new Error('Item not found');
       }
 
-      switch (action) {
+          switch (action) {
         case 'approve':
           if (item.summary && !item.content) {
             // This is a preview - approve for generation
@@ -240,12 +254,29 @@ const ProcessingDashboard: React.FC = () => {
           break;
           
         case 'reject':
-          await pipeline.rejectArticle(itemId);
-          toast({
-            title: 'Item Rejected',
-            description: 'Item removed from workflow.',
-            duration: 3000
-          });
+          if (item.summary && !item.content) {
+            // This is a preview - reject directly in previews table
+            await supabase
+              .from('article_previews')
+              .update({ 
+                status: 'rejected',
+                rejected_at: new Date().toISOString()
+              })
+              .eq('id', itemId);
+            toast({
+              title: 'Preview Rejected',
+              description: 'Preview has been rejected and will not be processed.',
+              duration: 3000
+            });
+          } else {
+            // This is an article - use pipeline rejection
+            await pipeline.rejectArticle(itemId);
+            toast({
+              title: 'Article Rejected',
+              description: 'Article has been rejected and removed from workflow.',
+              duration: 3000
+            });
+          }
           break;
           
         case 'approve_banner':
@@ -280,12 +311,21 @@ const ProcessingDashboard: React.FC = () => {
       case 'processing':
         return articles.filter(a => 
           a.status === 'pending' || 
+          a.status === 'approved' ||
+          a.status === 'generating' ||
+          a.status === 'queued' ||
           a.workflow_stage === 'queued_for_generation' ||
           a.workflow_stage === 'generating_full_article' ||
-          (a.summary && !a.content) // Previews
+          (a.summary && !a.content && a.status === 'pending') // Pending previews
         );
       case 'completed':
-        return articles.filter(a => a.status === 'published' || a.workflow_stage === 'published');
+        return articles.filter(a => 
+          a.status === 'published' || 
+          a.status === 'completed' || 
+          a.workflow_stage === 'published'
+        );
+      case 'rejected':
+        return articles.filter(a => a.status === 'rejected');
       case 'all':
       default:
         return articles;
@@ -356,8 +396,8 @@ const ProcessingDashboard: React.FC = () => {
             <div className="flex items-center space-x-2">
               <AlertCircle className="w-5 h-5 text-red-500" />
               <div>
-                <p className="text-sm font-medium text-gray-600">Errors</p>
-                <p className="text-2xl font-bold">{stats.error}</p>
+                <p className="text-sm font-medium text-gray-600">Rejected</p>
+                <p className="text-2xl font-bold">{stats.rejected}</p>
               </div>
             </div>
           </CardContent>
@@ -374,9 +414,10 @@ const ProcessingDashboard: React.FC = () => {
         </CardHeader>
         <CardContent>
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="processing">Processing ({stats.pending + stats.processing})</TabsTrigger>
               <TabsTrigger value="completed">Completed ({stats.completed})</TabsTrigger>
+              <TabsTrigger value="rejected">Rejected ({stats.rejected})</TabsTrigger>
               <TabsTrigger value="all">All Articles ({articles.length})</TabsTrigger>
             </TabsList>
 
@@ -504,6 +545,74 @@ const ProcessingDashboard: React.FC = () => {
                       </div>
                       <Badge variant="default">Published</Badge>
                     </div>
+                  ))
+                )}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="rejected" className="mt-6">
+              <div className="space-y-4">
+                {filterArticlesByStatus('rejected').length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">
+                    No rejected articles
+                  </div>
+                ) : (
+                  filterArticlesByStatus('rejected').map((article) => (
+                    <Card key={article.id} className="border border-red-200 bg-red-50/50">
+                      <CardContent className="p-6">
+                        <div className="flex items-start justify-between mb-4">
+                          <div className="flex-1">
+                            <h4 className="font-semibold text-lg mb-2 text-red-900">{article.title}</h4>
+                            
+                            {/* Video metadata */}
+                            {(article.channel_name || article.video_duration) && (
+                              <div className="text-sm text-red-600 mb-3 flex flex-wrap gap-3">
+                                {article.channel_name && (
+                                  <span className="flex items-center gap-1">
+                                    📺 {article.channel_name}
+                                  </span>
+                                )}
+                                {article.video_duration && (
+                                  <span className="flex items-center gap-1">
+                                    ⏱️ {article.video_duration}
+                                  </span>
+                                )}
+                                <span className="flex items-center gap-1">
+                                  🚫 Rejected on {article.rejected_at ? new Date(article.rejected_at).toLocaleDateString() : new Date(article.created_at).toLocaleDateString()}
+                                </span>
+                              </div>
+                            )}
+
+                            {/* Strategic value */}
+                            {article.strategic_value && (
+                              <div className="mb-3">
+                                <p className="text-sm font-medium text-red-700 mb-1">Strategic Value:</p>
+                                <p className="text-sm text-red-600">{article.strategic_value}</p>
+                              </div>
+                            )}
+
+                            {/* Script Summary Section */}
+                            <div className="text-red-800">
+                              <ScriptSummarySection summary={article.summary} />
+                            </div>
+                          </div>
+                          
+                          <div className="flex items-center gap-2 ml-4">
+                            <Badge className="bg-red-100 text-red-800 border-red-200 text-xs">
+                              <AlertCircle className="w-3 h-3 mr-1" />
+                              Rejected
+                            </Badge>
+                          </div>
+                        </div>
+
+                        {/* Rejection reason or timestamp */}
+                        <div className="mt-4 p-3 bg-red-100 rounded-lg">
+                          <p className="text-sm text-red-700">
+                            <strong>Status:</strong> This article suggestion was rejected and will not be processed.
+                          </p>
+                        </div>
+                      </CardContent>
+                    </Card>
                   ))
                 )}
               </div>

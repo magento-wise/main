@@ -385,6 +385,7 @@ export type Database = {
           generation_article_id: string | null
           id: string
           moved_to_generation_at: string | null
+          rejected_at: string | null
           status: Database["public"]["Enums"]["content_status"]
           strategic_fit: string | null
           strategic_value: string
@@ -404,6 +405,7 @@ export type Database = {
           generation_article_id?: string | null
           id?: string
           moved_to_generation_at?: string | null
+          rejected_at?: string | null
           status?: Database["public"]["Enums"]["content_status"]
           strategic_fit?: string | null
           strategic_value: string
@@ -423,6 +425,7 @@ export type Database = {
           generation_article_id?: string | null
           id?: string
           moved_to_generation_at?: string | null
+          rejected_at?: string | null
           status?: Database["public"]["Enums"]["content_status"]
           strategic_fit?: string | null
           strategic_value?: string
@@ -460,6 +463,7 @@ export type Database = {
       articles: {
         Row: {
           analytics_data: Json | null
+          approved_at: string | null
           auto_publish_enabled: boolean | null
           banner_id: string | null
           content: string | null
@@ -476,9 +480,11 @@ export type Database = {
           publish_frequency: string | null
           published_at: string | null
           queued_for_generation_at: string | null
+          rejected_at: string | null
           scheduled_publish_at: string | null
           scheduled_publish_date: string | null
           source_channel_id: string | null
+          source_video_id: string | null
           status: Database["public"]["Enums"]["content_status"] | null
           title: string
           video_id: string | null
@@ -487,6 +493,7 @@ export type Database = {
         }
         Insert: {
           analytics_data?: Json | null
+          approved_at?: string | null
           auto_publish_enabled?: boolean | null
           banner_id?: string | null
           content?: string | null
@@ -503,9 +510,11 @@ export type Database = {
           publish_frequency?: string | null
           published_at?: string | null
           queued_for_generation_at?: string | null
+          rejected_at?: string | null
           scheduled_publish_at?: string | null
           scheduled_publish_date?: string | null
           source_channel_id?: string | null
+          source_video_id?: string | null
           status?: Database["public"]["Enums"]["content_status"] | null
           title: string
           video_id?: string | null
@@ -514,6 +523,7 @@ export type Database = {
         }
         Update: {
           analytics_data?: Json | null
+          approved_at?: string | null
           auto_publish_enabled?: boolean | null
           banner_id?: string | null
           content?: string | null
@@ -530,9 +540,11 @@ export type Database = {
           publish_frequency?: string | null
           published_at?: string | null
           queued_for_generation_at?: string | null
+          rejected_at?: string | null
           scheduled_publish_at?: string | null
           scheduled_publish_date?: string | null
           source_channel_id?: string | null
+          source_video_id?: string | null
           status?: Database["public"]["Enums"]["content_status"] | null
           title?: string
           video_id?: string | null
