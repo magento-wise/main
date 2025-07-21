@@ -234,10 +234,15 @@ const AIToolAPIs = () => {
 
   const deleteApiKey = async (keyId: string) => {
     try {
-      const { error } = await supabase
+      console.log('Attempting to delete API key:', keyId);
+      
+      const { data, error } = await supabase
         .from('user_api_keys')
         .delete()
-        .eq('id', keyId);
+        .eq('id', keyId)
+        .eq('user_id', user?.id); // Add user_id check for better security
+
+      console.log('Delete result:', { data, error });
 
       if (error) throw error;
 
@@ -246,6 +251,7 @@ const AIToolAPIs = () => {
         description: "API key deleted successfully"
       });
 
+      // Force reload of the data
       await loadApiKeysWithValidation();
     } catch (error) {
       console.error('Error deleting API key:', error);
@@ -262,10 +268,15 @@ const AIToolAPIs = () => {
     
     setDeleting(true);
     try {
-      const { error } = await supabase
+      console.log('Attempting to delete API keys:', Array.from(selectedKeys));
+      
+      const { data, error } = await supabase
         .from('user_api_keys')
         .delete()
-        .in('id', Array.from(selectedKeys));
+        .in('id', Array.from(selectedKeys))
+        .eq('user_id', user?.id); // Add user_id check for better security
+
+      console.log('Bulk delete result:', { data, error, selectedKeys: Array.from(selectedKeys) });
 
       if (error) throw error;
 
@@ -275,6 +286,7 @@ const AIToolAPIs = () => {
       });
 
       setSelectedKeys(new Set());
+      // Force reload of the data
       await loadApiKeysWithValidation();
     } catch (error) {
       console.error('Error deleting API keys:', error);
