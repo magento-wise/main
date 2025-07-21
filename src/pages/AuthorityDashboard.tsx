@@ -10,6 +10,7 @@ import { useArticleBannerGeneration } from '@/hooks/useArticleBannerGeneration';
 import { useRealtimeData } from '@/hooks/useRealtimeData';
 import { toast } from '@/hooks/use-toast';
 import { useDirectApiGeneration } from '@/hooks/useDirectApiGeneration';
+import { NewSuggestionsTab } from '@/components/NewSuggestionsTab';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
@@ -298,7 +299,7 @@ const AuthorityDashboard = () => {
   const [customerData, setCustomerData] = useState<any>(null);
   const [userName, setUserName] = useState('');
   const [loading, setLoading] = useState(true);
-  const [activeStage, setActiveStage] = useState<StageType>('processing');
+  const [activeStage, setActiveStage] = useState<StageType>('new_suggestions');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
   const [removingChannel, setRemovingChannel] = useState<string | null>(null);
   const [approvingId, setApprovingId] = useState<string | null>(null);
@@ -1330,8 +1331,12 @@ const AuthorityDashboard = () => {
                                </div>
           </div>
           
-          <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
-            {getArticlesByStage(activeStage).length === 0 ? <div className="col-span-full">
+          {/* New Suggestions Tab */}
+          {activeStage === 'new_suggestions' ? (
+            <NewSuggestionsTab />
+          ) : (
+            <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
+              {getArticlesByStage(activeStage).length === 0 ? <div className="col-span-full">
                 <div className="text-center py-12">
                   <Search className="mx-auto h-12 w-12 text-slate-400 mb-4" />
                   <h3 className="text-lg font-medium text-white mb-2">
@@ -1699,8 +1704,9 @@ const AuthorityDashboard = () => {
                            )}
                         </CardContent>
                      </Card>;
-            })}
-          </div>
+             })}
+            </div>
+          )}
         </div>
 
       </div>
