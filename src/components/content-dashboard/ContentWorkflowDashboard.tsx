@@ -382,7 +382,8 @@ const ContentWorkflowDashboard = () => {
         .from('article_previews')
         .update({
           status: 'rejected',
-          rejected_at: new Date().toISOString()
+          rejected_at: new Date().toISOString(),
+          rejected_from_stage: 'New Suggestions'
         })
         .eq('id', previewId)
         .select();
@@ -404,7 +405,7 @@ const ContentWorkflowDashboard = () => {
 
       toast({
         title: 'Preview Rejected',
-        description: 'Preview has been rejected and removed from the workflow.',
+        description: 'Preview moved to Rejected Bin (from New Suggestions)',
         duration: 3000
       });
       

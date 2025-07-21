@@ -23,7 +23,7 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
 
   const getActionButtons = () => {
     switch (stage) {
-      case 'review':
+        case 'review':
         return <div className="flex gap-2 flex-wrap">
             <Tooltip>
               <TooltipTrigger asChild>
@@ -60,13 +60,18 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
             
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button size="sm" variant="outline" onClick={() => onAction('reject', item.id)} disabled={isProcessing} className="text-red-400 border-red-400/30 hover:bg-red-500/10">
-                  <Trash2 className="w-4 h-4 mr-1" />
-                  Reject
+                <Button 
+                  size="sm" 
+                  onClick={() => onAction('reject', item.id)} 
+                  disabled={isProcessing} 
+                  className="bg-red-500 hover:bg-red-600 text-white border-0 h-9 w-9 p-0 flex items-center justify-center"
+                  aria-label="Reject Preview"
+                >
+                  <X className="w-4 h-4" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>Reject and remove from pipeline</p>
+                <p>Reject Preview</p>
               </TooltipContent>
             </Tooltip>
           </div>;
