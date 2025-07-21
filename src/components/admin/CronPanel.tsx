@@ -10,6 +10,7 @@ import CronScheduleOverview from './cron/CronScheduleOverview';
 import CronStatusCards from './cron/CronStatusCards';
 import YouTubeQuotaManager from './YouTubeQuotaManager';
 import AccountCleanupManager from './AccountCleanupManager';
+import MultiApiKeyStatus from './MultiApiKeyStatus';
 
 const CronPanel = () => {
   return (
@@ -34,6 +35,9 @@ const CronPanel = () => {
 
       {/* Account Cleanup Manager */}
       <AccountCleanupManager />
+
+      {/* Multi-API Key Status */}
+      <MultiApiKeyStatus />
 
       {/* Schedule Overview */}
       <CronScheduleOverview />

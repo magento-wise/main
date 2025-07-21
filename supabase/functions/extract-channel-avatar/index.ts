@@ -52,29 +52,110 @@ serve(async (req) => {
       )
     }
 
-    const youtubeApiKey = Deno.env.get('YOUTUBE_API_KEY')
-    if (!youtubeApiKey) {
-      console.error('YouTube API key not configured')
+    // Get smart API key selection for this operation
+    const apiSelectionResponse = await supabase.functions.invoke('smart-youtube-api-selector', {
+      body: {
+        operation: 'channel_extract',
+        requiredQuota: 2, // Channel API call costs 1-2 quota units
+        fallbackCount: 3
+      }
+    })
+
+    if (apiSelectionResponse.error || !apiSelectionResponse.data?.success) {
+      console.error('Failed to get YouTube API key:', apiSelectionResponse.error)
       return new Response(
-        JSON.stringify({ error: 'YouTube API not configured' }),
+        JSON.stringify({ error: 'No valid YouTube API keys available' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
-    // Fetch channel data from YouTube API
-    const youtubeResponse = await fetch(
-      `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${channelId}&key=${youtubeApiKey}`
-    )
+    const { primaryKey, fallbackKeys } = apiSelectionResponse.data
+    const allKeys = [primaryKey, ...fallbackKeys]
+    
+    console.log(`🔑 Using primary key: ${primaryKey.id.substring(0, 8)} with ${fallbackKeys.length} fallbacks`)
 
-    if (!youtubeResponse.ok) {
-      console.error('YouTube API error:', await youtubeResponse.text())
+    let youtubeData = null
+    let usedKeyId = null
+    let lastError = null
+
+    // Try primary key first, then fallbacks
+    for (const keyInfo of allKeys) {
+      try {
+        console.log(`🔄 Attempting with key: ${keyInfo.id.substring(0, 8)}`)
+        
+        const youtubeUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${channelId}&key=${keyInfo.api_key}`
+        
+        const youtubeResponse = await fetch(youtubeUrl)
+        
+        if (!youtubeResponse.ok) {
+          const errorData = await youtubeResponse.json()
+          console.error(`❌ YouTube API error with key ${keyInfo.id.substring(0, 8)}:`, errorData)
+          
+          // Update error count for this key
+          await supabase
+            .from('youtube_api_keys')
+            .update({ 
+              error_count: (keyInfo.errorCount || 0) + 1,
+              last_error: `HTTP ${youtubeResponse.status}: ${errorData.error?.message || 'Unknown error'}`
+            })
+            .eq('id', keyInfo.id)
+          
+          lastError = errorData
+          
+          // If quota exceeded, mark quota as used up
+          if (youtubeResponse.status === 403 && errorData.error?.errors?.[0]?.reason === 'quotaExceeded') {
+            await supabase
+              .from('youtube_api_keys')
+              .update({ daily_quota_used: keyInfo.remainingQuota + (keyInfo.dailyQuotaLimit || 10000) })
+              .eq('id', keyInfo.id)
+          }
+          
+          continue // Try next key
+        }
+
+        // Success! Parse the response
+        youtubeData = await youtubeResponse.json() as YouTubeChannelResponse
+        usedKeyId = keyInfo.id
+        
+        // Update successful usage
+        await supabase
+          .from('youtube_api_keys')
+          .update({ 
+            last_used_at: new Date().toISOString(),
+            daily_quota_used: (keyInfo.daily_quota_used || 0) + 2 // Channel call costs ~2 units
+          })
+          .eq('id', keyInfo.id)
+        
+        console.log(`✅ Successfully fetched data with key: ${keyInfo.id.substring(0, 8)}`)
+        break
+        
+      } catch (error) {
+        console.error(`❌ Error with key ${keyInfo.id.substring(0, 8)}:`, error)
+        lastError = error
+        
+        // Update error count
+        await supabase
+          .from('youtube_api_keys')
+          .update({ 
+            error_count: (keyInfo.errorCount || 0) + 1,
+            last_error: error.message
+          })
+          .eq('id', keyInfo.id)
+        
+        continue // Try next key
+      }
+    }
+
+    // If all keys failed
+    if (!youtubeData || !usedKeyId) {
+      console.error('🚨 All YouTube API keys failed')
       return new Response(
-        JSON.stringify({ error: 'Failed to fetch channel data' }),
+        JSON.stringify({ 
+          error: `All YouTube API keys failed. Last error: ${lastError?.error?.message || lastError?.message || 'Unknown error'}` 
+        }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
-
-    const youtubeData = await youtubeResponse.json() as YouTubeChannelResponse
 
     if (!youtubeData.items || youtubeData.items.length === 0) {
       return new Response(
