@@ -1344,10 +1344,9 @@ const AuthorityDashboard = () => {
               const colors = stageColors[stage.id];
               const isLastStage = index === stages.length - 1;
               return (
-                <div className="relative">
+                <div key={`${stage.id}-${count}-${articles?.length}-${articlePreviews?.length}`} className="relative">
                   <button 
-                    key={`${stage.id}-${count}-${articles?.length}-${articlePreviews?.length}`}
-                    onClick={() => setActiveStage(stage.id)} 
+                    onClick={() => setActiveStage(stage.id)}
                     className={`
                       w-full p-4 rounded-lg border-2 transition-all duration-200 text-left hover:scale-102
                       ${isActive ? `${colors.active} shadow-lg scale-105` : 'bg-white/5 border-white/20 hover:bg-white/10'}
