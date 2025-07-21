@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ChevronDown, ChevronUp, Play, Clock, Calendar, Check, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { BulkSelectionProvider } from '@/contexts/BulkSelectionContext';
@@ -289,41 +288,27 @@ const NewSuggestionsContent: React.FC = () => {
 
                   {/* Action Buttons */}
                   <div className="flex items-center justify-center space-x-3 pt-4 border-t border-border">
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            onClick={() => approveMutation.mutate(preview.id)}
-                            disabled={approveMutation.isPending}
-                            size="icon"
-                            className="w-10 h-10 rounded-full bg-[#2ED573] hover:bg-[#26C767] text-white shadow-md hover:shadow-lg transition-all duration-200"
-                            aria-label="Approve"
-                          >
-                            <Check className="h-5 w-5" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Approve</p>
-                        </TooltipContent>
-                      </Tooltip>
-                      
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            onClick={() => rejectMutation.mutate(preview.id)}
-                            disabled={rejectMutation.isPending}
-                            size="icon"
-                            className="w-10 h-10 rounded-full bg-[#FF6B6B] hover:bg-[#FF5252] text-white shadow-md hover:shadow-lg transition-all duration-200"
-                            aria-label="Reject"
-                          >
-                            <X className="h-5 w-5" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Reject</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
+                    <Button
+                      onClick={() => approveMutation.mutate(preview.id)}
+                      disabled={approveMutation.isPending}
+                      size="icon"
+                      className="w-10 h-10 rounded-full bg-[#2ED573] hover:bg-[#26C767] text-white shadow-md hover:shadow-lg transition-all duration-200"
+                      aria-label="Approve"
+                      title="Approve"
+                    >
+                      <Check className="h-5 w-5" />
+                    </Button>
+                    
+                    <Button
+                      onClick={() => rejectMutation.mutate(preview.id)}
+                      disabled={rejectMutation.isPending}
+                      size="icon"
+                      className="w-10 h-10 rounded-full bg-[#FF6B6B] hover:bg-[#FF5252] text-white shadow-md hover:shadow-lg transition-all duration-200"
+                      aria-label="Reject"
+                      title="Reject"
+                    >
+                      <X className="h-5 w-5" />
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
