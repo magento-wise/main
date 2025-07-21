@@ -28,7 +28,8 @@ import {
   Mail,
   Shield,
   TrendingUp,
-  Terminal
+  Terminal,
+  CheckSquare
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -79,6 +80,12 @@ export const navigationItems = [
     url: '/support',
     icon: HelpCircle,
     description: 'Open support ticket'
+  },
+  {
+    title: 'Article Review',
+    url: '/article-review',
+    icon: CheckSquare,
+    description: 'Review and approve articles'
   },
 ];
 

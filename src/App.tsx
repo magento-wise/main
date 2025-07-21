@@ -62,6 +62,7 @@ import AbuseProtection from "./pages/AbuseProtection";
 import UserWorkflowMonitor from "./pages/admin/UserWorkflowMonitor";
 import DevDebugDashboard from "./pages/DevDebugDashboard";
 import DatabaseDocumentation from "./pages/DatabaseDocumentation";
+import { ArticleReviewPage } from "./components/review/ArticleReviewPage";
 
 const queryClient = new QueryClient(); // Build restart
 
@@ -119,6 +120,7 @@ const AppContent = () => {
               <Route path="/content-pipeline-dashboard" element={<ContentPipelineDashboard />} />
               <Route path="/dashboard/content" element={<ContentPipelineDashboard />} />
               <Route path="/publishing-queue" element={<PublishingQueuePage />} />
+              <Route path="/article-review" element={<ArticleReviewPage />} />
               
               <Route path="/strategy" element={<Strategy />} />
               <Route path="/banner-settings" element={<BannerSettings />} />
