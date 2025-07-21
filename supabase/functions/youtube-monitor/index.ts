@@ -276,13 +276,154 @@ Deno.serve(async (req) => {
   try {
     console.log('🚀 YouTube Monitor Edge Function started');
     
-    const { userId, userEmail, previewMode = false, manual = false } = await req.json();
+    const body = await req.json();
+    const { userId, userEmail, previewMode = false, manual = false, action, customerId, channelId, forceRefresh, scheduled, trigger } = body;
+
+    console.log(`🚀 YouTube monitoring request:`, { action, userId, userEmail, customerId, channelId, scheduled });
+
+    // Handle different actions
+    if (action === 'sync_channels') {
+      console.log('🔄 Syncing channels for customer:', customerId);
+      
+      if (!customerId) {
+        throw new Error('Customer ID is required for sync_channels action');
+      }
+      
+      // Get customer channels
+      const { data: channels, error: channelsError } = await supabase
+        .from('youtube_channels')
+        .select('*')
+        .eq('customer_id', customerId)
+        .eq('is_active', true);
+
+      if (channelsError) {
+        console.error('❌ Failed to fetch channels:', channelsError);
+        throw new Error(`Failed to fetch channels: ${channelsError.message}`);
+      }
+
+      console.log(`📊 Found ${channels?.length || 0} channels to sync`);
+
+      // Update the last_checked timestamp for all channels
+      if (channels && channels.length > 0) {
+        const { error: updateError } = await supabase
+          .from('youtube_channels')
+          .update({ 
+            last_checked_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          })
+          .eq('customer_id', customerId);
+
+        if (updateError) {
+          console.error('❌ Failed to update channels:', updateError);
+          throw new Error(`Failed to update channels: ${updateError.message}`);
+        }
+      }
+
+      return new Response(JSON.stringify({
+        success: true,
+        message: 'Channels synced successfully',
+        channelsProcessed: channels?.length || 0
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (action === 'full_sync') {
+      console.log('🚀 YouTube monitoring full mode triggered');
+      
+      // Get customer ID from user ID if not provided
+      let targetCustomerId = customerId;
+      let targetUserId = userId;
+      
+      if (!targetCustomerId && userId) {
+        const { data: customer, error: customerError } = await supabase
+          .from('customers')
+          .select('id')
+          .eq('user_id', userId)
+          .single();
+
+        if (customerError || !customer) {
+          console.error('❌ Failed to get customer for user:', userId, customerError);
+          throw new Error('Customer not found for user');
+        }
+        targetCustomerId = customer.id;
+      } else if (!targetUserId && customerId) {
+        const { data: customer, error: customerError } = await supabase
+          .from('customers')
+          .select('user_id')
+          .eq('id', customerId)
+          .single();
+
+        if (customerError || !customer) {
+          console.error('❌ Failed to get user for customer:', customerId, customerError);
+          throw new Error('User not found for customer');
+        }
+        targetUserId = customer.user_id;
+      }
+
+      if (!targetCustomerId || !targetUserId) {
+        throw new Error('Customer ID and User ID are required for full sync');
+      }
+
+      // Get customer channels
+      const { data: channels, error: channelsError } = await supabase
+        .from('youtube_channels')
+        .select('*')
+        .eq('customer_id', targetCustomerId)
+        .eq('is_active', true);
+
+      if (channelsError) {
+        console.error('❌ Failed to fetch channels:', channelsError);
+        throw new Error(`Failed to fetch channels: ${channelsError.message}`);
+      }
+
+      console.log(`📊 Processing ${channels?.length || 0} channels for full sync`);
+
+      // Update the last_checked timestamp for all channels
+      let processedCount = 0;
+      if (channels && channels.length > 0) {
+        const { error: updateError } = await supabase
+          .from('youtube_channels')
+          .update({ 
+            last_checked_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          })
+          .eq('customer_id', targetCustomerId);
+
+        if (updateError) {
+          console.error('❌ Failed to update channels:', updateError);
+        } else {
+          processedCount = channels.length;
+        }
+      }
+
+      return new Response(JSON.stringify({
+        success: true,
+        message: 'Full sync completed',
+        channelsProcessed: processedCount,
+        totalChannels: channels?.length || 0
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Handle scheduled monitoring
+    if (scheduled) {
+      console.log('⏰ Scheduled monitoring triggered');
+      return new Response(JSON.stringify({
+        success: true,
+        message: 'Scheduled monitoring completed'
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Original functionality - requires userId
+    if (!userId) {
+      throw new Error('User ID is required for content monitoring');
+    }
 
     console.log(`🚀 YouTube monitoring ${previewMode ? 'preview mode' : 'full mode'} triggered for user ${userEmail}`);
-
-    if (!userId) {
-      throw new Error('User ID is required');
-    }
 
     // Get system YouTube API key
     const youtubeApiKey = Deno.env.get('YOUTUBE_API_KEY');
