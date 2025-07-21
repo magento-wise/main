@@ -31,9 +31,11 @@ import {
   Target,
   TrendingUp,
   Users,
-  Square
+  Square,
+  X
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
+import { useArticlePipeline } from '@/hooks/useArticlePipeline';
 
 interface ApprovedArticle {
   id: string;
@@ -74,6 +76,11 @@ const ApprovedArticles = () => {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [customerId, setCustomerId] = useState<string>('');
+  
+  // Article pipeline operations
+  const { rejectArticle, isProcessing } = useArticlePipeline(() => {
+    setRefreshTrigger(prev => prev + 1);
+  });
   const [approvedArticles, setApprovedArticles] = useState<ApprovedArticle[]>([]);
   const [generatedArticles, setGeneratedArticles] = useState<GeneratedArticle[]>([]);
   const [publishedArticles, setPublishedArticles] = useState<GeneratedArticle[]>([]);
@@ -796,6 +803,26 @@ Make the content valuable, engaging, actionable, and optimized for search engine
                               >
                                 <Edit className="w-4 h-4 mr-1" />
                                 Edit
+                              </Button>
+                              
+                              <Button
+                                onClick={() => rejectArticle(article.id)}
+                                disabled={isProcessing(article.id)}
+                                variant="outline"
+                                size="sm"
+                                className="border-red-500/20 text-red-400 hover:bg-red-500/10"
+                              >
+                                {isProcessing(article.id) ? (
+                                  <>
+                                    <Clock className="w-4 h-4 mr-1 animate-spin" />
+                                    Rejecting
+                                  </>
+                                ) : (
+                                  <>
+                                    <X className="w-4 h-4 mr-1" />
+                                    Reject
+                                  </>
+                                )}
                               </Button>
                               
                               <Button
