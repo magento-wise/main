@@ -248,6 +248,53 @@ const PublishingQueue = () => {
     }
   };
 
+  const handleBatchAction = async (action: 'approve' | 'reject' | 'priority_high' | 'priority_low') => {
+    if (selectedItems.length === 0) return;
+    
+    try {
+      const updateData: any = { updated_at: new Date().toISOString() };
+      
+      switch (action) {
+        case 'approve':
+          updateData.status = 'approved';
+          break;
+        case 'reject':
+          updateData.status = 'rejected';
+          updateData.workflow_stage = 'rejected';
+          break;
+        case 'priority_high':
+          updateData.priority = 'high';
+          break;
+        case 'priority_low':
+          updateData.priority = 'low';
+          break;
+      }
+
+      const { error } = await supabase
+        .from('publishing_queue')
+        .update(updateData)
+        .in('id', selectedItems);
+
+      if (error) throw error;
+
+      toast({
+        title: `Batch ${action.charAt(0).toUpperCase() + action.slice(1)} Complete`,
+        description: `Successfully ${action}d ${selectedItems.length} articles.`
+      });
+
+      await fetchPublishingQueue();
+      await fetchStats();
+      setSelectedItems([]);
+    } catch (error) {
+      console.error(`Batch ${action} error:`, error);
+      toast({
+        title: "Batch Operation Failed",
+        description: `Failed to ${action} selected articles.`,
+        variant: "destructive"
+      });
+    }
+  };
+
   const getStatusBadge = (status: string) => {
     const statusConfig = {
       pending: { label: 'Ready', variant: 'default' as const, icon: CheckCircle },
@@ -403,11 +450,21 @@ const PublishingQueue = () => {
                   <Button 
                     variant="outline" 
                     size="sm"
-                    onClick={() => handleRemoveFromQueue(selectedItems)}
+                    onClick={() => handleBatchAction('approve')}
+                    className="border-green-500 text-green-400 hover:bg-green-500/10"
+                  >
+                    <CheckCircle className="w-4 h-4 mr-2" />
+                    Batch Approve ({selectedItems.length})
+                  </Button>
+                  
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => handleBatchAction('reject')}
                     className="border-red-500 text-red-400 hover:bg-red-500/10"
                   >
                     <Trash2 className="w-4 h-4 mr-2" />
-                    Remove from Queue
+                    Batch Reject ({selectedItems.length})
                   </Button>
                 </>
               )}
