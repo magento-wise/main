@@ -924,6 +924,9 @@ const AuthorityDashboard = () => {
           title: "Article Rejected",
           description: "Article moved to Rejected Bin (from New Suggestions)"
         });
+        
+        // Immediately refetch data for instant UI update
+        refetch();
       } else if (activeStage === 'awaiting_final_approval') {
         // Get current article stage before rejection
         const { data: currentArticle } = await supabase
@@ -942,9 +945,12 @@ const AuthorityDashboard = () => {
         
         if (error) throw error;
         toast({
-          title: "Article Rejected",
+          title: "Article Rejected", 
           description: `Article moved to Rejected Bin (from ${currentArticle?.workflow_stage || 'Final Approval'})`
         });
+        
+        // Immediately refetch data for instant UI update
+        refetch();
       } else if (activeStage === 'publishing') {
         // Get current article stage before rejection
         const { data: currentArticle } = await supabase
@@ -966,7 +972,14 @@ const AuthorityDashboard = () => {
           title: "Article Rejected",
           description: "Article moved to Rejected Bin (from Publishing Queue)"
         });
+        
+        // Immediately refetch data for instant UI update
+        refetch();
       }
+      
+      // Immediately refetch data instead of waiting for real-time subscriptions
+      refetch();
+      
       // Real-time subscriptions will handle data updates automatically
     } catch (error) {
       console.error('Error rejecting article:', error);
