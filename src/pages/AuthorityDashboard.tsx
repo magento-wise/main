@@ -1349,7 +1349,7 @@ const AuthorityDashboard = () => {
                     onClick={() => setActiveStage(stage.id)}
                     className={`
                       w-full p-4 rounded-lg border-2 transition-all duration-200 text-left hover:scale-102
-                      ${isActive ? `${colors.active} shadow-lg scale-105` : 'bg-white/5 border-white/20 hover:bg-white/10'}
+                      ${isActive ? `${colors.active} shadow-lg scale-105` : `bg-white/5 ${colors.border} hover:bg-white/10`}
                     `}
                   >
                     <div className="flex items-center gap-2 mb-2">
