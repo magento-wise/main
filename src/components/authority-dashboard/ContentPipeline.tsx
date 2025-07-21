@@ -82,6 +82,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
   const [retryAttempts, setRetryAttempts] = useState(0);
   const [isRetrying, setIsRetrying] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
+  const [isRejecting, setIsRejecting] = useState(false);
   
   // Bulk Selection state
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
@@ -761,6 +762,110 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     }
   };
 
+  // Handle reject with optimistic updates and error recovery
+  const handleRejectPreview = async (item: ArticlePreview) => {
+    const itemId = item.id;
+    
+    if (isRejecting || approvingId === itemId) return;
+    
+    setIsRejecting(true);
+    createStateBackup();
+    
+    try {
+      // Optimistic update - remove from UI immediately
+      setLocalArticlePreviews(prev => 
+        prev.filter(preview => preview.id !== itemId)
+      );
+
+      // Update database
+      const { error } = await supabase
+        .from('article_previews')
+        .update({
+          status: 'rejected',
+          rejected_at: new Date().toISOString()
+        })
+        .eq('id', itemId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Article Rejected",
+        description: `"${item.suggested_title}" has been rejected and moved to trash`,
+        variant: "default"
+      });
+
+      announceToScreenReader(`Article "${item.suggested_title}" rejected`);
+
+    } catch (error) {
+      // Revert state on error
+      revertLocalState();
+      
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      
+      toast({
+        title: "Rejection Failed",
+        description: `Failed to reject article: ${errorMessage}`,
+        variant: "destructive"
+      });
+      
+      announceToScreenReader(`Rejection failed: ${errorMessage}`);
+    } finally {
+      setIsRejecting(false);
+    }
+  };
+
+  // Handle bulk rejection for selected items
+  const handleBulkRejection = async () => {
+    if (selectedItems.size === 0) return;
+    
+    setBulkOperationInProgress(true);
+    createStateBackup();
+    
+    const reviewItems = localArticlePreviews.filter(item => 
+      selectedItems.has(item.id) && item.status === 'pending'
+    );
+    
+    try {
+      // Optimistic UI update - remove all selected items
+      setLocalArticlePreviews(prev => 
+        prev.filter(item => !selectedItems.has(item.id))
+      );
+
+      // Batch database update
+      const updates = reviewItems.map(item => 
+        supabase
+          .from('article_previews')
+          .update({
+            status: 'rejected',
+            rejected_at: new Date().toISOString()
+          })
+          .eq('id', item.id)
+      );
+
+      await Promise.all(updates);
+
+      toast({
+        title: "Bulk Rejection Complete",
+        description: `Successfully rejected ${reviewItems.length} articles`,
+        variant: "default"
+      });
+
+      announceToScreenReader(`Bulk rejected ${reviewItems.length} articles`);
+      clearSelection();
+      
+    } catch (error) {
+      revertLocalState();
+      
+      toast({
+        title: "Bulk Rejection Failed",
+        description: "Some articles could not be rejected. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setBulkOperationInProgress(false);
+    }
+  };
+
   // Pipeline stage configurations - using local state for real-time updates
   const stageConfig = {
     'video_input': {
@@ -1099,14 +1204,31 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                         variant="ghost"
                         onClick={(e) => {
                           e.stopPropagation();
-                          // Handle reject logic here if needed
+                          handleRejectPreview(item as ArticlePreview);
                         }}
-                        disabled={isApproving}
+                        disabled={approvingId === item.id || isRejecting}
                         aria-label={`Reject article: ${title}`}
-                        className="px-3 py-1 text-xs bg-red-100 hover:bg-red-200 text-red-800 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 hc-mode:border-hc-destructive hc-mode:text-hc-destructive"
+                        className={`
+                          px-3 py-1 text-xs font-medium transition-all duration-300
+                          focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2
+                          ${isRejecting ? 'bg-gradient-to-r from-red-600 to-pink-600 text-white scale-105 shadow-lg' : 'bg-red-100 hover:bg-red-200 text-red-800'}
+                          hc-mode:border-hc-destructive hc-mode:text-hc-destructive
+                        `}
                       >
-                        <X className="w-3 h-3 mr-1" aria-hidden="true" />
-                        Reject
+                        {isRejecting ? (
+                          <>
+                            <div 
+                              className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-1"
+                              aria-hidden="true"
+                            />
+                            Rejecting...
+                          </>
+                        ) : (
+                          <>
+                            <X className="w-3 h-3 mr-1" aria-hidden="true" />
+                            Reject
+                          </>
+                        )}
                       </Button>
                     </div>
                   )}
@@ -1230,6 +1352,20 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                         <CheckSquare className="w-4 h-4 mr-1" />
                       )}
                       Bulk Approve
+                     </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={handleBulkRejection}
+                      disabled={bulkOperationInProgress}
+                      className="bg-red-100 hover:bg-red-200 text-red-800"
+                    >
+                      {bulkOperationInProgress ? (
+                        <Loader2 className="w-4 h-4 animate-spin mr-1" />
+                      ) : (
+                        <X className="w-4 h-4 mr-1" />
+                      )}
+                      Bulk Reject
                     </Button>
                     <Button
                       size="sm"
