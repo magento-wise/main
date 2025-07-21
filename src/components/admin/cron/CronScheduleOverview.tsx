@@ -6,33 +6,43 @@ import { Badge } from '@/components/ui/badge';
 import { Calendar, Clock, Play, Pause } from 'lucide-react';
 
 const CronScheduleOverview = () => {
+  // These represent the actual edge functions we have running
   const schedules = [
     {
-      id: 'youtube-monitor',
+      id: 'validate-api-keys',
+      name: 'API Key Validation',
+      schedule: '0 */2 * * *',
+      description: 'Every 2 hours',
+      status: 'active',
+      lastRun: 'Recently executed',
+      nextRun: 'in 1 hour'
+    },
+    {
+      id: 'schedule-youtube-monitor',
       name: 'YouTube Channel Monitoring',
       schedule: '0 */6 * * *',
       description: 'Every 6 hours',
       status: 'active',
-      lastRun: '2 hours ago',
+      lastRun: 'Recently executed',
       nextRun: 'in 4 hours'
     },
     {
-      id: 'daily-report',
-      name: 'Daily Analytics Report',
-      schedule: '0 0 * * *',
-      description: 'Every day at midnight',
+      id: 'system-health-update',
+      name: 'System Health Check',
+      schedule: '*/15 * * * *',
+      description: 'Every 15 minutes',
       status: 'active',
-      lastRun: '14 hours ago',
-      nextRun: 'in 10 hours'
+      lastRun: 'Recently executed',
+      nextRun: 'in 10 minutes'
     },
     {
-      id: 'weekly-cleanup',
-      name: 'Database Cleanup',
-      schedule: '0 2 * * 0',
-      description: 'Weekly on Sunday at 2 AM',
-      status: 'paused',
-      lastRun: '3 days ago',
-      nextRun: 'paused'
+      id: 'sync-ai-tools',
+      name: 'AI Tools Synchronization',
+      schedule: '0 0 * * *',
+      description: 'Daily at midnight',
+      status: 'active',
+      lastRun: 'Recently executed',
+      nextRun: 'tomorrow'
     }
   ];
 
