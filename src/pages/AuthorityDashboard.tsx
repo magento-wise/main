@@ -1333,7 +1333,7 @@ const AuthorityDashboard = () => {
           
           {/* New Suggestions Tab */}
           {activeStage === 'new_suggestions' ? (
-            <NewSuggestionsTab />
+            <NewSuggestionsTab viewMode={viewMode} />
           ) : (
             <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
               {getArticlesByStage(activeStage).length === 0 ? <div className="col-span-full">

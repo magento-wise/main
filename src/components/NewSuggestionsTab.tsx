@@ -27,7 +27,11 @@ interface ArticlePreview {
   customer_id: string;
 }
 
-const NewSuggestionsContent: React.FC = () => {
+interface NewSuggestionsContentProps {
+  viewMode?: 'list' | 'grid';
+}
+
+const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode = 'grid' }) => {
   const queryClient = useQueryClient();
   const [expandedCards, setExpandedCards] = React.useState<Set<string>>(new Set());
   const { bulkApprove, bulkReject, bulkDelete } = useBulkActions('new_suggestions');
@@ -208,7 +212,7 @@ const NewSuggestionsContent: React.FC = () => {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4">
+        <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
           {previews.map((preview) => {
             const isExpanded = expandedCards.has(preview.id);
             
@@ -217,7 +221,7 @@ const NewSuggestionsContent: React.FC = () => {
                 {/* Bulk Selection Checkbox */}
                 <BulkSelectionCheckbox 
                   itemId={preview.id} 
-                  variant="grid"
+                  variant={viewMode === 'list' ? 'list' : 'grid'}
                 />
                 
                 <CardHeader>
@@ -329,10 +333,14 @@ const NewSuggestionsContent: React.FC = () => {
   );
 };
 
-export const NewSuggestionsTab: React.FC = () => {
+interface NewSuggestionsTabProps {
+  viewMode?: 'list' | 'grid';
+}
+
+export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode = 'grid' }) => {
   return (
     <BulkSelectionProvider>
-      <NewSuggestionsContent />
+      <NewSuggestionsContent viewMode={viewMode} />
     </BulkSelectionProvider>
   );
 };
