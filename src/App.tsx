@@ -144,6 +144,11 @@ const AppContent = () => {
                   <UserWorkflowMonitor />
                 </SecurityGuard>
               } />
+               <Route path="/dashboard/owner/billing-plans" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <BillingPlans />
+                </SecurityGuard>
+              } />
               <Route path="/dashboard/owner/integrations/ai-tools" element={
                 <SecurityGuard requireOwner={true} redirectTo="/dashboard">
                   <UniversalAPIKeyManager />
