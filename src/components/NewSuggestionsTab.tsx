@@ -218,30 +218,32 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
             
             return (
               <Card key={preview.id} className="relative border border-[#2C2F38] bg-[#1B1F2A] shadow-lg">
-                {/* Bulk Selection Checkbox */}
-                <BulkSelectionCheckbox 
-                  itemId={preview.id} 
-                  variant={viewMode === 'list' ? 'list' : 'grid'}
-                />
-                
                 <CardHeader>
                   <div className="flex items-start justify-between">
-                    <div className="flex-1 space-y-2">
-                      <CardTitle className="text-base font-medium text-[#F2F2F2] line-clamp-2">
-                        {preview.video_title}
-                      </CardTitle>
-                      <div className="flex items-center space-x-4 text-sm text-[#A5A5A5]">
-                        <div className="flex items-center space-x-1">
-                          <Play className="h-3 w-3" />
-                          <span>{preview.channel_name}</span>
-                        </div>
-                        <div className="flex items-center space-x-1">
-                          <Clock className="h-3 w-3" />
-                          <span>{formatDuration(preview.video_duration)}</span>
-                        </div>
-                        <div className="flex items-center space-x-1">
-                          <Calendar className="h-3 w-3" />
-                          <span>{formatDate(preview.created_at)}</span>
+                    <div className="flex items-start gap-3 flex-1">
+                      {/* Bulk Selection Checkbox */}
+                      <BulkSelectionCheckbox 
+                        itemId={preview.id} 
+                        variant="list"
+                        className="mt-1"
+                      />
+                      <div className="flex-1 space-y-2">
+                        <CardTitle className="text-base font-medium text-[#F2F2F2] line-clamp-2">
+                          {preview.video_title}
+                        </CardTitle>
+                        <div className="flex items-center space-x-4 text-sm text-[#A5A5A5]">
+                          <div className="flex items-center space-x-1">
+                            <Play className="h-3 w-3" />
+                            <span>{preview.channel_name}</span>
+                          </div>
+                          <div className="flex items-center space-x-1">
+                            <Clock className="h-3 w-3" />
+                            <span>{formatDuration(preview.video_duration)}</span>
+                          </div>
+                          <div className="flex items-center space-x-1">
+                            <Calendar className="h-3 w-3" />
+                            <span>{formatDate(preview.created_at)}</span>
+                          </div>
                         </div>
                       </div>
                     </div>
