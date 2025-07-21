@@ -6,6 +6,7 @@ import UserManagement from '@/components/admin/UserManagement';
 import DashboardOverview from '@/components/admin/DashboardOverview';
 import YouTubeSystem from '@/components/admin/YouTubeSystem';
 import ContentQueueManager from '@/components/admin/ContentQueueManager';
+import CronPanel from '@/components/admin/CronPanel';
 import SystemAnalytics from '@/components/admin/SystemAnalytics';
 import AnalyticsDashboard from '@/components/admin/AnalyticsDashboard';
 import NotificationCenter from '@/components/admin/NotificationCenter';
@@ -79,7 +80,7 @@ const Admin = () => {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-11 bg-white/10 backdrop-blur-md">
+          <TabsList className="grid w-full grid-cols-12 bg-white/10 backdrop-blur-md">
             <TabsTrigger value="overview" className="data-[state=active]:bg-white/20">
               <BarChart3 className="w-4 h-4 mr-2" />
               Overview
@@ -95,6 +96,10 @@ const Admin = () => {
             <TabsTrigger value="queue" className="data-[state=active]:bg-white/20">
               <Calendar className="w-4 h-4 mr-2" />
               Queue
+            </TabsTrigger>
+            <TabsTrigger value="cron" className="data-[state=active]:bg-white/20">
+              <Cog className="w-4 h-4 mr-2" />
+              Cron
             </TabsTrigger>
             <TabsTrigger value="analytics" className="data-[state=active]:bg-white/20">
               <BarChart3 className="w-4 h-4 mr-2" />
@@ -140,6 +145,10 @@ const Admin = () => {
 
           <TabsContent value="queue">
             <ContentQueueManager />
+          </TabsContent>
+
+          <TabsContent value="cron">
+            <CronPanel />
           </TabsContent>
 
           <TabsContent value="analytics">
