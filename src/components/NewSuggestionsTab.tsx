@@ -227,7 +227,25 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                         variant="list"
                         className="flex-shrink-0"
                       />
-                      <div className="flex-1 space-y-2">
+                      <div className="flex-1 space-y-3">
+                        {/* YouTube Thumbnail */}
+                        {preview.video_id && (
+                          <div className="relative w-full">
+                            <img 
+                              src={`https://img.youtube.com/vi/${preview.video_id}/maxresdefault.jpg`}
+                              alt="YouTube thumbnail"
+                              className="w-full h-32 object-cover rounded-lg"
+                              onError={(e) => {
+                                // Fallback to lower resolution if maxresdefault fails
+                                e.currentTarget.src = `https://img.youtube.com/vi/${preview.video_id}/hqdefault.jpg`;
+                              }}
+                            />
+                            <div className="absolute top-2 right-2 bg-blue-500 text-white text-xs px-2 py-1 rounded-full">
+                              YouTube
+                            </div>
+                          </div>
+                        )}
+                        
                         <CardTitle className="text-base font-medium text-[#F2F2F2] line-clamp-2">
                           {preview.video_title}
                         </CardTitle>
