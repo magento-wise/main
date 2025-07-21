@@ -415,9 +415,9 @@ const AIToolAPIs = () => {
 
   if (loading) {
     return (
-      <div className="min-h-full bg-gradient-to-br from-blue-400 via-blue-200 to-slate-100 p-6">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center py-12">
+      <div className="min-h-screen w-full bg-gradient-to-br from-blue-400 via-blue-200 to-slate-100">
+        <div className="flex items-center justify-center min-h-screen">
+          <div className="text-center">
             <RefreshCw className="w-8 h-8 animate-spin text-primary mx-auto mb-4" />
             <p className="text-muted-foreground">Loading API keys...</p>
           </div>
@@ -427,17 +427,18 @@ const AIToolAPIs = () => {
   }
 
   return (
-    <div className="min-h-full bg-gradient-to-br from-blue-400 via-blue-200 to-slate-100 p-6 space-y-6">
-      {/* Enhanced Header */}
-      <Card className="bg-white/80 backdrop-blur-md border border-white/20 shadow-lg">
-        <CardContent className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h1 className="text-3xl font-bold mb-2">AI Tool APIs</h1>
-              <p className="text-muted-foreground">Manage your AI service API keys for content generation</p>
-            </div>
-            
-            <div className="flex gap-3">
+    <div className="min-h-screen w-full bg-gradient-to-br from-blue-400 via-blue-200 to-slate-100">
+      <div className="max-w-7xl mx-auto p-6 space-y-6">
+       {/* Enhanced Header */}
+       <Card className="bg-white/80 backdrop-blur-md border border-white/20 shadow-lg">
+         <CardContent className="p-6">
+           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
+             <div className="flex-1">
+               <h1 className="text-3xl font-bold mb-2">AI Tool APIs</h1>
+               <p className="text-muted-foreground">Manage your AI service API keys for content generation</p>
+             </div>
+             
+             <div className="flex flex-wrap gap-3">
               <Button 
                 onClick={runManualValidation}
                 disabled={refreshing}
@@ -462,8 +463,8 @@ const AIToolAPIs = () => {
             </div>
           </div>
           
-          {/* System Status Overview */}
-          <div className="flex flex-wrap gap-4">
+           {/* System Status Overview */}
+           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <Badge variant="outline" className="flex items-center gap-2 px-3 py-1">
               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
               {activeKeys} Active
@@ -502,10 +503,10 @@ const AIToolAPIs = () => {
       {/* Service Groups */}
       <div className="space-y-6">
         {serviceGroups.map((group) => (
-          <Card key={group.name} className="bg-white/80 backdrop-blur-md border border-white/20 shadow-lg">
-            {/* Group Header */}
-            <CardHeader className="border-b">
-              <div className="flex items-center justify-between">
+           <Card key={group.name} className="bg-white/80 backdrop-blur-md border border-white/20 shadow-lg">
+             {/* Group Header */}
+             <CardHeader className="border-b">
+               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <group.icon className="w-6 h-6 text-primary" />
                   <div>
@@ -537,10 +538,10 @@ const AIToolAPIs = () => {
             </CardHeader>
 
             {/* API Keys List */}
-            <CardContent className="p-0">
-              {group.keys.map((apiKey) => (
-                <div key={apiKey.id} className="p-4 border-b last:border-b-0 hover:bg-muted/50 transition-colors">
-                  <div className="flex items-center justify-between">
+             <CardContent className="p-0">
+               {group.keys.map((apiKey) => (
+                 <div key={apiKey.id} className="p-4 border-b last:border-b-0 hover:bg-muted/50 transition-colors">
+                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="flex items-center gap-3 flex-1">
                       {getStatusIcon(apiKey.validation_status)}
                       <div className="flex-1">
@@ -558,21 +559,21 @@ const AIToolAPIs = () => {
                           )}
                         </div>
                         
-                        <div className="flex items-center gap-2 mb-2">
-                          <code className="text-sm bg-muted px-2 py-1 rounded font-mono">
-                            {maskApiKey(apiKey.api_key, showKeys[apiKey.id])}
-                          </code>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => toggleKeyVisibility(apiKey.id)}
-                            className="h-6 w-6 p-0"
-                          >
-                            {showKeys[apiKey.id] ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                          </Button>
-                        </div>
-                        
-                        <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                         <div className="flex flex-wrap items-center gap-2 mb-2">
+                           <code className="text-sm bg-muted px-2 py-1 rounded font-mono break-all">
+                             {maskApiKey(apiKey.api_key, showKeys[apiKey.id])}
+                           </code>
+                           <Button
+                             variant="ghost"
+                             size="sm"
+                             onClick={() => toggleKeyVisibility(apiKey.id)}
+                             className="h-6 w-6 p-0 flex-shrink-0"
+                           >
+                             {showKeys[apiKey.id] ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                           </Button>
+                         </div>
+                         
+                         <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
                           <span>Added: {new Date(apiKey.created_at).toLocaleDateString()}</span>
                           {apiKey.usage_count > 0 && (
                             <span>Used {apiKey.usage_count} times</span>
@@ -593,7 +594,7 @@ const AIToolAPIs = () => {
                       </div>
                     </div>
                     
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-shrink-0">
                       <Button
                         variant="ghost"
                         size="sm"
@@ -642,7 +643,8 @@ const AIToolAPIs = () => {
         isOpen={isConnectModalOpen}
         onClose={() => setIsConnectModalOpen(false)}
         onIntegrationAdded={handleIntegrationAdded}
-      />
+        />
+      </div>
     </div>
   );
 };
