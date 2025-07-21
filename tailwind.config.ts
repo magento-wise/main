@@ -165,6 +165,16 @@ export default {
 						transform: 'translateX(0)',
 						opacity: '1'
 					}
+				},
+				'slide-in-bottom': {
+					'0%': {
+						transform: 'translateY(100%) translateX(-50%)',
+						opacity: '0'
+					},
+					'100%': {
+						transform: 'translateY(0) translateX(-50%)',
+						opacity: '1'
+					}
 				}
 			},
 			animation: {
@@ -174,7 +184,8 @@ export default {
 				'fade-in': 'fade-in 0.3s ease-out',
 				'scale-in': 'scale-in 0.2s ease-out',
 				'flow-right': 'flow-right 2s ease-in-out infinite',
-				'slide-in-right': 'slide-in-right 0.3s ease-out'
+				'slide-in-right': 'slide-in-right 0.3s ease-out',
+				'slide-in-bottom': 'slide-in-bottom 0.3s ease-out'
 			},
 			animationDelay: {
 				'300': '300ms',

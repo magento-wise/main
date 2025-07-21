@@ -1,0 +1,273 @@
+import React from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { 
+  CheckCircle, 
+  XCircle, 
+  Calendar, 
+  Clock, 
+  User,
+  FileText,
+  Play
+} from 'lucide-react';
+import { BulkSelectionCheckbox } from '@/components/bulk/BulkSelectionCheckbox';
+import { cn } from '@/lib/utils';
+
+interface ArticleWithDetails {
+  id: string;
+  title: string;
+  content?: string;
+  featured_image_url?: string;
+  video_id?: string;
+  video_title?: string;
+  channel_name?: string;
+  customer_id: string;
+  workflow_stage: string;
+  final_approval_at?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+interface FinalApprovalContentProps {
+  articles: ArticleWithDetails[];
+  viewMode: 'list' | 'grid';
+  onApprove: (articleId: string) => void;
+  onReject: (articleId: string) => void;
+  isLoading?: boolean;
+}
+
+export const FinalApprovalContent: React.FC<FinalApprovalContentProps> = ({
+  articles,
+  viewMode,
+  onApprove,
+  onReject,
+  isLoading = false
+}) => {
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString();
+  };
+
+  const formatTime = (dateString: string) => {
+    return new Date(dateString).toLocaleTimeString();
+  };
+
+  const getContentPreview = (content?: string) => {
+    if (!content) return 'No content available';
+    return content.substring(0, 150) + (content.length > 150 ? '...' : '');
+  };
+
+  if (articles.length === 0) {
+    return (
+      <Card className="text-center py-8">
+        <CardContent>
+          <div className="flex flex-col items-center space-y-4">
+            <FileText className="h-12 w-12 text-muted-foreground" />
+            <div>
+              <h4 className="text-lg font-medium text-foreground">No articles awaiting approval</h4>
+              <p className="text-sm text-muted-foreground">
+                Articles ready for final review will appear here
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const renderListView = () => (
+    <div className="space-y-4">
+      {articles.map((article) => (
+        <Card key={article.id} className="border-green-400/50 bg-green-500/10 hover:bg-green-500/15 transition-all duration-200">
+          <CardContent className="p-6">
+            <div className="flex items-start gap-4">
+              {/* Checkbox */}
+              <BulkSelectionCheckbox 
+                itemId={article.id} 
+                variant="list"
+              />
+
+              {/* Thumbnail */}
+              {article.video_id && (
+                <div className="flex-shrink-0">
+                  <div className="relative w-32 h-20 rounded-lg overflow-hidden bg-gray-800">
+                    <img 
+                      src={article.featured_image_url || `https://img.youtube.com/vi/${article.video_id}/hqdefault.jpg`} 
+                      alt={article.title}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        if (article.featured_image_url && e.currentTarget.src === article.featured_image_url) {
+                          e.currentTarget.src = `https://img.youtube.com/vi/${article.video_id}/hqdefault.jpg`;
+                        } else {
+                          e.currentTarget.src = 'https://images.unsplash.com/photo-1721322800607-8c38375eef04?w=480&h=360&fit=crop';
+                        }
+                      }}
+                    />
+                    {article.featured_image_url && (
+                      <Badge className="absolute top-1 right-1 bg-purple-600 text-white text-xs">
+                        AI Banner
+                      </Badge>
+                    )}
+                    {!article.featured_image_url && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 hover:opacity-100 transition-opacity">
+                        <Play className="w-6 h-6 text-white" />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Content */}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-start justify-between">
+                  <div className="space-y-2 flex-1">
+                    <h3 className="font-medium text-foreground line-clamp-2">
+                      {article.title}
+                    </h3>
+                    
+                    <div className="flex items-center space-x-4 text-sm text-muted-foreground">
+                      <div className="flex items-center space-x-1">
+                        <Calendar className="h-3 w-3" />
+                        <span>{formatDate(article.created_at)}</span>
+                      </div>
+                      <div className="flex items-center space-x-1">
+                        <Clock className="h-3 w-3" />
+                        <span>{formatTime(article.updated_at)}</span>
+                      </div>
+                      {article.channel_name && (
+                        <div className="flex items-center space-x-1">
+                          <User className="h-3 w-3" />
+                          <span>{article.channel_name}</span>
+                        </div>
+                      )}
+                    </div>
+                    
+                    <p className="text-sm text-muted-foreground line-clamp-2">
+                      {getContentPreview(article.content)}
+                    </p>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex items-center space-x-2 ml-4">
+                    <Button
+                      onClick={() => onApprove(article.id)}
+                      disabled={isLoading}
+                      size="sm"
+                      className="bg-green-600 hover:bg-green-700 text-white"
+                    >
+                      <CheckCircle className="h-4 w-4 mr-1" />
+                      Approve
+                    </Button>
+                    <Button
+                      onClick={() => onReject(article.id)}
+                      disabled={isLoading}
+                      size="sm"
+                      variant="destructive"
+                    >
+                      <XCircle className="h-4 w-4 mr-1" />
+                      Reject
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+
+  const renderGridView = () => (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {articles.map((article) => (
+        <Card key={article.id} className="border-green-400/50 bg-green-500/10 hover:bg-green-500/15 transition-all duration-200 relative">
+          {/* Checkbox */}
+          <BulkSelectionCheckbox 
+            itemId={article.id} 
+            variant="grid"
+          />
+          
+          <CardHeader className="pb-2">
+            {/* Thumbnail */}
+            {article.video_id && (
+              <div className="relative aspect-video rounded-lg overflow-hidden bg-gray-800 mb-3">
+                <img 
+                  src={article.featured_image_url || `https://img.youtube.com/vi/${article.video_id}/hqdefault.jpg`} 
+                  alt={article.title}
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    if (article.featured_image_url && e.currentTarget.src === article.featured_image_url) {
+                      e.currentTarget.src = `https://img.youtube.com/vi/${article.video_id}/hqdefault.jpg`;
+                    } else {
+                      e.currentTarget.src = 'https://images.unsplash.com/photo-1721322800607-8c38375eef04?w=480&h=360&fit=crop';
+                    }
+                  }}
+                />
+                {article.featured_image_url && (
+                  <Badge className="absolute top-2 right-2 bg-purple-600 text-white text-xs">
+                    AI Banner
+                  </Badge>
+                )}
+                {!article.featured_image_url && (
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 hover:opacity-100 transition-opacity">
+                    <Play className="w-6 h-6 text-white" />
+                  </div>
+                )}
+              </div>
+            )}
+
+            <CardTitle className="text-base font-medium line-clamp-2">
+              {article.title}
+            </CardTitle>
+          </CardHeader>
+
+          <CardContent className="space-y-4">
+            {/* Metadata */}
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <div className="flex items-center space-x-1">
+                <Calendar className="h-3 w-3" />
+                <span>{formatDate(article.created_at)}</span>
+              </div>
+              {article.channel_name && (
+                <div className="flex items-center space-x-1">
+                  <User className="h-3 w-3" />
+                  <span className="truncate max-w-20">{article.channel_name}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Content Preview */}
+            <p className="text-sm text-muted-foreground line-clamp-3">
+              {getContentPreview(article.content)}
+            </p>
+
+            {/* Action Buttons */}
+            <div className="flex items-center space-x-2 pt-2 border-t border-border">
+              <Button
+                onClick={() => onApprove(article.id)}
+                disabled={isLoading}
+                size="sm"
+                className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+              >
+                <CheckCircle className="h-4 w-4 mr-1" />
+                Approve
+              </Button>
+              <Button
+                onClick={() => onReject(article.id)}
+                disabled={isLoading}
+                size="sm"
+                variant="destructive"
+                className="flex-1"
+              >
+                <XCircle className="h-4 w-4 mr-1" />
+                Reject
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+
+  return viewMode === 'list' ? renderListView() : renderGridView();
+};

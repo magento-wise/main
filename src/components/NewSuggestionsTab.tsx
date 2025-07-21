@@ -7,6 +7,10 @@ import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ChevronDown, ChevronUp, Play, Clock, Calendar, CheckCircle, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { BulkSelectionProvider } from '@/contexts/BulkSelectionContext';
+import { BulkActionBar } from '@/components/bulk/BulkActionBar';
+import { BulkSelectionCheckbox, BulkSelectAllCheckbox } from '@/components/bulk/BulkSelectionCheckbox';
+import { useBulkActions } from '@/hooks/useBulkActions';
 
 interface ArticlePreview {
   id: string;
@@ -23,9 +27,10 @@ interface ArticlePreview {
   customer_id: string;
 }
 
-export const NewSuggestionsTab = () => {
+const NewSuggestionsContent: React.FC = () => {
   const queryClient = useQueryClient();
   const [expandedCards, setExpandedCards] = React.useState<Set<string>>(new Set());
+  const { bulkApprove, bulkReject, bulkDelete } = useBulkActions('new_suggestions');
 
   // Fetch pending article previews
   const { data: previews = [], isLoading } = useQuery({
@@ -171,10 +176,18 @@ export const NewSuggestionsTab = () => {
     );
   }
 
+  const allPreviewIds = previews.map(p => p.id);
+
   return (
     <div className="space-y-4">
+      {/* Header with Bulk Select All */}
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-foreground">New Suggestions</h3>
+        <div className="flex items-center gap-4">
+          <h3 className="text-lg font-semibold text-foreground">New Suggestions</h3>
+          {previews.length > 0 && (
+            <BulkSelectAllCheckbox allIds={allPreviewIds} />
+          )}
+        </div>
         <Badge variant="secondary" className="bg-yellow-500/20 text-yellow-600 border-yellow-400/50">
           {previews.length} pending
         </Badge>
@@ -200,7 +213,13 @@ export const NewSuggestionsTab = () => {
             const isExpanded = expandedCards.has(preview.id);
             
             return (
-              <Card key={preview.id} className="border-yellow-400/50 bg-yellow-500/10">
+              <Card key={preview.id} className="border-yellow-400/50 bg-yellow-500/10 relative">
+                {/* Bulk Selection Checkbox */}
+                <BulkSelectionCheckbox 
+                  itemId={preview.id} 
+                  variant="grid"
+                />
+                
                 <CardHeader>
                   <div className="flex items-start justify-between">
                     <div className="flex-1 space-y-2">
@@ -293,6 +312,23 @@ export const NewSuggestionsTab = () => {
           })}
         </div>
       )}
+      
+      {/* Bulk Action Bar */}
+      <BulkActionBar
+        stage="New Suggestions"
+        onApprove={bulkApprove}
+        onReject={bulkReject}
+        onDelete={bulkDelete}
+        showMoveToNext={false}
+      />
     </div>
+  );
+};
+
+export const NewSuggestionsTab: React.FC = () => {
+  return (
+    <BulkSelectionProvider>
+      <NewSuggestionsContent />
+    </BulkSelectionProvider>
   );
 };
