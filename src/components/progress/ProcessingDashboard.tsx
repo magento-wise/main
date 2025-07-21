@@ -386,6 +386,9 @@ const ProcessingDashboard: React.FC = () => {
               description: 'Article removed from queue',
               duration: 3000
             });
+            
+            // Refresh the articles to update the UI
+            fetchArticles();
           } else {
             // This is a preview - update article_previews table
             console.log('🔄 Rejecting preview:', itemId, 'Current status:', item.status);
@@ -402,6 +405,9 @@ const ProcessingDashboard: React.FC = () => {
               description: 'Preview removed from queue',
               duration: 3000
             });
+            
+            // Refresh the articles to update the UI
+            fetchArticles();
           }
           break;
           
