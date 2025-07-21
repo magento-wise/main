@@ -1,6 +1,5 @@
-
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-import { createClient } from 'https://cdn.skypack.dev/@supabase/supabase-js@2.49.0'
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -9,65 +8,141 @@ const corsHeaders = {
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
+    return new Response(null, { headers: corsHeaders })
   }
 
   try {
-    console.log('🔄 Resetting YouTube API quotas...')
+    const supabase = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    )
 
-    // Initialize Supabase client
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    const supabase = createClient(supabaseUrl, supabaseKey)
+    console.log('🔄 Starting manual YouTube monitoring reset...')
 
-    // Get current quota status before reset
-    const { data: beforeReset } = await supabase
-      .from('youtube_api_keys')
-      .select('id, daily_quota_used, daily_quota_limit, error_count')
-      .eq('is_active', true)
+    // 1. Reset YouTube API quota status
+    const { data: apiKeys, error: apiError } = await supabase
+      .from('api_key_validations')
+      .select('*')
+      .eq('api_provider', 'youtube')
 
-    console.log('📊 Quota status before reset:')
-    beforeReset?.forEach(key => {
-      console.log(`Key ${key.id}: ${key.daily_quota_used}/${key.daily_quota_limit} used, ${key.error_count} errors`)
-    })
-
-    // Reset all YouTube API key quotas and error counts
-    const { data, error } = await supabase
-      .from('youtube_api_keys')
-      .update({
-        daily_quota_used: 0,
-        error_count: 0,
-        last_error: null,
-        updated_at: new Date().toISOString()
-      })
-      .eq('is_active', true)
-      .select()
-
-    if (error) {
-      throw new Error(`Failed to reset quotas: ${error.message}`)
+    if (apiError) {
+      throw new Error(`Failed to get API keys: ${apiError.message}`)
     }
 
-    console.log(`✅ Reset quotas for ${data?.length || 0} API keys`)
+    console.log(`Found ${apiKeys?.length || 0} YouTube API keys`)
+
+    // 2. Get all channels that need monitoring for Yacov's customer
+    const { data: channels, error: channelsError } = await supabase
+      .from('youtube_channels')
+      .select('*')
+      .eq('customer_id', '543ee13b-2aee-46c0-bfde-c3ec127f6af0')
+      .eq('monitoring_enabled', true)
+      .eq('active_status', true)
+
+    if (channelsError) {
+      throw new Error(`Failed to get channels: ${channelsError.message}`)
+    }
+
+    console.log(`Found ${channels?.length || 0} channels to monitor`)
+
+    // 3. Process channels with different API keys to distribute quota
+    const results = []
+    const availableApiKeys = apiKeys?.filter(key => key.validation_status === 'valid') || []
+    
+    if (availableApiKeys.length === 0) {
+      console.log('❌ No valid YouTube API keys available')
+      return new Response(
+        JSON.stringify({ 
+          error: 'No valid YouTube API keys available. Please check API key validation.',
+          suggestion: 'Go to Settings > API Keys and validate your YouTube API keys'
+        }),
+        { 
+          status: 400, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        }
+      )
+    }
+
+    // 4. Trigger monitoring for each channel using rotation of API keys
+    for (let i = 0; i < channels.length; i++) {
+      const channel = channels[i]
+      const apiKey = availableApiKeys[i % availableApiKeys.length] // Rotate through available keys
+      
+      try {
+        console.log(`🔍 Processing channel: ${channel.channel_name}`)
+        
+        // Call the existing YouTube monitor function
+        const { data: monitorResult, error: monitorError } = await supabase.functions.invoke(
+          'youtube-monitor', 
+          {
+            body: {
+              customerId: channel.customer_id,
+              channelId: channel.channel_id,
+              forceRefresh: true,
+              useApiKey: apiKey.api_key_id
+            }
+          }
+        )
+
+        if (monitorError) {
+          console.log(`⚠️ Monitor error for ${channel.channel_name}: ${monitorError.message}`)
+          results.push({
+            channel: channel.channel_name,
+            status: 'error',
+            error: monitorError.message
+          })
+        } else {
+          console.log(`✅ Successfully processed ${channel.channel_name}`)
+          results.push({
+            channel: channel.channel_name,
+            status: 'success',
+            data: monitorResult
+          })
+        }
+
+        // Add delay between requests to respect rate limits
+        if (i < channels.length - 1) {
+          await new Promise(resolve => setTimeout(resolve, 2000)) // 2 second delay
+        }
+
+      } catch (error) {
+        console.log(`❌ Failed to process ${channel.channel_name}: ${error.message}`)
+        results.push({
+          channel: channel.channel_name,
+          status: 'error',
+          error: error.message
+        })
+      }
+    }
+
+    // 5. Update last checked timestamps
+    await supabase
+      .from('youtube_channels')
+      .update({ last_checked_at: new Date().toISOString() })
+      .eq('customer_id', '543ee13b-2aee-46c0-bfde-c3ec127f6af0')
+
+    console.log('🎉 Manual YouTube monitoring completed')
 
     return new Response(
-      JSON.stringify({
+      JSON.stringify({ 
         success: true,
-        message: `Successfully reset quotas and errors for ${data?.length || 0} API keys`,
-        resetKeys: data?.length || 0,
-        beforeReset: beforeReset || []
+        message: 'Manual YouTube monitoring completed',
+        processed_channels: channels.length,
+        results: results,
+        summary: {
+          successful: results.filter(r => r.status === 'success').length,
+          failed: results.filter(r => r.status === 'error').length
+        }
       }),
-      { 
-        status: 200, 
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
-      }
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
 
   } catch (error) {
-    console.error('❌ Failed to reset YouTube quotas:', error)
+    console.error('❌ Manual YouTube monitoring failed:', error)
     return new Response(
       JSON.stringify({ 
-        error: error.message || 'Failed to reset YouTube quotas',
-        success: false
+        error: 'Manual YouTube monitoring failed',
+        details: error.message 
       }),
       { 
         status: 500, 

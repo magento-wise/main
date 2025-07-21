@@ -8,6 +8,7 @@ import CronActivitiesTable from './cron/CronActivitiesTable';
 import WaitingQueueTable from './cron/WaitingQueueTable';
 import CronScheduleOverview from './cron/CronScheduleOverview';
 import CronStatusCards from './cron/CronStatusCards';
+import YouTubeQuotaManager from './YouTubeQuotaManager';
 
 const CronPanel = () => {
   return (
@@ -26,6 +27,9 @@ const CronPanel = () => {
 
       {/* Status Cards */}
       <CronStatusCards />
+
+      {/* YouTube Quota Manager */}
+      <YouTubeQuotaManager />
 
       {/* Schedule Overview */}
       <CronScheduleOverview />
