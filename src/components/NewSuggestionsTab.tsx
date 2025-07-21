@@ -32,6 +32,7 @@ interface NewSuggestionsContentProps {
 }
 
 const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode = 'grid' }) => {
+  console.log('NewSuggestionsContent rendering with viewMode:', viewMode);
   const queryClient = useQueryClient();
   const [expandedCards, setExpandedCards] = React.useState<Set<string>>(new Set());
   const { bulkApprove, bulkReject, bulkDelete } = useBulkActions('new_suggestions');
