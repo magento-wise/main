@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { 
   Bot, 
   Settings, 
@@ -111,6 +112,9 @@ const AIToolAPIs = () => {
   const [isConnectModalOpen, setIsConnectModalOpen] = useState(false);
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState(false);
+  const [showAddForm, setShowAddForm] = useState<Record<string, boolean>>({});
+  const [newApiKeys, setNewApiKeys] = useState<Record<string, { provider: string; name: string; key: string }>>({});
+  const [addingKey, setAddingKey] = useState<string | null>(null);
 
   // Load API keys with validation data
   useEffect(() => {
@@ -412,6 +416,105 @@ const AIToolAPIs = () => {
     }
   };
 
+  const toggleAddForm = (groupName: string) => {
+    setShowAddForm(prev => ({ ...prev, [groupName]: !prev[groupName] }));
+    if (!showAddForm[groupName]) {
+      // Initialize form data when opening
+      setNewApiKeys(prev => ({
+        ...prev,
+        [groupName]: { provider: '', name: '', key: '' }
+      }));
+    }
+  };
+
+  const handleAddFormChange = (groupName: string, field: string, value: string) => {
+    setNewApiKeys(prev => ({
+      ...prev,
+      [groupName]: { ...prev[groupName], [field]: value }
+    }));
+  };
+
+  const addApiKeyInline = async (groupName: string, groupProviders: string[]) => {
+    const formData = newApiKeys[groupName];
+    if (!formData || !formData.key.trim() || !user) return;
+
+    setAddingKey(groupName);
+    try {
+      // Use the first provider in the group as default if none specified
+      const provider = formData.provider || groupProviders[0];
+      const name = formData.name || `${provider.charAt(0).toUpperCase()}${provider.slice(1)} Key`;
+
+      // Check if a key already exists for this provider
+      const { data: existingKey } = await supabase
+        .from('user_api_keys')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('api_provider', provider)
+        .eq('api_name', name)
+        .maybeSingle();
+
+      if (existingKey) {
+        // Update existing key
+        const { error } = await supabase
+          .from('user_api_keys')
+          .update({
+            api_key: formData.key,
+            is_active: true,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', existingKey.id);
+
+        if (error) throw error;
+
+        toast({
+          title: "API Key Updated",
+          description: `${name} API key has been successfully updated and will be validated.`
+        });
+      } else {
+        // Insert new key
+        const { error } = await supabase
+          .from('user_api_keys')
+          .insert({
+            user_id: user.id,
+            api_provider: provider,
+            api_key: formData.key,
+            api_name: name,
+            is_active: true
+          });
+
+        if (error) throw error;
+
+        toast({
+          title: "API Key Added",
+          description: `${name} API key has been successfully added and will be validated.`
+        });
+      }
+
+      // Reset form
+      setShowAddForm(prev => ({ ...prev, [groupName]: false }));
+      setNewApiKeys(prev => ({ ...prev, [groupName]: { provider: '', name: '', key: '' } }));
+      await loadApiKeysWithValidation();
+    } catch (error: any) {
+      console.error('Error adding API key:', error);
+      
+      let errorMessage = "There was an error adding your API key. Please try again.";
+      
+      if (error?.code === '23505') {
+        errorMessage = `An API key for this provider already exists. Please delete the existing key first.`;
+      } else if (error?.message?.includes('duplicate')) {
+        errorMessage = `An API key for this provider already exists. Please delete the existing key first.`;
+      }
+      
+      toast({
+        title: "Failed to Add API Key",
+        description: errorMessage,
+        variant: "destructive"
+      });
+    } finally {
+      setAddingKey(null);
+    }
+  };
+
   const toggleKeyVisibility = (id: string) => {
     setShowKeys(prev => ({ ...prev, [id]: !prev[id] }));
   };
@@ -531,16 +634,10 @@ const AIToolAPIs = () => {
                  variant="outline"
                  onClick={syncFromAuthorityRank}
                >
-                 <ExternalLink className="w-4 h-4 mr-2" />
-                 Sync from Authority Rank
-               </Button>
-               <Button 
-                 onClick={() => setIsConnectModalOpen(true)}
-               >
-                 <Plus className="w-4 h-4 mr-2" />
-                 Add API Key
-               </Button>
-             </div>
+                  <ExternalLink className="w-4 h-4 mr-2" />
+                  Sync from Authority Rank
+                </Button>
+              </div>
           </div>
           
            {/* System Status Overview */}
@@ -624,24 +721,88 @@ const AIToolAPIs = () => {
                         </a>
                       </Button>
                     )}
-                    <Button
-                      size="sm"
-                      onClick={() => setIsConnectModalOpen(true)}
-                      variant="outline"
-                    >
-                      <Plus className="w-4 h-4 mr-1" />
-                      Add
-                    </Button>
+                     <Button
+                       size="sm"
+                       onClick={() => toggleAddForm(group.name)}
+                       variant="outline"
+                     >
+                       <Plus className="w-4 h-4 mr-1" />
+                       {showAddForm[group.name] ? 'Cancel' : 'Add Key'}
+                     </Button>
                     <Badge
                       variant={group.healthyCount === group.totalCount ? 'default' : 'destructive'}
                     >
                       {group.healthyCount === group.totalCount ? '✅ All Active' : '❌ Issues Detected'}
                     </Badge>
                   </div>
-               </div>
-            </CardHeader>
+                </div>
+             </CardHeader>
 
-            {/* API Keys List */}
+             {/* Inline Add API Key Form */}
+             {showAddForm[group.name] && (
+               <CardContent className="border-b bg-muted/20 p-4">
+                 <div className="space-y-4">
+                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                     <div className="space-y-2">
+                       <Label htmlFor={`provider-${group.name}`}>Provider</Label>
+                       <Input
+                         id={`provider-${group.name}`}
+                         placeholder={`e.g., ${Object.entries(SERVICE_GROUPS).find(([k, v]) => v.name === group.name)?.[1].providers[0] || 'openai'}`}
+                         value={newApiKeys[group.name]?.provider || ''}
+                         onChange={(e) => handleAddFormChange(group.name, 'provider', e.target.value)}
+                       />
+                     </div>
+                     <div className="space-y-2">
+                       <Label htmlFor={`name-${group.name}`}>Name (Optional)</Label>
+                       <Input
+                         id={`name-${group.name}`}
+                         placeholder="My API Key"
+                         value={newApiKeys[group.name]?.name || ''}
+                         onChange={(e) => handleAddFormChange(group.name, 'name', e.target.value)}
+                       />
+                     </div>
+                     <div className="space-y-2">
+                       <Label htmlFor={`key-${group.name}`}>API Key</Label>
+                       <Input
+                         id={`key-${group.name}`}
+                         type="password"
+                         placeholder="Enter your API key"
+                         value={newApiKeys[group.name]?.key || ''}
+                         onChange={(e) => handleAddFormChange(group.name, 'key', e.target.value)}
+                       />
+                     </div>
+                   </div>
+                   <div className="flex gap-2">
+                     <Button
+                       onClick={() => addApiKeyInline(group.name, Object.entries(SERVICE_GROUPS).find(([k, v]) => v.name === group.name)?.[1].providers || [])}
+                       disabled={!newApiKeys[group.name]?.key?.trim() || addingKey === group.name}
+                       size="sm"
+                     >
+                       {addingKey === group.name ? (
+                         <>
+                           <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                           Adding...
+                         </>
+                       ) : (
+                         <>
+                           <Plus className="w-4 h-4 mr-2" />
+                           Add API Key
+                         </>
+                       )}
+                     </Button>
+                     <Button
+                       variant="outline"
+                       size="sm"
+                       onClick={() => toggleAddForm(group.name)}
+                     >
+                       Cancel
+                     </Button>
+                   </div>
+                 </div>
+               </CardContent>
+             )}
+
+             {/* API Keys List */}
              <CardContent className="p-0">
                {group.keys.map((apiKey) => (
                   <div key={apiKey.id} className="p-4 border-b last:border-b-0 hover:bg-muted/50 transition-colors">
