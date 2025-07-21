@@ -71,14 +71,14 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       // Check if any processing articles are now complete
       const currentProcessingIds = Array.from(processingIds);
       if (currentProcessingIds.length > 0) {
-        // Check if these articles now have full content (completed generation)
+        // Check if these articles have completed generation and moved to awaiting_final_approval
         const { data: completedArticles } = await supabase
           .from('articles')
           .select('preview_id, content, workflow_stage')
           .in('preview_id', currentProcessingIds)
+          .eq('workflow_stage', 'awaiting_final_approval') // Check for final completion stage
           .not('content', 'is', null)
-          .neq('content', '')
-          .neq('workflow_stage', 'queued_for_generation');
+          .neq('content', '');
 
         if (completedArticles && completedArticles.length > 0) {
           const newlyCompletedIds = completedArticles.map(article => article.preview_id);
