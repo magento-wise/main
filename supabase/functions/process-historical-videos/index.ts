@@ -452,7 +452,8 @@ Generate only the JSON response, no other text.
           .from('article_previews')
           .insert({
             user_id: actualUserId,
-            video_id: video.id,
+            customer_id: customer_id, // Add the missing customer_id
+            video_id: video.id, // This is the YouTube video ID from the details API
             channel_name: channel_name,
             video_title: video.snippet.title,
             video_url: `https://www.youtube.com/watch?v=${video.id}`,
