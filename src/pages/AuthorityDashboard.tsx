@@ -906,25 +906,57 @@ const AuthorityDashboard = () => {
       if (activeStage === 'processing') {
         const { error } = await supabase
           .from('article_previews')
-          .update({ status: 'rejected' })
+          .update({ 
+            status: 'rejected',
+            rejected_at: new Date().toISOString()
+          })
           .eq('id', articleId);
         if (error) throw error;
         toast({
           title: "Article Rejected",
-          description: "Article has been removed from the pipeline."
+          description: "Article moved to Rejected Bin (from New Suggestions)"
         });
       } else if (activeStage === 'awaiting_final_approval') {
+        // Get current article stage before rejection
+        const { data: currentArticle } = await supabase
+          .from('articles')
+          .select('workflow_stage')
+          .eq('id', articleId)
+          .single();
+
         // For final approval stage, update the articles table
-        const {
-          error
-        } = await supabase.from('articles').update({
-          status: 'failed',
-          workflow_stage: 'rejected'
+        const { error } = await supabase.from('articles').update({
+          status: 'rejected',
+          workflow_stage: 'rejected',
+          rejected_at: new Date().toISOString(),
+          rejected_from_stage: currentArticle?.workflow_stage || 'awaiting_final_approval'
         }).eq('id', articleId);
+        
         if (error) throw error;
         toast({
           title: "Article Rejected",
-          description: "Article has been rejected and removed from final approval."
+          description: `Article moved to Rejected Bin (from ${currentArticle?.workflow_stage || 'Final Approval'})`
+        });
+      } else if (activeStage === 'publishing') {
+        // Get current article stage before rejection
+        const { data: currentArticle } = await supabase
+          .from('articles')
+          .select('workflow_stage')
+          .eq('id', articleId)
+          .single();
+
+        // For publishing stage, update the articles table
+        const { error } = await supabase.from('articles').update({
+          status: 'rejected',
+          workflow_stage: 'rejected',
+          rejected_at: new Date().toISOString(),
+          rejected_from_stage: 'publishing_queue'
+        }).eq('id', articleId);
+        
+        if (error) throw error;
+        toast({
+          title: "Article Rejected",
+          description: "Article moved to Rejected Bin (from Publishing Queue)"
         });
       }
       // Real-time subscriptions will handle data updates automatically
@@ -1178,14 +1210,17 @@ const AuthorityDashboard = () => {
       // Update the database (set status to rejected)
       const { error } = await supabase
         .from('article_previews')
-        .update({ status: 'rejected' })
+        .update({ 
+          status: 'rejected',
+          rejected_at: new Date().toISOString()
+        })
         .eq('id', itemId);
       if (error) throw error;
 
       // Show success message
       toast({
         title: "Article Rejected",
-        description: "Article removed from queue",
+        description: "Article moved to Rejected Bin (from New Suggestions)",
         variant: "destructive"
       });
 

@@ -380,7 +380,8 @@ const ContentWorkflowDashboard = () => {
       const { data, error } = await supabase
         .from('article_previews')
         .update({
-          status: 'rejected'
+          status: 'rejected',
+          rejected_at: new Date().toISOString()
         })
         .eq('id', previewId)
         .select();
@@ -543,18 +544,31 @@ const ContentWorkflowDashboard = () => {
       if (!currentUser) {
         throw new Error('User not authenticated');
       }
+
+      // Get current article to determine rejection stage
+      const { data: currentArticle, error: fetchError } = await supabase
+        .from('articles')
+        .select('id, workflow_stage, title')
+        .eq('id', articleId)
+        .single();
+
+      if (fetchError || !currentArticle) {
+        throw fetchError || new Error('Article not found');
+      }
       
       console.log('🔧 Making database request to reject article...');
       
-      // Critical fix: Use atomic update with immediate verification
+      // Update with rejection details including the stage it was rejected from
       const { data, error } = await supabase
         .from('articles')
         .update({
           workflow_stage: 'rejected',
-          status: 'rejected'
+          status: 'rejected',
+          rejected_at: new Date().toISOString(),
+          rejected_from_stage: currentArticle.workflow_stage || 'unknown'
         })
         .eq('id', articleId)
-        .select('id, title, workflow_stage, status')
+        .select('id, title, workflow_stage, status, rejected_from_stage')
         .single();
 
       console.log('🔧 Database response:', { data, error });
@@ -568,7 +582,7 @@ const ContentWorkflowDashboard = () => {
 
       toast({
         title: 'Article Rejected',
-        description: 'Article removed from queue',
+        description: `Article moved to Rejected Bin (from ${data.rejected_from_stage})`,
         duration: 3000
       });
 

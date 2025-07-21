@@ -538,6 +538,7 @@ export type Database = {
           published_at: string | null
           queued_for_generation_at: string | null
           rejected_at: string | null
+          rejected_from_stage: string | null
           scheduled_publish_at: string | null
           scheduled_publish_date: string | null
           source_channel_id: string | null
@@ -568,6 +569,7 @@ export type Database = {
           published_at?: string | null
           queued_for_generation_at?: string | null
           rejected_at?: string | null
+          rejected_from_stage?: string | null
           scheduled_publish_at?: string | null
           scheduled_publish_date?: string | null
           source_channel_id?: string | null
@@ -598,6 +600,7 @@ export type Database = {
           published_at?: string | null
           queued_for_generation_at?: string | null
           rejected_at?: string | null
+          rejected_from_stage?: string | null
           scheduled_publish_at?: string | null
           scheduled_publish_date?: string | null
           source_channel_id?: string | null

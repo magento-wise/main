@@ -44,12 +44,15 @@ const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ item, onUpdate 
     try {
       const { error } = await supabase
         .from('article_previews')
-        .update({ status: 'rejected' })
+        .update({ 
+          status: 'rejected',
+          rejected_at: new Date().toISOString()
+        })
         .eq('id', item.id);
 
       if (error) throw error;
 
-      toast.success('Content rejected');
+      toast.success('Content moved to Rejected Bin (from New Suggestions)');
       onUpdate?.();
     } catch (error) {
       console.error('Error rejecting content:', error);
