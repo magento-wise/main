@@ -220,12 +220,12 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
               <Card key={preview.id} className="relative border border-[#2C2F38] bg-[#1B1F2A] shadow-lg">
                 <CardHeader>
                   <div className="flex items-start justify-between">
-                    <div className="flex items-start gap-3 flex-1">
+                    <div className="flex items-center gap-3 flex-1">
                       {/* Bulk Selection Checkbox */}
                       <BulkSelectionCheckbox 
                         itemId={preview.id} 
                         variant="list"
-                        className="mt-1"
+                        className="flex-shrink-0"
                       />
                       <div className="flex-1 space-y-2">
                         <CardTitle className="text-base font-medium text-[#F2F2F2] line-clamp-2">
