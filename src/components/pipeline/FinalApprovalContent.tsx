@@ -148,14 +148,14 @@ export const FinalApprovalContent: React.FC<FinalApprovalContentProps> = ({
                   </div>
 
                   {/* Action Buttons */}
-                  <div className="flex items-center space-x-2 ml-4">
+                  <div className="flex items-center gap-2 ml-4">
                     <Button
                       onClick={() => onApprove(article.id)}
                       disabled={isLoading}
                       size="sm"
-                      className="bg-green-600 hover:bg-green-700 text-white"
+                      className="h-9 min-w-[100px] bg-green-600 hover:bg-green-700 text-white flex items-center justify-center"
                     >
-                      <CheckCircle className="h-4 w-4 mr-1" />
+                      <CheckCircle className="h-4 w-4 mr-1 flex-shrink-0" />
                       Approve
                     </Button>
                     <Button
@@ -163,8 +163,9 @@ export const FinalApprovalContent: React.FC<FinalApprovalContentProps> = ({
                       disabled={isLoading}
                       size="sm"
                       variant="destructive"
+                      className="h-9 min-w-[100px] flex items-center justify-center"
                     >
-                      <XCircle className="h-4 w-4 mr-1" />
+                      <XCircle className="h-4 w-4 mr-1 flex-shrink-0" />
                       Reject
                     </Button>
                   </div>
@@ -242,14 +243,14 @@ export const FinalApprovalContent: React.FC<FinalApprovalContentProps> = ({
             </p>
 
             {/* Action Buttons */}
-            <div className="flex items-center space-x-2 pt-2 border-t border-border">
+            <div className="flex items-stretch gap-2 pt-2 border-t border-border">
               <Button
                 onClick={() => onApprove(article.id)}
                 disabled={isLoading}
                 size="sm"
-                className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+                className="flex-1 h-9 bg-green-600 hover:bg-green-700 text-white flex items-center justify-center"
               >
-                <CheckCircle className="h-4 w-4 mr-1" />
+                <CheckCircle className="h-4 w-4 mr-1 flex-shrink-0" />
                 Approve
               </Button>
               <Button
@@ -257,9 +258,9 @@ export const FinalApprovalContent: React.FC<FinalApprovalContentProps> = ({
                 disabled={isLoading}
                 size="sm"
                 variant="destructive"
-                className="flex-1"
+                className="flex-1 h-9 flex items-center justify-center"
               >
-                <XCircle className="h-4 w-4 mr-1" />
+                <XCircle className="h-4 w-4 mr-1 flex-shrink-0" />
                 Reject
               </Button>
             </div>
