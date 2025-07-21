@@ -1248,6 +1248,7 @@ const AuthorityDashboard = () => {
           .from('articles')
           .update({ 
             status: 'rejected',
+            workflow_stage: 'rejected', // Add this to properly move article out of publishing queue
             rejected_at: new Date().toISOString(),
             rejected_from_stage: item.workflow_stage
           })
