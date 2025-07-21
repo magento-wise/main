@@ -205,7 +205,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       {/* Header with Bulk Select All */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <h3 className="text-lg font-semibold text-foreground">New Suggestions</h3>
+            <h3 className="text-lg font-semibold text-muted-foreground">New Suggestions</h3>
           {previews.length > 0 && (
             <BulkSelectAllCheckbox allIds={allPreviewIds} />
           )}
