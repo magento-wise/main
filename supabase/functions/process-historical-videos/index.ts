@@ -114,26 +114,41 @@ serve(async (req) => {
     const maxResults = batch_mode ? Math.min(max_videos_per_batch * 2, 50) : 50;
 
     // Fetch videos from YouTube API
-    const videosResponse = await fetch(
-      `https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channel_id}&type=video&order=date&maxResults=${maxResults}${publishedAfter}&key=${youtubeApiKey}`
-    );
+    const apiUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channel_id}&type=video&order=date&maxResults=${maxResults}${publishedAfter}&key=${youtubeApiKey}`;
+    console.log(`🔍 YouTube API URL: ${apiUrl.replace(youtubeApiKey, '***API_KEY***')}`);
+    
+    const videosResponse = await fetch(apiUrl);
 
     if (!videosResponse.ok) {
-      throw new Error(`YouTube API error: ${videosResponse.status}`);
+      const errorText = await videosResponse.text();
+      console.error(`YouTube API error: ${videosResponse.status} - ${errorText}`);
+      throw new Error(`YouTube API error: ${videosResponse.status} - ${errorText}`);
     }
 
     const videosData = await videosResponse.json();
+    console.log(`📺 YouTube API response:`, {
+      totalResults: videosData.pageInfo?.totalResults || 0,
+      resultsPerPage: videosData.pageInfo?.resultsPerPage || 0,
+      itemsReceived: videosData.items?.length || 0
+    });
+    
     const videoItems = videosData.items || [];
 
     // Filter out already processed videos
     const newVideos = videoItems.filter((video: any) => !existingVideoIds.has(video.id.videoId));
 
+    console.log(`📊 Video filtering results: ${videoItems.length} total found, ${existingVideoIds.size} already processed, ${newVideos.length} new videos`);
+    
     if (newVideos.length === 0) {
       return new Response(
         JSON.stringify({ 
           success: true, 
           processed_count: 0,
-          message: 'No new videos to process'
+          total_videos_found: videoItems.length,
+          already_processed: existingVideoIds.size,
+          message: videoItems.length === 0 
+            ? `No videos found for ${channel_name} in the selected time range. The channel may have no recent videos or the API may have restrictions.`
+            : `All ${videoItems.length} videos from ${channel_name} have already been processed.`
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
