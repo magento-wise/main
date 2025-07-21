@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { WorkflowItem } from '@/hooks/useContentWorkflowData';
 import { StageActionButtons } from './StageActionButtons';
+import { ScriptSummarySection } from './ScriptSummarySection';
 
 interface WorkflowStageCardProps {
   title: string;
@@ -138,6 +139,8 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
                   {item.summary}
                 </p>
               )}
+              
+              <ScriptSummarySection summary={item.summary} />
               
               <StageActionButtons
                 item={item}
