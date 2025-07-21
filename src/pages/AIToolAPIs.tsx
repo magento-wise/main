@@ -600,11 +600,14 @@ const AIToolAPIs = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen w-full bg-gradient-to-br from-blue-400 via-blue-200 to-slate-100">
+      <div 
+        className="min-h-screen w-full" 
+        style={{ background: 'linear-gradient(to bottom, #2B2B2B, #1A1A1A)' }}
+      >
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center">
-            <RefreshCw className="w-8 h-8 animate-spin text-primary mx-auto mb-4" />
-            <p className="text-muted-foreground">Loading API keys...</p>
+            <RefreshCw className="w-8 h-8 animate-spin text-white mx-auto mb-4" />
+            <p className="text-gray-300 font-medium">Loading API keys...</p>
           </div>
         </div>
       </div>
@@ -612,78 +615,84 @@ const AIToolAPIs = () => {
   }
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-br from-blue-400 via-blue-200 to-slate-100">
+    <div 
+      className="min-h-screen w-full" 
+      style={{ background: 'linear-gradient(to bottom, #2B2B2B, #1A1A1A)' }}
+    >
       <div className="max-w-7xl mx-auto p-6 space-y-6">
        {/* Enhanced Header */}
-       <Card className="bg-white/80 backdrop-blur-md border border-white/20 shadow-lg">
+       <Card className="bg-white/95 backdrop-blur-md border-white/10 shadow-xl">
          <CardContent className="p-6">
            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
               <div className="flex-1">
-                <h1 className="text-3xl font-bold mb-2">AI Tool APIs</h1>
-                <p className="text-muted-foreground">Manage your AI service API keys for content generation</p>
+                <h1 className="text-3xl font-bold mb-2 text-gray-900">AI Tool APIs</h1>
+                <p className="text-gray-600 font-medium">Manage your AI service API keys for content generation</p>
               </div>
               
-              <div className="flex flex-wrap gap-3">
-               {selectedKeys.size > 0 && (
-                 <Button 
-                   onClick={bulkDeleteApiKeys}
-                   disabled={deleting}
-                   variant="destructive"
-                 >
-                   <Trash2 className={`w-4 h-4 mr-2 ${deleting ? 'animate-spin' : ''}`} />
-                   Delete {selectedKeys.size} Selected
-                 </Button>
-               )}
-               <Button 
-                 onClick={runManualValidation}
-                 disabled={refreshing}
-                 variant="outline"
-               >
-                 <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-                 {refreshing ? 'Syncing...' : 'Validate All'}
-               </Button>
-               <Button 
-                 variant="outline"
-                 onClick={syncFromAuthorityRank}
-               >
+               <div className="flex flex-wrap gap-3">
+                {selectedKeys.size > 0 && (
+                  <Button 
+                    onClick={bulkDeleteApiKeys}
+                    disabled={deleting}
+                    variant="destructive"
+                    className="bg-red-600 hover:bg-red-700 text-white font-semibold shadow-lg"
+                  >
+                    <Trash2 className={`w-4 h-4 mr-2 ${deleting ? 'animate-spin' : ''}`} />
+                    Delete {selectedKeys.size} Selected
+                  </Button>
+                )}
+                <Button 
+                  onClick={runManualValidation}
+                  disabled={refreshing}
+                  variant="outline"
+                  className="bg-white border-gray-300 hover:bg-gray-100 font-semibold"
+                >
+                  <RefreshCw className={`w-4 h-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
+                  {refreshing ? 'Syncing...' : 'Validate All'}
+                </Button>
+                <Button 
+                  variant="outline"
+                  onClick={syncFromAuthorityRank}
+                  className="bg-white border-gray-300 hover:bg-gray-100 font-semibold"
+                >
                   <ExternalLink className="w-4 h-4 mr-2" />
                   Sync from Authority Rank
                 </Button>
               </div>
           </div>
           
-           {/* System Status Overview */}
-           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Badge variant="outline" className="flex items-center gap-2 px-3 py-1">
-              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-              {activeKeys} Active
-            </Badge>
-            <Badge variant="outline" className="flex items-center gap-2 px-3 py-1">
-              <div className="w-2 h-2 bg-red-500 rounded-full"></div>
-              {failedKeys} Failed
-            </Badge>
-            <Badge variant="outline" className="flex items-center gap-2 px-3 py-1">
-              <Activity className="w-3 h-3" />
-              {totalKeys} Total Keys
-            </Badge>
-            <Badge variant="outline" className="flex items-center gap-2 px-3 py-1">
-              <Clock className="w-3 h-3" />
-              Last sync: {lastSyncTime ? new Date(lastSyncTime).toLocaleString() : 'Never'}
-            </Badge>
-          </div>
+            {/* System Status Overview */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+             <Badge variant="outline" className="flex items-center gap-2 px-3 py-1 font-semibold">
+               <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+               {activeKeys} Active
+             </Badge>
+             <Badge variant="outline" className="flex items-center gap-2 px-3 py-1 font-semibold">
+               <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+               {failedKeys} Failed
+             </Badge>
+             <Badge variant="outline" className="flex items-center gap-2 px-3 py-1 font-semibold">
+               <Activity className="w-3 h-3" />
+               {totalKeys} Total Keys
+             </Badge>
+             <Badge variant="outline" className="flex items-center gap-2 px-3 py-1 font-semibold">
+               <Clock className="w-3 h-3" />
+               Last sync: {lastSyncTime ? new Date(lastSyncTime).toLocaleString() : 'Never'}
+             </Badge>
+           </div>
         </CardContent>
       </Card>
 
       {/* Search and Filters */}
-      <Card className="bg-white/80 backdrop-blur-md border border-white/20 shadow-lg">
+      <Card className="bg-white/95 backdrop-blur-md border-white/10 shadow-xl">
         <CardContent className="p-4">
           <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-3 text-muted-foreground" />
+            <Search className="w-4 h-4 absolute left-3 top-3 text-gray-500" />
             <Input
               placeholder="Search API keys by provider or name..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
+              className="pl-10 bg-gray-50 border-gray-200 text-gray-900 font-medium"
             />
           </div>
         </CardContent>
@@ -692,7 +701,7 @@ const AIToolAPIs = () => {
       {/* Service Groups */}
       <div className="space-y-6">
         {serviceGroups.map((group) => (
-           <Card key={group.name} className="bg-white/80 backdrop-blur-md border border-white/20 shadow-lg">
+           <Card key={group.name} className="bg-white/95 backdrop-blur-md border-white/10 shadow-xl">
              {/* Group Header */}
              <CardHeader className="border-b">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -704,20 +713,20 @@ const AIToolAPIs = () => {
                        className="flex-shrink-0"
                      />
                    )}
-                   <group.icon className="w-6 h-6 text-primary" />
+                   <group.icon className="w-6 h-6 text-blue-600" />
                    <div>
-                     <h3 className="font-semibold flex items-center gap-2">
+                     <h3 className="font-bold flex items-center gap-2 text-gray-900">
                        {group.name}
-                       <Badge variant="outline">
+                       <Badge variant="outline" className="font-semibold">
                          {group.totalCount} keys
                        </Badge>
                        {selectedKeys.size > 0 && group.keys.some(key => selectedKeys.has(key.id)) && (
-                         <Badge variant="secondary">
+                         <Badge variant="secondary" className="font-semibold">
                            {group.keys.filter(key => selectedKeys.has(key.id)).length} selected
                          </Badge>
                        )}
                      </h3>
-                     <p className="text-sm text-muted-foreground">{group.description}</p>
+                     <p className="text-sm text-gray-600 font-medium">{group.description}</p>
                    </div>
                  </div>
                   <div className="flex gap-2">
@@ -726,6 +735,7 @@ const AIToolAPIs = () => {
                         size="sm"
                         variant="secondary"
                         asChild
+                        className="bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-md"
                       >
                         <a href={group.apiUrl} target="_blank" rel="noopener noreferrer">
                           <ExternalLink className="w-4 h-4 mr-1" />
@@ -737,12 +747,14 @@ const AIToolAPIs = () => {
                        size="sm"
                        onClick={() => toggleAddForm(group.name)}
                        variant="outline"
+                       className="bg-white border-gray-300 hover:bg-gray-100 font-semibold"
                      >
                        <Plus className="w-4 h-4 mr-1" />
                        {showAddForm[group.name] ? 'Cancel' : 'Add Key'}
                      </Button>
                     <Badge
                       variant={group.healthyCount === group.totalCount ? 'default' : 'destructive'}
+                      className="font-bold"
                     >
                       {group.healthyCount === group.totalCount ? '✅ All Active' : '❌ Issues Detected'}
                     </Badge>
