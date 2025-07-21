@@ -298,6 +298,12 @@ const ProcessingDashboard: React.FC = () => {
 
   // Action handlers for buttons
   const handleAction = async (action: string, itemId: string) => {
+    console.log('🔍 handleAction called:', { action, itemId });
+    
+    if (!itemId) {
+      console.error('❌ Invalid itemId:', itemId);
+      return;
+    }
     setProcessingActions(prev => new Set([...prev, itemId]));
     
     try {
