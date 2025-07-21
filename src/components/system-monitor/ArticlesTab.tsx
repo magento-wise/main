@@ -1,8 +1,11 @@
-
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Play, Eye, X, Check } from 'lucide-react';
+import { BulkSelectionProvider } from '@/contexts/BulkSelectionContext';
+import { BulkActionBar } from '@/components/bulk/BulkActionBar';
+import { BulkSelectionCheckbox, BulkSelectAllCheckbox } from '@/components/bulk/BulkSelectionCheckbox';
+import { useBulkActions } from '@/hooks/useBulkActions';
 
 interface Article {
   id: string;
@@ -26,7 +29,9 @@ interface ArticlesTabProps {
   articlesLoading: boolean;
 }
 
-export const ArticlesTab = ({ articlesData, articlesLoading }: ArticlesTabProps) => {
+const ArticlesTabContent = ({ articlesData, articlesLoading }: ArticlesTabProps) => {
+  const { bulkApprove, bulkReject, bulkDelete } = useBulkActions('awaiting_final_approval');
+
   const getStatusBadge = (status: string) => {
     const colors = {
       'pending': 'bg-yellow-500/20 text-yellow-400',
@@ -39,11 +44,18 @@ export const ArticlesTab = ({ articlesData, articlesLoading }: ArticlesTabProps)
     return colors[status] || 'bg-gray-500/20 text-gray-400';
   };
 
+  const allArticleIds = articlesData?.map(article => article.id) || [];
+
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Header with Bulk Select All */}
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-semibold text-white">Processing & Generation ({articlesData?.length || 0})</h2>
+        <div className="flex items-center gap-4">
+          <h2 className="text-2xl font-semibold text-white">Processing & Generation ({articlesData?.length || 0})</h2>
+          {articlesData && articlesData.length > 0 && (
+            <BulkSelectAllCheckbox allIds={allArticleIds} />
+          )}
+        </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" className="border-white/20 text-white hover:bg-white/10">
             <Eye className="w-4 h-4 mr-2" />
@@ -52,13 +64,31 @@ export const ArticlesTab = ({ articlesData, articlesLoading }: ArticlesTabProps)
         </div>
       </div>
 
+      {/* Bulk Action Bar */}
+      <BulkActionBar
+        onApprove={bulkApprove}
+        onReject={bulkReject}
+        onDelete={bulkDelete}
+        showApprove={true}
+        showReject={true}
+        showDelete={false}
+        showMoveToNext={false}
+        stage="system_monitor"
+      />
+
       {/* Articles Grid */}
       {articlesLoading ? (
         <div className="text-center py-12 text-gray-400">Loading articles...</div>
       ) : articlesData && articlesData.length > 0 ? (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {articlesData.map((article) => (
-            <Card key={article.id} className="bg-slate-800/50 border-slate-700/50 overflow-hidden">
+            <Card key={article.id} className="bg-slate-800/50 border-slate-700/50 overflow-hidden relative">
+              {/* Bulk Selection Checkbox */}
+              <BulkSelectionCheckbox 
+                itemId={article.id} 
+                variant="grid"
+              />
+
               {/* Video Thumbnail */}
               <div className="relative h-48 bg-slate-900">
                 {article.featured_image_url ? (
@@ -170,5 +200,13 @@ export const ArticlesTab = ({ articlesData, articlesLoading }: ArticlesTabProps)
         <div className="text-center py-12 text-slate-400">No articles found</div>
       )}
     </div>
+  );
+};
+
+export const ArticlesTab = ({ articlesData, articlesLoading }: ArticlesTabProps) => {
+  return (
+    <BulkSelectionProvider>
+      <ArticlesTabContent articlesData={articlesData} articlesLoading={articlesLoading} />
+    </BulkSelectionProvider>
   );
 };
