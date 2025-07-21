@@ -1348,7 +1348,7 @@ const AuthorityDashboard = () => {
                   <button 
                     onClick={() => setActiveStage(stage.id)}
                     className={`
-                      w-full p-4 rounded-lg border-2 transition-all duration-200 text-left hover:scale-102
+                      w-full h-24 p-4 rounded-lg border-2 transition-all duration-200 text-left hover:scale-102 flex flex-col justify-between
                       ${isActive ? `${colors.active} shadow-lg scale-105` : `bg-white/5 ${colors.border} hover:bg-white/10`}
                     `}
                   >
