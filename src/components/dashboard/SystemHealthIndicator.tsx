@@ -6,45 +6,39 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { RejectedBin } from './RejectedBin';
 export const SystemHealthIndicator: React.FC = () => {
-  const { user } = useAuth();
+  const {
+    user
+  } = useAuth();
   const [systemConfig, setSystemConfig] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [rejectedCount, setRejectedCount] = useState(0);
   const [showRejectedBin, setShowRejectedBin] = useState(false);
   const fetchRejectedCount = async () => {
     if (!user) return;
-    
     try {
       // Get customer ID
-      const { data: customer } = await supabase
-        .from('customers')
-        .select('id')
-        .eq('user_id', user.id)
-        .single();
-
+      const {
+        data: customer
+      } = await supabase.from('customers').select('id').eq('user_id', user.id).single();
       if (!customer) return;
 
       // Count rejected articles and previews
-      const [{ count: articlesCount }, { count: previewsCount }] = await Promise.all([
-        supabase
-          .from('articles')
-          .select('id', { count: 'exact', head: true })
-          .eq('customer_id', customer.id)
-          .eq('status', 'rejected'),
-        
-        supabase
-          .from('article_previews')
-          .select('id', { count: 'exact', head: true })
-          .eq('user_id', user.id)
-          .eq('status', 'rejected')
-      ]);
-
+      const [{
+        count: articlesCount
+      }, {
+        count: previewsCount
+      }] = await Promise.all([supabase.from('articles').select('id', {
+        count: 'exact',
+        head: true
+      }).eq('customer_id', customer.id).eq('status', 'rejected'), supabase.from('article_previews').select('id', {
+        count: 'exact',
+        head: true
+      }).eq('user_id', user.id).eq('status', 'rejected')]);
       setRejectedCount((articlesCount || 0) + (previewsCount || 0));
     } catch (error) {
       console.error('Error fetching rejected count:', error);
     }
   };
-
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -127,37 +121,18 @@ export const SystemHealthIndicator: React.FC = () => {
   }
   const statusConfig = getStatusConfig();
   const Icon = statusConfig.icon;
-  return (
-    <>
+  return <>
       <div className="flex items-center gap-3">
-        <Badge variant="outline" className={`${statusConfig.color} backdrop-blur-sm flex items-center gap-2`}>
-          <Icon className="w-3 h-3" />
-          {statusConfig.text}
-        </Badge>
         
-        <Badge variant="outline" className="bg-blue-500/20 text-blue-300 border-blue-500/30 backdrop-blur-sm flex items-center gap-2">
-          <Youtube className="w-3 h-3" />
-          YouTube Monitor
-        </Badge>
+        
+        
 
-        {rejectedCount > 0 && (
-          <Button
-            variant="outline" 
-            size="sm"
-            onClick={() => setShowRejectedBin(true)}
-            className="bg-red-500/20 text-red-300 border-red-500/30 hover:bg-red-500/30 backdrop-blur-sm flex items-center gap-2"
-          >
+        {rejectedCount > 0 && <Button variant="outline" size="sm" onClick={() => setShowRejectedBin(true)} className="bg-red-500/20 text-red-300 border-red-500/30 hover:bg-red-500/30 backdrop-blur-sm flex items-center gap-2">
             <Trash2 className="w-3 h-3" />
             Rejected ({rejectedCount})
-          </Button>
-        )}
+          </Button>}
       </div>
 
-      <RejectedBin
-        isOpen={showRejectedBin}
-        onClose={() => setShowRejectedBin(false)}
-        onRefresh={fetchRejectedCount}
-      />
-    </>
-  );
+      <RejectedBin isOpen={showRejectedBin} onClose={() => setShowRejectedBin(false)} onRefresh={fetchRejectedCount} />
+    </>;
 };
