@@ -3,7 +3,7 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { Eye, FileText, Check, RefreshCw, Edit, Image, Send, Calendar, Settings, Trash2, ExternalLink, BarChart3, Share2, CheckCircle2, Download, AlertTriangle, Clock } from 'lucide-react';
+import { Eye, FileText, Check, RefreshCw, Edit, Image, Send, Calendar, Settings, Trash2, ExternalLink, BarChart3, Share2, CheckCircle2, Download, AlertTriangle, Clock, X } from 'lucide-react';
 import { WorkflowItem } from '@/hooks/useContentWorkflowData';
 
 interface StageActionButtonsProps {
@@ -139,13 +139,18 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
             
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button size="sm" variant="outline" onClick={() => onAction('reject_article', item.id)} disabled={isProcessing} className="text-red-400 border-red-400/30 hover:bg-red-500/10">
-                  <AlertTriangle className="w-4 h-4 mr-1" />
-                  Reject
+                <Button 
+                  size="sm" 
+                  onClick={() => onAction('reject_article', item.id)} 
+                  disabled={isProcessing} 
+                  className="bg-red-500 hover:bg-red-600 text-white border-0 h-9 w-9 p-0 flex items-center justify-center"
+                  aria-label="Reject Article"
+                >
+                  <X className="w-4 h-4" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>Reject article and remove from approval workflow</p>
+                <p>Reject Article</p>
               </TooltipContent>
             </Tooltip>
           </div>;
@@ -259,13 +264,18 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
             
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button size="sm" variant="outline" onClick={() => onAction('remove_from_queue', item.id)} className="text-red-400 border-red-400/30 hover:bg-red-500/10">
-                  <Trash2 className="w-4 h-4 mr-1" />
-                  Remove
+                <Button 
+                  size="sm" 
+                  onClick={() => onAction('reject_article', item.id)} 
+                  disabled={isProcessing} 
+                  className="bg-red-500 hover:bg-red-600 text-white border-0 h-9 w-9 p-0 flex items-center justify-center"
+                  aria-label="Reject Article"
+                >
+                  <X className="w-4 h-4" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>Remove from publishing queue</p>
+                <p>Reject Article</p>
               </TooltipContent>
             </Tooltip>
           </div>;

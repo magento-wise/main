@@ -19,6 +19,7 @@ const ContentWorkflowDashboard = () => {
   const [processingActions, setProcessingActions] = useState<Set<string>>(new Set());
   const [locallyApprovedIds, setLocallyApprovedIds] = useState<Set<string>>(new Set());
   const [disappearingIds, setDisappearingIds] = useState<Set<string>>(new Set());
+  const [rejectingIds, setRejectingIds] = useState<Set<string>>(new Set());
   const { addNotification, updateNotification } = useProcessingNotifications();
 
   // Clean up locallyApprovedIds when items move to different stages
@@ -535,8 +536,15 @@ const ContentWorkflowDashboard = () => {
   const handleRejectArticle = async (articleId: string) => {
     console.log('🚨 REJECT ARTICLE CALLED:', articleId);
     
+    // Start fade-out animation immediately
+    setRejectingIds(prev => new Set([...prev, articleId]));
+    setDisappearingIds(prev => new Set([...prev, articleId]));
+    
     try {
       console.log('🔧 Starting article rejection for:', articleId);
+
+      // Wait for animation to complete (400ms)
+      await new Promise(resolve => setTimeout(resolve, 400));
 
       // Verify user authentication
       const { data: { user: currentUser } } = await supabase.auth.getUser();
@@ -558,6 +566,13 @@ const ContentWorkflowDashboard = () => {
       
       console.log('🔧 Making database request to reject article...');
       
+      // Map workflow stage to user-friendly rejected_from_stage
+      const rejectedFromStage = currentArticle.workflow_stage === 'awaiting_final_approval' 
+        ? 'final_approval' 
+        : currentArticle.workflow_stage === 'publishing_queue' || currentArticle.workflow_stage === 'publishing'
+        ? 'publishing_queue'
+        : currentArticle.workflow_stage || 'unknown';
+      
       // Update with rejection details including the stage it was rejected from
       const { data, error } = await supabase
         .from('articles')
@@ -565,7 +580,7 @@ const ContentWorkflowDashboard = () => {
           workflow_stage: 'rejected',
           status: 'rejected',
           rejected_at: new Date().toISOString(),
-          rejected_from_stage: currentArticle.workflow_stage || 'unknown'
+          rejected_from_stage: rejectedFromStage
         })
         .eq('id', articleId)
         .select('id, title, workflow_stage, status, rejected_from_stage')
@@ -582,7 +597,7 @@ const ContentWorkflowDashboard = () => {
 
       toast({
         title: 'Article Rejected',
-        description: `Article moved to Rejected Bin (from ${data.rejected_from_stage})`,
+        description: `Article moved to Rejected Bin (from ${data.rejected_from_stage === 'final_approval' ? 'Final Approval' : data.rejected_from_stage === 'publishing_queue' ? 'Publishing Queue' : data.rejected_from_stage})`,
         duration: 3000
       });
 
@@ -592,11 +607,37 @@ const ContentWorkflowDashboard = () => {
     } catch (error) {
       console.error('❌ Reject article error:', error);
       
+      // Revert animation on error
+      setRejectingIds(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(articleId);
+        return newSet;
+      });
+      setDisappearingIds(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(articleId);
+        return newSet;
+      });
+      
       toast({
         title: 'Rejection Failed',
         description: error instanceof Error ? error.message : 'Failed to reject article. Please try again.',
         variant: 'destructive'
       });
+    } finally {
+      // Clean up state after a delay
+      setTimeout(() => {
+        setRejectingIds(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(articleId);
+          return newSet;
+        });
+        setDisappearingIds(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(articleId);
+          return newSet;
+        });
+      }, 500);
     }
   };
 
@@ -793,7 +834,7 @@ const ContentWorkflowDashboard = () => {
           items={stageGroups.final}
           onAction={handleAction}
           processingActions={processingActions}
-          disappearingIds={new Set()}
+          disappearingIds={disappearingIds}
           color="amber"
         />
         
@@ -813,7 +854,7 @@ const ContentWorkflowDashboard = () => {
           items={stageGroups.queue}
           onAction={handleAction}
           processingActions={processingActions}
-          disappearingIds={new Set()}
+          disappearingIds={disappearingIds}
           color="indigo"
         />
         

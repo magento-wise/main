@@ -57,8 +57,10 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
             return (
             <div 
               key={item.id} 
-              className={`bg-white/5 rounded-lg p-4 border border-white/10 transition-all duration-500 ${
-                isDisappearing ? 'opacity-0 scale-95 transform translate-y-2' : 'opacity-100 scale-100'
+              className={`bg-white/5 rounded-lg p-4 border border-white/10 transition-all duration-400 ease-out ${
+                isDisappearing 
+                  ? 'opacity-0 scale-[0.97] bg-red-500/5 border-red-500/20' 
+                  : 'opacity-100 scale-100'
               }`}
             >
               <div className="flex items-start justify-between mb-2">
