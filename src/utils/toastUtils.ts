@@ -10,9 +10,10 @@ export const showErrorToast = (title: string, description?: string) => {
 
 export const showSuccessToast = (title: string, description?: string) => {
   return toast({
-    title,
+    title: `✅ ${title}`,
     description,
     variant: "default",
+    duration: 4000,
   })
 }
 

@@ -5,13 +5,15 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ChevronDown, ChevronUp, Play, Clock, Calendar, Check, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Play, Clock, Calendar, Check, X, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatVideoDuration } from '@/utils/timeFormat';
 import { BulkSelectionProvider } from '@/contexts/BulkSelectionContext';
 import { BulkActionBar } from '@/components/bulk/BulkActionBar';
 import { BulkSelectionCheckbox, BulkSelectAllCheckbox } from '@/components/bulk/BulkSelectionCheckbox';
 import { useBulkActions } from '@/hooks/useBulkActions';
+import { showErrorToast, showSuccessToast } from '@/utils/toastUtils';
+import { useProcessingArticles } from '@/hooks/useProcessingArticles';
 
 interface ArticlePreview {
   id: string;
@@ -30,9 +32,10 @@ interface ArticlePreview {
 
 interface NewSuggestionsContentProps {
   viewMode?: 'list' | 'grid';
+  onArticleApproved?: (id: string, title: string) => void;
 }
 
-const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode = 'grid' }) => {
+const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode = 'grid', onArticleApproved }) => {
   console.log('NewSuggestionsContent rendering with viewMode:', viewMode);
   const queryClient = useQueryClient();
   const [expandedCards, setExpandedCards] = React.useState<Set<string>>(new Set());
@@ -102,14 +105,26 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
         });
 
       if (insertError) throw insertError;
+
+      return { previewId, title: preview.suggested_title };
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['new-suggestions'] });
-      toast.success('Article approved and queued for generation!');
+      
+      // Show success toast with enhanced message
+      showSuccessToast(
+        'Article Approved!',
+        'We\'re processing your article in the background. It will appear in the next stage shortly.'
+      );
+      
+      // Notify parent about approval for processing tracking
+      if (onArticleApproved) {
+        onArticleApproved(data.previewId, data.title);
+      }
     },
     onError: (error) => {
       console.error('Error approving preview:', error);
-      toast.error('Failed to approve article preview');
+      showErrorToast('Failed to approve article', error.message);
     },
   });
 
@@ -318,8 +333,17 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                       size="sm"
                       className="h-9 bg-[#2ED573] hover:bg-[#26C767] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center"
                     >
-                      <Check className="h-4 w-4 mr-2" />
-                      Approve
+                      {approveMutation.isPending ? (
+                        <>
+                          <Zap className="h-4 w-4 mr-2 animate-spin" />
+                          Approving...
+                        </>
+                      ) : (
+                        <>
+                          <Check className="h-4 w-4 mr-2" />
+                          Approve
+                        </>
+                      )}
                     </Button>
                     
                     <Button
@@ -356,9 +380,15 @@ interface NewSuggestionsTabProps {
 }
 
 export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode = 'grid' }) => {
+  const { addProcessingArticle } = useProcessingArticles();
+
+  const handleArticleApproved = (id: string, title: string) => {
+    addProcessingArticle(id, title);
+  };
+
   return (
     <BulkSelectionProvider>
-      <NewSuggestionsContent viewMode={viewMode} />
+      <NewSuggestionsContent viewMode={viewMode} onArticleApproved={handleArticleApproved} />
     </BulkSelectionProvider>
   );
 };

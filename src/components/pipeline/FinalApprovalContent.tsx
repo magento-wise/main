@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { BulkSelectionCheckbox } from '@/components/bulk/BulkSelectionCheckbox';
 import { cn } from '@/lib/utils';
+import { ArticleSkeleton } from '@/components/ui/article-skeleton';
+import { useProcessingArticles } from '@/hooks/useProcessingArticles';
 
 interface ArticleWithDetails {
   id: string;
@@ -44,6 +46,7 @@ export const FinalApprovalContent: React.FC<FinalApprovalContentProps> = ({
   onReject,
   isLoading = false
 }) => {
+  const { processingArticles } = useProcessingArticles();
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString();
   };
@@ -57,7 +60,10 @@ export const FinalApprovalContent: React.FC<FinalApprovalContentProps> = ({
     return content.substring(0, 150) + (content.length > 150 ? '...' : '');
   };
 
-  if (articles.length === 0) {
+  // Show processing placeholders and existing articles
+  const hasContent = (articles && articles.length > 0) || processingArticles.length > 0
+
+  if (!hasContent) {
     return (
       <Card className="text-center py-8">
         <CardContent>
@@ -77,7 +83,17 @@ export const FinalApprovalContent: React.FC<FinalApprovalContentProps> = ({
 
   const renderListView = () => (
     <div className="space-y-4">
-      {articles.map((article) => (
+      {/* Processing placeholders */}
+      {processingArticles.map((processingArticle) => (
+        <ArticleSkeleton 
+          key={`processing-${processingArticle.id}`}
+          className="animate-fade-in" 
+          showProcessingMessage={true}
+        />
+      ))}
+      
+      {/* Actual articles */}
+      {articles?.map((article) => (
         <Card key={article.id} className="border-green-400/50 bg-green-500/10 hover:bg-green-500/15 transition-all duration-200">
           <CardContent className="p-6">
             <div className="flex items-start gap-4">
@@ -180,7 +196,17 @@ export const FinalApprovalContent: React.FC<FinalApprovalContentProps> = ({
 
   const renderGridView = () => (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-      {articles.map((article) => (
+      {/* Processing placeholders */}
+      {processingArticles.map((processingArticle) => (
+        <ArticleSkeleton 
+          key={`processing-${processingArticle.id}`}
+          className="animate-fade-in" 
+          showProcessingMessage={true}
+        />
+      ))}
+      
+      {/* Actual articles */}
+      {articles?.map((article) => (
         <Card key={article.id} className="border-green-400/50 bg-green-500/10 hover:bg-green-500/15 transition-all duration-200 relative">
           {/* Checkbox */}
           <BulkSelectionCheckbox 
