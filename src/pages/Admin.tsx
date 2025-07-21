@@ -34,7 +34,7 @@ const Admin = () => {
         .select('*')
         .eq('owner_user_id', user.id)
         .limit(1)
-        .single();
+        .maybeSingle();
       
       if (error) throw error;
       return data;
