@@ -45,13 +45,13 @@ export const YouTubeApiKeyManager = () => {
   const syncFromUserApiKeys = async () => {
     setSyncing(true);
     try {
-      const { data, error } = await supabase.functions.invoke('sync-youtube-api-keys');
+      const { data, error } = await supabase.functions.invoke('sync-youtube-keys-from-secrets');
 
       if (error) throw error;
 
       toast({
         title: "Sync Successful",
-        description: data.message || `Synced ${data.syncedCount || 0} YouTube API keys from AI Tools`,
+        description: data.message || `Synced ${data.syncedCount || 0} YouTube API keys from secrets`,
       });
 
       // Refresh the API keys list
@@ -60,7 +60,7 @@ export const YouTubeApiKeyManager = () => {
       console.error('Error syncing YouTube API keys:', error);
       toast({
         title: "Sync Failed",
-        description: error.message || "Failed to sync YouTube API keys from AI Tools",
+        description: error.message || "Failed to sync YouTube API keys from secrets",
         variant: "destructive"
       });
     } finally {
