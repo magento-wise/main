@@ -199,11 +199,7 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
             video_duration,
             created_at,
             updated_at,
-            generation_article_id,
-            videos!article_previews_video_uuid_fkey(
-              title,
-              url
-            )
+            generation_article_id
           `)
            .eq('user_id', user.id)
            .eq('status', 'pending')  // ONLY pending previews for Processing stage
@@ -241,17 +237,13 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
         if (preview.status === 'rejected') return;
         
         console.log('📊 Processing preview:', preview.id, preview.suggested_title);
-
-        const videoInfo = (preview as any).videos;
         
         workflowItems.push({
           id: preview.id,
           title: preview.suggested_title,
           stage: 'processing',
           status: preview.status || 'pending',
-          video_url: videoInfo?.url,
           video_id: preview.video_id,
-          video_title: videoInfo?.title,
           video_duration: preview.video_duration,
           summary: preview.summary,
           strategic_value: preview.strategic_value,
