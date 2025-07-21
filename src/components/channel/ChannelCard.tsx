@@ -951,7 +951,7 @@ const ChannelCard = ({
                       className="w-full mt-2 bg-green-500/10 border-green-500/30 text-green-400 hover:bg-green-500/20"
                     >
                       <RefreshCcw className="w-3 h-3 mr-2" />
-                      🔄 Reprocess
+                      Reprocess
                     </Button>
                   </div>
                 ) : processingStatus.status === 'failed' ? (
