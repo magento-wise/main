@@ -41,6 +41,10 @@ import PublishingTimeline from './PublishingTimeline';
 import FrequencyScheduler from './FrequencyScheduler';
 import PublishingAnalytics from './PublishingAnalytics';
 import SmartScheduler from './SmartScheduler';
+import { BulkSelectionProvider } from '@/contexts/BulkSelectionContext';
+import { BulkActionBar } from '@/components/bulk/BulkActionBar';
+import { BulkSelectionCheckbox, BulkSelectAllCheckbox } from '@/components/bulk/BulkSelectionCheckbox';
+import { useBulkActions } from '@/hooks/useBulkActions';
 
 interface PublishingQueueArticle {
   id: string;
@@ -78,7 +82,7 @@ interface PublishingStats {
   next_publication: string | null;
 }
 
-const PublishingQueue = () => {
+const PublishingQueueContent = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const [queueItems, setQueueItems] = useState<PublishingQueueItem[]>([]);
@@ -88,10 +92,10 @@ const PublishingQueue = () => {
     published_today: 0,
     next_publication: null
   });
-  const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('queue');
   const [publishingMode, setPublishingMode] = useState('manual');
+  const { bulkApprove, bulkReject, bulkDelete } = useBulkActions('publishing');
 
   useEffect(() => {
     if (user) {
@@ -171,22 +175,6 @@ const PublishingQueue = () => {
     }
   };
 
-  const handleSelectAll = () => {
-    if (selectedItems.length === queueItems.length) {
-      setSelectedItems([]);
-    } else {
-      setSelectedItems(queueItems.map(item => item.id));
-    }
-  };
-
-  const handleSelectItem = (itemId: string) => {
-    setSelectedItems(prev => 
-      prev.includes(itemId) 
-        ? prev.filter(id => id !== itemId)
-        : [...prev, itemId]
-    );
-  };
-
   const handlePublishNow = async (itemIds: string[]) => {
     try {
       const { error } = await supabase
@@ -206,7 +194,6 @@ const PublishingQueue = () => {
 
       await fetchPublishingQueue();
       await fetchStats();
-      setSelectedItems([]);
     } catch (error) {
       console.error('Error publishing articles:', error);
       toast({
@@ -215,11 +202,6 @@ const PublishingQueue = () => {
         variant: "destructive"
       });
     }
-  };
-
-  const handleScheduleSelected = async () => {
-    // Switch to smart scheduler tab
-    setActiveTab('smart-scheduler');
   };
 
   const handleRemoveFromQueue = async (itemIds: string[]) => {
@@ -238,85 +220,11 @@ const PublishingQueue = () => {
 
       await fetchPublishingQueue();
       await fetchStats();
-      setSelectedItems([]);
     } catch (error) {
       console.error('Error removing from queue:', error);
       toast({
         title: "Error",
         description: "Failed to remove from queue",
-        variant: "destructive"
-      });
-    }
-  };
-
-  const handleRemoveIndividualItem = async (itemId: string, articleTitle: string) => {
-    try {
-      const { error } = await supabase
-        .from('publishing_queue')
-        .delete()
-        .eq('id', itemId);
-
-      if (error) throw error;
-
-      toast({
-        title: "Article Removed",
-        description: `"${articleTitle}" has been removed from the publishing queue.`
-      });
-
-      await fetchPublishingQueue();
-      await fetchStats();
-    } catch (error) {
-      console.error('Error removing article from queue:', error);
-      toast({
-        title: "Error",
-        description: "Failed to remove article from queue",
-        variant: "destructive"
-      });
-    }
-  };
-
-  const handleBatchAction = async (action: 'approve' | 'reject' | 'priority_high' | 'priority_low') => {
-    if (selectedItems.length === 0) return;
-    
-    try {
-      const updateData: any = { updated_at: new Date().toISOString() };
-      
-      switch (action) {
-        case 'approve':
-          updateData.status = 'approved';
-          break;
-        case 'reject':
-          updateData.status = 'rejected';
-          updateData.workflow_stage = 'rejected';
-          break;
-        case 'priority_high':
-          updateData.priority = 'high';
-          break;
-        case 'priority_low':
-          updateData.priority = 'low';
-          break;
-      }
-
-      const { error } = await supabase
-        .from('publishing_queue')
-        .update(updateData)
-        .in('id', selectedItems);
-
-      if (error) throw error;
-
-      toast({
-        title: `Batch ${action.charAt(0).toUpperCase() + action.slice(1)} Complete`,
-        description: `Successfully ${action}d ${selectedItems.length} articles.`
-      });
-
-      await fetchPublishingQueue();
-      await fetchStats();
-      setSelectedItems([]);
-    } catch (error) {
-      console.error(`Batch ${action} error:`, error);
-      toast({
-        title: "Batch Operation Failed",
-        description: `Failed to ${action} selected articles.`,
         variant: "destructive"
       });
     }
@@ -361,15 +269,20 @@ const PublishingQueue = () => {
     );
   }
 
+  const allQueueIds = queueItems.map(item => item.id);
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
       {/* Header Section */}
       <div className="mb-8">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
-          <div>
+          <div className="flex items-center gap-4">
             <h1 className="text-4xl font-bold text-white mb-2 flex items-center gap-3">
               📊 Publishing Queue ({queueItems.length})
             </h1>
+            {queueItems.length > 0 && (
+              <BulkSelectAllCheckbox allIds={allQueueIds} />
+            )}
             <p className="text-gray-300 text-lg">Manage and control your content publication</p>
           </div>
           
@@ -439,80 +352,6 @@ const PublishingQueue = () => {
         </div>
       </div>
 
-      {/* Bulk Actions Toolbar */}
-      <Card className="bg-white/5 backdrop-blur-md border-white/10 mb-6">
-        <CardContent className="p-4">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                onClick={handleSelectAll}
-                className="text-white hover:bg-white/10"
-              >
-                {selectedItems.length === queueItems.length ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
-                <span className="ml-2">Select All</span>
-              </Button>
-              
-              {selectedItems.length > 0 && (
-                <>
-                  <Button 
-                    size="sm"
-                    onClick={() => handlePublishNow(selectedItems)}
-                    className="bg-green-600 hover:bg-green-700"
-                  >
-                    <Upload className="w-4 h-4 mr-2" />
-                    Publish Now ({selectedItems.length})
-                  </Button>
-                  
-                  <Button 
-                    size="sm"
-                    onClick={handleScheduleSelected}
-                    className="bg-purple-600 hover:bg-purple-700 border-purple-500"
-                  >
-                    <Zap className="w-4 h-4 mr-2" />
-                    🧠 Smart Schedule ({selectedItems.length})
-                  </Button>
-                  
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => handleBatchAction('approve')}
-                    className="border-green-500 text-green-400 hover:bg-green-500/10"
-                  >
-                    <CheckCircle className="w-4 h-4 mr-2" />
-                    Batch Approve ({selectedItems.length})
-                  </Button>
-                  
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => handleBatchAction('reject')}
-                    className="border-red-500 text-red-400 hover:bg-red-500/10"
-                  >
-                    <Trash2 className="w-4 h-4 mr-2" />
-                    Batch Reject ({selectedItems.length})
-                  </Button>
-                </>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-gray-400 text-sm">Publishing Mode:</span>
-              <Select value={publishingMode} onValueChange={setPublishingMode}>
-                <SelectTrigger className="w-40 bg-white/5 border-white/20 text-white">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="auto">🔄 Auto-Publish</SelectItem>
-                  <SelectItem value="manual">⏸️ Manual Review</SelectItem>
-                  <SelectItem value="scheduled">⏰ Scheduled</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
 
       {/* Main Content Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
@@ -556,10 +395,10 @@ const PublishingQueue = () => {
               <Card key={item.id} className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all">
                 <CardContent className="p-6">
                   <div className="flex items-start gap-4">
-                    <Checkbox
-                      checked={selectedItems.includes(item.id)}
-                      onCheckedChange={() => handleSelectItem(item.id)}
-                      className="mt-1"
+                    <BulkSelectionCheckbox 
+                      itemId={item.id} 
+                      variant="list"
+                      className="flex-shrink-0 mt-1"
                     />
                     
                     <div className="flex-1">
@@ -583,7 +422,7 @@ const PublishingQueue = () => {
                             size="sm" 
                             variant="ghost" 
                             className="text-red-400 hover:text-red-300 hover:bg-red-500/10 p-1"
-                            onClick={() => handleRemoveIndividualItem(item.id, item.article.title)}
+                            onClick={() => handleRemoveFromQueue([item.id])}
                             title="Remove from queue"
                           >
                             <X className="w-4 h-4" />
@@ -598,7 +437,12 @@ const PublishingQueue = () => {
                         </div>
                         
                         <div className="flex items-center gap-2">
-                          <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10">
+                          <Button 
+                            size="sm" 
+                            variant="outline" 
+                            className="border-white/20 text-white hover:bg-white/10"
+                            onClick={() => handlePublishNow([item.id])}
+                          >
                             <Upload className="w-4 h-4 mr-1" />
                             Publish Now
                           </Button>
@@ -624,13 +468,21 @@ const PublishingQueue = () => {
           )}
         </TabsContent>
 
+        {/* Bulk Action Bar */}
+        <BulkActionBar
+          stage="Publishing Queue"
+          onApprove={bulkApprove} // This will publish now
+          onReject={bulkReject}   // This will cancel from queue
+          onDelete={bulkDelete}   // This will delete from queue
+          showMoveToNext={false}
+        />
+
         <TabsContent value="smart-scheduler">
           <SmartScheduler 
-            selectedArticles={selectedItems}
+            selectedArticles={[]}
             onScheduleComplete={() => {
               fetchPublishingQueue();
               fetchStats();
-              setSelectedItems([]);
               setActiveTab('queue');
             }}
             userId={user?.id || ''}
@@ -668,6 +520,14 @@ const PublishingQueue = () => {
         </TabsContent>
       </Tabs>
     </div>
+  );
+};
+
+const PublishingQueue = () => {
+  return (
+    <BulkSelectionProvider>
+      <PublishingQueueContent />
+    </BulkSelectionProvider>
   );
 };
 
