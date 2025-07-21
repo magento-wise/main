@@ -23,6 +23,10 @@ import AutomationPage from "./pages/AutomationPage";
 
 import ApprovedArticles from "./pages/admin/ApprovedArticlesBackup";
 import AdminEmail from "./pages/AdminEmail";
+import EnhancedAIToolsPage from "./pages/EnhancedAIToolsPage";
+import NewSubscription from "./pages/NewSubscription";
+import PublishingPlan from "./pages/PublishingPlan";
+import UserPanelDemo from "./pages/UserPanelDemo";
 
 import Analytics from "./pages/Analytics";
 import Strategy from "./pages/Strategy";
@@ -205,11 +209,24 @@ const AppContent = () => {
               <Route path="/cur" element={<Cur />} />
               <Route path="/banner-prompt" element={<BannerPrompt />} />
               <Route path="/channel-recommendations-new" element={<ChannelRecommendationsNew />} />
-              
-              <Route path="/abuse-protection" element={<AbuseProtection />} />
-              <Route path="/docs/database" element={<DatabaseDocumentation />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+               
+               {/* Additional routes for imported but missing pages */}
+               <Route path="/admin/approved-articles" element={
+                 <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                   <ApprovedArticles />
+                 </SecurityGuard>
+               } />
+               <Route path="/content-pipeline-dashboard" element={<ContentPipelineDashboard />} />
+               <Route path="/smart-youtube-recommendations" element={<SmartYouTubeRecommendations />} />
+               <Route path="/enhanced-ai-tools" element={<EnhancedAIToolsPage />} />
+               <Route path="/new-subscription" element={<NewSubscription />} />
+               <Route path="/publishing-plan" element={<PublishingPlan />} />
+               <Route path="/user-panel-demo" element={<UserPanelDemo />} />
+               
+               <Route path="/abuse-protection" element={<AbuseProtection />} />
+               <Route path="/docs/database" element={<DatabaseDocumentation />} />
+               <Route path="*" element={<NotFound />} />
+             </Routes>
           </div>
         </SidebarInset>
       </div>
