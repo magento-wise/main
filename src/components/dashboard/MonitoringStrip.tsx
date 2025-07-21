@@ -76,6 +76,7 @@ const MonitoringStrip: React.FC = () => {
   const [channels, setChannels] = useState<ChannelStatus[]>([]);
   const [smartAlerts, setSmartAlerts] = useState<SmartAlert[]>([]);
   const [loading, setLoading] = useState(true);
+  const [currentTime, setCurrentTime] = useState(new Date());
 
   useEffect(() => {
     if (user) {
@@ -84,6 +85,14 @@ const MonitoringStrip: React.FC = () => {
       return () => clearInterval(interval);
     }
   }, [user]);
+
+  // Real-time clock update effect
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000); // Update every second
+    return () => clearInterval(interval);
+  }, []);
 
   const triggerYouTubeSync = async () => {
     if (syncing) return;
@@ -170,9 +179,9 @@ const MonitoringStrip: React.FC = () => {
         .eq('customer_id', customer.id);
 
       // Process system status
-      const now = new Date();
-      const lastCheck = systemConfig?.last_global_check ? new Date(systemConfig.last_global_check) : now;
-      const timeSinceLastCheck = now.getTime() - lastCheck.getTime();
+      const currentDate = new Date();
+      const lastCheck = systemConfig?.last_global_check ? new Date(systemConfig.last_global_check) : currentDate;
+      const timeSinceLastCheck = currentDate.getTime() - lastCheck.getTime();
       const isStale = timeSinceLastCheck > 10 * 60 * 1000; // 10 minutes
 
       setSystemStatus({
@@ -192,14 +201,22 @@ const MonitoringStrip: React.FC = () => {
       };
       setPipelineStats(stats);
 
-      // Process channel status
-      const channelStatus: ChannelStatus[] = youtubeChannels?.map(channel => ({
-        id: channel.id,
-        name: channel.channel_name || 'Unknown Channel',
-        status: channel.last_video_processed ? 'active' : 'inactive',
-        lastSync: channel.last_video_processed || channel.created_at,
-        videosProcessed: channel.video_count || 0
-      })) || [];
+      // Process channel status - improved logic for determining active channels
+      const channelStatus: ChannelStatus[] = youtubeChannels?.map(channel => {
+        const isActive = (
+          channel.monitoring_status === 'active' || // Has active monitoring
+          (channel.updated_at && new Date(channel.updated_at) > new Date(currentDate.getTime() - 24 * 60 * 60 * 1000)) || // Updated in last 24h
+          channel.last_video_processed // Has processed videos
+        );
+        
+        return {
+          id: channel.id,
+          name: channel.channel_name || 'Unknown Channel',
+          status: isActive ? 'active' : 'inactive',
+          lastSync: channel.last_video_processed || channel.updated_at || channel.created_at,
+          videosProcessed: channel.video_count || 0
+        };
+      }) || [];
       setChannels(channelStatus);
 
       // Generate smart alerts
@@ -277,9 +294,8 @@ const MonitoringStrip: React.FC = () => {
   };
 
   const formatTimeAgo = (timestamp: string) => {
-    const now = new Date();
     const time = new Date(timestamp);
-    const diffMs = now.getTime() - time.getTime();
+    const diffMs = currentTime.getTime() - time.getTime();
     const diffMinutes = Math.floor(diffMs / 60000);
     
     if (diffMinutes < 1) return 'Just now';
