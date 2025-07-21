@@ -332,9 +332,44 @@ const ContentWorkflowDashboard = () => {
       // Verify user authentication
       const { data: { user: currentUser } } = await supabase.auth.getUser();
       console.log('🔧 Current authenticated user:', currentUser?.id);
+      console.log('🔧 Auth session:', await supabase.auth.getSession());
       
       if (!currentUser) {
         throw new Error('User not authenticated');
+      }
+      
+      // Check if the user has permission to reject this preview
+      const { data: previewData, error: previewError } = await supabase
+        .from('article_previews')
+        .select('id, customer_id, user_id, suggested_title')
+        .eq('id', previewId)
+        .single();
+      
+      console.log('🔧 Preview data:', previewData);
+      console.log('🔧 Preview error:', previewError);
+      
+      if (previewError) {
+        console.error('❌ Error fetching preview:', previewError);
+        throw previewError;
+      }
+      
+      // Check customer relationship
+      const { data: customerData, error: customerError } = await supabase
+        .from('customers')
+        .select('id, user_id')
+        .eq('user_id', currentUser.id)
+        .single();
+      
+      console.log('🔧 Customer data:', customerData);
+      console.log('🔧 Customer error:', customerError);
+      
+      if (customerError) {
+        console.error('❌ Error fetching customer:', customerError);
+        throw customerError;
+      }
+      
+      if (previewData.customer_id !== customerData.id) {
+        throw new Error('Permission denied: Preview does not belong to user');
       }
       
       // Optimistically remove from local state immediately
