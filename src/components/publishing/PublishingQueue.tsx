@@ -35,6 +35,10 @@ import {
   Target,
   TrendingUp
 } from 'lucide-react';
+import PublishingCalendar from './PublishingCalendar';
+import PublishingTimeline from './PublishingTimeline';
+import FrequencyScheduler from './FrequencyScheduler';
+import PublishingAnalytics from './PublishingAnalytics';
 
 interface PublishingQueueArticle {
   id: string;
@@ -437,6 +441,12 @@ const PublishingQueue = () => {
           </TabsTrigger>
           <TabsTrigger value="calendar" className="data-[state=active]:bg-white/10 data-[state=active]:text-white">
             📅 Calendar View
+          </TabsTrigger>
+          <TabsTrigger value="timeline" className="data-[state=active]:bg-white/10 data-[state=active]:text-white">
+            ⏱️ Timeline
+          </TabsTrigger>
+          <TabsTrigger value="frequency" className="data-[state=active]:bg-white/10 data-[state=active]:text-white">
+            🔄 Frequency Rules
           </TabsTrigger>
           <TabsTrigger value="analytics" className="data-[state=active]:bg-white/10 data-[state=active]:text-white">
             📊 Analytics
