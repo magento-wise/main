@@ -338,8 +338,12 @@ const ProcessingDashboard: React.FC = () => {
           break;
           
         case 'reject':
-          if (item.summary && !item.content) {
-            // This is a preview - set status to rejected with timestamp
+          // Check if this item has preview_id field or comes from article_previews
+          const isPreview = !item.preview_id && item.video_duration; // Previews don't have preview_id but have video_duration
+          
+          if (isPreview) {
+            // This is a preview - update article_previews table
+            console.log('🔄 Rejecting preview:', itemId);
             await supabase
               .from('article_previews')
               .update({ 
@@ -349,24 +353,25 @@ const ProcessingDashboard: React.FC = () => {
               .eq('id', itemId);
             
             toast({
-              title: 'Preview Rejected',
-              description: 'Preview has been rejected and will not be processed.',
+              title: 'Article Rejected',
+              description: 'Article removed from queue',
               duration: 3000
             });
           } else {
-            // This is an article - set status to rejected with timestamp and ensure source_video_id
+            // This is an article - update articles table
+            console.log('🔄 Rejecting article:', itemId);
             await supabase
               .from('articles')
               .update({ 
                 status: 'rejected',
                 rejected_at: new Date().toISOString(),
-                source_video_id: item.video_id || null // Ensure source_video_id is populated
+                source_video_id: item.video_id || null
               })
               .eq('id', itemId);
             
             toast({
               title: 'Article Rejected',
-              description: 'Article has been rejected.',
+              description: 'Article removed from queue',
               duration: 3000
             });
           }
