@@ -128,10 +128,11 @@ const ApprovedArticles = () => {
 
   const loadApprovedArticles = async () => {
     try {
-      // Load approved previews
+      // Load approved previews - FIXED: Now filtering by customer_id for security
       const { data: previews, error: previewsError } = await supabase
         .from('article_previews')
         .select('*')
+        .eq('customer_id', customerId)
         .eq('status', 'approved')
         .order('approved_at', { ascending: false });
 
