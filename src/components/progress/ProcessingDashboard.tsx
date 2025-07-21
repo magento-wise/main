@@ -102,8 +102,12 @@ const ProcessingDashboard: React.FC = () => {
 
       console.log('Processing items found:', 'Fetching...');
 
-      // Fetch all articles and previews (including rejected ones for statistics)
-      const [{ data: articlesData, error: articlesError }, { data: previewsData, error: previewsError }] = await Promise.all([
+      // Fetch all articles and previews
+      const [
+        { data: articlesData, error: articlesError }, 
+        { data: previewsData, error: previewsError },
+        { data: rejectedPreviewsData, error: rejectedPreviewsError }
+      ] = await Promise.all([
         // Get all articles with video info and preview data
         supabase
           .from('articles_with_video_info')
@@ -125,7 +129,7 @@ const ProcessingDashboard: React.FC = () => {
           .eq('customer_id', customer.id)
           .order('created_at', { ascending: false }),
         
-        // Get all previews including rejected ones for statistics
+        // Get only pending previews for processing
         supabase
           .from('article_previews')
           .select(`
@@ -143,30 +147,40 @@ const ProcessingDashboard: React.FC = () => {
             generation_article_id
           `)
           .eq('user_id', user.id)
-          .order('created_at', { ascending: false })
+          .eq('status', 'pending')
+          .is('generation_article_id', null)
+          .order('created_at', { ascending: false }),
+          
+        // Get rejected previews for statistics only
+        supabase
+          .from('article_previews')
+          .select('id, status, rejected_at')
+          .eq('user_id', user.id)
+          .eq('status', 'rejected')
       ]);
 
       if (articlesError) throw articlesError;
       if (previewsError) throw previewsError;
+      if (rejectedPreviewsError) throw rejectedPreviewsError;
 
       // Combine and transform data
       const allItems: Article[] = [];
 
-      // Add previews (pending, approved, rejected)
+      // Add previews (only pending ones - exclude rejected/approved that are not linked)
       previewsData?.forEach(preview => {
-        // Only add if not already linked to an article to avoid duplicates
-        if (!preview.generation_article_id) {
+        // Only add pending previews that haven't been processed yet
+        if (preview.status === 'pending' && !preview.generation_article_id) {
           allItems.push({
             id: preview.id,
             title: preview.suggested_title,
             status: preview.status,
-            workflow_stage: preview.status === 'pending' ? 'processing' : preview.status,
+            workflow_stage: 'processing', // Always show as processing for pending previews
             created_at: preview.created_at,
             customer_id: customer.id,
             summary: preview.summary,
             strategic_value: preview.strategic_value,
             video_id: preview.video_id,
-            video_title: preview.suggested_title, // Use suggested_title as video_title fallback
+            video_title: preview.suggested_title,
             channel_name: preview.channel_name,
             video_duration: preview.video_duration,
             approved_at: preview.approved_at,
@@ -223,6 +237,7 @@ const ProcessingDashboard: React.FC = () => {
         rejected: 0
       };
 
+      // Count from filtered articles
       filteredItems.forEach((article) => {
         switch (article.status) {
           case 'pending':
@@ -250,6 +265,11 @@ const ProcessingDashboard: React.FC = () => {
             }
         }
       });
+      
+      // Add rejected previews to rejected count
+      if (rejectedPreviewsData) {
+        newStats.rejected += rejectedPreviewsData.length;
+      }
 
       setStats(newStats);
     } catch (error) {
