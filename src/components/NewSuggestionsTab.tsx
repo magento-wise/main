@@ -1,5 +1,4 @@
 import React from 'react';
-import '../styles/processing-animations.css';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -249,21 +248,19 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
             const isProcessing = processingIds.has(preview.id);
             
             return (
-              <Card key={preview.id} className={`relative border border-[#60A5FA] bg-[#1B1F2A] shadow-lg ${isProcessing ? 'ring-2 ring-orange-400 animate-pulse' : ''}`}>
+              <Card key={preview.id} className={`relative border border-[#60A5FA] bg-[#1B1F2A] shadow-lg transition-all duration-300 ${isProcessing ? 'ring-2 ring-orange-400/50 shadow-orange-400/20 shadow-lg animate-pulse' : ''}`}>
                 <CardHeader>
                   {/* Processing indicator overlay */}
                   {isProcessing && (
-                    <div className="absolute inset-0 bg-gradient-to-r from-orange-500/20 to-yellow-500/20 backdrop-blur-sm rounded-lg border border-orange-400/50 z-10">
-                      <div className="flex items-center justify-center h-full">
-                        <div className="text-center">
-                          <div className="flex items-center justify-center mb-2">
-                            <div className="w-3 h-3 bg-orange-400 rounded-full animate-ping mr-2"></div>
-                            <div className="w-3 h-3 bg-yellow-400 rounded-full animate-ping animation-delay-100 mr-2"></div>
-                            <div className="w-3 h-3 bg-orange-400 rounded-full animate-ping animation-delay-200"></div>
-                          </div>
-                          <p className="text-orange-200 text-sm font-medium">🚀 Generating Full Article...</p>
-                          <p className="text-orange-300 text-xs mt-1">This may take a few minutes</p>
+                    <div className="absolute inset-0 bg-gradient-to-r from-orange-500/20 to-yellow-500/20 backdrop-blur-sm rounded-lg border border-orange-400/50 z-10 flex items-center justify-center">
+                      <div className="text-center">
+                        <div className="flex items-center justify-center mb-2 space-x-1">
+                          <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce"></div>
+                          <div className="w-2 h-2 bg-yellow-400 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
+                          <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
                         </div>
+                        <p className="text-orange-200 text-sm font-medium">🚀 Generating Full Article...</p>
+                        <p className="text-orange-300 text-xs mt-1">This may take a few minutes</p>
                       </div>
                     </div>
                   )}
@@ -363,11 +360,13 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                   <div className="flex items-center justify-center gap-3 pt-4 border-t border-[#2C2F38]">
                     {isProcessing ? (
                       // Show processing state instead of action buttons
-                      <div className="flex items-center gap-2 text-orange-400">
-                        <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce"></div>
-                        <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce animation-delay-100"></div>
-                        <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce animation-delay-200"></div>
-                        <span className="ml-2 text-sm font-medium">Article Generation in Progress...</span>
+                      <div className="flex items-center justify-center gap-2 text-orange-400 py-2">
+                        <div className="flex space-x-1">
+                          <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce"></div>
+                          <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
+                          <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
+                        </div>
+                        <span className="text-sm font-medium">Article Generation in Progress...</span>
                       </div>
                     ) : (
                       // Show normal action buttons
