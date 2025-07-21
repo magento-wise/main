@@ -38,6 +38,7 @@ import Backup from "./pages/Backup";
 import StrategyBackup from "./pages/StrategyBackup";
 import SystemBackup from "./pages/developer/SystemBackup";
 import PipelineDashboard from "./pages/PipelineDashboard";
+import UniversalAPIKeyManager from "./pages/owner/UniversalAPIKeyManager";
 import ContentPipelineDashboard from "./pages/ContentPipelineDashboard";
 import ArticlePipeline from "./pages/ArticlePipeline";
 
@@ -136,6 +137,11 @@ const AppContent = () => {
               <Route path="/admin/users/:userId/workflow" element={
                 <SecurityGuard requireOwner={true} redirectTo="/dashboard">
                   <UserWorkflowMonitor />
+                </SecurityGuard>
+              } />
+              <Route path="/dashboard/owner/integrations/ai-tools" element={
+                <SecurityGuard requireOwner={true} redirectTo="/dashboard">
+                  <UniversalAPIKeyManager />
                 </SecurityGuard>
               } />
               <Route path="/admin/email" element={

@@ -1271,6 +1271,57 @@ export type Database = {
         }
         Relationships: []
       }
+      external_api_keys: {
+        Row: {
+          api_key: string
+          created_at: string
+          daily_limit: number | null
+          daily_usage: number
+          error_count: number
+          id: string
+          last_used_at: string | null
+          metadata: Json | null
+          monthly_limit: number | null
+          monthly_usage: number
+          provider: Database["public"]["Enums"]["api_provider_type"]
+          quota_reset_at: string | null
+          status: Database["public"]["Enums"]["api_key_status"]
+          updated_at: string
+        }
+        Insert: {
+          api_key: string
+          created_at?: string
+          daily_limit?: number | null
+          daily_usage?: number
+          error_count?: number
+          id?: string
+          last_used_at?: string | null
+          metadata?: Json | null
+          monthly_limit?: number | null
+          monthly_usage?: number
+          provider: Database["public"]["Enums"]["api_provider_type"]
+          quota_reset_at?: string | null
+          status?: Database["public"]["Enums"]["api_key_status"]
+          updated_at?: string
+        }
+        Update: {
+          api_key?: string
+          created_at?: string
+          daily_limit?: number | null
+          daily_usage?: number
+          error_count?: number
+          id?: string
+          last_used_at?: string | null
+          metadata?: Json | null
+          monthly_limit?: number | null
+          monthly_usage?: number
+          provider?: Database["public"]["Enums"]["api_provider_type"]
+          quota_reset_at?: string | null
+          status?: Database["public"]["Enums"]["api_key_status"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       historical_processing_log: {
         Row: {
           channel_id: string
@@ -2931,6 +2982,14 @@ export type Database = {
         Args: { user_id: string; amount: number }
         Returns: undefined
       }
+      reset_daily_api_usage: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      reset_monthly_api_usage: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       set_featured_banner: {
         Args: { article_uuid: string; banner_uuid: string }
         Returns: boolean
@@ -2970,6 +3029,20 @@ export type Database = {
       }
     }
     Enums: {
+      api_key_status: "active" | "rate_limited" | "invalid" | "disabled"
+      api_provider_type:
+        | "openai"
+        | "youtube"
+        | "anthropic"
+        | "claude"
+        | "dalle"
+        | "resend"
+        | "gemini"
+        | "deepseek"
+        | "xai"
+        | "eleven_labs"
+        | "huggingface"
+        | "perplexity"
       content_status:
         | "draft"
         | "pending"
@@ -3140,6 +3213,21 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      api_key_status: ["active", "rate_limited", "invalid", "disabled"],
+      api_provider_type: [
+        "openai",
+        "youtube",
+        "anthropic",
+        "claude",
+        "dalle",
+        "resend",
+        "gemini",
+        "deepseek",
+        "xai",
+        "eleven_labs",
+        "huggingface",
+        "perplexity",
+      ],
       content_status: [
         "draft",
         "pending",
