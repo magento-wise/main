@@ -91,3 +91,6 @@ verify_jwt = false
 
 [functions.sync-youtube-api-keys]
 verify_jwt = false
+
+[functions.smart-publishing-scheduler]
+verify_jwt = false

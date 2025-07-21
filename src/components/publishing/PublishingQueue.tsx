@@ -39,6 +39,7 @@ import PublishingCalendar from './PublishingCalendar';
 import PublishingTimeline from './PublishingTimeline';
 import FrequencyScheduler from './FrequencyScheduler';
 import PublishingAnalytics from './PublishingAnalytics';
+import SmartScheduler from './SmartScheduler';
 
 interface PublishingQueueArticle {
   id: string;
@@ -216,11 +217,8 @@ const PublishingQueue = () => {
   };
 
   const handleScheduleSelected = async () => {
-    // Implementation for scheduling selected articles
-    toast({
-      title: "Schedule Feature",
-      description: "Scheduling functionality will be implemented here."
-    });
+    // Switch to smart scheduler tab
+    setActiveTab('smart-scheduler');
   };
 
   const handleRemoveFromQueue = async (itemIds: string[]) => {
@@ -394,13 +392,12 @@ const PublishingQueue = () => {
                   </Button>
                   
                   <Button 
-                    variant="outline" 
                     size="sm"
                     onClick={handleScheduleSelected}
-                    className="border-blue-500 text-blue-400 hover:bg-blue-500/10"
+                    className="bg-purple-600 hover:bg-purple-700 border-purple-500"
                   >
-                    <Clock className="w-4 h-4 mr-2" />
-                    Schedule Selected
+                    <Zap className="w-4 h-4 mr-2" />
+                    🧠 Smart Schedule ({selectedItems.length})
                   </Button>
                   
                   <Button 
@@ -438,6 +435,9 @@ const PublishingQueue = () => {
         <TabsList className="bg-white/5 border-white/10">
           <TabsTrigger value="queue" className="data-[state=active]:bg-white/10 data-[state=active]:text-white">
             📋 Queue List
+          </TabsTrigger>
+          <TabsTrigger value="smart-scheduler" className="data-[state=active]:bg-white/10 data-[state=active]:text-white">
+            🧠 Smart Scheduler
           </TabsTrigger>
           <TabsTrigger value="calendar" className="data-[state=active]:bg-white/10 data-[state=active]:text-white">
             📅 Calendar View
@@ -527,6 +527,19 @@ const PublishingQueue = () => {
               </Card>
             ))
           )}
+        </TabsContent>
+
+        <TabsContent value="smart-scheduler">
+          <SmartScheduler 
+            selectedArticles={selectedItems}
+            onScheduleComplete={() => {
+              fetchPublishingQueue();
+              fetchStats();
+              setSelectedItems([]);
+              setActiveTab('queue');
+            }}
+            userId={user?.id || ''}
+          />
         </TabsContent>
 
         <TabsContent value="calendar">
