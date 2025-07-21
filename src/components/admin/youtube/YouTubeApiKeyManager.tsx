@@ -1,15 +1,19 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Key } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Key, RefreshCw, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useYouTubeApiKeyOperations } from '@/hooks/admin/useYouTubeApiKeyOperations';
 import { YouTubeApiKeyForm } from './YouTubeApiKeyForm';
 import { YouTubeApiKeyList } from './YouTubeApiKeyList';
 import { YouTubeApiKeyHelp } from './YouTubeApiKeyHelp';
+import { toast } from '@/hooks/use-toast';
+import { useState } from 'react';
 
 export const YouTubeApiKeyManager = () => {
   const { isValidating, isSaving, deletingKeyId, saveApiKey, deleteApiKey } = useYouTubeApiKeyOperations();
+  const [syncing, setSyncing] = useState(false);
 
   // Fetch YouTube API keys
   const { data: apiKeysData, refetch: refetchApiKeys } = useQuery({
@@ -38,6 +42,32 @@ export const YouTubeApiKeyManager = () => {
     });
   };
 
+  const syncFromUserApiKeys = async () => {
+    setSyncing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('sync-youtube-api-keys');
+
+      if (error) throw error;
+
+      toast({
+        title: "Sync Successful",
+        description: data.message || `Synced ${data.syncedCount || 0} YouTube API keys from AI Tools`,
+      });
+
+      // Refresh the API keys list
+      await refetchApiKeys();
+    } catch (error: any) {
+      console.error('Error syncing YouTube API keys:', error);
+      toast({
+        title: "Sync Failed",
+        description: error.message || "Failed to sync YouTube API keys from AI Tools",
+        variant: "destructive"
+      });
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   return (
     <Card className="bg-white/5 backdrop-blur-md border-white/10">
       <CardHeader>
@@ -45,8 +75,27 @@ export const YouTubeApiKeyManager = () => {
           <Key className="w-5 h-5 mr-2" />
           YouTube API Key Management
         </CardTitle>
-        <CardDescription className="text-gray-300">
-          Manage YouTube Data API v3 keys for video monitoring and content generation
+        <CardDescription className="text-gray-300 flex items-center justify-between">
+          <span>Manage YouTube Data API v3 keys for video monitoring and content generation</span>
+          <Button
+            onClick={syncFromUserApiKeys}
+            disabled={syncing}
+            variant="outline"
+            size="sm"
+            className="bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border-blue-600/40"
+          >
+            {syncing ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Syncing...
+              </>
+            ) : (
+              <>
+                <RefreshCw className="w-4 h-4 mr-2" />
+                Sync from AI Tools
+              </>
+            )}
+          </Button>
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
