@@ -749,107 +749,82 @@ const ContentWorkflowDashboard = () => {
         </Card>
       </div>
 
-      {/* Tabs for different dashboard views */}
-      <Tabs defaultValue="workflow" className="space-y-6">
-        <TabsList className="bg-white/10 backdrop-blur-md border-white/20">
-          <TabsTrigger 
-            value="workflow" 
-            className="text-white/80 data-[state=active]:bg-white/20 data-[state=active]:text-white"
-          >
-            📊 Workflow Stages
-          </TabsTrigger>
-          <TabsTrigger 
-            value="processing" 
-            className="text-white/80 data-[state=active]:bg-white/20 data-[state=active]:text-white"
-          >
-            🔄 Processing & Generation
-          </TabsTrigger>
-        </TabsList>
+      {/* Workflow Stages - Single view */}
 
-        <TabsContent value="workflow" className="space-y-6">
-          {/* Workflow Stages */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-            <WorkflowStageCard
-              title="📝 Preview Review"
-              stage="review"
-              items={stageGroups.review}
-              onAction={handleAction}
-              processingActions={processingActions}
-              disappearingIds={disappearingIds}
-              color="blue"
-            />
-            
-            <WorkflowStageCard
-              title="⚡ Article Generation"
-              stage="generation"
-              items={stageGroups.generation}
-              onAction={handleAction}
-              processingActions={processingActions}
-              disappearingIds={new Set()}
-              color="purple"
-            />
-            
-            <WorkflowStageCard
-              title="📄 Final Approval"
-              stage="final"
-              items={stageGroups.final}
-              onAction={handleAction}
-              processingActions={processingActions}
-              disappearingIds={new Set()}
-              color="amber"
-            />
-            
-            <WorkflowStageCard
-              title="🎨 Banner Approval"
-              stage="banner"
-              items={stageGroups.banner}
-              onAction={handleAction}
-              processingActions={processingActions}
-              disappearingIds={new Set()}
-              color="green"
-            />
-            
-            <WorkflowStageCard
-              title="📅 Publishing Queue"
-              stage="queue"
-              items={stageGroups.queue}
-              onAction={handleAction}
-              processingActions={processingActions}
-              disappearingIds={new Set()}
-              color="indigo"
-            />
-            
-            <WorkflowStageCard
-              title="✅ Published"
-              stage="published"
-              items={stageGroups.published}
-              onAction={handleAction}
-              processingActions={processingActions}
-              disappearingIds={new Set()}
-              color="emerald"
-            />
-          </div>
+      {/* Workflow Stages */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+        <WorkflowStageCard
+          title="📝 Preview Review"
+          stage="review"
+          items={stageGroups.review}
+          onAction={handleAction}
+          processingActions={processingActions}
+          disappearingIds={disappearingIds}
+          color="blue"
+        />
+        
+        <WorkflowStageCard
+          title="⚡ Article Generation"
+          stage="generation"
+          items={stageGroups.generation}
+          onAction={handleAction}
+          processingActions={processingActions}
+          disappearingIds={new Set()}
+          color="purple"
+        />
+        
+        <WorkflowStageCard
+          title="📄 Final Approval"
+          stage="final"
+          items={stageGroups.final}
+          onAction={handleAction}
+          processingActions={processingActions}
+          disappearingIds={new Set()}
+          color="amber"
+        />
+        
+        <WorkflowStageCard
+          title="🎨 Banner Approval"
+          stage="banner"
+          items={stageGroups.banner}
+          onAction={handleAction}
+          processingActions={processingActions}
+          disappearingIds={new Set()}
+          color="green"
+        />
+        
+        <WorkflowStageCard
+          title="📅 Publishing Queue"
+          stage="queue"
+          items={stageGroups.queue}
+          onAction={handleAction}
+          processingActions={processingActions}
+          disappearingIds={new Set()}
+          color="indigo"
+        />
+        
+        <WorkflowStageCard
+          title="✅ Published"
+          stage="published"
+          items={stageGroups.published}
+          onAction={handleAction}
+          processingActions={processingActions}
+          disappearingIds={new Set()}
+          color="emerald"
+        />
+      </div>
 
-          {/* Refresh Button */}
-          <div className="flex justify-center">
-            <Button
-              onClick={refresh}
-              variant="outline"
-              className="bg-white/5 border-white/20 text-white hover:bg-white/10"
-            >
-              <RefreshCw className="w-4 h-4 mr-2" />
-              Refresh Pipeline
-            </Button>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="processing" className="space-y-6">
-          {/* Article Review Page integrated as a tab */}
-          <div className="bg-white/5 backdrop-blur-md border-white/10 rounded-lg p-6">
-            <ArticleReviewPage />
-          </div>
-        </TabsContent>
-      </Tabs>
+      {/* Refresh Button */}
+      <div className="flex justify-center">
+        <Button
+          onClick={refresh}
+          variant="outline"
+          className="bg-white/5 border-white/20 text-white hover:bg-white/10"
+        >
+          <RefreshCw className="w-4 h-4 mr-2" />
+          Refresh Pipeline
+        </Button>
+      </div>
     </div>
   );
 };
