@@ -93,14 +93,9 @@ export function SidebarNavigation() {
                     >
                       <Link to={item.url}>
                         <item.icon className="w-5 h-5 shrink-0" />
-                        <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300 flex items-center gap-2">
-                          {item.title}
-                          {item.badge && (
-                            <Badge variant="secondary" className="text-xs bg-purple-100 text-purple-700">
-                              {item.badge}
-                            </Badge>
-                          )}
-                        </span>
+                         <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
+                           {item.title}
+                         </span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
