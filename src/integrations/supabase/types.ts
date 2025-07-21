@@ -395,6 +395,9 @@ export type Database = {
           user_id: string
           video_duration: string | null
           video_id: string
+          video_title: string | null
+          video_url: string | null
+          video_uuid: string | null
         }
         Insert: {
           approved_at?: string | null
@@ -415,6 +418,9 @@ export type Database = {
           user_id: string
           video_duration?: string | null
           video_id: string
+          video_title?: string | null
+          video_url?: string | null
+          video_uuid?: string | null
         }
         Update: {
           approved_at?: string | null
@@ -435,6 +441,9 @@ export type Database = {
           user_id?: string
           video_duration?: string | null
           video_id?: string
+          video_title?: string | null
+          video_url?: string | null
+          video_uuid?: string | null
         }
         Relationships: [
           {
