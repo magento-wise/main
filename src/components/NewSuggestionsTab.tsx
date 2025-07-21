@@ -188,7 +188,7 @@ const NewSuggestionsContent: React.FC = () => {
             <BulkSelectAllCheckbox allIds={allPreviewIds} />
           )}
         </div>
-        <Badge variant="secondary" className="bg-yellow-500/20 text-yellow-600 border-yellow-400/50">
+        <Badge variant="secondary" className="bg-accent/20 text-accent-foreground border-accent/30">
           {previews.length} pending
         </Badge>
       </div>
@@ -213,7 +213,7 @@ const NewSuggestionsContent: React.FC = () => {
             const isExpanded = expandedCards.has(preview.id);
             
             return (
-              <Card key={preview.id} className="border-yellow-400/50 bg-yellow-500/10 relative">
+              <Card key={preview.id} className="border-accent/30 bg-accent/5 relative">
                 {/* Bulk Selection Checkbox */}
                 <BulkSelectionCheckbox 
                   itemId={preview.id} 
@@ -291,7 +291,7 @@ const NewSuggestionsContent: React.FC = () => {
                     <Button
                       onClick={() => approveMutation.mutate(preview.id)}
                       disabled={approveMutation.isPending}
-                      className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+                      className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground"
                     >
                       <CheckCircle className="h-4 w-4 mr-2" />
                       {approveMutation.isPending ? 'Approving...' : 'Approve'}
