@@ -320,11 +320,14 @@ const ContentWorkflowDashboard = () => {
 
   const handleRejectPreview = async (previewId: string) => {
     console.log('🚨 REJECT PREVIEW CALLED:', previewId);
+    console.log('🔧 Current location:', window.location.href);
+    console.log('🔧 User agent:', navigator.userAgent);
     
     try {
       console.log('🔧 Starting preview rejection for:', previewId);
       console.log('🔧 User ID:', user?.id);
       console.log('🔧 Supabase client available:', !!supabase);
+      console.log('🔧 All items:', items.map(i => ({ id: i.id, title: i.title, stage: i.stage })));
       
       // Verify user authentication
       const { data: { user: currentUser } } = await supabase.auth.getUser();
