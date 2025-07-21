@@ -111,6 +111,23 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
             
             <Tooltip>
               <TooltipTrigger asChild>
+                <Button 
+                  size="sm" 
+                  onClick={() => onAction('reject_article', item.id)} 
+                  disabled={isProcessing} 
+                  className="bg-red-500 hover:bg-red-600 text-white border-0 h-9 w-9 p-0 flex items-center justify-center"
+                  aria-label="Reject Article"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Reject Article</p>
+              </TooltipContent>
+            </Tooltip>
+            
+            <Tooltip>
+              <TooltipTrigger asChild>
                 <Button size="sm" onClick={() => onAction('approve_article', item.id)} disabled={isProcessing} className="bg-green-600 hover:bg-green-700 text-white">
                   {isProcessing ? (
                     <div className="flex items-center">
@@ -139,23 +156,6 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
               </TooltipTrigger>
               <TooltipContent>
                 <p>Manual editing interface</p>
-              </TooltipContent>
-            </Tooltip>
-            
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button 
-                  size="sm" 
-                  onClick={() => onAction('reject_article', item.id)} 
-                  disabled={isProcessing} 
-                  className="bg-red-500 hover:bg-red-600 text-white border-0 h-9 w-9 p-0 flex items-center justify-center"
-                  aria-label="Reject Article"
-                >
-                  <X className="w-4 h-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Reject Article</p>
               </TooltipContent>
             </Tooltip>
           </div>;
