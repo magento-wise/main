@@ -293,12 +293,12 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                   </Collapsible>
 
                   {/* Action Buttons */}
-                  <div className="flex items-center justify-center space-x-3 pt-4 border-t border-[#2C2F38]">
+                  <div className="flex items-center justify-center gap-3 pt-4 border-t border-[#2C2F38]">
                     <Button
                       onClick={() => approveMutation.mutate(preview.id)}
                       disabled={approveMutation.isPending}
                       size="sm"
-                      className="bg-[#2ED573] hover:bg-[#26C767] text-white shadow-md hover:shadow-lg transition-all duration-200"
+                      className="h-9 bg-[#2ED573] hover:bg-[#26C767] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center"
                     >
                       <Check className="h-4 w-4 mr-2" />
                       Approve
@@ -308,7 +308,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                       onClick={() => rejectMutation.mutate(preview.id)}
                       disabled={rejectMutation.isPending}
                       size="sm"
-                      className="bg-[#FF6B6B] hover:bg-[#FF5252] text-white shadow-md hover:shadow-lg transition-all duration-200"
+                      className="h-9 bg-[#FF6B6B] hover:bg-[#FF5252] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center"
                     >
                       <X className="h-4 w-4 mr-2" />
                       Reject
