@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ChevronDown, ChevronUp, Play, Clock, Calendar, Check, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { formatVideoDuration } from '@/utils/timeFormat';
 import { BulkSelectionProvider } from '@/contexts/BulkSelectionContext';
 import { BulkActionBar } from '@/components/bulk/BulkActionBar';
 import { BulkSelectionCheckbox, BulkSelectAllCheckbox } from '@/components/bulk/BulkSelectionCheckbox';
@@ -146,9 +147,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
   };
 
   const formatDuration = (duration: string) => {
-    // Handle various duration formats
-    if (!duration) return 'Unknown';
-    return duration;
+    return formatVideoDuration(duration);
   };
 
   const formatDate = (dateString: string) => {
