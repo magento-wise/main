@@ -800,7 +800,7 @@ const ChannelCard = ({
         <div className="flex items-center gap-2 text-sm">
           <CheckCircle className="w-4 h-4 text-green-400" />
           <span className="text-gray-300">Monitoring:</span>
-          <span className="text-green-400">✅ New videos (automatic)</span>
+          <span className="text-green-400">New videos (automatic)</span>
         </div>
 
         {/* Historical Processing Section */}
