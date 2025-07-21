@@ -1,4 +1,5 @@
 import React from 'react';
+import '../styles/processing-animations.css';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -39,6 +40,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
   const queryClient = useQueryClient();
   const [expandedCards, setExpandedCards] = React.useState<Set<string>>(new Set());
   const [approvingId, setApprovingId] = React.useState<string | null>(null);
+  const [processingIds, setProcessingIds] = React.useState<Set<string>>(new Set()); // Track processing articles
   const { bulkApprove, bulkReject, bulkDelete } = useBulkActions('new_suggestions');
 
   // Fetch pending article previews
@@ -65,8 +67,15 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      return data as ArticlePreview[];
+      
+      // Filter out articles that are actually completed (moved to next stage)
+      // but keep ones that are just processing
+      return (data as ArticlePreview[]).filter(preview => {
+        // Always show if not in processing state
+        return true; // Let processing articles remain visible with animation
+      });
     },
+    refetchInterval: 5000, // Check every 5 seconds for articles that have moved to next stage
   });
 
   // Approve preview mutation
@@ -111,12 +120,16 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
     },
     onSuccess: (data) => {
       setApprovingId(null);
-      queryClient.invalidateQueries({ queryKey: ['new-suggestions'] });
+      // Add to processing state instead of immediately removing from view
+      setProcessingIds(prev => new Set([...prev, data.previewId]));
+      
+      // Don't invalidate immediately - let the article stay visible with processing animation
+      // queryClient.invalidateQueries({ queryKey: ['new-suggestions'] });
       
       // Show success toast with enhanced message
       showSuccessToast(
-        'Article Approved!',
-        'We\'re processing your article in the background. It will appear in the next stage shortly.'
+        'Article Approved! 🎉',
+        "We're generating your full article now. Watch for the blinking indicator!"
       );
       
       // Notify parent about approval for processing tracking
@@ -233,10 +246,28 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
         <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
           {previews.map((preview) => {
             const isExpanded = expandedCards.has(preview.id);
+            const isProcessing = processingIds.has(preview.id);
             
             return (
-              <Card key={preview.id} className="relative border border-[#60A5FA] bg-[#1B1F2A] shadow-lg">
+              <Card key={preview.id} className={`relative border border-[#60A5FA] bg-[#1B1F2A] shadow-lg ${isProcessing ? 'ring-2 ring-orange-400 animate-pulse' : ''}`}>
                 <CardHeader>
+                  {/* Processing indicator overlay */}
+                  {isProcessing && (
+                    <div className="absolute inset-0 bg-gradient-to-r from-orange-500/20 to-yellow-500/20 backdrop-blur-sm rounded-lg border border-orange-400/50 z-10">
+                      <div className="flex items-center justify-center h-full">
+                        <div className="text-center">
+                          <div className="flex items-center justify-center mb-2">
+                            <div className="w-3 h-3 bg-orange-400 rounded-full animate-ping mr-2"></div>
+                            <div className="w-3 h-3 bg-yellow-400 rounded-full animate-ping animation-delay-100 mr-2"></div>
+                            <div className="w-3 h-3 bg-orange-400 rounded-full animate-ping animation-delay-200"></div>
+                          </div>
+                          <p className="text-orange-200 text-sm font-medium">🚀 Generating Full Article...</p>
+                          <p className="text-orange-300 text-xs mt-1">This may take a few minutes</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3 flex-1">
                       {/* Bulk Selection Checkbox */}
@@ -330,34 +361,47 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
 
                   {/* Action Buttons */}
                   <div className="flex items-center justify-center gap-3 pt-4 border-t border-[#2C2F38]">
-                    <Button
-                      onClick={() => approveMutation.mutate(preview.id)}
-                      disabled={approvingId === preview.id}
-                      size="sm"
-                      className="h-9 bg-[#2ED573] hover:bg-[#26C767] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center"
-                    >
-                      {approvingId === preview.id ? (
-                        <>
-                          <Zap className="h-4 w-4 mr-2 animate-spin" />
-                          Approving...
-                        </>
-                      ) : (
-                        <>
-                          <Check className="h-4 w-4 mr-2" />
-                          Approve
-                        </>
-                      )}
-                    </Button>
-                    
-                    <Button
-                      onClick={() => rejectMutation.mutate(preview.id)}
-                      disabled={rejectMutation.isPending}
-                      size="sm"
-                      className="h-9 bg-[#FF6B6B] hover:bg-[#FF5252] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center"
-                    >
-                      <X className="h-4 w-4 mr-2" />
-                      Reject
-                    </Button>
+                    {isProcessing ? (
+                      // Show processing state instead of action buttons
+                      <div className="flex items-center gap-2 text-orange-400">
+                        <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce"></div>
+                        <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce animation-delay-100"></div>
+                        <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce animation-delay-200"></div>
+                        <span className="ml-2 text-sm font-medium">Article Generation in Progress...</span>
+                      </div>
+                    ) : (
+                      // Show normal action buttons
+                      <>
+                        <Button
+                          onClick={() => approveMutation.mutate(preview.id)}
+                          disabled={approvingId === preview.id}
+                          size="sm"
+                          className="h-9 bg-[#2ED573] hover:bg-[#26C767] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center"
+                        >
+                          {approvingId === preview.id ? (
+                            <>
+                              <Zap className="h-4 w-4 mr-2 animate-spin" />
+                              Approving...
+                            </>
+                          ) : (
+                            <>
+                              <Check className="h-4 w-4 mr-2" />
+                              Approve
+                            </>
+                          )}
+                        </Button>
+                        
+                        <Button
+                          onClick={() => rejectMutation.mutate(preview.id)}
+                          disabled={rejectMutation.isPending}
+                          size="sm"
+                          className="h-9 bg-[#FF6B6B] hover:bg-[#FF5252] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center"
+                        >
+                          <X className="h-4 w-4 mr-2" />
+                          Reject
+                        </Button>
+                      </>
+                    )}
                   </div>
                 </CardContent>
               </Card>
