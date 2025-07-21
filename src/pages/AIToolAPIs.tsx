@@ -35,6 +35,7 @@ import ConnectIntegrationModal from '@/components/settings/ConnectIntegrationMod
 import ApiKeyIntegrationTest from '@/components/ai-tools/ApiKeyIntegrationTest';
 import DiagnosticQueries from '@/components/ai-tools/DiagnosticQueries';
 import FallbackMonitoring from '@/components/ai-tools/FallbackMonitoring';
+import RotationControlPanel from '@/components/ai-tools/RotationControlPanel';
 
 interface ApiKeyWithValidation {
   id: string;
@@ -922,6 +923,9 @@ const AIToolAPIs = () => {
           </Card>
         ))}
       </div>
+
+      {/* Rotation Control Panel */}
+      <RotationControlPanel />
 
       {/* Integration Test Component */}
       <ApiKeyIntegrationTest />
