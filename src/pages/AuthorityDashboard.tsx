@@ -1209,7 +1209,7 @@ const AuthorityDashboard = () => {
       </div>;
   }
   return <TooltipProvider>
-      <div className="min-h-screen transition-all duration-300 p-6 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
+      <div className={`min-h-screen transition-all duration-300 p-6 ${activeStage === 'new_suggestions' ? 'bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900' : stageColors[activeStage]?.mainBg || 'bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900'}`}>
       <div className="max-w-[1440px] mx-auto space-y-6">
         
         {/* Header */}
