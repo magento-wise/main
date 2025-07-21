@@ -217,7 +217,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
             const isExpanded = expandedCards.has(preview.id);
             
             return (
-              <Card key={preview.id} className="relative border border-[#2C2F38] bg-[#1B1F2A] shadow-lg">
+              <Card key={preview.id} className="relative border border-[#60A5FA] bg-[#1B1F2A] shadow-lg">
                 <CardHeader>
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3 flex-1">
@@ -250,7 +250,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                   </div>
                 </CardHeader>
 
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-4 p-5">
                   {/* Summary */}
                   <div>
                     <h5 className="text-sm font-medium text-[#F2F2F2] mb-1">Summary</h5>
@@ -262,13 +262,13 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                   {/* Strategic Fit & Value */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <h5 className="text-sm font-medium text-[#F2F2F2] mb-1">Strategic Fit</h5>
+                      <h5 className="text-sm font-semibold text-[#3B82F6] mb-1">Strategic Fit</h5>
                       <p className="text-sm text-[#DADADA]">
                         {preview.strategic_fit}
                       </p>
                     </div>
                     <div>
-                      <h5 className="text-sm font-medium text-[#F2F2F2] mb-1">Strategic Value</h5>
+                      <h5 className="text-sm font-semibold text-[#22C55E] mb-1">Strategic Value</h5>
                       <p className="text-sm text-[#DADADA]">
                         {preview.strategic_value}
                       </p>
