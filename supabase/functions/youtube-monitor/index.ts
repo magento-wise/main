@@ -474,27 +474,41 @@ Deno.serve(async (req) => {
       throw new Error(`Customer not found: ${customerError?.message || 'No customer record'}`);
     }
 
-    // Get user's active YouTube channels using customer_id
+    // Get user's active YouTube channels and channels needing retry
     const { data: channels, error: channelsError } = await supabase
       .from('youtube_channels')
-      .select('*')
+      .select(`
+        *,
+        monitoring_status,
+        last_monitoring_error,
+        next_retry_at,
+        retry_attempts
+      `)
       .eq('customer_id', customer.id)
-      .eq('active_status', true);
+      .or('active_status.eq.true,and(monitoring_status.eq.error,next_retry_at.lte.' + new Date().toISOString() + ')');
 
     if (channelsError) {
       throw new Error(`Error fetching channels: ${channelsError.message}`);
     }
 
-    if (!channels || channels.length === 0) {
-      console.log('📺 No active channels found for user');
+    // Separate active channels from retry channels
+    const activeChannels = channels?.filter(ch => ch.active_status && ch.monitoring_status !== 'error') || [];
+    const retryChannels = channels?.filter(ch => ch.monitoring_status === 'error' && ch.next_retry_at && new Date(ch.next_retry_at) <= new Date()) || [];
+    
+    console.log(`📊 Channel status: ${activeChannels.length} active, ${retryChannels.length} pending retry`);
+
+    if (activeChannels.length === 0 && retryChannels.length === 0) {
+      console.log('📺 No active channels or retry channels found for user');
       return new Response(JSON.stringify({
         success: true,
-        message: 'No active channels found',
+        message: 'No channels to monitor',
         previewsCreated: 0
       }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
+
+    const allChannelsToProcess = [...activeChannels, ...retryChannels];
 
     // Get user's brand strategy (we already have customer data)
     const { data: customerStrategy } = await supabase
@@ -509,7 +523,12 @@ Deno.serve(async (req) => {
     let totalPreviewsCreated = 0;
 
     // Process each channel
-    for (const channel of channels) {
+    for (const channel of allChannelsToProcess) {
+      const isRetryChannel = retryChannels.includes(channel);
+      if (isRetryChannel) {
+        console.log(`🔄 Retrying channel: ${channel.channel_name} (attempt ${(channel.retry_attempts || 0) + 1})`);
+      }
+      
       try {
         console.log(`📺 Processing channel: ${channel.channel_name} (${channel.channel_id})`);
         
@@ -604,6 +623,7 @@ Deno.serve(async (req) => {
               .from('article_previews')
               .insert({
                 user_id: userId, // This will be validated by RLS policy
+                customer_id: customer.id, // Add customer_id to fix the previous error
                 video_id: videoId,
                 video_title: video.snippet.title,
                 video_url: `https://www.youtube.com/watch?v=${videoId}`,
@@ -629,8 +649,61 @@ Deno.serve(async (req) => {
           }
         }
         
-      } catch (channelError) {
+        // Channel processed successfully - call success handler
+        if (isRetryChannel || channel.monitoring_status === 'error') {
+          console.log(`✅ Channel ${channel.channel_name} monitoring restored`);
+          await supabase.rpc('handle_monitoring_success', {
+            p_channel_id: channel.channel_id,
+            p_customer_id: customer.id
+          });
+        }
+        
+      } catch (channelError: any) {
         console.error(`❌ Error processing channel ${channel.channel_name}:`, channelError);
+        
+        // Handle monitoring failure with retry policy
+        const errorMessage = channelError.message || 'Unknown monitoring error';
+        console.log(`🚨 Calling handle_monitoring_failure for ${channel.channel_name}: ${errorMessage}`);
+        
+        await supabase.rpc('handle_monitoring_failure', {
+          p_channel_id: channel.channel_id,
+          p_customer_id: customer.id,
+          p_error_message: errorMessage
+        });
+
+        // Check if we should send an alert
+        const { data: shouldAlert } = await supabase.rpc('should_send_error_alert', {
+          p_channel_id: channel.channel_id,
+          p_customer_id: customer.id
+        });
+
+        if (shouldAlert) {
+          console.log(`📧 Sending error alert for channel ${channel.channel_name}`);
+          // Create notification for the user
+          await supabase
+            .from('notifications')
+            .insert({
+              user_id: userId,
+              customer_id: customer.id,
+              type: 'monitoring_error',
+              title: 'Channel Monitoring Error',
+              message: `Monitoring failed for channel "${channel.channel_name}": ${errorMessage}. Automatic retries are in progress.`,
+              data: {
+                channel_id: channel.channel_id,
+                channel_name: channel.channel_name,
+                error_message: errorMessage,
+                retry_attempts: (channel.retry_attempts || 0) + 1
+              }
+            });
+
+          // Update the alert sent timestamp
+          await supabase
+            .from('youtube_channels')
+            .update({ last_error_alert_sent_at: new Date().toISOString() })
+            .eq('channel_id', channel.channel_id)
+            .eq('customer_id', customer.id);
+        }
+        
         continue; // Continue with next channel
       }
     }

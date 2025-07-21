@@ -3,7 +3,7 @@ import { Switch } from '@/components/ui/switch';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Youtube, Trash2, ExternalLink, Users, Video, Calendar } from 'lucide-react';
+import { Youtube, Trash2, ExternalLink, Users, Video, Calendar, AlertTriangle } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 interface YouTubeChannel {
   id: string;
@@ -21,6 +21,11 @@ interface YouTubeChannel {
   processed_videos_count?: number;
   last_processed_at?: string;
   customer_id: string;
+  // New retry policy fields
+  monitoring_status?: 'active' | 'error' | 'disabled';
+  last_monitoring_error?: string;
+  next_retry_at?: string;
+  retry_attempts?: number;
 }
 interface ChannelListItemProps {
   channel: YouTubeChannel;
@@ -157,19 +162,49 @@ const ChannelListItem = ({
             <Tooltip>
               <TooltipTrigger asChild>
                 <div className="flex items-center gap-2">
-                  {channel.active_status && (
+                  {/* Show status indicators based on monitoring status */}
+                  {channel.monitoring_status === 'error' ? (
+                    <AlertTriangle className="w-4 h-4 text-red-400 animate-pulse" />
+                  ) : channel.active_status && channel.monitoring_status !== 'disabled' ? (
                     <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" 
                          style={{
                            animation: 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite'
                          }} />
-                  )}
-                  <Badge className={`${channel.active_status ? 'bg-green-500/20 text-green-400 border-green-500/30' : 'bg-gray-500/20 text-black border-gray-500/30'}`}>
-                    {channel.active_status ? 'Active' : 'Paused'}
+                  ) : null}
+                  
+                  <Badge className={`${
+                    channel.monitoring_status === 'error' ? 
+                      'bg-red-500/20 text-red-400 border-red-500/30' :
+                    channel.active_status ? 
+                      'bg-green-500/20 text-green-400 border-green-500/30' : 
+                      'bg-gray-500/20 text-gray-400 border-gray-500/30'
+                  }`}>
+                    {channel.monitoring_status === 'error' ? 'Error' :
+                     channel.active_status ? 'Active' : 'Paused'}
                   </Badge>
                 </div>
               </TooltipTrigger>
               <TooltipContent>
-                <p>{channel.active_status ? 'Monitoring active — scanning for new videos' : 'Monitoring paused'}</p>
+                <div className="max-w-sm">
+                  {channel.monitoring_status === 'error' ? (
+                    <div>
+                      <p className="font-semibold text-red-400">Monitoring Error</p>
+                      <p className="text-sm">{channel.last_monitoring_error || 'An error occurred while monitoring this channel'}</p>
+                      {channel.next_retry_at && (
+                        <p className="text-xs text-gray-400 mt-1">
+                          Next retry: {new Date(channel.next_retry_at).toLocaleString()}
+                        </p>
+                      )}
+                      {channel.retry_attempts && channel.retry_attempts > 0 && (
+                        <p className="text-xs text-gray-400">
+                          Attempt {channel.retry_attempts + 1} of automatic retries
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <p>{channel.active_status ? 'Monitoring active — scanning for new videos' : 'Monitoring paused'}</p>
+                  )}
+                </div>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>

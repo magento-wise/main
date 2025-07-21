@@ -21,6 +21,12 @@ interface YouTubeChannel {
   processed_videos_count?: number;
   last_processed_at?: string;
   customer_id: string;
+  // New retry policy fields
+  monitoring_status?: 'active' | 'error' | 'disabled';
+  last_monitoring_error?: string;
+  next_retry_at?: string;
+  retry_attempts?: number;
+  last_error_alert_sent_at?: string;
 }
 
 interface ChannelManagerProps {
@@ -93,7 +99,14 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
       console.log('🔍 Loading channels for customer:', customerId);
       const { data, error } = await supabase
         .from('youtube_channels')
-        .select('*')
+        .select(`
+          *,
+          monitoring_status,
+          last_monitoring_error,
+          next_retry_at,
+          retry_attempts,
+          last_error_alert_sent_at
+        `)
         .eq('customer_id', customerId)
         .order('created_at', { ascending: false });
 
@@ -105,7 +118,12 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
       }
 
       console.log('✅ Channels loaded:', data?.length || 0, 'channels');
-      setChannels(data || []);
+      // Type assertion to ensure proper typing for monitoring_status
+      const typedChannels = (data || []).map(channel => ({
+        ...channel,
+        monitoring_status: channel.monitoring_status as 'active' | 'error' | 'disabled' | undefined
+      }));
+      setChannels(typedChannels);
     } catch (error: any) {
       console.error('❌ Error loading channels:', error);
       toast({

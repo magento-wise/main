@@ -2851,10 +2851,15 @@ export type Database = {
           id: string
           is_active: boolean | null
           last_checked_at: string | null
+          last_error_alert_sent_at: string | null
+          last_monitoring_error: string | null
           last_video_processed: string | null
           min_views_threshold: number | null
           monitoring_enabled: boolean | null
+          monitoring_status: string | null
+          next_retry_at: string | null
           processing_priority: number | null
+          retry_attempts: number | null
           subscriber_count: number | null
           updated_at: string | null
           video_count: number | null
@@ -2875,10 +2880,15 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           last_checked_at?: string | null
+          last_error_alert_sent_at?: string | null
+          last_monitoring_error?: string | null
           last_video_processed?: string | null
           min_views_threshold?: number | null
           monitoring_enabled?: boolean | null
+          monitoring_status?: string | null
+          next_retry_at?: string | null
           processing_priority?: number | null
+          retry_attempts?: number | null
           subscriber_count?: number | null
           updated_at?: string | null
           video_count?: number | null
@@ -2899,10 +2909,15 @@ export type Database = {
           id?: string
           is_active?: boolean | null
           last_checked_at?: string | null
+          last_error_alert_sent_at?: string | null
+          last_monitoring_error?: string | null
           last_video_processed?: string | null
           min_views_threshold?: number | null
           monitoring_enabled?: boolean | null
+          monitoring_status?: string | null
+          next_retry_at?: string | null
           processing_priority?: number | null
+          retry_attempts?: number | null
           subscriber_count?: number | null
           updated_at?: string | null
           video_count?: number | null
@@ -3044,6 +3059,10 @@ export type Database = {
         Args: { customer_id: string; reference_date?: string }
         Returns: string
       }
+      calculate_next_retry_time: {
+        Args: { attempt_count: number }
+        Returns: unknown
+      }
       check_daily_preview_limit: {
         Args: { p_user_id: string }
         Returns: {
@@ -3097,6 +3116,18 @@ export type Database = {
           video_url: string
           article_title: string
         }[]
+      }
+      handle_monitoring_failure: {
+        Args: {
+          p_channel_id: string
+          p_customer_id: string
+          p_error_message: string
+        }
+        Returns: undefined
+      }
+      handle_monitoring_success: {
+        Args: { p_channel_id: string; p_customer_id: string }
+        Returns: undefined
       }
       http: {
         Args: { request: Database["public"]["CompositeTypes"]["http_request"] }
@@ -3181,6 +3212,10 @@ export type Database = {
       }
       set_featured_banner: {
         Args: { article_uuid: string; banner_uuid: string }
+        Returns: boolean
+      }
+      should_send_error_alert: {
+        Args: { p_channel_id: string; p_customer_id: string }
         Returns: boolean
       }
       text_to_bytea: {
