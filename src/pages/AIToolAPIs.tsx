@@ -58,6 +58,7 @@ interface ServiceGroup {
   keys: ApiKeyWithValidation[];
   healthyCount: number;
   totalCount: number;
+  apiUrl?: string;
 }
 
 const SERVICE_GROUPS = {
@@ -65,31 +66,36 @@ const SERVICE_GROUPS = {
     name: 'OpenAI Services',
     icon: Bot,
     description: 'ChatGPT and GPT models for content generation',
-    providers: ['openai', 'chatgpt']
+    providers: ['openai', 'chatgpt'],
+    apiUrl: 'https://platform.openai.com/api-keys'
   },
   anthropic: {
     name: 'Anthropic Claude',
     icon: Brain,
     description: 'Claude AI for advanced content analysis',
-    providers: ['anthropic', 'claude']
+    providers: ['anthropic', 'claude'],
+    apiUrl: 'https://console.anthropic.com/'
   },
   youtube: {
     name: 'YouTube APIs',
     icon: Youtube,
     description: 'YouTube Data API for channel and video data',
-    providers: ['youtube']
+    providers: ['youtube'],
+    apiUrl: 'https://console.developers.google.com/apis/library/youtube.googleapis.com'
   },
   email: {
     name: 'Email Services',
     icon: Mail,
     description: 'Email delivery and automation services',
-    providers: ['resend', 'sendgrid', 'mailgun']
+    providers: ['resend', 'sendgrid', 'mailgun'],
+    apiUrl: 'https://resend.com/api-keys'
   },
   other: {
     name: 'Other Services',
     icon: Zap,
     description: 'Additional AI and utility services',
-    providers: ['eleven_labs', 'huggingface', 'perplexity', 'gemini', 'deepseek', 'xai']
+    providers: ['eleven_labs', 'huggingface', 'perplexity', 'gemini', 'deepseek', 'xai'],
+    apiUrl: 'https://docs.perplexity.ai/docs/getting-started'
   }
 };
 
@@ -466,7 +472,8 @@ const AIToolAPIs = () => {
         description: groupConfig.description,
         keys: groupKeys,
         healthyCount,
-        totalCount: groupKeys.length
+        totalCount: groupKeys.length,
+        apiUrl: groupConfig.apiUrl
       };
     }); // Show all groups even if they have no keys
   };
@@ -604,21 +611,33 @@ const AIToolAPIs = () => {
                      <p className="text-sm text-muted-foreground">{group.description}</p>
                    </div>
                  </div>
-                 <div className="flex gap-2">
-                   <Button
-                     size="sm"
-                     onClick={() => setIsConnectModalOpen(true)}
-                     variant="outline"
-                   >
-                     <Plus className="w-4 h-4 mr-1" />
-                     Add
-                   </Button>
-                   <Badge
-                     variant={group.healthyCount === group.totalCount ? 'default' : 'destructive'}
-                   >
-                     {group.healthyCount === group.totalCount ? '✅ All Active' : '❌ Issues Detected'}
-                   </Badge>
-                 </div>
+                  <div className="flex gap-2">
+                    {group.apiUrl && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        asChild
+                      >
+                        <a href={group.apiUrl} target="_blank" rel="noopener noreferrer">
+                          <ExternalLink className="w-4 h-4 mr-1" />
+                          Get API Key
+                        </a>
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      onClick={() => setIsConnectModalOpen(true)}
+                      variant="outline"
+                    >
+                      <Plus className="w-4 h-4 mr-1" />
+                      Add
+                    </Button>
+                    <Badge
+                      variant={group.healthyCount === group.totalCount ? 'default' : 'destructive'}
+                    >
+                      {group.healthyCount === group.totalCount ? '✅ All Active' : '❌ Issues Detected'}
+                    </Badge>
+                  </div>
                </div>
             </CardHeader>
 
