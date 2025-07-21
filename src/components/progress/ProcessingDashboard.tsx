@@ -383,6 +383,10 @@ const ProcessingDashboard: React.FC = () => {
         default:
           console.log('Action not implemented:', action);
       }
+      
+      // Refresh articles list after successful action
+      await fetchArticles();
+      
     } catch (error) {
       console.error('Action failed:', error);
       toast({
