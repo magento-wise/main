@@ -113,7 +113,6 @@ const AppContent = () => {
               <Route path="/" element={<AuthorityDashboard />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/dashboard" element={<AuthorityDashboard />} />
-              <Route path="/dashboard-old" element={<Dashboard />} />
               
               <Route path="/onboarding" element={<OnBoarding />} />
               

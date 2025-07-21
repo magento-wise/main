@@ -234,12 +234,6 @@ export const developerItems = [
     description: 'Content strategy backup version'
   },
   {
-    title: 'Dashboard (Old)',
-    url: '/dashboard-old',
-    icon: Home,
-    description: 'Legacy dashboard version (backup)'
-  },
-  {
     title: 'Channel Recommendations_Bak',
     url: '/channel-recommendations',
     icon: Youtube,
