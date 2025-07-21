@@ -93,16 +93,23 @@ const RotationControlPanel: React.FC = () => {
       }
 
       // Fallback: Load data directly from database
-      const { data: apiKeys, error: keysError } = await supabase
-        .from('user_api_keys')
+      const { data: validations, error: validationsError } = await supabase
+        .from('api_key_validations')
         .select(`
           *,
-          api_key_validations(*)
+          external_api_keys!inner(*)
         `)
-        .eq('user_id', user?.id)
-        .eq('is_active', true);
+        .eq('user_id', user?.id);
 
-      if (keysError) throw keysError;
+      if (validationsError) throw validationsError;
+
+      // Transform data to match expected format
+      const apiKeys = (validations || []).map((validation: any) => ({
+        ...validation.external_api_keys,
+        api_key_validations: [validation]
+      }));
+
+      
 
       // Process data locally
       const keyUsageStats = (apiKeys || []).map((key: any) => {
