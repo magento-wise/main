@@ -2609,6 +2609,7 @@ export type Database = {
           created_at: string | null
           customer_id: string
           id: string
+          is_active: boolean | null
           last_checked_at: string | null
           last_video_processed: string | null
           min_views_threshold: number | null
@@ -2631,6 +2632,7 @@ export type Database = {
           created_at?: string | null
           customer_id: string
           id?: string
+          is_active?: boolean | null
           last_checked_at?: string | null
           last_video_processed?: string | null
           min_views_threshold?: number | null
@@ -2653,6 +2655,7 @@ export type Database = {
           created_at?: string | null
           customer_id?: string
           id?: string
+          is_active?: boolean | null
           last_checked_at?: string | null
           last_video_processed?: string | null
           min_views_threshold?: number | null
