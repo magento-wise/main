@@ -38,6 +38,7 @@ interface NewSuggestionsContentProps {
 const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode = 'grid', onArticleApproved }) => {
   const queryClient = useQueryClient();
   const [expandedCards, setExpandedCards] = React.useState<Set<string>>(new Set());
+  const [approvingId, setApprovingId] = React.useState<string | null>(null);
   const { bulkApprove, bulkReject, bulkDelete } = useBulkActions('new_suggestions');
 
   // Fetch pending article previews
@@ -71,6 +72,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
   // Approve preview mutation
   const approveMutation = useMutation({
     mutationFn: async (previewId: string) => {
+      setApprovingId(previewId);
       const { data: preview } = await supabase
         .from('article_previews')
         .select('suggested_title, customer_id, user_id')
@@ -108,6 +110,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       return { previewId, title: preview.suggested_title };
     },
     onSuccess: (data) => {
+      setApprovingId(null);
       queryClient.invalidateQueries({ queryKey: ['new-suggestions'] });
       
       // Show success toast with enhanced message
@@ -122,6 +125,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       }
     },
     onError: (error) => {
+      setApprovingId(null);
       console.error('Error approving preview:', error);
       showErrorToast('Failed to approve article', error.message);
     },
@@ -328,11 +332,11 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                   <div className="flex items-center justify-center gap-3 pt-4 border-t border-[#2C2F38]">
                     <Button
                       onClick={() => approveMutation.mutate(preview.id)}
-                      disabled={approveMutation.isPending}
+                      disabled={approvingId === preview.id}
                       size="sm"
                       className="h-9 bg-[#2ED573] hover:bg-[#26C767] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center"
                     >
-                      {approveMutation.isPending ? (
+                      {approvingId === preview.id ? (
                         <>
                           <Zap className="h-4 w-4 mr-2 animate-spin" />
                           Approving...
