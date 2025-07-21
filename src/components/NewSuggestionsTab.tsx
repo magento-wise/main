@@ -13,7 +13,7 @@ import { BulkActionBar } from '@/components/bulk/BulkActionBar';
 import { BulkSelectionCheckbox, BulkSelectAllCheckbox } from '@/components/bulk/BulkSelectionCheckbox';
 import { useBulkActions } from '@/hooks/useBulkActions';
 import { showErrorToast, showSuccessToast } from '@/utils/toastUtils';
-import { useProcessingArticles } from '@/hooks/useProcessingArticles';
+
 
 interface ArticlePreview {
   id: string;
@@ -489,15 +489,9 @@ interface NewSuggestionsTabProps {
 }
 
 export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode = 'grid' }) => {
-  const { addProcessingArticle } = useProcessingArticles();
-
-  const handleArticleApproved = (id: string, title: string) => {
-    addProcessingArticle(id, title);
-  };
-
   return (
     <BulkSelectionProvider>
-      <NewSuggestionsContent viewMode={viewMode} onArticleApproved={handleArticleApproved} />
+      <NewSuggestionsContent viewMode={viewMode} />
     </BulkSelectionProvider>
   );
 };
