@@ -215,7 +215,7 @@ const ProcessingDashboard: React.FC = () => {
       // Calculate stats based on exact status values
       const newStats = {
         pending: 0,
-        processing: 0,
+        processing: 0, // This will represent 'approved' articles 
         completed: 0,
         rejected: 0
       };
@@ -226,9 +226,7 @@ const ProcessingDashboard: React.FC = () => {
             newStats.pending++;
             break;
           case 'approved':
-          case 'generating':
-          case 'queued':
-            newStats.processing++;
+            newStats.processing++; // Using 'processing' field for approved count
             break;
           case 'published':
           case 'completed':
@@ -505,9 +503,9 @@ const ProcessingDashboard: React.FC = () => {
           <Tabs value={activeTab} onValueChange={setActiveTab}>
             <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="processing">Processing & Generation ({stats.pending})</TabsTrigger>
-              <TabsTrigger value="completed">Completed ({stats.completed})</TabsTrigger>
+              <TabsTrigger value="approved">Approved Articles ({stats.processing})</TabsTrigger>
               <TabsTrigger value="rejected">Rejected Articles ({stats.rejected})</TabsTrigger>
-              <TabsTrigger value="all">All Articles ({articles.length})</TabsTrigger>
+              <TabsTrigger value="completed">Completed ({stats.completed})</TabsTrigger>
             </TabsList>
 
             <TabsContent value="processing" className="mt-6">
@@ -616,26 +614,74 @@ const ProcessingDashboard: React.FC = () => {
               </div>
             </TabsContent>
 
-            <TabsContent value="completed" className="mt-6">
+            <TabsContent value="approved" className="mt-6">
               <div className="space-y-4">
-                {filterArticlesByStatus('completed').length === 0 ? (
+                {filterArticlesByStatus('approved').length === 0 ? (
                   <div className="text-center py-8 text-gray-500">
-                    No completed articles yet
+                    No approved articles yet
                   </div>
                 ) : (
-                  filterArticlesByStatus('completed').map((article) => (
-                    <div key={article.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="flex items-center space-x-3">
-                        {getStatusIcon(article.status)}
-                        <div>
-                          <h4 className="font-medium">{article.title}</h4>
-                          <p className="text-sm text-gray-500">
-                            Completed {new Date(article.created_at).toLocaleDateString()}
+                  filterArticlesByStatus('approved').map((article) => (
+                    <Card key={article.id} className="border border-green-200 bg-green-50/50">
+                      <CardContent className="p-6">
+                        <div className="flex items-start justify-between mb-4">
+                          <div className="flex-1">
+                            <h4 className="font-semibold text-lg mb-2 text-green-900">{article.title}</h4>
+                            
+                            {/* Video metadata */}
+                            {(article.channel_name || article.video_duration) && (
+                              <div className="text-sm text-green-600 mb-3 flex flex-wrap gap-3">
+                                {article.channel_name && (
+                                  <span className="flex items-center gap-1">
+                                    📺 {article.channel_name}
+                                  </span>
+                                )}
+                                {article.video_duration && (
+                                  <span className="flex items-center gap-1">
+                                    ⏱️ {article.video_duration}
+                                  </span>
+                                )}
+                                <span className="flex items-center gap-1">
+                                  ✅ Approved on {article.approved_at ? new Date(article.approved_at).toLocaleDateString() : new Date(article.created_at).toLocaleDateString()}
+                                </span>
+                              </div>
+                            )}
+
+                            {/* Strategic value */}
+                            {article.strategic_value && (
+                              <div className="mb-3">
+                                <p className="text-sm font-medium text-green-700 mb-1">Strategic Value:</p>
+                                <p className="text-sm text-green-600">{article.strategic_value}</p>
+                              </div>
+                            )}
+
+                            {/* Script Summary Section */}
+                            <div className="text-green-800">
+                              <ScriptSummarySection summary={article.summary} />
+                            </div>
+                          </div>
+                          
+                          <div className="flex items-center gap-2 ml-4">
+                            <Badge className="bg-green-100 text-green-800 border-green-200 text-xs">
+                              <CheckCircle className="w-3 h-3 mr-1" />
+                              Approved
+                            </Badge>
+                          </div>
+                        </div>
+
+                        {/* Approval confirmation - no action buttons for approved articles */}
+                        <div className="mt-4 p-3 bg-green-100 rounded-lg">
+                          <p className="text-sm text-green-700">
+                            <strong>Status:</strong> This article has been approved and is ready for publication.
+                            {article.approved_at && (
+                              <span className="block mt-1">
+                                <strong>Approved on:</strong> {new Date(article.approved_at).toLocaleDateString()} at {new Date(article.approved_at).toLocaleTimeString()}
+                              </span>
+                            )}
                           </p>
                         </div>
-                      </div>
-                      <Badge variant="default">Published</Badge>
-                    </div>
+                      </CardContent>
+                    </Card>
                   ))
                 )}
               </div>
@@ -714,27 +760,25 @@ const ProcessingDashboard: React.FC = () => {
               </div>
             </TabsContent>
 
-            <TabsContent value="all" className="mt-6">
+            <TabsContent value="completed" className="mt-6">
               <div className="space-y-4">
-                {articles.length === 0 ? (
+                {filterArticlesByStatus('completed').length === 0 ? (
                   <div className="text-center py-8 text-gray-500">
-                    No articles found
+                    No completed articles yet
                   </div>
                 ) : (
-                  articles.map((article) => (
+                  filterArticlesByStatus('completed').map((article) => (
                     <div key={article.id} className="flex items-center justify-between p-4 border rounded-lg">
                       <div className="flex items-center space-x-3">
                         {getStatusIcon(article.status)}
                         <div>
                           <h4 className="font-medium">{article.title}</h4>
                           <p className="text-sm text-gray-500">
-                            Created {new Date(article.created_at).toLocaleDateString()}
+                            Completed {new Date(article.created_at).toLocaleDateString()}
                           </p>
                         </div>
                       </div>
-                      <Badge variant={article.status === 'published' ? 'default' : 'secondary'}>
-                        {article.status}
-                      </Badge>
+                      <Badge variant="default">Published</Badge>
                     </div>
                   ))
                 )}
