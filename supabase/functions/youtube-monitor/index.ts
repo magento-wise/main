@@ -365,6 +365,12 @@ Deno.serve(async (req) => {
         throw new Error('Customer ID and User ID are required for full sync');
       }
 
+      // Get system YouTube API key
+      const youtubeApiKey = Deno.env.get('YOUTUBE_API_KEY');
+      if (!youtubeApiKey) {
+        throw new Error('System YouTube API key not configured');
+      }
+
       // Get customer channels
       const { data: channels, error: channelsError } = await supabase
         .from('youtube_channels')
@@ -379,29 +385,85 @@ Deno.serve(async (req) => {
 
       console.log(`📊 Processing ${channels?.length || 0} channels for full sync`);
 
-      // Update the last_checked timestamp for all channels
-      let processedCount = 0;
-      if (channels && channels.length > 0) {
-        const { error: updateError } = await supabase
-          .from('youtube_channels')
-          .update({ 
-            last_checked_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          })
-          .eq('customer_id', targetCustomerId);
+      if (!channels || channels.length === 0) {
+        return new Response(JSON.stringify({
+          success: true,
+          message: 'No active channels to sync',
+          channelsProcessed: 0,
+          totalChannels: 0
+        }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
 
-        if (updateError) {
-          console.error('❌ Failed to update channels:', updateError);
-        } else {
-          processedCount = channels.length;
+      let totalPreviewsCreated = 0;
+      let processedChannels = 0;
+
+      // Process each channel for new videos
+      for (const channel of channels) {
+        try {
+          console.log(`📺 Processing channel: ${channel.channel_name}`);
+          
+          // Fetch new videos from this channel
+          const videos = await fetchChannelVideos(channel.channel_id, youtubeApiKey);
+          
+          // Filter out videos we already have
+          const existingVideoIds = new Set();
+          const { data: existingPreviews } = await supabase
+            .from('article_previews')
+            .select('video_id')
+            .eq('customer_id', targetCustomerId);
+          
+          if (existingPreviews) {
+            existingPreviews.forEach(p => existingVideoIds.add(p.video_id));
+          }
+          
+          const newVideos = videos.filter(video => !existingVideoIds.has(video.id.videoId));
+          console.log(`📺 Found ${newVideos.length} new videos for ${channel.channel_name}`);
+          
+          // Generate previews for new videos
+          for (const video of newVideos) {
+            try {
+              const preview = await generatePreviewWithUpdatedPrompt(
+                video, 
+                channel, 
+                targetCustomerId, 
+                targetUserId,
+                supabase
+              );
+              
+              if (preview) {
+                totalPreviewsCreated++;
+              }
+            } catch (previewError: any) {
+              console.error(`❌ Error generating preview for video ${video.id.videoId}:`, previewError);
+              continue;
+            }
+          }
+          
+          // Update channel timestamp
+          await supabase
+            .from('youtube_channels')
+            .update({ 
+              last_checked_at: new Date().toISOString(),
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', channel.id);
+          
+          processedChannels++;
+          
+        } catch (channelError: any) {
+          console.error(`❌ Error processing channel ${channel.channel_name}:`, channelError);
+          continue;
         }
       }
 
       return new Response(JSON.stringify({
         success: true,
-        message: 'Full sync completed',
-        channelsProcessed: processedCount,
-        totalChannels: channels?.length || 0
+        message: `Full sync completed: ${totalPreviewsCreated} new previews created from ${processedChannels} channels`,
+        channelsProcessed: processedChannels,
+        totalChannels: channels.length,
+        previewsCreated: totalPreviewsCreated
       }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
