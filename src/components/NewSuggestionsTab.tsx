@@ -40,6 +40,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
   const [expandedCards, setExpandedCards] = React.useState<Set<string>>(new Set());
   const [approvingId, setApprovingId] = React.useState<string | null>(null);
   const [processingIds, setProcessingIds] = React.useState<Set<string>>(new Set()); // Track processing articles
+  const [completedIds, setCompletedIds] = React.useState<Set<string>>(new Set()); // Track articles ready to disappear
   const { bulkApprove, bulkReject, bulkDelete } = useBulkActions('new_suggestions');
 
   // Fetch pending article previews
@@ -67,14 +68,45 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
 
       if (error) throw error;
       
-      // Filter out articles that are actually completed (moved to next stage)
-      // but keep ones that are just processing
-      return (data as ArticlePreview[]).filter(preview => {
-        // Always show if not in processing state
-        return true; // Let processing articles remain visible with animation
-      });
+      // Check if any processing articles are now complete
+      const currentProcessingIds = Array.from(processingIds);
+      if (currentProcessingIds.length > 0) {
+        // Check if these articles now have full content (completed generation)
+        const { data: completedArticles } = await supabase
+          .from('articles')
+          .select('preview_id, content, workflow_stage')
+          .in('preview_id', currentProcessingIds)
+          .not('content', 'is', null)
+          .neq('content', '')
+          .neq('workflow_stage', 'queued_for_generation');
+
+        if (completedArticles && completedArticles.length > 0) {
+          const newlyCompletedIds = completedArticles.map(article => article.preview_id);
+          
+          // Mark these as completed (they'll disappear in 1 second)
+          setCompletedIds(prev => new Set([...prev, ...newlyCompletedIds]));
+          
+          // Remove them from processing state after 1 second delay
+          setTimeout(() => {
+            setProcessingIds(prev => {
+              const updated = new Set(prev);
+              newlyCompletedIds.forEach(id => updated.delete(id));
+              return updated;
+            });
+            
+            // Filter out completed articles after the 1-second delay
+            return (data as ArticlePreview[]).filter(preview => 
+              !newlyCompletedIds.includes(preview.id)
+            );
+          }, 1000);
+        }
+      }
+      
+      return (data as ArticlePreview[]).filter(preview => 
+        !completedIds.has(preview.id)
+      );
     },
-    refetchInterval: 5000, // Check every 5 seconds for articles that have moved to next stage
+    refetchInterval: 3000, // Check every 3 seconds for completion status
   });
 
   // Approve preview mutation
@@ -246,12 +278,22 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
           {previews.map((preview) => {
             const isExpanded = expandedCards.has(preview.id);
             const isProcessing = processingIds.has(preview.id);
+            const isCompleted = completedIds.has(preview.id);
             
             return (
-              <Card key={preview.id} className={`relative border border-[#60A5FA] bg-[#1B1F2A] shadow-lg transition-all duration-300 ${isProcessing ? 'ring-2 ring-orange-400/50 shadow-orange-400/20 shadow-lg animate-pulse' : ''}`}>
+              <Card 
+                key={preview.id} 
+                className={`relative border border-[#60A5FA] bg-[#1B1F2A] shadow-lg transition-all duration-1000 ${
+                  isProcessing && !isCompleted 
+                    ? 'ring-2 ring-orange-400/50 shadow-orange-400/20 shadow-lg animate-pulse' 
+                    : isCompleted 
+                    ? 'opacity-50 scale-95 transform' 
+                    : ''
+                }`}
+              >
                 <CardHeader>
                   {/* Processing indicator overlay */}
-                  {isProcessing && (
+                  {isProcessing && !isCompleted && (
                     <div className="absolute inset-0 bg-gradient-to-r from-orange-500/20 to-yellow-500/20 backdrop-blur-sm rounded-lg border border-orange-400/50 z-10 flex items-center justify-center">
                       <div className="text-center">
                         <div className="flex items-center justify-center mb-2 space-x-1">
@@ -261,6 +303,20 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                         </div>
                         <p className="text-orange-200 text-sm font-medium">🚀 Generating Full Article...</p>
                         <p className="text-orange-300 text-xs mt-1">This may take a few minutes</p>
+                      </div>
+                    </div>
+                  )}
+                  
+                  {isCompleted && (
+                    <div className="absolute inset-0 bg-gradient-to-r from-green-500/20 to-blue-500/20 backdrop-blur-sm rounded-lg border border-green-400/50 z-10 flex items-center justify-center">
+                      <div className="text-center">
+                        <div className="flex items-center justify-center mb-2">
+                          <div className="w-4 h-4 bg-green-400 rounded-full flex items-center justify-center">
+                            <Check className="w-2 h-2 text-green-900" />
+                          </div>
+                        </div>
+                        <p className="text-green-200 text-sm font-medium">✅ Article Ready!</p>
+                        <p className="text-green-300 text-xs mt-1">Moving to next stage...</p>
                       </div>
                     </div>
                   )}
@@ -358,7 +414,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
 
                   {/* Action Buttons */}
                   <div className="flex items-center justify-center gap-3 pt-4 border-t border-[#2C2F38]">
-                    {isProcessing ? (
+                    {isProcessing && !isCompleted ? (
                       // Show processing state instead of action buttons
                       <div className="flex items-center justify-center gap-2 text-orange-400 py-2">
                         <div className="flex space-x-1">
@@ -367,6 +423,12 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                           <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
                         </div>
                         <span className="text-sm font-medium">Article Generation in Progress...</span>
+                      </div>
+                    ) : isCompleted ? (
+                      // Show completion state
+                      <div className="flex items-center justify-center gap-2 text-green-400 py-2">
+                        <Check className="w-4 h-4" />
+                        <span className="text-sm font-medium">Article Complete - Moving to next stage...</span>
                       </div>
                     ) : (
                       // Show normal action buttons
