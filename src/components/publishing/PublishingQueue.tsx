@@ -33,7 +33,8 @@ import {
   RotateCcw,
   Zap,
   Target,
-  TrendingUp
+  TrendingUp,
+  X
 } from 'lucide-react';
 import PublishingCalendar from './PublishingCalendar';
 import PublishingTimeline from './PublishingTimeline';
@@ -243,6 +244,32 @@ const PublishingQueue = () => {
       toast({
         title: "Error",
         description: "Failed to remove from queue",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleRemoveIndividualItem = async (itemId: string, articleTitle: string) => {
+    try {
+      const { error } = await supabase
+        .from('publishing_queue')
+        .delete()
+        .eq('id', itemId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Article Removed",
+        description: `"${articleTitle}" has been removed from the publishing queue.`
+      });
+
+      await fetchPublishingQueue();
+      await fetchStats();
+    } catch (error) {
+      console.error('Error removing article from queue:', error);
+      toast({
+        title: "Error",
+        description: "Failed to remove article from queue",
         variant: "destructive"
       });
     }
@@ -550,6 +577,17 @@ const PublishingQueue = () => {
                         
                         <div className="flex items-center gap-2">
                           {getStatusBadge(item.status)}
+                          
+                          {/* Individual Remove Button */}
+                          <Button 
+                            size="sm" 
+                            variant="ghost" 
+                            className="text-red-400 hover:text-red-300 hover:bg-red-500/10 p-1"
+                            onClick={() => handleRemoveIndividualItem(item.id, item.article.title)}
+                            title="Remove from queue"
+                          >
+                            <X className="w-4 h-4" />
+                          </Button>
                         </div>
                       </div>
 
