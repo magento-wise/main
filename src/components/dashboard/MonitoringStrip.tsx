@@ -192,7 +192,7 @@ const MonitoringStrip: React.FC = () => {
 
       // Process pipeline stats
       const stats: PipelineStats = {
-        awaitingReview: previews?.filter(p => p.status === 'generating').length || 0,
+        awaitingReview: previews?.filter(p => p.status === 'pending').length || 0, // New Suggestions
         generationStage: articles?.filter(a => a.workflow_stage === 'queued_for_generation' || a.workflow_stage === 'generating').length || 0,
         finalApproval: articles?.filter(a => a.workflow_stage === 'awaiting_final_approval').length || 0,
         bannerApproval: articles?.filter(a => a.workflow_stage === 'awaiting_banner_approval').length || 0,
@@ -338,7 +338,7 @@ const MonitoringStrip: React.FC = () => {
               <div className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-blue-400" />
                 <span className="text-sm text-white">
-                  {pipelineStats.generationStage + pipelineStats.finalApproval + pipelineStats.bannerApproval + pipelineStats.publishingQueue} In Progress
+                  {pipelineStats.awaitingReview + pipelineStats.generationStage + pipelineStats.finalApproval + pipelineStats.bannerApproval + pipelineStats.publishingQueue} In Progress
                 </span>
               </div>
               
