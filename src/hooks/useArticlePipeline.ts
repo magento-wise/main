@@ -70,14 +70,14 @@ export const useArticlePipeline = (refreshCallback?: () => void): ArticlePipelin
   const approveArticle = useCallback(async (articleId: string) => {
     setProcessing(articleId, true);
     try {
-      console.log('📋 Approving article for banner generation:', articleId);
+      console.log('📋 Approving article for publishing queue:', articleId);
 
       const { data, error } = await supabase
         .from('articles')
         .update({
           final_approval_at: new Date().toISOString(),
+          workflow_stage: 'publishing',
           status: 'approved'
-          // workflow_stage stays 'awaiting_final_approval' - banner generation happens automatically
         })
         .eq('id', articleId)
         .select('id, title')
@@ -86,8 +86,8 @@ export const useArticlePipeline = (refreshCallback?: () => void): ArticlePipelin
       if (error) throw error;
 
       toast({
-        title: 'Article Approved',
-        description: `"${data.title}" approved and banner generation started automatically`,
+        title: 'Article Approved! 🎉',
+        description: `"${data.title}" moved to publishing queue.`,
         duration: 3000
       });
 
