@@ -63,16 +63,27 @@ serve(async (req) => {
 
     if (apiSelectionResponse.error || !apiSelectionResponse.data?.success) {
       console.error('Failed to get YouTube API key:', apiSelectionResponse.error)
+      
+      // Handle specific quota exhaustion error
+      if (apiSelectionResponse.data?.quotaExhausted) {
+        return new Response(
+          JSON.stringify({ 
+            error: 'All YouTube API keys have exceeded their daily quota. Please wait until tomorrow or add new API keys.' 
+          }),
+          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+      
       return new Response(
         JSON.stringify({ error: 'No valid YouTube API keys available' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       )
     }
 
-    const { primaryKey, fallbackKeys } = apiSelectionResponse.data
-    const allKeys = [primaryKey, ...fallbackKeys]
+    const { primaryKey, fallbackKeys, selectedKeyId } = apiSelectionResponse.data
+    const allKeys = [{ apiKey: primaryKey, keyId: selectedKeyId }, ...fallbackKeys.map(key => ({ apiKey: key, keyId: null }))]
     
-    console.log(`🔑 Using primary key: ${primaryKey.id.substring(0, 8)} with ${fallbackKeys.length} fallbacks`)
+    console.log(`🔑 Using primary key with ${fallbackKeys.length} fallbacks`)
 
     let youtubeData = null
     let usedKeyId = null
@@ -81,73 +92,67 @@ serve(async (req) => {
     // Try primary key first, then fallbacks
     for (const keyInfo of allKeys) {
       try {
-        console.log(`🔄 Attempting with key: ${keyInfo.id.substring(0, 8)}`)
+        console.log(`🔄 Attempting with API key`)
         
-        const youtubeUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${channelId}&key=${keyInfo.api_key}`
+        const youtubeUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${channelId}&key=${keyInfo.apiKey}`
         
         const youtubeResponse = await fetch(youtubeUrl)
         
         if (!youtubeResponse.ok) {
           const errorData = await youtubeResponse.json()
-          console.error(`❌ YouTube API error with key ${keyInfo.id.substring(0, 8)}:`, errorData)
+          console.error(`❌ YouTube API error:`, errorData)
           
-          // Update error count for this key
-          await supabase
-            .from('youtube_api_keys')
-            .update({ 
-              error_count: (keyInfo.errorCount || 0) + 1,
-              last_error: `HTTP ${youtubeResponse.status}: ${errorData.error?.message || 'Unknown error'}`
+          // Update error count for this key if we have the key ID
+          if (keyInfo.keyId) {
+            await supabase.rpc('increment_error_count', { 
+              key_id: keyInfo.keyId,
+              error_msg: `HTTP ${youtubeResponse.status}: ${errorData.error?.message || 'Unknown error'}`
             })
-            .eq('id', keyInfo.id)
-          
-          lastError = errorData
-          
-          // If quota exceeded, mark quota as used up
-          if (youtubeResponse.status === 403 && errorData.error?.errors?.[0]?.reason === 'quotaExceeded') {
-            await supabase
-              .from('youtube_api_keys')
-              .update({ daily_quota_used: keyInfo.remainingQuota + (keyInfo.dailyQuotaLimit || 10000) })
-              .eq('id', keyInfo.id)
           }
           
+          lastError = errorData
           continue // Try next key
         }
 
         // Success! Parse the response
         youtubeData = await youtubeResponse.json() as YouTubeChannelResponse
-        usedKeyId = keyInfo.id
+        usedKeyId = keyInfo.keyId
         
-        // Update successful usage
-        await supabase
-          .from('youtube_api_keys')
-          .update({ 
-            last_used_at: new Date().toISOString(),
-            daily_quota_used: (keyInfo.daily_quota_used || 0) + 2 // Channel call costs ~2 units
-          })
-          .eq('id', keyInfo.id)
+        // Update successful usage if we have the key ID
+        if (keyInfo.keyId) {
+          await supabase
+            .from('youtube_api_keys')
+            .update({ 
+              last_used_at: new Date().toISOString(),
+              daily_quota_used: supabase.rpc('increment', { x: 2 }) // Channel call costs ~2 units
+            })
+            .eq('id', keyInfo.keyId)
+        }
         
-        console.log(`✅ Successfully fetched data with key: ${keyInfo.id.substring(0, 8)}`)
+        console.log(`✅ Successfully fetched data`)
         break
         
       } catch (error) {
-        console.error(`❌ Error with key ${keyInfo.id.substring(0, 8)}:`, error)
+        console.error(`❌ Error with API key:`, error)
         lastError = error
         
-        // Update error count
-        await supabase
-          .from('youtube_api_keys')
-          .update({ 
-            error_count: (keyInfo.errorCount || 0) + 1,
-            last_error: error.message
-          })
-          .eq('id', keyInfo.id)
+        // Update error count if we have the key ID
+        if (keyInfo.keyId) {
+          await supabase
+            .from('youtube_api_keys')
+            .update({ 
+              error_count: supabase.rpc('increment', { x: 1 }),
+              last_error: error.message
+            })
+            .eq('id', keyInfo.keyId)
+        }
         
         continue // Try next key
       }
     }
 
     // If all keys failed
-    if (!youtubeData || !usedKeyId) {
+    if (!youtubeData) {
       console.error('🚨 All YouTube API keys failed')
       return new Response(
         JSON.stringify({ 
