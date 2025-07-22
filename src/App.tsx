@@ -17,7 +17,7 @@ import Dashboard from "./pages/Dashboard";
 import AuthorityDashboard from "./pages/AuthorityDashboard";
 import OnBoarding from "./pages/OnBoarding";
 import Users from "./pages/Users";
-import PublishingQueuePage from "./pages/PublishingQueuePage";
+// Publishing queue functionality moved to dashboard
 import AutomationPage from "./pages/AutomationPage";
 
 
@@ -122,7 +122,7 @@ const AppContent = () => {
               
               <Route path="/onboarding" element={<OnBoarding />} />
               
-              <Route path="/publishing-queue" element={<PublishingQueuePage />} />
+              {/* Publishing queue functionality moved to dashboard */}
               <Route path="/automation" element={<AutomationPage />} />
               
               <Route path="/strategy" element={<Strategy />} />

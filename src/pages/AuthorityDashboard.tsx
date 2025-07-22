@@ -29,6 +29,7 @@ import ArticleBannerPreview from '@/components/articles/ArticleBannerPreview';
 import { HeaderRegenerateBanner } from '@/components/header/HeaderRegenerateBanner';
 import { SystemHealthIndicator } from '@/components/dashboard/SystemHealthIndicator';
 import MonitoringStrip from '@/components/dashboard/MonitoringStrip';
+import PublishingQueueTab from '@/components/dashboard/PublishingQueueTab';
 
 // Custom CSS for pipeline animations
 const pipelineStyles = `
@@ -1433,7 +1434,7 @@ const AuthorityDashboard = () => {
           
           {/* Articles Block Area - Only this section changes color */}
           <div className={`backdrop-blur-md border-white/20 rounded-lg p-4 mt-4 ${activeStage === 'new_suggestions' ? 'bg-white/10' : stageColors[activeStage]?.mainBg || 'bg-white/10'} transition-all duration-300`}>
-          {activeStage === 'new_suggestions' ? <NewSuggestionsTab viewMode={viewMode} /> : <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
+          {activeStage === 'new_suggestions' ? <NewSuggestionsTab viewMode={viewMode} /> : activeStage === 'publishing' ? <PublishingQueueTab viewMode={viewMode} /> : <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
               {getArticlesByStage(activeStage).length === 0 ? <div className="col-span-full">
                 <div className="text-center py-12">
                   <Search className="mx-auto h-12 w-12 text-slate-400 mb-4" />
@@ -1447,7 +1448,7 @@ const AuthorityDashboard = () => {
                       Clear search
                     </Button>}
                 </div>
-              </div> : getArticlesByStage(activeStage).map((item, index) => {
+              </div> : getArticlesByStage(activeStage).filter(() => activeStage !== 'publishing').map((item, index) => {
               const stageConfig = stages.find(s => s.id === activeStage);
               return <Card key={item.id || index} className={`bg-slate-800/90 relative ${activeStage === 'processing' ? 'border-blue-500/50 shadow-lg shadow-blue-500/20' : activeStage === 'awaiting_final_approval' ? 'border-green-500/50 shadow-lg shadow-green-500/20' : activeStage === 'publishing' ? 'border-indigo-500/50 shadow-lg shadow-indigo-500/20' : activeStage === 'published' ? 'border-emerald-500/50 shadow-lg shadow-emerald-500/20' : 'border-white/10'} group hover:shadow-lg hover:shadow-${activeStage === 'processing' ? 'blue' : activeStage === 'awaiting_final_approval' ? 'green' : activeStage === 'publishing' ? 'indigo' : activeStage === 'published' ? 'emerald' : 'white'}-500/30 transition-all duration-200 ${approvingId === item.id ? animationStep === 'initial' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'transition' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'complete' ? 'animate-fade-out' : '' : ''} ${approvingId === item.id && animationStep === 'complete' ? 'animate-[slideOut_0.5s_ease-in-out_forwards] opacity-0 translate-x-full' : ''} ${rejectingId === item.id ? rejectAnimationStep === 'initial' ? 'border-red-400 shadow-red-400/50 shadow-lg animate-pulse' : rejectAnimationStep === 'fadeOut' ? 'animate-[fadeOutSlideUp_0.5s_ease-in-out_forwards] opacity-0 -translate-y-4 scale-95' : rejectAnimationStep === 'complete' ? 'hidden' : '' : ''}`} style={{
                 transition: approvingId === item.id && animationStep === 'complete' || rejectingId === item.id && rejectAnimationStep === 'fadeOut' ? 'all 0.5s ease-in-out' : 'all 0.2s ease-in-out'
@@ -1783,10 +1784,10 @@ const AuthorityDashboard = () => {
                           
                            {/* Custom Instructions Card - only for final approval stage */}
                            {activeStage === 'awaiting_final_approval' && <CustomInstructionsCard userId={user?.id || ''} customerId={customerId || ''} articleId={item.id} />}
-                        </CardContent>
-                     </Card>;
-            })}
-            </div>}
+                         </CardContent>
+                      </Card>;
+             }).filter(Boolean)}
+             </div>}
         </div>
           </div>
       </div>
