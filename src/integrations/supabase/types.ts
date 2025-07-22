@@ -3334,6 +3334,10 @@ export type Database = {
         Args: { p_channel_id: string; p_customer_id: string }
         Returns: boolean
       }
+      test_http_call: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       text_to_bytea: {
         Args: { data: string }
         Returns: string
