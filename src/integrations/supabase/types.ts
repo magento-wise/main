@@ -3443,6 +3443,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      debug_approve_preview: {
+        Args: { preview_id: string }
+        Returns: Json
+      }
       decrypt_sensitive_data: {
         Args: { encrypted_data: string }
         Returns: string
