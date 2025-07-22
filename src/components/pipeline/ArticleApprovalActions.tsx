@@ -173,30 +173,39 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
       case 'awaiting_final_approval':
         return {
           badge: <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/20">Awaiting Final Approval</Badge>,
-          action: article.featured_image_url ? (
-            <Button
-              onClick={handleMoveToPublishing}
-              disabled={isProcessing}
-              className="bg-green-600 hover:bg-green-700 text-white"
-            >
-              {isProcessing ? (
-                <><Loader className="w-4 h-4 mr-2 animate-spin" /> Processing...</>
-              ) : (
-                <><Send className="w-4 h-4 mr-2" /> Move to Publishing Queue</>
-              )}
-            </Button>
-          ) : (
-            <Button
-              onClick={handleFinalApproval}
-              disabled={isProcessing}
-              className="bg-purple-600 hover:bg-purple-700 text-white"
-            >
-              {isProcessing ? (
-                <><Loader className="w-4 h-4 mr-2 animate-spin" /> Processing...</>
-              ) : (
-                <><CheckCircle className="w-4 h-4 mr-2" /> Approve Article</>
-              )}
-            </Button>
+          action: (
+            <div className="flex items-center space-x-2">
+              <Button
+                onClick={handleFinalApproval}
+                disabled={isProcessing}
+                variant="outline"
+                size="sm"
+                className="bg-white/10 text-white border-white/20 hover:bg-white/20"
+              >
+                {isProcessing ? (
+                  <><Loader className="w-4 h-4 mr-2 animate-spin" /> Processing...</>
+                ) : (
+                  <><CheckCircle className="w-4 h-4 mr-2" /> Review</>
+                )}
+              </Button>
+              <Button
+                onClick={handleRegenerateBanner}
+                variant="outline"
+                size="sm"
+                disabled={isProcessing}
+                className="bg-white/10 text-white border-white/20 hover:bg-white/20"
+              >
+                <RefreshCw className="w-4 h-4 mr-2" />
+                Regenerate
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="bg-white/10 text-white border-white/20 hover:bg-white/20"
+              >
+                ✕
+              </Button>
+            </div>
           )
         };
 
