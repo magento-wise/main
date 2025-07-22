@@ -376,16 +376,6 @@ const StuckArticleQueue: React.FC<StuckArticleQueueProps> = ({ className }) => {
                     </div>
 
                     <div className="flex items-center gap-2 ml-4 flex-shrink-0">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleNavigateToStage(article)}
-                        className="text-blue-400 hover:bg-blue-500/10 border border-blue-500/30"
-                      >
-                        <ExternalLink className="w-4 h-4 mr-1" />
-                        View
-                      </Button>
-                      
                       {article.can_retry && (
                         <Button
                           variant="outline"
@@ -412,7 +402,7 @@ const StuckArticleQueue: React.FC<StuckArticleQueueProps> = ({ className }) => {
                   
                   {!article.can_retry && (
                     <div className="mt-2 p-2 bg-gray-700/50 rounded text-xs text-gray-400">
-                      ℹ️ This stage requires manual intervention. Click "View" to review the article.
+                      ℹ️ This stage requires manual intervention and cannot be automatically retried.
                     </div>
                   )}
                 </CardContent>
@@ -443,8 +433,8 @@ const StuckArticleQueue: React.FC<StuckArticleQueueProps> = ({ className }) => {
               <ul className="text-sm text-blue-200 space-y-1">
                 <li>• Articles stuck for 3+ hours may require manual review or system intervention</li>
                 <li>• Check your API key limits if multiple articles are stuck at generation stages</li>
-                <li>• Use "View" to navigate directly to the article's current stage</li>
-                <li>• "Retry" will re-trigger the current stage's processing (where available)</li>
+                <li>• Use "Retry" to re-trigger the current stage's processing (where available)</li>
+                <li>• Articles requiring manual intervention will show an info message below</li>
               </ul>
             </CardContent>
           </Card>
