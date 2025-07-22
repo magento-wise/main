@@ -169,7 +169,7 @@ const AIToolAPIs = () => {
       if (youtubeError) throw youtubeError;
 
       // Transform YouTube API keys to match the user_api_keys format
-      const transformedYouTubeKeys = youtubeKeysData?.map(key => ({
+      const transformedYouTubeKeys: ApiKeyWithValidation[] = youtubeKeysData?.map(key => ({
         id: key.id,
         user_id: user?.id || '',
         api_key: key.api_key,
@@ -184,7 +184,7 @@ const AIToolAPIs = () => {
         last_validated_at: key.last_used_at || key.created_at,
         failure_count: key.error_count,
         error_message: key.error_count > 0 ? `${key.error_count} API errors detected` : null,
-        response_time_ms: null
+        response_time_ms: undefined
       })) || [];
 
       // Load validation status for user API keys
