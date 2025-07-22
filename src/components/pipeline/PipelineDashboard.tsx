@@ -32,37 +32,6 @@ import ArticleWorkflowCard from './ArticleWorkflowCard';
 import ContentPreviewCard from './ContentPreviewCard';
 import PipelineStageIndicator from './PipelineStageIndicator';
 import { usePipelineTransitions } from '@/hooks/usePipelineTransitions';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { usePipelineData } from '@/services/PipelineDataService';
-import { 
-  Play, 
-  Clock, 
-  Zap, 
-  Eye, 
-  Calendar, 
-  Plus, 
-  Search, 
-  Filter,
-  MoreVertical,
-  CheckCircle,
-  AlertTriangle,
-  Loader,
-  Settings,
-  Database,
-  Activity,
-  Sparkles
-} from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
-import { supabase } from '@/integrations/supabase/client';
-import { toast } from '@/hooks/use-toast';
-import { SystemHealthIndicator } from '@/components/dashboard/SystemHealthIndicator';
-import ArticleWorkflowCard from './ArticleWorkflowCard';
-import ContentPreviewCard from './ContentPreviewCard';
-import PipelineStageIndicator from './PipelineStageIndicator';
-import { usePipelineTransitions } from '@/hooks/usePipelineTransitions';
 
 const PipelineDashboard = () => {
   const [searchQuery, setSearchQuery] = useState('');
