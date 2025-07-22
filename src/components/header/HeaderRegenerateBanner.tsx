@@ -97,18 +97,25 @@ export const HeaderRegenerateBanner: React.FC<HeaderRegenerateBannerProps> = ({
         throw new Error('No article found for banner regeneration');
       }
 
+      // Get customer ID first
+      const { data: customer } = await supabase.from('customers').select('id').eq('user_id', user.id).single();
+      if (!customer) {
+        throw new Error('Customer not found');
+      }
+
       // Call the auto-banner-generation edge function
-      const {
-        data,
-        error
-      } = await supabase.functions.invoke('auto-banner-generation', {
+      const { data, error } = await supabase.functions.invoke('auto-banner-generation', {
         body: {
           articleId,
           userId: user.id,
-          customerId: (await supabase.from('customers').select('id').eq('user_id', user.id).single()).data?.id
+          customerId: customer.id
         }
       });
-      if (error) throw error;
+
+      if (error) {
+        console.error('Banner generation error:', error);
+        throw new Error(`Banner generation failed: ${error.message || 'Unknown error'}`);
+      }
       toast({
         title: "Banner Regeneration Started",
         description: "A new banner is being generated. You'll be notified when it's ready.",
@@ -133,12 +140,38 @@ export const HeaderRegenerateBanner: React.FC<HeaderRegenerateBannerProps> = ({
     }
   };
   const isDisabled = isGenerating || userTokenBalance < 20 || !hasAwaitingBannerArticles && !selectedArticleId;
-  return <Tooltip>
+  return (
+    <Tooltip>
       <TooltipTrigger asChild>
-        
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleRegenerateBanner}
+          disabled={isDisabled}
+          className="bg-white/10 text-white border-white/20 hover:bg-white/20"
+        >
+          {isGenerating ? (
+            <>
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              Generating...
+            </>
+          ) : (
+            <>
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Regenerate Banner
+            </>
+          )}
+        </Button>
       </TooltipTrigger>
       <TooltipContent>
-        {isDisabled && userTokenBalance < 20 ? <p>Insufficient tokens (need 20)</p> : isDisabled && !hasAwaitingBannerArticles && !selectedArticleId ? <p>No articles awaiting banner approval</p> : <p>Generate new banner for articles awaiting approval (20 tokens)</p>}
+        {isDisabled && userTokenBalance < 20 ? (
+          <p>Insufficient tokens (need 20)</p>
+        ) : isDisabled && !hasAwaitingBannerArticles && !selectedArticleId ? (
+          <p>No articles awaiting banner approval</p>
+        ) : (
+          <p>Generate new banner for articles awaiting approval (20 tokens)</p>
+        )}
       </TooltipContent>
-    </Tooltip>;
+    </Tooltip>
+  );
 };
