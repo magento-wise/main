@@ -150,8 +150,8 @@ const AIToolAPIs = () => {
     try {
       setLoading(true);
       
-      // Load API keys
-      const { data: keysData, error: keysError } = await supabase
+      // Load API keys from user_api_keys table
+      const { data: userKeysData, error: keysError } = await supabase
         .from('user_api_keys')
         .select('*')
         .eq('user_id', user?.id)
@@ -159,7 +159,35 @@ const AIToolAPIs = () => {
 
       if (keysError) throw keysError;
 
-      // Load validation status
+      // Load YouTube API keys from youtube_api_keys table
+      const { data: youtubeKeysData, error: youtubeError } = await supabase
+        .from('youtube_api_keys')
+        .select('*')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false });
+
+      if (youtubeError) throw youtubeError;
+
+      // Transform YouTube API keys to match the user_api_keys format
+      const transformedYouTubeKeys = youtubeKeysData?.map(key => ({
+        id: key.id,
+        user_id: user?.id || '',
+        api_key: key.api_key,
+        api_provider: 'youtube',
+        api_name: 'YouTube Data API v3',
+        is_active: key.is_active,
+        created_at: key.created_at,
+        updated_at: key.updated_at,
+        last_used_at: key.last_used_at,
+        usage_count: key.daily_quota_used || 0,
+        validation_status: key.is_active && key.error_count < 5 ? 'valid' : 'invalid',
+        last_validated_at: key.last_used_at || key.created_at,
+        failure_count: key.error_count,
+        error_message: key.error_count > 0 ? `${key.error_count} API errors detected` : null,
+        response_time_ms: null
+      })) || [];
+
+      // Load validation status for user API keys
       const { data: validationData, error: validationError } = await supabase
         .from('api_key_validations')
         .select('*')
@@ -167,8 +195,8 @@ const AIToolAPIs = () => {
 
       if (validationError) throw validationError;
 
-      // Merge validation data with API keys
-      const mergedData = keysData?.map(key => {
+      // Merge validation data with user API keys
+      const mergedUserKeys = userKeysData?.map(key => {
         const validation = validationData?.find(
           v => v.api_provider === key.api_provider && v.api_key_id === key.id
         );
@@ -178,14 +206,21 @@ const AIToolAPIs = () => {
         };
       }) || [];
 
-      setApiKeys(mergedData);
+      // Combine user API keys and YouTube API keys
+      const allKeys = [...mergedUserKeys, ...transformedYouTubeKeys];
+      setApiKeys(allKeys);
       
       // Set last sync time from most recent validation
-      if (validationData && validationData.length > 0) {
-        const mostRecent = validationData.reduce((latest, current) => 
-          new Date(current.last_validated_at) > new Date(latest.last_validated_at) ? current : latest
+      const allValidationTimes = [
+        ...(validationData?.map(v => v.last_validated_at) || []),
+        ...(transformedYouTubeKeys.map(k => k.last_validated_at) || [])
+      ].filter(Boolean);
+      
+      if (allValidationTimes.length > 0) {
+        const mostRecent = allValidationTimes.reduce((latest, current) => 
+          new Date(current) > new Date(latest) ? current : latest
         );
-        setLastSyncTime(mostRecent.last_validated_at);
+        setLastSyncTime(mostRecent);
       }
     } catch (error) {
       console.error('Error loading API keys:', error);
