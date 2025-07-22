@@ -300,56 +300,138 @@ async function generateArticleContent(supabaseClient: any, preview: any, custome
   // Get transcript data - try to get video transcript or use preview summary
   let transcript = preview.summary || '';
   
-  // Import and use the hierarchical prompt system
-  const { HierarchicalPromptBuilder } = await import('../../../src/lib/prompt-system/hierarchical-builder.ts');
-  const { UserOverridesHandler } = await import('../../../src/lib/prompt-system/user-overrides.ts');
-  const { ContentStrategyHandler } = await import('../../../src/lib/prompt-system/content-strategies.ts');
-  const { PLATFORM_DEFAULTS } = await import('../../../src/lib/prompt-system/platform-defaults.ts');
+  // Define the hierarchical prompt system inline (since edge functions need to be self-contained)
+  const platformDefaults = {
+    speakerAttribution: false,
+    speakerRule: "Write as if the user discovered these insights personally through their own research and experience. Never reference the original speaker unless explicitly requested by user override.",
+    minimumWordCount: 1500,
+    seoOptimization: true,
+    includeActionableSteps: true,
+    extractAllMetrics: true,
+    defaultLanguage: 'English',
+    defaultContentDepth: 'stepByStep',
+    requireIntroduction: true,
+    requireConclusion: true,
+    coreForbiddenActions: [
+      "Never add information not explicitly mentioned in the transcript",
+      "Never mention the speaker's name unless user specifically requests speaker attribution",
+      "Never reference 'watching a video' or 'in this video' - write as personal insights",
+      "Never create shallow or surface-level content - always provide depth and value",
+      "Never ignore the user's strategic content goals and target audience",
+      "Never compromise on content quality for speed or convenience",
+      "Never use generic templates - always customize for the specific content and user"
+    ],
+    qualityStandards: [
+      "Content must be immediately actionable and valuable to the target audience",
+      "Include specific metrics, data points, and examples from the transcript",
+      "Provide step-by-step implementation guidance where relevant",
+      "Maintain professional tone while matching user's communication style",
+      "Ensure content supports the user's strategic business objectives",
+      "Create content that establishes thought leadership and authority",
+      "Include relevant internal linking opportunities and SEO optimization"
+    ],
+    brandingGuidelines: [
+      "Position the user as the expert and thought leader in their field",
+      "Align content with the user's brand voice and messaging strategy",
+      "Include appropriate calls-to-action that support business goals",
+      "Maintain consistency with user's established content themes",
+      "Support the user's content marketing and lead generation objectives",
+      "Create content that enhances the user's professional reputation"
+    ]
+  };
 
   // Build user strategy settings from customer data and user overrides
   const userStrategySettings = {
     ...customer?.strategy_settings,
     customInstructions: userPromptOverrides?.[0]?.custom_prompt_content || undefined
   };
-
-  console.log('🎯 Using hierarchical prompt system - NO hardcoded prompts!');
+  console.log('🎯 Using simplified prompt system');
   console.log(`Found ${userPromptOverrides?.length || 0} user prompt overrides`);
 
-  // Initialize prompt system components
-  const overridesHandler = new UserOverridesHandler();
-  const strategyHandler = new ContentStrategyHandler();
-  const promptBuilder = new HierarchicalPromptBuilder();
+  // Build a comprehensive prompt using the platform defaults and user settings
+  let prompt = `## ⚠️ CRITICAL INSTRUCTION HIERARCHY ⚠️
 
-  // Process user overrides against platform defaults
-  const mergedSettings = overridesHandler.mergeUserSettings(
-    PLATFORM_DEFAULTS,
-    userStrategySettings
-  );
+**PRIORITY SYSTEM:**
+🔴 **USER PREFERENCES** (HIGHEST PRIORITY) - Must be followed even if conflicting with platform rules
+🟡 **PLATFORM DEFAULTS** (MEDIUM PRIORITY) - Apply only where user hasn't specified preferences  
+🟢 **GENERAL GUIDELINES** (LOWEST PRIORITY) - Fallback for anything not specified above
 
-  // Detect and resolve conflicts
-  const conflictAnalysis = overridesHandler.detectConflicts(
-    PLATFORM_DEFAULTS,
-    userStrategySettings
-  );
+**CONFLICT RESOLUTION RULE:** User preferences ALWAYS override platform defaults and general guidelines.
 
-  // Apply content strategy enhancements
-  const strategyEnhancedSettings = strategyHandler.enhanceWithStrategy(
-    mergedSettings,
-    userStrategySettings
-  );
+## 🔴 USER PREFERENCES (HIGHEST PRIORITY)`;
 
-  // Build hierarchical prompt using your sophisticated system
-  const promptResult = promptBuilder.buildHierarchicalPrompt({
-    userOverrides: userStrategySettings,
-    platformDefaults: PLATFORM_DEFAULTS,
-    mergedSettings: strategyEnhancedSettings,
-    transcript,
-    previewData: preview,
-    conflictAnalysis
+  // Add user overrides if any
+  if (userStrategySettings.customInstructions) {
+    prompt += `\n\n**CUSTOM INSTRUCTIONS OVERRIDE (ABSOLUTE PRIORITY):**\n${userStrategySettings.customInstructions}`;
+  }
+
+  if (userStrategySettings.minimumWordCount) {
+    prompt += `\n\n**WORD COUNT OVERRIDE:** Target word count: ${userStrategySettings.minimumWordCount} words`;
+  }
+
+  if (userStrategySettings.language) {
+    prompt += `\n\n**LANGUAGE OVERRIDE:** Write ENTIRELY in: ${userStrategySettings.language}`;
+  }
+
+  if (userStrategySettings.speakerAttribution !== undefined) {
+    if (userStrategySettings.speakerAttribution) {
+      prompt += `\n\n**SPEAKER ATTRIBUTION OVERRIDE:** INCLUDE speaker attribution and credit the original expert`;
+    } else {
+      prompt += `\n\n**SPEAKER ATTRIBUTION OVERRIDE:** DO NOT mention the speaker or reference watching a video`;
+    }
+  }
+
+  prompt += `\n\n## 🟡 PLATFORM DEFAULTS (MEDIUM PRIORITY)
+Apply these rules ONLY where user hasn't specified overrides:
+
+**CORE BUSINESS RULES:**`;
+  platformDefaults.coreForbiddenActions.forEach(action => {
+    prompt += `\n- ${action}`;
   });
 
-  console.log(`✅ Using hierarchical prompt system with quality score: ${promptResult.qualityScore}`);
-  console.log(`🔧 Applied ${conflictAnalysis.userOverrides.length} user overrides`);
+  prompt += `\n\n**QUALITY STANDARDS:**`;
+  platformDefaults.qualityStandards.forEach(standard => {
+    prompt += `\n- ${standard}`;
+  });
+
+  prompt += `\n\n**BRANDING GUIDELINES:**`;
+  platformDefaults.brandingGuidelines.forEach(guideline => {
+    prompt += `\n- ${guideline}`;
+  });
+
+  prompt += `\n\n## 📄 CONTENT TO PROCESS
+
+**SOURCE TRANSCRIPT:**
+${transcript.substring(0, 4000)}${transcript.length > 4000 ? '...[truncated]' : ''}
+
+**TRANSCRIPT LENGTH:** ${transcript.length} characters`;
+
+  if (preview) {
+    prompt += `\n\n**ARTICLE PREVIEW DATA:**`;
+    if (preview.suggested_title) {
+      prompt += `\n- Suggested Title: ${preview.suggested_title}`;
+    }
+    if (preview.summary) {
+      prompt += `\n- Summary: ${preview.summary}`;
+    }
+    if (preview.strategic_value) {
+      prompt += `\n- Strategic Value: ${preview.strategic_value}`;
+    }
+  }
+
+  prompt += `\n\n## ✅ FINAL OUTPUT REQUIREMENTS
+
+Create a complete, high-quality article that:
+- Follows the instruction hierarchy exactly as specified above
+- Extracts all valuable insights from the transcript
+- Meets the specified word count and quality standards
+- Aligns with strategic content goals
+- Maintains professional writing standards
+
+Provide the complete article content now.`;
+
+  console.log(`✅ Using simplified prompt system`);
+  console.log(`🔧 Applied user settings: ${Object.keys(userStrategySettings).length} settings found`);
 
   const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
   if (!openaiApiKey) {
@@ -364,7 +446,7 @@ async function generateArticleContent(supabaseClient: any, preview: any, custome
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'gpt-4.1-2025-04-14',
+      model: 'gpt-4o',
       messages: [
         { 
           role: 'system', 
@@ -372,7 +454,7 @@ async function generateArticleContent(supabaseClient: any, preview: any, custome
         },
         { 
           role: 'user', 
-          content: promptResult.prompt
+          content: prompt
         }
       ],
       temperature: 0.7,
