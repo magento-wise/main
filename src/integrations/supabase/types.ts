@@ -3101,6 +3101,7 @@ export type Database = {
           error_count: number | null
           id: string
           is_active: boolean | null
+          last_error: string | null
           last_used_at: string | null
           updated_at: string | null
         }
@@ -3112,6 +3113,7 @@ export type Database = {
           error_count?: number | null
           id?: string
           is_active?: boolean | null
+          last_error?: string | null
           last_used_at?: string | null
           updated_at?: string | null
         }
@@ -3123,6 +3125,7 @@ export type Database = {
           error_count?: number | null
           id?: string
           is_active?: boolean | null
+          last_error?: string | null
           last_used_at?: string | null
           updated_at?: string | null
         }
