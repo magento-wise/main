@@ -104,17 +104,41 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
 
   const fetchPublishingQueue = async () => {
     try {
-      const { data, error } = await supabase
-        .from('publishing_queue')
-        .select(`
-          *,
-          article:articles_with_video_info(*)
-        `)
+      // Get customer ID first
+      const { data: customerData, error: customerError } = await supabase
+        .from('customers')
+        .select('id')
         .eq('user_id', user?.id)
-        .order('scheduled_date', { ascending: true });
+        .single();
+
+      if (customerError) throw customerError;
+
+      // Fetch articles that are in publishing queue (workflow_stage = 'publishing')
+      const { data, error } = await supabase
+        .from('articles_with_video_info')
+        .select('*')
+        .eq('customer_id', customerData.id)
+        .eq('workflow_stage', 'publishing')
+        .order('final_approval_at', { ascending: true });
 
       if (error) throw error;
-      setQueueItems(data || []);
+      
+      // Transform the data to match the expected structure
+      const transformedItems = (data || []).map(article => ({
+        id: article.id,
+        article_id: article.id,
+        customer_id: article.customer_id,
+        user_id: user?.id,
+        scheduled_date: article.scheduled_publish_date || article.final_approval_at || article.created_at,
+        publish_method: article.auto_publish_enabled ? 'auto' : 'manual',
+        status: 'pending',
+        created_at: article.final_approval_at || article.created_at,
+        updated_at: article.enhanced_at || article.created_at,
+        wordpress_settings: {},
+        article: article
+      }));
+      
+      setQueueItems(transformedItems);
     } catch (error) {
       console.error('Error fetching publishing queue:', error);
       toast({
@@ -129,43 +153,49 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
 
   const fetchStats = async () => {
     try {
-      // Get ready to publish count
-      const { count: readyCount } = await supabase
-        .from('publishing_queue')
-        .select('*', { count: 'exact', head: true })
+      // Get customer ID first
+      const { data: customerData, error: customerError } = await supabase
+        .from('customers')
+        .select('id')
         .eq('user_id', user?.id)
-        .eq('status', 'pending');
+        .single();
 
-      // Get scheduled count
-      const { count: scheduledCount } = await supabase
-        .from('publishing_queue')
+      if (customerError) throw customerError;
+
+      // Get ready to publish count (articles in publishing workflow stage)
+      const { count: readyCount } = await supabase
+        .from('articles')
         .select('*', { count: 'exact', head: true })
-        .eq('user_id', user?.id)
-        .in('status', ['pending', 'scheduled']);
+        .eq('customer_id', customerData.id)
+        .eq('workflow_stage', 'publishing');
+
+      // Get scheduled count (same as ready for now)
+      const scheduledCount = readyCount;
 
       // Get published today count
       const today = new Date().toISOString().split('T')[0];
       const { count: publishedToday } = await supabase
-        .from('publishing_queue')
+        .from('articles')
         .select('*', { count: 'exact', head: true })
-        .eq('user_id', user?.id)
-        .eq('status', 'published')
-        .gte('updated_at', today);
+        .eq('customer_id', customerData.id)
+        .eq('workflow_stage', 'published')
+        .gte('published_at', today);
 
-      // Get next publication
+      // Get next publication (find articles with scheduled dates)
       const { data: nextPub } = await supabase
-        .from('publishing_queue')
-        .select('scheduled_date')
-        .eq('user_id', user?.id)
-        .in('status', ['pending', 'scheduled'])
-        .order('scheduled_date', { ascending: true })
+        .from('articles')
+        .select('scheduled_publish_date, final_approval_at')
+        .eq('customer_id', customerData.id)
+        .eq('workflow_stage', 'publishing')
+        .not('scheduled_publish_date', 'is', null)
+        .order('scheduled_publish_date', { ascending: true })
         .limit(1);
 
       setStats({
         total_ready: readyCount || 0,
         total_scheduled: scheduledCount || 0,
         published_today: publishedToday || 0,
-        next_publication: nextPub?.[0]?.scheduled_date || null
+        next_publication: nextPub?.[0]?.scheduled_publish_date || null
       });
     } catch (error) {
       console.error('Error fetching stats:', error);
@@ -175,8 +205,11 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
   const handlePublishNow = async (itemIds: string[]) => {
     try {
       const { error } = await supabase
-        .from('publishing_queue')
-        .update({ status: 'publishing' })
+        .from('articles')
+        .update({ 
+          workflow_stage: 'published',
+          published_at: new Date().toISOString()
+        })
         .in('id', itemIds);
 
       if (error) throw error;
@@ -201,15 +234,18 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
   const handleRemoveFromQueue = async (itemIds: string[]) => {
     try {
       const { error } = await supabase
-        .from('publishing_queue')
-        .delete()
+        .from('articles')
+        .update({ 
+          workflow_stage: 'awaiting_final_approval',
+          final_approval_at: null
+        })
         .in('id', itemIds);
 
       if (error) throw error;
 
       toast({
         title: "Removed from Queue",
-        description: `${itemIds.length} article(s) removed from publishing queue.`
+        description: `${itemIds.length} article(s) moved back to final approval stage.`
       });
 
       await fetchPublishingQueue();
