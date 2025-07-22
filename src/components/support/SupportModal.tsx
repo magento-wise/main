@@ -4,6 +4,7 @@ import { Save } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -30,6 +31,9 @@ export const SupportModal = ({ isOpen, onClose }: SupportModalProps) => {
               </span>
             )}
           </DialogTitle>
+          <DialogDescription>
+            Submit a support ticket and we'll help you resolve any issues you're experiencing.
+          </DialogDescription>
         </DialogHeader>
 
         <SupportForm 
