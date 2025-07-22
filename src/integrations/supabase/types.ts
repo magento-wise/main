@@ -3608,6 +3608,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      manual_approve_preview: {
+        Args: { preview_id: string }
+        Returns: Json
+      }
       process_payment: {
         Args: { user_id: string; amount: number }
         Returns: undefined

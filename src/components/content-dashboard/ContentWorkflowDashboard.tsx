@@ -222,8 +222,8 @@ const ContentWorkflowDashboard = () => {
       
       console.log('🔧 Making database request to approve preview...');
       
-      // Use the atomic approval function to avoid trigger conflicts
-      const { data, error: updateError } = await supabase.rpc('approve_preview_safely', {
+      // Use the new manual approve function to avoid trigger issues
+      const { data, error: updateError } = await supabase.rpc('manual_approve_preview', {
         preview_id: previewId
       });
 

@@ -657,10 +657,10 @@ const AuthorityDashboard = () => {
 
       // Handle different approval types based on current stage
       if (activeStage === 'processing') {
-        // Use atomic RPC function to avoid tuple modification conflicts
+        // Use manual approve function to avoid trigger issues
         const {
           error: approvalError
-        } = await supabase.rpc('approve_preview_safely', {
+        } = await supabase.rpc('manual_approve_preview', {
           preview_id: articleId
         });
         if (approvalError) throw approvalError;
@@ -1147,10 +1147,10 @@ const AuthorityDashboard = () => {
       // Step 3: Card Transition (0.5 seconds)
       setAnimationStep('complete');
 
-      // Use atomic RPC function to avoid tuple modification conflicts
+      // Use manual approve function to avoid trigger issues
       const {
         error
-      } = await supabase.rpc('approve_preview_safely', {
+      } = await supabase.rpc('manual_approve_preview', {
         preview_id: itemId
       });
       if (error) {
