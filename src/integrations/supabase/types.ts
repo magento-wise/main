@@ -2219,6 +2219,48 @@ export type Database = {
         }
         Relationships: []
       }
+      security_events: {
+        Row: {
+          created_at: string | null
+          event_data: Json | null
+          event_type: string
+          id: string
+          ip_address: unknown | null
+          resolved: boolean | null
+          resolved_at: string | null
+          resolved_by: string | null
+          severity: string
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          event_data?: Json | null
+          event_type: string
+          id?: string
+          ip_address?: unknown | null
+          resolved?: boolean | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          severity?: string
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          event_data?: Json | null
+          event_type?: string
+          id?: string
+          ip_address?: unknown | null
+          resolved?: boolean | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          severity?: string
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       seo_keywords: {
         Row: {
           created_at: string
@@ -3542,6 +3584,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      log_security_event: {
+        Args: {
+          p_event_type: string
+          p_severity?: string
+          p_event_data?: Json
+          p_user_id?: string
+          p_ip_address?: unknown
+        }
+        Returns: undefined
+      }
       process_payment: {
         Args: { user_id: string; amount: number }
         Returns: undefined
@@ -3557,6 +3609,15 @@ export type Database = {
       rotate_api_key_safely: {
         Args: { p_key_id: string; p_new_key: string }
         Returns: boolean
+      }
+      run_security_health_check: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          check_name: string
+          status: string
+          details: Json
+          severity: string
+        }[]
       }
       set_featured_banner: {
         Args: { article_uuid: string; banner_uuid: string }

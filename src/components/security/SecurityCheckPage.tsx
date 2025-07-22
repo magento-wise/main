@@ -5,7 +5,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Shield, ShieldOff, User, UserX, Lock, LockOpen } from 'lucide-react';
+import { Shield, ShieldOff, User, UserX, Lock, LockOpen, Database, RefreshCw, Eye } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { logAuditAction } from '@/utils/securityUtils';
@@ -17,9 +17,18 @@ interface SecurityCheck {
   details?: string;
 }
 
+interface HealthCheckResult {
+  check_name: string;
+  status: string;
+  details: any;
+  severity: string;
+}
+
 const SecurityCheckPage = () => {
   const [checks, setChecks] = useState<SecurityCheck[]>([]);
+  const [healthChecks, setHealthChecks] = useState<HealthCheckResult[]>([]);
   const [isRunning, setIsRunning] = useState(false);
+  const [isRunningHealthCheck, setIsRunningHealthCheck] = useState(false);
   const [testUserId, setTestUserId] = useState('');
   const [emergencyMode, setEmergencyMode] = useState(false);
 
@@ -166,6 +175,64 @@ const SecurityCheckPage = () => {
     }
   };
 
+  const runComprehensiveHealthCheck = async () => {
+    setIsRunningHealthCheck(true);
+    
+    try {
+      const { data, error } = await supabase.rpc('run_security_health_check');
+      
+      if (error) {
+        toast({
+          title: "Health Check Error",
+          description: error.message,
+          variant: "destructive"
+        });
+      } else {
+        setHealthChecks(data || []);
+        
+        // Check for critical issues
+        const criticalIssues = data?.filter((check: HealthCheckResult) => 
+          check.severity === 'critical' || check.status === 'FAIL'
+        );
+        
+        if (criticalIssues && criticalIssues.length > 0) {
+          toast({
+            title: "🚨 CRITICAL SECURITY ISSUES DETECTED",
+            description: `${criticalIssues.length} critical security issue(s) found!`,
+            variant: "destructive"
+          });
+        } else {
+          toast({
+            title: "✅ Security Health Check Complete",
+            description: "All security checks passed successfully",
+          });
+        }
+      }
+      
+      // Log the health check
+      await logAuditAction(
+        'COMPREHENSIVE_HEALTH_CHECK_PERFORMED',
+        undefined,
+        undefined,
+        undefined,
+        { 
+          checksPerformed: data?.length || 0,
+          timestamp: new Date().toISOString(),
+          results: data
+        }
+      );
+      
+    } catch (error: any) {
+      toast({
+        title: "Health Check Failed",
+        description: "Failed to run comprehensive security check",
+        variant: "destructive"
+      });
+    } finally {
+      setIsRunningHealthCheck(false);
+    }
+  };
+
   const toggleEmergencyMode = async () => {
     const newMode = !emergencyMode;
     setEmergencyMode(newMode);
@@ -301,6 +368,96 @@ const SecurityCheckPage = () => {
                   <p className="text-sm text-gray-300 mt-1">{check.message}</p>
                   {check.details && (
                     <p className="text-xs text-gray-400 mt-1">{check.details}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Comprehensive Health Check */}
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center">
+            <Database className="w-5 h-5 mr-2" />
+            Comprehensive Security Health Check
+          </CardTitle>
+          <CardDescription className="text-gray-300">
+            Run comprehensive database and security configuration checks
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Button 
+            onClick={runComprehensiveHealthCheck}
+            disabled={isRunningHealthCheck}
+            className="bg-purple-600 hover:bg-purple-700"
+          >
+            {isRunningHealthCheck ? (
+              <>
+                <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                Running Health Check...
+              </>
+            ) : (
+              <>
+                <Database className="w-4 h-4 mr-2" />
+                Run Comprehensive Check
+              </>
+            )}
+          </Button>
+
+          {healthChecks.length > 0 && (
+            <div className="space-y-3">
+              {healthChecks.map((check, index) => (
+                <div 
+                  key={index}
+                  className={`p-3 rounded-lg border ${
+                    check.status === 'PASS' 
+                      ? 'bg-green-500/10 border-green-500/20'
+                      : check.status === 'FAIL'
+                      ? 'bg-red-500/10 border-red-500/20'
+                      : 'bg-blue-500/10 border-blue-500/20'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-2">
+                      {check.status === 'PASS' ? (
+                        <Shield className="w-4 h-4 text-green-500" />
+                      ) : check.status === 'FAIL' ? (
+                        <ShieldOff className="w-4 h-4 text-red-500" />
+                      ) : (
+                        <Eye className="w-4 h-4 text-blue-500" />
+                      )}
+                      <span className="text-white font-medium">{check.check_name}</span>
+                    </div>
+                    <Badge 
+                      variant={check.status === 'PASS' ? "default" : 
+                               check.status === 'FAIL' ? "destructive" : "secondary"}
+                    >
+                      {check.status}
+                    </Badge>
+                  </div>
+                  
+                  {check.details && (
+                    <div className="mt-2 text-sm text-gray-300">
+                      <div className="grid grid-cols-2 gap-2">
+                        {Object.entries(check.details).map(([key, value]) => (
+                          <div key={key} className="flex justify-between">
+                            <span className="text-gray-400 capitalize">
+                              {key.replace(/_/g, ' ')}:
+                            </span>
+                            <span className="text-white">
+                              {typeof value === 'boolean' 
+                                ? (value ? '✅' : '❌')
+                                : Array.isArray(value)
+                                ? value.join(', ')
+                                : String(value)
+                              }
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   )}
                 </div>
               ))}
