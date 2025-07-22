@@ -1448,9 +1448,9 @@ const AuthorityDashboard = () => {
                       Clear search
                     </Button>}
                 </div>
-              </div> : getArticlesByStage(activeStage).filter(() => activeStage !== 'publishing').map((item, index) => {
+              </div> : getArticlesByStage(activeStage).map((item, index) => {
               const stageConfig = stages.find(s => s.id === activeStage);
-              return <Card key={item.id || index} className={`bg-slate-800/90 relative ${activeStage === 'processing' ? 'border-blue-500/50 shadow-lg shadow-blue-500/20' : activeStage === 'awaiting_final_approval' ? 'border-green-500/50 shadow-lg shadow-green-500/20' : activeStage === 'publishing' ? 'border-indigo-500/50 shadow-lg shadow-indigo-500/20' : activeStage === 'published' ? 'border-emerald-500/50 shadow-lg shadow-emerald-500/20' : 'border-white/10'} group hover:shadow-lg hover:shadow-${activeStage === 'processing' ? 'blue' : activeStage === 'awaiting_final_approval' ? 'green' : activeStage === 'publishing' ? 'indigo' : activeStage === 'published' ? 'emerald' : 'white'}-500/30 transition-all duration-200 ${approvingId === item.id ? animationStep === 'initial' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'transition' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'complete' ? 'animate-fade-out' : '' : ''} ${approvingId === item.id && animationStep === 'complete' ? 'animate-[slideOut_0.5s_ease-in-out_forwards] opacity-0 translate-x-full' : ''} ${rejectingId === item.id ? rejectAnimationStep === 'initial' ? 'border-red-400 shadow-red-400/50 shadow-lg animate-pulse' : rejectAnimationStep === 'fadeOut' ? 'animate-[fadeOutSlideUp_0.5s_ease-in-out_forwards] opacity-0 -translate-y-4 scale-95' : rejectAnimationStep === 'complete' ? 'hidden' : '' : ''}`} style={{
+              return <Card key={item.id || index} className={`bg-slate-800/90 relative ${activeStage === 'processing' ? 'border-blue-500/50 shadow-lg shadow-blue-500/20' : activeStage === 'awaiting_final_approval' ? 'border-green-500/50 shadow-lg shadow-green-500/20' : activeStage === 'published' ? 'border-emerald-500/50 shadow-lg shadow-emerald-500/20' : 'border-white/10'} group hover:shadow-lg hover:shadow-${activeStage === 'processing' ? 'blue' : activeStage === 'awaiting_final_approval' ? 'green' : activeStage === 'published' ? 'emerald' : 'white'}-500/30 transition-all duration-200 ${approvingId === item.id ? animationStep === 'initial' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'transition' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'complete' ? 'animate-fade-out' : '' : ''} ${approvingId === item.id && animationStep === 'complete' ? 'animate-[slideOut_0.5s_ease-in-out_forwards] opacity-0 translate-x-full' : ''} ${rejectingId === item.id ? rejectAnimationStep === 'initial' ? 'border-red-400 shadow-red-400/50 shadow-lg animate-pulse' : rejectAnimationStep === 'fadeOut' ? 'animate-[fadeOutSlideUp_0.5s_ease-in-out_forwards] opacity-0 -translate-y-4 scale-95' : rejectAnimationStep === 'complete' ? 'hidden' : '' : ''}`} style={{
                 transition: approvingId === item.id && animationStep === 'complete' || rejectingId === item.id && rejectAnimationStep === 'fadeOut' ? 'all 0.5s ease-in-out' : 'all 0.2s ease-in-out'
               }}>
                     {/* Channel Management Icon - Top Right Corner */}
@@ -1532,9 +1532,9 @@ const AuthorityDashboard = () => {
                       {/* Content */}
                       <div className={`${viewMode === 'list' && item.video_id ? 'lg:col-span-10' : 'flex-1'}`}>
                         <div className="flex items-center gap-3 mb-3">
-                          <div className={`w-2 h-2 rounded-full ${activeStage === 'processing' ? 'bg-blue-400 animate-pulse' : activeStage === 'awaiting_final_approval' ? 'bg-green-400' : activeStage === 'publishing' ? 'bg-indigo-400' : activeStage === 'published' ? 'bg-emerald-400' : 'bg-gray-400'}`} />
-                           <Badge variant="outline" className={`${activeStage === 'processing' ? 'text-blue-400 border-blue-600 bg-blue-900/30' : activeStage === 'awaiting_final_approval' ? 'text-green-400 border-green-600 bg-green-900/30' : activeStage === 'publishing' ? 'text-indigo-400 border-indigo-600 bg-indigo-900/30' : activeStage === 'published' ? 'text-emerald-400 border-emerald-600 bg-emerald-900/30' : 'text-gray-400 border-gray-600 bg-gray-900/30'}`}>
-                             {activeStage === 'processing' ? 'Processing & Generation' : activeStage === 'awaiting_final_approval' ? 'Final Review' : activeStage === 'publishing' ? 'Publishing Queue' : activeStage === 'published' ? 'Published' : 'Active'}
+                          <div className={`w-2 h-2 rounded-full ${activeStage === 'processing' ? 'bg-blue-400 animate-pulse' : activeStage === 'awaiting_final_approval' ? 'bg-green-400' : activeStage === 'published' ? 'bg-emerald-400' : 'bg-gray-400'}`} />
+                           <Badge variant="outline" className={`${activeStage === 'processing' ? 'text-blue-400 border-blue-600 bg-blue-900/30' : activeStage === 'awaiting_final_approval' ? 'text-green-400 border-green-600 bg-green-900/30' : activeStage === 'published' ? 'text-emerald-400 border-emerald-600 bg-emerald-900/30' : 'text-gray-400 border-gray-600 bg-gray-900/30'}`}>
+                             {activeStage === 'processing' ? 'Processing & Generation' : activeStage === 'awaiting_final_approval' ? 'Final Review' : activeStage === 'published' ? 'Published' : 'Active'}
                            </Badge>
                            <CustomInstructionsIndicator articleId={item.id} customerId={customerId || ''} userId={user?.id || ''} />
                           <span className="text-xs text-slate-400">
@@ -1712,18 +1712,8 @@ const AuthorityDashboard = () => {
                                      <FileText className="w-4 h-4 mr-2" />
                                      {item.content ? 'Review Article' : 'Generating...'}
                                    </Button>
-                                   
-                                   {/* Add reject X button for publishing stage */}
-                                   {activeStage === 'publishing' && <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" variant="ghost" style={{
-                                backgroundColor: '#fecaca',
-                                color: '#991b1b',
-                                borderRadius: '6px',
-                                padding: '8px 12px',
-                                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                                transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
-                              }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
-                                       <X className="w-4 h-4" />
-                                     </Button>}
+                                    
+                                     {/* Note: Reject button not needed for non-publishing stages */}
                                  </div>}
                              </div> : <div className="col-span-2">
                                   {/* Stage Action Buttons Component */}
