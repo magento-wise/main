@@ -62,7 +62,14 @@ export const useArticleData = ({
       }
 
       if (statusFilter !== 'all') {
-        query = query.eq('status', statusFilter as ContentStatus);
+        // Check if the filter is a workflow stage or a status
+        const workflowStageFilters = ['awaiting_final_approval', 'awaiting_banner_approval', 'generating_banner', 'queued_for_generation'];
+        
+        if (workflowStageFilters.includes(statusFilter)) {
+          query = query.eq('workflow_stage', statusFilter);
+        } else {
+          query = query.eq('status', statusFilter as ContentStatus);
+        }
       }
 
       if (channelFilter !== 'all') {

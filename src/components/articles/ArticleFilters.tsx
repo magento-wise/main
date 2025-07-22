@@ -110,6 +110,10 @@ export const ArticleFilters = ({
                     <SelectItem value="approved">Approved</SelectItem>
                     <SelectItem value="published">Published</SelectItem>
                     <SelectItem value="rejected">Rejected</SelectItem>
+                    <SelectItem value="awaiting_final_approval">Awaiting Final Approval</SelectItem>
+                    <SelectItem value="awaiting_banner_approval">Awaiting Banner Approval</SelectItem>
+                    <SelectItem value="generating_banner">Generating Banner</SelectItem>
+                    <SelectItem value="queued_for_generation">Queued for Generation</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
