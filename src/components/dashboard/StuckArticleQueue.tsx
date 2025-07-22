@@ -26,7 +26,7 @@ interface StuckArticleQueueProps {
 const StuckArticleQueue: React.FC<StuckArticleQueueProps> = ({ className }) => {
   const navigate = useNavigate();
   const { stuckArticles, totalStuck, isLoading, refetch, retryArticle, retryBulkArticles } = useStuckArticleDetection();
-  const [isRetrying, setIsRetrying] = useState<string | null>(null);
+  const [retryingArticles, setRetryingArticles] = useState<Set<string>>(new Set());
   const [isBulkRetrying, setIsBulkRetrying] = useState(false);
   const [selectedArticles, setSelectedArticles] = useState<Set<string>>(new Set());
 
@@ -89,7 +89,8 @@ const StuckArticleQueue: React.FC<StuckArticleQueueProps> = ({ className }) => {
       return;
     }
 
-    setIsRetrying(article.id);
+    // Add article to retrying set
+    setRetryingArticles(prev => new Set(prev).add(article.id));
     
     try {
       const success = await retryArticle(article.id);
@@ -115,7 +116,12 @@ const StuckArticleQueue: React.FC<StuckArticleQueueProps> = ({ className }) => {
         variant: "destructive",
       });
     } finally {
-      setIsRetrying(null);
+      // Remove article from retrying set
+      setRetryingArticles(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(article.id);
+        return newSet;
+      });
     }
   };
 
@@ -348,10 +354,10 @@ const StuckArticleQueue: React.FC<StuckArticleQueueProps> = ({ className }) => {
                           variant="outline"
                           size="sm"
                           onClick={() => handleRetryArticle(article)}
-                          disabled={isRetrying === article.id}
+                          disabled={retryingArticles.has(article.id)}
                           className="border-green-600 text-green-400 hover:bg-green-600/10"
                         >
-                          {isRetrying === article.id ? (
+                          {retryingArticles.has(article.id) ? (
                             <>
                               <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
                               Retrying...
