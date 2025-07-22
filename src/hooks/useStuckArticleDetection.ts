@@ -46,7 +46,7 @@ const getStageDisplayName = (workflow_stage: string, status: string): string => 
 };
 
 const canRetryStage = (workflow_stage: string): boolean => {
-  return ['queued_for_generation', 'generating', 'generating_banner', 'awaiting_banner_approval'].includes(workflow_stage);
+  return ['queued_for_generation', 'generating', 'generating_banner', 'awaiting_banner_approval', 'awaiting_final_approval'].includes(workflow_stage);
 };
 
 export const useStuckArticleDetection = (): StuckArticleDetectionResult => {
@@ -187,6 +187,23 @@ export const useStuckArticleDetection = (): StuckArticleDetectionResult => {
 
         if (error) {
           console.error('Banner generation retry error:', error);
+          return false;
+        }
+
+        return true;
+      } else if (article.workflow_stage === 'awaiting_final_approval') {
+        // Trigger banner generation for articles stuck in final approval stage
+        const { data, error } = await supabase.functions.invoke('auto-banner-generation', {
+          body: {
+            articleId: articleId,
+            userId: user?.id,
+            customerId: customer.id,
+            retry: true
+          }
+        });
+
+        if (error) {
+          console.error('Banner generation retry error for final approval stage:', error);
           return false;
         }
 
