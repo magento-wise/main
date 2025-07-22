@@ -131,7 +131,7 @@ const ArticleBannerPreview: React.FC<ArticleBannerPreviewProps> = ({
                 onClick={() => setShowBannerModal(true)}
                 size="sm"
                 variant="outline"
-                className="border-white/20 text-white hover:bg-white/10 flex-shrink-0"
+                className="border-white/20 text-white hover:bg-white/10 flex-shrink-0 h-9"
               >
                 <Eye className="w-3 h-3 mr-1" />
                 Review
@@ -144,7 +144,7 @@ const ArticleBannerPreview: React.FC<ArticleBannerPreviewProps> = ({
             onClick={() => generateBannerForArticle(articleId, articleTitle)}
             disabled={isGenerating}
             size="sm"
-            className="bg-purple-600 hover:bg-purple-700 text-white flex-shrink-0"
+            className="bg-purple-600 hover:bg-purple-700 text-white flex-shrink-0 h-9"
           >
             {isGenerating ? (
               <>
