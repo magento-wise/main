@@ -155,31 +155,12 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
 
       if (!preview) throw new Error('Preview not found');
 
-      // Update preview status to approved
-      const { error: updateError } = await supabase
-        .from('article_previews')
-        .update({
-          status: 'approved',
-          approved_at: new Date().toISOString(),
-          moved_to_generation_at: new Date().toISOString(),
-        })
-        .eq('id', previewId);
+      // Use the safe RPC function to handle the approval
+      const { data: result, error: rpcError } = await supabase.rpc('manual_approve_preview', {
+        preview_id: previewId
+      });
 
-      if (updateError) throw updateError;
-
-      // Create new article in queued_for_generation stage
-      const { error: insertError } = await supabase
-        .from('articles')
-        .insert({
-          customer_id: preview.customer_id,
-          title: preview.suggested_title,
-          preview_id: previewId,
-          workflow_stage: 'queued_for_generation',
-          queued_for_generation_at: new Date().toISOString(),
-          status: 'pending'
-        });
-
-      if (insertError) throw insertError;
+      if (rpcError) throw rpcError;
 
       return { previewId, title: preview.suggested_title };
     },

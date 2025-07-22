@@ -107,40 +107,12 @@ async function performSingleAction(action: BulkActionType, itemId: string, stage
 async function performNewSuggestionsAction(action: BulkActionType, previewId: string) {
   switch (action) {
     case 'approve':
-      // Get preview data
-      const { data: preview } = await supabase
-        .from('article_previews')
-        .select('suggested_title, customer_id, user_id')
-        .eq('id', previewId)
-        .single();
+      // Use manual_approve_preview RPC function for safe approval
+      const { data: result, error: rpcError } = await supabase.rpc('manual_approve_preview', {
+        preview_id: previewId
+      });
 
-      if (!preview) throw new Error('Preview not found');
-
-      // Update preview status
-      const { error: updateError } = await supabase
-        .from('article_previews')
-        .update({
-          status: 'approved',
-          approved_at: new Date().toISOString(),
-          moved_to_generation_at: new Date().toISOString(),
-        })
-        .eq('id', previewId);
-
-      if (updateError) throw updateError;
-
-      // Create new article
-      const { error: insertError } = await supabase
-        .from('articles')
-        .insert({
-          customer_id: preview.customer_id,
-          title: preview.suggested_title,
-          preview_id: previewId,
-          workflow_stage: 'queued_for_generation',
-          queued_for_generation_at: new Date().toISOString(),
-          status: 'pending'
-        });
-
-      if (insertError) throw insertError;
+      if (rpcError) throw rpcError;
       break;
 
     case 'reject':
