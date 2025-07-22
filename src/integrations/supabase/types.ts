@@ -311,7 +311,15 @@ export type Database = {
           user_id?: string
           validation_status?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "fk_api_key_validations_user_api_keys"
+            columns: ["api_key_id"]
+            isOneToOne: false
+            referencedRelation: "user_api_keys"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       article_banners: {
         Row: {
