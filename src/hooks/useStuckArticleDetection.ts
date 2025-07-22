@@ -21,6 +21,7 @@ interface StuckArticleDetectionResult {
   error: string | null;
   refetch: () => Promise<void>;
   retryArticle: (articleId: string) => Promise<boolean>;
+  retryBulkArticles: (articleIds: string[]) => Promise<{ success: number; failed: number; errors: string[] }>;
 }
 
 const STUCK_THRESHOLD_MINUTES = 15;
@@ -199,6 +200,22 @@ export const useStuckArticleDetection = (): StuckArticleDetectionResult => {
     }
   };
 
+  const retryBulkArticles = async (articleIds: string[]): Promise<{ success: number; failed: number; errors: string[] }> => {
+    const results = { success: 0, failed: 0, errors: [] as string[] };
+    
+    for (const articleId of articleIds) {
+      const success = await retryArticle(articleId);
+      if (success) {
+        results.success++;
+      } else {
+        results.failed++;
+        results.errors.push(`Failed to retry article: ${articleId}`);
+      }
+    }
+    
+    return results;
+  };
+
   // Auto-refresh every 60 seconds
   useEffect(() => {
     if (user) {
@@ -214,6 +231,7 @@ export const useStuckArticleDetection = (): StuckArticleDetectionResult => {
     isLoading,
     error,
     refetch: detectStuckArticles,
-    retryArticle
+    retryArticle,
+    retryBulkArticles
   };
 };

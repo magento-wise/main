@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { 
   AlertTriangle, 
   Clock, 
@@ -10,7 +11,9 @@ import {
   AlertCircle,
   Timer,
   PlayCircle,
-  ExternalLink
+  ExternalLink,
+  CheckSquare,
+  Square
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useStuckArticleDetection, StuckArticle } from '@/hooks/useStuckArticleDetection';
@@ -22,8 +25,10 @@ interface StuckArticleQueueProps {
 
 const StuckArticleQueue: React.FC<StuckArticleQueueProps> = ({ className }) => {
   const navigate = useNavigate();
-  const { stuckArticles, totalStuck, isLoading, refetch, retryArticle } = useStuckArticleDetection();
+  const { stuckArticles, totalStuck, isLoading, refetch, retryArticle, retryBulkArticles } = useStuckArticleDetection();
   const [isRetrying, setIsRetrying] = useState<string | null>(null);
+  const [isBulkRetrying, setIsBulkRetrying] = useState(false);
+  const [selectedArticles, setSelectedArticles] = useState<Set<string>>(new Set());
 
   const formatDuration = (minutes: number): string => {
     if (minutes < 60) return `${minutes}m`;
@@ -45,6 +50,33 @@ const StuckArticleQueue: React.FC<StuckArticleQueueProps> = ({ className }) => {
     if (minutes >= 180) return <Badge variant="destructive" className="text-xs">CRITICAL</Badge>;
     if (minutes >= 60) return <Badge variant="secondary" className="text-xs bg-orange-500/20 text-orange-300 border-orange-500/30">HIGH</Badge>;
     return <Badge variant="secondary" className="text-xs bg-yellow-500/20 text-yellow-300 border-yellow-500/30">MEDIUM</Badge>;
+  };
+
+  // Compute selected articles that can be retried
+  const retryableSelectedArticles = useMemo(() => {
+    return Array.from(selectedArticles)
+      .map(id => stuckArticles.find(article => article.id === id))
+      .filter((article): article is StuckArticle => !!article && article.can_retry);
+  }, [selectedArticles, stuckArticles]);
+
+  // Handle select all toggle
+  const handleSelectAll = () => {
+    if (selectedArticles.size === stuckArticles.length) {
+      setSelectedArticles(new Set());
+    } else {
+      setSelectedArticles(new Set(stuckArticles.map(article => article.id)));
+    }
+  };
+
+  // Handle individual article selection
+  const handleArticleSelect = (articleId: string) => {
+    const newSelected = new Set(selectedArticles);
+    if (newSelected.has(articleId)) {
+      newSelected.delete(articleId);
+    } else {
+      newSelected.add(articleId);
+    }
+    setSelectedArticles(newSelected);
   };
 
   const handleRetryArticle = async (article: StuckArticle) => {
@@ -84,6 +116,49 @@ const StuckArticleQueue: React.FC<StuckArticleQueueProps> = ({ className }) => {
       });
     } finally {
       setIsRetrying(null);
+    }
+  };
+
+  const handleBulkRetry = async () => {
+    if (retryableSelectedArticles.length === 0) {
+      toast({
+        title: "No Articles Selected",
+        description: "Please select articles that can be retried.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsBulkRetrying(true);
+
+    try {
+      const articleIds = retryableSelectedArticles.map(article => article.id);
+      const results = await retryBulkArticles(articleIds);
+      
+      if (results.success > 0) {
+        toast({
+          title: "Bulk Retry Initiated",
+          description: `${results.success} article(s) queued for retry. ${results.failed > 0 ? `${results.failed} failed.` : ''}`,
+        });
+        
+        // Clear selections and refresh
+        setSelectedArticles(new Set());
+        setTimeout(refetch, 2000);
+      } else {
+        toast({
+          title: "Bulk Retry Failed",
+          description: "No articles could be retried. Check individual article status.",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Bulk Retry Error",
+        description: "An error occurred during bulk retry operation.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsBulkRetrying(false);
     }
   };
 
@@ -160,32 +235,99 @@ const StuckArticleQueue: React.FC<StuckArticleQueueProps> = ({ className }) => {
             </Button>
           </div>
 
+          {/* Bulk Actions */}
+          {stuckArticles.length > 0 && (
+            <Card className="bg-blue-500/5 border-blue-500/20">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        checked={selectedArticles.size === stuckArticles.length && stuckArticles.length > 0}
+                        onCheckedChange={handleSelectAll}
+                        className="border-gray-500"
+                      />
+                      <span className="text-sm text-gray-300">
+                        Select All ({selectedArticles.size} selected)
+                      </span>
+                    </div>
+                    {selectedArticles.size > 0 && (
+                      <Badge variant="outline" className="bg-blue-500/10 text-blue-300 border-blue-500/30">
+                        {retryableSelectedArticles.length} retryable
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    {selectedArticles.size > 0 && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSelectedArticles(new Set())}
+                        className="border-gray-600 text-gray-300 hover:bg-gray-700"
+                      >
+                        Clear Selection
+                      </Button>
+                    )}
+                    {retryableSelectedArticles.length > 0 && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleBulkRetry}
+                        disabled={isBulkRetrying}
+                        className="border-green-600 text-green-400 hover:bg-green-600/10"
+                      >
+                        {isBulkRetrying ? (
+                          <>
+                            <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
+                            Retrying...
+                          </>
+                        ) : (
+                          <>
+                            <PlayCircle className="w-4 h-4 mr-1" />
+                            Bulk Retry ({retryableSelectedArticles.length})
+                          </>
+                        )}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           {/* Stuck Articles List */}
           <div className="space-y-3">
             {stuckArticles.map((article) => (
               <Card key={article.id} className={`bg-gray-800/50 backdrop-blur-sm border-2 ${getSeverityColor(article.stuck_duration_minutes)}`}>
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-2">
-                        <h3 className="text-white font-medium truncate max-w-md" title={article.title}>
-                          {article.title}
-                        </h3>
-                        {getSeverityBadge(article.stuck_duration_minutes)}
-                      </div>
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <Checkbox
+                        checked={selectedArticles.has(article.id)}
+                        onCheckedChange={() => handleArticleSelect(article.id)}
+                        className="border-gray-500 mt-1"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-2">
+                          <h3 className="text-white font-medium truncate max-w-md" title={article.title}>
+                            {article.title}
+                          </h3>
+                          {getSeverityBadge(article.stuck_duration_minutes)}
+                        </div>
                       
-                      <div className="flex items-center gap-4 text-sm text-gray-400">
-                        <div className="flex items-center gap-1">
-                          <AlertCircle className="w-4 h-4" />
-                          <span>Stage: {article.stage_display_name}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Timer className="w-4 h-4" />
-                          <span>Stuck for: {formatDuration(article.stuck_duration_minutes)}</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Clock className="w-4 h-4" />
-                          <span>Since: {new Date(article.last_updated).toLocaleString()}</span>
+                        <div className="flex items-center gap-4 text-sm text-gray-400">
+                          <div className="flex items-center gap-1">
+                            <AlertCircle className="w-4 h-4" />
+                            <span>Stage: {article.stage_display_name}</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Timer className="w-4 h-4" />
+                            <span>Stuck for: {formatDuration(article.stuck_duration_minutes)}</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Clock className="w-4 h-4" />
+                            <span>Since: {new Date(article.last_updated).toLocaleString()}</span>
+                          </div>
                         </div>
                       </div>
                     </div>
