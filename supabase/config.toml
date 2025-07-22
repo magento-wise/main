@@ -100,3 +100,9 @@ verify_jwt = false
 
 [functions.schedule-youtube-monitor]
 verify_jwt = false
+
+[functions.get-rotation-stats]
+verify_jwt = false
+
+[functions.youtube-monitor]
+verify_jwt = false
