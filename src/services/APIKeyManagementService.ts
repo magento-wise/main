@@ -2,7 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { APIKeyInfo, RotatingAPIService } from './RotatingAPIService';
 import { ApiKeyService } from './ApiKeyService';
 
-type ApiProvider = 'openai' | 'youtube' | 'anthropic' | 'claude' | 'dalle' | 'resend' | 'gemini' | 'deepseek' | 'xai' | 'eleven_labs' | 'huggingface' | 'perplexity';
+type ApiProvider = 'openai' | 'youtube' | 'anthropic' | 'claude' | 'dalle' | 'resend' | 'gemini' | 'deepseek' | 'xai' | 'eleven_labs' | 'huggingface' | 'perplexity' | 'youtube_premium' | 'youtube_personal' | 'youtube_business';
 
 export interface APIKeyStats {
   totalKeys: number;
@@ -315,7 +315,7 @@ export class APIKeyManagementService {
     healthyProviders: number;
     providerStats: ProviderStats[];
   }> {
-    const providers: ApiProvider[] = ['openai', 'youtube', 'anthropic', 'claude', 'dalle', 'resend', 'gemini', 'deepseek', 'xai', 'eleven_labs', 'huggingface', 'perplexity'];
+    const providers: ApiProvider[] = ['openai', 'youtube', 'anthropic', 'claude', 'dalle', 'resend', 'gemini', 'deepseek', 'xai', 'eleven_labs', 'huggingface', 'perplexity', 'youtube_premium', 'youtube_personal', 'youtube_business'];
     
     const providerStats = await Promise.all(
       providers.map(provider => this.getProviderStats(provider))

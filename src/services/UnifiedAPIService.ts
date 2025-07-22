@@ -1,7 +1,7 @@
 import { ApiKeyService, ApiKeyResult } from './ApiKeyService';
 import { RotatingAPIService, RotationResult } from './RotatingAPIService';
 
-type ApiProvider = 'openai' | 'youtube' | 'anthropic' | 'claude' | 'dalle' | 'resend' | 'gemini' | 'deepseek' | 'xai' | 'eleven_labs' | 'huggingface' | 'perplexity';
+type ApiProvider = 'openai' | 'youtube' | 'anthropic' | 'claude' | 'dalle' | 'resend' | 'gemini' | 'deepseek' | 'xai' | 'eleven_labs' | 'huggingface' | 'perplexity' | 'youtube_premium' | 'youtube_personal' | 'youtube_business';
 
 /**
  * Unified API Service that intelligently routes API calls between the new
