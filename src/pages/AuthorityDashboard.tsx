@@ -1382,11 +1382,40 @@ const AuthorityDashboard = () => {
               </span>
             </h2>
             <div className="flex gap-2">
-              <Button onClick={() => {
-                // Real-time subscriptions will handle data updates automatically
+              <Button onClick={async () => {
+                // Trigger data refetch
+                refetch();
+                
+                // Force refresh missing YouTube thumbnails by trying different resolutions
+                const allItems = [
+                  ...(articles || []).map(a => ({ ...a, type: 'article' })),
+                  ...(articlePreviews || []).map(p => ({ ...p, type: 'preview' }))
+                ];
+                
+                // Find items with video_id but missing or broken thumbnails
+                const itemsWithMissingThumbnails = allItems.filter(item => 
+                  item.video_id && (!item.featured_image_url || item.featured_image_url === null)
+                );
+                
+                // Force refresh images by updating src attributes to try different YouTube thumbnail qualities
+                setTimeout(() => {
+                  const images = document.querySelectorAll('img[src*="youtube.com"]');
+                  images.forEach((img: any) => {
+                    const videoId = img.src.match(/\/vi\/([^\/]+)\//)?.[1];
+                    if (videoId) {
+                      // Try different YouTube thumbnail qualities: maxresdefault, hqdefault, mqdefault, sddefault
+                      const qualities = ['maxresdefault', 'hqdefault', 'mqdefault', 'sddefault'];
+                      const currentQuality = img.src.match(/\/([^.]+)\.jpg/)?.[1];
+                      const currentIndex = qualities.indexOf(currentQuality);
+                      const nextQuality = qualities[currentIndex + 1] || qualities[0];
+                      img.src = `https://img.youtube.com/vi/${videoId}/${nextQuality}.jpg`;
+                    }
+                  });
+                }, 500);
+                
                 toast({
                   title: "Refreshing Data",
-                  description: "Content dashboard data has been refreshed"
+                  description: `Content dashboard refreshed. ${itemsWithMissingThumbnails.length > 0 ? `Attempting to fix ${itemsWithMissingThumbnails.length} missing thumbnails...` : 'All thumbnails look good!'}`
                 });
               }} variant="outline" size="sm" className="border-white/30 text-white hover:bg-white/10">
                 <RefreshCw className="w-4 h-4" />
@@ -1448,16 +1477,27 @@ const AuthorityDashboard = () => {
                        {/* Thumbnail - Banner or YouTube */}
                        {item.video_id && <div className={`${viewMode === 'list' ? 'lg:col-span-2' : 'w-full'} relative`}>
                            <div className="relative aspect-video rounded-lg overflow-hidden bg-gray-800">
-                              <img src={item.featured_image_url ? item.featured_image_url : `https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`} alt={item.featured_image_url ? `Generated banner for ${item.video_title || item.suggested_title || item.title}` : item.video_title || item.suggested_title || item.title} className="w-full h-full object-cover" onError={e => {
-                          // Fallback hierarchy: banner -> youtube -> placeholder
-                          if (item.featured_image_url && e.currentTarget.src === item.featured_image_url) {
-                            // If banner fails, fallback to YouTube thumbnail
-                            e.currentTarget.src = `https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`;
-                          } else {
-                            // Final fallback to placeholder
-                            e.currentTarget.src = 'https://images.unsplash.com/photo-1721322800607-8c38375eef04?w=480&h=360&fit=crop';
-                          }
-                        }} />
+                               <img src={item.featured_image_url ? item.featured_image_url : `https://img.youtube.com/vi/${item.video_id}/maxresdefault.jpg`} alt={item.featured_image_url ? `Generated banner for ${item.video_title || item.suggested_title || item.title}` : item.video_title || item.suggested_title || item.title} className="w-full h-full object-cover" onError={e => {
+                           // Enhanced fallback hierarchy: banner -> youtube (multiple qualities) -> placeholder
+                           const target = e.currentTarget as HTMLImageElement;
+                           
+                           if (item.featured_image_url && target.src === item.featured_image_url) {
+                             // If banner fails, try highest quality YouTube thumbnail first
+                             target.src = `https://img.youtube.com/vi/${item.video_id}/maxresdefault.jpg`;
+                           } else if (target.src.includes('maxresdefault')) {
+                             // If maxres fails, try high quality
+                             target.src = `https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`;
+                           } else if (target.src.includes('hqdefault')) {
+                             // If hq fails, try medium quality
+                             target.src = `https://img.youtube.com/vi/${item.video_id}/mqdefault.jpg`;
+                           } else if (target.src.includes('mqdefault')) {
+                             // If mq fails, try standard quality
+                             target.src = `https://img.youtube.com/vi/${item.video_id}/sddefault.jpg`;
+                           } else {
+                             // Final fallback to placeholder
+                             target.src = 'https://images.unsplash.com/photo-1721322800607-8c38375eef04?w=480&h=360&fit=crop';
+                           }
+                         }} />
                               {/* Banner indicator for final stage with banner */}
                               {activeStage === 'awaiting_final_approval' && item.featured_image_url && <div className="absolute top-2 right-2">
                                   <Badge className="bg-purple-600 text-white text-xs">
