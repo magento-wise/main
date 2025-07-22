@@ -3566,9 +3566,17 @@ export type Database = {
         Args: { curlopt: string; value: string }
         Returns: boolean
       }
+      increment_error_count: {
+        Args: { key_id: string; error_msg: string }
+        Returns: undefined
+      }
       increment_preview_usage: {
         Args: { p_user_id: string; p_customer_id: string }
         Returns: boolean
+      }
+      increment_quota_used: {
+        Args: { key_id: string; quota_amount: number }
+        Returns: undefined
       }
       is_owner: {
         Args: { user_id?: string }

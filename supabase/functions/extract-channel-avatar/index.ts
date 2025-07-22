@@ -120,13 +120,10 @@ serve(async (req) => {
         
         // Update successful usage if we have the key ID
         if (keyInfo.keyId) {
-          await supabase
-            .from('youtube_api_keys')
-            .update({ 
-              last_used_at: new Date().toISOString(),
-              daily_quota_used: supabase.rpc('increment', { x: 2 }) // Channel call costs ~2 units
-            })
-            .eq('id', keyInfo.keyId)
+          await supabase.rpc('increment_quota_used', { 
+            key_id: keyInfo.keyId,
+            quota_amount: 2
+          })
         }
         
         console.log(`✅ Successfully fetched data`)
@@ -138,13 +135,10 @@ serve(async (req) => {
         
         // Update error count if we have the key ID
         if (keyInfo.keyId) {
-          await supabase
-            .from('youtube_api_keys')
-            .update({ 
-              error_count: supabase.rpc('increment', { x: 1 }),
-              last_error: error.message
-            })
-            .eq('id', keyInfo.keyId)
+          await supabase.rpc('increment_error_count', { 
+            key_id: keyInfo.keyId,
+            error_msg: error.message
+          })
         }
         
         continue // Try next key
