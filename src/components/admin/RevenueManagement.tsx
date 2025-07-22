@@ -6,46 +6,44 @@ import { DollarSign, TrendingUp, Users, Target } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from 'recharts';
 
 const RevenueManagement = () => {
-  // Mock revenue data
+  // No mock data - all values set to show "No data" state
   const revenueData = {
-    mrr: 3059,
+    mrr: 0,
     breakdown: {
-      starter: { clients: 24, revenue: 1176, price: 49 },
-      basic: { clients: 10, revenue: 590, price: 59 },
-      pro: { clients: 13, revenue: 897, price: 69 },
-      scale: { clients: 4, revenue: 396, price: 99 }
+      starter: { clients: 0, revenue: 0, price: 49 },
+      basic: { clients: 0, revenue: 0, price: 59 },
+      pro: { clients: 0, revenue: 0, price: 69 },
+      scale: { clients: 0, revenue: 0, price: 99 }
     },
     growth: {
-      newMrr: 423,
-      churnedMrr: 138,
-      netGrowth: 285,
-      growthPercentage: 10.3
+      newMrr: 0,
+      churnedMrr: 0,
+      netGrowth: 0,
+      growthPercentage: 0
     },
-    arpu: 65.19
+    arpu: 0
   };
 
-  const monthlyGrowth = [
-    { month: 'Jan', newMrr: 240, churnedMrr: 80, netGrowth: 160 },
-    { month: 'Feb', newMrr: 320, churnedMrr: 120, netGrowth: 200 },
-    { month: 'Mar', newMrr: 380, churnedMrr: 95, netGrowth: 285 },
-    { month: 'Apr', newMrr: 290, churnedMrr: 150, netGrowth: 140 },
-    { month: 'May', newMrr: 410, churnedMrr: 110, netGrowth: 300 },
-    { month: 'Jun', newMrr: 423, churnedMrr: 138, netGrowth: 285 },
-  ];
+  const monthlyGrowth = [];
+  const planPerformance = [];
+  const usageAnalytics = [];
 
-  const planPerformance = [
-    { plan: 'Starter', clients: 24, revenue: 1176, satisfaction: 85, color: '#8B5CF6' },
-    { plan: 'Basic', clients: 10, revenue: 590, satisfaction: 88, color: '#3B82F6' },
-    { plan: 'Pro', clients: 13, revenue: 897, satisfaction: 95, color: '#10B981' },
-    { plan: 'Scale', clients: 4, revenue: 396, satisfaction: 92, color: '#F59E0B' },
-  ];
+  const hasData = revenueData.mrr > 0 || monthlyGrowth.length > 0 || planPerformance.length > 0;
 
-  const usageAnalytics = [
-    { plan: 'Starter', used: 156, total: 384, percentage: 41 },
-    { plan: 'Basic', used: 89, total: 300, percentage: 30 },
-    { plan: 'Pro', used: 267, total: 780, percentage: 34 },
-    { plan: 'Scale', used: 187, total: 480, percentage: 39 },
-  ];
+  if (!hasData) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-2xl font-bold text-white mb-2">💰 Revenue Management</h2>
+          <p className="text-gray-300">Comprehensive revenue analytics and billing insights</p>
+        </div>
+        <div className="text-center py-12">
+          <div className="text-gray-400 text-lg">No data</div>
+          <p className="text-gray-500 text-sm mt-2">No revenue data available yet</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

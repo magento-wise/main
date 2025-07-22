@@ -97,11 +97,11 @@ const ContentPipelineOverview = () => {
         business_priority_score: item.business_priority_score || 50,
         processing_started_at: item.processing_started_at,
         processed_at: item.processed_at,
-        quality_score: Math.random() * 3 + 7, // Mock data - replace with real scores
-        seo_score: Math.random() * 20 + 80, // Mock data
-        estimated_traffic: Math.floor(Math.random() * 5000 + 500), // Mock data
-        article_title: `Generated Article: ${item.video_title}`,
-        article_length: Math.floor(Math.random() * 2000 + 1500), // Mock data
+        quality_score: null, // No mock data - will show "No data" if not available
+        seo_score: null,
+        estimated_traffic: null,
+        article_title: item.video_title ? `Article: ${item.video_title}` : null,
+        article_length: null,
         wordpress_status: item.status === 'completed' ? 'published' : 'draft'
       })) || [];
 
@@ -345,8 +345,10 @@ const ContentPipelineOverview = () => {
         <CardContent>
           {paginatedItems.length === 0 ? (
             <div className="text-center py-12">
-              <p className="text-gray-400 text-lg">No items match your current filters</p>
-              <p className="text-gray-500 text-sm mt-2">Try adjusting your search or filter criteria</p>
+              <div className="text-gray-400 text-lg">No data</div>
+              <p className="text-gray-500 text-sm mt-2">
+                {items.length === 0 ? 'No content items available' : 'No items match your current filters'}
+              </p>
             </div>
           ) : (
             <div className="space-y-4">

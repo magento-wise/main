@@ -40,6 +40,7 @@ import {
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 type ContentStatus = 'pending' | 'approved' | 'rejected';
 type ViewMode = 'card' | 'table';
@@ -66,56 +67,39 @@ interface Comment {
   timestamp: string;
 }
 
-// Mock data for demonstration
-const mockData: ContentItem[] = [
-  {
-    id: '1',
-    title: 'The Future of AI in Content Marketing: Revolutionary Strategies for 2024',
-    summary: 'This comprehensive analysis explores cutting-edge AI technologies transforming content marketing, featuring expert insights on automation, personalization, and ROI optimization strategies that modern businesses can implement immediately.',
-    thumbnail: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=300&h=200&fit=crop',
-    channel: 'TechForward',
-    duration: '12:45',
-    strategicFit: 'High - Aligns perfectly with our AI-first content strategy and target audience of marketing professionals',
-    strategicValue: 'Excellent - Trending topic with high search volume and engagement potential',
-    status: 'pending',
-    createdAt: '2024-03-15T10:30:00Z',
-    comments: [],
-    fullContent: 'This is the full article content that would be displayed when expanded...'
-  },
-  {
-    id: '2', 
-    title: 'Cybersecurity Best Practices for Remote Teams: Complete Protection Guide',
-    summary: 'Essential cybersecurity protocols and tools for distributed workforces, covering VPN setup, password management, secure communication channels, and incident response procedures.',
-    thumbnail: 'https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=300&h=200&fit=crop',
-    channel: 'CyberSecPro',
-    duration: '18:22',
-    strategicFit: 'Medium - Good fit for our business audience but slightly outside core content pillars',
-    strategicValue: 'Good - Evergreen content with consistent search demand',
-    status: 'approved',
-    createdAt: '2024-03-14T14:20:00Z',
-    comments: [
-      {
-        id: '1',
-        text: 'Great topic, but consider adding more specific tool recommendations',
-        author: 'Content Manager',
-        timestamp: '2024-03-14T15:00:00Z'
-      }
-    ]
-  },
-  {
-    id: '3',
-    title: 'Digital Transformation Roadmap: Step-by-Step Implementation Strategy',
-    summary: 'Practical framework for organizations planning digital transformation initiatives, including change management, technology selection, team training, and success metrics.',
-    thumbnail: 'https://images.unsplash.com/photo-1551434678-e076c223a692?w=300&h=200&fit=crop',
-    channel: 'BusinessGrowth',
-    duration: '25:10',
-    strategicFit: 'High - Perfect alignment with our enterprise transformation content series',
-    strategicValue: 'Excellent - High-value topic for decision makers and C-suite audience',
-    status: 'pending',
-    createdAt: '2024-03-13T09:15:00Z',
-    comments: []
+// Load real data from Supabase
+const loadRealData = async (): Promise<ContentItem[]> => {
+  try {
+    const { data: articles, error } = await supabase
+      .from('articles')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('Error loading articles:', error);
+      return [];
+    }
+
+    return (articles || []).map(article => ({
+      id: article.id,
+      title: article.title || 'Untitled Article',
+      summary: article.content ? article.content.slice(0, 200) + '...' : 'No content available',
+      thumbnail: '',
+      channel: 'Unknown Channel', // Articles table doesn't have channel field
+      duration: '',
+      strategicFit: '',
+      strategicValue: '',
+      status: article.workflow_stage === 'published' ? 'approved' : 
+               article.workflow_stage === 'rejected' ? 'rejected' : 'pending',
+      createdAt: article.created_at,
+      comments: [],
+      fullContent: article.content || ''
+    }));
+  } catch (error) {
+    console.error('Error loading real data:', error);
+    return [];
   }
-];
+};
 
 const StatusIcon = ({ status }: { status: ContentStatus }) => {
   switch (status) {
@@ -150,8 +134,9 @@ const StatusBadge = ({ status }: { status: ContentStatus }) => {
 };
 
 export const ArticleReviewPage = () => {
-  const [data, setData] = useState<ContentItem[]>(mockData);
-  const [filteredData, setFilteredData] = useState<ContentItem[]>(mockData);
+  const [data, setData] = useState<ContentItem[]>([]);
+  const [filteredData, setFilteredData] = useState<ContentItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<ViewMode>('card');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<ContentStatus | 'all'>('all');
@@ -166,6 +151,17 @@ export const ArticleReviewPage = () => {
     item: null,
     comment: ''
   });
+
+  // Load real data on component mount
+  useEffect(() => {
+    const loadData = async () => {
+      setLoading(true);
+      const realData = await loadRealData();
+      setData(realData);
+      setLoading(false);
+    };
+    loadData();
+  }, []);
 
   // Filter and search logic
   useEffect(() => {
@@ -293,6 +289,27 @@ export const ArticleReviewPage = () => {
       closeReviewDialog();
     }
   };
+
+  if (loading) {
+    return (
+      <div className="max-w-7xl mx-auto p-6">
+        <div className="text-center py-12">
+          <div className="text-gray-400">Loading articles...</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (data.length === 0) {
+    return (
+      <div className="max-w-7xl mx-auto p-6">
+        <div className="text-center py-12">
+          <div className="text-gray-400 text-lg">No data</div>
+          <p className="text-gray-500 text-sm mt-2">No articles available for review</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto p-6 space-y-6">

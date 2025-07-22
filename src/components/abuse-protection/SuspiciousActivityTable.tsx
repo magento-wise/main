@@ -81,17 +81,17 @@ const SuspiciousActivityTable = () => {
 
       if (error) throw error;
 
-      // Transform data for display
-      const mockDomains: DomainActivity[] = (domainData || []).map((domain, index) => ({
+      // Transform data for display - no mock data
+      const realDomains: DomainActivity[] = (domainData || []).map((domain) => ({
         domain: domain.domain_url,
         primaryUser: (domain.profiles as any)?.full_name || 'Unknown User',
         connectedAccounts: 1, // Since we enforce uniqueness
-        freeArticlesUsed: Math.floor(Math.random() * 5), // Mock data
-        lastActivity: new Date(Date.now() - Math.random() * 86400000).toISOString(),
-        riskScore: index % 10 === 0 ? 'high' : index % 5 === 0 ? 'medium' : 'low'
+        freeArticlesUsed: 0, // Real data would come from usage tracking
+        lastActivity: domain.created_at,
+        riskScore: 'low' as const // Would be calculated from real activity patterns
       }));
 
-      setDomains(mockDomains);
+      setDomains(realDomains);
     } catch (error) {
       console.error('Error fetching domain activities:', error);
       toast({
@@ -207,7 +207,15 @@ const SuspiciousActivityTable = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {activities.map((activity) => (
+              {activities.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center py-8">
+                    <div className="text-gray-400">No data</div>
+                    <p className="text-gray-500 text-sm mt-1">No suspicious activities detected</p>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                activities.map((activity) => (
                 <TableRow key={activity.id} className="border-white/10">
                   <TableCell>
                     <Badge className={getSeverityColor(activity.severity)}>
@@ -268,8 +276,9 @@ const SuspiciousActivityTable = () => {
                       </Button>
                     </div>
                   </TableCell>
-                </TableRow>
-              ))}
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         ) : (
@@ -286,7 +295,15 @@ const SuspiciousActivityTable = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {domains.map((domain, index) => (
+              {domains.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center py-8">
+                    <div className="text-gray-400">No data</div>
+                    <p className="text-gray-500 text-sm mt-1">No domain activities to analyze</p>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                domains.map((domain, index) => (
                 <TableRow key={index} className="border-white/10">
                   <TableCell className="text-white font-medium">{domain.domain}</TableCell>
                   <TableCell className="text-gray-300">{domain.primaryUser}</TableCell>
@@ -309,8 +326,9 @@ const SuspiciousActivityTable = () => {
                       View Details
                     </Button>
                   </TableCell>
-                </TableRow>
-              ))}
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         )}
