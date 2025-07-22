@@ -44,7 +44,7 @@ import Admin from "./pages/Admin";
 import Backup from "./pages/Backup";
 import StrategyBackup from "./pages/StrategyBackup";
 import SystemBackup from "./pages/developer/SystemBackup";
-import PipelineDashboard from "./pages/PipelineDashboard";
+
 import UniversalAPIKeyManager from "./pages/owner/UniversalAPIKeyManager";
 
 import ArticlePipeline from "./pages/ArticlePipeline";
@@ -195,7 +195,7 @@ const AppContent = () => {
                 </SecurityGuard>
               } />
               <Route path="/strategy-backup" element={<StrategyBackup />} />
-              <Route path="/pipeline-dashboard" element={<PipelineDashboard />} />
+              
               <Route path="/social-media" element={<SocialMedia />} />
               <Route path="/dev-tools" element={<DevTools />} />
               <Route path="/dev-debug-dashboard" element={<DevDebugDashboard />} />

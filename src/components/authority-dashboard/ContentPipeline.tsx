@@ -1389,12 +1389,12 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                 </Button>
                 
                 <Button 
-                  onClick={() => onNavigate('/pipeline-dashboard')}
+                  onClick={() => onNavigate('/dashboard')}
                   variant="outline"
                   className="border-blue-400/50 text-blue-300 hover:bg-blue-500/20 text-lg py-3 px-6 hc-mode:border-hc-border hc-mode:text-hc-text"
                 >
                   <PlayCircle className="w-5 h-5 mr-2" aria-hidden="true" />
-                  Full Pipeline View
+                  Full Dashboard View
                 </Button>
               </div>
             </div>

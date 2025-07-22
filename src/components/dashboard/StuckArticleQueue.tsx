@@ -176,7 +176,7 @@ const StuckArticleQueue: React.FC<StuckArticleQueueProps> = ({ className }) => {
       case 'awaiting_final_approval':
       case 'awaiting_banner_approval':
       case 'generating_banner':
-        navigate('/pipeline-dashboard');
+        navigate('/dashboard');
         break;
       case 'queued_for_generation':
       case 'generating':
