@@ -7,6 +7,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import ArticleApprovalActions from './ArticleApprovalActions';
 import { supabase } from '@/integrations/supabase/client';
 import { showSuccessToast, showErrorToast } from '@/utils/toastUtils';
+import { useArticleBanners, ArticleBanner } from '@/hooks/useArticleBanners';
 import { 
   Clock, 
   CheckCircle, 
@@ -46,6 +47,52 @@ const ArticleWorkflowCard: React.FC<ArticleWorkflowCardProps> = ({
   const [isExpanded, setIsExpanded] = useState(false);
   const [bannerStatus, setBannerStatus] = useState<'idle' | 'loading' | 'ready'>('idle');
   const [bannerUrl, setBannerUrl] = useState<string | null>(article.featured_image_url || null);
+  const [existingBanners, setExistingBanners] = useState<ArticleBanner[]>([]);
+  const [loadingBanners, setLoadingBanners] = useState(false);
+  
+  const { getArticleBanner } = useArticleBanners();
+
+  // Load existing banners for articles in final approval stage
+  React.useEffect(() => {
+    const loadExistingBanners = async () => {
+      if (article.workflow_stage === 'awaiting_final_approval' && article.id) {
+        setLoadingBanners(true);
+        try {
+          // Get customer ID
+          const { data: customer } = await supabase
+            .from('customers')
+            .select('id')
+            .eq('user_id', userId)
+            .single();
+          
+          if (customer) {
+            // Fetch all banners for this article
+            const { data: banners, error } = await supabase
+              .from('article_banners')
+              .select('*')
+              .eq('article_id', article.id)
+              .eq('customer_id', customer.id)
+              .order('created_at', { ascending: false });
+            
+            if (!error && banners) {
+              setExistingBanners(banners);
+              // Set the first available banner as the main banner
+              const activeBanner = banners.find(b => b.banner_url && b.generation_status === 'completed');
+              if (activeBanner?.banner_url && !bannerUrl) {
+                setBannerUrl(activeBanner.banner_url);
+              }
+            }
+          }
+        } catch (error) {
+          console.error('Error loading existing banners:', error);
+        } finally {
+          setLoadingBanners(false);
+        }
+      }
+    };
+
+    loadExistingBanners();
+  }, [article.id, article.workflow_stage, userId, bannerUrl]);
 
   // Update banner URL when article.featured_image_url changes
   React.useEffect(() => {
@@ -296,25 +343,64 @@ const ArticleWorkflowCard: React.FC<ArticleWorkflowCardProps> = ({
               </div>
             </div>
 
-            {/* Article Thumbnail Display */}
+            {/* Generated Banners Display */}
             <div className="mb-4">
-              <div className="flex items-center gap-2 text-sm font-medium text-white mb-2">
-                <Image className="w-4 h-4 text-blue-400" />
-                {bannerUrl ? 'Generated Banner' : 'YouTube Preview'}
+              <div className="flex items-center justify-between text-sm font-medium text-white mb-2">
+                <div className="flex items-center gap-2">
+                  <Image className="w-4 h-4 text-blue-400" />
+                  <span>Suggested Banners</span>
+                  {existingBanners.length > 0 && (
+                    <Badge variant="secondary" className="text-xs">
+                      {existingBanners.length} available
+                    </Badge>
+                  )}
+                </div>
+                {loadingBanners && (
+                  <Loader2 className="w-4 h-4 animate-spin text-blue-400" />
+                )}
               </div>
-              <div className="article-thumbnail bg-white/5 rounded-lg p-3 border border-white/10">
-                {bannerUrl ? (
-                  <div className="relative">
-                    <img 
-                      src={bannerUrl} 
-                      alt="Generated banner" 
-                      className="w-full h-32 object-cover rounded-lg"
-                    />
-                    <div className="absolute top-2 right-2 bg-green-500 text-white text-xs px-2 py-1 rounded-full">
-                      Generated
+              
+              {existingBanners.length > 0 ? (
+                <div className="space-y-3">
+                  {/* Main Banner */}
+                  {bannerUrl && (
+                    <div className="bg-white/5 rounded-lg p-3 border border-white/10">
+                      <div className="relative">
+                        <img 
+                          src={bannerUrl} 
+                          alt="Generated banner" 
+                          className="w-full h-32 object-cover rounded-lg"
+                        />
+                        <div className="absolute top-2 right-2 bg-green-500 text-white text-xs px-2 py-1 rounded-full">
+                          Generated
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                ) : (
+                  )}
+                  
+                  {/* Additional Banner Options */}
+                  {existingBanners.length > 1 && (
+                    <div className="grid grid-cols-3 gap-2">
+                      {existingBanners.slice(0, 3).map((banner, index) => (
+                        banner.banner_url && banner.banner_url !== bannerUrl && (
+                          <div key={banner.id} className="relative group cursor-pointer" onClick={() => setBannerUrl(banner.banner_url!)}>
+                            <img 
+                              src={banner.banner_url} 
+                              alt={`Banner option ${index + 1}`}
+                              className="w-full h-16 object-cover rounded-lg opacity-60 hover:opacity-100 transition-opacity"
+                            />
+                            <div className="absolute inset-0 bg-black/20 hover:bg-transparent transition-colors rounded-lg" />
+                            <div className="absolute bottom-1 right-1 bg-purple-500 text-white text-xs px-1.5 py-0.5 rounded">
+                              Alt {index + 1}
+                            </div>
+                          </div>
+                        )
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="bg-white/5 rounded-lg p-3 border border-white/10">
                   <div className="relative">
                     <div className="w-full h-32 bg-gray-700/50 rounded-lg flex items-center justify-center">
                       {article.video_id ? (
@@ -326,7 +412,7 @@ const ArticleWorkflowCard: React.FC<ArticleWorkflowCardProps> = ({
                       ) : (
                         <div className="flex flex-col items-center text-gray-400">
                           <PlayCircle className="w-8 h-8 mb-2" />
-                          <span className="text-sm">No thumbnail available</span>
+                          <span className="text-sm">No banners generated yet</span>
                         </div>
                       )}
                     </div>
@@ -334,8 +420,8 @@ const ArticleWorkflowCard: React.FC<ArticleWorkflowCardProps> = ({
                       YouTube
                     </div>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
             {/* Expandable Details */}
