@@ -132,29 +132,29 @@ async function processWorkflowAction(
 }
 
 async function handleFinalApproval(supabase: any, articleId: string, customerId: string) {
-  // Atomically update article with final approval and move to next stage
+  // Atomically update article with final approval and move to publishing stage
   const { error } = await supabase
     .from('articles')
     .update({
       final_approval_at: new Date().toISOString(),
-      workflow_stage: 'awaiting_banner_approval'
+      workflow_stage: 'publishing'
     })
     .eq('id', articleId)
 
   if (error) throw error
 
-  // Create notification for banner generation needed
+  // Create notification for publishing queue
   await supabase
     .from('notifications')
     .insert({
       customer_id: customerId,
-      type: 'banner_generation_ready',
-      title: 'Article Ready for Banner Generation',
-      message: 'Your approved article is ready for banner generation.',
+      type: 'article_queued_for_publishing',
+      title: 'Article Added to Publishing Queue',
+      message: 'Your approved article has been added to the publishing queue.',
       data: { article_id: articleId }
     })
 
-  console.log(`Final approval completed for article ${articleId}`)
+  console.log(`Final approval completed for article ${articleId} - moved to publishing stage`)
 }
 
 async function handleBannerApproval(supabase: any, articleId: string, customerId: string) {
