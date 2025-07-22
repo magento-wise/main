@@ -113,12 +113,12 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
 
       if (customerError) throw customerError;
 
-      // Fetch articles that are in publishing queue (workflow_stage = 'publishing')
+      // Fetch articles that are in publishing queue (workflow_stage = 'publishing' or 'queued_for_publishing')
       const { data, error } = await supabase
         .from('articles_with_video_info')
         .select('*')
         .eq('customer_id', customerData.id)
-        .eq('workflow_stage', 'publishing')
+        .or('workflow_stage.eq.publishing,workflow_stage.eq.queued_for_publishing')
         .order('final_approval_at', { ascending: true });
 
       if (error) throw error;
@@ -162,12 +162,12 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
 
       if (customerError) throw customerError;
 
-      // Get ready to publish count (articles in publishing workflow stage)
+      // Get ready to publish count (articles in publishing or queued_for_publishing workflow stage)
       const { count: readyCount } = await supabase
         .from('articles')
         .select('*', { count: 'exact', head: true })
         .eq('customer_id', customerData.id)
-        .eq('workflow_stage', 'publishing');
+        .or('workflow_stage.eq.publishing,workflow_stage.eq.queued_for_publishing');
 
       // Get scheduled count (same as ready for now)
       const scheduledCount = readyCount;
@@ -186,7 +186,7 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
         .from('articles')
         .select('scheduled_publish_date, final_approval_at')
         .eq('customer_id', customerData.id)
-        .eq('workflow_stage', 'publishing')
+        .or('workflow_stage.eq.publishing,workflow_stage.eq.queued_for_publishing')
         .not('scheduled_publish_date', 'is', null)
         .order('scheduled_publish_date', { ascending: true })
         .limit(1);

@@ -919,6 +919,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       items: localArticles.filter(article => 
         article.workflow_stage === 'publishing' || 
         article.workflow_stage === 'awaiting_publishing' ||
+        article.workflow_stage === 'queued_for_publishing' ||
         article.status === 'scheduled'
       )
     },
