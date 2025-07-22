@@ -76,8 +76,8 @@ export const useArticlePipeline = (refreshCallback?: () => void): ArticlePipelin
         .from('articles')
         .update({
           final_approval_at: new Date().toISOString(),
-          workflow_stage: 'awaiting_banner_approval',
           status: 'approved'
+          // workflow_stage stays 'awaiting_final_approval' - banner generation happens automatically
         })
         .eq('id', articleId)
         .select('id, title')
@@ -87,7 +87,7 @@ export const useArticlePipeline = (refreshCallback?: () => void): ArticlePipelin
 
       toast({
         title: 'Article Approved',
-        description: `"${data.title}" approved and moved to banner generation`,
+        description: `"${data.title}" approved and banner generation started automatically`,
         duration: 3000
       });
 
@@ -107,7 +107,7 @@ export const useArticlePipeline = (refreshCallback?: () => void): ArticlePipelin
   const approveBanner = useCallback(async (articleId: string) => {
     setProcessing(articleId, true);
     try {
-      console.log('📋 Approving banner for publishing:', articleId);
+      console.log('📋 Approving article for publishing:', articleId);
 
       const { data, error } = await supabase
         .from('articles')
@@ -121,17 +121,17 @@ export const useArticlePipeline = (refreshCallback?: () => void): ArticlePipelin
       if (error) throw error;
 
       toast({
-        title: 'Banner Approved',
+        title: 'Article Approved for Publishing',
         description: `"${data.title}" moved to publishing queue`,
         duration: 3000
       });
 
       refreshCallback?.();
     } catch (error) {
-      console.error('❌ Error approving banner:', error);
+      console.error('❌ Error approving article for publishing:', error);
       toast({
-        title: 'Banner Approval Failed',
-        description: 'Failed to approve banner',
+        title: 'Publishing Approval Failed',
+        description: 'Failed to approve article for publishing',
         variant: 'destructive'
       });
     } finally {

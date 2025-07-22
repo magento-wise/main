@@ -196,7 +196,7 @@ const MonitoringStrip: React.FC = () => {
         awaitingReview: previews?.filter(p => p.status === 'pending').length || 0, // New Suggestions
         generationStage: articles?.filter(a => a.workflow_stage === 'queued_for_generation' || a.workflow_stage === 'generating').length || 0,
         finalApproval: articles?.filter(a => a.workflow_stage === 'awaiting_final_approval').length || 0,
-        bannerApproval: articles?.filter(a => a.workflow_stage === 'awaiting_banner_approval').length || 0,
+        bannerApproval: 0, // Banner approval merged into final approval
         publishingQueue: articles?.filter(a => a.workflow_stage === 'publishing').length || 0,
         recentlyPublished: articles?.filter(a => a.status === 'published' && new Date(a.created_at) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length || 0
       };

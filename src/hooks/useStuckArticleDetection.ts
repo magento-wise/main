@@ -34,8 +34,6 @@ const getStageDisplayName = (workflow_stage: string, status: string): string => 
       return 'Generating Full Article';
     case 'awaiting_final_approval':
       return 'Final Approval';
-    case 'awaiting_banner_approval':
-      return 'Banner Approval';
     case 'generating_banner':
       return 'Banner Generation';
     case 'publishing':
@@ -46,7 +44,7 @@ const getStageDisplayName = (workflow_stage: string, status: string): string => 
 };
 
 const canRetryStage = (workflow_stage: string): boolean => {
-  return ['queued_for_generation', 'generating', 'generating_banner', 'awaiting_banner_approval', 'awaiting_final_approval'].includes(workflow_stage);
+  return ['queued_for_generation', 'generating', 'generating_banner', 'awaiting_final_approval'].includes(workflow_stage);
 };
 
 export const useStuckArticleDetection = (): StuckArticleDetectionResult => {
@@ -93,7 +91,6 @@ export const useStuckArticleDetection = (): StuckArticleDetectionResult => {
           'queued_for_generation',
           'generating', 
           'awaiting_final_approval',
-          'awaiting_banner_approval',
           'generating_banner',
           'publishing'
         ])
@@ -111,8 +108,6 @@ export const useStuckArticleDetection = (): StuckArticleDetectionResult => {
           lastUpdated = new Date(article.queued_for_generation_at);
         } else if (article.workflow_stage === 'awaiting_final_approval' && article.full_article_generated_at) {
           lastUpdated = new Date(article.full_article_generated_at);
-        } else if (article.workflow_stage === 'awaiting_banner_approval' && article.final_approval_at) {
-          lastUpdated = new Date(article.final_approval_at);
         }
 
         const diffMs = now.getTime() - lastUpdated.getTime();
@@ -174,7 +169,7 @@ export const useStuckArticleDetection = (): StuckArticleDetectionResult => {
         }
 
         return true;
-      } else if (article.workflow_stage === 'generating_banner' || article.workflow_stage === 'awaiting_banner_approval') {
+      } else if (article.workflow_stage === 'generating_banner') {
         // Trigger banner generation using Supabase client for proper authentication
         const { data, error } = await supabase.functions.invoke('auto-banner-generation', {
           body: {

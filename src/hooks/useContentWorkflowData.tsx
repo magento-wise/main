@@ -39,7 +39,6 @@ export interface WorkflowItem {
 interface WorkflowStats {
   processing: number;
   awaiting_final_approval: number;
-  awaiting_banner_approval: number;
   publishing_queue: number;
   published: number;
   total: number;
@@ -71,11 +70,8 @@ const getWorkflowStage = (article: any): string => {
       return 'processing';
     
     case 'awaiting_final_approval':
+    case 'generating_banner':  // Banner generation is now part of final approval
       return 'awaiting_final_approval';
-    
-    case 'awaiting_banner_approval':
-    case 'generating_banner':
-      return 'awaiting_banner_approval';
     
     case 'publishing':
     case 'queued_for_publishing':
@@ -99,7 +95,6 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
   const [stats, setStats] = useState<WorkflowStats>({
     processing: 0,
     awaiting_final_approval: 0,
-    awaiting_banner_approval: 0,
     publishing_queue: 0,
     published: 0,
     total: 0
@@ -304,7 +299,6 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
       const newStats: WorkflowStats = {
         processing: workflowItems.filter(item => item.stage === 'processing').length,
         awaiting_final_approval: workflowItems.filter(item => item.stage === 'awaiting_final_approval').length,
-        awaiting_banner_approval: workflowItems.filter(item => item.stage === 'awaiting_banner_approval').length,
         publishing_queue: workflowItems.filter(item => item.stage === 'publishing_queue').length,
         published: workflowItems.filter(item => item.stage === 'published').length,
         total: workflowItems.length

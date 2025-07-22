@@ -50,7 +50,7 @@ export const HeaderRegenerateBanner: React.FC<HeaderRegenerateBannerProps> = ({
       if (customer) {
         const {
           data: articles
-        } = await supabase.from('articles').select('id').eq('customer_id', customer.id).eq('workflow_stage', 'awaiting_banner_approval').limit(1);
+        } = await supabase.from('articles').select('id').eq('customer_id', customer.id).eq('workflow_stage', 'awaiting_final_approval').limit(1);
         setHasAwaitingBannerArticles((articles?.length || 0) > 0);
       }
     } catch (error) {
@@ -87,7 +87,7 @@ export const HeaderRegenerateBanner: React.FC<HeaderRegenerateBannerProps> = ({
         if (customer) {
           const {
             data: articles
-          } = await supabase.from('articles').select('id').eq('customer_id', customer.id).eq('workflow_stage', 'awaiting_banner_approval').limit(1);
+          } = await supabase.from('articles').select('id').eq('customer_id', customer.id).eq('workflow_stage', 'awaiting_final_approval').limit(1);
           if (articles && articles.length > 0) {
             articleId = articles[0].id;
           }
