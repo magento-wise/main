@@ -157,39 +157,39 @@ export const useStuckArticleDetection = (): StuckArticleDetectionResult => {
 
       // Call the appropriate retry function based on workflow stage
       if (article.workflow_stage === 'queued_for_generation' || article.workflow_stage === 'generating') {
-        // Trigger article generation
-        const response = await fetch('https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/unified-article-generation', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt3b3V6dHJ4bHBxeW55enN4dXRxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDg5MzM4NDgsImV4cCI6MjA2NDUwOTg0OH0.fa0KL3tXe8wfkXa0scHYbKAF6o2JS25f8t3KInSqZ5k`
-          },
-          body: JSON.stringify({
+        // Trigger article generation using Supabase client for proper authentication
+        const { data, error } = await supabase.functions.invoke('unified-article-generation', {
+          body: {
             article_id: articleId,
             user_id: user?.id,
             customer_id: customer.id,
             retry: true
-          })
+          }
         });
 
-        return response.ok;
+        if (error) {
+          console.error('Article generation retry error:', error);
+          return false;
+        }
+
+        return true;
       } else if (article.workflow_stage === 'generating_banner' || article.workflow_stage === 'awaiting_banner_approval') {
-        // Trigger banner generation
-        const response = await fetch('https://kwouztrxlpqynyzsxutq.supabase.co/functions/v1/auto-banner-generation', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt3b3V6dHJ4bHBxeW55enN4dXRxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDg5MzM4NDgsImV4cCI6MjA2NDUwOTg0OH0.fa0KL3tXe8wfkXa0scHYbKAF6o2JS25f8t3KInSqZ5k`
-          },
-          body: JSON.stringify({
+        // Trigger banner generation using Supabase client for proper authentication
+        const { data, error } = await supabase.functions.invoke('auto-banner-generation', {
+          body: {
             articleId: articleId,
             userId: user?.id,
             customerId: customer.id,
             retry: true
-          })
+          }
         });
 
-        return response.ok;
+        if (error) {
+          console.error('Banner generation retry error:', error);
+          return false;
+        }
+
+        return true;
       }
 
       return false;
