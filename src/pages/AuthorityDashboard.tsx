@@ -660,8 +660,8 @@ const AuthorityDashboard = () => {
         // Use manual approve function to avoid trigger issues
         const {
           error: approvalError
-        } = await supabase.rpc('bypass_approve_preview', {
-          preview_id: articleId
+        } = await supabase.rpc('approve_preview_directly', {
+          p_preview_id: articleId
         });
         if (approvalError) throw approvalError;
         console.log('🎯 Article preview approved successfully via RPC function');
@@ -1150,8 +1150,8 @@ const AuthorityDashboard = () => {
       // Use manual approve function to avoid trigger issues
       const {
         error
-      } = await supabase.rpc('bypass_approve_preview', {
-        preview_id: itemId
+      } = await supabase.rpc('approve_preview_directly', {
+        p_preview_id: itemId
       });
       if (error) {
         console.error('Error updating preview status:', error);

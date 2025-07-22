@@ -156,19 +156,15 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       if (!preview) throw new Error('Preview not found');
 
       // Use the safe RPC function to handle the approval
-      // First debug to see what's happening
-      const { data: debugData } = await supabase.rpc('debug_approve_preview', {
-        preview_id: previewId
-      });
-      
-      console.log('🔧 Debug info:', debugData);
-      
-      // Then use the bypass version that ignores user ID checks
-      const { data: result, error: rpcError } = await supabase.rpc('bypass_approve_preview', {
-        preview_id: previewId
+      // Use the direct SQL function
+      const { data: result, error: rpcError } = await supabase.rpc('approve_preview_directly', {
+        p_preview_id: previewId
       });
 
-      if (rpcError) throw rpcError;
+      if (rpcError) {
+        console.error('🔧 Direct approval error:', rpcError);
+        throw rpcError;
+      }
 
       return { previewId, title: preview.suggested_title };
     },
