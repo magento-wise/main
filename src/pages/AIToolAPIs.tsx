@@ -78,11 +78,32 @@ const SERVICE_GROUPS = {
     providers: ['anthropic', 'claude'],
     apiUrl: 'https://console.anthropic.com/'
   },
-  youtube: {
-    name: 'YouTube APIs',
+  youtube_personal: {
+    name: 'YouTube API - Personal',
     icon: Youtube,
-    description: 'YouTube Data API for channel and video data',
-    providers: ['youtube'],
+    description: 'YouTube Data API v3 for personal projects (10,000 quota/day)',
+    providers: ['youtube_personal'],
+    apiUrl: 'https://console.developers.google.com/apis/library/youtube.googleapis.com'
+  },
+  youtube_business: {
+    name: 'YouTube API - Business',
+    icon: Youtube,
+    description: 'YouTube Data API v3 for business use (higher quota)',
+    providers: ['youtube_business'],
+    apiUrl: 'https://console.developers.google.com/apis/library/youtube.googleapis.com'
+  },
+  youtube_backup: {
+    name: 'YouTube API - Backup',
+    icon: Youtube,
+    description: 'Backup YouTube Data API v3 keys for failover',
+    providers: ['youtube_backup'],
+    apiUrl: 'https://console.developers.google.com/apis/library/youtube.googleapis.com'
+  },
+  youtube_premium: {
+    name: 'YouTube API - Premium',
+    icon: Youtube,
+    description: 'High-quota YouTube Data API v3 for premium usage',
+    providers: ['youtube_premium'],
     apiUrl: 'https://console.developers.google.com/apis/library/youtube.googleapis.com'
   },
   email: {
@@ -763,69 +784,97 @@ const AIToolAPIs = () => {
                 </div>
              </CardHeader>
 
-             {/* Inline Add API Key Form */}
-             {showAddForm[group.name] && (
-               <CardContent className="border-b bg-muted/20 p-4">
-                 <div className="space-y-4">
-                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                     <div className="space-y-2">
-                       <Label htmlFor={`provider-${group.name}`}>Provider</Label>
-                       <Input
-                         id={`provider-${group.name}`}
-                         placeholder={`e.g., ${Object.entries(SERVICE_GROUPS).find(([k, v]) => v.name === group.name)?.[1].providers[0] || 'openai'}`}
-                         value={newApiKeys[group.name]?.provider || ''}
-                         onChange={(e) => handleAddFormChange(group.name, 'provider', e.target.value)}
-                       />
-                     </div>
-                     <div className="space-y-2">
-                       <Label htmlFor={`name-${group.name}`}>Name (Optional)</Label>
-                       <Input
-                         id={`name-${group.name}`}
-                         placeholder="My API Key"
-                         value={newApiKeys[group.name]?.name || ''}
-                         onChange={(e) => handleAddFormChange(group.name, 'name', e.target.value)}
-                       />
-                     </div>
-                     <div className="space-y-2">
-                       <Label htmlFor={`key-${group.name}`}>API Key</Label>
-                       <Input
-                         id={`key-${group.name}`}
-                         type="password"
-                         placeholder="Enter your API key"
-                         value={newApiKeys[group.name]?.key || ''}
-                         onChange={(e) => handleAddFormChange(group.name, 'key', e.target.value)}
-                       />
-                     </div>
-                   </div>
-                   <div className="flex gap-2">
-                     <Button
-                       onClick={() => addApiKeyInline(group.name, Object.entries(SERVICE_GROUPS).find(([k, v]) => v.name === group.name)?.[1].providers || [])}
-                       disabled={!newApiKeys[group.name]?.key?.trim() || addingKey === group.name}
-                       size="sm"
-                     >
-                       {addingKey === group.name ? (
-                         <>
-                           <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
-                           Adding...
-                         </>
-                       ) : (
-                         <>
-                           <Plus className="w-4 h-4 mr-2" />
-                           Add API Key
-                         </>
-                       )}
-                     </Button>
-                     <Button
-                       variant="outline"
-                       size="sm"
-                       onClick={() => toggleAddForm(group.name)}
-                     >
-                       Cancel
-                     </Button>
-                   </div>
-                 </div>
-               </CardContent>
-             )}
+              {/* Inline Add API Key Form */}
+              {showAddForm[group.name] && (
+                <CardContent className="border-b bg-muted/20 p-4">
+                  <div className="space-y-4">
+                    {group.name.includes('YouTube API') ? (
+                      // Simplified form for YouTube APIs - just API key needed
+                      <div className="space-y-4">
+                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                          <h4 className="font-medium text-blue-900 mb-2">{group.name}</h4>
+                          <p className="text-sm text-blue-700">{group.description}</p>
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor={`key-${group.name}`} className="text-lg font-medium">
+                            Enter Your YouTube Data API v3 Key
+                          </Label>
+                          <Input
+                            id={`key-${group.name}`}
+                            type="password"
+                            placeholder="AIzaSy... (your YouTube Data API v3 key)"
+                            value={newApiKeys[group.name]?.key || ''}
+                            onChange={(e) => handleAddFormChange(group.name, 'key', e.target.value)}
+                            className="text-lg py-3"
+                          />
+                          <p className="text-sm text-gray-600">
+                            Get your API key from the <a href={group.apiUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Google Cloud Console</a>
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      // Full form for other services
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor={`provider-${group.name}`}>Provider</Label>
+                          <Input
+                            id={`provider-${group.name}`}
+                            placeholder={`e.g., ${Object.entries(SERVICE_GROUPS).find(([k, v]) => v.name === group.name)?.[1].providers[0] || 'openai'}`}
+                            value={newApiKeys[group.name]?.provider || ''}
+                            onChange={(e) => handleAddFormChange(group.name, 'provider', e.target.value)}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor={`name-${group.name}`}>Name (Optional)</Label>
+                          <Input
+                            id={`name-${group.name}`}
+                            placeholder="My API Key"
+                            value={newApiKeys[group.name]?.name || ''}
+                            onChange={(e) => handleAddFormChange(group.name, 'name', e.target.value)}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor={`key-${group.name}`}>API Key</Label>
+                          <Input
+                            id={`key-${group.name}`}
+                            type="password"
+                            placeholder="Enter your API key"
+                            value={newApiKeys[group.name]?.key || ''}
+                            onChange={(e) => handleAddFormChange(group.name, 'key', e.target.value)}
+                          />
+                        </div>
+                      </div>
+                    )}
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={() => addApiKeyInline(group.name, Object.entries(SERVICE_GROUPS).find(([k, v]) => v.name === group.name)?.[1].providers || [])}
+                        disabled={!newApiKeys[group.name]?.key?.trim() || addingKey === group.name}
+                        size="sm"
+                        className={group.name.includes('YouTube API') ? 'bg-red-600 hover:bg-red-700 text-white px-6 py-2 text-lg' : ''}
+                      >
+                        {addingKey === group.name ? (
+                          <>
+                            <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                            Adding...
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="w-4 h-4 mr-2" />
+                            {group.name.includes('YouTube API') ? 'Add YouTube API Key' : 'Add API Key'}
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => toggleAddForm(group.name)}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              )}
 
              {/* API Keys List */}
              <CardContent className="p-0">
