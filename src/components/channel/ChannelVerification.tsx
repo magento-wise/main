@@ -84,9 +84,10 @@ const ChannelVerification = () => {
 
       // Step 4: Check API key status
       const { data: apiKeys, error: apiError } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .select('*')
-        .eq('is_active', true);
+        .eq('provider', 'youtube')
+        .eq('status', 'active');
 
       if (apiError) {
         verificationResults.push({

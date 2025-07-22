@@ -159,11 +159,12 @@ const AIToolAPIs = () => {
 
       if (keysError) throw keysError;
 
-      // Load YouTube API keys from youtube_api_keys table
+      // Load YouTube API keys from platform_api_keys table
       const { data: youtubeKeysData, error: youtubeError } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .select('*')
-        .eq('is_active', true)
+        .eq('provider', 'youtube')
+        .eq('status', 'active')
         .order('created_at', { ascending: false });
 
       if (youtubeError) throw youtubeError;
@@ -175,12 +176,12 @@ const AIToolAPIs = () => {
         api_key: key.api_key,
         api_provider: 'youtube',
         api_name: 'YouTube Data API v3',
-        is_active: key.is_active,
+        is_active: key.status === 'active',
         created_at: key.created_at,
         updated_at: key.updated_at,
         last_used_at: key.last_used_at,
         usage_count: key.daily_quota_used || 0,
-        validation_status: key.is_active && key.error_count < 5 ? 'valid' : 'invalid',
+        validation_status: key.status === 'active' && key.error_count < 5 ? 'valid' : 'invalid',
         last_validated_at: key.last_used_at || key.created_at,
         failure_count: key.error_count,
         error_message: key.error_count > 0 ? `${key.error_count} API errors detected` : null,

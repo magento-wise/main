@@ -104,13 +104,16 @@ const YouTubeApiKeyStatus = () => {
 
       // Insert new API key
       const { error } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .insert({
+          provider: 'youtube',
           api_key: newApiKey.trim(),
-          is_active: true,
+          status: 'active',
           daily_quota_limit: 10000,
           daily_quota_used: 0,
-          error_count: 0
+          error_count: 0,
+          source_module: 'admin_manual',
+          notes: 'Manually added YouTube API key'
         });
 
       if (error) throw error;
@@ -139,9 +142,10 @@ const YouTubeApiKeyStatus = () => {
     setDeletingKeyId(keyId);
     try {
       const { error } = await supabase
-        .from('youtube_api_keys')
-        .update({ is_active: false })
-        .eq('id', keyId);
+        .from('platform_api_keys')
+        .update({ status: 'disabled' })
+        .eq('id', keyId)
+        .eq('provider', 'youtube');
 
       if (error) throw error;
 

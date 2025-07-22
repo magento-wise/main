@@ -25,9 +25,10 @@ const SystemStatisticsCard = () => {
 
       // Get API key statistics
       const { data: apiKeys } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .select('*')
-        .eq('is_active', true);
+        .eq('provider', 'youtube')
+        .eq('status', 'active');
 
       // Calculate error statistics
       const channelErrors = channels?.filter(c => !c.active_status).length || 0;

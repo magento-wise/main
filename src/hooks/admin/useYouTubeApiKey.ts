@@ -15,9 +15,10 @@ export const useYouTubeApiKey = () => {
   const checkExistingKeys = async () => {
     try {
       const { data, error } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .select('id')
-        .eq('is_active', true)
+        .eq('provider', 'youtube')
+        .eq('status', 'active')
         .limit(1);
 
       if (error) throw error;
@@ -135,13 +136,16 @@ export const useYouTubeApiKey = () => {
 
       // Insert new API key
       const { error } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .insert({
+          provider: 'youtube',
           api_key: apiKey.trim(),
-          is_active: true,
+          status: 'active',
           daily_quota_limit: 10000, // Default YouTube API quota
           daily_quota_used: 0,
-          error_count: 0
+          error_count: 0,
+          source_module: 'admin_manual',
+          notes: 'Manually added YouTube API key'
         });
 
       if (error) throw error;

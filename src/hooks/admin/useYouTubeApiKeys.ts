@@ -20,8 +20,9 @@ export const useYouTubeApiKeys = () => {
   const loadApiKeys = async () => {
     try {
       const { data, error } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .select('*')
+        .eq('provider', 'youtube')
         .order('created_at', { ascending: true });
 
       if (error) throw error;
@@ -31,7 +32,7 @@ export const useYouTubeApiKeys = () => {
         
         let status: YouTubeApiKeyStatus['status'] = 'healthy';
         
-        if (!key.is_active) {
+        if (key.status !== 'active') {
           status = 'disabled';
         } else if (key.error_count > 5 || quotaPercentage >= 95) {
           status = 'error';
@@ -41,7 +42,7 @@ export const useYouTubeApiKeys = () => {
 
         return {
           id: key.id,
-          is_active: key.is_active,
+          is_active: key.status === 'active',
           daily_quota_used: key.daily_quota_used,
           daily_quota_limit: key.daily_quota_limit,
           error_count: key.error_count,

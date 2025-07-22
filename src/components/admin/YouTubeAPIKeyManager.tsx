@@ -35,12 +35,26 @@ const YouTubeAPIKeyManager = () => {
   const fetchApiKeys = async () => {
     try {
       const { data, error } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .select('*')
+        .eq('provider', 'youtube')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setApiKeys(data || []);
+      
+      // Transform platform_api_keys data to match YouTubeAPIKey interface
+      const transformedData = (data || []).map(key => ({
+        id: key.id,
+        api_key: key.api_key,
+        daily_quota_used: key.daily_quota_used,
+        daily_quota_limit: key.daily_quota_limit,
+        is_active: key.status === 'active',
+        last_used_at: key.last_used_at,
+        error_count: key.error_count,
+        created_at: key.created_at
+      }));
+      
+      setApiKeys(transformedData);
     } catch (error: any) {
       console.error('Error fetching API keys:', error);
       toast({
@@ -64,11 +78,16 @@ const YouTubeAPIKeyManager = () => {
     setIsLoading(true);
     try {
       const { error } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .insert({
+          provider: 'youtube',
           api_key: newApiKey.trim(),
           daily_quota_limit: newQuotaLimit,
-          is_active: true
+          daily_quota_used: 0,
+          error_count: 0,
+          status: 'active',
+          source_module: 'admin_manual',
+          notes: 'Manually added YouTube API key'
         });
 
       if (error) throw error;
@@ -96,9 +115,10 @@ const YouTubeAPIKeyManager = () => {
   const toggleApiKeyStatus = async (id: string, currentStatus: boolean) => {
     try {
       const { error } = await supabase
-        .from('youtube_api_keys')
-        .update({ is_active: !currentStatus })
-        .eq('id', id);
+        .from('platform_api_keys')
+        .update({ status: currentStatus ? 'disabled' : 'active' })
+        .eq('id', id)
+        .eq('provider', 'youtube');
 
       if (error) throw error;
 
@@ -125,9 +145,10 @@ const YouTubeAPIKeyManager = () => {
 
     try {
       const { error } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .delete()
-        .eq('id', id);
+        .eq('id', id)
+        .eq('provider', 'youtube');
 
       if (error) throw error;
 
@@ -150,9 +171,10 @@ const YouTubeAPIKeyManager = () => {
   const resetQuotaUsage = async (id: string) => {
     try {
       const { error } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .update({ daily_quota_used: 0, error_count: 0 })
-        .eq('id', id);
+        .eq('id', id)
+        .eq('provider', 'youtube');
 
       if (error) throw error;
 
