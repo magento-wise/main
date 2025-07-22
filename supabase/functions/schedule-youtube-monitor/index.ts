@@ -1,6 +1,5 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-import { createClient } from 'https://cdn.skypack.dev/@supabase/supabase-js@2.49.0'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -9,206 +8,169 @@ const corsHeaders = {
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
+    return new Response(null, { headers: corsHeaders })
   }
 
   try {
-    console.log('🕐 Scheduled YouTube monitoring check started...')
-
-    // Initialize Supabase client
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    const supabase = createClient(supabaseUrl, supabaseKey)
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-    // Check if auto monitoring is enabled globally
-    const { data: config } = await supabase
-      .from('system_config')
-      .select('enable_auto_monitoring, monitoring_interval_hours, last_global_check')
-      .single()
+    const { scheduled = false, trigger = 'manual' } = await req.json()
 
-    if (!config?.enable_auto_monitoring) {
-      console.log('⏸️ Auto monitoring is disabled globally, skipping...')
-      return new Response(JSON.stringify({ 
-        success: true, 
-        message: 'Auto monitoring disabled globally',
-        skipped: true 
-      }), { 
-        status: 200, 
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
-      })
-    }
+    console.log(`📅 YouTube Monitor Scheduler triggered`)
+    console.log(`⚡ Trigger: ${trigger}`)
+    console.log(`⏰ Scheduled: ${scheduled}`)
 
-    // Check if enough time has passed since last global check
-    const lastCheck = config.last_global_check ? new Date(config.last_global_check) : new Date(0)
-    const intervalHours = config.monitoring_interval_hours || 6
-    const nextCheckTime = new Date(lastCheck.getTime() + (intervalHours * 60 * 60 * 1000))
-    const now = new Date()
-
-    if (now < nextCheckTime) {
-      const minutesUntilNext = Math.round((nextCheckTime.getTime() - now.getTime()) / (1000 * 60))
-      console.log(`⏰ Next check scheduled in ${minutesUntilNext} minutes`)
-      return new Response(JSON.stringify({ 
-        success: true, 
-        message: `Next check in ${minutesUntilNext} minutes`,
-        nextCheck: nextCheckTime.toISOString()
-      }), { 
-        status: 200, 
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
-      })
-    }
-
-    // Get all customers with active channels and their preferences
-    const { data: customers, error: customersError } = await supabase
-      .from('customers')
+    // Get all active channels that need monitoring
+    const { data: activeChannels, error: channelsError } = await supabase
+      .from('youtube_channels')
       .select(`
-        id, 
-        email, 
-        full_name,
-        automation_status,
-        strategy_settings,
-        youtube_channels!inner(*)
+        id,
+        channel_id,
+        channel_name,
+        customer_id,
+        monitoring_status,
+        last_checked_at,
+        next_retry_at,
+        retry_attempts,
+        customers!inner(user_id, automation_status)
       `)
-      .eq('automation_status', 'active')
-      .eq('youtube_channels.active_status', true)
-      .eq('youtube_channels.monitoring_enabled', true)
+      .eq('is_active', true)
+      .in('monitoring_status', ['active', 'error'])
+      .neq('customers.automation_status', 'paused')
 
-    if (customersError) {
-      throw new Error(`Failed to fetch customers: ${customersError.message}`)
+    if (channelsError) {
+      throw new Error(`Failed to fetch channels: ${channelsError.message}`)
     }
 
-    if (!customers || customers.length === 0) {
-      console.log('👥 No customers with active channels found for monitoring')
-      return new Response(JSON.stringify({ 
-        success: true, 
-        message: 'No customers with active channels found',
-        processed: 0
-      }), { 
-        status: 200, 
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
-      })
+    if (!activeChannels || activeChannels.length === 0) {
+      console.log('ℹ️ No active channels found for monitoring')
+      return new Response(
+        JSON.stringify({
+          success: true,
+          message: 'No active channels found for monitoring',
+          channelsProcessed: 0,
+          results: []
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
     }
 
-    console.log(`👥 Found ${customers.length} customers with active channels to monitor`)
+    console.log(`🔍 Found ${activeChannels.length} channels for monitoring`)
 
-    let totalProcessed = 0
-    let totalArticlesCreated = 0
-    const customerResults = []
+    // Filter channels that are ready for monitoring (not in retry cooldown)
+    const now = new Date()
+    const readyChannels = activeChannels.filter(channel => {
+      if (channel.next_retry_at) {
+        const retryTime = new Date(channel.next_retry_at)
+        return now >= retryTime
+      }
+      return true
+    })
 
-    // Process each customer's channels
-    for (const customer of customers) {
-      try {
-        console.log(`🔍 Processing customer: ${customer.email} (${customer.full_name})`)
-        
-        // Check customer-specific preferences for monitoring interval
-        const customerInterval = customer.strategy_settings?.monitoringInterval || intervalHours
-        const customerLastCheck = customer.strategy_settings?.lastMonitoringCheck
-        
-        // If customer has specific timing preferences, check them
-        if (customerLastCheck) {
-          const lastCustomerCheck = new Date(customerLastCheck)
-          const nextCustomerCheck = new Date(lastCustomerCheck.getTime() + (customerInterval * 60 * 60 * 1000))
-          
-          if (now < nextCustomerCheck) {
-            console.log(`⏰ Skipping ${customer.email} - next check in ${Math.round((nextCustomerCheck.getTime() - now.getTime()) / (1000 * 60))} minutes`)
-            continue
-          }
-        }
+    console.log(`✅ ${readyChannels.length} channels ready for monitoring`)
 
-        // Trigger YouTube monitoring for this specific customer
-        console.log(`🚀 Triggering YouTube monitoring for customer: ${customer.email}`)
-        const { data: monitorResult, error: monitorError } = await supabase.functions.invoke('youtube-monitor', {
-          body: { 
-            scheduled: true, 
-            trigger: 'cron',
-            customerId: customer.id,
-            customerEmail: customer.email,
-            timestamp: now.toISOString()
-          }
-        })
+    const monitoringResults = []
 
-        if (monitorError) {
-          console.error(`❌ Failed to trigger monitoring for ${customer.email}:`, monitorError)
-          customerResults.push({
-            customerId: customer.id,
-            customerEmail: customer.email,
-            success: false,
-            error: monitorError.message
-          })
-          continue
-        }
+    // Process channels in batches to avoid overwhelming the system
+    const batchSize = 5
+    for (let i = 0; i < readyChannels.length; i += batchSize) {
+      const batch = readyChannels.slice(i, i + batchSize)
+      
+      console.log(`📦 Processing batch ${Math.floor(i / batchSize) + 1} (${batch.length} channels)`)
 
-        // Update customer's last monitoring check time
-        await supabase
-          .from('customers')
-          .update({
-            strategy_settings: {
-              ...customer.strategy_settings,
-              lastMonitoringCheck: now.toISOString()
+      // Process each channel in the current batch
+      const batchPromises = batch.map(async (channel) => {
+        try {
+          // Call the youtube-monitor function for this specific channel
+          const monitorResponse = await supabase.functions.invoke('youtube-monitor', {
+            body: {
+              channelId: channel.channel_id,
+              customerId: channel.customer_id,
+              userId: channel.customers.user_id,
+              scheduledRun: scheduled,
+              trigger: `${trigger}_batch`
             }
           })
-          .eq('id', customer.id)
 
-        const articlesCreated = monitorResult?.articlesCreated || 0
-        totalArticlesCreated += articlesCreated
-        totalProcessed++
+          if (monitorResponse.error) {
+            console.error(`❌ Failed to monitor channel ${channel.channel_name}:`, monitorResponse.error)
+            return {
+              channelId: channel.channel_id,
+              channelName: channel.channel_name,
+              success: false,
+              error: monitorResponse.error.message || 'Unknown error'
+            }
+          }
 
-        customerResults.push({
-          customerId: customer.id,
-          customerEmail: customer.email,
-          success: true,
-          articlesCreated: articlesCreated,
-          channelsProcessed: monitorResult?.processed || 0,
-          message: monitorResult?.message
-        })
+          console.log(`✅ Successfully monitored channel: ${channel.channel_name}`)
+          return {
+            channelId: channel.channel_id,
+            channelName: channel.channel_name,
+            success: true,
+            data: monitorResponse.data
+          }
 
-        console.log(`✅ Completed monitoring for ${customer.email}: ${articlesCreated} articles created`)
+        } catch (error) {
+          console.error(`❌ Error monitoring channel ${channel.channel_name}:`, error)
+          return {
+            channelId: channel.channel_id,
+            channelName: channel.channel_name,
+            success: false,
+            error: error.message
+          }
+        }
+      })
 
-      } catch (customerError) {
-        console.error(`❌ Error processing customer ${customer.email}:`, customerError)
-        customerResults.push({
-          customerId: customer.id,
-          customerEmail: customer.email,
-          success: false,
-          error: customerError.message
-        })
+      // Wait for current batch to complete
+      const batchResults = await Promise.all(batchPromises)
+      monitoringResults.push(...batchResults)
+
+      // Add delay between batches to avoid rate limiting
+      if (i + batchSize < readyChannels.length) {
+        console.log('⏳ Waiting 2 seconds before next batch...')
+        await new Promise(resolve => setTimeout(resolve, 2000))
       }
     }
 
-    // Update global last check time
-    await supabase
-      .from('system_config')
-      .update({ 
-        last_global_check: now.toISOString()
-      })
-      .eq('id', config.id)
+    // Calculate summary statistics
+    const successCount = monitoringResults.filter(r => r.success).length
+    const errorCount = monitoringResults.filter(r => !r.success).length
 
-    console.log(`🎉 Scheduled monitoring cycle complete. Processed ${totalProcessed} customers, created ${totalArticlesCreated} articles`)
+    console.log(`📊 Monitoring completed: ${successCount} success, ${errorCount} errors`)
+
+    // Update system health check
+    await supabase.rpc('update_system_health_check')
 
     return new Response(
       JSON.stringify({
         success: true,
-        message: `Scheduled monitoring completed for ${totalProcessed} customers`,
-        totalCustomersProcessed: totalProcessed,
-        totalArticlesCreated: totalArticlesCreated,
-        customerResults: customerResults,
-        nextGlobalCheck: new Date(now.getTime() + (intervalHours * 60 * 60 * 1000)).toISOString()
+        message: `Processed ${activeChannels.length} channels (${readyChannels.length} ready)`,
+        trigger,
+        scheduled,
+        totalChannels: activeChannels.length,
+        readyChannels: readyChannels.length,
+        channelsProcessed: monitoringResults.length,
+        successCount,
+        errorCount,
+        results: monitoringResults,
+        completedAt: new Date().toISOString()
       }),
-      { 
-        status: 200, 
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
-      }
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
 
   } catch (error) {
-    console.error('❌ Scheduled YouTube monitoring failed:', error)
+    console.error('❌ YouTube monitor scheduler error:', error)
     return new Response(
-      JSON.stringify({ 
-        error: error.message || 'Failed to run scheduled monitoring',
-        success: false 
+      JSON.stringify({
+        success: false,
+        error: error.message,
+        details: 'Failed to schedule YouTube monitoring'
       }),
       { 
-        status: 500, 
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 500 
       }
     )
   }

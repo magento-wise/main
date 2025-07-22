@@ -94,3 +94,9 @@ verify_jwt = false
 
 [functions.smart-publishing-scheduler]
 verify_jwt = false
+
+[functions.reset-youtube-quotas]
+verify_jwt = false
+
+[functions.schedule-youtube-monitor]
+verify_jwt = false
