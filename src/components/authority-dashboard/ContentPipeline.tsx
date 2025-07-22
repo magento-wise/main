@@ -881,7 +881,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       items: contentQueue.filter(item => item.status === 'processing')
     },
     'review': {
-      name: '👁️ Awaiting Review',
+      name: '👁️ New Suggestions',
       color: 'border-orange-500/30 bg-orange-500/5',
       icon: Eye,
       items: localArticlePreviews.filter(preview => 
@@ -912,8 +912,18 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       icon: Sparkles,
       items: localArticles.filter(article => article.status === 'draft')
     },
+    'publishing': {
+      name: '📅 Publishing Queue',
+      color: 'border-indigo-500/30 bg-indigo-500/5',
+      icon: Clock,
+      items: localArticles.filter(article => 
+        article.workflow_stage === 'publishing' || 
+        article.workflow_stage === 'awaiting_publishing' ||
+        article.status === 'scheduled'
+      )
+    },
     'complete': {
-      name: '✅ Complete',
+      name: '✅ Recently Published',
       color: 'border-green-500/30 bg-green-500/5',
       icon: CheckCircle2,
       items: localArticles.filter(article => article.status === 'published')
@@ -1461,7 +1471,10 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                       <CardTitle className="text-base font-bold text-white flex items-center justify-between hc-mode:text-hc-text">
                         <div className="flex items-center gap-3">
                           <StageIcon className="w-5 h-5" aria-hidden="true" />
-                          {stage.name}
+                          <div className="flex flex-col">
+                            <span>{stage.name}</span>
+                            <span className="text-lg font-bold text-blue-200">({stage.items.length})</span>
+                          </div>
                           {stageKey === 'review' && stage.items.length > 0 && (
                             <Button
                               size="sm"
@@ -1474,13 +1487,6 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                           )}
                         </div>
                         <div className="flex items-center gap-2">
-                          <Badge 
-                            variant="secondary" 
-                            className="text-sm px-3 py-1 bg-blue-500/20 text-blue-200 hc-mode:bg-hc-primary hc-mode:text-hc-primary-foreground"
-                            aria-label={`${stage.items.length} items in this stage`}
-                          >
-                            {stage.items.length}
-                          </Badge>
                           {stageKey === 'review' && selectedItems.size > 0 && (
                             <Badge className="bg-green-500/20 text-green-300 text-xs px-2 py-1">
                               {Array.from(selectedItems).filter(id => 
