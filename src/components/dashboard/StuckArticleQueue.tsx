@@ -135,32 +135,61 @@ const StuckArticleQueue: React.FC<StuckArticleQueueProps> = ({ className }) => {
       return;
     }
 
+    const retryCount = retryableSelectedArticles.length;
+    
+    // Show confirmation for large batches
+    if (retryCount > 5) {
+      const shouldProceed = window.confirm(
+        `You're about to retry ${retryCount} articles. This will be processed in batches with delays to prevent system overload. Continue?`
+      );
+      if (!shouldProceed) return;
+    }
+
     setIsBulkRetrying(true);
+
+    // Show initial progress toast
+    const progressToast = toast({
+      title: "Bulk Retry in Progress",
+      description: `Processing ${retryCount} articles in batches (3 articles every 2 seconds to prevent system overload)...`,
+      duration: 10000,
+    });
 
     try {
       const articleIds = retryableSelectedArticles.map(article => article.id);
       const results = await retryBulkArticles(articleIds);
       
+      // Dismiss progress toast
+      if (progressToast && progressToast.dismiss) {
+        progressToast.dismiss();
+      }
+      
       if (results.success > 0) {
         toast({
-          title: "Bulk Retry Initiated",
-          description: `${results.success} article(s) queued for retry. ${results.failed > 0 ? `${results.failed} failed.` : ''}`,
+          title: "✅ Bulk Retry Completed",
+          description: `Successfully retried ${results.success} article(s). ${results.failed > 0 ? `${results.failed} failed (check console for details).` : 'All retries successful!'}`,
+          variant: results.failed === 0 ? "default" : "destructive",
         });
         
-        // Clear selections and refresh
+        // Clear selections and refresh after delay
         setSelectedArticles(new Set());
-        setTimeout(refetch, 2000);
+        setTimeout(refetch, 3000); // Increased delay to allow processing
       } else {
         toast({
-          title: "Bulk Retry Failed",
-          description: "No articles could be retried. Check individual article status.",
+          title: "❌ Bulk Retry Failed",
+          description: `No articles could be retried successfully. ${results.errors.length > 0 ? 'Check console for error details.' : ''}`,
           variant: "destructive",
         });
+        
+        // Log errors for debugging
+        if (results.errors.length > 0) {
+          console.error('Bulk retry errors:', results.errors);
+        }
       }
     } catch (error) {
+      console.error('Bulk retry operation error:', error);
       toast({
-        title: "Bulk Retry Error",
-        description: "An error occurred during bulk retry operation.",
+        title: "🚨 Bulk Retry Error",
+        description: "An unexpected error occurred during bulk retry operation. Check console for details.",
         variant: "destructive",
       });
     } finally {

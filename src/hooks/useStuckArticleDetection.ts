@@ -220,13 +220,43 @@ export const useStuckArticleDetection = (): StuckArticleDetectionResult => {
   const retryBulkArticles = async (articleIds: string[]): Promise<{ success: number; failed: number; errors: string[] }> => {
     const results = { success: 0, failed: 0, errors: [] as string[] };
     
-    for (const articleId of articleIds) {
-      const success = await retryArticle(articleId);
-      if (success) {
-        results.success++;
-      } else {
-        results.failed++;
-        results.errors.push(`Failed to retry article: ${articleId}`);
+    // Add throttling to prevent system overload
+    const RETRY_DELAY_MS = 2000; // 2 seconds between retries
+    const BATCH_SIZE = 3; // Process 3 articles at a time
+    
+    console.log(`Starting bulk retry for ${articleIds.length} articles with ${RETRY_DELAY_MS}ms delay between batches`);
+    
+    // Process articles in batches to prevent overload
+    for (let i = 0; i < articleIds.length; i += BATCH_SIZE) {
+      const batch = articleIds.slice(i, i + BATCH_SIZE);
+      
+      // Process current batch
+      const batchPromises = batch.map(async (articleId) => {
+        try {
+          const success = await retryArticle(articleId);
+          if (success) {
+            results.success++;
+            console.log(`✅ Successfully retried article: ${articleId}`);
+          } else {
+            results.failed++;
+            results.errors.push(`Failed to retry article: ${articleId}`);
+            console.log(`❌ Failed to retry article: ${articleId}`);
+          }
+        } catch (error) {
+          results.failed++;
+          const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+          results.errors.push(`Error retrying article ${articleId}: ${errorMessage}`);
+          console.error(`🚨 Error retrying article ${articleId}:`, error);
+        }
+      });
+      
+      // Wait for current batch to complete
+      await Promise.all(batchPromises);
+      
+      // Add delay between batches (except for the last batch)
+      if (i + BATCH_SIZE < articleIds.length) {
+        console.log(`⏳ Waiting ${RETRY_DELAY_MS}ms before processing next batch...`);
+        await new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS));
       }
     }
     
