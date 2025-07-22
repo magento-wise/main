@@ -1650,7 +1650,7 @@ const AuthorityDashboard = () => {
                                  setReviewArticle(item);
                                }} className="bg-amber-600 hover:bg-amber-700 flex-1 min-w-[120px]" size="sm">
                                       <FileText className="w-4 h-4 mr-2" />
-                                      Review Article
+                  Review
                                     </Button>
                                     <Button onClick={() => handleStageAction('regenerate_article', item.id)} disabled={processingActions.has(item.id)} variant="outline" size="sm" className="text-purple-400 border-purple-400/30 hover:bg-purple-500/10 flex-1 min-w-[140px]">
                                       {processingActions.has(item.id) ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
