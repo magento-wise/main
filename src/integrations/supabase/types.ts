@@ -3334,6 +3334,10 @@ export type Database = {
       }
     }
     Functions: {
+      add_api_key_safely: {
+        Args: { p_api_key: string; p_provider: string; p_daily_limit?: number }
+        Returns: string
+      }
       approve_preview_safely: {
         Args: { preview_id: string }
         Returns: Json
@@ -3399,6 +3403,10 @@ export type Database = {
         Args: { data_to_encrypt: string }
         Returns: string
       }
+      encrypt_wordpress_credentials: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       generate_ticket_number: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -3443,6 +3451,14 @@ export type Database = {
           video_title: string
           video_url: string
           article_title: string
+        }[]
+      }
+      get_wordpress_credentials: {
+        Args: { p_customer_id: string; p_user_id: string }
+        Returns: {
+          wordpress_url: string
+          wordpress_username: string
+          wordpress_password: string
         }[]
       }
       handle_monitoring_failure: {
@@ -3538,6 +3554,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      rotate_api_key_safely: {
+        Args: { p_key_id: string; p_new_key: string }
+        Returns: boolean
+      }
       set_featured_banner: {
         Args: { article_uuid: string; banner_uuid: string }
         Returns: boolean
@@ -3571,6 +3591,10 @@ export type Database = {
           p_user_id: string
           p_privilege: Database["public"]["Enums"]["user_privilege"]
         }
+        Returns: boolean
+      }
+      validate_api_key_format: {
+        Args: { p_api_key: string; p_provider: string }
         Returns: boolean
       }
       validate_article_preview_consistency: {
