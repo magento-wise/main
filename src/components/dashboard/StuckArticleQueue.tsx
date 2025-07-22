@@ -169,11 +169,11 @@ const StuckArticleQueue: React.FC<StuckArticleQueueProps> = ({ className }) => {
   };
 
   const handleNavigateToStage = (article: StuckArticle) => {
+    console.log('Navigating to stage:', article.workflow_stage, 'for article:', article.title);
+    
     // Navigate to the appropriate page based on workflow stage
     switch (article.workflow_stage) {
       case 'awaiting_final_approval':
-        navigate('/content-pipeline-dashboard');
-        break;
       case 'awaiting_banner_approval':
       case 'generating_banner':
         navigate('/content-pipeline-dashboard');
@@ -183,8 +183,16 @@ const StuckArticleQueue: React.FC<StuckArticleQueueProps> = ({ className }) => {
         navigate('/dashboard');
         break;
       default:
+        // For any unhandled stages, go to the main dashboard
         navigate('/dashboard');
+        break;
     }
+    
+    // Add a toast to confirm navigation
+    toast({
+      title: "Navigating...",
+      description: `Opening ${article.title} in the appropriate dashboard`,
+    });
   };
 
   // Don't show the trigger if there are no stuck articles
