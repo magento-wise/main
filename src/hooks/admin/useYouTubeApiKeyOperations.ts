@@ -10,16 +10,52 @@ export const useYouTubeApiKeyOperations = () => {
 
   const validateYouTubeApiKey = async (key: string): Promise<boolean> => {
     try {
-      const testUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=test&type=video&maxResults=1&key=${key}`;
-      const response = await fetch(testUrl);
-      
-      if (response.ok) {
-        return true;
-      } else {
-        const errorData = await response.json();
-        console.error('YouTube API validation error:', errorData);
+      // Get current user ID
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        console.error('No authenticated user found');
         return false;
       }
+
+      // First save the key temporarily to test it via edge function
+      const { data: tempKey, error: insertError } = await supabase
+        .from('user_api_keys')
+        .insert({
+          user_id: user.id,
+          api_key: key.trim(),
+          api_provider: 'youtube',
+          api_name: 'YouTube Data API v3',
+          is_active: false // Keep inactive until validation passes
+        })
+        .select('id')
+        .single();
+
+      if (insertError || !tempKey) {
+        console.error('Error inserting temp API key:', insertError);
+        return false;
+      }
+
+      // Test the API key using the edge function
+      const { data: testResult, error: testError } = await supabase.functions.invoke('test-api-key', {
+        body: {
+          keyId: tempKey.id,
+          provider: 'youtube'
+        }
+      });
+
+      // Clean up the temporary key
+      await supabase
+        .from('user_api_keys')
+        .delete()
+        .eq('id', tempKey.id);
+
+      if (testError) {
+        console.error('Edge function test error:', testError);
+        return false;
+      }
+
+      console.log('YouTube API key test result:', testResult);
+      return testResult?.valid === true;
     } catch (error) {
       console.error('Error validating YouTube API key:', error);
       return false;
