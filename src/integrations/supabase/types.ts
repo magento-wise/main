@@ -3398,6 +3398,10 @@ export type Database = {
         Args: { preview_id: string }
         Returns: Json
       }
+      approve_preview_standalone: {
+        Args: { p_preview_id: string }
+        Returns: Json
+      }
       bypass_approve_preview: {
         Args: { preview_id: string }
         Returns: Json

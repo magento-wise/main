@@ -660,7 +660,7 @@ const AuthorityDashboard = () => {
         // Use manual approve function to avoid trigger issues
         const {
           error: approvalError
-        } = await supabase.rpc('approve_preview_directly', {
+        } = await supabase.rpc('approve_preview_standalone', {
           p_preview_id: articleId
         });
         if (approvalError) throw approvalError;
@@ -1150,7 +1150,7 @@ const AuthorityDashboard = () => {
       // Use manual approve function to avoid trigger issues
       const {
         error
-      } = await supabase.rpc('approve_preview_directly', {
+      } = await supabase.rpc('approve_preview_standalone', {
         p_preview_id: itemId
       });
       if (error) {
