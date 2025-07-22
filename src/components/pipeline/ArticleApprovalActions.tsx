@@ -69,37 +69,10 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
     }
   };
 
+  // Banner approval is no longer needed as a separate step
+  // Keeping the function empty to avoid errors in case it's still referenced elsewhere
   const handleBannerApproval = async () => {
-    setIsProcessing(true);
-    try {
-      const { error } = await supabase.functions.invoke('article-workflow-processor', {
-        body: {
-          articleId: article.id,
-          action: 'banner_approval',
-          userId: userId,
-          customerId: article.customer_id
-        }
-      });
-
-      if (error) throw error;
-
-      toast({
-        title: "Processing Started",
-        description: "Banner approval is being processed in the background.",
-        variant: "default"
-      });
-
-      onUpdate?.();
-    } catch (error) {
-      console.error('Banner approval failed:', error);
-      toast({
-        title: "Banner Approval Failed",
-        description: "Failed to start banner approval process. Please try again.",
-        variant: "destructive"
-      });
-    } finally {
-      setIsProcessing(false);
-    }
+    console.log('Banner approval function called - this is deprecated');
   };
 
   const handleMoveToPublishing = async () => {
@@ -185,7 +158,7 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
                 {isProcessing ? (
                   <><Loader className="w-4 h-4 mr-2 animate-spin" /> Processing...</>
                 ) : (
-                  <><CheckCircle className="w-4 h-4 mr-2" /> Review</>
+                  <><CheckCircle className="w-4 h-4 mr-2" /> Approve</>
                 )}
               </Button>
               <Button
@@ -196,7 +169,7 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
                 className="bg-white/10 text-white border-white/20 hover:bg-white/20"
               >
                 <RefreshCw className="w-4 h-4 mr-2" />
-                Regenerate
+                Regenerate Banner
               </Button>
               <Button
                 variant="outline"
@@ -216,45 +189,6 @@ const ArticleApprovalActions: React.FC<ArticleApprovalActionsProps> = ({
             <div className="flex items-center space-x-2 text-blue-400">
               <Sparkles className="w-4 h-4 animate-pulse" />
               <span className="text-sm">AI is creating your banner...</span>
-            </div>
-          )
-        };
-
-      case 'awaiting_banner_approval':
-        return {
-          badge: <Badge className="bg-pink-500/20 text-pink-400 border-pink-500/20">Banner Ready for Review</Badge>,
-          action: (
-            <div className="flex space-x-2">
-              {article.featured_image_url && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => window.open(article.featured_image_url, '_blank')}
-                >
-                  <ExternalLink className="w-4 h-4 mr-2" />
-                  View Banner
-                </Button>
-              )}
-              <Button
-                onClick={handleRegenerateBanner}
-                variant="outline"
-                size="sm"
-                disabled={isProcessing}
-              >
-                <RefreshCw className="w-4 h-4 mr-2" />
-                Regenerate
-              </Button>
-              <Button
-                onClick={handleBannerApproval}
-                disabled={isProcessing}
-                className="bg-green-600 hover:bg-green-700 text-white"
-              >
-                {isProcessing ? (
-                  <><Loader className="w-4 h-4 mr-2 animate-spin" /> Processing...</>
-                ) : (
-                  <><CheckCircle className="w-4 h-4 mr-2" /> Approve Banner</>
-                )}
-              </Button>
             </div>
           )
         };

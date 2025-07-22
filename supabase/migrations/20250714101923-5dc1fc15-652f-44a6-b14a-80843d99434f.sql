@@ -12,7 +12,7 @@ UPDATE articles
 SET workflow_stage = 'awaiting_final_approval'
 WHERE content IS NOT NULL
   AND length(content) > 500
-  AND workflow_stage NOT IN ('awaiting_final_approval', 'awaiting_banner_approval', 'ready_to_publish', 'published');
+  AND workflow_stage NOT IN ('awaiting_final_approval', 'generating_banner', 'publishing', 'published');
 
 -- Verify the changes
 SELECT 

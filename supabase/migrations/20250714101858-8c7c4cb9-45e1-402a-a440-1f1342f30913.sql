@@ -26,7 +26,7 @@ UPDATE articles
 SET workflow_stage = 'awaiting_final_approval'
 WHERE status = 'generated' 
   AND content IS NOT NULL
-  AND workflow_stage NOT IN ('awaiting_final_approval', 'awaiting_banner_generation', 'awaiting_banner_approval', 'ready_to_publish', 'published');
+  AND workflow_stage NOT IN ('awaiting_final_approval', 'generating_banner', 'publishing', 'published');
 
 -- 4. Verify the changes
 SELECT 

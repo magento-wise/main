@@ -8,7 +8,7 @@ const corsHeaders = {
 
 interface ApprovalRequest {
   articleId: string
-  action: 'final_approval' | 'banner_approval' | 'regenerate_banner' | 'move_to_publishing'
+  action: 'final_approval' | 'regenerate_banner' | 'move_to_publishing'
   userId: string
   customerId: string
 }
@@ -84,9 +84,6 @@ async function processWorkflowAction(
       case 'final_approval':
         await handleFinalApproval(supabase, articleId, customerId)
         break
-      case 'banner_approval':
-        await handleBannerApproval(supabase, articleId, customerId)
-        break
       case 'regenerate_banner':
         await handleBannerRegeneration(supabase, articleId, userId, customerId)
         break
@@ -132,66 +129,21 @@ async function processWorkflowAction(
 }
 
 async function handleFinalApproval(supabase: any, articleId: string, customerId: string) {
-  // Atomically update article with final approval and move to publishing stage
+  // Atomically update article with final approval timestamp
+  // The database trigger will handle banner generation and workflow stage changes
   const { error } = await supabase
     .from('articles')
     .update({
-      final_approval_at: new Date().toISOString(),
-      workflow_stage: 'publishing'
+      final_approval_at: new Date().toISOString()
     })
     .eq('id', articleId)
 
   if (error) throw error
 
-  // Create notification for publishing queue
-  await supabase
-    .from('notifications')
-    .insert({
-      customer_id: customerId,
-      type: 'article_queued_for_publishing',
-      title: 'Article Added to Publishing Queue',
-      message: 'Your approved article has been added to the publishing queue.',
-      data: { article_id: articleId }
-    })
-
-  console.log(`Final approval completed for article ${articleId} - moved to publishing stage`)
+  // Don't create notification here - the database trigger handles that now
+  console.log(`Final approval completed for article ${articleId} - banner generation will start automatically`)
 }
 
-async function handleBannerApproval(supabase: any, articleId: string, customerId: string) {
-  // Move article to publishing queue
-  const { error } = await supabase
-    .from('articles')
-    .update({
-      workflow_stage: 'publishing'
-    })
-    .eq('id', articleId)
-
-  if (error) throw error
-
-  // Add to publishing queue
-  await supabase
-    .from('publishing_queue')
-    .insert({
-      article_id: articleId,
-      customer_id: customerId,
-      scheduled_date: new Date(Date.now() + 60 * 60 * 1000).toISOString(), // 1 hour from now
-      publish_method: 'manual',
-      status: 'pending'
-    })
-
-  // Create notification
-  await supabase
-    .from('notifications')
-    .insert({
-      customer_id: customerId,
-      type: 'article_queued_for_publishing',
-      title: 'Article Added to Publishing Queue',
-      message: 'Your article with approved banner has been queued for publishing.',
-      data: { article_id: articleId }
-    })
-
-  console.log(`Banner approval completed for article ${articleId}`)
-}
 
 async function handleBannerRegeneration(supabase: any, articleId: string, userId: string, customerId: string) {
   // Reset banner and set stage to generating
