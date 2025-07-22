@@ -1337,7 +1337,7 @@ const AuthorityDashboard = () => {
         <MonitoringStrip />
 
         {/* Section 2: Stage Navigation */}
-        <div className={`backdrop-blur-md border-white/20 rounded-lg p-6 transition-all duration-300 ${activeStage === 'new_suggestions' ? 'bg-white/10' : stageColors[activeStage]?.mainBg || 'bg-white/10'}`}>
+        <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-6">
           <h2 className="text-xl font-semibold text-white mb-4">Content Pipeline</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             {stages.map((stage, index) => {
@@ -1373,7 +1373,7 @@ const AuthorityDashboard = () => {
         </div>
 
         {/* Search Section */}
-        <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-4">
+        <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-4 mb-2">
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <Search className="h-5 w-5 text-slate-400" />
@@ -1455,7 +1455,8 @@ const AuthorityDashboard = () => {
                                </div>
           </div>
           
-          {/* New Suggestions Tab */}
+          {/* Articles Block Area - Only this section changes color */}
+          <div className={`backdrop-blur-md border-white/20 rounded-lg p-4 mt-4 ${activeStage === 'new_suggestions' ? 'bg-white/10' : stageColors[activeStage]?.mainBg || 'bg-white/10'} transition-all duration-300`}>
           {activeStage === 'new_suggestions' ? <NewSuggestionsTab viewMode={viewMode} /> : <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
               {getArticlesByStage(activeStage).length === 0 ? <div className="col-span-full">
                 <div className="text-center py-12">
@@ -1811,7 +1812,7 @@ const AuthorityDashboard = () => {
             })}
             </div>}
         </div>
-
+          </div>
       </div>
       </div>
 
