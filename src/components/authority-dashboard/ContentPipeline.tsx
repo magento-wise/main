@@ -1456,7 +1456,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                   aria-label={`${stage.name} stage with ${stage.items.length} items`}
                 >
                   {/* Stage Header */}
-                  <Card className={`${stage.color} border transition-all duration-300 hover:shadow-lg hover:scale-[1.02] transform-gpu hc-mode:border-hc-border`}>
+                  <Card className={`${stage.color} border transition-all duration-300 hover:shadow-lg hover:scale-[1.02] transform-gpu hc-mode:border-hc-border ${stageKey === focusedStage ? 'border-[3px] border-white shadow-glow' : ''}`}>
                     <CardHeader className="p-5">
                       <CardTitle className="text-base font-bold text-white flex items-center justify-between hc-mode:text-hc-text">
                         <div className="flex items-center gap-3">
