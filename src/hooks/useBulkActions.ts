@@ -107,8 +107,8 @@ async function performSingleAction(action: BulkActionType, itemId: string, stage
 async function performNewSuggestionsAction(action: BulkActionType, previewId: string) {
   switch (action) {
     case 'approve':
-      // Use the updated v2 function that doesn't depend on customers table
-      const { data: result, error: rpcError } = await supabase.rpc('approve_preview_directly_v2', {
+      // Use the original RPC function now that customers table exists
+      const { data: result, error: rpcError } = await supabase.rpc('approve_preview_directly', {
         p_preview_id: previewId
       });
 

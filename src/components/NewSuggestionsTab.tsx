@@ -155,8 +155,8 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
 
       if (!preview) throw new Error('Preview not found');
 
-      // Use the updated v2 function that doesn't depend on customers table
-      const { data: result, error: rpcError } = await supabase.rpc('approve_preview_directly_v2', {
+      // Use the original RPC function now that customers table exists
+      const { data: result, error: rpcError } = await supabase.rpc('approve_preview_directly', {
         p_preview_id: previewId
       });
 
