@@ -43,18 +43,46 @@ serve(async (req) => {
       throw new Error(`Failed to update article status: ${updateError.message}`);
     }
 
-    // Get the article and related preview data
+    // Get the article first
     const { data: article, error: articleError } = await supabaseClient
       .from('articles')
-      .select(`
-        *,
-        article_previews!inner(*)
-      `)
+      .select('*')
       .eq('id', articleId)
-      .single();
+      .maybeSingle();
 
-    if (articleError || !article) {
-      throw new Error(`Failed to fetch article: ${articleError?.message}`);
+    if (articleError) {
+      throw new Error(`Failed to fetch article: ${articleError.message}`);
+    }
+
+    if (!article) {
+      throw new Error('Article not found');
+    }
+
+    // Get the related preview data separately using preview_id if available
+    let articlePreview = null;
+    if (article.preview_id) {
+      const { data: previewData, error: previewError } = await supabaseClient
+        .from('article_previews')
+        .select('*')
+        .eq('id', article.preview_id)
+        .maybeSingle();
+      
+      if (!previewError && previewData) {
+        articlePreview = previewData;
+      }
+    }
+
+    // If no preview found by preview_id, try to find by generation_article_id as fallback
+    if (!articlePreview) {
+      const { data: fallbackPreview, error: fallbackError } = await supabaseClient
+        .from('article_previews')
+        .select('*')
+        .eq('generation_article_id', articleId)
+        .maybeSingle();
+      
+      if (!fallbackError && fallbackPreview) {
+        articlePreview = fallbackPreview;
+      }
     }
 
     // Get customer strategy settings
@@ -93,8 +121,8 @@ serve(async (req) => {
     }
 
     // If no transcript from YouTube, use article preview summary as fallback
-    if (!transcript && article.article_previews?.[0]?.summary) {
-      transcript = article.article_previews[0].summary;
+    if (!transcript && articlePreview?.summary) {
+      transcript = articlePreview.summary;
     }
 
     // Step 1: Generate article with GPT-4
@@ -107,7 +135,7 @@ serve(async (req) => {
 Create a comprehensive, engaging article based on the following video content.
 
 Title: ${article.title}
-Original Summary: ${article.article_previews?.[0]?.summary || ''}
+Original Summary: ${articlePreview?.summary || ''}
 Video Content: ${transcript}
 
 Content Strategy: ${JSON.stringify(customer?.strategy_settings || {})}
