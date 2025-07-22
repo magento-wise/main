@@ -283,105 +283,80 @@ async function generateArticleContent(supabaseClient: any, preview: any, custome
     throw new Error('Failed to fetch customer settings');
   }
 
-  // Fetch custom instructions from /strategy page
-  const { data: customInstructions, error: customInstructionsError } = await supabaseClient
+  // Fetch all user prompt overrides
+  const { data: userPromptOverrides, error: userPromptError } = await supabaseClient
     .from('user_prompt_overrides')
-    .select('custom_prompt_content, updated_at, metadata')
+    .select('*')
     .eq('user_id', user_id)
     .eq('customer_id', customer_id)
     .eq('prompt_type', 'content_generation')
     .eq('is_active', true)
     .order('created_at', { ascending: false });
 
-  if (customInstructionsError) {
-    console.error('Error fetching custom instructions:', customInstructionsError);
+  if (userPromptError) {
+    console.error('Error fetching user prompt overrides:', userPromptError);
   }
 
-  // Extract user's personalized strategy settings
-  const strategySettings = customer?.strategy_settings || {};
+  // Get transcript data - try to get video transcript or use preview summary
+  let transcript = preview.summary || '';
   
-  // Combine ALL custom instructions from strategy page
-  const allCustomInstructions = customInstructions?.map(inst => inst.custom_prompt_content).filter(Boolean) || [];
-  
-  // Also get the free prompt from strategy settings
-  const strategyCustomPrompt = strategySettings.customPrompt || '';
-  if (strategyCustomPrompt) {
-    allCustomInstructions.push(strategyCustomPrompt);
-  }
+  // Import and use the hierarchical prompt system
+  const { HierarchicalPromptBuilder } = await import('../../../src/lib/prompt-system/hierarchical-builder.ts');
+  const { UserOverridesHandler } = await import('../../../src/lib/prompt-system/user-overrides.ts');
+  const { ContentStrategyHandler } = await import('../../../src/lib/prompt-system/content-strategies.ts');
+  const { PLATFORM_DEFAULTS } = await import('../../../src/lib/prompt-system/platform-defaults.ts');
 
-  // Combine all custom instructions
-  const userCustomInstructions = allCustomInstructions.length > 0 ? allCustomInstructions.join('\n\n') : null;
+  // Build user strategy settings from customer data and user overrides
+  const userStrategySettings = {
+    ...customer?.strategy_settings,
+    customInstructions: userPromptOverrides?.[0]?.custom_prompt_content || undefined
+  };
 
-  // Extract language from strategy settings, default to English
-  let customerLanguage = 'English';
-  if (customer?.strategy_settings && typeof customer.strategy_settings === 'object') {
-    const settings = customer.strategy_settings as Record<string, any>;
-    const langSetting = settings.language;
-    
-    if (langSetting) {
-      const languageMap: Record<string, string> = {
-        'hebrew': 'Hebrew',
-        'english': 'English',
-        'spanish': 'Spanish',
-        'french': 'French',
-        'german': 'German',
-        'italian': 'Italian',
-        'portuguese': 'Portuguese',
-        'russian': 'Russian',
-        'chinese': 'Chinese',
-        'japanese': 'Japanese',
-        'korean': 'Korean',
-        'arabic': 'Arabic'
-      };
-      customerLanguage = languageMap[langSetting.toLowerCase()] || langSetting;
-    }
-  }
+  console.log('🎯 Using hierarchical prompt system - NO hardcoded prompts!');
+  console.log(`Found ${userPromptOverrides?.length || 0} user prompt overrides`);
 
-  console.log(`Customer language setting: ${customerLanguage}`);
+  // Initialize prompt system components
+  const overridesHandler = new UserOverridesHandler();
+  const strategyHandler = new ContentStrategyHandler();
+  const promptBuilder = new HierarchicalPromptBuilder();
+
+  // Process user overrides against platform defaults
+  const mergedSettings = overridesHandler.mergeUserSettings(
+    PLATFORM_DEFAULTS,
+    userStrategySettings
+  );
+
+  // Detect and resolve conflicts
+  const conflictAnalysis = overridesHandler.detectConflicts(
+    PLATFORM_DEFAULTS,
+    userStrategySettings
+  );
+
+  // Apply content strategy enhancements
+  const strategyEnhancedSettings = strategyHandler.enhanceWithStrategy(
+    mergedSettings,
+    userStrategySettings
+  );
+
+  // Build hierarchical prompt using your sophisticated system
+  const promptResult = promptBuilder.buildHierarchicalPrompt({
+    userOverrides: userStrategySettings,
+    platformDefaults: PLATFORM_DEFAULTS,
+    mergedSettings: strategyEnhancedSettings,
+    transcript,
+    previewData: preview,
+    conflictAnalysis
+  });
+
+  console.log(`✅ Using hierarchical prompt system with quality score: ${promptResult.qualityScore}`);
+  console.log(`🔧 Applied ${conflictAnalysis.userOverrides.length} user overrides`);
 
   const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
   if (!openaiApiKey) {
     throw new Error('OpenAI API key not configured');
   }
 
-  const contentPrompt = `
-You are an expert content writer. Generate a comprehensive, high-quality article based on the following preview:
-
-Title: ${preview.suggested_title}
-Summary: ${preview.summary}
-Strategic Value: ${preview.strategic_value}
-Channel: ${preview.channel_name}
-Video Title: ${preview.video_title}
-
-MANDATORY LANGUAGE REQUIREMENT: 
-🔴 CRITICAL: Write EVERYTHING in ${customerLanguage}. This is non-negotiable.
-🔴 ALL text must be in ${customerLanguage} - no exceptions.
-🔴 If you see this instruction, you MUST respond exclusively in ${customerLanguage}.
-
-Requirements:
-- Create an engaging, well-structured article of 1000-1500 words
-- Use a professional, informative tone
-- Include relevant subheadings (H2, H3)
-- Write for SEO optimization
-- Make it valuable for the target audience
-- Include practical insights and actionable advice
-- LANGUAGE: ${customerLanguage} (ABSOLUTE REQUIREMENT)
-         
-         ${userCustomInstructions ? `
-         **CUSTOM USER INSTRUCTIONS (HIGHEST PRIORITY):**
-         ${userCustomInstructions}
-         
-         **CRITICAL:** These custom instructions above must be followed precisely throughout the article generation process.
-         ` : ''}
-
-         Content Strategy Context:
-         ${customer?.strategy_settings ? JSON.stringify(customer.strategy_settings) : 'Focus on creating valuable, authoritative content'}
-
-         Generate only the article content without any preamble or explanations.
-         REMEMBER: Write everything in ${customerLanguage}!
-`;
-
-  // Generate article content using OpenAI
+  // Generate article content using OpenAI with the hierarchical prompt
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -393,18 +368,11 @@ Requirements:
       messages: [
         { 
           role: 'system', 
-          content: `You are an expert content writer specializing in creating high-quality, SEO-optimized articles. 
-
-CRITICAL LANGUAGE REQUIREMENT: You MUST write ALL content in ${customerLanguage}. This is absolutely mandatory.
-- Every single word, sentence, and paragraph must be in ${customerLanguage}
-- Do not mix languages under any circumstances
-- If you cannot write in ${customerLanguage}, clearly state this limitation
-
-Your expertise includes understanding cultural nuances and writing styles appropriate for ${customerLanguage}-speaking audiences.`
+          content: 'You are an expert content writer that follows user instructions precisely and creates high-quality, engaging articles.'
         },
         { 
           role: 'user', 
-          content: contentPrompt
+          content: promptResult.prompt
         }
       ],
       temperature: 0.7,
