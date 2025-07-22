@@ -3390,6 +3390,10 @@ export type Database = {
         Args: { preview_id: string }
         Returns: Json
       }
+      bypass_approve_preview: {
+        Args: { preview_id: string }
+        Returns: Json
+      }
       bytea_to_text: {
         Args: { data: string }
         Returns: string
