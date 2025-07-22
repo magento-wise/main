@@ -25,7 +25,6 @@ import { StageActionButtons } from '@/components/content-dashboard/StageActionBu
 import CustomInstructionsCard from '@/components/content-dashboard/CustomInstructionsCard';
 import CustomInstructionsIndicator from '@/components/content-dashboard/CustomInstructionsIndicator';
 import { PublishingModal } from '@/components/publishing/PublishingModal';
-
 import ArticleBannerPreview from '@/components/articles/ArticleBannerPreview';
 import { HeaderRegenerateBanner } from '@/components/header/HeaderRegenerateBanner';
 import { SystemHealthIndicator } from '@/components/dashboard/SystemHealthIndicator';
@@ -276,13 +275,16 @@ const AuthorityDashboard = () => {
     user
   } = useAuth();
   const navigate = useNavigate();
-  
+
   // Banner generation hook
-  const { generateBannerForArticle, generatingArticles } = useArticleBannerGeneration({
+  const {
+    generateBannerForArticle,
+    generatingArticles
+  } = useArticleBannerGeneration({
     onSuccess: (articleId, bannerUrl) => {
       toast({
         title: "Banner Generated",
-        description: "Article banner has been generated successfully",
+        description: "Article banner has been generated successfully"
       });
       // Real-time subscriptions will handle data updates automatically
     }
@@ -302,7 +304,7 @@ const AuthorityDashboard = () => {
   const [userName, setUserName] = useState('');
   const [loading, setLoading] = useState(true);
   const [activeStage, setActiveStage] = useState<StageType>('new_suggestions');
-  
+
   // Background processing status
   const processingStatus = useBackgroundProcessingStatus();
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('grid');
@@ -444,11 +446,7 @@ const AuthorityDashboard = () => {
         // Stage 1: Processing & Generation - includes previews awaiting approval only
         const previewItems = articlePreviews?.filter(item => (item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') && !item.approved_at && !item.moved_to_generation_at && item.status !== 'rejected') || [];
         // Articles that are queued_for_generation without content should stay here briefly, but move to awaiting_final_approval when content is ready
-        const generationItems = articles?.filter(a => 
-          (a.workflow_stage === 'queued_for_generation' && !a.content) || 
-          a.workflow_stage === 'generating_full_article' || 
-          a.status === 'generating'
-        ) || [];
+        const generationItems = articles?.filter(a => a.workflow_stage === 'queued_for_generation' && !a.content || a.workflow_stage === 'generating_full_article' || a.status === 'generating') || [];
         stageItems = [...previewItems, ...generationItems];
         console.log('Processing items found:', stageItems.length, stageItems);
         break;
@@ -456,17 +454,19 @@ const AuthorityDashboard = () => {
         // Stage 2: Awaiting Final Approval - articles with content ready for final approval
         stageItems = articles?.filter(a => {
           const isAwaitingFinalApproval = a.workflow_stage === 'awaiting_final_approval' && a.status !== 'rejected';
-          const isGeneratedWithContent = (a.workflow_stage === 'queued_for_generation' && a.content);
-          const isContentReadyForApproval = (a.content && !a.final_approval_at && (a.workflow_stage === 'full_generation' || a.workflow_stage === 'draft'));
-          
+          const isGeneratedWithContent = a.workflow_stage === 'queued_for_generation' && a.content;
+          const isContentReadyForApproval = a.content && !a.final_approval_at && (a.workflow_stage === 'full_generation' || a.workflow_stage === 'draft');
           console.log(`Article ${a.id}: stage=${a.workflow_stage}, status=${a.status}, has_content=${!!a.content}, final_approval=${!!a.final_approval_at}`);
           console.log(`  - isAwaitingFinalApproval: ${isAwaitingFinalApproval}`);
           console.log(`  - isGeneratedWithContent: ${isGeneratedWithContent}`);
           console.log(`  - isContentReadyForApproval: ${isContentReadyForApproval}`);
-          
           return isAwaitingFinalApproval || isGeneratedWithContent || isContentReadyForApproval;
         }) || [];
-        console.log(`Final awaiting_final_approval items:`, stageItems.length, stageItems.map(a => ({id: a.id, stage: a.workflow_stage, status: a.status})));
+        console.log(`Final awaiting_final_approval items:`, stageItems.length, stageItems.map(a => ({
+          id: a.id,
+          stage: a.workflow_stage,
+          status: a.status
+        })));
         break;
       case 'publishing':
         // Stage 3: Publishing Queue - articles ready for publishing (includes banner approval stage)
@@ -500,20 +500,12 @@ const AuthorityDashboard = () => {
         // Stage 1: Processing & Generation - includes previews awaiting approval only
         const previewItems = articlePreviews?.filter(item => (item.status === 'awaiting_review' || item.status === 'processing' || item.status === 'pending') && !item.approved_at && !item.moved_to_generation_at && item.status !== 'rejected') || [];
         // Articles that are queued_for_generation without content should stay here briefly, but move to awaiting_final_approval when content is ready
-        const generationItems = articles?.filter(a => 
-          (a.workflow_stage === 'queued_for_generation' && !a.content) || 
-          a.workflow_stage === 'generating_full_article' || 
-          a.status === 'generating'
-        ) || [];
+        const generationItems = articles?.filter(a => a.workflow_stage === 'queued_for_generation' && !a.content || a.workflow_stage === 'generating_full_article' || a.status === 'generating') || [];
         stageItems = [...previewItems, ...generationItems];
         break;
       case 'awaiting_final_approval':
         // Stage 2: Awaiting Final Approval - articles with content ready for final approval
-        stageItems = articles?.filter(a => 
-          a.workflow_stage === 'awaiting_final_approval' || 
-          (a.workflow_stage === 'queued_for_generation' && a.content) ||
-          (a.content && !a.final_approval_at && (a.workflow_stage === 'full_generation' || a.workflow_stage === 'draft'))
-        ) || [];
+        stageItems = articles?.filter(a => a.workflow_stage === 'awaiting_final_approval' || a.workflow_stage === 'queued_for_generation' && a.content || a.content && !a.final_approval_at && (a.workflow_stage === 'full_generation' || a.workflow_stage === 'draft')) || [];
         break;
       case 'publishing':
         // Stage 3: Publishing Queue - articles ready for publishing
@@ -529,7 +521,10 @@ const AuthorityDashboard = () => {
 
     // Apply search filter if query exists
     const filteredItems = filterArticlesBySearch(stageItems);
-    console.log(`🔢 Stage ${stage} count: ${filteredItems.length}`, { stageItems: stageItems.length, filtered: filteredItems.length });
+    console.log(`🔢 Stage ${stage} count: ${filteredItems.length}`, {
+      stageItems: stageItems.length,
+      filtered: filteredItems.length
+    });
     return filteredItems.length;
   };
 
@@ -663,8 +658,10 @@ const AuthorityDashboard = () => {
       // Handle different approval types based on current stage
       if (activeStage === 'processing') {
         // Use atomic RPC function to avoid tuple modification conflicts
-        const { error: approvalError } = await supabase.rpc('approve_preview_safely', { 
-          preview_id: articleId 
+        const {
+          error: approvalError
+        } = await supabase.rpc('approve_preview_safely', {
+          preview_id: articleId
         });
         if (approvalError) throw approvalError;
         console.log('🎯 Article preview approved successfully via RPC function');
@@ -689,7 +686,6 @@ const AuthorityDashboard = () => {
           duration: 5000
         });
       }
-      
       console.log('🔧 DEBUG: Approval process completed successfully');
       console.log('🔧 DEBUG: Page location after approval:', window.location.href);
       // Real-time subscriptions will handle data updates automatically
@@ -765,14 +761,13 @@ const AuthorityDashboard = () => {
           return;
         }
         setProcessingActions(prev => new Set(prev).add(itemId));
-        
+
         // Show initial toast with processing indicator
         toast({
           title: 'Regenerating Article',
           description: 'Please wait while we regenerate your article with improved AI...',
           duration: 3000
         });
-        
         try {
           // Call the regenerate-article edge function
           const {
@@ -917,74 +912,71 @@ const AuthorityDashboard = () => {
     setProcessingActions(prev => new Set(prev).add(articleId));
     try {
       if (activeStage === 'processing') {
-        const { error } = await supabase
-          .from('article_previews')
-          .update({ 
-            status: 'rejected',
-            rejected_at: new Date().toISOString()
-          })
-          .eq('id', articleId);
+        const {
+          error
+        } = await supabase.from('article_previews').update({
+          status: 'rejected',
+          rejected_at: new Date().toISOString()
+        }).eq('id', articleId);
         if (error) throw error;
         toast({
           title: "Article Rejected",
           description: "Article moved to Rejected Bin (from New Suggestions)"
         });
-        
+
         // Immediately refetch data for instant UI update
         refetch();
       } else if (activeStage === 'awaiting_final_approval') {
         // Get current article stage before rejection
-        const { data: currentArticle } = await supabase
-          .from('articles')
-          .select('workflow_stage')
-          .eq('id', articleId)
-          .single();
+        const {
+          data: currentArticle
+        } = await supabase.from('articles').select('workflow_stage').eq('id', articleId).single();
 
         // For final approval stage, update the articles table
-        const { error } = await supabase.from('articles').update({
+        const {
+          error
+        } = await supabase.from('articles').update({
           status: 'rejected',
           workflow_stage: 'rejected',
           rejected_at: new Date().toISOString(),
           rejected_from_stage: currentArticle?.workflow_stage || 'awaiting_final_approval'
         }).eq('id', articleId);
-        
         if (error) throw error;
         toast({
-          title: "Article Rejected", 
+          title: "Article Rejected",
           description: `Article moved to Rejected Bin (from ${currentArticle?.workflow_stage || 'Final Approval'})`
         });
-        
+
         // Immediately refetch data for instant UI update
         refetch();
       } else if (activeStage === 'publishing') {
         // Get current article stage before rejection
-        const { data: currentArticle } = await supabase
-          .from('articles')
-          .select('workflow_stage')
-          .eq('id', articleId)
-          .single();
+        const {
+          data: currentArticle
+        } = await supabase.from('articles').select('workflow_stage').eq('id', articleId).single();
 
         // For publishing stage, update the articles table
-        const { error } = await supabase.from('articles').update({
+        const {
+          error
+        } = await supabase.from('articles').update({
           status: 'rejected',
           workflow_stage: 'rejected',
           rejected_at: new Date().toISOString(),
           rejected_from_stage: 'publishing_queue'
         }).eq('id', articleId);
-        
         if (error) throw error;
         toast({
           title: "Article Rejected",
           description: "Article moved to Rejected Bin (from Publishing Queue)"
         });
-        
+
         // Immediately refetch data for instant UI update
         refetch();
       }
-      
+
       // Immediately refetch data instead of waiting for real-time subscriptions
       refetch();
-      
+
       // Real-time subscriptions will handle data updates automatically
     } catch (error) {
       console.error('Error rejecting article:', error);
@@ -1156,13 +1148,14 @@ const AuthorityDashboard = () => {
       setAnimationStep('complete');
 
       // Use atomic RPC function to avoid tuple modification conflicts
-      const { error } = await supabase.rpc('approve_preview_safely', { 
-        preview_id: itemId 
+      const {
+        error
+      } = await supabase.rpc('approve_preview_safely', {
+        preview_id: itemId
       });
-      
       if (error) {
         console.error('Error updating preview status:', error);
-        
+
         // Handle the case where preview no longer exists (already processed)
         if (error.message?.includes('Preview not found')) {
           toast({
@@ -1170,14 +1163,13 @@ const AuthorityDashboard = () => {
             description: "This article preview has already been approved and moved to the next stage.",
             variant: "default"
           });
-          
+
           // Force refresh the data to sync UI state
           if (refetch) {
             refetch();
           }
           return; // Exit early, don't throw error
         }
-        
         throw new Error(`Failed to approve article: ${error.message}`);
       }
 
@@ -1188,7 +1180,7 @@ const AuthorityDashboard = () => {
 
       // Add a small delay to allow real-time subscriptions to process
       await new Promise(resolve => setTimeout(resolve, 500));
-      
+
       // Show success message
       toast({
         title: "Preview Approved! 🎉",
@@ -1236,36 +1228,28 @@ const AuthorityDashboard = () => {
       // Determine which table to update based on item properties
       let currentStage = 'New Suggestions';
       let error: any;
-      
+
       // If item has workflow_stage, it's an article, not a preview
       if (item.workflow_stage) {
-        currentStage = item.workflow_stage === 'awaiting_final_approval' ? 'Final Approval' : 
-                     item.workflow_stage === 'awaiting_banner_approval' ? 'Banner Approval' :
-                     item.workflow_stage === 'publishing' ? 'Publishing' : 'Unknown';
+        currentStage = item.workflow_stage === 'awaiting_final_approval' ? 'Final Approval' : item.workflow_stage === 'awaiting_banner_approval' ? 'Banner Approval' : item.workflow_stage === 'publishing' ? 'Publishing' : 'Unknown';
 
         // Update articles table
-        const result = await supabase
-          .from('articles')
-          .update({ 
-            status: 'rejected',
-            workflow_stage: 'rejected', // Add this to properly move article out of publishing queue
-            rejected_at: new Date().toISOString(),
-            rejected_from_stage: item.workflow_stage
-          })
-          .eq('id', itemId);
+        const result = await supabase.from('articles').update({
+          status: 'rejected',
+          workflow_stage: 'rejected',
+          // Add this to properly move article out of publishing queue
+          rejected_at: new Date().toISOString(),
+          rejected_from_stage: item.workflow_stage
+        }).eq('id', itemId);
         error = result.error;
       } else {
         // Update article_previews table
-        const result = await supabase
-          .from('article_previews')
-          .update({ 
-            status: 'rejected',
-            rejected_at: new Date().toISOString()
-          })
-          .eq('id', itemId);
+        const result = await supabase.from('article_previews').update({
+          status: 'rejected',
+          rejected_at: new Date().toISOString()
+        }).eq('id', itemId);
         error = result.error;
       }
-      
       if (error) throw error;
 
       // Show success message
@@ -1320,10 +1304,7 @@ const AuthorityDashboard = () => {
           <div className="flex items-center gap-4">
             <SystemHealthIndicator />
             <HeaderRegenerateBanner onRegenerate={() => window.location.reload()} />
-            <Button onClick={() => navigate('/dashboard')} className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold">
-              <Eye className="w-5 h-5 mr-2" />
-              Stuck Article Queue
-            </Button>
+            
             <Button onClick={() => navigate('/channels')} variant="outline" className="border-blue-400/50 text-blue-300 hover:bg-blue-500/20">
               <Zap className="w-5 h-5 mr-2" />
               Manage Channels
@@ -1349,15 +1330,11 @@ const AuthorityDashboard = () => {
               const isActive = activeStage === stage.id;
               const colors = stageColors[stage.id];
               const isLastStage = index === stages.length - 1;
-              return (
-                <div key={`${stage.id}-${count}-${articles?.length}-${articlePreviews?.length}`} className="relative">
-                  <button 
-                    onClick={() => setActiveStage(stage.id)}
-                    className={`
+              return <div key={`${stage.id}-${count}-${articles?.length}-${articlePreviews?.length}`} className="relative">
+                  <button onClick={() => setActiveStage(stage.id)} className={`
                       w-full h-24 p-4 rounded-lg border-2 transition-all duration-200 text-left hover:scale-102 flex flex-col justify-between
                       ${isActive ? `${colors.active} shadow-lg scale-105` : `bg-white/5 ${colors.border} hover:bg-white/10`}
-                    `}
-                  >
+                    `}>
                     <div className="flex items-center gap-2 mb-2">
                       <Icon className={`w-4 h-4 ${isActive ? colors.text : 'text-white/60'}`} />
                       <span className={`font-medium text-sm ${isActive ? colors.text : 'text-white/80'}`}>
@@ -1373,13 +1350,8 @@ const AuthorityDashboard = () => {
                   </button>
                   
                   {/* Processing Indicator */}
-                  <ProcessingIndicator 
-                    isProcessing={processingStatus[stage.id]}
-                    size="sm"
-                    className="absolute top-2 right-2"
-                  />
-                </div>
-              );
+                  <ProcessingIndicator isProcessing={processingStatus[stage.id]} size="sm" className="absolute top-2 right-2" />
+                </div>;
             })}
           </div>
         </div>
@@ -1439,10 +1411,7 @@ const AuthorityDashboard = () => {
           </div>
           
           {/* New Suggestions Tab */}
-          {activeStage === 'new_suggestions' ? (
-            <NewSuggestionsTab viewMode={viewMode} />
-          ) : (
-            <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
+          {activeStage === 'new_suggestions' ? <NewSuggestionsTab viewMode={viewMode} /> : <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
               {getArticlesByStage(activeStage).length === 0 ? <div className="col-span-full">
                 <div className="text-center py-12">
                   <Search className="mx-auto h-12 w-12 text-slate-400 mb-4" />
@@ -1506,18 +1475,8 @@ const AuthorityDashboard = () => {
                               {activeStage === 'awaiting_final_approval' && <div className="absolute top-2 left-2">
                                   <Tooltip>
                                     <TooltipTrigger asChild>
-                                      <Button
-                                        size="sm"
-                                        variant="secondary"
-                                        onClick={() => generateBannerForArticle(item.id, item.title || item.suggested_title || 'Article')}
-                                        disabled={generatingArticles.has(item.id)}
-                                        className="bg-purple-600 hover:bg-purple-700 text-white border-0 h-8 w-8 p-0"
-                                      >
-                                        {generatingArticles.has(item.id) ? (
-                                          <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                        ) : (
-                                          <ImageIcon className="w-4 h-4" />
-                                        )}
+                                      <Button size="sm" variant="secondary" onClick={() => generateBannerForArticle(item.id, item.title || item.suggested_title || 'Article')} disabled={generatingArticles.has(item.id)} className="bg-purple-600 hover:bg-purple-700 text-white border-0 h-8 w-8 p-0">
+                                        {generatingArticles.has(item.id) ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <ImageIcon className="w-4 h-4" />}
                                       </Button>
                                     </TooltipTrigger>
                                     <TooltipContent>
@@ -1543,11 +1502,7 @@ const AuthorityDashboard = () => {
                            <Badge variant="outline" className={`${activeStage === 'processing' ? 'text-blue-400 border-blue-600 bg-blue-900/30' : activeStage === 'awaiting_final_approval' ? 'text-green-400 border-green-600 bg-green-900/30' : activeStage === 'publishing' ? 'text-indigo-400 border-indigo-600 bg-indigo-900/30' : activeStage === 'published' ? 'text-emerald-400 border-emerald-600 bg-emerald-900/30' : 'text-gray-400 border-gray-600 bg-gray-900/30'}`}>
                              {activeStage === 'processing' ? 'Processing & Generation' : activeStage === 'awaiting_final_approval' ? 'Final Review' : activeStage === 'publishing' ? 'Publishing Queue' : activeStage === 'published' ? 'Published' : 'Active'}
                            </Badge>
-                           <CustomInstructionsIndicator 
-                             articleId={item.id} 
-                             customerId={customerId || ''} 
-                             userId={user?.id || ''} 
-                           />
+                           <CustomInstructionsIndicator articleId={item.id} customerId={customerId || ''} userId={user?.id || ''} />
                           <span className="text-xs text-slate-400">
                             {new Date(item.created_at).toLocaleDateString()}
                           </span>
@@ -1573,12 +1528,10 @@ const AuthorityDashboard = () => {
                             </h5>
                             <div className="flex items-center gap-3 text-xs text-slate-400">
                               <span>{item.channel_name}</span>
-                              {item.video_duration && (
-                                <span>
+                              {item.video_duration && <span>
                                   <span>•</span>
                                   <span>Duration: {formatVideoDuration(item.video_duration)}</span>
-                                </span>
-                              )}
+                                </span>}
                               <span>•</span>
                               
                             </div>
@@ -1595,17 +1548,13 @@ const AuthorityDashboard = () => {
                           
                           {/* Expand/Collapse toggle for summary */}
                           {item.summary && item.summary.length > 150 && <button onClick={() => toggleCardExpansion(item.id)} className="flex items-center gap-1 mt-2 text-xs text-blue-400 hover:text-blue-300 transition-colors">
-                              {expandedCards.has(item.id) ? (
-                                <span className="flex items-center gap-1">
+                              {expandedCards.has(item.id) ? <span className="flex items-center gap-1">
                                   <ChevronUp className="w-3 h-3" />
                                   <span>Show Less</span>
-                                </span>
-                              ) : (
-                                <span className="flex items-center gap-1">
+                                </span> : <span className="flex items-center gap-1">
                                   <ChevronDown className="w-3 h-3" />
                                   <span>Show More</span>
-                                </span>
-                              )}
+                                </span>}
                             </button>}
                         </div>
 
@@ -1670,122 +1619,91 @@ const AuthorityDashboard = () => {
                                     </Button>
               </div> : activeStage !== 'published' && <div className="grid grid-cols-2 gap-2 mb-2">
                                  {/* Approve and Reject buttons for processing stage */}
-                                  {activeStage === 'processing' ? (
-                                    <div className="contents">
+                                  {activeStage === 'processing' ? <div className="contents">
                                       <Button onClick={() => {
-                               toast({
-                                 title: "Preview Approved",
-                                 description: "Article preview has been approved"
-                               });
-                             }} size="sm" variant="ghost" style={{
-                               backgroundColor: '#dcfce7 !important',
-                               color: '#166534',
-                               borderRadius: '6px',
-                               padding: '8px 16px'
-                             }} className="transition-all duration-200 hover:!bg-green-200 !bg-green-50">
+                              toast({
+                                title: "Preview Approved",
+                                description: "Article preview has been approved"
+                              });
+                            }} size="sm" variant="ghost" style={{
+                              backgroundColor: '#dcfce7 !important',
+                              color: '#166534',
+                              borderRadius: '6px',
+                              padding: '8px 16px'
+                            }} className="transition-all duration-200 hover:!bg-green-200 !bg-green-50">
                                       <CheckCircle2 className="w-4 h-4" />
                                     </Button>
                                     
                                      <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" variant="ghost" style={{
-                               backgroundColor: '#fecaca !important',
-                               color: '#991b1b',
-                               borderRadius: '6px',
-                               padding: '8px 16px',
-                               transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                               transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
-                             }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
+                              backgroundColor: '#fecaca !important',
+                              color: '#991b1b',
+                              borderRadius: '6px',
+                              padding: '8px 16px',
+                              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                              transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
+                            }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
                                        <X className="w-4 h-4" />
                                      </Button>
-                                    </div>
-                                   ) : (item.status === 'generating_full_article' || item.content) ? <div className="col-span-2">
-                              {activeStage === 'awaiting_final_approval' && item.content ? (
-                                 <div className="flex gap-2">
+                                    </div> : item.status === 'generating_full_article' || item.content ? <div className="col-span-2">
+                              {activeStage === 'awaiting_final_approval' && item.content ? <div className="flex gap-2">
                                    <Button onClick={() => {
-                                     setReviewArticle(item);
-                                   }} className="bg-amber-600 hover:bg-amber-700" size="sm" style={{
-                                     borderRadius: '6px',
-                                     padding: '8px 12px'
-                                   }}>
+                                setReviewArticle(item);
+                              }} className="bg-amber-600 hover:bg-amber-700" size="sm" style={{
+                                borderRadius: '6px',
+                                padding: '8px 12px'
+                              }}>
                                      <FileText className="w-4 h-4 mr-2" />
                                      Review Article
                                    </Button>
-                                   <Button 
-                                     onClick={() => handleStageAction('regenerate_article', item.id)} 
-                                     disabled={processingActions.has(item.id)}
-                                     variant="outline" 
-                                     size="sm" 
-                                     className="text-purple-400 border-purple-400/30 hover:bg-purple-500/10"
-                                     style={{
-                                       borderRadius: '6px',
-                                       padding: '8px 12px'
-                                     }}
-                                   >
+                                   <Button onClick={() => handleStageAction('regenerate_article', item.id)} disabled={processingActions.has(item.id)} variant="outline" size="sm" className="text-purple-400 border-purple-400/30 hover:bg-purple-500/10" style={{
+                                borderRadius: '6px',
+                                padding: '8px 12px'
+                              }}>
                                      {processingActions.has(item.id) ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
                                      Regenerate Article
                                    </Button>
-                                   <Button 
-                                     onClick={() => handleRejectWithAnimation(item)} 
-                                     disabled={rejectingId === item.id || approvingId === item.id} 
-                                     size="sm" 
-                                     variant="ghost" 
-                                     style={{
-                                       backgroundColor: '#fecaca',
-                                       color: '#991b1b',
-                                       borderRadius: '6px',
-                                       padding: '8px 12px',
-                                       transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                                       transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
-                                     }} 
-                                     className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}
-                                   >
+                                   <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" variant="ghost" style={{
+                                backgroundColor: '#fecaca',
+                                color: '#991b1b',
+                                borderRadius: '6px',
+                                padding: '8px 12px',
+                                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
+                              }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
                                      <X className="w-4 h-4" />
                                    </Button>
-                                 </div>
-                               ) : (
-                                 <div className="flex gap-2">
+                                 </div> : <div className="flex gap-2">
                                    <Button onClick={() => {
-                                   if (item.content) {
-                                     setReviewArticle(item);
-                                   } else {
-                                     // Show a message that content is being generated
-                                     console.log("Article is being generated. Please wait...");
-                                   }
-                                 }} className="bg-amber-600 hover:bg-amber-700" size="sm" style={{
-                                   borderRadius: '6px',
-                                   padding: '8px 12px'
-                                 }}>
+                                if (item.content) {
+                                  setReviewArticle(item);
+                                } else {
+                                  // Show a message that content is being generated
+                                  console.log("Article is being generated. Please wait...");
+                                }
+                              }} className="bg-amber-600 hover:bg-amber-700" size="sm" style={{
+                                borderRadius: '6px',
+                                padding: '8px 12px'
+                              }}>
                                      <FileText className="w-4 h-4 mr-2" />
                                      {item.content ? 'Review Article' : 'Generating...'}
                                    </Button>
                                    
                                    {/* Add reject X button for publishing stage */}
-                                   {activeStage === 'publishing' && (
-                                     <Button 
-                                       onClick={() => handleRejectWithAnimation(item)} 
-                                       disabled={rejectingId === item.id || approvingId === item.id} 
-                                       size="sm" 
-                                       variant="ghost" 
-                                       style={{
-                                         backgroundColor: '#fecaca',
-                                         color: '#991b1b',
-                                         borderRadius: '6px',
-                                         padding: '8px 12px',
-                                         transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                                         transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
-                                       }} 
-                                       className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}
-                                     >
+                                   {activeStage === 'publishing' && <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" variant="ghost" style={{
+                                backgroundColor: '#fecaca',
+                                color: '#991b1b',
+                                borderRadius: '6px',
+                                padding: '8px 12px',
+                                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
+                              }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
                                        <X className="w-4 h-4" />
-                                     </Button>
-                                   )}
-                                 </div>
-                               )}
-                             </div> : (
-                                <div className="col-span-2">
+                                     </Button>}
+                                 </div>}
+                             </div> : <div className="col-span-2">
                                   {/* Stage Action Buttons Component */}
                                   <StageActionButtons item={item} stage={activeStage} onAction={handleStageAction} processingActions={processingActions} />
-                                </div>
-                             )}
+                                </div>}
                               </div>}
                              
                               {/* Bottom Row: Edit and More buttons - Hidden for published articles and processing stage */}
@@ -1814,8 +1732,7 @@ const AuthorityDashboard = () => {
                          </div>
                          
                          {/* Animation Overlays */}
-                          {approvingId === item.id && animationStep === 'transition' && (
-                            <div className="absolute inset-0 pointer-events-none">
+                          {approvingId === item.id && animationStep === 'transition' && <div className="absolute inset-0 pointer-events-none">
                               {/* Floating Arrow Animation */}
                               <div className="absolute inset-0 pointer-events-none">
                                 <div className="relative w-full h-full">
@@ -1838,22 +1755,14 @@ const AuthorityDashboard = () => {
                                  </div>
                                </div>
                               </div>
-                             </div>
-                          )}
+                             </div>}
                           
                            {/* Custom Instructions Card - only for final approval stage */}
-                           {activeStage === 'awaiting_final_approval' && (
-                             <CustomInstructionsCard 
-                               userId={user?.id || ''} 
-                               customerId={customerId || ''} 
-                               articleId={item.id}
-                             />
-                           )}
+                           {activeStage === 'awaiting_final_approval' && <CustomInstructionsCard userId={user?.id || ''} customerId={customerId || ''} articleId={item.id} />}
                         </CardContent>
                      </Card>;
-             })}
-            </div>
-          )}
+            })}
+            </div>}
         </div>
 
       </div>
@@ -1866,12 +1775,10 @@ const AuthorityDashboard = () => {
             <DialogTitle className="text-white flex items-center gap-3">
               <FileText className="w-5 h-5 text-amber-400" />
               {reviewArticle?.title}
-              {reviewArticle?.channel_name && (
-                <span>
+              {reviewArticle?.channel_name && <span>
                   <span>•</span>
                   <span>Channel: {reviewArticle.channel_name}</span>
-                </span>
-              )}
+                </span>}
             </DialogTitle>
             <DialogDescription className="text-slate-300">
               Review the generated article content before publishing.
