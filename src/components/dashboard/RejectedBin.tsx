@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Trash2, RotateCcw, Calendar, Tag, AlertTriangle } from 'lucide-react';
+import { Trash2, RotateCcw, Calendar, Tag, AlertTriangle, CheckSquare, Square } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface RejectedItem {
   id: string;
@@ -31,6 +32,8 @@ export const RejectedBin: React.FC<RejectedBinProps> = ({ isOpen, onClose, onRef
   const [rejectedItems, setRejectedItems] = useState<RejectedItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [processingIds, setProcessingIds] = useState<Set<string>>(new Set());
+  const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
+  const [isBulkProcessing, setIsBulkProcessing] = useState(false);
 
   const fetchRejectedItems = async () => {
     if (!user) return;
@@ -212,9 +215,98 @@ export const RejectedBin: React.FC<RejectedBinProps> = ({ isOpen, onClose, onRef
     }
   };
 
+  const toggleItemSelection = (itemId: string, selected: boolean) => {
+    setSelectedItems(prev => {
+      const newSet = new Set(prev);
+      if (selected) {
+        newSet.add(itemId);
+      } else {
+        newSet.delete(itemId);
+      }
+      return newSet;
+    });
+  };
+
+  const toggleSelectAll = (selected: boolean) => {
+    if (selected) {
+      const allIds = rejectedItems.map(item => item.id);
+      setSelectedItems(new Set(allIds));
+    } else {
+      setSelectedItems(new Set());
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedItems.size === 0) return;
+    
+    if (!confirm(`Are you sure you want to permanently delete ${selectedItems.size} selected item(s)? This action cannot be undone.`)) {
+      return;
+    }
+
+    setIsBulkProcessing(true);
+    
+    try {
+      // Group items by type (article or preview)
+      const articleIds: string[] = [];
+      const previewIds: string[] = [];
+      
+      rejectedItems
+        .filter(item => selectedItems.has(item.id))
+        .forEach(item => {
+          if (item.type === 'article') {
+            articleIds.push(item.id);
+          } else {
+            previewIds.push(item.id);
+          }
+        });
+
+      // Delete articles
+      if (articleIds.length > 0) {
+        const { error: articlesError } = await supabase
+          .from('articles')
+          .delete()
+          .in('id', articleIds);
+          
+        if (articlesError) throw articlesError;
+      }
+      
+      // Delete previews
+      if (previewIds.length > 0) {
+        const { error: previewsError } = await supabase
+          .from('article_previews')
+          .delete()
+          .in('id', previewIds);
+          
+        if (previewsError) throw previewsError;
+      }
+
+      toast({
+        title: 'Bulk Delete Successful',
+        description: `${selectedItems.size} item(s) have been permanently deleted`,
+        duration: 3000
+      });
+
+      // Clear selection and refresh the list
+      setSelectedItems(new Set());
+      fetchRejectedItems();
+      onRefresh?.();
+      
+    } catch (error) {
+      console.error('Error bulk deleting items:', error);
+      toast({
+        title: 'Bulk Delete Failed',
+        description: 'Failed to delete selected items. Please try again.',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsBulkProcessing(false);
+    }
+  };
+
   useEffect(() => {
     if (isOpen) {
       fetchRejectedItems();
+      setSelectedItems(new Set()); // Reset selection when opening
     }
   }, [isOpen, user]);
 
@@ -266,22 +358,62 @@ export const RejectedBin: React.FC<RejectedBinProps> = ({ isOpen, onClose, onRef
             </div>
           ) : (
             <div className="space-y-4">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="selectAll"
+                    checked={selectedItems.size > 0 && selectedItems.size === rejectedItems.length}
+                    onCheckedChange={(checked) => toggleSelectAll(!!checked)}
+                    className="border-gray-500"
+                  />
+                  <label htmlFor="selectAll" className="text-sm text-gray-300 cursor-pointer select-none">
+                    {selectedItems.size > 0 && selectedItems.size === rejectedItems.length
+                      ? "Deselect All"
+                      : "Select All"
+                    }
+                  </label>
+                </div>
+                
+                {selectedItems.size > 0 && (
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={handleBulkDelete}
+                    disabled={isBulkProcessing}
+                    className="bg-red-600 hover:bg-red-700"
+                  >
+                    <Trash2 className="w-4 h-4 mr-1" />
+                    Delete Selected ({selectedItems.size})
+                  </Button>
+                )}
+              </div>
+              
               {rejectedItems.map((item) => (
-                <Card key={item.id} className="bg-slate-800/50 border-slate-700">
+                <Card key={item.id} className={`bg-slate-800/50 border-slate-700 ${selectedItems.has(item.id) ? 'ring-1 ring-blue-400' : ''}`}>
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <CardTitle className="text-base font-medium text-white mb-2 line-clamp-2">
-                          {item.title}
-                        </CardTitle>
-                        <div className="flex items-center gap-2 text-sm text-gray-400">
-                          <Badge variant="outline" className={getStageColor(item.rejected_from_stage)}>
-                            <Tag className="w-3 h-3 mr-1" />
-                            Rejected from: {item.rejected_from_stage || 'Unknown Stage'}
-                          </Badge>
-                          <Badge variant="outline" className="bg-red-500/20 text-red-300 border-red-500/30">
-                            {item.type === 'article' ? 'Article' : 'Preview'}
-                          </Badge>
+                      <div className="flex-1 flex">
+                        <div className="flex items-start mr-2 mt-1">
+                          <Checkbox
+                            id={`item-${item.id}`}
+                            checked={selectedItems.has(item.id)}
+                            onCheckedChange={(checked) => toggleItemSelection(item.id, !!checked)}
+                            className="border-gray-500"
+                          />
+                        </div>
+                        <div>
+                          <CardTitle className="text-base font-medium text-white mb-2 line-clamp-2">
+                            {item.title}
+                          </CardTitle>
+                          <div className="flex items-center gap-2 text-sm text-gray-400">
+                            <Badge variant="outline" className={getStageColor(item.rejected_from_stage)}>
+                              <Tag className="w-3 h-3 mr-1" />
+                              Rejected from: {item.rejected_from_stage || 'Unknown Stage'}
+                            </Badge>
+                            <Badge variant="outline" className="bg-red-500/20 text-red-300 border-red-500/30">
+                              {item.type === 'article' ? 'Article' : 'Preview'}
+                            </Badge>
+                          </div>
                         </div>
                       </div>
                       <div className="flex items-center gap-2 ml-4">
@@ -330,11 +462,30 @@ export const RejectedBin: React.FC<RejectedBinProps> = ({ isOpen, onClose, onRef
 
         <div className="flex justify-between items-center pt-4 border-t border-slate-700">
           <div className="text-sm text-gray-400">
-            {rejectedItems.length > 0 && `${rejectedItems.length} rejected item${rejectedItems.length !== 1 ? 's' : ''} found`}
+            {rejectedItems.length > 0 && (
+              <>
+                {rejectedItems.length} rejected item{rejectedItems.length !== 1 ? 's' : ''} found
+                {selectedItems.size > 0 && ` (${selectedItems.size} selected)`}
+              </>
+            )}
           </div>
-          <Button onClick={onClose} variant="outline" className="border-slate-600">
-            Close
-          </Button>
+          <div className="flex gap-2">
+            {selectedItems.size > 0 && (
+              <Button 
+                onClick={handleBulkDelete} 
+                variant="destructive" 
+                size="sm" 
+                disabled={isBulkProcessing}
+                className="bg-red-600 hover:bg-red-700"
+              >
+                <Trash2 className="w-4 h-4 mr-1" />
+                Delete Selected
+              </Button>
+            )}
+            <Button onClick={onClose} variant="outline" className="border-slate-600">
+              Close
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
