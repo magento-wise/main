@@ -115,7 +115,7 @@ export const ownerOnlyItems = [
   },
   {
     title: 'WP-1',
-    url: '/admin/wp-publisher',
+    url: '/integrations',
     icon: Globe,
     description: 'WordPress Publisher - Connect and publish instantly'
   },
