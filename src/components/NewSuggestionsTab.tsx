@@ -156,7 +156,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       if (!preview) throw new Error('Preview not found');
 
       // Use the safe RPC function to handle the approval
-      const { data: result, error: rpcError } = await supabase.rpc('manual_approve_preview', {
+      const { data: result, error: rpcError } = await supabase.rpc('explicit_approve_preview', {
         preview_id: previewId
       });
 

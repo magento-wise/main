@@ -3455,6 +3455,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      explicit_approve_preview: {
+        Args: { preview_id: string }
+        Returns: Json
+      }
       generate_ticket_number: {
         Args: Record<PropertyKey, never>
         Returns: string
