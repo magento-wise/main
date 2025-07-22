@@ -1696,6 +1696,10 @@ const AuthorityDashboard = () => {
                                       {processingActions.has(item.id) ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <RefreshCw className="w-4 h-4 mr-2" />}
                                       Regenerate
                                     </Button>
+                                    <Button onClick={() => handleStageAction('approve_article', item.id)} disabled={processingActions.has(item.id)} className="bg-green-600 hover:bg-green-700 text-white flex-1 min-w-[120px]" size="sm">
+                                      {processingActions.has(item.id) ? <RefreshCw className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
+                                      {processingActions.has(item.id) ? 'Processing...' : 'Approve'}
+                                    </Button>
                                     <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" variant="ghost" className={`bg-red-100 text-red-700 hover:bg-red-200 transition-all duration-300 w-10 h-10 p-0 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse scale-105 -rotate-2' : ''}`}>
                                       <X className="w-4 h-4" />
                                     </Button>
