@@ -97,16 +97,42 @@ serve(async (req) => {
     }
 
     // Get custom instructions from user_prompt_overrides
-    const { data: customInstructions, error: instructionsError } = await supabaseClient
+    // First try to get article-specific instructions, then fall back to general ones
+    const { data: articleSpecificInstructions, error: articleInstructionsError } = await supabaseClient
       .from('user_prompt_overrides')
       .select('custom_prompt_content')
+      .eq('user_id', userId)
       .eq('customer_id', customerId)
       .eq('prompt_type', 'content_generation')
       .eq('is_active', true)
+      .eq('metadata->>article_id', articleId)
+      .maybeSingle();
+
+    if (articleInstructionsError) {
+      console.log('Error fetching article-specific instructions:', articleInstructionsError.message);
+    }
+
+    // If no article-specific instructions, try to get general instructions
+    const { data: generalInstructions, error: instructionsError } = await supabaseClient
+      .from('user_prompt_overrides')
+      .select('custom_prompt_content')
+      .eq('user_id', userId)
+      .eq('customer_id', customerId)
+      .eq('prompt_type', 'content_generation')
+      .eq('is_active', true)
+      .is('metadata->>article_id', null)
       .maybeSingle();
 
     if (instructionsError) {
-      console.log('No custom instructions found or error fetching:', instructionsError.message);
+      console.log('No general instructions found or error fetching:', instructionsError.message);
+    }
+
+    // Prioritize article-specific instructions over general ones
+    const customInstructions = articleSpecificInstructions?.custom_prompt_content || 
+                              generalInstructions?.custom_prompt_content;
+
+    if (customInstructions) {
+      console.log('Found custom instructions. Length:', customInstructions.length);
     }
 
     // Get the video transcript from YouTube or stored data
@@ -153,7 +179,9 @@ serve(async (req) => {
     // Build user strategy settings from customer data
     const userStrategySettings = {
       ...customer?.strategy_settings,
-      customInstructions: customInstructions?.custom_prompt_content || undefined
+      customInstructions: articleSpecificInstructions?.custom_prompt_content || 
+                         generalInstructions?.custom_prompt_content || 
+                         undefined
     };
 
     // Initialize prompt system components
