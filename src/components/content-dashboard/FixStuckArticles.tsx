@@ -18,10 +18,10 @@ const FixStuckArticles = () => {
         throw error;
       }
 
-      if (data.fixed_count > 0) {
+      if (data.success && data.summary?.totalFixed > 0) {
         toast({
           title: "✅ Fixed Stuck Articles",
-          description: `Successfully fixed ${data.fixed_count} articles that were stuck in generating status.`,
+          description: `Successfully fixed ${data.summary.totalFixed} articles that were stuck in generating status.`,
           duration: 5000
         });
       } else {
