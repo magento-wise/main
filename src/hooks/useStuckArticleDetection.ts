@@ -146,6 +146,15 @@ export const useStuckArticleDetection = (): StuckArticleDetectionResult => {
       const article = stuckArticles.find(a => a.id === articleId);
       if (!article) return false;
 
+      // Get customer ID
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', user?.id)
+        .single();
+
+      if (!customer) return false;
+
       // Call the appropriate retry function based on workflow stage
       if (article.workflow_stage === 'queued_for_generation' || article.workflow_stage === 'generating') {
         // Trigger article generation
@@ -158,6 +167,7 @@ export const useStuckArticleDetection = (): StuckArticleDetectionResult => {
           body: JSON.stringify({
             article_id: articleId,
             user_id: user?.id,
+            customer_id: customer.id,
             retry: true
           })
         });
@@ -174,6 +184,7 @@ export const useStuckArticleDetection = (): StuckArticleDetectionResult => {
           body: JSON.stringify({
             articleId: articleId,
             userId: user?.id,
+            customerId: customer.id,
             retry: true
           })
         });
