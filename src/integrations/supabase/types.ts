@@ -3390,6 +3390,10 @@ export type Database = {
         Args: { p_preview_id: string }
         Returns: Json
       }
+      approve_preview_directly_v2: {
+        Args: { p_preview_id: string }
+        Returns: Json
+      }
       approve_preview_safely: {
         Args: { preview_id: string }
         Returns: Json
