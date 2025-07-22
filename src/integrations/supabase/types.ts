@@ -3641,6 +3641,10 @@ export type Database = {
         Args: { p_channel_id: string; p_customer_id: string }
         Returns: boolean
       }
+      test_customers_access: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       test_http_call: {
         Args: Record<PropertyKey, never>
         Returns: string
