@@ -42,18 +42,50 @@ serve(async (req) => {
         throw new Error('Article not found');
       }
 
-      // Find the related preview
-      const { data: preview, error: previewError } = await supabaseClient
-        .from('article_previews')
-        .select('*')
-        .eq('video_id', article.video_id)
-        .eq('suggested_title', article.title)
-        .eq('status', 'approved')
-        .single();
+      // Find the related preview using the direct preview_id relationship
+      let preview = null;
+      
+      if (article.preview_id) {
+        const { data: previewData, error: previewError } = await supabaseClient
+          .from('article_previews')
+          .select('*')
+          .eq('id', article.preview_id)
+          .maybeSingle();
 
-      if (previewError || !preview) {
-        console.error('Error fetching preview:', previewError);
-        throw new Error('Related preview not found');
+        if (previewError) {
+          console.error('Error fetching preview by ID:', previewError);
+        } else {
+          preview = previewData;
+        }
+      }
+      
+      // If no preview found by ID, try to find by video_id and title as fallback
+      if (!preview) {
+        const { data: fallbackPreview, error: fallbackError } = await supabaseClient
+          .from('article_previews')
+          .select('*')
+          .eq('video_id', article.video_id)
+          .eq('customer_id', customer_id)
+          .maybeSingle();
+
+        if (fallbackError) {
+          console.error('Error fetching fallback preview:', fallbackError);
+        } else {
+          preview = fallbackPreview;
+        }
+      }
+      
+      // If still no preview found, create a minimal preview object for generation
+      if (!preview) {
+        console.warn('No preview found, creating minimal preview data for article generation');
+        preview = {
+          suggested_title: article.title,
+          summary: `Article content for: ${article.title}`,
+          strategic_value: 'Valuable content for audience engagement',
+          channel_name: article.channel_name || 'Unknown Channel',
+          video_title: article.title,
+          video_id: article.video_id
+        };
       }
 
       // Generate content for the existing article
