@@ -177,6 +177,14 @@ const stages: Stage[] = [{
   borderColor: 'border-amber-400',
   textColor: 'text-amber-600'
 }, {
+  id: 'awaiting_banner_approval',
+  title: 'Banner Approval',
+  description: 'Articles with AI-generated banners ready for final approval',
+  icon: Image,
+  bgColor: 'bg-purple-50',
+  borderColor: 'border-purple-400',
+  textColor: 'text-purple-600'
+}, {
   id: 'publishing',
   title: 'Publishing Queue',
   description: 'Fully approved articles ready for WordPress publishing',
@@ -468,9 +476,13 @@ const AuthorityDashboard = () => {
           status: a.status
         })));
         break;
+      case 'awaiting_banner_approval':
+        // Stage 2.5: Banner Approval - articles with generated banners ready for final approval
+        stageItems = articles?.filter(a => a.workflow_stage === 'awaiting_banner_approval' && a.status !== 'rejected') || [];
+        break;
       case 'publishing':
-        // Stage 3: Publishing Queue - articles ready for publishing (includes banner approval stage)
-        stageItems = articles?.filter(a => a.workflow_stage === 'queued_for_publishing' || a.workflow_stage === 'publishing' || a.workflow_stage === 'awaiting_banner_approval' || a.workflow_stage === 'generating_banner') || [];
+        // Stage 3: Publishing Queue - articles ready for publishing
+        stageItems = articles?.filter(a => a.workflow_stage === 'queued_for_publishing' || a.workflow_stage === 'publishing') || [];
         break;
       case 'published':
         // Stage 5: Recently Published - articles that are published
@@ -506,6 +518,10 @@ const AuthorityDashboard = () => {
       case 'awaiting_final_approval':
         // Stage 2: Awaiting Final Approval - articles with content ready for final approval
         stageItems = articles?.filter(a => a.workflow_stage === 'awaiting_final_approval' || a.workflow_stage === 'queued_for_generation' && a.content || a.content && !a.final_approval_at && (a.workflow_stage === 'full_generation' || a.workflow_stage === 'draft')) || [];
+        break;
+      case 'awaiting_banner_approval':
+        // Stage 2.5: Banner Approval - articles with generated banners ready for final approval
+        stageItems = articles?.filter(a => a.workflow_stage === 'awaiting_banner_approval' && a.status !== 'rejected') || [];
         break;
       case 'publishing':
         // Stage 3: Publishing Queue - articles ready for publishing
@@ -1456,7 +1472,7 @@ const AuthorityDashboard = () => {
                 </div>
               </div> : getArticlesByStage(activeStage).map((item, index) => {
               const stageConfig = stages.find(s => s.id === activeStage);
-              return <Card key={item.id || index} className={`bg-slate-800/90 relative ${activeStage === 'processing' ? 'border-blue-500/50 shadow-lg shadow-blue-500/20' : activeStage === 'awaiting_final_approval' ? 'border-green-500/50 shadow-lg shadow-green-500/20' : activeStage === 'publishing' ? 'border-indigo-500/50 shadow-lg shadow-indigo-500/20' : activeStage === 'published' ? 'border-emerald-500/50 shadow-lg shadow-emerald-500/20' : 'border-white/10'} group hover:shadow-lg hover:shadow-${activeStage === 'processing' ? 'blue' : activeStage === 'awaiting_final_approval' ? 'green' : activeStage === 'publishing' ? 'indigo' : activeStage === 'published' ? 'emerald' : 'white'}-500/30 transition-all duration-200 ${approvingId === item.id ? animationStep === 'initial' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'transition' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'complete' ? 'animate-fade-out' : '' : ''} ${approvingId === item.id && animationStep === 'complete' ? 'animate-[slideOut_0.5s_ease-in-out_forwards] opacity-0 translate-x-full' : ''} ${rejectingId === item.id ? rejectAnimationStep === 'initial' ? 'border-red-400 shadow-red-400/50 shadow-lg animate-pulse' : rejectAnimationStep === 'fadeOut' ? 'animate-[fadeOutSlideUp_0.5s_ease-in-out_forwards] opacity-0 -translate-y-4 scale-95' : rejectAnimationStep === 'complete' ? 'hidden' : '' : ''}`} style={{
+              return <Card key={item.id || index} className={`bg-slate-800/90 relative ${activeStage === 'processing' ? 'border-blue-500/50 shadow-lg shadow-blue-500/20' : activeStage === 'awaiting_final_approval' ? 'border-green-500/50 shadow-lg shadow-green-500/20' : activeStage === 'awaiting_banner_approval' ? 'border-purple-500/50 shadow-lg shadow-purple-500/20' : activeStage === 'publishing' ? 'border-indigo-500/50 shadow-lg shadow-indigo-500/20' : activeStage === 'published' ? 'border-emerald-500/50 shadow-lg shadow-emerald-500/20' : 'border-white/10'} group hover:shadow-lg hover:shadow-${activeStage === 'processing' ? 'blue' : activeStage === 'awaiting_final_approval' ? 'green' : activeStage === 'awaiting_banner_approval' ? 'purple' : activeStage === 'publishing' ? 'indigo' : activeStage === 'published' ? 'emerald' : 'white'}-500/30 transition-all duration-200 ${approvingId === item.id ? animationStep === 'initial' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'transition' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'complete' ? 'animate-fade-out' : '' : ''} ${approvingId === item.id && animationStep === 'complete' ? 'animate-[slideOut_0.5s_ease-in-out_forwards] opacity-0 translate-x-full' : ''} ${rejectingId === item.id ? rejectAnimationStep === 'initial' ? 'border-red-400 shadow-red-400/50 shadow-lg animate-pulse' : rejectAnimationStep === 'fadeOut' ? 'animate-[fadeOutSlideUp_0.5s_ease-in-out_forwards] opacity-0 -translate-y-4 scale-95' : rejectAnimationStep === 'complete' ? 'hidden' : '' : ''}`} style={{
                 transition: approvingId === item.id && animationStep === 'complete' || rejectingId === item.id && rejectAnimationStep === 'fadeOut' ? 'all 0.5s ease-in-out' : 'all 0.2s ease-in-out'
               }}>
                     {/* Channel Management Icon - Top Right Corner */}
@@ -1498,18 +1514,18 @@ const AuthorityDashboard = () => {
                              target.src = 'https://images.unsplash.com/photo-1721322800607-8c38375eef04?w=480&h=360&fit=crop';
                            }
                          }} />
-                              {/* Banner indicator for final stage with banner */}
-                              {activeStage === 'awaiting_final_approval' && item.featured_image_url && <div className="absolute top-2 right-2">
-                                  <Badge className="bg-purple-600 text-white text-xs">
-                                    AI Banner
-                                  </Badge>
-                                </div>}
+                               {/* Banner indicator for stages with banner */}
+                               {(activeStage === 'awaiting_final_approval' || activeStage === 'awaiting_banner_approval') && item.featured_image_url && <div className="absolute top-2 right-2">
+                                   <Badge className="bg-purple-600 text-white text-xs">
+                                     AI Banner
+                                   </Badge>
+                                 </div>}
                                {/* Play button overlay - only for YouTube thumbnails */}
-                               {(activeStage !== 'awaiting_final_approval' || !item.featured_image_url) && <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity">
-                                  <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-                                    <Play className="w-6 h-6 text-white ml-1" />
-                                  </div>
-                                </div>}
+                               {((activeStage !== 'awaiting_final_approval' && activeStage !== 'awaiting_banner_approval') || !item.featured_image_url) && <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity">
+                                   <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                                     <Play className="w-6 h-6 text-white ml-1" />
+                                   </div>
+                                 </div>}
                               
                               {/* Banner Generation Icon - only for "awaiting_final_approval" stage */}
                               {activeStage === 'awaiting_final_approval' && <div className="absolute top-2 left-2">
