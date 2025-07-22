@@ -193,6 +193,9 @@ serve(async (req) => {
         testResult = await testOpenAIKey(apiKeyData.api_key);
         break;
       case 'youtube':
+      case 'youtube_premium':
+      case 'youtube_personal': 
+      case 'youtube_business':
         testResult = await testYouTubeKey(apiKeyData.api_key);
         break;
       case 'anthropic':
