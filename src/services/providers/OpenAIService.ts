@@ -1,3 +1,4 @@
+import { UnifiedAPIService } from '../UnifiedAPIService';
 import { RotatingAPIService } from '../RotatingAPIService';
 
 export interface OpenAICompletionRequest {
@@ -38,7 +39,7 @@ export interface OpenAIImageResponse {
 
 export class OpenAIService {
   private static async makeRequest<T>(endpoint: string, body: any): Promise<T> {
-    return RotatingAPIService.call<T>('openai', async (apiKey: string) => {
+    const result = await UnifiedAPIService.call<T>('openai', async (apiKey: string) => {
       const response = await fetch(`https://api.openai.com/v1${endpoint}`, {
         method: 'POST',
         headers: {
@@ -57,12 +58,12 @@ export class OpenAIService {
       }
 
       return response.json();
-    }).then(result => {
-      if (!result.success) {
-        throw new Error(result.error || 'OpenAI API call failed');
-      }
-      return result.data!;
     });
+
+    if (!result.success) {
+      throw new Error(result.error || 'OpenAI API call failed');
+    }
+    return result.data!;
   }
 
   static async createCompletion(request: OpenAICompletionRequest): Promise<OpenAICompletionResponse> {
@@ -82,7 +83,9 @@ export class OpenAIService {
 
   static async testConnection(): Promise<{ valid: boolean; message: string }> {
     try {
-      const result = await RotatingAPIService.call('openai', async (apiKey: string) => {
+      const result = await UnifiedAPIService.call('openai', async (apiKey: string, keyId?: string) => {
+        console.log(`🔍 OpenAIService: Testing connection with key: ${keyId?.substring(0, 8)}...`);
+        
         const response = await fetch('https://api.openai.com/v1/models', {
           headers: {
             'Authorization': `Bearer ${apiKey}`,

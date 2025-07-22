@@ -1,3 +1,4 @@
+import { UnifiedAPIService } from '../UnifiedAPIService';
 import { RotatingAPIService } from '../RotatingAPIService';
 
 export interface YouTubeVideoDetails {
@@ -41,7 +42,7 @@ export interface YouTubeChannelDetails {
 
 export class YouTubeService {
   private static async makeRequest<T>(endpoint: string, params: Record<string, string>): Promise<T> {
-    return RotatingAPIService.call<T>('youtube', async (apiKey: string) => {
+    const result = await UnifiedAPIService.call<T>('youtube', async (apiKey: string) => {
       const url = new URL(`https://www.googleapis.com/youtube/v3${endpoint}`);
       url.searchParams.set('key', apiKey);
       
@@ -71,12 +72,12 @@ export class YouTubeService {
       }
 
       return response.json();
-    }).then(result => {
-      if (!result.success) {
-        throw new Error(result.error || 'YouTube API call failed');
-      }
-      return result.data!;
     });
+
+    if (!result.success) {
+      throw new Error(result.error || 'YouTube API call failed');
+    }
+    return result.data!;
   }
 
   static async getVideoDetails(videoId: string): Promise<YouTubeVideoDetails> {
@@ -126,7 +127,9 @@ export class YouTubeService {
 
   static async testConnection(): Promise<{ valid: boolean; message: string }> {
     try {
-      const result = await RotatingAPIService.call('youtube', async (apiKey: string) => {
+      const result = await UnifiedAPIService.call('youtube', async (apiKey: string, keyId?: string) => {
+        console.log(`🔍 YouTubeService: Testing connection with key: ${keyId?.substring(0, 8)}...`);
+        
         const response = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true&key=${apiKey}`);
 
         if (!response.ok) {
