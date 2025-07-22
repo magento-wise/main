@@ -85,7 +85,7 @@ serve(async (req) => {
       }
     }
 
-    // Get customer strategy settings
+    // Get customer strategy settings and custom instructions
     const { data: customer, error: customerError } = await supabaseClient
       .from('customers')
       .select('strategy_settings, brand_settings')
@@ -94,6 +94,19 @@ serve(async (req) => {
 
     if (customerError) {
       throw new Error(`Failed to fetch customer settings: ${customerError.message}`);
+    }
+
+    // Get custom instructions from user_prompt_overrides
+    const { data: customInstructions, error: instructionsError } = await supabaseClient
+      .from('user_prompt_overrides')
+      .select('custom_prompt_content')
+      .eq('customer_id', customerId)
+      .eq('prompt_type', 'content_generation')
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (instructionsError) {
+      console.log('No custom instructions found or error fetching:', instructionsError.message);
     }
 
     // Get the video transcript from YouTube or stored data
@@ -131,27 +144,52 @@ serve(async (req) => {
       throw new Error('OpenAI API key not configured');
     }
 
-    const gptPrompt = `
-Create a comprehensive, engaging article based on the following video content.
+    // Import and use the hierarchical prompt system
+    const { HierarchicalPromptBuilder } = await import('../../../src/lib/prompt-system/hierarchical-builder.ts');
+    const { UserOverridesHandler } = await import('../../../src/lib/prompt-system/user-overrides.ts');
+    const { ContentStrategyHandler } = await import('../../../src/lib/prompt-system/content-strategies.ts');
+    const { PLATFORM_DEFAULTS } = await import('../../../src/lib/prompt-system/platform-defaults.ts');
 
-Title: ${article.title}
-Original Summary: ${articlePreview?.summary || ''}
-Video Content: ${transcript}
+    // Build user strategy settings from customer data
+    const userStrategySettings = {
+      ...customer?.strategy_settings,
+      customInstructions: customInstructions?.custom_prompt_content || undefined
+    };
 
-Content Strategy: ${JSON.stringify(customer?.strategy_settings || {})}
-Brand Guidelines: ${JSON.stringify(customer?.brand_settings || {})}
+    // Initialize prompt system components
+    const overridesHandler = new UserOverridesHandler();
+    const strategyHandler = new ContentStrategyHandler();
+    const promptBuilder = new HierarchicalPromptBuilder();
 
-Requirements:
-- Write a detailed, well-structured article (1500-2500 words)
-- Use engaging headlines and subheadings
-- Include actionable insights and practical tips
-- Maintain professional tone while being accessible
-- Optimize for SEO with natural keyword integration
-- Include a compelling introduction and conclusion
-- Use bullet points and numbered lists where appropriate
+    // Process user overrides against platform defaults
+    const mergedSettings = overridesHandler.mergeUserSettings(
+      PLATFORM_DEFAULTS,
+      userStrategySettings
+    );
 
-Focus on providing value to readers while maintaining the key insights from the original video content.
-`;
+    // Detect and resolve conflicts
+    const conflictAnalysis = overridesHandler.detectConflicts(
+      PLATFORM_DEFAULTS,
+      userStrategySettings
+    );
+
+    // Apply content strategy enhancements
+    const strategyEnhancedSettings = strategyHandler.enhanceWithStrategy(
+      mergedSettings,
+      userStrategySettings
+    );
+
+    // Build hierarchical prompt
+    const promptResult = promptBuilder.buildHierarchicalPrompt({
+      userOverrides: userStrategySettings,
+      platformDefaults: PLATFORM_DEFAULTS,
+      mergedSettings: strategyEnhancedSettings,
+      transcript,
+      previewData: articlePreview,
+      conflictAnalysis
+    });
+
+    console.log(`Using hierarchical prompt system with quality score: ${promptResult.qualityScore}`);
 
     const gptResponse = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
@@ -164,9 +202,9 @@ Focus on providing value to readers while maintaining the key insights from the 
         messages: [
           { 
             role: 'system', 
-            content: 'You are an expert content writer who creates engaging, valuable articles from video content. Focus on clarity, actionability, and reader engagement.' 
+            content: 'You are an expert content writer. Follow the instruction hierarchy exactly as specified in the user prompt. User preferences always take precedence over platform defaults.' 
           },
-          { role: 'user', content: gptPrompt }
+          { role: 'user', content: promptResult.prompt }
         ],
         max_tokens: 4000,
         temperature: 0.7,
