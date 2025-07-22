@@ -21,9 +21,44 @@ import {
   Settings,
   Database,
   Activity,
+  Sparkles,
+  Trash2
+} from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from '@/hooks/use-toast';
+import { SystemHealthIndicator } from '@/components/dashboard/SystemHealthIndicator';
+import ArticleWorkflowCard from './ArticleWorkflowCard';
+import ContentPreviewCard from './ContentPreviewCard';
+import PipelineStageIndicator from './PipelineStageIndicator';
+import { usePipelineTransitions } from '@/hooks/usePipelineTransitions';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { usePipelineData } from '@/services/PipelineDataService';
+import { 
+  Play, 
+  Clock, 
+  Zap, 
+  Eye, 
+  Calendar, 
+  Plus, 
+  Search, 
+  Filter,
+  MoreVertical,
+  CheckCircle,
+  AlertTriangle,
+  Loader,
+  Settings,
+  Database,
+  Activity,
   Sparkles
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from '@/hooks/use-toast';
+import { SystemHealthIndicator } from '@/components/dashboard/SystemHealthIndicator';
 import ArticleWorkflowCard from './ArticleWorkflowCard';
 import ContentPreviewCard from './ContentPreviewCard';
 import PipelineStageIndicator from './PipelineStageIndicator';
@@ -34,6 +69,7 @@ const PipelineDashboard = () => {
   const [selectedChannel, setSelectedChannel] = useState('all');
   const [selectedArticleId, setSelectedArticleId] = useState<string | null>(null);
   const [isTransitionPanelOpen, setIsTransitionPanelOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const { user } = useAuth();
 
   const { transitionState, initiateTransition } = usePipelineTransitions(
@@ -99,6 +135,63 @@ const PipelineDashboard = () => {
     return badges[status] || badges['ready'];
   };
 
+  const handleDeleteAllContent = async () => {
+    if (!user) return;
+    
+    const confirmed = window.confirm(
+      'Are you sure you want to delete ALL articles and previews from your pipeline? This action cannot be undone.'
+    );
+    
+    if (!confirmed) return;
+
+    setIsDeleting(true);
+    
+    try {
+      // Get customer ID
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (customer) {
+        // Delete all articles for this customer
+        const { error: articlesError } = await supabase
+          .from('articles')
+          .delete()
+          .eq('customer_id', customer.id);
+
+        if (articlesError) throw articlesError;
+      }
+
+      // Delete all article previews for this user
+      const { error: previewsError } = await supabase
+        .from('article_previews')
+        .delete()
+        .eq('user_id', user.id);
+
+      if (previewsError) throw previewsError;
+
+      toast({
+        title: "Pipeline Cleared",
+        description: "All articles and previews have been deleted from your pipeline.",
+      });
+
+      // Refresh the data
+      refresh();
+      
+    } catch (error) {
+      console.error('Error deleting content:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete content. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
       {/* Header Section */}
@@ -117,9 +210,17 @@ const PipelineDashboard = () => {
             <Button variant="outline" className="border-white/20 text-white hover:bg-white/10">
               Fetch Latest Videos
             </Button>
-            <Button variant="outline" className="border-white/20 text-white hover:bg-white/10">
-              Bulk Process
+            <Button
+              onClick={handleDeleteAllContent}
+              disabled={isDeleting}
+              variant="destructive"
+              size="sm"
+              className="bg-red-500/20 hover:bg-red-500/30 text-red-100 border-red-400/20"
+            >
+              <Trash2 className="w-4 h-4 mr-2" />
+              {isDeleting ? 'Clearing...' : 'Clear All Pipeline'}
             </Button>
+            <SystemHealthIndicator />
           </div>
         </div>
 

@@ -46,7 +46,7 @@ import StrategyBackup from "./pages/StrategyBackup";
 import SystemBackup from "./pages/developer/SystemBackup";
 import PipelineDashboard from "./pages/PipelineDashboard";
 import UniversalAPIKeyManager from "./pages/owner/UniversalAPIKeyManager";
-import ContentPipelineDashboard from "./pages/ContentPipelineDashboard";
+
 import ArticlePipeline from "./pages/ArticlePipeline";
 
 import SocialMedia from "./pages/SocialMedia";
@@ -216,7 +216,7 @@ const AppContent = () => {
                    <ApprovedArticles />
                  </SecurityGuard>
                } />
-               <Route path="/content-pipeline-dashboard" element={<ContentPipelineDashboard />} />
+               
                <Route path="/smart-youtube-recommendations" element={<SmartYouTubeRecommendations />} />
                <Route path="/enhanced-ai-tools" element={<EnhancedAIToolsPage />} />
                <Route path="/new-subscription" element={<NewSubscription />} />
