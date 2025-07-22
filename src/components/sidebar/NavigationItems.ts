@@ -142,13 +142,6 @@ export const developerItems = [
     description: 'Show onboarding flow for new users'
   },
   {
-    title: 'Social Media Hub',
-    url: '/social-media',
-    icon: Share2,
-    description: 'Distribute content across social platforms',
-    badge: 'BETA'
-  },
-  {
     title: 'AI Tool APIs',
     url: '/integrations/ai-tools',
     icon: Bot,
@@ -273,6 +266,13 @@ export const apiIntegrationsItems = [
 ];
 
 export const backupItems = [
+  {
+    title: 'Social Media Hub',
+    url: '/social-media',
+    icon: Share2,
+    description: 'Distribute content across social platforms',
+    badge: 'BETA'
+  },
   {
     title: 'Channel Recommendations_Bak',
     url: '/channel-recommendations',
