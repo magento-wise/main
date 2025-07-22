@@ -3504,6 +3504,9 @@ export type Database = {
         | "eleven_labs"
         | "huggingface"
         | "perplexity"
+        | "youtube_premium"
+        | "youtube_personal"
+        | "youtube_business"
       content_status:
         | "draft"
         | "pending"
@@ -3696,6 +3699,9 @@ export const Constants = {
         "eleven_labs",
         "huggingface",
         "perplexity",
+        "youtube_premium",
+        "youtube_personal",
+        "youtube_business",
       ],
       content_status: [
         "draft",
