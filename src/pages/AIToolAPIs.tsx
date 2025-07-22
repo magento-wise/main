@@ -28,6 +28,7 @@ import {
   Activity
 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
@@ -549,6 +550,37 @@ const AIToolAPIs = () => {
     }
   };
 
+  const toggleApiKeyStatus = async (keyId: string, currentStatus: boolean) => {
+    try {
+      const newStatus = !currentStatus;
+      
+      const { error } = await supabase
+        .from('user_api_keys')
+        .update({ 
+          is_active: newStatus,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', keyId)
+        .eq('user_id', user?.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Status Updated",
+        description: `API key ${newStatus ? 'activated' : 'deactivated'} successfully`,
+      });
+
+      await loadApiKeysWithValidation();
+    } catch (error) {
+      console.error('Error toggling API key status:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update API key status",
+        variant: "destructive"
+      });
+    }
+  };
+
   const toggleKeyVisibility = (id: string) => {
     setShowKeys(prev => ({ ...prev, [id]: !prev[id] }));
   };
@@ -936,40 +968,52 @@ const AIToolAPIs = () => {
                           </div>
                         )}
                       </div>
-                    </div>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={apiKey.is_active}
+                            onCheckedChange={() => toggleApiKeyStatus(apiKey.id, apiKey.is_active)}
+                          />
+                          <span className="text-sm text-gray-600">
+                            {apiKey.is_active ? 'Active' : 'Inactive'}
+                          </span>
+                        </div>
                     
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => testApiKey(apiKey.id, apiKey.api_provider)}
-                        disabled={testingKey === apiKey.id}
-                      >
-                        <TestTube className={`w-4 h-4 ${testingKey === apiKey.id ? 'animate-spin' : ''}`} />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => deleteApiKey(apiKey.id)}
-                        className="text-destructive hover:text-destructive"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => testApiKey(apiKey.id, apiKey.api_provider)}
+                            disabled={testingKey === apiKey.id}
+                          >
+                            <TestTube className={`w-4 h-4 ${testingKey === apiKey.id ? 'animate-spin' : ''}`} />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => deleteApiKey(apiKey.id)}
+                            className="text-destructive hover:text-destructive"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-              
-              {/* Show empty state for groups with no keys */}
-              {group.keys.length === 0 && (
-                <div className="p-6 text-center text-muted-foreground">
-                  <Key className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                  <p className="text-sm">No API keys configured for this service</p>
-                  <p className="text-xs mt-1">Click "Add" to get started</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                ))}
+                
+                {/* Show empty state for groups with no keys */}
+                {group.keys.length === 0 && (
+                  <div className="p-6 text-center text-muted-foreground">
+                    <Key className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                    <p className="text-sm">No API keys configured for this service</p>
+                    <p className="text-xs mt-1">Click "Add" to get started</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
         ))}
       </div>
 
