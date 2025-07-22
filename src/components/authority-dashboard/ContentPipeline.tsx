@@ -1451,7 +1451,14 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
           {/* Pipeline Grid */}
           <div 
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4"
+            className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 p-6 rounded-lg transition-all duration-500 ${
+              focusedStage === 'review' ? 'bg-orange-500/10 border border-orange-500/20' :
+              focusedStage === 'final_approval' ? 'bg-yellow-500/10 border border-yellow-500/20' :
+              focusedStage === 'banner_approval' ? 'bg-purple-500/10 border border-purple-500/20' :
+              focusedStage === 'publishing' ? 'bg-indigo-500/10 border border-indigo-500/20' :
+              focusedStage === 'complete' ? 'bg-green-500/10 border border-green-500/20' :
+              'bg-gray-500/5 border border-gray-500/10'
+            }`}
             role="region"
             aria-label="Content Pipeline Stages"
           >
