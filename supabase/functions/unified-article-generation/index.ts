@@ -108,6 +108,28 @@ serve(async (req) => {
         throw new Error('Failed to update article');
       }
 
+      // Trigger banner generation for the article
+      console.log(`Triggering banner generation for article: ${article_id}`);
+      try {
+        const { error: bannerError } = await supabaseClient.functions.invoke('auto-banner-generation', {
+          body: {
+            articleId: article_id,
+            userId: user_id,
+            customerId: customer_id
+          }
+        });
+
+        if (bannerError) {
+          console.error('Banner generation failed:', bannerError);
+          // Don't fail the whole process if banner generation fails
+        } else {
+          console.log(`Banner generation triggered successfully for article: ${article_id}`);
+        }
+      } catch (bannerGenError) {
+        console.error('Error triggering banner generation:', bannerGenError);
+        // Continue without failing the main process
+      }
+
       console.log(`Successfully generated content for article: ${article.title}`);
       
       return new Response(
@@ -181,6 +203,28 @@ serve(async (req) => {
 
           if (updateError) {
             console.error('Error updating preview:', updateError);
+          }
+
+          // Trigger banner generation for the new article
+          console.log(`Triggering banner generation for new article: ${article.id}`);
+          try {
+            const { error: bannerError } = await supabaseClient.functions.invoke('auto-banner-generation', {
+              body: {
+                articleId: article.id,
+                userId: user_id,
+                customerId: customer_id
+              }
+            });
+
+            if (bannerError) {
+              console.error('Banner generation failed for new article:', bannerError);
+              // Don't fail the whole process if banner generation fails
+            } else {
+              console.log(`Banner generation triggered successfully for new article: ${article.id}`);
+            }
+          } catch (bannerGenError) {
+            console.error('Error triggering banner generation for new article:', bannerGenError);
+            // Continue without failing the main process
           }
 
           generatedArticles.push(article);
