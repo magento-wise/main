@@ -41,43 +41,83 @@ export class RotatingAPIService {
     }
 
     try {
-      // Use the unified rotation_api_keys view to get all available keys
-      const { data, error } = await supabase
-        .from('rotation_api_keys')
-        .select('*')
-        .eq('provider', provider)
-        .eq('is_active', true)
-        .eq('status', 'active')
-        .order('daily_usage', { ascending: true }) // Prefer keys with lower usage
-        .order('error_count', { ascending: true })
-        .order('last_used_at', { ascending: true, nullsFirst: true });
+      let data: any[] = [];
+      let error: any = null;
+
+      // Handle different providers with secure access
+      if (provider === 'youtube' || provider.startsWith('youtube_')) {
+        // Use direct youtube_api_keys table with proper RLS
+        const result = await supabase
+          .from('youtube_api_keys')
+          .select('*')
+          .eq('is_active', true)
+          .order('daily_quota_used', { ascending: true })
+          .order('error_count', { ascending: true })
+          .order('last_used_at', { ascending: true, nullsFirst: true });
+        
+        data = result.data || [];
+        error = result.error;
+      } else {
+        // For other providers, use the external_api_keys table
+        const result = await supabase
+          .from('external_api_keys')
+          .select('*')
+          .eq('provider', provider)
+          .eq('status', 'active')
+          .order('daily_usage', { ascending: true })
+          .order('error_count', { ascending: true })
+          .order('last_used_at', { ascending: true, nullsFirst: true });
+        
+        data = result.data || [];
+        error = result.error;
+      }
 
       if (error) throw error;
 
-      const keys = data || [];
-      
-      // Filter out keys that have exceeded limits and transform to APIKeyInfo type
-      const validKeys: APIKeyInfo[] = keys
+      // Transform to APIKeyInfo type based on provider
+      const validKeys: APIKeyInfo[] = data
         .filter(key => {
-          return key.daily_usage < key.daily_limit && 
-                 key.monthly_usage < key.monthly_limit;
+          if (provider === 'youtube' || provider.startsWith('youtube_')) {
+            return key.daily_quota_used < key.daily_quota_limit;
+          } else {
+            return key.daily_usage < key.daily_limit && key.monthly_usage < key.monthly_limit;
+          }
         })
-        .map(key => ({
-          id: key.id,
-          provider: key.provider as ApiProvider,
-          api_key: key.api_key,
-          status: key.status as 'active' | 'rate_limited' | 'invalid' | 'disabled',
-          last_used_at: key.last_used_at,
-          error_count: key.error_count,
-          daily_usage: key.daily_usage,
-          monthly_usage: key.monthly_usage,
-          daily_limit: key.daily_limit,
-          monthly_limit: key.monthly_limit,
-          quota_reset_at: key.quota_reset_at,
-          metadata: key.metadata || {}
-        }));
+        .map(key => {
+          if (provider === 'youtube' || provider.startsWith('youtube_')) {
+            return {
+              id: key.id,
+              provider: provider as ApiProvider,
+              api_key: key.api_key,
+              status: key.is_active ? 'active' : 'disabled' as 'active' | 'rate_limited' | 'invalid' | 'disabled',
+              last_used_at: key.last_used_at,
+              error_count: key.error_count,
+              daily_usage: key.daily_quota_used,
+              monthly_usage: 0,
+              daily_limit: key.daily_quota_limit,
+              monthly_limit: 0,
+              quota_reset_at: null,
+              metadata: {}
+            };
+          } else {
+            return {
+              id: key.id,
+              provider: key.provider as ApiProvider,
+              api_key: key.api_key,
+              status: key.status as 'active' | 'rate_limited' | 'invalid' | 'disabled',
+              last_used_at: key.last_used_at,
+              error_count: key.error_count,
+              daily_usage: key.daily_usage,
+              monthly_usage: key.monthly_usage,
+              daily_limit: key.daily_limit,
+              monthly_limit: key.monthly_limit,
+              quota_reset_at: key.quota_reset_at,
+              metadata: key.metadata || {}
+            };
+          }
+        });
 
-      console.log(`📊 Found ${keys.length} total keys, ${validKeys.length} available for ${provider}`);
+      console.log(`📊 Found ${data.length} total keys, ${validKeys.length} available for ${provider}`);
 
       // Cache the results
       keyCache.set(cacheKey, { keys: validKeys, timestamp: Date.now() });
@@ -91,94 +131,60 @@ export class RotatingAPIService {
 
   private static async markKeyAsUsed(keyId: string, success: boolean, errorMessage?: string) {
     try {
-      // First, determine which table this key belongs to by checking the rotation view
-      const { data: keyInfo } = await supabase
-        .from('rotation_api_keys')
-        .select('source_type, provider, daily_usage, monthly_usage, error_count')
-        .eq('id', keyId)
-        .single();
-
-      if (!keyInfo) {
-        console.error('Key not found in rotation view:', keyId);
-        return;
-      }
-
       const updates: any = {
         last_used_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
       };
 
       if (success) {
-        updates.daily_usage = (keyInfo.daily_usage || 0) + 1;
-        updates.monthly_usage = (keyInfo.monthly_usage || 0) + 1;
-        updates.error_count = 0; // Reset error count on success
+        // Get current usage
+        const { data: currentKey } = await supabase
+          .from('youtube_api_keys')
+          .select('daily_quota_used, error_count')
+          .eq('id', keyId)
+          .single();
+
+        if (currentKey) {
+          updates.daily_quota_used = (currentKey.daily_quota_used || 0) + 1;
+          updates.error_count = 0; // Reset error count on success
+        }
       } else {
-        updates.error_count = (keyInfo.error_count || 0) + 1;
-        if (errorMessage) {
-          updates.last_error = errorMessage;
+        // Get current error count
+        const { data: currentKey } = await supabase
+          .from('youtube_api_keys')
+          .select('error_count')
+          .eq('id', keyId)
+          .single();
+
+        if (currentKey) {
+          updates.error_count = (currentKey.error_count || 0) + 1;
         }
       }
 
-      // Update the appropriate table based on source_type
-      let error: any = null;
-      
-      switch (keyInfo.source_type) {
-        case 'user':
-          const userResult = await supabase
-            .from('user_api_keys')
-            .update(updates)
-            .eq('id', keyId);
-          error = userResult.error;
-          break;
-          
-        case 'external':
-          const externalResult = await supabase
-            .from('external_api_keys')
-            .update(updates)
-            .eq('id', keyId);
-          error = externalResult.error;
-          break;
-          
-        case 'youtube':
-          // For YouTube table, map the column names
-          const youtubeUpdates = {
-            last_used_at: updates.last_used_at,
-            daily_quota_used: updates.daily_usage,
-            error_count: updates.error_count,
-            updated_at: updates.last_used_at
-          };
-          const youtubeResult = await supabase
-            .from('youtube_api_keys')
-            .update(youtubeUpdates)
-            .eq('id', keyId);
-          error = youtubeResult.error;
-          break;
-          
-        default:
-          console.error('Unknown source type:', keyInfo.source_type);
-          return;
-      }
+      const { error } = await supabase
+        .from('youtube_api_keys')
+        .update(updates)
+        .eq('id', keyId);
 
       if (error) {
         console.error('Error updating key usage:', error);
       }
 
-      // Clear cache for this provider to force refresh
+      // Clear cache to force refresh
       keyCache.clear();
     } catch (error) {
       console.error('Error marking key as used:', error);
     }
   }
 
-  private static async markKeyAsRateLimited(keyId: string, resetTime?: string) {
+  private static async markKeyAsRateLimited(keyId: string) {
     try {
-      const updates: any = {
-        status: 'rate_limited',
-        quota_reset_at: resetTime || new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
-      };
-
       const { error } = await supabase
-        .from('external_api_keys')
-        .update(updates)
+        .from('youtube_api_keys')
+        .update({ 
+          is_active: false, // Deactivate rate limited keys
+          updated_at: new Date().toISOString()
+        })
         .eq('id', keyId);
 
       if (error) {
@@ -195,8 +201,11 @@ export class RotatingAPIService {
   private static async markKeyAsInvalid(keyId: string) {
     try {
       const { error } = await supabase
-        .from('external_api_keys')
-        .update({ status: 'invalid' })
+        .from('youtube_api_keys')
+        .update({ 
+          is_active: false, // Deactivate invalid keys
+          updated_at: new Date().toISOString()
+        })
         .eq('id', keyId);
 
       if (error) {
@@ -214,29 +223,10 @@ export class RotatingAPIService {
     const errorMessage = typeof error === 'string' ? error : error?.message || '';
     const statusCode = error?.status || error?.response?.status;
 
-    switch (provider) {
-      case 'openai':
-        if (statusCode === 429 || errorMessage.includes('rate limit')) return 'rate_limit';
-        if (statusCode === 401 || errorMessage.includes('invalid api key') || errorMessage.includes('incorrect api key')) return 'invalid_key';
-        if (errorMessage.includes('quota exceeded')) return 'quota_exceeded';
-        break;
-      
-      case 'youtube':
-        if (statusCode === 403 && errorMessage.includes('quotaExceeded')) return 'quota_exceeded';
-        if (statusCode === 400 && errorMessage.includes('invalid api key')) return 'invalid_key';
-        if (statusCode === 403 && errorMessage.includes('rateLimitExceeded')) return 'rate_limit';
-        break;
-      
-      case 'anthropic':
-      case 'claude':
-        if (statusCode === 429) return 'rate_limit';
-        if (statusCode === 401) return 'invalid_key';
-        break;
-      
-      case 'resend':
-        if (statusCode === 429) return 'rate_limit';
-        if (statusCode === 401 || statusCode === 403) return 'invalid_key';
-        break;
+    if (provider === 'youtube') {
+      if (statusCode === 403 && errorMessage.includes('quotaExceeded')) return 'quota_exceeded';
+      if (statusCode === 400 && errorMessage.includes('invalid api key')) return 'invalid_key';
+      if (statusCode === 403 && errorMessage.includes('rateLimitExceeded')) return 'rate_limit';
     }
 
     return 'unknown';
@@ -336,11 +326,9 @@ export class RotatingAPIService {
    */
   static async getProviderKeys(provider: ApiProvider): Promise<APIKeyInfo[]> {
     try {
-      // Use rotation_api_keys view to get all keys from all sources
       const { data, error } = await supabase
-        .from('rotation_api_keys')
+        .from('youtube_api_keys')
         .select('*')
-        .eq('provider', provider)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -348,17 +336,17 @@ export class RotatingAPIService {
       // Transform to APIKeyInfo type
       const keys: APIKeyInfo[] = (data || []).map(key => ({
         id: key.id,
-        provider: key.provider as ApiProvider,
+        provider: 'youtube' as ApiProvider,
         api_key: key.api_key,
-        status: key.status as 'active' | 'rate_limited' | 'invalid' | 'disabled',
+        status: key.is_active ? 'active' : 'disabled' as 'active' | 'rate_limited' | 'invalid' | 'disabled',
         last_used_at: key.last_used_at,
         error_count: key.error_count,
-        daily_usage: key.daily_usage,
-        monthly_usage: key.monthly_usage,
-        daily_limit: key.daily_limit,
-        monthly_limit: key.monthly_limit,
-        quota_reset_at: key.quota_reset_at,
-        metadata: key.metadata || {}
+        daily_usage: key.daily_quota_used,
+        monthly_usage: 0,
+        daily_limit: key.daily_quota_limit,
+        monthly_limit: 0,
+        quota_reset_at: null,
+        metadata: {}
       }));
       
       return keys;

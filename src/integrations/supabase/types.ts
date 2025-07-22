@@ -1994,6 +1994,39 @@ export type Database = {
           },
         ]
       }
+      rate_limit_tracking: {
+        Row: {
+          created_at: string | null
+          id: string
+          ip_address: unknown | null
+          operation_type: string
+          request_count: number
+          updated_at: string | null
+          user_id: string | null
+          window_start: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          ip_address?: unknown | null
+          operation_type: string
+          request_count?: number
+          updated_at?: string | null
+          user_id?: string | null
+          window_start: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          ip_address?: unknown | null
+          operation_type?: string
+          request_count?: number
+          updated_at?: string | null
+          user_id?: string | null
+          window_start?: string
+        }
+        Relationships: []
+      }
       recurring_jobs: {
         Row: {
           created_at: string
@@ -2153,6 +2186,36 @@ export type Database = {
           status?: Database["public"]["Enums"]["job_status"]
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      security_config: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          is_sensitive: boolean | null
+          setting_key: string
+          setting_value: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_sensitive?: boolean | null
+          setting_key: string
+          setting_value: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_sensitive?: boolean | null
+          setting_key?: string
+          setting_value?: string
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -3232,26 +3295,40 @@ export type Database = {
       }
       rotation_api_keys: {
         Row: {
-          api_key: string | null
-          api_name: string | null
+          api_key_masked: string | null
           created_at: string | null
-          daily_limit: number | null
-          daily_usage: number | null
+          daily_quota_limit: number | null
+          daily_quota_used: number | null
           error_count: number | null
           id: string | null
-          is_active: boolean | null
-          last_error: string | null
           last_used_at: string | null
-          metadata: Json | null
-          monthly_limit: number | null
-          monthly_usage: number | null
           provider: string | null
-          quota_reset_at: string | null
-          response_time_ms: number | null
-          source_type: string | null
           status: string | null
           updated_at: string | null
-          user_id: string | null
+        }
+        Insert: {
+          api_key_masked?: never
+          created_at?: string | null
+          daily_quota_limit?: number | null
+          daily_quota_used?: number | null
+          error_count?: number | null
+          id?: string | null
+          last_used_at?: string | null
+          provider?: never
+          status?: never
+          updated_at?: string | null
+        }
+        Update: {
+          api_key_masked?: never
+          created_at?: string | null
+          daily_quota_limit?: number | null
+          daily_quota_used?: number | null
+          error_count?: number | null
+          id?: string | null
+          last_used_at?: string | null
+          provider?: never
+          status?: never
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -3292,6 +3369,16 @@ export type Database = {
           reset_time: string
         }[]
       }
+      check_rate_limit: {
+        Args: {
+          p_user_id: string
+          p_ip_address: unknown
+          p_operation: string
+          p_limit?: number
+          p_window_minutes?: number
+        }
+        Returns: boolean
+      }
       check_user_generation_limits: {
         Args: { p_user_id: string }
         Returns: Record<string, unknown>
@@ -3303,6 +3390,14 @@ export type Database = {
       cleanup_old_rejected_content: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      decrypt_sensitive_data: {
+        Args: { encrypted_data: string }
+        Returns: string
+      }
+      encrypt_sensitive_data: {
+        Args: { data_to_encrypt: string }
+        Returns: string
       }
       generate_ticket_number: {
         Args: Record<PropertyKey, never>
