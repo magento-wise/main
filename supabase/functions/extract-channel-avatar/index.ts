@@ -96,12 +96,7 @@ serve(async (req) => {
         
         const youtubeUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&id=${channelId}&key=${keyInfo.apiKey}`
         
-        const youtubeResponse = await fetch(youtubeUrl, {
-          headers: {
-            'Referer': 'https://kwouztrxlpqynyzsxutq.supabase.co',
-            'User-Agent': 'Supabase Edge Function'
-          }
-        })
+        const youtubeResponse = await fetch(youtubeUrl)
         
         if (!youtubeResponse.ok) {
           const errorData = await youtubeResponse.json()
