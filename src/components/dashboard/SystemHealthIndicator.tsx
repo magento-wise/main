@@ -129,7 +129,7 @@ export const SystemHealthIndicator: React.FC = () => {
 
         {rejectedCount > 0 && <Button variant="outline" size="sm" onClick={() => setShowRejectedBin(true)} className="bg-red-500/20 text-red-300 border-red-500/30 hover:bg-red-500/30 backdrop-blur-sm flex items-center gap-2">
             <Trash2 className="w-3 h-3" />
-            Rejected ({rejectedCount})
+            ({rejectedCount})
           </Button>}
       </div>
 
