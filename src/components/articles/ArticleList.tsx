@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import { ArticleTable } from './ArticleTable';
 import { BulkActionsBar } from './BulkActionsBar';
+import ArticleWorkflowCard from '../pipeline/ArticleWorkflowCard';
 import { useArticleData } from '@/hooks/useArticleData';
 import { useBulkArticleOperations } from '@/hooks/useBulkArticleOperations';
 import { useArticleOperations } from '@/hooks/useArticleOperations';
+import { useAuth } from '@/hooks/useAuth';
 import { Article } from '@/types/article';
 
 interface ArticleListProps {
@@ -31,6 +33,7 @@ const ArticleList = ({
 }: ArticleListProps) => {
   const [filteredArticles, setFilteredArticles] = useState<Article[]>([]);
   const [channelOptions, setChannelOptions] = useState<any[]>([]);
+  const { user } = useAuth();
 
   const {
     articles,
@@ -162,6 +165,14 @@ const ArticleList = ({
     );
   }
 
+  // Separate articles by workflow stage
+  const workflowArticles = filteredArticles.filter(article => 
+    article.workflow_stage === 'awaiting_final_approval'
+  );
+  const regularArticles = filteredArticles.filter(article => 
+    article.workflow_stage !== 'awaiting_final_approval'
+  );
+
   return (
     <div className="space-y-6">
       {selectedArticles.length > 0 && (
@@ -177,18 +188,57 @@ const ArticleList = ({
         />
       )}
 
-      <ArticleTable
-        articles={filteredArticles}
-        selectedArticles={selectedArticles}
-        onToggleSelection={handleToggleSelection}
-        onToggleSelectAll={handleToggleSelectAll}
-        onViewArticle={handleViewArticle}
-        onStatusUpdate={handleStatusUpdate}
-        publishingMode={publishingMode as 'automatic' | 'manual'}
-        isAllSelected={isAllSelected}
-        customerWordPressUrl={customerWordPressUrl}
-        onRefresh={loadArticles}
-      />
+      {/* Workflow Cards Section - Articles awaiting final approval */}
+      {workflowArticles.length > 0 && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 mb-4">
+            <h3 className="text-lg font-semibold text-white">Articles Awaiting Final Approval</h3>
+            <div className="bg-purple-500/20 text-purple-400 px-2 py-1 rounded-full text-sm">
+              {workflowArticles.length} article{workflowArticles.length !== 1 ? 's' : ''}
+            </div>
+          </div>
+          <div className="grid gap-4 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-1">
+            {workflowArticles.map((article) => (
+              <ArticleWorkflowCard
+                key={article.id}
+                article={article}
+                userId={user?.id || ''}
+                onUpdate={loadArticles}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Regular Articles Table */}
+      {regularArticles.length > 0 && (
+        <div className="space-y-4">
+          {workflowArticles.length > 0 && (
+            <div className="border-t border-white/10 pt-6">
+              <h3 className="text-lg font-semibold text-white mb-4">Other Articles</h3>
+            </div>
+          )}
+          <ArticleTable
+            articles={regularArticles}
+            selectedArticles={selectedArticles}
+            onToggleSelection={handleToggleSelection}
+            onToggleSelectAll={handleToggleSelectAll}
+            onViewArticle={handleViewArticle}
+            onStatusUpdate={handleStatusUpdate}
+            publishingMode={publishingMode as 'automatic' | 'manual'}
+            isAllSelected={isAllSelected}
+            customerWordPressUrl={customerWordPressUrl}
+            onRefresh={loadArticles}
+          />
+        </div>
+      )}
+
+      {/* No articles message */}
+      {filteredArticles.length === 0 && (
+        <div className="text-center py-12 text-gray-400">
+          <p>No articles found matching your criteria.</p>
+        </div>
+      )}
     </div>
   );
 };
