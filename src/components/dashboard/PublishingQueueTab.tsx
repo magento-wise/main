@@ -4,7 +4,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -38,7 +40,10 @@ import {
   TrendingUp,
   X,
   List,
-  Grid3X3
+  Grid3X3,
+  Search,
+  ChevronDown,
+  MoreHorizontal
 } from 'lucide-react';
 import { BulkSelectionProvider } from '@/contexts/BulkSelectionContext';
 import { BulkActionBar } from '@/components/bulk/BulkActionBar';
@@ -91,6 +96,10 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
   const [queueItems, setQueueItems] = useState<PublishingQueueItem[]>([]);
   const [filteredItems, setFilteredItems] = useState<PublishingQueueItem[]>([]);
   const [activeFilter, setActiveFilter] = useState<'all' | 'ready' | 'scheduled' | 'published'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedItems, setSelectedItems] = useState<string[]>([]);
+  const [sortBy, setSortBy] = useState<'created_at' | 'title' | 'scheduled_date'>('created_at');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [stats, setStats] = useState<PublishingStats>({
     total_ready: 0,
     total_scheduled: 0,
@@ -236,18 +245,87 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
     }
   };
 
+  // Search and filter logic
+  useEffect(() => {
+    let filtered = queueItems;
+    
+    // Apply search filter
+    if (searchQuery.trim()) {
+      filtered = filtered.filter(item => 
+        item.article.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.article.video_title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        item.article.content?.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+    
+    // Apply status filter
+    if (activeFilter === 'ready') {
+      filtered = filtered.filter(item => item.status === 'pending');
+    } else if (activeFilter === 'scheduled') {
+      filtered = filtered.filter(item => item.scheduled_date && new Date(item.scheduled_date) > new Date());
+    } else if (activeFilter === 'published') {
+      filtered = filtered.filter(item => item.article.workflow_stage === 'published');
+    }
+    
+    // Apply sorting
+    filtered.sort((a, b) => {
+      let aValue, bValue;
+      
+      switch (sortBy) {
+        case 'title':
+          aValue = a.article.title.toLowerCase();
+          bValue = b.article.title.toLowerCase();
+          break;
+        case 'scheduled_date':
+          aValue = new Date(a.scheduled_date).getTime();
+          bValue = new Date(b.scheduled_date).getTime();
+          break;
+        default:
+          aValue = new Date(a.created_at).getTime();
+          bValue = new Date(b.created_at).getTime();
+      }
+      
+      if (sortOrder === 'asc') {
+        return aValue > bValue ? 1 : -1;
+      } else {
+        return aValue < bValue ? 1 : -1;
+      }
+    });
+    
+    setFilteredItems(filtered);
+  }, [queueItems, searchQuery, activeFilter, sortBy, sortOrder]);
+
   const filterItems = (filter: typeof activeFilter) => {
     setActiveFilter(filter);
-    
-    if (filter === 'all') {
-      setFilteredItems(queueItems);
-    } else if (filter === 'ready') {
-      setFilteredItems(queueItems.filter(item => item.status === 'pending'));
-    } else if (filter === 'scheduled') {
-      setFilteredItems(queueItems.filter(item => item.scheduled_date && new Date(item.scheduled_date) > new Date()));
-    } else if (filter === 'published') {
-      setFilteredItems(queueItems.filter(item => item.article.workflow_stage === 'published'));
+  };
+
+  // Bulk selection handlers
+  const handleSelectItem = (itemId: string, selected: boolean) => {
+    if (selected) {
+      setSelectedItems(prev => [...prev, itemId]);
+    } else {
+      setSelectedItems(prev => prev.filter(id => id !== itemId));
     }
+  };
+
+  const handleSelectAll = (selected: boolean) => {
+    if (selected) {
+      setSelectedItems(filteredItems.map(item => item.id));
+    } else {
+      setSelectedItems([]);
+    }
+  };
+
+  const handleBulkPublish = async () => {
+    if (selectedItems.length === 0) return;
+    await handlePublishNow(selectedItems);
+    setSelectedItems([]);
+  };
+
+  const handleBulkRemove = async () => {
+    if (selectedItems.length === 0) return;
+    await handleRemoveFromQueue(selectedItems);
+    setSelectedItems([]);
   };
 
   const handlePublishNow = async (itemIds: string[]) => {
@@ -390,6 +468,79 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
         </TabsList>
 
         <TabsContent value="queue" className="space-y-4">
+          {/* Search and Filter Controls */}
+          <div className="flex flex-col sm:flex-row gap-4 mb-6">
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <Input
+                placeholder="Search articles, titles, or content..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10 bg-white/5 border-white/10 text-white placeholder:text-gray-400"
+              />
+            </div>
+            <div className="flex gap-2">
+              <Select value={sortBy} onValueChange={(value: 'created_at' | 'title' | 'scheduled_date') => setSortBy(value)}>
+                <SelectTrigger className="w-40 bg-white/5 border-white/10 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="created_at">Sort by Date</SelectItem>
+                  <SelectItem value="title">Sort by Title</SelectItem>
+                  <SelectItem value="scheduled_date">Sort by Schedule</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
+                className="border-white/10 text-white hover:bg-white/10"
+              >
+                {sortOrder === 'asc' ? '↑' : '↓'}
+              </Button>
+            </div>
+          </div>
+
+          {/* Bulk Selection Controls */}
+          {filteredItems.length > 0 && (
+            <div className="flex items-center justify-between p-4 bg-white/5 rounded-lg border border-white/10">
+              <div className="flex items-center gap-3">
+                <Checkbox
+                  checked={selectedItems.length === filteredItems.length}
+                  onCheckedChange={handleSelectAll}
+                  className="border-white/30"
+                />
+                <span className="text-white text-sm">
+                  {selectedItems.length > 0 
+                    ? `${selectedItems.length} of ${filteredItems.length} selected`
+                    : `Select all ${filteredItems.length} articles`}
+                </span>
+              </div>
+              {selectedItems.length > 0 && (
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    onClick={handleBulkPublish}
+                    disabled={!hasWordPressCredentials}
+                    className="bg-green-600 hover:bg-green-700 text-white"
+                  >
+                    <Upload className="w-4 h-4 mr-1" />
+                    Publish Selected ({selectedItems.length})
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleBulkRemove}
+                    className="border-red-500 text-red-400 hover:bg-red-500/10"
+                  >
+                    <Trash2 className="w-4 h-4 mr-1" />
+                    Remove Selected
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+
           {!hasWordPressCredentials && (
             <Card className="bg-yellow-500/10 border-yellow-500/50 mb-4">
               <CardContent className="p-4">
@@ -423,11 +574,18 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
               {filteredItems.map((item) => (
                 <Card key={item.id} className="w-full bg-gradient-to-br from-[#10182F] to-[#1C2A4A] p-4 rounded-2xl shadow-md border border-white/10 hover:border-white/30 transition">
                   <div className="flex items-start gap-4">
-                    <img 
-                      src={item.article.featured_image_url || '/placeholder.svg'} 
-                      alt="Article Banner" 
-                      className="w-24 h-24 rounded-lg object-cover border border-white/10" 
-                    />
+                    <div className="flex items-start gap-3">
+                      <Checkbox
+                        checked={selectedItems.includes(item.id)}
+                        onCheckedChange={(checked) => handleSelectItem(item.id, checked as boolean)}
+                        className="border-white/30 mt-1"
+                      />
+                      <img 
+                        src={item.article.featured_image_url || '/placeholder.svg'} 
+                        alt="Article Banner" 
+                        className="w-24 h-24 rounded-lg object-cover border border-white/10" 
+                      />
+                    </div>
                     <div className="flex-1">
                       <div className="flex items-start justify-between mb-2">
                         <div>
