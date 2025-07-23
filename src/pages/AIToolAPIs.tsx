@@ -59,6 +59,12 @@ interface ServiceGroup {
   healthyCount: number;
   totalCount: number;
   apiUrl?: string;
+  colorTheme?: {
+    border: string;
+    background: string;
+    icon: string;
+    accent: string;
+  };
 }
 
 const SERVICE_GROUPS = {
@@ -67,56 +73,104 @@ const SERVICE_GROUPS = {
     icon: Bot,
     description: 'ChatGPT and GPT models for content generation',
     providers: ['openai', 'chatgpt'],
-    apiUrl: 'https://platform.openai.com/api-keys'
+    apiUrl: 'https://platform.openai.com/api-keys',
+    colorTheme: {
+      border: 'border-cyan-500/30',
+      background: 'bg-cyan-500/5',
+      icon: 'text-cyan-400',
+      accent: 'text-cyan-400'
+    }
   },
   anthropic: {
     name: 'Anthropic Claude',
     icon: Brain,
     description: 'Claude AI for advanced content analysis',
     providers: ['anthropic', 'claude'],
-    apiUrl: 'https://console.anthropic.com/'
+    apiUrl: 'https://console.anthropic.com/',
+    colorTheme: {
+      border: 'border-purple-500/30',
+      background: 'bg-purple-500/5',
+      icon: 'text-purple-400',
+      accent: 'text-purple-400'
+    }
   },
   youtube_personal: {
     name: 'YouTube API - Personal',
     icon: Youtube,
     description: 'YouTube Data API v3 for personal projects (10,000 quota/day)',
     providers: ['youtube_personal'],
-    apiUrl: 'https://console.developers.google.com/apis/library/youtube.googleapis.com'
+    apiUrl: 'https://console.developers.google.com/apis/library/youtube.googleapis.com',
+    colorTheme: {
+      border: 'border-red-500/30',
+      background: 'bg-red-500/5',
+      icon: 'text-red-400',
+      accent: 'text-red-400'
+    }
   },
   youtube_business: {
     name: 'YouTube API - Business',
     icon: Youtube,
     description: 'YouTube Data API v3 for business use (higher quota)',
     providers: ['youtube_business'],
-    apiUrl: 'https://console.developers.google.com/apis/library/youtube.googleapis.com'
+    apiUrl: 'https://console.developers.google.com/apis/library/youtube.googleapis.com',
+    colorTheme: {
+      border: 'border-red-500/30',
+      background: 'bg-red-500/5',
+      icon: 'text-red-400',
+      accent: 'text-red-400'
+    }
   },
   youtube_backup: {
     name: 'YouTube API - Backup',
     icon: Youtube,
     description: 'Backup YouTube Data API v3 keys for failover',
     providers: ['youtube_backup'],
-    apiUrl: 'https://console.developers.google.com/apis/library/youtube.googleapis.com'
+    apiUrl: 'https://console.developers.google.com/apis/library/youtube.googleapis.com',
+    colorTheme: {
+      border: 'border-red-500/30',
+      background: 'bg-red-500/5',
+      icon: 'text-red-400',
+      accent: 'text-red-400'
+    }
   },
   youtube_premium: {
     name: 'YouTube API - Premium',
     icon: Youtube,
     description: 'High-quota YouTube Data API v3 for premium usage',
     providers: ['youtube_premium'],
-    apiUrl: 'https://console.developers.google.com/apis/library/youtube.googleapis.com'
+    apiUrl: 'https://console.developers.google.com/apis/library/youtube.googleapis.com',
+    colorTheme: {
+      border: 'border-red-500/30',
+      background: 'bg-red-500/5',
+      icon: 'text-red-400',
+      accent: 'text-red-400'
+    }
   },
   email: {
     name: 'Email Services',
     icon: Mail,
     description: 'Email delivery and automation services',
     providers: ['resend', 'sendgrid', 'mailgun'],
-    apiUrl: 'https://resend.com/api-keys'
+    apiUrl: 'https://resend.com/api-keys',
+    colorTheme: {
+      border: 'border-green-500/30',
+      background: 'bg-green-500/5',
+      icon: 'text-green-400',
+      accent: 'text-green-400'
+    }
   },
   other: {
     name: 'Other Services',
     icon: Zap,
     description: 'Additional AI and utility services',
     providers: ['eleven_labs', 'huggingface', 'perplexity', 'gemini', 'deepseek', 'xai'],
-    apiUrl: 'https://docs.perplexity.ai/docs/getting-started'
+    apiUrl: 'https://docs.perplexity.ai/docs/getting-started',
+    colorTheme: {
+      border: 'border-orange-500/30',
+      background: 'bg-orange-500/5',
+      icon: 'text-orange-400',
+      accent: 'text-orange-400'
+    }
   }
 };
 
@@ -474,7 +528,8 @@ const AIToolAPIs = () => {
         keys: groupKeys,
         healthyCount,
         totalCount: groupKeys.length,
-        apiUrl: groupConfig.apiUrl
+        apiUrl: groupConfig.apiUrl,
+        colorTheme: groupConfig.colorTheme
       };
     });
   };
@@ -561,13 +616,16 @@ const AIToolAPIs = () => {
         </div>
 
         {/* Service Groups */}
-        <div className="space-y-2">
+        <div className="space-y-3">
           {serviceGroups.map((group) => (
-            <div key={group.name} className="bg-zinc-800 border border-zinc-700">
+            <div 
+              key={group.name} 
+              className={`bg-zinc-800 border-2 ${group.colorTheme?.border || 'border-zinc-700'} ${group.colorTheme?.background || ''}`}
+            >
               {/* Group Header */}
-              <div className="flex items-center justify-between p-3 border-b border-zinc-700">
+              <div className="flex items-center justify-between p-3 border-b border-zinc-700/50">
                 <div className="flex items-center gap-3">
-                  <group.icon className="w-5 h-5 text-white" />
+                  <group.icon className={`w-5 h-5 ${group.colorTheme?.icon || 'text-white'}`} />
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-white font-medium">{group.name}</span>
