@@ -351,14 +351,16 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
     <div className="space-y-4">
       {/* Stats Cards */}
       <div className="grid grid-cols-4 gap-4 mb-6">
-        <div onClick={() => filterItems('ready')} className="cursor-pointer">
+        <div onClick={() => filterItems('ready')} className={`cursor-pointer ${activeFilter === 'ready' ? 'ring-2 ring-green-400' : ''}`}>
           <MetricBox title="Ready to Publish" value={stats.total_ready} icon={<CheckCircle />} color="green" />
         </div>
-        <div onClick={() => filterItems('published')} className="cursor-pointer">
+        <div onClick={() => filterItems('published')} className={`cursor-pointer ${activeFilter === 'published' ? 'ring-2 ring-pink-400' : ''}`}>
           <MetricBox title="Published Today" value={stats.published_today} icon={<TrendingUp />} color="pink" />
         </div>
-        <MetricBox title="Next Publication" value={stats.next_publication ? formatDate(stats.next_publication) : 'None Scheduled'} icon={<Calendar />} color="orange" />
-        <div onClick={() => filterItems('scheduled')} className="cursor-pointer">
+        <div onClick={() => filterItems('scheduled')} className={`cursor-pointer ${activeFilter === 'scheduled' ? 'ring-2 ring-blue-400' : ''}`}>
+          <MetricBox title="Next Publication" value={stats.next_publication ? formatDate(stats.next_publication) : 'None Scheduled'} icon={<Calendar />} color="orange" />
+        </div>
+        <div onClick={() => filterItems('scheduled')} className={`cursor-pointer ${activeFilter === 'scheduled' ? 'ring-2 ring-blue-400' : ''}`}>
           <MetricBox title="Total Scheduled" value={stats.total_scheduled} icon={<Clock />} color="blue" />
         </div>
       </div>
