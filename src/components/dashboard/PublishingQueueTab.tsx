@@ -89,6 +89,8 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
   const { user } = useAuth();
   const { toast } = useToast();
   const [queueItems, setQueueItems] = useState<PublishingQueueItem[]>([]);
+  const [filteredItems, setFilteredItems] = useState<PublishingQueueItem[]>([]);
+  const [activeFilter, setActiveFilter] = useState<'all' | 'ready' | 'scheduled' | 'published'>('all');
   const [stats, setStats] = useState<PublishingStats>({
     total_ready: 0,
     total_scheduled: 0,
@@ -98,12 +100,14 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('queue');
   const [customerId, setCustomerId] = useState<string>('');
+  const [hasWordPressCredentials, setHasWordPressCredentials] = useState(false);
   const { bulkApprove, bulkReject, bulkDelete } = useBulkActions('publishing');
 
   useEffect(() => {
     if (user) {
       fetchPublishingQueue();
       fetchStats();
+      checkWordPressCredentials();
     }
   }, [user]);
 
@@ -145,6 +149,7 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
       }));
       
       setQueueItems(transformedItems);
+      setFilteredItems(transformedItems);
     } catch (error) {
       console.error('Error fetching publishing queue:', error);
       toast({
@@ -205,6 +210,43 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
       });
     } catch (error) {
       console.error('Error fetching stats:', error);
+    }
+  };
+
+  const checkWordPressCredentials = async () => {
+    try {
+      const { data: customerData, error: customerError } = await supabase
+        .from('customers')
+        .select('wordpress_url, wordpress_username, wordpress_password')
+        .eq('user_id', user?.id)
+        .single();
+
+      if (customerError) throw customerError;
+
+      const hasCredentials = !!(
+        customerData.wordpress_url && 
+        customerData.wordpress_username && 
+        customerData.wordpress_password
+      );
+      
+      setHasWordPressCredentials(hasCredentials);
+    } catch (error) {
+      console.error('Error checking WordPress credentials:', error);
+      setHasWordPressCredentials(false);
+    }
+  };
+
+  const filterItems = (filter: typeof activeFilter) => {
+    setActiveFilter(filter);
+    
+    if (filter === 'all') {
+      setFilteredItems(queueItems);
+    } else if (filter === 'ready') {
+      setFilteredItems(queueItems.filter(item => item.status === 'pending'));
+    } else if (filter === 'scheduled') {
+      setFilteredItems(queueItems.filter(item => item.scheduled_date && new Date(item.scheduled_date) > new Date()));
+    } else if (filter === 'published') {
+      setFilteredItems(queueItems.filter(item => item.article.workflow_stage === 'published'));
     }
   };
 
@@ -309,10 +351,16 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
     <div className="space-y-4">
       {/* Stats Cards */}
       <div className="grid grid-cols-4 gap-4 mb-6">
-        <MetricBox title="Ready to Publish" value={stats.total_ready} icon={<CheckCircle />} color="green" />
-        <MetricBox title="Total Scheduled" value={stats.total_scheduled} icon={<Clock />} color="blue" />
-        <MetricBox title="Published Today" value={stats.published_today} icon={<TrendingUp />} color="pink" />
+        <div onClick={() => filterItems('ready')} className="cursor-pointer">
+          <MetricBox title="Ready to Publish" value={stats.total_ready} icon={<CheckCircle />} color="green" />
+        </div>
+        <div onClick={() => filterItems('published')} className="cursor-pointer">
+          <MetricBox title="Published Today" value={stats.published_today} icon={<TrendingUp />} color="pink" />
+        </div>
         <MetricBox title="Next Publication" value={stats.next_publication ? formatDate(stats.next_publication) : 'None Scheduled'} icon={<Calendar />} color="orange" />
+        <div onClick={() => filterItems('scheduled')} className="cursor-pointer">
+          <MetricBox title="Total Scheduled" value={stats.total_scheduled} icon={<Clock />} color="blue" />
+        </div>
       </div>
 
       {/* Tabs */}
@@ -320,7 +368,10 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
         <TabsList className="bg-white/10 grid w-full grid-cols-4">
           <TabsTrigger value="queue" className="flex items-center gap-2">
             <List className="w-4 h-4" />
-            Queue ({queueItems.length})
+            Queue ({filteredItems.length})
+            {activeTab === 'queue' && !hasWordPressCredentials && (
+              <div className="ml-2 w-3 h-3 bg-yellow-400 rounded-full animate-pulse" title="WordPress connection required" />
+            )}
           </TabsTrigger>
           <TabsTrigger value="calendar" className="flex items-center gap-2">
             <Calendar className="w-4 h-4" />
@@ -337,15 +388,37 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
         </TabsList>
 
         <TabsContent value="queue" className="space-y-4">
-          {queueItems.length === 0 ? (
+          {!hasWordPressCredentials && (
+            <Card className="bg-yellow-500/10 border-yellow-500/50 mb-4">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-4 h-4 bg-yellow-400 rounded-full animate-pulse" />
+                  <div>
+                    <p className="text-yellow-300 font-medium">WordPress Connection Required</p>
+                    <p className="text-yellow-200/80 text-sm">Set up your WordPress credentials in Integrations to enable publishing.</p>
+                  </div>
+                  <Button variant="outline" size="sm" className="ml-auto border-yellow-500 text-yellow-300 hover:bg-yellow-500/10">
+                    <Globe className="w-4 h-4 mr-1" />
+                    Setup
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+          
+          {filteredItems.length === 0 ? (
             <div className="text-center py-12">
               <Upload className="mx-auto h-12 w-12 text-slate-400 mb-4" />
-              <h3 className="text-lg font-medium text-white mb-2">No articles in publishing queue</h3>
-              <p className="text-slate-400">Articles approved for publishing will appear here.</p>
+              <h3 className="text-lg font-medium text-white mb-2">No articles found</h3>
+              <p className="text-slate-400">
+                {activeFilter === 'all' 
+                  ? 'Articles approved for publishing will appear here.' 
+                  : `No ${activeFilter} articles found.`}
+              </p>
             </div>
           ) : (
             <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
-              {queueItems.map((item) => (
+              {filteredItems.map((item) => (
                 <Card key={item.id} className="w-full bg-gradient-to-br from-[#10182F] to-[#1C2A4A] p-4 rounded-2xl shadow-md border border-white/10 hover:border-white/30 transition">
                   <div className="flex items-start gap-4">
                     <img 
@@ -376,8 +449,9 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
                           variant="secondary"
                           onClick={() => handlePublishNow([item.id])}
                           className="bg-green-600 hover:bg-green-700 text-white"
+                          disabled={!hasWordPressCredentials}
                         >
-                          ✅ Publish Now
+                          ✅ {hasWordPressCredentials ? 'Publish Now' : 'Setup Required'}
                         </Button>
                         <Button size="sm" variant="outline" className="border-blue-500 text-blue-400 hover:bg-blue-500/10">
                           🕒 Reschedule
