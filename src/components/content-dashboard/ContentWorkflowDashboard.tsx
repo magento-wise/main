@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { enforcePromptInApprovalFlow } from '@/lib/prompt-system/approval-integration';
 import { useContentWorkflowData } from '@/hooks/useContentWorkflowData';
 import { useArticlePipeline } from '@/hooks/useArticlePipeline';
 import { WorkflowStageCard } from './WorkflowStageCard';
@@ -223,8 +224,6 @@ const ContentWorkflowDashboard = () => {
       console.log('🔧 Making database request to approve preview...');
       
       // 🚀 HIERARCHICAL PROMPT ENFORCEMENT
-      const { enforcePromptInApprovalFlow } = await import('@/lib/prompt-system/approval-integration');
-      
       try {
         const userSettings = previewItem; // Use preview data as user settings
         const enforcedPrompt = await enforcePromptInApprovalFlow(

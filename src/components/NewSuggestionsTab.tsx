@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { enforcePromptInApprovalFlow } from '@/lib/prompt-system/approval-integration';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { YouTubeService } from '@/services/providers/YouTubeService';
@@ -156,8 +157,6 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       if (!preview) throw new Error('Preview not found');
 
       // 🚀 HIERARCHICAL PROMPT ENFORCEMENT
-      const { enforcePromptInApprovalFlow } = await import('@/lib/prompt-system/approval-integration');
-      
       try {
         const userSettings = preview; // Use preview data as user settings
         const enforcedPrompt = await enforcePromptInApprovalFlow(
