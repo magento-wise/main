@@ -128,6 +128,10 @@ const ContentWorkflowDashboard = () => {
           console.log('🔧 DEBUG: Executing approve_banner action');
           await handleApproveBanner(itemId);
           break;
+        case 'generate_banner':
+          console.log('🔧 DEBUG: Executing generate_banner action');
+          await handleGenerateBanner(itemId);
+          break;
         case 'regenerate_banner':
           console.log('🔧 DEBUG: Executing regenerate_banner action');
           await handleRegenerateBanner(itemId);
@@ -694,6 +698,50 @@ const ContentWorkflowDashboard = () => {
       // No refresh needed - real-time subscription will handle updates
     } catch (error) {
       throw new Error('Failed to approve banner');
+    }
+  };
+
+  const handleGenerateBanner = async (articleId: string) => {
+    try {
+      // Get customer data
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', user!.id)
+        .single();
+
+      if (!customer) throw new Error('Customer not found');
+
+      toast({
+        title: 'Generating Banner',
+        description: 'Creating a custom banner for your article...',
+        duration: 3000
+      });
+
+      const { error } = await supabase.functions.invoke('auto-banner-generation', {
+        body: {
+          articleId,
+          userId: user!.id,
+          customerId: customer.id
+        }
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: 'Banner Generation Started',
+        description: 'A banner is being generated for this article.',
+        duration: 3000
+      });
+      // No refresh needed - real-time subscription will handle updates
+    } catch (error) {
+      console.error('Banner generation error:', error);
+      toast({
+        title: 'Banner Generation Failed',
+        description: 'Failed to generate banner. Please try again.',
+        variant: 'destructive'
+      });
+      throw new Error('Failed to generate banner');
     }
   };
 

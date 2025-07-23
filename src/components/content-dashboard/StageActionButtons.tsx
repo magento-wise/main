@@ -130,6 +130,24 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
               <TooltipTrigger asChild>
                 <ActionButton 
                   size="sm" 
+                  onClick={() => onAction('generate_banner', item.id)} 
+                  loading={isProcessing}
+                  loadingText="Generating Banner..."
+                  className="bg-purple-600 hover:bg-purple-700 text-white"
+                >
+                  <Image className="w-4 h-4 mr-1" />
+                  Generate Banner
+                </ActionButton>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Generate a custom banner for this article</p>
+              </TooltipContent>
+            </Tooltip>
+            
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <ActionButton 
+                  size="sm" 
                   onClick={() => onAction('approve_article', item.id)} 
                   loading={isProcessing}
                   loadingText="Processing..."
@@ -140,7 +158,7 @@ export const StageActionButtons: React.FC<StageActionButtonsProps> = ({
                 </ActionButton>
               </TooltipTrigger>
               <TooltipContent>
-                <p>Approve article and trigger banner generation</p>
+                <p>Approve article and move to publishing queue</p>
               </TooltipContent>
             </Tooltip>
             

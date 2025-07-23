@@ -126,7 +126,7 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
                           Generated Banner
                         </div>
                       </div>
-                    ) : item.video_id ? (
+                     ) : item.video_id ? (
                       <div className="relative">
                         <img 
                           src={`https://img.youtube.com/vi/${item.video_id}/maxresdefault.jpg`}
