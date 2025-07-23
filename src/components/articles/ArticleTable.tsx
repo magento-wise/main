@@ -85,7 +85,7 @@ export const ArticleTable = ({
                 className="border-white/20"
               />
             </TableHead>
-            <TableHead className="text-white">Title</TableHead>
+            <TableHead className="text-white">Title & Banner</TableHead>
             <TableHead className="text-white">Channel</TableHead>
             <TableHead className="text-white">Source Video</TableHead>
             <TableHead className="text-white">Status</TableHead>
@@ -112,8 +112,44 @@ export const ArticleTable = ({
                   />
                 </TableCell>
                 <TableCell className="text-white font-medium">
-                  <div className="max-w-[300px] truncate">
-                    {article.title}
+                  <div className="flex items-start gap-3 max-w-[400px]">
+                    {/* Display banner for final approval stage */}
+                    {article.workflow_stage === 'awaiting_final_approval' && article.featured_image_url && (
+                      <div className="flex-shrink-0">
+                        <img 
+                          src={article.featured_image_url} 
+                          alt="Article banner"
+                          className="w-16 h-10 object-cover rounded border border-white/20"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                        />
+                      </div>
+                    )}
+                    
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium text-white truncate">
+                        {article.title}
+                      </div>
+                      
+                      {/* Show workflow stage info for final approval */}
+                      {article.workflow_stage === 'awaiting_final_approval' && (
+                        <div className="flex items-center gap-2 mt-1">
+                          <Badge className="bg-purple-500/20 text-purple-400 text-xs">
+                            Final Review
+                          </Badge>
+                          {article.featured_image_url ? (
+                            <Badge className="bg-green-500/20 text-green-400 text-xs">
+                              Banner Ready
+                            </Badge>
+                          ) : (
+                            <Badge className="bg-yellow-500/20 text-yellow-400 text-xs">
+                              No Banner
+                            </Badge>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </TableCell>
                 <TableCell className="text-gray-300">
@@ -205,6 +241,30 @@ export const ArticleTable = ({
                           size="sm"
                           onClick={() => onStatusUpdate(article.id, 'rejected')}
                           className="text-red-400 hover:text-red-300 hover:bg-red-500/10 text-xs px-2"
+                        >
+                          Reject
+                        </Button>
+                      </div>
+                    )}
+
+                    {/* Final approval actions */}
+                    {article.workflow_stage === 'awaiting_final_approval' && (
+                      <div className="flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onStatusUpdate(article.id, 'approved')}
+                          className="text-green-400 hover:text-green-300 hover:bg-green-500/10 text-xs px-2"
+                          title="Give final approval and move to publishing queue"
+                        >
+                          Final Approve
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => onStatusUpdate(article.id, 'rejected')}
+                          className="text-red-400 hover:text-red-300 hover:bg-red-500/10 text-xs px-2"
+                          title="Reject and send back for revision"
                         >
                           Reject
                         </Button>
