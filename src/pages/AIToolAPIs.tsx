@@ -22,7 +22,9 @@ import {
   Brain,
   Zap,
   Copy,
-  RotateCcw
+  RotateCcw,
+  Save,
+  X
 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Switch } from '@/components/ui/switch';
@@ -343,13 +345,30 @@ const AIToolAPIs = () => {
 
   const deleteApiKey = async (keyId: string) => {
     try {
-      const { data, error } = await supabase
-        .from('user_api_keys')
-        .delete()
-        .eq('id', keyId)
-        .eq('user_id', user?.id);
+      // Check if this is a YouTube API key from platform_api_keys table
+      const isYouTubeKey = apiKeys.find(key => 
+        key.id === keyId && key.api_provider === 'youtube'
+      );
+      
+      if (isYouTubeKey) {
+        // Delete from platform_api_keys table for YouTube keys
+        const { error } = await supabase
+          .from('platform_api_keys')
+          .delete()
+          .eq('id', keyId)
+          .eq('provider', 'youtube');
 
-      if (error) throw error;
+        if (error) throw error;
+      } else {
+        // Delete from user_api_keys table for other keys
+        const { error } = await supabase
+          .from('user_api_keys')
+          .delete()
+          .eq('id', keyId)
+          .eq('user_id', user?.id);
+
+        if (error) throw error;
+      }
 
       toast({
         title: "Success",
@@ -464,6 +483,71 @@ const AIToolAPIs = () => {
         description: "There was an error adding your API key.",
         variant: "destructive"
       });
+    }
+  };
+
+  // Add YouTube API key specifically to platform_api_keys table
+  const addYouTubeApiKey = async (groupName: string) => {
+    if (!user) return;
+    
+    const keyData = newApiKeys[groupName];
+    if (!keyData || !keyData.key.trim()) {
+      toast({
+        title: "Error",
+        description: "Please enter a valid API key",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      setAddingKey(groupName);
+      
+      // Validate YouTube API key format
+      if (!keyData.key.startsWith('AIza') || keyData.key.length < 35) {
+        toast({
+          title: "Invalid API Key",
+          description: "YouTube API keys should start with 'AIza' and be at least 35 characters long",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      const { error } = await supabase
+        .from('platform_api_keys')
+        .insert({
+          provider: 'youtube',
+          api_key: keyData.key,
+          status: 'active',
+          daily_quota_limit: 10000,
+          daily_quota_used: 0,
+          error_count: 0,
+          priority: 5,
+          notes: keyData.name || 'Added via AI Tools interface',
+          source_module: 'AI Tools'
+        });
+
+      if (error) throw error;
+
+      toast({
+        title: "YouTube API Key Added",
+        description: `YouTube API key has been successfully added and activated.`
+      });
+
+      // Reset form
+      setNewApiKeys(prev => ({ ...prev, [groupName]: { provider: 'youtube', name: '', key: '' } }));
+      setShowAddForm(prev => ({ ...prev, [groupName]: false }));
+      
+      await loadApiKeysWithValidation();
+    } catch (error: any) {
+      console.error('Error adding YouTube API key:', error);
+      toast({
+        title: "Failed to Add YouTube API Key",
+        description: error.message || "There was an error adding your YouTube API key.",
+        variant: "destructive"
+      });
+    } finally {
+      setAddingKey(null);
     }
   };
 
@@ -650,7 +734,21 @@ const AIToolAPIs = () => {
                   )}
                   <Button
                     size="sm"
-                    onClick={() => setIsConnectModalOpen(true)}
+                    onClick={() => {
+                      // Check if this is a YouTube service group
+                      const isYouTubeGroup = group.name.includes('YouTube');
+                      if (isYouTubeGroup) {
+                        setShowAddForm(prev => ({ ...prev, [group.name]: !prev[group.name] }));
+                        if (!newApiKeys[group.name]) {
+                          setNewApiKeys(prev => ({ 
+                            ...prev, 
+                            [group.name]: { provider: 'youtube', name: '', key: '' } 
+                          }));
+                        }
+                      } else {
+                        setIsConnectModalOpen(true);
+                      }
+                    }}
                     variant="outline"
                     className="bg-zinc-700 border-zinc-600 text-white hover:bg-zinc-600"
                   >
@@ -734,11 +832,96 @@ const AIToolAPIs = () => {
                 </div>
               ))}
               
+              {/* YouTube Add Form */}
+              {showAddForm[group.name] && group.name.includes('YouTube') && (
+                <div className="p-4 bg-zinc-900 border-t border-zinc-700">
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="text-white font-medium">Add YouTube API Key</h4>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowAddForm(prev => ({ ...prev, [group.name]: false }))}
+                      className="text-gray-400 hover:text-white"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  
+                  <div className="space-y-3">
+                    <div>
+                      <Label htmlFor={`name-${group.name}`} className="text-gray-300 text-sm">
+                        Key Name (Optional)
+                      </Label>
+                      <Input
+                        id={`name-${group.name}`}
+                        placeholder="e.g., Main YouTube API Key"
+                        value={newApiKeys[group.name]?.name || ''}
+                        onChange={(e) => setNewApiKeys(prev => ({
+                          ...prev,
+                          [group.name]: { ...prev[group.name], name: e.target.value }
+                        }))}
+                        className="bg-zinc-800 border-zinc-600 text-white placeholder-gray-400"
+                      />
+                    </div>
+                    
+                    <div>
+                      <Label htmlFor={`key-${group.name}`} className="text-gray-300 text-sm">
+                        YouTube API Key <span className="text-red-400">*</span>
+                      </Label>
+                      <Input
+                        id={`key-${group.name}`}
+                        type="password"
+                        placeholder="AIza..."
+                        value={newApiKeys[group.name]?.key || ''}
+                        onChange={(e) => setNewApiKeys(prev => ({
+                          ...prev,
+                          [group.name]: { ...prev[group.name], key: e.target.value }
+                        }))}
+                        className="bg-zinc-800 border-zinc-600 text-white placeholder-gray-400"
+                      />
+                      <p className="text-xs text-gray-400 mt-1">
+                        YouTube API keys start with "AIza" and are ~39 characters long
+                      </p>
+                    </div>
+                    
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={() => addYouTubeApiKey(group.name)}
+                        disabled={addingKey === group.name || !newApiKeys[group.name]?.key}
+                        className="bg-red-600 hover:bg-red-700 text-white"
+                      >
+                        {addingKey === group.name ? (
+                          <>
+                            <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                            Adding...
+                          </>
+                        ) : (
+                          <>
+                            <Save className="w-4 h-4 mr-2" />
+                            Add YouTube Key
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setShowAddForm(prev => ({ ...prev, [group.name]: false }));
+                          setNewApiKeys(prev => ({ ...prev, [group.name]: { provider: 'youtube', name: '', key: '' } }));
+                        }}
+                        className="bg-zinc-700 border-zinc-600 text-white hover:bg-zinc-600"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+              
               {/* Empty state */}
-              {group.keys.length === 0 && (
+              {group.keys.length === 0 && !showAddForm[group.name] && (
                 <div className="p-6 text-center text-gray-400">
                   <p className="text-sm">No API keys configured for this service</p>
-                  <p className="text-xs mt-1">Click "Add" to get started</p>
+                  <p className="text-xs mt-1">Click "Add Key" to get started</p>
                 </div>
               )}
             </div>
