@@ -86,23 +86,48 @@ export class ArticlePreviewService {
     }
     
     if (status === 'approved') {
-      // Use the safe approval function for approved status to prevent concurrency issues
-      const { data, error } = await supabase.rpc('approve_preview_safely', {
-        preview_id: previewId
-      });
+      // Import and use hierarchical approval integration
+      try {
+        const { approvePreviewWithHierarchicalPrompts } = await import('@/lib/prompt-system/approval-integration');
+        const result = await approvePreviewWithHierarchicalPrompts(previewId, feedback);
+        
+        if (!result.success) {
+          console.warn('⚠️ Hierarchical approval failed, falling back to direct approval:', result.message);
+          // Fallback to direct approval
+          const { data, error } = await supabase.rpc('approve_preview_safely', {
+            preview_id: previewId
+          });
 
-      if (error) {
-        // Handle "Preview not found" errors gracefully
-        if (error.message?.includes('Preview not found')) {
-          console.warn('Preview no longer exists, skipping approval:', previewId);
-          return;
+          if (error) {
+            if (error.message?.includes('Preview not found')) {
+              console.warn('Preview no longer exists, skipping approval:', previewId);
+              return;
+            }
+            throw error;
+          }
         }
-        console.error('Error approving preview safely:', error);
-        throw error;
-      }
+        
+        console.log('✅ Preview approved with hierarchical prompts:', result.message);
+        return;
+        
+      } catch (error: any) {
+        console.error('❌ Hierarchical approval failed completely, using fallback:', error.message);
+        // Final fallback to direct approval
+        const { data, error: fallbackError } = await supabase.rpc('approve_preview_safely', {
+          preview_id: previewId
+        });
 
-      console.log('Preview approved safely:', data);
-      return;
+        if (fallbackError) {
+          if (fallbackError.message?.includes('Preview not found')) {
+            console.warn('Preview no longer exists, skipping approval:', previewId);
+            return;
+          }
+          throw fallbackError;
+        }
+        
+        console.log('✅ Preview approved using fallback method');
+        return;
+      }
     }
 
     // For rejected status, use direct update

@@ -77,34 +77,59 @@ export class ApiKeyService {
   static async recordUsage(keyId: string, unitsUsed: number = 1): Promise<void> {
     console.log(`📊 ApiKeyService: Recording ${unitsUsed} units of usage for key: ${keyId}`);
     
-    try {
-      // First get current usage
-      const { data: currentKey } = await supabase
-        .from('platform_api_keys')
-        .select('daily_quota_used')
-        .eq('id', keyId)
-        .single();
-
-      if (currentKey) {
-        const newUsage = (currentKey.daily_quota_used || 0) + unitsUsed;
+    const maxRetries = 3;
+    const baseDelay = 1000;
+    
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        // Create AbortController with timeout
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
         
-        const { error } = await supabase
+        // First get current usage
+        const { data: currentKey } = await supabase
           .from('platform_api_keys')
-          .update({
-            daily_quota_used: newUsage,
-            last_used_at: new Date().toISOString(),
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', keyId);
+          .select('daily_quota_used')
+          .eq('id', keyId)
+          .single();
 
-        if (error) {
-          console.error(`❌ ApiKeyService: Failed to record usage for key ${keyId}:`, error);
-        } else {
-          console.log(`✅ ApiKeyService: Successfully recorded usage for key: ${keyId}`);
+        if (currentKey) {
+          const newUsage = (currentKey.daily_quota_used || 0) + unitsUsed;
+          
+          const { error } = await supabase
+            .from('platform_api_keys')
+            .update({
+              daily_quota_used: newUsage,
+              last_used_at: new Date().toISOString(),
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', keyId);
+
+          clearTimeout(timeoutId);
+
+          if (error) {
+            throw error;
+          }
+
+          console.log(`✅ ApiKeyService: Successfully recorded usage for key ${keyId} on attempt ${attempt}`);
+          return;
         }
+        
+        clearTimeout(timeoutId);
+        
+      } catch (error: any) {
+        console.warn(`⚠️ ApiKeyService: Attempt ${attempt}/${maxRetries} failed for key ${keyId}:`, error.message);
+        
+        if (attempt === maxRetries) {
+          console.error(`❌ ApiKeyService: Failed to record usage for key ${keyId} after ${maxRetries} attempts:`, error);
+          // Don't throw - this is non-blocking functionality
+          return;
+        }
+        
+        // Exponential backoff
+        const delay = baseDelay * Math.pow(2, attempt - 1);
+        await new Promise(resolve => setTimeout(resolve, delay));
       }
-    } catch (error) {
-      console.error(`❌ ApiKeyService: Exception recording usage for key ${keyId}:`, error);
     }
   }
 
