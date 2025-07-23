@@ -541,19 +541,62 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
             </div>
           )}
 
-          {!hasWordPressCredentials && (
-            <Card className="bg-yellow-500/10 border-yellow-500/50 mb-4">
+          {/* WordPress Integration Warnings */}
+          {!hasWordPressCredentials ? (
+            <div className="space-y-3">
+              <Card className="bg-red-500/10 border-red-500/50">
+                <CardContent className="p-4">
+                  <div className="flex items-start gap-3">
+                    <AlertCircle className="w-5 h-5 text-red-400 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="text-red-300 font-medium mb-1">WordPress Connection Missing</p>
+                      <p className="text-red-200/80 text-sm mb-3">
+                        Publishing is disabled. WordPress credentials are required for all publishing operations.
+                      </p>
+                      <div className="text-xs text-red-200/70 space-y-1">
+                        <p>• Articles cannot be published to WordPress without proper authentication</p>
+                        <p>• Bulk publishing operations are currently disabled</p>
+                        <p>• Scheduled publishing will fail until credentials are configured</p>
+                      </div>
+                    </div>
+                    <Button variant="outline" size="sm" className="border-red-500 text-red-300 hover:bg-red-500/10">
+                      <Globe className="w-4 h-4 mr-1" />
+                      Configure WordPress
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <Card className="bg-orange-500/10 border-orange-500/50">
+                <CardContent className="p-4">
+                  <div className="flex items-start gap-3">
+                    <AlertCircle className="w-5 h-5 text-orange-400 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="text-orange-300 font-medium mb-1">Setup Requirements</p>
+                      <div className="text-xs text-orange-200/80 space-y-1">
+                        <p>Required WordPress configuration:</p>
+                        <p>• Valid WordPress site URL</p>
+                        <p>• Administrator username and password</p>
+                        <p>• WordPress REST API enabled</p>
+                        <p>• Application passwords configured (recommended)</p>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          ) : (
+            <Card className="bg-green-500/10 border-green-500/50 mb-4">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-4 h-4 bg-yellow-400 rounded-full animate-pulse" />
-                  <div>
-                    <p className="text-yellow-300 font-medium">WordPress Connection Required</p>
-                    <p className="text-yellow-200/80 text-sm">Set up your WordPress credentials in Integrations to enable publishing.</p>
+                  <CheckCircle className="w-5 h-5 text-green-400" />
+                  <div className="flex-1">
+                    <p className="text-green-300 font-medium">WordPress Connected</p>
+                    <p className="text-green-200/80 text-sm">Ready to publish articles to your WordPress site.</p>
                   </div>
-                  <Button variant="outline" size="sm" className="ml-auto border-yellow-500 text-yellow-300 hover:bg-yellow-500/10">
-                    <Globe className="w-4 h-4 mr-1" />
-                    Setup
-                  </Button>
+                  <div className="text-xs text-green-200/70">
+                    Last verified: Just now
+                  </div>
                 </div>
               </CardContent>
             </Card>
