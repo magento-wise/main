@@ -644,7 +644,7 @@ const AIToolAPIs = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-zinc-800 to-zinc-900 text-white">
-      <div className="w-full max-w-none mx-auto p-4 lg:px-6 xl:px-8">
+      <div className="w-full max-w-6xl mx-auto p-4 lg:px-6 xl:px-8">
         {/* Header */}
         <div className="mb-4">
           <h1 className="text-2xl font-bold text-white mb-2">AI Tool APIs</h1>
