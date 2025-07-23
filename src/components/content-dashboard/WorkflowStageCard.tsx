@@ -110,23 +110,23 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
                 </span>
               </div>
               
-              {/* Banner/Thumbnail Display for Final Approval and New Suggestions Stages */}
-              {(stage === 'awaiting_final_approval' || stage === 'new_suggestions') && (
+              {/* Banner/Thumbnail Display for stages with articles that may have banners */}
+              {(stage === 'awaiting_final_approval' || stage === 'new_suggestions' || stage === 'queue' || stage === 'published') && (
                 <div className="mb-3">
                   <div className="relative">
-                    {/* Show generated banner only for final approval stage */}
-                     {stage === 'awaiting_final_approval' && item.featured_image_url ? (
+                    {/* Show generated banner if available */}
+                     {item.featured_image_url ? (
                        <div className="relative">
                          <img 
                            src={item.featured_image_url} 
                            alt="Generated banner" 
                            className="w-full h-24 object-cover rounded-lg"
                          />
-                         <div className="absolute top-1 right-1 bg-green-500 text-white text-xs px-2 py-1 rounded-full">
-                           Generated Banner
-                         </div>
+                          <div className="absolute top-1 right-1 bg-purple-600 text-white text-xs px-2 py-1 rounded-full">
+                            AI Banner
+                          </div>
                        </div>
-                     ) : stage === 'awaiting_final_approval' && item.video_id ? (
+                     ) : item.video_id ? (
                        <div className="relative">
                          <img 
                            src={`https://img.youtube.com/vi/${item.video_id}/maxresdefault.jpg`}
