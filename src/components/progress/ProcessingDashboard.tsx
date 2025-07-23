@@ -384,7 +384,7 @@ const ProcessingDashboard: React.FC = () => {
           // Properly identify articles vs previews based on workflow_stage
           // Articles have workflow_stage values like 'queued_for_generation', 'awaiting_final_approval', etc.
           // Previews don't have workflow_stage 
-          const isArticle = item.workflow_stage && ['queued_for_generation', 'awaiting_final_approval', 'awaiting_banner_approval', 'generating_banner', 'publishing'].includes(item.workflow_stage);
+          const isArticle = item.workflow_stage && ['queued_for_generation', 'awaiting_final_approval', 'generating_banner', 'publishing'].includes(item.workflow_stage);
           
           if (isArticle) {
             // This is an article - update articles table with both status and workflow_stage
@@ -426,10 +426,6 @@ const ProcessingDashboard: React.FC = () => {
             // Refresh the articles to update the UI
             fetchArticles();
           }
-          break;
-          
-        case 'approve_banner':
-          await pipeline.approveBanner(itemId);
           break;
           
         case 'publish':

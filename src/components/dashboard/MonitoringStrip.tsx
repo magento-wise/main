@@ -34,7 +34,6 @@ interface PipelineStats {
   awaitingReview: number;
   generationStage: number;
   finalApproval: number;
-  bannerApproval: number;
   publishingQueue: number;
   recentlyPublished: number;
 }
@@ -70,7 +69,6 @@ const MonitoringStrip: React.FC = () => {
     awaitingReview: 0,
     generationStage: 0,
     finalApproval: 0,
-    bannerApproval: 0,
     publishingQueue: 0,
     recentlyPublished: 0
   });
@@ -196,7 +194,6 @@ const MonitoringStrip: React.FC = () => {
         awaitingReview: previews?.filter(p => p.status === 'pending').length || 0, // New Suggestions
         generationStage: articles?.filter(a => a.workflow_stage === 'queued_for_generation' || a.workflow_stage === 'generating').length || 0,
         finalApproval: articles?.filter(a => a.workflow_stage === 'awaiting_final_approval').length || 0,
-        bannerApproval: 0, // Banner approval merged into final approval
         publishingQueue: articles?.filter(a => a.workflow_stage === 'publishing' || a.workflow_stage === 'queued_for_publishing').length || 0,
         recentlyPublished: articles?.filter(a => a.status === 'published' && new Date(a.created_at) > new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length || 0
       };
@@ -231,18 +228,6 @@ const MonitoringStrip: React.FC = () => {
           action: {
             label: 'Check Channels',
             onClick: () => navigate('/channels')
-          }
-        });
-      }
-
-      // Alert for bottlenecks
-      if (stats.bannerApproval > 10) {
-        alerts.push({
-          type: 'warning',
-          message: `${stats.bannerApproval} articles waiting for banner approval. This may slow down your content pipeline.`,
-          action: {
-            label: 'Approve Banners',
-            onClick: () => navigate('/content-dashboard')
           }
         });
       }
@@ -339,7 +324,7 @@ const MonitoringStrip: React.FC = () => {
               <div className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-blue-400" />
                 <span className="text-sm text-white">
-                  {pipelineStats.awaitingReview + pipelineStats.generationStage + pipelineStats.finalApproval + pipelineStats.bannerApproval + pipelineStats.publishingQueue} In Progress
+                  {pipelineStats.awaitingReview + pipelineStats.generationStage + pipelineStats.finalApproval + pipelineStats.publishingQueue} In Progress
                 </span>
               </div>
               
@@ -413,7 +398,7 @@ const MonitoringStrip: React.FC = () => {
             )}
 
             {/* Pipeline Breakdown */}
-            <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
               <div className="text-center">
                 <div className="text-2xl font-bold text-blue-400">{pipelineStats.awaitingReview}</div>
                 <div className="text-xs text-white">Awaiting Review</div>
@@ -427,11 +412,7 @@ const MonitoringStrip: React.FC = () => {
                 <div className="text-xs text-white">Final Approval</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-pink-400">{pipelineStats.bannerApproval}</div>
-                <div className="text-xs text-white">Banner Approval</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-green-400">{pipelineStats.publishingQueue}</div>
+                <div className="text-2xl font-bold text-indigo-400">{pipelineStats.publishingQueue}</div>
                 <div className="text-xs text-white">Publishing Queue</div>
               </div>
               <div className="text-center">

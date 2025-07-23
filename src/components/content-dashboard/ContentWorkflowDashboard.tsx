@@ -102,7 +102,7 @@ const ContentWorkflowDashboard = () => {
           // Check if this is an article or a preview
           const itemToReject = items.find(item => item.id === itemId);
           
-          if (itemToReject?.stage === 'queued_for_generation' || itemToReject?.stage === 'awaiting_final_approval' || itemToReject?.stage === 'awaiting_banner_approval') {
+          if (itemToReject?.stage === 'queued_for_generation' || itemToReject?.stage === 'awaiting_final_approval') {
             // This is an article that needs to be rejected
             console.log('🔧 DEBUG: Rejecting article:', itemId);
             await handleRejectArticle(itemId);
@@ -123,10 +123,6 @@ const ContentWorkflowDashboard = () => {
         case 'reject_article':
           console.log('🔧 DEBUG: Executing reject_article action');
           await handleRejectArticle(itemId);
-          break;
-        case 'approve_banner':
-          console.log('🔧 DEBUG: Executing approve_banner action');
-          await handleApproveBanner(itemId);
           break;
         case 'generate_banner':
           console.log('🔧 DEBUG: Executing generate_banner action');
@@ -842,7 +838,6 @@ const ContentWorkflowDashboard = () => {
     ),
     generation: items.filter(item => item.stage === 'queued_for_generation'),
     final: items.filter(item => item.stage === 'awaiting_final_approval'),
-    banner: items.filter(item => item.stage === 'awaiting_banner_approval'),
     queue: items.filter(item => item.stage === 'publishing_queue'),
     published: items.filter(item => item.stage === 'published')
   };
@@ -922,16 +917,6 @@ const ContentWorkflowDashboard = () => {
           processingActions={processingActions}
           disappearingIds={disappearingIds}
           color="amber"
-        />
-        
-        <WorkflowStageCard
-          title="🎨 Banner Approval"
-          stage="banner"
-          items={stageGroups.banner}
-          onAction={handleAction}
-          processingActions={processingActions}
-          disappearingIds={new Set()}
-          color="green"
         />
         
         <WorkflowStageCard

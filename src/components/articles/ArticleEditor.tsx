@@ -225,13 +225,13 @@ const ArticleEditor: React.FC<ArticleEditorProps> = ({
       
       console.log('🔄 ARTICLE EDITOR APPROVAL: Article state before update:', beforeUpdate);
 
-      const { error } = await supabase
-        .from('articles')
-        .update({
-          final_approval_at: new Date().toISOString(),
-          workflow_stage: 'awaiting_banner_approval',
-          status: 'approved'
-        })
+        const { error } = await supabase
+          .from('articles')
+          .update({
+            final_approval_at: new Date().toISOString(),
+            workflow_stage: 'publishing',
+            status: 'approved'
+          })
         .eq('id', article.id);
 
       if (error) {

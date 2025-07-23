@@ -203,7 +203,6 @@ const StuckArticleQueue: React.FC<StuckArticleQueueProps> = ({ className }) => {
     // Navigate to the appropriate page based on workflow stage
     switch (article.workflow_stage) {
       case 'awaiting_final_approval':
-      case 'awaiting_banner_approval':
       case 'generating_banner':
         navigate('/dashboard');
         break;

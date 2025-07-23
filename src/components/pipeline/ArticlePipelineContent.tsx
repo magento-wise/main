@@ -44,7 +44,7 @@ const ArticlePipelineContent = () => {
         .from('articles')
         .select('id, title, status, workflow_stage, created_at, customer_id')
         .eq('customer_id', customer.id)
-        .in('workflow_stage', ['queued_for_generation', 'generating_full_article', 'awaiting_final_approval', 'awaiting_banner_approval'])
+        .in('workflow_stage', ['queued_for_generation', 'generating_full_article', 'awaiting_final_approval'])
         .order('created_at', { ascending: false });
 
       if (articlesError) throw articlesError;
@@ -82,9 +82,6 @@ const ArticlePipelineContent = () => {
           break;
         case 'awaiting_final_approval':
           stats.approval++;
-          break;
-        case 'awaiting_banner_approval':
-          stats.enhancement++;
           break;
         case 'published':
           stats.complete++;

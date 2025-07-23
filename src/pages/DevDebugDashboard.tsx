@@ -172,9 +172,6 @@ const DevDebugDashboard = () => {
         case 'awaiting_final_approval':
           stages[2].count++;
           break;
-        case 'awaiting_banner_approval':
-          stages[3].count++;
-          break;
         case 'publishing':
           stages[4].count++;
           break;
@@ -691,7 +688,6 @@ const DevDebugDashboard = () => {
                               <div className="mt-1">
                                 ✓ YouTube Detection → ✓ Preview Generated → 
                                 {article.workflow_stage === 'awaiting_final_approval' ? ' 🔄 Awaiting Approval' : ''}
-                                {article.workflow_stage === 'awaiting_banner_approval' ? ' 🔄 Banner Approval' : ''}
                                 {article.workflow_stage === 'publishing' ? ' 🔄 Publishing' : ''}
                               </div>
                             </div>

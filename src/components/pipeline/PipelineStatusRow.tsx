@@ -29,7 +29,6 @@ const PIPELINE_STAGES = [
   { key: 'analysis', label: 'Analysis', icon: Search, color: 'text-yellow-400' },
   { key: 'approval', label: 'Awaiting Review', icon: CheckCircle, color: 'text-purple-400' },
   { key: 'final_approval', label: 'Awaiting Final Approval', icon: FileText, color: 'text-orange-400' },
-  { key: 'banner_approval', label: 'Awaiting Banner Approval', icon: Sparkles, color: 'text-pink-400' },
   { key: 'publishing', label: 'Publishing Queue', icon: Flag, color: 'text-indigo-400' },
   { key: 'complete', label: 'Complete', icon: CheckCircle, color: 'text-green-400' }
 ];
@@ -45,13 +44,11 @@ const PipelineStatusRow: React.FC<PipelineStatusRowProps> = ({ article }) => {
         return 2; // awaiting review
       case 'awaiting_final_approval':
         return 3; // awaiting final approval
-      case 'awaiting_banner_approval':
-        return 4; // awaiting banner approval
       case 'publishing':
       case 'queued_for_publishing':
-        return 5; // publishing queue
+        return 4; // publishing queue
       case 'published':
-        return 6; // complete
+        return 5; // complete
       default:
         return 0;
     }
@@ -136,9 +133,8 @@ const PipelineStatusRow: React.FC<PipelineStatusRowProps> = ({ article }) => {
             ${currentStageIndex === 1 ? 'border-yellow-400 text-yellow-400' : ''}
             ${currentStageIndex === 2 ? 'border-purple-400 text-purple-400' : ''}
             ${currentStageIndex === 3 ? 'border-orange-400 text-orange-400' : ''}
-            ${currentStageIndex === 4 ? 'border-pink-400 text-pink-400' : ''}
-            ${currentStageIndex === 5 ? 'border-indigo-400 text-indigo-400' : ''}
-            ${currentStageIndex === 6 ? 'border-green-400 text-green-400' : ''}
+            ${currentStageIndex === 4 ? 'border-indigo-400 text-indigo-400' : ''}
+            ${currentStageIndex === 5 ? 'border-green-400 text-green-400' : ''}
           `}
         >
           {PIPELINE_STAGES[currentStageIndex].label}

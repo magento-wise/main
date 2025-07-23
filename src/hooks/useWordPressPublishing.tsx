@@ -203,7 +203,7 @@ export const useWordPressPublishing = () => {
       const { error } = await supabase
         .from('articles')
         .update({
-          workflow_stage: 'awaiting_banner_approval'
+          workflow_stage: 'publishing'
         })
         .eq('id', articleId);
 

@@ -155,8 +155,6 @@ const ArticleWorkflowCard: React.FC<ArticleWorkflowCardProps> = ({
         return <CheckCircle className="w-4 h-4 text-purple-400" />;
       case 'generating_banner':
         return <Sparkles className="w-4 h-4 text-blue-400 animate-pulse" />;
-      case 'awaiting_banner_approval':
-        return <Image className="w-4 h-4 text-pink-400" />;
       case 'publishing':
         return <Zap className="w-4 h-4 text-indigo-400" />;
       default:
@@ -168,7 +166,6 @@ const ArticleWorkflowCard: React.FC<ArticleWorkflowCardProps> = ({
     switch (stage) {
       case 'awaiting_final_approval': return 60;
       case 'generating_banner': return 75;
-      case 'awaiting_banner_approval': return 85;
       case 'publishing': return 95;
       case 'published': return 100;
       default: return 0;

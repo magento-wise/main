@@ -387,7 +387,7 @@ const DatabaseDocumentation = () => {
                     </div>
                     <div className="flex items-center gap-2 p-2 border rounded text-sm">
                       <Badge variant="outline">Stage 5</Badge>
-                      <span>Final Approval → (workflow_stage: awaiting_banner_approval)</span>
+                      <span>Final Approval → (workflow_stage: publishing)</span>
                     </div>
                     <div className="flex items-center gap-2 p-2 border rounded text-sm">
                       <Badge variant="outline">Stage 6</Badge>
