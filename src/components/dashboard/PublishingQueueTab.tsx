@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { MetricBox } from '@/components/ui/metric-box';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -302,56 +303,11 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
   return (
     <div className="space-y-4">
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <Card className="bg-white/5 backdrop-blur-md border-white/10">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-400">Ready to Publish</p>
-                <p className="text-2xl font-bold text-white">{stats.total_ready}</p>
-              </div>
-              <CheckCircle className="w-8 h-8 text-green-400" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white/5 backdrop-blur-md border-white/10">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-400">Total Scheduled</p>
-                <p className="text-2xl font-bold text-white">{stats.total_scheduled}</p>
-              </div>
-              <Clock className="w-8 h-8 text-blue-400" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white/5 backdrop-blur-md border-white/10">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-400">Published Today</p>
-                <p className="text-2xl font-bold text-white">{stats.published_today}</p>
-              </div>
-              <TrendingUp className="w-8 h-8 text-purple-400" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white/5 backdrop-blur-md border-white/10">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-400">Next Publication</p>
-                <p className="text-sm font-medium text-white">
-                  {stats.next_publication ? formatDate(stats.next_publication) : 'None scheduled'}
-                </p>
-              </div>
-              <Calendar className="w-8 h-8 text-orange-400" />
-            </div>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-4 gap-4 mb-6">
+        <MetricBox title="Ready to Publish" value={stats.total_ready} icon={<CheckCircle />} color="green" />
+        <MetricBox title="Total Scheduled" value={stats.total_scheduled} icon={<Clock />} color="blue" />
+        <MetricBox title="Published Today" value={stats.published_today} icon={<TrendingUp />} color="pink" />
+        <MetricBox title="Next Publication" value={stats.next_publication ? formatDate(stats.next_publication) : 'None Scheduled'} icon={<Calendar />} color="orange" />
       </div>
 
       {/* Tabs */}
