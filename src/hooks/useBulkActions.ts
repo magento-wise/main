@@ -148,7 +148,7 @@ async function performFinalApprovalAction(action: BulkActionType, articleId: str
         .from('articles')
         .update({
           final_approval_at: new Date().toISOString(),
-          workflow_stage: 'awaiting_banner_approval'
+          workflow_stage: 'publishing'
         })
         .eq('id', articleId);
 
