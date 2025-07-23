@@ -145,6 +145,35 @@ export const useRealTimeWorkflowUpdates = ({ customerId: userId, onUpdate }: Use
         console.log('📡 DEBUGGING: Article workflow subscription status:', status);
       });
 
+    // Listen for article banner updates - important for UI updates  
+    const articleBannersChannel = supabase
+      .channel('article-banners-updates')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'article_banners'
+        },
+        (payload: any) => {
+          console.log('🔔 DEBUGGING: Article banner updated:', {
+            eventType: payload.eventType,
+            oldRecord: payload.old,
+            newRecord: payload.new,
+            generationStatus: payload.new?.generation_status,
+            bannerUrl: payload.new?.banner_url,
+            timestamp: new Date().toISOString()
+          });
+          
+          // Always refresh on banner updates since they affect article display
+          console.log('🔄 DEBUGGING: Banner update detected, triggering refresh');
+          onUpdate();
+        }
+      )
+      .subscribe((status) => {
+        console.log('📡 DEBUGGING: Article banners subscription status:', status);
+      });
+
     // Listen for publishing queue changes
     const publishingChannel = supabase
       .channel('publishing-queue-updates')
@@ -187,6 +216,7 @@ export const useRealTimeWorkflowUpdates = ({ customerId: userId, onUpdate }: Use
     return () => {
       console.log('🔌 DEBUGGING: Cleaning up real-time subscriptions for user:', userId);
       supabase.removeChannel(articlesChannel);
+      supabase.removeChannel(articleBannersChannel);
       supabase.removeChannel(publishingChannel);
     };
   }, [userId, onUpdate]);

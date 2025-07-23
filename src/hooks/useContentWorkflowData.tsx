@@ -170,6 +170,7 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
             video_id,
             video_title,
             video_url,
+            featured_image_url,
             created_at,
             queued_for_generation_at,
             full_article_generated_at,
@@ -282,6 +283,7 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
           video_title: article.video_title,
           content: article.content,
           excerpt: article.excerpt,
+          featured_image_url: article.featured_image_url, // CRITICAL: Include banner URL
           word_count: analytics.word_count as number,
           quality_score: analytics.quality_score as number,
           reading_time_minutes: analytics.reading_time_minutes as number,

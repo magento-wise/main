@@ -713,8 +713,8 @@ const ContentWorkflowDashboard = () => {
       if (!customer) throw new Error('Customer not found');
 
       toast({
-        title: 'Generating Banner',
-        description: 'Creating a custom banner for your article...',
+        title: 'Starting Banner Generation',
+        description: 'Please wait while we create your banner...',
         duration: 3000
       });
 
@@ -728,12 +728,16 @@ const ContentWorkflowDashboard = () => {
 
       if (error) throw error;
 
+      // Don't show success immediately - wait for real-time update
       toast({
-        title: 'Banner Generation Started',
-        description: 'A banner is being generated for this article.',
-        duration: 3000
+        title: 'Banner Generation In Progress',
+        description: 'Your banner is being generated. It will appear automatically when ready.',
+        duration: 5000
       });
-      // No refresh needed - real-time subscription will handle updates
+      
+      // Refresh after a short delay to ensure we get the latest data
+      setTimeout(() => refresh(), 2000);
+      
     } catch (error) {
       console.error('Banner generation error:', error);
       toast({

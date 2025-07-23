@@ -115,17 +115,37 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
                 <div className="mb-3">
                   <div className="relative">
                     {/* Show generated banner only for final approval stage */}
-                    {stage === 'awaiting_final_approval' && item.featured_image_url ? (
-                      <div className="relative">
-                        <img 
-                          src={item.featured_image_url} 
-                          alt="Generated banner" 
-                          className="w-full h-24 object-cover rounded-lg"
-                        />
-                        <div className="absolute top-1 right-1 bg-green-500 text-white text-xs px-2 py-1 rounded-full">
-                          Generated Banner
-                        </div>
-                      </div>
+                     {stage === 'awaiting_final_approval' && item.featured_image_url ? (
+                       <div className="relative">
+                         <img 
+                           src={item.featured_image_url} 
+                           alt="Generated banner" 
+                           className="w-full h-24 object-cover rounded-lg"
+                         />
+                         <div className="absolute top-1 right-1 bg-green-500 text-white text-xs px-2 py-1 rounded-full">
+                           Generated Banner
+                         </div>
+                       </div>
+                     ) : stage === 'awaiting_final_approval' && item.video_id ? (
+                       <div className="relative">
+                         <img 
+                           src={`https://img.youtube.com/vi/${item.video_id}/maxresdefault.jpg`}
+                           alt="YouTube thumbnail"
+                           className="w-full h-24 object-cover rounded-lg"
+                           onError={(e) => {
+                             // Fallback to lower resolution if maxresdefault fails
+                             e.currentTarget.src = `https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`;
+                           }}
+                         />
+                         <div className="absolute inset-0 bg-black/20 rounded-lg flex items-center justify-center">
+                           <div className="bg-yellow-500 text-white text-xs px-2 py-1 rounded-full animate-pulse">
+                             Banner Generating...
+                           </div>
+                         </div>
+                         <div className="absolute top-1 right-1 bg-blue-500 text-white text-xs px-2 py-1 rounded-full">
+                           YouTube
+                         </div>
+                       </div>
                      ) : item.video_id ? (
                       <div className="relative">
                         <img 
