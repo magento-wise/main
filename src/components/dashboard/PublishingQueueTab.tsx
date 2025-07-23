@@ -385,94 +385,43 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
           ) : (
             <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
               {queueItems.map((item) => (
-                <Card key={item.id} className="bg-slate-800/90 border-indigo-500/50 shadow-lg shadow-indigo-500/20 hover:shadow-lg hover:shadow-indigo-500/30 transition-all duration-200">
-                  <CardContent className="p-6">
-                    <div className={`${viewMode === 'list' ? 'grid grid-cols-1 lg:grid-cols-12 gap-4' : 'space-y-4'} items-start`}>
-                      
-                      {/* Bulk Selection */}
-                      <div className={`${viewMode === 'list' ? 'lg:col-span-1' : 'flex justify-start'}`}>
-                        <BulkSelectionCheckbox
-                          itemId={item.id}
-                          variant="list"
-                          className="flex-shrink-0 mt-1"
-                        />
-                      </div>
-                      
-                      {/* Thumbnail */}
-                      {item.article.featured_image_url && (
-                        <div className={`${viewMode === 'list' ? 'lg:col-span-2' : 'w-full'} relative`}>
-                          <div className="relative aspect-video rounded-lg overflow-hidden bg-gray-800">
-                            <img 
-                              src={item.article.featured_image_url} 
-                              alt={`Banner for ${item.article.title}`} 
-                              className="w-full h-full object-cover" 
-                            />
-                            <div className="absolute top-2 right-2">
-                              <Badge className="bg-purple-600 text-white text-xs">
-                                AI Banner
-                              </Badge>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                      
-                      {/* Content */}
-                      <div className={`${viewMode === 'list' ? 'lg:col-span-9' : 'flex-1'}`}>
-                        <div className="flex items-start justify-between mb-3">
-                          <div className="flex-1">
-                            <h3 className="text-lg font-semibold text-white mb-1 line-clamp-2">
-                              {item.article.title}
-                            </h3>
-                            <div className="flex items-center gap-4 text-sm text-gray-400 mb-2">
-                              <span>Source: {item.article.video_title}</span>
-                              <span>Added: {formatDate(item.created_at)}</span>
-                            </div>
-                          </div>
-                          
-                          <div className="flex items-center gap-2">
-                            {getStatusBadge(item.status)}
-                            
-                            <Button 
-                              size="sm" 
-                              variant="ghost" 
-                              className="text-red-400 hover:text-red-300 hover:bg-red-500/10 p-1"
-                              onClick={() => handleRemoveFromQueue([item.id])}
-                              title="Remove from queue"
-                            >
-                              <X className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </div>
+                <Card key={item.id} className="w-full bg-gradient-to-br from-[#10182F] to-[#1C2A4A] p-4 rounded-2xl shadow-md border border-white/10 hover:border-white/30 transition">
+                  <div className="flex items-start gap-4">
+                    <img 
+                      src={item.article.featured_image_url || '/placeholder.svg'} 
+                      alt="Article Banner" 
+                      className="w-24 h-24 rounded-lg object-cover border border-white/10" 
+                    />
+                    <div className="flex-1">
+                      <h3 className="text-white font-semibold text-lg truncate">{item.article.title}</h3>
+                      <p className="text-sm text-white/70 truncate">{item.article.video_title}</p>
 
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-4 text-sm text-gray-300">
-                            <span>Scheduled: {formatDate(item.scheduled_date)}</span>
-                            <span>Method: {item.publish_method}</span>
-                          </div>
-                          
-                          <div className="flex items-center gap-2">
-                            <Button 
-                              size="sm" 
-                              variant="outline" 
-                              className="border-white/20 text-white hover:bg-white/10"
-                              onClick={() => handlePublishNow([item.id])}
-                            >
-                              <Upload className="w-4 h-4 mr-1" />
-                              Publish Now
-                            </Button>
-                            <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10">
-                              <Clock className="w-4 h-4 mr-1" />
-                              Reschedule
-                            </Button>
-                            <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10">
-                              <Eye className="w-4 h-4 mr-1" />
-                              Preview
-                            </Button>
-                          </div>
-                        </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-white/60">
+                        <span>Added: {formatDate(item.created_at)}</span>
+                        <span>Scheduled: {formatDate(item.scheduled_date)}</span>
+                        {getStatusBadge(item.status)}
+                      </div>
+
+                      <div className="mt-3 flex gap-2">
+                        <Button 
+                          size="sm" 
+                          variant="secondary"
+                          onClick={() => handlePublishNow([item.id])}
+                        >
+                          Publish Now
+                        </Button>
+                        <Button size="sm" variant="outline">Reschedule</Button>
+                        <Button size="sm" variant="ghost">Preview</Button>
                       </div>
                     </div>
-                  </CardContent>
+                    <Button 
+                      size="icon" 
+                      variant="ghost"
+                      onClick={() => handleRemoveFromQueue([item.id])}
+                    >
+                      <X className="w-4 h-4 text-white/50 hover:text-white" />
+                    </Button>
+                  </div>
                 </Card>
               ))}
             </div>
