@@ -3668,6 +3668,10 @@ export type Database = {
         Args: { curlopt: string; value: string }
         Returns: boolean
       }
+      increment_api_request_count: {
+        Args: { key_id: string; increment_amount?: number }
+        Returns: undefined
+      }
       increment_error_count: {
         Args: { key_id: string; error_msg: string }
         Returns: undefined

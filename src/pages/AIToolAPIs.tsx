@@ -33,7 +33,7 @@ import ConnectIntegrationModal from '@/components/settings/ConnectIntegrationMod
 import ApiKeyIntegrationTest from '@/components/ai-tools/ApiKeyIntegrationTest';
 import DiagnosticQueries from '@/components/ai-tools/DiagnosticQueries';
 import FallbackMonitoring from '@/components/ai-tools/FallbackMonitoring';
-import RotationControlPanel from '@/components/ai-tools/RotationControlPanel';
+import ApiRotationAutomationDashboard from '@/components/ai-tools/ApiRotationAutomationDashboard';
 
 interface ApiKeyWithValidation {
   id: string;
@@ -747,22 +747,8 @@ const AIToolAPIs = () => {
 
         {/* Bottom Panels */}
         <div className="mt-6 space-y-4">
-          {/* API Key Rotation Control Panel */}
-          <div className="bg-zinc-800 border border-zinc-700 p-4">
-            <h3 className="text-white font-medium mb-3">API Key Rotation Control Panel</h3>
-            <div className="text-center text-gray-400">
-              <p className="text-sm">Monitor and control automated API key rotation system</p>
-              <div className="flex justify-center mt-3">
-                <Button
-                  variant="outline"
-                  className="bg-zinc-700 border-zinc-600 text-white hover:bg-zinc-600"
-                >
-                  <RefreshCw className="w-4 h-4 mr-2" />
-                  Refresh
-                </Button>
-              </div>
-            </div>
-          </div>
+          {/* API Key Rotation Automation Dashboard */}
+          <ApiRotationAutomationDashboard />
 
           {/* Integration Test */}
           <div className="bg-zinc-800 border border-zinc-700 p-4">
