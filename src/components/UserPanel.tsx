@@ -4,6 +4,7 @@ import { User, Settings, Bell, LogOut, Edit, Mail, Phone, Calendar, Shield } fro
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { TimezoneSettings } from '@/components/settings/TimezoneSettings';
 
 export const UserPanel = () => {
   const [activeTab, setActiveTab] = useState('profile');
@@ -14,7 +15,8 @@ export const UserPanel = () => {
     phone: '+1 (555) 123-4567',
     role: 'Premium User',
     joinDate: 'March 2024',
-    avatar: '/placeholder.svg'
+    avatar: '/placeholder.svg',
+    timezone: 'UTC'
   };
 
   const stats = [
@@ -161,9 +163,19 @@ export const UserPanel = () => {
             )}
 
             {activeTab === 'settings' && (
-              <div className="space-y-4">
+              <div className="space-y-6">
                 <h3 className="text-lg font-semibold mb-4">Account Settings</h3>
+                
+                <TimezoneSettings
+                  timezone={user.timezone}
+                  onTimezoneChange={(timezone) => {
+                    console.log('Timezone changed to:', timezone);
+                    // Here you would typically save to the database
+                  }}
+                />
+                
                 <div className="space-y-3">
+                  <h4 className="text-md font-medium text-gray-700 mb-3">Notification Preferences</h4>
                   {['Email Notifications', 'SMS Alerts', 'Marketing Updates', 'Security Alerts'].map((setting, index) => (
                     <div key={index} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
                       <span className="font-medium text-gray-700">{setting}</span>

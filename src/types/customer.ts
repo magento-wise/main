@@ -25,4 +25,5 @@ export interface Customer {
   youtube_api_key?: string;
   plan?: 'free' | 'premium';
   auto_enhance?: boolean;
+  timezone?: string;
 }
