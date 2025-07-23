@@ -30,14 +30,23 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ customerId }) => {
 
   const fetchAnalyticsData = async () => {
     try {
-      // Get published articles for the last 30 days
+      // Get customer data first
+      const { data: customerData, error: customerError } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', user?.id)
+        .single();
+
+      if (customerError) throw customerError;
+
+      // Get published articles for the last 30 days  
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
       const { data: publishedArticles, error } = await supabase
-        .from('articles')
+        .from('articles_with_video_info')
         .select('*')
-        .eq('customer_id', customerId)
+        .eq('customer_id', customerData.id)
         .eq('workflow_stage', 'published')
         .gte('published_at', thirtyDaysAgo.toISOString())
         .order('published_at', { ascending: true });
