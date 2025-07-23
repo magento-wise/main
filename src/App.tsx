@@ -10,6 +10,8 @@ import { ProcessingNotificationProvider } from "./components/notifications/Proce
 import DebugInfo from "./components/debug/DebugInfo";
 import SecurityGuard from "./components/security/SecurityGuard";
 import AppSidebar from "./components/AppSidebar";
+import { SystemHealthAlert } from "./components/alerts/SystemHealthAlert";
+import { useSystemHealth } from "./hooks/useSystemHealth";
 
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
@@ -75,6 +77,7 @@ const queryClient = new QueryClient(); // Build restart
 
 const AppContent = () => {
   const { user, loading } = useAuth();
+  const { activeAlerts, dismissAlert } = useSystemHealth();
 
   // Pages that don't need sidebar even when authenticated
   const publicPages = ['/', '/auth'];
@@ -108,6 +111,7 @@ const AppContent = () => {
   // Authenticated - render with sidebar
   return (
     <SidebarProvider>
+      <SystemHealthAlert alerts={activeAlerts} onDismiss={dismissAlert} />
       <div className="flex min-h-screen w-full">
         <AppSidebar />
         <SidebarInset className="flex-1">
