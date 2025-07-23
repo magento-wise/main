@@ -3591,6 +3591,16 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      get_active_cron_jobs: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          jobid: number
+          schedule: string
+          command: string
+          jobname: string
+          active: boolean
+        }[]
+      }
       get_article_featured_image: {
         Args: { article_uuid: string }
         Returns: string
