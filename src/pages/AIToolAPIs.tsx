@@ -345,9 +345,12 @@ const AIToolAPIs = () => {
 
   const deleteApiKey = async (keyId: string) => {
     try {
-      // Check if this is a YouTube API key from platform_api_keys table
+      // Check if this is a YouTube API key (any YouTube provider type)
       const isYouTubeKey = apiKeys.find(key => 
-        key.id === keyId && key.api_provider === 'youtube'
+        key.id === keyId && (
+          key.api_provider === 'youtube' || 
+          key.api_provider.startsWith('youtube_')
+        )
       );
       
       if (isYouTubeKey) {
@@ -390,9 +393,12 @@ const AIToolAPIs = () => {
     try {
       const newStatus = !currentStatus;
       
-      // Check if this is a YouTube API key from platform_api_keys table
+      // Check if this is a YouTube API key (any YouTube provider type)
       const isYouTubeKey = apiKeys.find(key => 
-        key.id === keyId && key.api_provider === 'youtube'
+        key.id === keyId && (
+          key.api_provider === 'youtube' || 
+          key.api_provider.startsWith('youtube_')
+        )
       );
       
       if (isYouTubeKey) {
