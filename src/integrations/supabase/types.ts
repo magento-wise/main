@@ -265,6 +265,42 @@ export type Database = {
         }
         Relationships: []
       }
+      api_key_rotation_log: {
+        Row: {
+          from_key_id: string | null
+          id: string
+          metadata: Json | null
+          reason: string | null
+          rotation_completed_at: string | null
+          rotation_triggered_at: string | null
+          rotation_type: string
+          success: boolean | null
+          to_key_id: string | null
+        }
+        Insert: {
+          from_key_id?: string | null
+          id?: string
+          metadata?: Json | null
+          reason?: string | null
+          rotation_completed_at?: string | null
+          rotation_triggered_at?: string | null
+          rotation_type: string
+          success?: boolean | null
+          to_key_id?: string | null
+        }
+        Update: {
+          from_key_id?: string | null
+          id?: string
+          metadata?: Json | null
+          reason?: string | null
+          rotation_completed_at?: string | null
+          rotation_triggered_at?: string | null
+          rotation_type?: string
+          success?: boolean | null
+          to_key_id?: string | null
+        }
+        Relationships: []
+      }
       api_key_validations: {
         Row: {
           api_key_id: string
@@ -1668,10 +1704,13 @@ export type Database = {
           id: string
           is_fallback: boolean | null
           last_error_at: string | null
+          last_rotation_at: string | null
           last_used_at: string | null
           notes: string | null
           priority: number | null
           provider: string
+          request_count: number | null
+          rotation_position: number | null
           source_module: string | null
           status: string | null
           updated_at: string | null
@@ -1685,10 +1724,13 @@ export type Database = {
           id?: string
           is_fallback?: boolean | null
           last_error_at?: string | null
+          last_rotation_at?: string | null
           last_used_at?: string | null
           notes?: string | null
           priority?: number | null
           provider: string
+          request_count?: number | null
+          rotation_position?: number | null
           source_module?: string | null
           status?: string | null
           updated_at?: string | null
@@ -1702,10 +1744,13 @@ export type Database = {
           id?: string
           is_fallback?: boolean | null
           last_error_at?: string | null
+          last_rotation_at?: string | null
           last_used_at?: string | null
           notes?: string | null
           priority?: number | null
           provider?: string
+          request_count?: number | null
+          rotation_position?: number | null
           source_module?: string | null
           status?: string | null
           updated_at?: string | null
@@ -2137,6 +2182,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      rotation_config: {
+        Row: {
+          config_key: string
+          config_value: Json
+          created_at: string | null
+          description: string | null
+          id: string
+          updated_at: string | null
+        }
+        Insert: {
+          config_key: string
+          config_value?: Json
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          updated_at?: string | null
+        }
+        Update: {
+          config_key?: string
+          config_value?: Json
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       scheduled_jobs: {
         Row: {
