@@ -12,6 +12,7 @@ import SecurityGuard from "./components/security/SecurityGuard";
 import AppSidebar from "./components/AppSidebar";
 import { SystemHealthAlert } from "./components/alerts/SystemHealthAlert";
 import { useSystemHealth } from "./hooks/useSystemHealth";
+import GlobalScripts from "./components/GlobalScripts";
 
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
@@ -251,6 +252,8 @@ const App = () => (
               <AppContent />
             </OnboardingProvider>
           </BrowserRouter>
+          {/* Global Scripts - Body End */}
+          <GlobalScripts position="body_end" />
         </TooltipProvider>
       </ProcessingNotificationProvider>
     </AuthProvider>

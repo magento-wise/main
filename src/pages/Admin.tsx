@@ -12,6 +12,7 @@ import AnalyticsDashboard from '@/components/admin/AnalyticsDashboard';
 import NotificationCenter from '@/components/admin/NotificationCenter';
 import ValidationAudit from '@/components/admin/ValidationAudit';
 import PromptSystemMonitor from '@/components/admin/PromptSystemMonitor';
+import GlobalScriptManager from '@/components/admin/GlobalScriptManager';
 
 import TestArticleGeneration from '@/components/admin/TestArticleGeneration';
 import PlatformDefaultsManager from '@/components/prompt-center/PlatformDefaultsManager';
@@ -19,7 +20,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import PrivilegeManagement from '@/components/admin/PrivilegeManagement';
-import { Shield, Users, BarChart3, Settings, Youtube, Calendar, Bell, Cog, TestTube, CheckCircle } from 'lucide-react';
+import { Shield, Users, BarChart3, Settings, Youtube, Calendar, Bell, Cog, TestTube, CheckCircle, Code2 } from 'lucide-react';
 
 const Admin = () => {
   const { user } = useAuth();
@@ -122,6 +123,10 @@ const Admin = () => {
               <Settings className="w-4 h-4 mr-2" />
               Prompts
             </TabsTrigger>
+            <TabsTrigger value="scripts" className="data-[state=active]:bg-white/20">
+              <Code2 className="w-4 h-4 mr-2" />
+              Scripts
+            </TabsTrigger>
             <TabsTrigger value="test" className="data-[state=active]:bg-white/20">
               <TestTube className="w-4 h-4 mr-2" />
               Test
@@ -172,6 +177,10 @@ const Admin = () => {
 
           <TabsContent value="prompts">
             <PlatformDefaultsManager />
+          </TabsContent>
+
+          <TabsContent value="scripts">
+            <GlobalScriptManager />
           </TabsContent>
 
           <TabsContent value="test">

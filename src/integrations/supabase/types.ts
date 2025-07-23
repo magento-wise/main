@@ -1473,6 +1473,42 @@ export type Database = {
         }
         Relationships: []
       }
+      global_scripts: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          is_active: boolean
+          name: string
+          position: string
+          priority: number
+          script_content: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          is_active?: boolean
+          name: string
+          position?: string
+          priority?: number
+          script_content: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          position?: string
+          priority?: number
+          script_content?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       historical_processing_log: {
         Row: {
           channel_id: string
