@@ -590,16 +590,36 @@ const AIToolAPIs = () => {
     try {
       const newStatus = !currentStatus;
       
-      const { error } = await supabase
-        .from('user_api_keys')
-        .update({ 
-          is_active: newStatus,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', keyId)
-        .eq('user_id', user?.id);
+      // Check if this is a YouTube API key from platform_api_keys table
+      const isYouTubeKey = apiKeys.find(key => 
+        key.id === keyId && key.api_provider === 'youtube'
+      );
+      
+      if (isYouTubeKey) {
+        // Update platform_api_keys table for YouTube keys
+        const { error } = await supabase
+          .from('platform_api_keys')
+          .update({ 
+            status: newStatus ? 'active' : 'disabled',
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', keyId)
+          .eq('provider', 'youtube');
 
-      if (error) throw error;
+        if (error) throw error;
+      } else {
+        // Update user_api_keys table for other keys
+        const { error } = await supabase
+          .from('user_api_keys')
+          .update({ 
+            is_active: newStatus,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', keyId)
+          .eq('user_id', user?.id);
+
+        if (error) throw error;
+      }
 
       toast({
         title: "Status Updated",
