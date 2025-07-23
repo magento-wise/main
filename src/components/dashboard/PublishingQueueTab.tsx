@@ -8,6 +8,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { CalendarTab } from './publishing/CalendarTab';
+import { AnalyticsTab } from './publishing/AnalyticsTab';
+import { SettingsTab } from './publishing/SettingsTab';
 import { 
   Calendar,
   Clock,
@@ -94,6 +97,7 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
   });
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('queue');
+  const [customerId, setCustomerId] = useState<string>('');
   const { bulkApprove, bulkReject, bulkDelete } = useBulkActions('publishing');
 
   useEffect(() => {
@@ -113,6 +117,7 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
         .single();
 
       if (customerError) throw customerError;
+      setCustomerId(customerData.id);
 
       // Fetch articles that are in publishing queue (workflow_stage = 'publishing' or 'queued_for_publishing')
       const { data, error } = await supabase
@@ -349,13 +354,20 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
                       className="w-24 h-24 rounded-lg object-cover border border-white/10" 
                     />
                     <div className="flex-1">
-                      <h3 className="text-white font-semibold text-lg truncate">{item.article.title}</h3>
-                      <p className="text-sm text-white/70 truncate">{item.article.video_title}</p>
+                      <div className="flex items-start justify-between mb-2">
+                        <div>
+                          <h3 className="text-white font-semibold text-lg truncate">{item.article.title}</h3>
+                          <p className="text-sm text-white/70 truncate">Source: {item.article.video_title}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {getStatusBadge(item.status)}
+                        </div>
+                      </div>
 
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-white/60">
+                      <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-white/60">
                         <span>Added: {formatDate(item.created_at)}</span>
                         <span>Scheduled: {formatDate(item.scheduled_date)}</span>
-                        {getStatusBadge(item.status)}
+                        <span>Method: {item.publish_method === 'auto' ? '🤖 Auto' : '👤 Manual'}</span>
                       </div>
 
                       <div className="mt-3 flex gap-2">
@@ -363,20 +375,26 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
                           size="sm" 
                           variant="secondary"
                           onClick={() => handlePublishNow([item.id])}
+                          className="bg-green-600 hover:bg-green-700 text-white"
                         >
-                          Publish Now
+                          ✅ Publish Now
                         </Button>
-                        <Button size="sm" variant="outline">Reschedule</Button>
-                        <Button size="sm" variant="ghost">Preview</Button>
+                        <Button size="sm" variant="outline" className="border-blue-500 text-blue-400 hover:bg-blue-500/10">
+                          🕒 Reschedule
+                        </Button>
+                        <Button size="sm" variant="outline" className="border-gray-500 text-gray-400 hover:bg-gray-500/10">
+                          👁️ Preview
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => handleRemoveFromQueue([item.id])}
+                          className="border-red-500 text-red-400 hover:bg-red-500/10"
+                        >
+                          ❌ Remove
+                        </Button>
                       </div>
                     </div>
-                    <Button 
-                      size="icon" 
-                      variant="ghost"
-                      onClick={() => handleRemoveFromQueue([item.id])}
-                    >
-                      <X className="w-4 h-4 text-white/50 hover:text-white" />
-                    </Button>
                   </div>
                 </Card>
               ))}
@@ -384,34 +402,23 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
           )}
         </TabsContent>
 
-        <TabsContent value="calendar">
-          <Card className="bg-white/5 backdrop-blur-md border-white/10">
-            <CardContent className="p-8 text-center">
-              <Calendar className="w-16 h-16 mx-auto mb-4 text-blue-400" />
-              <h3 className="text-xl font-semibold text-white mb-2">Calendar View</h3>
-              <p className="text-gray-400">Publishing calendar will be implemented here.</p>
-            </CardContent>
-          </Card>
+        <TabsContent value="calendar" className="space-y-4">
+          <CalendarTab 
+            queueItems={queueItems}
+            onReschedule={(itemId, newDate) => {
+              // Handle rescheduling logic
+              console.log('Reschedule:', itemId, newDate);
+            }}
+            onPublishNow={handlePublishNow}
+          />
         </TabsContent>
 
-        <TabsContent value="analytics">
-          <Card className="bg-white/5 backdrop-blur-md border-white/10">
-            <CardContent className="p-8 text-center">
-              <BarChart3 className="w-16 h-16 mx-auto mb-4 text-purple-400" />
-              <h3 className="text-xl font-semibold text-white mb-2">Publishing Analytics</h3>
-              <p className="text-gray-400">Detailed analytics and performance metrics will be shown here.</p>
-            </CardContent>
-          </Card>
+        <TabsContent value="analytics" className="space-y-4">
+          <AnalyticsTab customerId={customerId} />
         </TabsContent>
 
-        <TabsContent value="settings">
-          <Card className="bg-white/5 backdrop-blur-md border-white/10">
-            <CardContent className="p-8 text-center">
-              <Settings className="w-16 h-16 mx-auto mb-4 text-orange-400" />
-              <h3 className="text-xl font-semibold text-white mb-2">Publishing Settings</h3>
-              <p className="text-gray-400">WordPress configuration and publishing rules will be configured here.</p>
-            </CardContent>
-          </Card>
+        <TabsContent value="settings" className="space-y-4">
+          <SettingsTab customerId={customerId} />
         </TabsContent>
       </Tabs>
 
