@@ -36,6 +36,7 @@ import ApiKeyIntegrationTest from '@/components/ai-tools/ApiKeyIntegrationTest';
 import DiagnosticQueries from '@/components/ai-tools/DiagnosticQueries';
 import FallbackMonitoring from '@/components/ai-tools/FallbackMonitoring';
 import ApiRotationAutomationDashboard from '@/components/ai-tools/ApiRotationAutomationDashboard';
+import YouTubeApiRotationToggle from '@/components/ai-tools/YouTubeApiRotationToggle';
 
 interface ApiKeyWithValidation {
   id: string;
@@ -936,6 +937,9 @@ const AIToolAPIs = () => {
 
         {/* Bottom Panels */}
         <div className="mt-6 space-y-4">
+          {/* YouTube API Rotation Toggle */}
+          <YouTubeApiRotationToggle />
+
           {/* API Key Rotation Automation Dashboard */}
           <ApiRotationAutomationDashboard />
 
