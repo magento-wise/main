@@ -1,6 +1,7 @@
 import { ApiKeyService } from './ApiKeyService';
 import { getPromptMonitorDashboard } from '@/lib/prompt-system/prompt-monitoring';
 import type { SystemAlert, AlertType } from '@/components/alerts/SystemHealthAlert';
+import { AutomatedKeyRotationService } from './AutomatedKeyRotationService';
 
 export interface SystemHealthStatus {
   apiKeysStatus: 'healthy' | 'warning' | 'critical';
@@ -104,8 +105,95 @@ class SystemHealthMonitorService {
       const alerts: SystemAlert[] = [];
       let status: 'healthy' | 'warning' | 'critical' = 'healthy';
       
+      // Check automated rotation status first
+      try {
+        const rotationStatus = await AutomatedKeyRotationService.getRotationStatus();
+        
+        // Critical: No active YouTube keys
+        if (rotationStatus.activeKeys === 0) {
+          alerts.push({
+            id: `rotation-critical-${Date.now()}`,
+            type: 'critical',
+            title: 'YouTube API Rotation Failed',
+            message: 'No active YouTube keys available. Automated rotation system unable to find working keys.',
+            timestamp: new Date()
+          });
+          status = 'critical';
+        }
+        // Warning: Low key count
+        else if (rotationStatus.activeKeys <= 2) {
+          alerts.push({
+            id: `rotation-warning-${Date.now()}`,
+            type: 'high',
+            title: 'Low YouTube Key Count',
+            message: `Only ${rotationStatus.activeKeys} active YouTube keys remaining. Rotation system may fail soon.`,
+            timestamp: new Date(),
+            autoDissmiss: true,
+            dismissTime: 30
+          });
+          if (status === 'healthy') status = 'warning';
+        }
+        
+        // Check if rotation is stuck
+        const timeSinceLastRotation = Date.now() - rotationStatus.lastRotationTime;
+        if (rotationStatus.rotationInProgress && timeSinceLastRotation > 5 * 60 * 1000) { // 5 minutes
+          alerts.push({
+            id: `rotation-stuck-${Date.now()}`,
+            type: 'high',
+            title: 'Rotation System Stuck',
+            message: 'Automated key rotation has been in progress for over 5 minutes. May require manual intervention.',
+            timestamp: new Date(),
+            autoDissmiss: true,
+            dismissTime: 30
+          });
+          if (status === 'healthy') status = 'warning';
+        }
+        
+        // Check total quota usage
+        const quotaPercentage = rotationStatus.totalQuotaLimit > 0 
+          ? (rotationStatus.totalQuotaUsed / rotationStatus.totalQuotaLimit) * 100 
+          : 0;
+        
+        if (quotaPercentage > 95) {
+          alerts.push({
+            id: `quota-critical-${Date.now()}`,
+            type: 'critical',
+            title: 'Critical YouTube Quota Usage',
+            message: `${quotaPercentage.toFixed(1)}% of total YouTube quota used. Service disruption imminent.`,
+            timestamp: new Date()
+          });
+          status = 'critical';
+        } else if (quotaPercentage > 80) {
+          alerts.push({
+            id: `quota-warning-${Date.now()}`,
+            type: 'high',
+            title: 'High YouTube Quota Usage',
+            message: `${quotaPercentage.toFixed(1)}% of total YouTube quota used. Monitor closely.`,
+            timestamp: new Date(),
+            autoDissmiss: true,
+            dismissTime: 30
+          });
+          if (status === 'healthy') status = 'warning';
+        }
+      } catch (rotationError) {
+        alerts.push({
+          id: `rotation-check-error-${Date.now()}`,
+          type: 'high',
+          title: 'Rotation System Check Failed',
+          message: 'Unable to check automated rotation status. Manual monitoring recommended.',
+          timestamp: new Date(),
+          autoDissmiss: true,
+          dismissTime: 30
+        });
+        if (status === 'healthy') status = 'warning';
+      }
+      
+      // Check other API providers
       for (const providerStats of stats) {
         const usagePercent = (providerStats.total_usage / providerStats.total_limit) * 100;
+        
+        // Skip YouTube since it's handled by rotation system
+        if (providerStats.provider === 'youtube') continue;
         
         // Critical: No active keys or usage > 90%
         if (providerStats.active_keys === 0) {

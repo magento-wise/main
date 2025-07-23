@@ -7,6 +7,7 @@ import MonitoringControlsCard from './youtube/MonitoringControlsCard';
 import SystemStatisticsCard from './youtube/SystemStatisticsCard';
 import ChannelHealthCheck from './youtube/ChannelHealthCheck';
 import YouTubeDurationSettings from './youtube/YouTubeDurationSettings';
+import AutomatedRotationStatus from './youtube/AutomatedRotationStatus';
 
 const YouTubeSystem = () => {
   const [refreshTrigger, setRefreshTrigger] = React.useState(0);
@@ -17,6 +18,9 @@ const YouTubeSystem = () => {
 
   return (
     <div className="space-y-6">
+      {/* Automated Rotation Status - Critical System Monitoring */}
+      <AutomatedRotationStatus />
+
       {/* YouTube Duration Settings - New Section */}
       <YouTubeDurationSettings />
 

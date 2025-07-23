@@ -1,5 +1,6 @@
 import { UnifiedAPIService } from '../UnifiedAPIService';
 import { RotatingAPIService } from '../RotatingAPIService';
+import { AutomatedKeyRotationService } from '../AutomatedKeyRotationService';
 
 export interface YouTubeVideoDetails {
   id: string;
@@ -42,7 +43,7 @@ export interface YouTubeChannelDetails {
 
 export class YouTubeService {
   private static async makeRequest<T>(endpoint: string, params: Record<string, string>): Promise<T> {
-    const result = await UnifiedAPIService.call<T>('youtube', async (apiKey: string) => {
+    const result = await UnifiedAPIService.call<T>('youtube', async (apiKey: string, keyId?: string) => {
       const url = new URL(`https://www.googleapis.com/youtube/v3${endpoint}`);
       url.searchParams.set('key', apiKey);
       
@@ -50,32 +51,56 @@ export class YouTubeService {
         url.searchParams.set(key, value);
       });
 
-      const response = await fetch(url.toString());
+      try {
+        const response = await fetch(url.toString());
 
-      if (!response.ok) {
-        const errorBody = await response.text();
-        let errorMessage = `YouTube API error: ${response.status}`;
-        
-        try {
-          const errorJson = JSON.parse(errorBody);
-          if (errorJson.error?.message) {
-            errorMessage += ` - ${errorJson.error.message}`;
+        if (!response.ok) {
+          const errorBody = await response.text();
+          let errorMessage = `YouTube API error: ${response.status}`;
+          
+          try {
+            const errorJson = JSON.parse(errorBody);
+            if (errorJson.error?.message) {
+              errorMessage += ` - ${errorJson.error.message}`;
+            }
+          } catch {
+            errorMessage += ` - ${errorBody}`;
           }
-        } catch {
-          errorMessage += ` - ${errorBody}`;
+
+          const error = new Error(errorMessage);
+          (error as any).status = response.status;
+          (error as any).response = { status: response.status, data: errorBody };
+          
+          // Handle specific error types and trigger automated rotation
+          if (keyId) {
+            if (response.status === 403 && errorMessage.includes('quotaExceeded')) {
+              console.log(`🔄 Quota exceeded for key ${keyId}, triggering automated rotation`);
+              await AutomatedKeyRotationService.handleQuotaExhaustion(keyId);
+            } else if (response.status === 403 || response.status === 401) {
+              console.log(`🔄 Key ${keyId} failed with status ${response.status}, triggering rotation`);
+              await AutomatedKeyRotationService.handleKeyFailure(keyId, errorMessage);
+            }
+          }
+          
+          throw error;
         }
 
-        const error = new Error(errorMessage);
-        (error as any).status = response.status;
-        (error as any).response = { status: response.status, data: errorBody };
-        throw error;
+        return response.json();
+      } catch (fetchError: any) {
+        // Handle network errors and trigger rotation if we have a keyId
+        if (keyId && fetchError.name === 'TypeError' && fetchError.message.includes('fetch')) {
+          console.log(`🔄 Network error for key ${keyId}, triggering rotation`);
+          await AutomatedKeyRotationService.handleKeyFailure(keyId, `Network error: ${fetchError.message}`);
+        }
+        throw fetchError;
       }
-
-      return response.json();
     });
 
     if (!result.success) {
-      throw new Error(result.error || 'YouTube API call failed');
+      // If all keys failed, try to get rotation status for better error reporting
+      const rotationStatus = await AutomatedKeyRotationService.getRotationStatus();
+      const errorMessage = `YouTube API call failed: ${result.error}. Active keys: ${rotationStatus.activeKeys}, Disabled: ${rotationStatus.disabledKeys}`;
+      throw new Error(errorMessage);
     }
     return result.data!;
   }
