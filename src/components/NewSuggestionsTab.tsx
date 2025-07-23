@@ -155,6 +155,22 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
 
       if (!preview) throw new Error('Preview not found');
 
+      // 🚀 HIERARCHICAL PROMPT ENFORCEMENT
+      const { enforcePromptInApprovalFlow } = await import('@/lib/prompt-system/approval-integration');
+      
+      try {
+        const userSettings = preview; // Use preview data as user settings
+        const enforcedPrompt = await enforcePromptInApprovalFlow(
+          userSettings, 
+          '', // No transcript for approval
+          'suggestions-tab-approval'
+        );
+        console.log('✅ Hierarchical prompt enforced for approval');
+      } catch (enforcementError) {
+        console.error('🛑 Prompt enforcement failed:', enforcementError);
+        throw new Error('Prompt enforcement validation failed. Cannot proceed with approval.');
+      }
+
       // Use the standalone approval function that avoids trigger issues
       const { data: result, error: rpcError } = await supabase.rpc('approve_preview_standalone', {
         p_preview_id: previewId

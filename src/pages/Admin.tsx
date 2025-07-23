@@ -11,6 +11,7 @@ import SystemAnalytics from '@/components/admin/SystemAnalytics';
 import AnalyticsDashboard from '@/components/admin/AnalyticsDashboard';
 import NotificationCenter from '@/components/admin/NotificationCenter';
 import ValidationAudit from '@/components/admin/ValidationAudit';
+import PromptSystemMonitor from '@/components/admin/PromptSystemMonitor';
 
 import TestArticleGeneration from '@/components/admin/TestArticleGeneration';
 import PlatformDefaultsManager from '@/components/prompt-center/PlatformDefaultsManager';
@@ -133,6 +134,8 @@ const Admin = () => {
 
           <TabsContent value="overview">
             <DashboardOverview />
+            {/* Prompt System Monitor - only visible to yacov@ygl.co.il */}
+            <PromptSystemMonitor userEmail={user?.email || ''} />
           </TabsContent>
 
           <TabsContent value="users">
