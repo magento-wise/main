@@ -232,13 +232,54 @@ async function getGoogleCloudAccessToken(credentials: GoogleCloudCredentials): P
     iat: now
   };
 
-  // Create JWT token (simplified - in production, use a proper JWT library)
-  const header = btoa(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
-  const payload = btoa(JSON.stringify(tokenPayload));
+  // Create proper JWT token with RS256 signing
+  const header = {
+    alg: 'RS256',
+    typ: 'JWT'
+  };
+
+  const headerB64 = btoa(JSON.stringify(header)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+  const payloadB64 = btoa(JSON.stringify(tokenPayload)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
   
-  // For this demo, we'll make a simplified request
-  // In production, you'd need proper RSA signing
+  // Import the private key for signing (PEM to ArrayBuffer conversion)
+  const privateKey = credentials.private_key.replace(/\\n/g, '\n');
+  const pemHeader = '-----BEGIN PRIVATE KEY-----';
+  const pemFooter = '-----END PRIVATE KEY-----';
+  const pemContents = privateKey.replace(pemHeader, '').replace(pemFooter, '').replace(/\s/g, '');
   
+  // Convert base64 to ArrayBuffer
+  const binaryDer = atob(pemContents);
+  const keyBuffer = new Uint8Array(binaryDer.length);
+  for (let i = 0; i < binaryDer.length; i++) {
+    keyBuffer[i] = binaryDer.charCodeAt(i);
+  }
+  
+  const key = await crypto.subtle.importKey(
+    'pkcs8',
+    keyBuffer,
+    {
+      name: 'RSASSA-PKCS1-v1_5',
+      hash: 'SHA-256',
+    },
+    false,
+    ['sign']
+  );
+
+  // Sign the JWT
+  const dataToSign = `${headerB64}.${payloadB64}`;
+  const signature = await crypto.subtle.sign(
+    'RSASSA-PKCS1-v1_5',
+    key,
+    new TextEncoder().encode(dataToSign)
+  );
+
+  const signatureB64 = btoa(String.fromCharCode(...new Uint8Array(signature)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=/g, '');
+
+  const jwt = `${headerB64}.${payloadB64}.${signatureB64}`;
+
   const response = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: {
@@ -246,12 +287,13 @@ async function getGoogleCloudAccessToken(credentials: GoogleCloudCredentials): P
     },
     body: new URLSearchParams({
       grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-      assertion: `${header}.${payload}.${btoa('signature_placeholder')}`
+      assertion: jwt
     })
   });
 
   if (!response.ok) {
-    throw new Error(`Failed to get access token: ${response.statusText}`);
+    const errorText = await response.text();
+    throw new Error(`Failed to get access token: ${response.status} ${response.statusText} - ${errorText}`);
   }
 
   const tokenData = await response.json();
