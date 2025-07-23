@@ -384,23 +384,35 @@ const AIToolAPIs = () => {
       );
       
       if (isYouTubeKey) {
-        // Delete from platform_api_keys table for YouTube keys
-        const { error } = await supabase
+        // For YouTube keys, update status to disabled instead of hard delete due to RLS policies
+        const { data, error } = await supabase
           .from('platform_api_keys')
-          .delete()
+          .update({ status: 'disabled' })
           .eq('id', keyId)
-          .eq('provider', 'youtube');
+          .eq('provider', 'youtube')
+          .select();
 
-        if (error) throw error;
+        if (error) {
+          console.error('Database error:', error);
+          throw error;
+        }
+
+        console.log('YouTube API key disabled:', data);
       } else {
         // Delete from user_api_keys table for other keys
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('user_api_keys')
           .delete()
           .eq('id', keyId)
-          .eq('user_id', user?.id);
+          .eq('user_id', user?.id)
+          .select();
 
-        if (error) throw error;
+        if (error) {
+          console.error('Database error:', error);
+          throw error;
+        }
+
+        console.log('User API key deleted:', data);
       }
 
       toast({
@@ -408,12 +420,13 @@ const AIToolAPIs = () => {
         description: "API key deleted successfully"
       });
 
+      // Force reload of API keys to refresh the UI
       await loadApiKeysWithValidation();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error deleting API key:', error);
       toast({
         title: "Error",
-        description: "Failed to delete API key",
+        description: error.message || "Failed to delete API key",
         variant: "destructive"
       });
     }
