@@ -3,46 +3,69 @@ export class YouTubeApiManager {
   private apiKeys: Array<{id: string, api_key: string, quota_used: number, quota_limit: number}> = [];
   private currentKeyIndex = 0;
   private supabase: any;
+  private rotationService: any;
 
   constructor(supabase: any) {
     this.supabase = supabase;
+    this.initializeRotationService();
+  }
+
+  private async initializeRotationService() {
+    // Initialize proactive rotation via edge function
+    try {
+      await this.supabase.functions.invoke('api-rotation-automation', {
+        body: { operation: 'get_rotation_status' }
+      });
+      console.log('✅ Rotation service initialized');
+    } catch (error) {
+      console.warn('⚠️ Could not initialize rotation service:', error);
+    }
   }
 
   async initialize() {
-    console.log('🔑 Initializing YouTube API Manager...');
+    console.log('🔑 Initializing YouTube API Manager with proactive rotation...');
     
-    // Use smart API selector for better key management
+    // Get current active key from rotation system
     await this.refreshAvailableKeys();
+    
+    // Trigger rotation check to ensure optimal key selection
+    await this.checkRotationTriggers();
   }
 
   private async refreshAvailableKeys() {
     try {
-      // Get keys with quota information via smart selector
-      const response = await this.supabase.functions.invoke('smart-youtube-api-selector', {
-        body: { 
-          operation: 'channel_extract', 
-          requiredQuota: 1, 
-          fallbackCount: 10 // Get all available keys
-        }
-      });
+      // Use proactive rotation system to get optimal keys
+      const { data, error } = await this.supabase
+        .from('platform_api_keys')
+        .select('id, api_key, daily_quota_used, daily_quota_limit, request_count, last_used_at, status')
+        .eq('provider', 'youtube')
+        .eq('status', 'active')
+        .order('last_rotation_at', { ascending: true, nullsFirst: true })
+        .order('daily_quota_used', { ascending: true });
 
-      if (response.error) {
-        console.error('❌ Error from smart API selector:', response.error);
-        throw new Error('Failed to get available YouTube API keys');
+      if (error) {
+        console.error('❌ Error loading API keys from rotation system:', error);
+        throw new Error('Failed to get YouTube API keys from rotation system');
       }
 
-      const { primaryKey, fallbackKeys } = response.data;
-      this.apiKeys = [primaryKey, ...(fallbackKeys || [])].map(key => ({
+      // Filter keys with available quota
+      const availableKeys = (data || []).filter(key => 
+        key.daily_quota_used < key.daily_quota_limit * 0.95 // 95% threshold
+      );
+
+      this.apiKeys = availableKeys.map(key => ({
         id: key.id,
         api_key: key.api_key,
-        quota_used: key.daily_quota_limit - key.remainingQuota,
+        quota_used: key.daily_quota_used || 0,
         quota_limit: key.daily_quota_limit || 10000
       }));
 
-      console.log(`✅ Loaded ${this.apiKeys.length} available YouTube API keys`);
+      console.log(`✅ Loaded ${this.apiKeys.length} available YouTube API keys via rotation system`);
       
       if (this.apiKeys.length === 0) {
-        throw new Error('No YouTube API keys with available quota. Please add more keys or wait for quota reset.');
+        // Trigger rotation check to see if we can activate more keys
+        await this.triggerRotationCheck();
+        throw new Error('No YouTube API keys with available quota. Rotation system engaged to find alternatives.');
       }
     } catch (error) {
       console.error('❌ Error refreshing API keys:', error);
@@ -65,27 +88,33 @@ export class YouTubeApiManager {
   }
 
   private async rotateToNextKey() {
-    const originalIndex = this.currentKeyIndex;
-    this.currentKeyIndex = (this.currentKeyIndex + 1) % this.apiKeys.length;
+    console.log('🔄 Triggering proactive rotation system...');
     
-    // If we've cycled through all keys, refresh the list to get updated quotas
-    if (this.currentKeyIndex === 0 && originalIndex > 0) {
-      console.log('🔄 Cycled through all keys, refreshing available keys...');
-      await this.refreshAvailableKeys();
-    } else {
-      console.log(`🔄 Rotated to API key ${this.currentKeyIndex + 1}/${this.apiKeys.length}`);
-    }
+    // Use the new rotation service instead of manual rotation
+    await this.triggerRotationCheck();
+    
+    // Refresh keys to get the newly rotated active key
+    await this.refreshAvailableKeys();
+    
+    console.log(`✅ Proactive rotation completed, using ${this.apiKeys.length} available keys`);
   }
 
   private async markKeyAsExceeded(keyId: string) {
     try {
-      console.log(`⚠️ Marking key ${keyId.substring(0, 8)} as quota exceeded`);
+      console.log(`⚠️ Key ${keyId.substring(0, 8)} quota exceeded - triggering rotation`);
       
-      // Update the key's quota usage to mark it as exceeded
-      await this.supabase.rpc('increment_api_key_errors', {
-        key_id: keyId,
-        quota_used: 10000 // Mark as exceeded
-      });
+      // Mark key as quota exceeded in rotation system
+      await this.supabase
+        .from('platform_api_keys')
+        .update({ 
+          status: 'quota_exceeded',
+          daily_quota_used: 10000, // Mark as fully used
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', keyId);
+
+      // Trigger automatic rotation to next available key
+      await this.triggerRotationCheck();
         
       // Remove this key from current session
       this.apiKeys = this.apiKeys.filter(k => k.id !== keyId);
@@ -95,9 +124,9 @@ export class YouTubeApiManager {
         this.currentKeyIndex = 0;
       }
       
-      console.log(`🗑️ Removed exceeded key, ${this.apiKeys.length} keys remaining`);
+      console.log(`🔄 Rotation triggered, ${this.apiKeys.length} keys remaining`);
     } catch (error) {
-      console.error('❌ Error marking key as exceeded:', error);
+      console.error('❌ Error handling quota exceeded:', error);
     }
   }
 
@@ -248,19 +277,69 @@ export class YouTubeApiManager {
 
   async updateApiKeyUsage(keyId: string, quotaUsed: number = 1) {
     try {
-      // Use RPC function to increment usage
-      const { error } = await this.supabase.rpc('increment_api_key_usage', {
+      // Update usage and request count for rotation system
+      await this.supabase.rpc('increment_api_request_count', {
         key_id: keyId,
-        quota_increment: quotaUsed
+        increment_amount: 1
       });
 
-      if (error) {
-        console.error('❌ Error updating API key usage:', error);
-      } else {
-        console.log(`📊 Updated API key ${keyId.substring(0, 8)} usage by ${quotaUsed}`);
+      // Update quota usage
+      const { data: currentKey } = await this.supabase
+        .from('platform_api_keys')
+        .select('daily_quota_used, request_count')
+        .eq('id', keyId)
+        .single();
+
+      if (currentKey) {
+        const newUsage = (currentKey.daily_quota_used || 0) + quotaUsed;
+        const newRequestCount = (currentKey.request_count || 0) + 1;
+        
+        await this.supabase
+          .from('platform_api_keys')
+          .update({
+            daily_quota_used: newUsage,
+            request_count: newRequestCount,
+            last_used_at: new Date().toISOString()
+          })
+          .eq('id', keyId);
+
+        console.log(`📊 Updated key ${keyId.substring(0, 8)}: +${quotaUsed} quota, +1 request (total: ${newRequestCount})`);
+
+        // Check if rotation is needed based on usage
+        await this.checkRotationTriggers();
       }
     } catch (error) {
       console.error('❌ Error updating API key usage:', error);
+    }
+  }
+
+  /**
+   * Check if rotation triggers are met and rotate if needed
+   */
+  private async checkRotationTriggers() {
+    try {
+      await this.supabase.functions.invoke('api-rotation-automation', {
+        body: { operation: 'quota_based_rotation' }
+      });
+    } catch (error) {
+      console.warn('⚠️ Could not check rotation triggers:', error);
+    }
+  }
+
+  /**
+   * Trigger immediate rotation check
+   */
+  private async triggerRotationCheck() {
+    try {
+      const response = await this.supabase.functions.invoke('api-rotation-automation', {
+        body: { operation: 'time_based_rotation' }
+      });
+      
+      if (response.data?.rotations > 0) {
+        console.log(`✅ Rotation system performed ${response.data.rotations} rotations`);
+      }
+    } catch (error) {
+      console.warn('⚠️ Could not trigger rotation:', error);
     }
   }
 }
