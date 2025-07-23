@@ -106,3 +106,6 @@ verify_jwt = false
 
 [functions.youtube-monitor]
 verify_jwt = false
+
+[functions.process-queued-banners]
+verify_jwt = false

@@ -124,32 +124,82 @@ serve(async (req) => {
       throw new Error(`Failed to create banner record: ${bannerError.message}`)
     }
 
-    // Generate banner with DALL-E
+    // Generate banner with DALL-E with retry logic for rate limits
     console.log('Calling DALL-E API for banner generation...')
-    const response = await fetch('https://api.openai.com/v1/images/generations', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${openaiApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'dall-e-3',
-        prompt: bannerPrompt,
-        size: '1792x1024',
-        quality: 'hd',
-        style: 'natural',
-        n: 1
-      }),
-    })
+    let imageData;
+    let attempt = 0;
+    const maxAttempts = 3;
+    
+    while (attempt < maxAttempts) {
+      try {
+        const response = await fetch('https://api.openai.com/v1/images/generations', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${openaiApiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: 'dall-e-3',
+            prompt: bannerPrompt,
+            size: '1792x1024',
+            quality: 'hd',
+            style: 'natural',
+            n: 1
+          }),
+        })
 
-    if (!response.ok) {
-      const errorData = await response.text()
-      console.error('DALL-E API error response:', errorData)
-      throw new Error(`DALL-E API error: ${response.status} - ${errorData}`)
+        if (response.ok) {
+          imageData = await response.json()
+          console.log('OpenAI API response:', JSON.stringify(imageData, null, 2))
+          break; // Success, exit retry loop
+        } else if (response.status === 429) {
+          // Rate limit hit - implement exponential backoff
+          attempt++
+          const errorData = await response.text()
+          console.log(`Rate limit hit (attempt ${attempt}/${maxAttempts}):`, errorData)
+          
+          if (attempt < maxAttempts) {
+            const waitTime = Math.pow(2, attempt) * 10000; // 20s, 40s, 80s
+            console.log(`Waiting ${waitTime/1000}s before retry...`)
+            await new Promise(resolve => setTimeout(resolve, waitTime));
+            continue;
+          } else {
+            // Max attempts reached, return a graceful response instead of throwing
+            console.log('Rate limit exceeded after max attempts, banner will be generated later')
+            
+            // Update banner record to indicate it will be retried later
+            await supabaseClient
+              .from('article_banners')
+              .update({
+                generation_status: 'queued_for_retry',
+                error_message: 'Rate limit exceeded, will retry shortly',
+                generation_completed_at: new Date().toISOString()
+              })
+              .eq('id', bannerRecord.id)
+
+            return new Response(
+              JSON.stringify({ 
+                success: true, 
+                queued: true,
+                message: 'Banner generation queued due to rate limits. It will be generated shortly.' 
+              }),
+              { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            )
+          }
+        } else {
+          const errorData = await response.text()
+          console.error('DALL-E API error response:', errorData)
+          throw new Error(`DALL-E API error: ${response.status} - ${errorData}`)
+        }
+      } catch (error) {
+        if (attempt === maxAttempts - 1) {
+          throw error; // Re-throw on final attempt
+        }
+        attempt++;
+        console.log(`API call failed (attempt ${attempt}/${maxAttempts}):`, error.message)
+        await new Promise(resolve => setTimeout(resolve, 5000)); // Wait 5s before retry
+      }
     }
-
-    const imageData = await response.json()
-    console.log('OpenAI API response:', JSON.stringify(imageData, null, 2))
     
     // DALL-E 3 returns URLs directly
     const bannerData = imageData.data[0]

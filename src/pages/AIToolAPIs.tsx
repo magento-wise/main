@@ -201,6 +201,7 @@ const AIToolAPIs = () => {
   const [addingKey, setAddingKey] = useState<string | null>(null);
   const [popupAlertsEnabled, setPopupAlertsEnabled] = useState(true);
   const [updatingPopupSetting, setUpdatingPopupSetting] = useState(false);
+  const [processingQueuedBanners, setProcessingQueuedBanners] = useState(false);
 
   // Load API keys with validation data
   useEffect(() => {
@@ -511,6 +512,45 @@ const AIToolAPIs = () => {
       });
     } finally {
       setUpdatingPopupSetting(false);
+    }
+  };
+
+  const processQueuedBanners = async () => {
+    if (!canManageSystem) {
+      toast({
+        title: "Access Denied",
+        description: "You don't have permission to process queued banners",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setProcessingQueuedBanners(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('process-queued-banners');
+
+      if (error) throw error;
+
+      if (data?.processed > 0) {
+        toast({
+          title: "Queued Banners Processed",
+          description: `Successfully processed ${data.processed} banner${data.processed > 1 ? 's' : ''}${data.errors > 0 ? ` (${data.errors} errors)` : ''}`,
+        });
+      } else {
+        toast({
+          title: "No Queued Banners",
+          description: "No banner generations were queued for processing",
+        });
+      }
+    } catch (error) {
+      console.error('Error processing queued banners:', error);
+      toast({
+        title: "Error",
+        description: "Failed to process queued banners",
+        variant: "destructive"
+      });
+    } finally {
+      setProcessingQueuedBanners(false);
     }
   };
 
@@ -1029,6 +1069,47 @@ const AIToolAPIs = () => {
                 </CardContent>
               </Card>
             )}
+            
+            {canManageSystem && (
+              <Card className="bg-zinc-800 border-zinc-700">
+                <CardHeader>
+                  <CardTitle className="text-white flex items-center">
+                    <RefreshCw className="w-5 h-5 mr-2" />
+                    Banner Generation Queue
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label className="text-white font-medium">
+                        Process Queued Banners
+                      </Label>
+                      <p className="text-sm text-gray-400 mt-1">
+                        Process banner generations that were queued due to rate limits
+                      </p>
+                    </div>
+                    <Button
+                      onClick={processQueuedBanners}
+                      disabled={processingQueuedBanners}
+                      className="bg-purple-600 hover:bg-purple-700 text-white"
+                    >
+                      {processingQueuedBanners ? (
+                        <>
+                          <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                          Processing...
+                        </>
+                      ) : (
+                        <>
+                          <RefreshCw className="w-4 h-4 mr-2" />
+                          Process Queue
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+            
             <YouTubeApiRotationToggle />
             <ApiRotationAutomationDashboard />
           </TabsContent>

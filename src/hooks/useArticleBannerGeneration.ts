@@ -73,6 +73,16 @@ export const useArticleBannerGeneration = (options: UseArticleBannerGenerationOp
         throw new Error(data.error || 'Banner generation failed');
       }
 
+      // Handle queued response (rate limit)
+      if (data.queued) {
+        showSuccessToast(
+          "Banner Generation Queued",
+          "Your banner is queued due to rate limits and will be generated shortly."
+        );
+        options.onSuccess?.(articleId, ''); // Empty URL since it's queued
+        return;
+      }
+
       const imageUrl = data.bannerUrl;
 
       showSuccessToast(
