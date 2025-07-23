@@ -36,6 +36,7 @@ import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
+import { useHasPrivilege } from '@/hooks/useUserPrivileges';
 import ConnectIntegrationModal from '@/components/settings/ConnectIntegrationModal';
 import ApiKeyIntegrationTest from '@/components/ai-tools/ApiKeyIntegrationTest';
 import DiagnosticQueries from '@/components/ai-tools/DiagnosticQueries';
@@ -184,6 +185,7 @@ const SERVICE_GROUPS = {
 
 const AIToolAPIs = () => {
   const { user } = useAuth();
+  const { data: canManageSystem } = useHasPrivilege('manage_system_settings');
   const [apiKeys, setApiKeys] = useState<ApiKeyWithValidation[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -197,13 +199,34 @@ const AIToolAPIs = () => {
   const [showAddForm, setShowAddForm] = useState<Record<string, boolean>>({});
   const [newApiKeys, setNewApiKeys] = useState<Record<string, { provider: string; name: string; key: string }>>({});
   const [addingKey, setAddingKey] = useState<string | null>(null);
+  const [popupAlertsEnabled, setPopupAlertsEnabled] = useState(true);
+  const [updatingPopupSetting, setUpdatingPopupSetting] = useState(false);
 
   // Load API keys with validation data
   useEffect(() => {
     if (user) {
       loadApiKeysWithValidation();
+      loadPopupAlertsSetting();
     }
   }, [user]);
+
+  const loadPopupAlertsSetting = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('system_controls')
+        .select('setting_value')
+        .eq('setting_key', 'health_alerts_popup_enabled')
+        .single();
+
+      if (error && error.code !== 'PGRST116') { // PGRST116 = no rows returned
+        throw error;
+      }
+
+      setPopupAlertsEnabled(data?.setting_value === 'true' || data?.setting_value === true || !data);
+    } catch (error) {
+      console.error('Error loading popup alerts setting:', error);
+    }
+  };
 
   const loadApiKeysWithValidation = async () => {
     try {
@@ -446,6 +469,48 @@ const AIToolAPIs = () => {
         description: "Failed to update API key status",
         variant: "destructive"
       });
+    }
+  };
+
+  const togglePopupAlerts = async (enabled: boolean) => {
+    if (!canManageSystem) {
+      toast({
+        title: "Access Denied",
+        description: "You don't have permission to manage system settings",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setUpdatingPopupSetting(true);
+    try {
+      const { error } = await supabase
+        .from('system_controls')
+        .upsert({
+          setting_key: 'health_alerts_popup_enabled',
+          setting_value: enabled.toString(),
+          description: 'Enable/disable system health alert popups',
+          updated_by: user?.id
+        }, {
+          onConflict: 'setting_key'
+        });
+
+      if (error) throw error;
+
+      setPopupAlertsEnabled(enabled);
+      toast({
+        title: "Setting Updated",
+        description: `System health popup alerts ${enabled ? 'enabled' : 'disabled'}`,
+      });
+    } catch (error) {
+      console.error('Error updating popup alerts setting:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update popup alerts setting",
+        variant: "destructive"
+      });
+    } finally {
+      setUpdatingPopupSetting(false);
     }
   };
 
@@ -929,6 +994,41 @@ const AIToolAPIs = () => {
 
           {/* Automation Tab */}
           <TabsContent value="automation" className="space-y-6">
+            {canManageSystem && (
+              <Card className="bg-zinc-800 border-zinc-700">
+                <CardHeader>
+                  <CardTitle className="text-white flex items-center">
+                    <Settings className="w-5 h-5 mr-2" />
+                    System Alert Settings
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <Label htmlFor="popup-alerts" className="text-white font-medium">
+                        Enable Popup Banners
+                      </Label>
+                      <p className="text-sm text-gray-400 mt-1">
+                        Show system health alerts (API failures, rotations, etc.) as popup banners
+                      </p>
+                    </div>
+                    <Switch
+                      id="popup-alerts"
+                      checked={popupAlertsEnabled}
+                      onCheckedChange={togglePopupAlerts}
+                      disabled={updatingPopupSetting}
+                      className="data-[state=checked]:bg-green-600"
+                    />
+                  </div>
+                  {updatingPopupSetting && (
+                    <p className="text-xs text-gray-400 mt-2 flex items-center">
+                      <RefreshCw className="w-3 h-3 mr-1 animate-spin" />
+                      Updating setting...
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            )}
             <YouTubeApiRotationToggle />
             <ApiRotationAutomationDashboard />
           </TabsContent>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, AlertTriangle, AlertCircle, Info } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { supabase } from '@/integrations/supabase/client';
 
 export type AlertType = 'critical' | 'high' | 'medium';
 
@@ -23,6 +24,30 @@ export function SystemHealthAlert({ alerts, onDismiss }: SystemHealthAlertProps)
   const [visibleAlerts, setVisibleAlerts] = useState<string[]>([]);
   const [dismissTimers, setDismissTimers] = useState<Record<string, NodeJS.Timeout>>({});
   const [progressTimers, setProgressTimers] = useState<Record<string, number>>({});
+  const [popupAlertsEnabled, setPopupAlertsEnabled] = useState(true);
+
+  // Check if popup alerts are enabled
+  useEffect(() => {
+    const checkPopupSetting = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('system_controls')
+          .select('setting_value')
+          .eq('setting_key', 'health_alerts_popup_enabled')
+          .single();
+
+        if (error && error.code !== 'PGRST116') { // PGRST116 = no rows returned
+          throw error;
+        }
+
+        setPopupAlertsEnabled(data?.setting_value === 'true' || data?.setting_value === true || !data);
+      } catch (error) {
+        console.error('Error checking popup alerts setting:', error);
+      }
+    };
+
+    checkPopupSetting();
+  }, []);
 
   // Show new alerts with slide-down animation
   useEffect(() => {
@@ -100,7 +125,7 @@ export function SystemHealthAlert({ alerts, onDismiss }: SystemHealthAlertProps)
     }
   };
 
-  if (alerts.length === 0) return null;
+  if (alerts.length === 0 || !popupAlertsEnabled) return null;
 
   return (
     <div className="fixed top-0 left-0 right-0 z-50 pointer-events-none">
