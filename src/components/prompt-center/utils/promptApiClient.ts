@@ -26,17 +26,19 @@ export const fetchLatestClaudePrompt = async (): Promise<string | null> => {
 
 export const getAvailableApiKeys = async (userId: string) => {
   const { data, error } = await supabase
-    .from('user_api_keys')
-    .select('api_provider, is_active')
-    .eq('user_id', userId)
-    .eq('is_active', true);
+    .from('platform_api_keys')
+    .select('provider, status')
+    .eq('status', 'active');
 
   if (error) {
     console.error('Error fetching API keys:', error);
     return [];
   }
 
-  return data || [];
+  return data?.map(key => ({ 
+    api_provider: key.provider, 
+    is_active: key.status === 'active' 
+  })) || [];
 };
 
 export const hasClaudeApiKey = async (userId: string) => {
