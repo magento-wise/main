@@ -485,6 +485,14 @@ export type Database = {
           video_title: string | null
           video_url: string | null
           video_uuid: string | null
+          youtube_channel_id: string | null
+          youtube_comment_count: number | null
+          youtube_data_fetched_at: string | null
+          youtube_description: string | null
+          youtube_like_count: number | null
+          youtube_thumbnail_url: string | null
+          youtube_upload_date: string | null
+          youtube_view_count: number | null
         }
         Insert: {
           approved_at?: string | null
@@ -508,6 +516,14 @@ export type Database = {
           video_title?: string | null
           video_url?: string | null
           video_uuid?: string | null
+          youtube_channel_id?: string | null
+          youtube_comment_count?: number | null
+          youtube_data_fetched_at?: string | null
+          youtube_description?: string | null
+          youtube_like_count?: number | null
+          youtube_thumbnail_url?: string | null
+          youtube_upload_date?: string | null
+          youtube_view_count?: number | null
         }
         Update: {
           approved_at?: string | null
@@ -531,6 +547,14 @@ export type Database = {
           video_title?: string | null
           video_url?: string | null
           video_uuid?: string | null
+          youtube_channel_id?: string | null
+          youtube_comment_count?: number | null
+          youtube_data_fetched_at?: string | null
+          youtube_description?: string | null
+          youtube_like_count?: number | null
+          youtube_thumbnail_url?: string | null
+          youtube_upload_date?: string | null
+          youtube_view_count?: number | null
         }
         Relationships: [
           {

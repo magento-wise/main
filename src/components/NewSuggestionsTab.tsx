@@ -31,6 +31,13 @@ interface ArticlePreview {
   user_id: string;
   customer_id: string;
   youtube_upload_date?: string;
+  youtube_thumbnail_url?: string;
+  youtube_view_count?: number;
+  youtube_data_fetched_at?: string;
+  suggested_title: string;
+  client_feedback?: string;
+  video_uuid?: string;
+  status: string;
 }
 
 interface NewSuggestionsContentProps {
@@ -44,66 +51,102 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
   const [approvingId, setApprovingId] = React.useState<string | null>(null);
   const [processingIds, setProcessingIds] = React.useState<Set<string>>(new Set()); // Track processing articles
   const [completedIds, setCompletedIds] = React.useState<Set<string>>(new Set()); // Track articles ready to disappear
-  const [videoUploadDates, setVideoUploadDates] = React.useState<Record<string, string>>({});
+  const [processingVideos, setProcessingVideos] = React.useState<Set<string>>(new Set());
   const { bulkApprove, bulkReject, bulkDelete } = useBulkActions('new_suggestions');
 
   // Fetch pending article previews
-  const { data: previews = [], isLoading } = useQuery({
+  const { data: previews = [], isLoading, refetch } = useQuery({
     queryKey: ['new-suggestions'],
     queryFn: async () => {
+      // Get article previews with YouTube metadata
       const { data, error } = await supabase
         .from('article_previews')
         .select(`
           id,
           video_id,
-          video_title,
-          video_url,
-          channel_name,
-          video_duration,
+          suggested_title,
           summary,
-          strategic_fit,
           strategic_value,
+          strategic_fit,
+          client_feedback,
           created_at,
           user_id,
-          customer_id
+          customer_id,
+          video_duration,
+          channel_name,
+          video_title,
+          video_url,
+          video_uuid,
+          status,
+          youtube_upload_date,
+          youtube_thumbnail_url,
+          youtube_view_count,
+          youtube_data_fetched_at
         `)
+        .eq('user_id', (await supabase.auth.getUser()).data.user?.id)
         .eq('status', 'pending')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      
-      // Fetch YouTube upload dates for videos we don't have cached
-      const previewsWithUploadDates = data as ArticlePreview[];
-      const videosToFetch = previewsWithUploadDates.filter(preview => 
-        preview.video_id && !videoUploadDates[preview.video_id]
+
+      // Identify videos that need YouTube data fetching
+      const videosNeedingData = (data || []).filter(preview => 
+        preview.video_id && 
+        (!preview.youtube_data_fetched_at || 
+         new Date().getTime() - new Date(preview.youtube_data_fetched_at).getTime() > 24 * 60 * 60 * 1000) // older than 24 hours
       );
       
-      // Fetch upload dates in parallel for videos we don't have
-      if (videosToFetch.length > 0) {
-        console.log(`🎥 Fetching upload dates for ${videosToFetch.length} videos:`, videosToFetch.map(v => v.video_id));
-        const uploadDatePromises = videosToFetch.map(async (preview) => {
-          try {
-            console.log(`🔍 Fetching upload date for video: ${preview.video_id}`);
-            const videoDetails = await YouTubeService.getVideoDetails(preview.video_id);
-            console.log(`✅ Got upload date for ${preview.video_id}:`, videoDetails.snippet.publishedAt);
-            return { 
-              video_id: preview.video_id, 
-              upload_date: videoDetails.snippet.publishedAt 
-            };
-          } catch (error) {
-            console.error(`❌ Failed to fetch upload date for video ${preview.video_id}:`, error);
-            return { video_id: preview.video_id, upload_date: null };
-          }
-        });
+      // Fetch and store YouTube data for videos that need it (in background)
+      if (videosNeedingData.length > 0) {
+        console.log(`🎥 Fetching YouTube data for ${videosNeedingData.length} videos:`, videosNeedingData.map(v => v.video_id));
         
-        const uploadDates = await Promise.all(uploadDatePromises);
-        const newUploadDates = { ...videoUploadDates };
-        uploadDates.forEach(({ video_id, upload_date }) => {
-          if (upload_date) {
-            newUploadDates[video_id] = upload_date;
+        // Mark videos as processing to show loading state
+        setProcessingVideos(prev => new Set([...prev, ...videosNeedingData.map(v => v.video_id)]));
+        
+        // Run YouTube API calls in background (don't await to avoid blocking UI)
+        Promise.all(videosNeedingData.map(async (preview) => {
+          try {
+            console.log(`🔍 Fetching YouTube data for video: ${preview.video_id}`);
+            const videoDetails = await YouTubeService.getVideoDetails(preview.video_id);
+            console.log(`✅ Got YouTube data for ${preview.video_id}:`, videoDetails.snippet.publishedAt);
+            
+            // Store YouTube data in database
+            const { error: updateError } = await supabase
+              .from('article_previews')
+              .update({
+                youtube_upload_date: videoDetails.snippet.publishedAt,
+                youtube_description: videoDetails.snippet.description,
+                youtube_thumbnail_url: videoDetails.snippet.thumbnails?.high?.url || videoDetails.snippet.thumbnails?.medium?.url,
+                youtube_view_count: videoDetails.statistics?.viewCount ? parseInt(videoDetails.statistics.viewCount) : null,
+                youtube_like_count: videoDetails.statistics?.likeCount ? parseInt(videoDetails.statistics.likeCount) : null,
+                youtube_comment_count: videoDetails.statistics?.commentCount ? parseInt(videoDetails.statistics.commentCount) : null,
+                youtube_channel_id: videoDetails.snippet.channelId,
+                youtube_data_fetched_at: new Date().toISOString()
+              })
+              .eq('id', preview.id);
+            
+            if (updateError) {
+              console.error(`❌ Failed to store YouTube data for ${preview.video_id}:`, updateError);
+            } else {
+              console.log(`💾 Stored YouTube data for ${preview.video_id}`);
+            }
+            
+            return { video_id: preview.video_id, success: true };
+          } catch (error) {
+            console.error(`❌ Failed to fetch YouTube data for video ${preview.video_id}:`, error);
+            return { video_id: preview.video_id, success: false };
           }
+        })).then(() => {
+          // Remove from processing set and refetch data
+          setProcessingVideos(prev => {
+            const next = new Set(prev);
+            videosNeedingData.forEach(v => next.delete(v.video_id));
+            return next;
+          });
+          
+          // Refetch the data to get updated YouTube metadata
+          queryClient.invalidateQueries({ queryKey: ['new-suggestions'] });
         });
-        setVideoUploadDates(newUploadDates);
       }
       
       // Check if any processing articles are now complete
@@ -404,7 +447,13 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                         <div className="flex flex-col gap-1 text-xs text-[#A5A5A5]">
                           <div className="flex items-center space-x-1">
                             <Upload className="h-3 w-3" />
-                            <span>YouTube: {videoUploadDates[preview.video_id] ? formatDate(videoUploadDates[preview.video_id]) : 'Loading...'}</span>
+                            <span>YouTube: {
+                              preview.youtube_upload_date 
+                                ? formatDate(preview.youtube_upload_date)
+                                : processingVideos.has(preview.video_id)
+                                  ? 'Loading...'
+                                  : 'Not available'
+                            }</span>
                           </div>
                           <div className="flex items-center space-x-1">
                             <Calendar className="h-3 w-3" />
