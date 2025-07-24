@@ -134,28 +134,37 @@ const ArticleWorkflowCard: React.FC<ArticleWorkflowCardProps> = ({
         setBannerStatus('ready');
         
         // Refresh existing banners to update the display logic
-        try {
-          const { data: customer } = await supabase
-            .from('customers')
-            .select('id')
-            .eq('user_id', userId)
-            .single();
-          
-          if (customer) {
-            const { data: updatedBanners } = await supabase
-              .from('article_banners')
-              .select('*')
-              .eq('article_id', article.id)
-              .eq('customer_id', customer.id)
-              .order('created_at', { ascending: false });
-              
-            if (updatedBanners) {
-              setExistingBanners(updatedBanners);
+        const refreshBanners = async () => {
+          try {
+            const { data: customer } = await supabase
+              .from('customers')
+              .select('id')
+              .eq('user_id', userId)
+              .single();
+            
+            if (customer) {
+              const { data: updatedBanners } = await supabase
+                .from('article_banners')
+                .select('*')
+                .eq('article_id', article.id)
+                .eq('customer_id', customer.id)
+                .eq('generation_status', 'completed')
+                .order('created_at', { ascending: false });
+                
+              if (updatedBanners && updatedBanners.length > 0) {
+                console.log('Refreshed banners for article:', article.id, updatedBanners);
+                setExistingBanners(updatedBanners);
+                // Update banner URL to the latest generated banner
+                setBannerUrl(updatedBanners[0].banner_url || bannerUrl);
+              }
             }
+          } catch (refreshError) {
+            console.error('Error refreshing banners:', refreshError);
           }
-        } catch (refreshError) {
-          console.error('Error refreshing banners:', refreshError);
-        }
+        };
+
+        // Add a small delay to ensure the database update has completed
+        setTimeout(refreshBanners, 1000);
         
         showSuccessToast('Banner Generated', 'Article banner has been generated successfully');
         
