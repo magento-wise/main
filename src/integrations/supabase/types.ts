@@ -3508,6 +3508,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      check_security_health: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       check_user_generation_limits: {
         Args: { p_user_id: string }
         Returns: Record<string, unknown>
@@ -3527,6 +3531,10 @@ export type Database = {
       decrypt_sensitive_data: {
         Args: { encrypted_data: string }
         Returns: string
+      }
+      encrypt_existing_wordpress_passwords: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       encrypt_sensitive_data: {
         Args: { data_to_encrypt: string }
@@ -3726,6 +3734,10 @@ export type Database = {
       rotate_api_key_safely: {
         Args: { p_key_id: string; p_new_key: string }
         Returns: boolean
+      }
+      run_security_audit: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       run_security_health_check: {
         Args: Record<PropertyKey, never>
