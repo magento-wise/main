@@ -168,6 +168,40 @@ export const validateArticleAccess = async (articleId: string): Promise<boolean>
   }
 };
 
+// Check overall security health using database function
+export const checkSecurityHealth = async (): Promise<any> => {
+  try {
+    const { data, error } = await supabase.rpc('check_security_health');
+    
+    if (error) {
+      console.error('Security health check failed:', error);
+      return null;
+    }
+    
+    return data;
+  } catch (error) {
+    console.error('Security health check error:', error);
+    return null;
+  }
+};
+
+// Run comprehensive security audit
+export const runSecurityAudit = async (): Promise<any> => {
+  try {
+    const { data, error } = await supabase.rpc('run_security_audit');
+    
+    if (error) {
+      console.error('Security audit failed:', error);
+      return null;
+    }
+    
+    return data;
+  } catch (error) {
+    console.error('Security audit error:', error);
+    return null;
+  }
+};
+
 // Rate limiting for sensitive operations
 const operationCounts = new Map<string, { count: number; resetTime: number }>();
 const OPERATION_LIMITS = {
