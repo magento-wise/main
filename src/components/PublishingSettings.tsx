@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { testWordPressConnection } from '@/utils/wordpressUtils';
+import { encryptSensitiveData } from '@/utils/securityUtils';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -128,7 +129,7 @@ const PublishingSettings: React.FC<PublishingSettingsProps> = ({ customer, onUpd
           company: settings.company,
           wordpress_url: settings.wordpress_url,
           wordpress_username: settings.wordpress_username,
-          wordpress_password: settings.wordpress_password, // TODO: Encrypt before storing
+          wordpress_password: await encryptSensitiveData(settings.wordpress_password || ''),
           wordpress_default_category: settings.wordpress_default_category,
           publishing_mode: settings.publishing_mode,
           automation_status: settings.automation_status,

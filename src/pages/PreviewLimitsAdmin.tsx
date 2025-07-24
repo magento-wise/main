@@ -47,6 +47,7 @@ import {
   AlertOctagon
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { useOwnerAccess } from '@/hooks/useOwnerAccess';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -111,8 +112,8 @@ export default function PreviewLimitsAdmin() {
     is_active: true
   });
 
-  // Check if user is owner (simplified check)
-  const isOwner = user?.email === 'yacov@ygl.co.il';
+  // Check if user is owner
+  const { isOwner } = useOwnerAccess();
 
   // Fetch dashboard data
   const { data: dashboardData, isLoading, refetch } = useQuery({

@@ -5,6 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
+import { useOwnerAccess } from '@/hooks/useOwnerAccess';
 import { ArticleWithVideoInfo } from '@/types/article';
 import SecurityGuard from '@/components/security/SecurityGuard';
 
@@ -49,7 +50,7 @@ const SystemMonitor = () => {
   const [isTriggering, setIsTriggering] = useState({ youtube: false, articles: false });
 
   // Check if current user is the owner
-  const isOwner = user?.email === 'yacov@ygl.co.il';
+  const { isOwner } = useOwnerAccess();
 
   // Fetch content queue
   const { data: queueData, isLoading: queueLoading, refetch: refetchQueue, error: queueError } = useQuery({

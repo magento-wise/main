@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useOwnerAccess } from '@/hooks/useOwnerAccess';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -51,6 +52,7 @@ interface DashboardStats {
 
 const Dashboard = () => {
   const { user } = useAuth();
+  const { isOwner } = useOwnerAccess();
   const navigate = useNavigate();
   const [stats, setStats] = useState<DashboardStats>({
     totalArticles: 0,
@@ -311,7 +313,7 @@ const Dashboard = () => {
                     </Badge>
                     <p className="text-yellow-200">Level {authorityLevel}/100</p>
                   </div>
-                  {user?.email === 'yacov@ygl.co.il' && (
+                  {isOwner && (
                     <Button
                       onClick={() => navigate('/strategy-backup')}
                       variant="outline"

@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { createSafeHTML, sanitizeScriptContent } from '@/utils/htmlSanitizer';
 
 interface GlobalScript {
   id: string;
@@ -71,7 +73,7 @@ const GlobalScripts: React.FC<GlobalScriptsProps> = ({ position }) => {
       {scripts.map((script) => (
         <div
           key={script.id}
-          dangerouslySetInnerHTML={{ __html: script.script_content }}
+          dangerouslySetInnerHTML={createSafeHTML(script.script_content, sanitizeScriptContent)}
         />
       ))}
     </>

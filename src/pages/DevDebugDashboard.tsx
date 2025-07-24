@@ -9,6 +9,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useOwnerAccess } from '@/hooks/useOwnerAccess';
 import {
   Terminal,
   Activity,
@@ -93,7 +94,7 @@ const DevDebugDashboard = () => {
   const [isRealTimeEnabled, setIsRealTimeEnabled] = useState(true);
 
   // Check if user is authorized (developer only)
-  const isDeveloper = user?.email === 'yacov@ygl.co.il';
+  const { isOwner: isDeveloper } = useOwnerAccess();
 
   // Fetch articles for pipeline monitoring
   const { data: articles, isLoading: articlesLoading, refetch: refetchArticles } = useQuery({

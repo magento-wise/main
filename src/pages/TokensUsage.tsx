@@ -33,6 +33,7 @@ import {
   XCircle
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { useOwnerAccess } from '@/hooks/useOwnerAccess';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -77,8 +78,8 @@ export default function TokensUsage() {
   const [reason, setReason] = useState('');
   const [adminNote, setAdminNote] = useState('');
 
-  // Check if user is owner (simplified check)
-  const isOwner = user?.email === 'yacov@ygl.co.il';
+  // Check if user is owner
+  const { isOwner } = useOwnerAccess();
 
   // Fetch real users data with token statistics
   const { data: usersData = [], isLoading: usersLoading } = useQuery({

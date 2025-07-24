@@ -7,12 +7,13 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { createSafeHTML } from '@/utils/htmlSanitizer';
 import { 
   Save, 
   Eye, 
   Send, 
   Sparkles, 
-  Clock, 
+  Clock,
   User, 
   Calendar,
   BookOpen,

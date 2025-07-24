@@ -24,6 +24,7 @@ import {
   FileText
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
+import { createSafeHTML } from '@/utils/htmlSanitizer';
 
 interface UserPromptData {
   user_id: string;
@@ -277,7 +278,7 @@ const PromptEditorModal: React.FC<PromptEditorModalProps> = ({
                 <label className="text-white font-medium">Preview with Variables Highlighted</label>
                 <div 
                   className="bg-slate-900/50 border border-white/20 rounded-lg p-4 text-sm leading-relaxed"
-                  dangerouslySetInnerHTML={{ __html: getPromptWithVariables() }}
+                  dangerouslySetInnerHTML={createSafeHTML(getPromptWithVariables())}
                 />
               </div>
             </div>
