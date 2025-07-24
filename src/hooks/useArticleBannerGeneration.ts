@@ -91,6 +91,22 @@ export const useArticleBannerGeneration = (options: UseArticleBannerGenerationOp
         `Article banner has been generated successfully`
       );
 
+      // Update the article's featured_image_url field so WorkflowStageCard displays the banner
+      try {
+        const { error: updateError } = await supabase
+          .from('articles')
+          .update({ featured_image_url: imageUrl })
+          .eq('id', articleId);
+
+        if (updateError) {
+          console.error('Failed to update article featured_image_url:', updateError);
+        } else {
+          console.log('Successfully updated article featured_image_url:', imageUrl);
+        }
+      } catch (updateErr) {
+        console.error('Error updating article featured_image_url:', updateErr);
+      }
+
       // Wait a moment for the database to be updated, then call success callback
       setTimeout(() => {
         options.onSuccess?.(articleId, imageUrl);
