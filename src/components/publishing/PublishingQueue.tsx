@@ -261,9 +261,9 @@ const PublishingQueueContent = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-white">Loading publishing queue...</div>
+      <div className="min-h-screen bg-background p-4">
+        <div className="flex items-center justify-center h-32">
+          <div className="text-muted-foreground text-sm">Loading publishing queue...</div>
         </div>
       </div>
     );
@@ -272,198 +272,182 @@ const PublishingQueueContent = () => {
   const allQueueIds = queueItems.map(item => item.id);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-6">
+    <div className="min-h-screen bg-background p-4">
       {/* Header Section */}
-      <div className="mb-8">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
-          <div className="flex items-center gap-4">
-            <h1 className="text-4xl font-bold text-white mb-2 flex items-center gap-3">
-              📊 Publishing Queue ({queueItems.length})
+      <div className="mb-4">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-3">
+            <h1 className="text-lg font-normal text-gray-200">
+              Publishing Queue ({queueItems.length})
             </h1>
             {queueItems.length > 0 && (
               <BulkSelectAllCheckbox allIds={allQueueIds} />
             )}
-            <p className="text-gray-300 text-lg">Manage and control your content publication</p>
           </div>
           
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Button variant="outline" className="border-white/20 text-white hover:bg-white/10">
-              <Settings className="w-4 h-4 mr-2" />
-              Publishing Settings
+          <div className="flex gap-2">
+            <Button variant="ghost" size="sm" className="text-gray-400 hover:text-gray-200 h-8 px-3">
+              <Settings className="w-3 h-3 mr-1" />
+              Settings
             </Button>
-            <Button variant="outline" className="border-white/20 text-white hover:bg-white/10">
-              <Calendar className="w-4 h-4 mr-2" />
-              Schedule View
+            <Button variant="ghost" size="sm" className="text-gray-400 hover:text-gray-200 h-8 px-3">
+              <Calendar className="w-3 h-3 mr-1" />
+              Schedule
             </Button>
           </div>
         </div>
 
         {/* Quick Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-          <Card className="bg-white/5 backdrop-blur-md border-white/10">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-gray-400 text-sm">Ready to Publish</p>
-                  <p className="text-2xl font-bold text-white">{stats.total_ready}</p>
-                </div>
-                <CheckCircle className="w-8 h-8 text-green-400" />
+        <div className="grid grid-cols-4 gap-3 mb-4">
+          <div className="bg-card border border-border rounded p-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-muted-foreground">Ready</p>
+                <p className="text-sm font-medium text-foreground">{stats.total_ready}</p>
               </div>
-            </CardContent>
-          </Card>
+              <CheckCircle className="w-4 h-4 text-muted-foreground" />
+            </div>
+          </div>
           
-          <Card className="bg-white/5 backdrop-blur-md border-white/10">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-gray-400 text-sm">Scheduled</p>
-                  <p className="text-2xl font-bold text-white">{stats.total_scheduled}</p>
-                </div>
-                <Clock className="w-8 h-8 text-blue-400" />
+          <div className="bg-card border border-border rounded p-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-muted-foreground">Scheduled</p>
+                <p className="text-sm font-medium text-foreground">{stats.total_scheduled}</p>
               </div>
-            </CardContent>
-          </Card>
+              <Clock className="w-4 h-4 text-muted-foreground" />
+            </div>
+          </div>
           
-          <Card className="bg-white/5 backdrop-blur-md border-white/10">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-gray-400 text-sm">Published Today</p>
-                  <p className="text-2xl font-bold text-white">{stats.published_today}</p>
-                </div>
-                <TrendingUp className="w-8 h-8 text-purple-400" />
+          <div className="bg-card border border-border rounded p-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-muted-foreground">Today</p>
+                <p className="text-sm font-medium text-foreground">{stats.published_today}</p>
               </div>
-            </CardContent>
-          </Card>
+              <TrendingUp className="w-4 h-4 text-muted-foreground" />
+            </div>
+          </div>
 
-          <Card className="bg-white/5 backdrop-blur-md border-white/10">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-gray-400 text-sm">Next Publication</p>
-                  <p className="text-sm font-medium text-white">
-                    {stats.next_publication ? formatDate(stats.next_publication) : 'None scheduled'}
-                  </p>
-                </div>
-                <Target className="w-8 h-8 text-orange-400" />
+          <div className="bg-card border border-border rounded p-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-muted-foreground">Next</p>
+                <p className="text-xs text-foreground">
+                  {stats.next_publication ? formatDate(stats.next_publication) : 'None'}
+                </p>
               </div>
-            </CardContent>
-          </Card>
+              <Target className="w-4 h-4 text-muted-foreground" />
+            </div>
+          </div>
         </div>
       </div>
 
 
       {/* Main Content Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="bg-white/5 border-white/10">
-          <TabsTrigger value="queue" className="data-[state=active]:bg-white/10 data-[state=active]:text-white">
-            📋 Queue List
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-3">
+        <TabsList className="bg-muted h-8">
+          <TabsTrigger value="queue" className="text-xs h-6 px-3">
+            Queue
           </TabsTrigger>
-          <TabsTrigger value="smart-scheduler" className="data-[state=active]:bg-white/10 data-[state=active]:text-white">
-            🧠 Smart Scheduler
+          <TabsTrigger value="smart-scheduler" className="text-xs h-6 px-3">
+            Smart
           </TabsTrigger>
-          <TabsTrigger value="calendar" className="data-[state=active]:bg-white/10 data-[state=active]:text-white">
-            📅 Calendar View
+          <TabsTrigger value="calendar" className="text-xs h-6 px-3">
+            Calendar
           </TabsTrigger>
-          <TabsTrigger value="timeline" className="data-[state=active]:bg-white/10 data-[state=active]:text-white">
-            ⏱️ Timeline
+          <TabsTrigger value="timeline" className="text-xs h-6 px-3">
+            Timeline
           </TabsTrigger>
-          <TabsTrigger value="frequency" className="data-[state=active]:bg-white/10 data-[state=active]:text-white">
-            🔄 Frequency Rules
+          <TabsTrigger value="frequency" className="text-xs h-6 px-3">
+            Rules
           </TabsTrigger>
-          <TabsTrigger value="analytics" className="data-[state=active]:bg-white/10 data-[state=active]:text-white">
-            📊 Analytics
+          <TabsTrigger value="analytics" className="text-xs h-6 px-3">
+            Analytics
           </TabsTrigger>
-          <TabsTrigger value="settings" className="data-[state=active]:bg-white/10 data-[state=active]:text-white">
-            ⚙️ Settings
+          <TabsTrigger value="settings" className="text-xs h-6 px-3">
+            Settings
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="queue" className="space-y-4">
+        <TabsContent value="queue" className="space-y-2">
           {queueItems.length === 0 ? (
-            <Card className="bg-white/5 backdrop-blur-md border-white/10">
-              <CardContent className="p-8 text-center">
-                <div className="text-gray-400 mb-4">
-                  <Upload className="w-16 h-16 mx-auto mb-4 opacity-50" />
-                  <h3 className="text-xl font-semibold text-white mb-2">No Articles in Queue</h3>
-                  <p>Articles will appear here after final approval and banner generation.</p>
-                </div>
-              </CardContent>
-            </Card>
+            <div className="bg-card border border-border rounded p-6 text-center">
+              <div className="text-muted-foreground">
+                <Upload className="w-8 h-8 mx-auto mb-2 opacity-40" />
+                <p className="text-sm">No articles in queue</p>
+                <p className="text-xs mt-1">Articles appear here after final approval.</p>
+              </div>
+            </div>
           ) : (
             queueItems.map((item) => (
-              <Card key={item.id} className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all">
-                <CardContent className="p-6">
-                  <div className="flex items-start gap-4">
-                    <BulkSelectionCheckbox 
-                      itemId={item.id} 
-                      variant="list"
-                      className="flex-shrink-0 mt-1"
-                    />
-                    
-                    <div className="flex-1">
-                      <div className="flex items-start justify-between mb-3">
-                        <div className="flex-1">
-                          <h3 className="text-lg font-semibold text-white mb-1 line-clamp-2">
-                            📄 {item.article.title}
-                          </h3>
-                          <div className="flex items-center gap-4 text-sm text-gray-400 mb-2">
-                            <span>🎬 Source: {item.article.video_title}</span>
-                            <span>⏱️ Added: {formatDate(item.created_at)}</span>
-                            <span>📝 Status: {item.article.workflow_stage}</span>
-                          </div>
-                        </div>
-                        
-                        <div className="flex items-center gap-2">
-                          {getStatusBadge(item.status)}
-                          
-                          {/* Individual Remove Button */}
-                          <Button 
-                            size="sm" 
-                            variant="ghost" 
-                            className="text-red-400 hover:text-red-300 hover:bg-red-500/10 p-1"
-                            onClick={() => handleRemoveFromQueue([item.id])}
-                            title="Remove from queue"
-                          >
-                            <X className="w-4 h-4" />
-                          </Button>
+              <div key={item.id} className="bg-card border border-border rounded p-3 hover:bg-muted/50">
+                <div className="flex items-start gap-3">
+                  <BulkSelectionCheckbox 
+                    itemId={item.id} 
+                    variant="list"
+                    className="flex-shrink-0 mt-0.5"
+                  />
+                  
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-sm font-normal text-foreground mb-1 line-clamp-1">
+                          {item.article.title}
+                        </h3>
+                        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                          <span>Source: {item.article.video_title}</span>
+                          <span>Added: {formatDate(item.created_at)}</span>
                         </div>
                       </div>
+                      
+                      <div className="flex items-center gap-2 ml-2">
+                        {getStatusBadge(item.status)}
+                        <Button 
+                          size="sm" 
+                          variant="ghost" 
+                          className="text-muted-foreground hover:text-destructive h-6 w-6 p-0"
+                          onClick={() => handleRemoveFromQueue([item.id])}
+                          title="Remove from queue"
+                        >
+                          <X className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    </div>
 
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4 text-sm text-gray-300">
-                          <span>⏰ Scheduled: {formatDate(item.scheduled_date)}</span>
-                          <span>🎯 Method: {item.publish_method}</span>
-                        </div>
-                        
-                        <div className="flex items-center gap-2">
-                          <Button 
-                            size="sm" 
-                            variant="outline" 
-                            className="border-white/20 text-white hover:bg-white/10"
-                            onClick={() => handlePublishNow([item.id])}
-                          >
-                            <Upload className="w-4 h-4 mr-1" />
-                            Publish Now
-                          </Button>
-                          <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10">
-                            <Clock className="w-4 h-4 mr-1" />
-                            Schedule
-                          </Button>
-                          <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10">
-                            <Edit className="w-4 h-4 mr-1" />
-                            Edit
-                          </Button>
-                          <Button size="sm" variant="outline" className="border-white/20 text-white hover:bg-white/10">
-                            <Eye className="w-4 h-4 mr-1" />
-                            Preview
-                          </Button>
-                        </div>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                        <span>Scheduled: {formatDate(item.scheduled_date)}</span>
+                        <span>Method: {item.publish_method}</span>
+                      </div>
+                      
+                      <div className="flex items-center gap-1">
+                        <Button 
+                          size="sm" 
+                          variant="outline" 
+                          className="h-6 px-2 text-xs"
+                          onClick={() => handlePublishNow([item.id])}
+                        >
+                          <Upload className="w-3 h-3 mr-1" />
+                          Publish
+                        </Button>
+                        <Button size="sm" variant="ghost" className="h-6 px-2 text-xs text-muted-foreground">
+                          <Clock className="w-3 h-3 mr-1" />
+                          Schedule
+                        </Button>
+                        <Button size="sm" variant="ghost" className="h-6 px-2 text-xs text-muted-foreground">
+                          <Edit className="w-3 h-3 mr-1" />
+                          Edit
+                        </Button>
+                        <Button size="sm" variant="ghost" className="h-6 px-2 text-xs text-muted-foreground">
+                          <Eye className="w-3 h-3 mr-1" />
+                          Preview
+                        </Button>
                       </div>
                     </div>
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             ))
           )}
         </TabsContent>
@@ -490,33 +474,27 @@ const PublishingQueueContent = () => {
         </TabsContent>
 
         <TabsContent value="calendar">
-          <Card className="bg-white/5 backdrop-blur-md border-white/10">
-            <CardContent className="p-8 text-center">
-              <Calendar className="w-16 h-16 mx-auto mb-4 text-blue-400" />
-              <h3 className="text-xl font-semibold text-white mb-2">Calendar View</h3>
-              <p className="text-gray-400">Publishing calendar will be implemented here.</p>
-            </CardContent>
-          </Card>
+          <div className="bg-card border border-border rounded p-6 text-center">
+            <Calendar className="w-8 h-8 mx-auto mb-2 text-muted-foreground opacity-40" />
+            <p className="text-sm font-normal text-foreground mb-1">Calendar View</p>
+            <p className="text-xs text-muted-foreground">Publishing calendar will be implemented here.</p>
+          </div>
         </TabsContent>
 
         <TabsContent value="analytics">
-          <Card className="bg-white/5 backdrop-blur-md border-white/10">
-            <CardContent className="p-8 text-center">
-              <BarChart3 className="w-16 h-16 mx-auto mb-4 text-purple-400" />
-              <h3 className="text-xl font-semibold text-white mb-2">Publishing Analytics</h3>
-              <p className="text-gray-400">Detailed analytics and performance metrics will be shown here.</p>
-            </CardContent>
-          </Card>
+          <div className="bg-card border border-border rounded p-6 text-center">
+            <BarChart3 className="w-8 h-8 mx-auto mb-2 text-muted-foreground opacity-40" />
+            <p className="text-sm font-normal text-foreground mb-1">Publishing Analytics</p>
+            <p className="text-xs text-muted-foreground">Analytics and performance metrics will be shown here.</p>
+          </div>
         </TabsContent>
 
         <TabsContent value="settings">
-          <Card className="bg-white/5 backdrop-blur-md border-white/10">
-            <CardContent className="p-8 text-center">
-              <Settings className="w-16 h-16 mx-auto mb-4 text-orange-400" />
-              <h3 className="text-xl font-semibold text-white mb-2">Publishing Settings</h3>
-              <p className="text-gray-400">WordPress configuration and publishing rules will be configured here.</p>
-            </CardContent>
-          </Card>
+          <div className="bg-card border border-border rounded p-6 text-center">
+            <Settings className="w-8 h-8 mx-auto mb-2 text-muted-foreground opacity-40" />
+            <p className="text-sm font-normal text-foreground mb-1">Publishing Settings</p>
+            <p className="text-xs text-muted-foreground">WordPress configuration and publishing rules.</p>
+          </div>
         </TabsContent>
       </Tabs>
     </div>
