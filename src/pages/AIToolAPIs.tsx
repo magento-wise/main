@@ -633,6 +633,51 @@ const AIToolAPIs = () => {
 
     setAddingKey(groupName);
     try {
+      // First check if the key already exists
+      const { data: existingKeys, error: checkError } = await supabase
+        .from('platform_api_keys')
+        .select('id, status')
+        .eq('provider', 'youtube')
+        .eq('api_key', keyData.key.trim());
+
+      if (checkError) throw checkError;
+
+      if (existingKeys && existingKeys.length > 0) {
+        const existingKey = existingKeys[0];
+        
+        if (existingKey.status === 'active') {
+          toast({
+            title: "Key Already Exists",
+            description: "This YouTube API key is already active in the system",
+            variant: "destructive"
+          });
+          return;
+        } else {
+          // Key exists but is inactive - offer to reactivate
+          const { error: updateError } = await supabase
+            .from('platform_api_keys')
+            .update({ 
+              status: 'active',
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', existingKey.id);
+
+          if (updateError) throw updateError;
+
+          toast({
+            title: "Key Reactivated",
+            description: "Existing YouTube API key has been reactivated successfully"
+          });
+          
+          // Reset form and reload data
+          setShowAddForm(prev => ({ ...prev, [groupName]: false }));
+          setNewApiKeys(prev => ({ ...prev, [groupName]: { provider: 'youtube', name: '', key: '' } }));
+          await loadApiKeysWithValidation();
+          return;
+        }
+      }
+
+      // Key doesn't exist, add it
       const { error } = await supabase
         .from('platform_api_keys')
         .insert({
@@ -654,13 +699,23 @@ const AIToolAPIs = () => {
       setNewApiKeys(prev => ({ ...prev, [groupName]: { provider: 'youtube', name: '', key: '' } }));
       
       await loadApiKeysWithValidation();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error adding YouTube API key:', error);
-      toast({
-        title: "Error",
-        description: "Failed to add YouTube API key",
-        variant: "destructive"
-      });
+      
+      // Handle specific error cases
+      if (error.code === '23505') {
+        toast({
+          title: "Duplicate Key",
+          description: "This YouTube API key already exists in the system",
+          variant: "destructive"
+        });
+      } else {
+        toast({
+          title: "Error",
+          description: error.message || "Failed to add YouTube API key",
+          variant: "destructive"
+        });
+      }
     } finally {
       setAddingKey(null);
     }
