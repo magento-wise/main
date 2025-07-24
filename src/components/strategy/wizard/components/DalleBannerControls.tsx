@@ -3,7 +3,7 @@ import React from 'react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Sparkles, Download, RefreshCw, Loader2 } from 'lucide-react';
+import { Sparkles, Download, RefreshCw, Loader2, Eye } from 'lucide-react';
 import { validateOpenAIApiKey } from '@/utils/apiValidation';
 import { toast } from '@/hooks/use-toast';
 
@@ -15,6 +15,7 @@ interface DalleBannerControlsProps {
   onGenerate: () => void;
   onDownload: () => void;
   onReset: () => void;
+  onReview: () => void;
   isGenerating: boolean;
   hasGeneratedImage: boolean;
   disabled?: boolean;
@@ -28,6 +29,7 @@ const DalleBannerControls: React.FC<DalleBannerControlsProps> = ({
   onGenerate,
   onDownload,
   onReset,
+  onReview,
   isGenerating,
   hasGeneratedImage,
   disabled = false
@@ -73,6 +75,14 @@ const DalleBannerControls: React.FC<DalleBannerControlsProps> = ({
         </Button>
         {hasGeneratedImage && (
           <>
+            <Button
+              onClick={onReview}
+              variant="outline"
+              className="border-white/20 text-white hover:bg-white/10"
+              disabled={isGenerating}
+            >
+              <Eye className="w-4 h-4" />
+            </Button>
             <Button
               onClick={onDownload}
               variant="outline"

@@ -8,7 +8,8 @@ import {
   AlertTriangle, 
   Loader2,
   Download,
-  ZoomIn
+  ZoomIn,
+  Eye
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useArticleBanners, ArticleBanner } from '@/hooks/useArticleBanners';
@@ -250,6 +251,17 @@ export const ArticleBannerThumbnail = ({
             <Badge className="absolute -top-1 -right-1 bg-red-600 text-white text-xs px-1">!</Badge>
           )}
         </div>
+
+        {/* Review button */}
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => setShowFullSize(true)}
+          className="border-white/20 text-white hover:bg-white/10"
+          title="Review banner"
+        >
+          <Eye className="w-3 h-3" />
+        </Button>
 
         {/* Regenerate button */}
         <Button
