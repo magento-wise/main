@@ -1430,6 +1430,7 @@ export type Database = {
           quota_reset_at: string | null
           status: Database["public"]["Enums"]["api_key_status"]
           updated_at: string
+          user_id: string | null
         }
         Insert: {
           api_key: string
@@ -1446,6 +1447,7 @@ export type Database = {
           quota_reset_at?: string | null
           status?: Database["public"]["Enums"]["api_key_status"]
           updated_at?: string
+          user_id?: string | null
         }
         Update: {
           api_key?: string
@@ -1462,6 +1464,7 @@ export type Database = {
           quota_reset_at?: string | null
           status?: Database["public"]["Enums"]["api_key_status"]
           updated_at?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -1742,6 +1745,7 @@ export type Database = {
           source_module: string | null
           status: string | null
           updated_at: string | null
+          user_id: string | null
         }
         Insert: {
           api_key: string
@@ -1762,6 +1766,7 @@ export type Database = {
           source_module?: string | null
           status?: string | null
           updated_at?: string | null
+          user_id?: string | null
         }
         Update: {
           api_key?: string
@@ -1782,6 +1787,7 @@ export type Database = {
           source_module?: string | null
           status?: string | null
           updated_at?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }

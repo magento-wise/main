@@ -605,7 +605,8 @@ const AIToolAPIs = () => {
           api_key: integration.apiKey,
           notes: integration.name,
           status: 'active',
-          priority: 1
+          priority: 1,
+          user_id: user.id
         });
 
       if (error) throw error;
@@ -694,7 +695,8 @@ const AIToolAPIs = () => {
           provider: 'youtube',
           api_key: keyData.key.trim(),
           daily_quota_limit: 10000,
-          status: 'active'
+          status: 'active',
+          user_id: user.id
         });
 
       if (error) throw error;
