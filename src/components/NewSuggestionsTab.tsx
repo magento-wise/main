@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ChevronDown, ChevronUp, Play, Clock, Calendar, Check, X, Zap } from 'lucide-react';
+import { ChevronDown, ChevronUp, Play, Clock, Calendar, Check, X, Zap, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatVideoDuration } from '@/utils/timeFormat';
 import { BulkSelectionProvider } from '@/contexts/BulkSelectionContext';
@@ -387,21 +387,29 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                       </div>
                       
                        <div className="flex items-center space-x-4 text-sm text-[#A5A5A5]">
-                         <div className="flex items-center space-x-1">
-                           <Play className="h-3 w-3" />
-                           <span>{preview.channel_name}</span>
-                         </div>
-                         <div className="flex items-center space-x-1">
-                           <Clock className="h-3 w-3" />
-                           <span>{formatDuration(preview.video_duration)}</span>
-                         </div>
-                         {videoUploadDates[preview.video_id] && (
-                           <div className="flex items-center space-x-1">
-                             <Calendar className="h-3 w-3" />
-                             <span>{formatDate(videoUploadDates[preview.video_id])}</span>
-                           </div>
-                         )}
-                       </div>
+                          <div className="flex items-center space-x-1">
+                            <Play className="h-3 w-3" />
+                            <span>{preview.channel_name}</span>
+                          </div>
+                          <div className="flex items-center space-x-1">
+                            <Clock className="h-3 w-3" />
+                            <span>{formatDuration(preview.video_duration)}</span>
+                          </div>
+                        </div>
+                        
+                        {/* Date Information - Two dates */}
+                        <div className="flex flex-col gap-1 text-xs text-[#A5A5A5]">
+                          {videoUploadDates[preview.video_id] && (
+                            <div className="flex items-center space-x-1">
+                              <Upload className="h-3 w-3" />
+                              <span>YouTube: {formatDate(videoUploadDates[preview.video_id])}</span>
+                            </div>
+                          )}
+                          <div className="flex items-center space-x-1">
+                            <Calendar className="h-3 w-3" />
+                            <span>Preview: {formatDate(preview.created_at)}</span>
+                          </div>
+                        </div>
                     </div>
                   </div>
                 </CardHeader>
