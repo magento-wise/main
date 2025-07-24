@@ -347,15 +347,7 @@ export type Database = {
           user_id?: string
           validation_status?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "fk_api_key_validations_user_api_keys"
-            columns: ["api_key_id"]
-            isOneToOne: false
-            referencedRelation: "user_api_keys"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       article_banners: {
         Row: {
@@ -2762,17 +2754,17 @@ export type Database = {
         }
         Relationships: []
       }
-      user_api_keys: {
+      user_api_keys_backup: {
         Row: {
-          api_key: string
+          api_key: string | null
           api_name: string | null
-          api_provider: string
-          created_at: string
+          api_provider: string | null
+          created_at: string | null
           daily_limit: number | null
           daily_usage: number | null
           error_count: number | null
-          id: string
-          is_active: boolean
+          id: string | null
+          is_active: boolean | null
           last_error: string | null
           last_used_at: string | null
           metadata: Json | null
@@ -2781,20 +2773,20 @@ export type Database = {
           quota_reset_at: string | null
           response_time_ms: number | null
           status: string | null
-          updated_at: string
+          updated_at: string | null
           usage_count: number | null
-          user_id: string
+          user_id: string | null
         }
         Insert: {
-          api_key: string
+          api_key?: string | null
           api_name?: string | null
-          api_provider: string
-          created_at?: string
+          api_provider?: string | null
+          created_at?: string | null
           daily_limit?: number | null
           daily_usage?: number | null
           error_count?: number | null
-          id?: string
-          is_active?: boolean
+          id?: string | null
+          is_active?: boolean | null
           last_error?: string | null
           last_used_at?: string | null
           metadata?: Json | null
@@ -2803,20 +2795,20 @@ export type Database = {
           quota_reset_at?: string | null
           response_time_ms?: number | null
           status?: string | null
-          updated_at?: string
+          updated_at?: string | null
           usage_count?: number | null
-          user_id: string
+          user_id?: string | null
         }
         Update: {
-          api_key?: string
+          api_key?: string | null
           api_name?: string | null
-          api_provider?: string
-          created_at?: string
+          api_provider?: string | null
+          created_at?: string | null
           daily_limit?: number | null
           daily_usage?: number | null
           error_count?: number | null
-          id?: string
-          is_active?: boolean
+          id?: string | null
+          is_active?: boolean | null
           last_error?: string | null
           last_used_at?: string | null
           metadata?: Json | null
@@ -2825,9 +2817,9 @@ export type Database = {
           quota_reset_at?: string | null
           response_time_ms?: number | null
           status?: string | null
-          updated_at?: string
+          updated_at?: string | null
           usage_count?: number | null
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -3203,38 +3195,38 @@ export type Database = {
         }
         Relationships: []
       }
-      youtube_api_keys: {
+      youtube_api_keys_backup: {
         Row: {
-          api_key: string
+          api_key: string | null
           created_at: string | null
           daily_quota_limit: number | null
           daily_quota_used: number | null
           error_count: number | null
-          id: string
+          id: string | null
           is_active: boolean | null
           last_error: string | null
           last_used_at: string | null
           updated_at: string | null
         }
         Insert: {
-          api_key: string
+          api_key?: string | null
           created_at?: string | null
           daily_quota_limit?: number | null
           daily_quota_used?: number | null
           error_count?: number | null
-          id?: string
+          id?: string | null
           is_active?: boolean | null
           last_error?: string | null
           last_used_at?: string | null
           updated_at?: string | null
         }
         Update: {
-          api_key?: string
+          api_key?: string | null
           created_at?: string | null
           daily_quota_limit?: number | null
           daily_quota_used?: number | null
           error_count?: number | null
-          id?: string
+          id?: string | null
           is_active?: boolean | null
           last_error?: string | null
           last_used_at?: string | null
@@ -3448,45 +3440,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      rotation_api_keys: {
-        Row: {
-          api_key_masked: string | null
-          created_at: string | null
-          daily_quota_limit: number | null
-          daily_quota_used: number | null
-          error_count: number | null
-          id: string | null
-          last_used_at: string | null
-          provider: string | null
-          status: string | null
-          updated_at: string | null
-        }
-        Insert: {
-          api_key_masked?: never
-          created_at?: string | null
-          daily_quota_limit?: number | null
-          daily_quota_used?: number | null
-          error_count?: number | null
-          id?: string | null
-          last_used_at?: string | null
-          provider?: never
-          status?: never
-          updated_at?: string | null
-        }
-        Update: {
-          api_key_masked?: never
-          created_at?: string | null
-          daily_quota_limit?: number | null
-          daily_quota_used?: number | null
-          error_count?: number | null
-          id?: string | null
-          last_used_at?: string | null
-          provider?: never
-          status?: never
-          updated_at?: string | null
-        }
-        Relationships: []
       }
     }
     Functions: {
