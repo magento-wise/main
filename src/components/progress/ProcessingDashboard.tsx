@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import ProgressTracker from './ProgressTracker';
 import { Clock, CheckCircle, AlertCircle, FileText, RefreshCw } from 'lucide-react';
 import { useArticlePipeline } from '@/hooks/useArticlePipeline';
+import { useProcessingArticles } from '@/hooks/useProcessingArticles';
 import { Button } from '@/components/ui/button';
 import { ScriptSummarySection } from '@/components/content-dashboard/ScriptSummarySection';
 import { toast } from '@/hooks/use-toast';
@@ -52,7 +53,14 @@ const ProcessingDashboard: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [tabLoading, setTabLoading] = useState(false);
   const [processingActions, setProcessingActions] = useState<Set<string>>(new Set());
-  const pipeline = useArticlePipeline(() => fetchArticles());
+  
+  const { addProcessingArticle } = useProcessingArticles();
+  
+  const handleProcessingStart = (id: string, title: string, previewId: string, customerId: string) => {
+    addProcessingArticle(id, title, previewId, customerId);
+  };
+  
+  const pipeline = useArticlePipeline(() => fetchArticles(), handleProcessingStart);
 
   // Handle tab switching with loading state
   const handleTabChange = async (newTab: string) => {

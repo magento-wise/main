@@ -2,9 +2,11 @@ import { useState, useEffect } from 'react';
 import { ArticleTable } from './ArticleTable';
 import { BulkActionsBar } from './BulkActionsBar';
 import ArticleWorkflowCard from '../pipeline/ArticleWorkflowCard';
+import { LiveProcessingCard } from './LiveProcessingCard';
 import { useArticleData } from '@/hooks/useArticleData';
 import { useBulkArticleOperations } from '@/hooks/useBulkArticleOperations';
 import { useArticleOperations } from '@/hooks/useArticleOperations';
+import { useProcessingArticles } from '@/hooks/useProcessingArticles';
 import { useAuth } from '@/hooks/useAuth';
 import { Article } from '@/types/article';
 
@@ -34,6 +36,12 @@ const ArticleList = ({
   const [filteredArticles, setFilteredArticles] = useState<Article[]>([]);
   const [channelOptions, setChannelOptions] = useState<any[]>([]);
   const { user } = useAuth();
+
+  const {
+    processingArticles,
+    addProcessingArticle,
+    removeProcessingArticle
+  } = useProcessingArticles();
 
   const {
     articles,
@@ -136,6 +144,22 @@ const ArticleList = ({
     console.log('Viewing article:', article);
   };
 
+  // Handle processing article events
+  const handleProcessingComplete = (articleId: string) => {
+    removeProcessingArticle(articleId);
+    loadArticles(); // Refresh to show the completed article
+  };
+
+  const handleProcessingError = (articleId: string, error: string) => {
+    console.error('Processing failed for article:', articleId, error);
+    // Keep the card visible but in error state
+  };
+
+  const handleProcessingRetry = (articleId: string) => {
+    console.log('Retrying processing for article:', articleId);
+    // The LiveProcessingCard handles the retry logic internally
+  };
+
   const isAllSelected = selectedArticles.length === filteredArticles.length && filteredArticles.length > 0;
 
   if (loading) {
@@ -189,15 +213,33 @@ const ArticleList = ({
       )}
 
       {/* Workflow Cards Section - Articles awaiting final approval */}
-      {workflowArticles.length > 0 && (
+      {(workflowArticles.length > 0 || processingArticles.length > 0) && (
         <div className="space-y-4">
           <div className="flex items-center gap-2 mb-4">
             <h3 className="text-lg font-semibold text-white">Articles Awaiting Final Approval</h3>
             <div className="bg-purple-500/20 text-purple-400 px-2 py-1 rounded-full text-sm">
-              {workflowArticles.length} article{workflowArticles.length !== 1 ? 's' : ''}
+              {workflowArticles.length + processingArticles.length} article{(workflowArticles.length + processingArticles.length) !== 1 ? 's' : ''}
             </div>
           </div>
           <div className="grid gap-4 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-1">
+            {/* Live Processing Cards - Show at the top */}
+            {processingArticles.map((processingArticle) => (
+              <LiveProcessingCard
+                key={processingArticle.id}
+                article={{
+                  id: processingArticle.id,
+                  title: processingArticle.title,
+                  previewId: processingArticle.previewId,
+                  customerId: processingArticle.customerId,
+                  startedAt: processingArticle.timestamp
+                }}
+                onComplete={handleProcessingComplete}
+                onError={handleProcessingError}
+                onRetry={handleProcessingRetry}
+              />
+            ))}
+            
+            {/* Regular Workflow Cards */}
             {workflowArticles.map((article) => (
               <ArticleWorkflowCard
                 key={article.id}

@@ -3,6 +3,8 @@ import { useState, useEffect, useCallback } from 'react';
 interface ProcessingArticle {
   id: string;
   title: string;
+  previewId: string;
+  customerId: string;
   timestamp: number;
 }
 
@@ -10,10 +12,12 @@ export function useProcessingArticles() {
   const [processingArticles, setProcessingArticles] = useState<ProcessingArticle[]>([]);
 
   // Add article to processing list
-  const addProcessingArticle = useCallback((id: string, title: string) => {
+  const addProcessingArticle = useCallback((id: string, title: string, previewId: string, customerId: string) => {
     const processingArticle: ProcessingArticle = {
       id,
       title,
+      previewId,
+      customerId,
       timestamp: Date.now()
     };
     

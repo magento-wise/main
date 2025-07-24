@@ -11,7 +11,7 @@ interface ArticlePipelineActions {
   isProcessing: (id: string) => boolean;
 }
 
-export const useArticlePipeline = (refreshCallback?: () => void): ArticlePipelineActions => {
+export const useArticlePipeline = (refreshCallback?: () => void, onProcessingStart?: (id: string, title: string, previewId: string, customerId: string) => void): ArticlePipelineActions => {
   const [processingItems, setProcessingItems] = useState<Set<string>>(new Set());
 
   const setProcessing = useCallback((id: string, processing: boolean) => {
@@ -31,6 +31,18 @@ export const useArticlePipeline = (refreshCallback?: () => void): ArticlePipelin
     setProcessing(previewId, true);
     
     try {
+      // First, get the preview data to create the processing article
+      const { data: previewData, error: previewError } = await supabase
+        .from('article_previews')
+        .select('id, suggested_title, customer_id')
+        .eq('id', previewId)
+        .single();
+
+      if (previewError) {
+        console.error('❌ Failed to fetch preview data:', previewError);
+        throw previewError;
+      }
+
       // Use the new atomic approval function to avoid trigger conflicts
       console.log('📋 Calling atomic approval function...');
       const { data: result, error } = await supabase.rpc('approve_preview_safely', {
@@ -44,11 +56,23 @@ export const useArticlePipeline = (refreshCallback?: () => void): ArticlePipelin
 
       console.log('✅ Atomic approval succeeded:', result);
       
-      // Show success toast
+      // Create processing article immediately after approval
       const resultData = result as any;
+      const articleTitle = resultData?.preview_title || previewData?.suggested_title || 'Article';
+      
+      if (onProcessingStart && resultData?.article_id) {
+        onProcessingStart(
+          resultData.article_id,
+          articleTitle,
+          previewId,
+          previewData.customer_id
+        );
+      }
+      
+      // Show success toast
       toast({
         title: "Article approved successfully",
-        description: `"${resultData?.preview_title || 'Article'}" has been moved to generation queue`,
+        description: `"${articleTitle}" has been moved to generation queue`,
       });
 
       // Trigger refresh
@@ -65,7 +89,7 @@ export const useArticlePipeline = (refreshCallback?: () => void): ArticlePipelin
     } finally {
       setProcessing(previewId, false);
     }
-  }, [refreshCallback, setProcessing]);
+  }, [refreshCallback, setProcessing, onProcessingStart]);
 
   const approveArticle = useCallback(async (articleId: string) => {
     setProcessing(articleId, true);
