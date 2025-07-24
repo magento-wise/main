@@ -53,9 +53,9 @@ const DiagnosticQueries = () => {
 
       // Test 2: Direct API key query
       const { data: apiKeys, error: apiKeysError } = await supabase
-        .from('user_api_keys')
+        .from('platform_api_keys')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('status', 'active')
         .order('created_at', { ascending: false });
 
       diagnosticResults.push({
@@ -120,8 +120,8 @@ const DiagnosticQueries = () => {
 
       // Test 6: Active keys breakdown
       if (apiKeys && apiKeys.length > 0) {
-        const activeKeys = apiKeys.filter(key => key.is_active);
-        const providers = [...new Set(activeKeys.map(key => key.api_provider))];
+        const activeKeys = apiKeys.filter(key => key.status === 'active');
+        const providers = [...new Set(activeKeys.map(key => key.provider))];
         
         diagnosticResults.push({
           test: 'Active Keys Analysis',
@@ -133,7 +133,7 @@ const DiagnosticQueries = () => {
             providers,
             keysByProvider: providers.map(provider => ({
               provider,
-              count: activeKeys.filter(key => key.api_provider === provider).length
+              count: activeKeys.filter(key => key.provider === provider).length
             }))
           }
         });

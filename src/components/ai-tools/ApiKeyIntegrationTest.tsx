@@ -45,10 +45,9 @@ const ApiKeyIntegrationTest = () => {
       });
 
       const { data: userApiKeys, error: apiKeysError } = await supabase
-        .from('user_api_keys')
-        .select('id, api_provider, api_key, is_active, created_at, user_id')
-        .eq('user_id', user?.id)
-        .eq('is_active', true);
+        .from('platform_api_keys')
+        .select('id, provider, api_key, status, created_at')
+        .eq('status', 'active');
 
       if (apiKeysError) {
         testResults.push({
@@ -59,10 +58,10 @@ const ApiKeyIntegrationTest = () => {
         });
       } else {
         // Create key previews in JavaScript instead of SQL
-        const keysWithPreviews = userApiKeys.map(key => ({
+        const keysWithPreviews = userApiKeys?.map(key => ({
           ...key,
-          key_preview: key.api_key.substring(0, 10) + '...'
-        }));
+          key_preview: key.api_key?.substring(0, 10) + '...'
+        })) || [];
         
         testResults.push({
           step: '1. API Keys Storage',
@@ -118,9 +117,9 @@ const ApiKeyIntegrationTest = () => {
       });
 
       const { data: profileCheck, error: profileError } = await supabase
-        .from('user_api_keys')
+        .from('platform_api_keys')
         .select('count')
-        .eq('user_id', user?.id);
+        .eq('status', 'active');
 
       if (profileError) {
         testResults.push({

@@ -41,14 +41,26 @@ export const YouTubeApiKeyManager = () => {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('user_api_keys')
+        .from('platform_api_keys')
         .select('*')
-        .eq('user_id', user?.id)
-        .eq('api_provider', 'youtube')
+        .eq('provider', 'youtube')
+        .eq('status', 'active')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setApiKeys(data || []);
+      
+      // Transform data to match the expected interface
+      const transformedData = data?.map(key => ({
+        id: key.id,
+        api_key: key.api_key,
+        api_name: key.notes || 'YouTube API Key',
+        is_active: key.status === 'active',
+        created_at: key.created_at,
+        last_used_at: key.last_used_at,
+        usage_count: key.daily_quota_used || 0
+      })) || [];
+      
+      setApiKeys(transformedData);
     } catch (error) {
       console.error('Error loading YouTube API keys:', error);
       toast({
@@ -86,13 +98,13 @@ export const YouTubeApiKeyManager = () => {
 
       // Save to database
       const { error } = await supabase
-        .from('user_api_keys')
+        .from('platform_api_keys')
         .insert({
-          user_id: user?.id,
-          api_provider: 'youtube',
+          provider: 'youtube',
           api_key: newApiKey.trim(),
-          api_name: newApiName.trim(),
-          is_active: true
+          notes: newApiName.trim(),
+          status: 'active',
+          priority: 1
         });
 
       if (error) throw error;
@@ -122,10 +134,9 @@ export const YouTubeApiKeyManager = () => {
     setDeleting(keyId);
     try {
       const { error } = await supabase
-        .from('user_api_keys')
-        .delete()
-        .eq('id', keyId)
-        .eq('user_id', user?.id);
+        .from('platform_api_keys')
+        .update({ status: 'inactive' })
+        .eq('id', keyId);
 
       if (error) throw error;
 
