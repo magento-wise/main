@@ -15,14 +15,15 @@ export const YouTubeApiKeyManager = () => {
   const { isValidating, isSaving, deletingKeyId, saveApiKey, deleteApiKey } = useYouTubeApiKeyOperations();
   const [syncing, setSyncing] = useState(false);
 
-  // Fetch YouTube API keys
+  // Fetch YouTube API keys from platform_api_keys
   const { data: apiKeysData, refetch: refetchApiKeys } = useQuery({
     queryKey: ['youtubeApiKeys'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .select('*')
-        .eq('is_active', true)
+        .eq('provider', 'youtube')
+        .eq('status', 'active')
         .order('created_at', { ascending: false });
       
       if (error) throw error;
@@ -123,7 +124,10 @@ export const YouTubeApiKeyManager = () => {
         </div>
         
         <YouTubeApiKeyList
-          apiKeys={apiKeysData || []}
+          apiKeys={(apiKeysData || []).map(key => ({
+            ...key,
+            is_active: key.status === 'active'
+          }))}
           onDelete={handleDeleteApiKey}
           deletingKeyId={deletingKeyId}
         />
