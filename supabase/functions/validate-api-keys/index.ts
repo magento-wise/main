@@ -41,9 +41,9 @@ serve(async (req) => {
 
     // Get all active API keys that need validation
     const { data: apiKeys, error: fetchError } = await supabase
-      .from('user_api_keys')
-      .select('id, user_id, api_provider, api_key, created_at')
-      .eq('is_active', true);
+      .from('platform_api_keys')
+      .select('id, user_id, provider, api_key, created_at')
+      .eq('status', 'active');
 
     if (fetchError) {
       throw new Error(`Failed to fetch API keys: ${fetchError.message}`);
@@ -55,7 +55,7 @@ serve(async (req) => {
 
     // Process each API key
     for (const apiKey of apiKeys || []) {
-      console.log(`Validating ${apiKey.api_provider} key for user ${apiKey.user_id}...`);
+      console.log(`Validating ${apiKey.provider} key for user ${apiKey.user_id}...`);
       
       try {
         const result = await validateApiKey(apiKey);
@@ -64,12 +64,12 @@ serve(async (req) => {
         // Store validation result in database
         await storeValidationResult(supabase, result);
         
-        console.log(`${apiKey.api_provider} validation: ${result.isValid ? 'VALID' : 'INVALID'}`);
+        console.log(`${apiKey.provider} validation: ${result.isValid ? 'VALID' : 'INVALID'}`);
       } catch (error) {
-        console.error(`Error validating ${apiKey.api_provider}:`, error);
+        console.error(`Error validating ${apiKey.provider}:`, error);
         
         const errorResult: ApiKeyValidationResult = {
-          provider: apiKey.api_provider,
+          provider: apiKey.provider,
           keyId: apiKey.id,
           userId: apiKey.user_id,
           isValid: false,
@@ -129,7 +129,7 @@ async function validateApiKey(apiKey: any): Promise<ApiKeyValidationResult> {
     let isValid = false;
     let metadata = {};
     
-    switch (apiKey.api_provider) {
+    switch (apiKey.provider) {
       case 'openai':
         isValid = await validateOpenAI(apiKey.api_key);
         break;
@@ -145,13 +145,13 @@ async function validateApiKey(apiKey: any): Promise<ApiKeyValidationResult> {
         isValid = await validateResend(apiKey.api_key);
         break;
       default:
-        throw new Error(`Unsupported API provider: ${apiKey.api_provider}`);
+        throw new Error(`Unsupported API provider: ${apiKey.provider}`);
     }
     
     const responseTime = Math.round(performance.now() - startTime);
     
     return {
-      provider: apiKey.api_provider,
+      provider: apiKey.provider,
       keyId: apiKey.id,
       userId: apiKey.user_id,
       isValid,
@@ -161,7 +161,7 @@ async function validateApiKey(apiKey: any): Promise<ApiKeyValidationResult> {
   } catch (error) {
     const responseTime = Math.round(performance.now() - startTime);
     return {
-      provider: apiKey.api_provider,
+      provider: apiKey.provider,
       keyId: apiKey.id,
       userId: apiKey.user_id,
       isValid: false,
