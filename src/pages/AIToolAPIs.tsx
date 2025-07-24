@@ -1273,6 +1273,186 @@ const AIToolAPIs = () => {
           </TabsContent>
         </Tabs>
 
+        {/* YouTube API Keys Section */}
+        <Card className="bg-zinc-800 border-zinc-700 mt-8">
+          <CardHeader>
+            <CardTitle className="text-white flex items-center">
+              <Youtube className="w-5 h-5 mr-2 text-red-400" />
+              YouTube API Keys ({apiKeys.filter(key => key.api_provider === 'youtube').length})
+            </CardTitle>
+            <p className="text-gray-400 text-sm">
+              All YouTube Data API v3 keys in the system with their current status and usage
+            </p>
+          </CardHeader>
+          <CardContent>
+            {apiKeys.filter(key => key.api_provider === 'youtube').length === 0 ? (
+              <div className="text-center py-8">
+                <Youtube className="w-12 h-12 text-gray-600 mx-auto mb-4" />
+                <p className="text-gray-400 mb-4">No YouTube API keys found</p>
+                <Button
+                  onClick={() => setIsConnectModalOpen(true)}
+                  className="bg-red-600 hover:bg-red-700 text-white"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add YouTube API Key
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {apiKeys.filter(key => key.api_provider === 'youtube').map((key, index) => (
+                  <div key={key.id} className="bg-zinc-700 border border-zinc-600 rounded-lg p-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-3">
+                        <div className="text-lg font-medium text-white">
+                          YouTube API Key #{index + 1}
+                        </div>
+                        <Badge 
+                          variant={key.is_active ? "default" : "secondary"}
+                          className={`text-xs ${
+                            key.is_active 
+                              ? 'bg-green-600 text-white' 
+                              : 'bg-gray-600 text-gray-300'
+                          }`}
+                        >
+                          {key.is_active ? 'Active' : 'Inactive'}
+                        </Badge>
+                        <Badge 
+                          variant={
+                            key.validation_status === 'valid' 
+                              ? "default" 
+                              : key.validation_status === 'pending' 
+                                ? "secondary" 
+                                : "destructive"
+                          }
+                          className="text-xs"
+                        >
+                          {key.validation_status || 'Unknown'}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setShowKeys(prev => ({ ...prev, [key.id]: !prev[key.id] }))}
+                          className="text-gray-400 hover:text-white"
+                        >
+                          {showKeys[key.id] ? (
+                            <EyeOff className="w-4 h-4" />
+                          ) : (
+                            <Eye className="w-4 h-4" />
+                          )}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => deleteApiKey(key.id)}
+                          className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* API Key Display */}
+                    <div className="bg-zinc-800 rounded p-3 mb-3">
+                      <div className="flex items-center justify-between">
+                        <code className="text-sm text-gray-300 font-mono break-all">
+                          {showKeys[key.id] 
+                            ? key.api_key 
+                            : '•'.repeat(Math.min(key.api_key.length, 40))
+                          }
+                        </code>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            navigator.clipboard.writeText(key.api_key);
+                            toast({
+                              title: "Copied!",
+                              description: "API key copied to clipboard",
+                            });
+                          }}
+                          className="text-gray-400 hover:text-white ml-2"
+                        >
+                          <Copy className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* Usage Statistics */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-3">
+                      <div className="text-center">
+                        <div className="text-lg font-semibold text-white">
+                          {key.usage_count || 0}
+                        </div>
+                        <div className="text-xs text-gray-400">Daily Quota Used</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-lg font-semibold text-white">
+                          {key.failure_count || 0}
+                        </div>
+                        <div className="text-xs text-gray-400">Failures</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-lg font-semibold text-white">
+                          {key.last_used_at 
+                            ? new Date(key.last_used_at).toLocaleDateString()
+                            : 'Never'
+                          }
+                        </div>
+                        <div className="text-xs text-gray-400">Last Used</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-lg font-semibold text-white">
+                          {key.response_time_ms ? `${key.response_time_ms}ms` : 'N/A'}
+                        </div>
+                        <div className="text-xs text-gray-400">Response Time</div>
+                      </div>
+                    </div>
+
+                    {/* Error Message */}
+                    {key.error_message && (
+                      <div className="bg-red-900/20 border border-red-700/50 rounded p-3 mb-3">
+                        <div className="flex items-start gap-2">
+                          <AlertTriangle className="w-4 h-4 text-red-400 mt-0.5 flex-shrink-0" />
+                          <div>
+                            <div className="text-sm font-medium text-red-300 mb-1">Error</div>
+                            <div className="text-xs text-red-200">{key.error_message}</div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Timestamps */}
+                    <div className="flex justify-between text-xs text-gray-500">
+                      <span>Created: {new Date(key.created_at).toLocaleString()}</span>
+                      <span>
+                        Last Validated: {
+                          key.last_validated_at 
+                            ? new Date(key.last_validated_at).toLocaleString()
+                            : 'Never'
+                        }
+                      </span>
+                    </div>
+                  </div>
+                ))}
+                
+                {/* Add More Keys Button */}
+                <div className="text-center pt-4">
+                  <Button
+                    onClick={() => setIsConnectModalOpen(true)}
+                    variant="outline"
+                    className="border-zinc-600 text-gray-400 hover:text-white hover:bg-zinc-700"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Another YouTube API Key
+                  </Button>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         {/* YouTube API Key Management */}
         <div className="mt-8">
           <YouTubeApiKeyManager />
