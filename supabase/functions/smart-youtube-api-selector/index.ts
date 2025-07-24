@@ -72,64 +72,13 @@ Deno.serve(async (req) => {
       } else {
         console.warn('⚠️ No platform API keys with sufficient quota available')
       }
-    } else {
-      console.warn('⚠️ No active platform YouTube API keys found, falling back to legacy table')
     }
 
-    // Fallback to legacy youtube_api_keys table
-    const { data: apiKeys, error: keysError } = await supabase
-      .from('youtube_api_keys')
-      .select('*')
-      .eq('is_active', true)
-      .order('daily_quota_used', { ascending: true })
-      .limit(fallbackCount)
-
-    if (keysError) {
-      console.error('❌ Error fetching legacy API keys:', keysError)
-      return new Response(
-        JSON.stringify({ error: 'Failed to fetch API keys from all sources', success: false }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
-    if (!apiKeys || apiKeys.length === 0) {
-      console.warn('⚠️ No active YouTube API keys found in any table')
-      return new Response(
-        JSON.stringify({ error: 'No active API keys available', success: false }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
-    // Find keys with sufficient quota
-    const availableKeys = apiKeys.filter(key => 
-      (key.daily_quota_limit - key.daily_quota_used) >= requiredQuota
-    )
-
-    if (availableKeys.length === 0) {
-      console.warn('⚠️ No API keys with sufficient quota available')
-      return new Response(
-        JSON.stringify({ 
-          error: 'No API keys with sufficient quota available', 
-          success: false,
-          quotaExhausted: true 
-        }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
-    const selectedKey = availableKeys[0]
-    console.log(`✅ Selected legacy API key: ${selectedKey.id} (quota used: ${selectedKey.daily_quota_used}/${selectedKey.daily_quota_limit})`)
-
+    // No platform keys available
+    console.warn('⚠️ No active platform YouTube API keys found')
     return new Response(
-      JSON.stringify({
-        success: true,
-        primaryKey: selectedKey.api_key,
-        fallbackKeys: availableKeys.slice(1).map(key => key.api_key),
-        selectedKeyId: selectedKey.id,
-        quotaRemaining: selectedKey.daily_quota_limit - selectedKey.daily_quota_used,
-        keySource: 'legacy'
-      }),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      JSON.stringify({ error: 'No active API keys available', success: false }),
+      { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
 
   } catch (error) {

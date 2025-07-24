@@ -9,16 +9,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 
-interface ApiKeyEntry {
-  id: string;
-  api_key: string;
-  api_name: string;
-  is_active: boolean;
-  usage_count: number;
-  last_used_at: string | null;
-  created_at: string;
-}
-
 export const UserYouTubeApiKeyManager = () => {
   const { user } = useAuth();
   const [newApiKey, setNewApiKey] = useState('');
@@ -27,24 +17,27 @@ export const UserYouTubeApiKeyManager = () => {
   const [testingKeyId, setTestingKeyId] = useState<string | null>(null);
   const [deletingKeyId, setDeletingKeyId] = useState<string | null>(null);
 
-  // Fetch user's YouTube API keys
-  const { data: apiKeys, refetch } = useQuery({
+  // Fetch user's YouTube API keys from platform_api_keys
+  const apiKeysQuery = useQuery({
     queryKey: ['userYouTubeApiKeys', user?.id],
     queryFn: async () => {
       if (!user) return [];
       
       const { data, error } = await supabase
-        .from('user_api_keys')
+        .from('platform_api_keys')
         .select('*')
         .eq('user_id', user.id)
-        .eq('api_provider', 'youtube')
+        .eq('provider', 'youtube')
         .order('created_at', { ascending: false });
       
       if (error) throw error;
-      return data as ApiKeyEntry[];
+      return data || [];
     },
     enabled: !!user
   });
+
+  const apiKeys = apiKeysQuery.data;
+  const refetch = apiKeysQuery.refetch;
 
   const validateApiKey = async (apiKey: string): Promise<boolean> => {
     if (!apiKey.startsWith('AIza') || apiKey.length < 35) {
@@ -96,15 +89,18 @@ export const UserYouTubeApiKeyManager = () => {
         return;
       }
 
-      // Save to user_api_keys table
+      // Save to platform_api_keys table
       const { error } = await supabase
-        .from('user_api_keys')
+        .from('platform_api_keys')
         .insert({
           user_id: user.id,
+          provider: 'youtube',
           api_key: newApiKey.trim(),
-          api_provider: 'youtube',
-          api_name: keyName.trim() || 'YouTube Data API v3',
-          is_active: true
+          status: 'active',
+          daily_quota_limit: 10000,
+          daily_quota_used: 0,
+          source_module: 'user_manual',
+          notes: keyName.trim() || 'User manually added YouTube API key'
         });
 
       if (error) throw error;
@@ -161,8 +157,8 @@ export const UserYouTubeApiKeyManager = () => {
     setDeletingKeyId(keyId);
     try {
       const { error } = await supabase
-        .from('user_api_keys')
-        .delete()
+        .from('platform_api_keys')
+        .update({ status: 'inactive' })
         .eq('id', keyId)
         .eq('user_id', user?.id);
 
@@ -261,18 +257,18 @@ export const UserYouTubeApiKeyManager = () => {
                     <div className="flex-1">
                       <div className="flex items-center space-x-3">
                         <h5 className="text-white font-medium">
-                          {key.api_name}
+                          {key.notes || 'YouTube API Key'}
                         </h5>
                         <span className={`px-2 py-1 text-xs rounded-full ${
-                          key.is_active 
+                          key.status === 'active' 
                             ? 'bg-green-500/20 text-green-300' 
                             : 'bg-red-500/20 text-red-300'
                         }`}>
-                          {key.is_active ? 'Active' : 'Inactive'}
+                          {key.status === 'active' ? 'Active' : 'Inactive'}
                         </span>
                       </div>
                       <p className="text-gray-400 text-sm mt-1">
-                        Used {key.usage_count} times
+                        Quota: {key.daily_quota_used}/{key.daily_quota_limit}
                         {key.last_used_at && (
                           <> • Last used {new Date(key.last_used_at).toLocaleDateString()}</>
                         )}

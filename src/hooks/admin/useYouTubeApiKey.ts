@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { ApiKeyService } from '@/services/ApiKeyService';
 
 export const useYouTubeApiKey = () => {
   const [apiKey, setApiKey] = useState('');
@@ -30,52 +31,16 @@ export const useYouTubeApiKey = () => {
 
   const validateYouTubeApiKey = async (key: string): Promise<boolean> => {
     try {
-      // Get current user ID
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        console.error('No authenticated user found');
-        return false;
+      // Test YouTube API key directly
+      const response = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true&key=${key}`);
+      
+      if (response.ok) {
+        return true;
       }
-
-      // First save the key temporarily to test it via edge function
-      const { data: tempKey, error: insertError } = await supabase
-        .from('user_api_keys')
-        .insert({
-          user_id: user.id,
-          api_key: key.trim(),
-          api_provider: 'youtube',
-          api_name: 'YouTube Data API v3',
-          is_active: false // Keep inactive until validation passes
-        })
-        .select('id')
-        .single();
-
-      if (insertError || !tempKey) {
-        console.error('Error inserting temp API key:', insertError);
-        return false;
-      }
-
-      // Test the API key using the edge function
-      const { data: testResult, error: testError } = await supabase.functions.invoke('test-api-key', {
-        body: {
-          keyId: tempKey.id,
-          provider: 'youtube'
-        }
-      });
-
-      // Clean up the temporary key
-      await supabase
-        .from('user_api_keys')
-        .delete()
-        .eq('id', tempKey.id);
-
-      if (testError) {
-        console.error('Edge function test error:', testError);
-        return false;
-      }
-
-      console.log('YouTube API key test result:', testResult);
-      return testResult?.valid === true;
+      
+      // Even if mine=true fails, try a basic quota test
+      const testResponse = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&maxResults=1&q=test&key=${key}`);
+      return testResponse.ok;
     } catch (error) {
       console.error('Error validating YouTube API key:', error);
       return false;
@@ -118,10 +83,11 @@ export const useYouTubeApiKey = () => {
         return;
       }
 
-      // Check if this API key already exists
+      // Check if this API key already exists in platform_api_keys
       const { data: existingKey } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .select('id')
+        .eq('provider', 'youtube')
         .eq('api_key', apiKey.trim())
         .single();
 

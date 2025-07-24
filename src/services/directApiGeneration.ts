@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { ApiKeyService } from "./ApiKeyService";
 
 interface ApiKeys {
   openai?: string;
@@ -23,48 +24,27 @@ interface GenerationResult {
 export class DirectApiGeneration {
   
   /**
-   * Get stored API keys for the user (checks global owner keys first, then user-specific keys)
+   * Get stored API keys using unified ApiKeyService
    */
   static async getStoredApiKeys(userId: string): Promise<ApiKeys> {
-    // First, try to get global API keys from owner_config
-    const { data: ownerConfig, error: ownerError } = await supabase
-      .from('owner_config')
-      .select('openai_api_key, claude_api_key')
-      .limit(1)
-      .maybeSingle();
-    
-    if (ownerError) {
-      console.error('Error fetching owner config:', ownerError);
-    }
-    
-    // If we have global keys, use them
-    if (ownerConfig && (ownerConfig.openai_api_key || ownerConfig.claude_api_key)) {
-      console.log('Using global API keys from owner config');
+    try {
+      console.log('Fetching API keys using unified service for user:', userId);
+      
+      const [openaiResult, anthropicResult, youtubeResult] = await Promise.allSettled([
+        ApiKeyService.getApiKey('openai'),
+        ApiKeyService.getApiKey('anthropic'), 
+        ApiKeyService.getApiKey('youtube')
+      ]);
+
       return {
-        openai: ownerConfig.openai_api_key || undefined,
-        anthropic: ownerConfig.claude_api_key || undefined,
-        youtube: undefined // YouTube keys are still user-specific
+        openai: openaiResult.status === 'fulfilled' ? openaiResult.value?.apiKey : undefined,
+        anthropic: anthropicResult.status === 'fulfilled' ? anthropicResult.value?.apiKey : undefined,
+        youtube: youtubeResult.status === 'fulfilled' ? youtubeResult.value?.apiKey : undefined
       };
-    }
-    
-    // Fallback to user-specific API keys
-    console.log('No global keys found, checking user-specific keys for user:', userId);
-    const { data: keys, error } = await supabase
-      .from('user_api_keys')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('is_active', true);
-    
-    if (error) {
-      console.error('Error fetching user API keys:', error);
+    } catch (error) {
+      console.error('Error fetching API keys via unified service:', error);
       return {};
     }
-    
-    return {
-      openai: keys.find(k => k.api_provider === 'openai')?.api_key,
-      anthropic: keys.find(k => k.api_provider === 'anthropic')?.api_key,
-      youtube: keys.find(k => k.api_provider === 'youtube')?.api_key
-    };
   }
   
   /**
