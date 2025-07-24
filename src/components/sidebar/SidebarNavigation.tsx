@@ -12,13 +12,14 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { navigationItems, ownerOnlyItems, developerItems, promptsCenterItems, apiIntegrationsItems, backupItems } from './NavigationItems';
 import { useAuth } from '@/hooks/useAuth';
+import { useOwnerAccess } from '@/hooks/useOwnerAccess';
 
 export function SidebarNavigation() {
   const location = useLocation();
   const { user } = useAuth();
   
   // Check if current user is the owner
-  const isOwner = user?.email === 'yacov@ygl.co.il';
+  const { isOwner } = useOwnerAccess();
   
   console.log('🔍 SidebarNavigation: User:', user?.email, 'isOwner:', isOwner);
 

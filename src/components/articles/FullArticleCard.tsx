@@ -15,6 +15,7 @@ import {
   Star,
   Zap
 } from 'lucide-react';
+import { createSafeHTML } from '@/utils/htmlSanitizer';
 
 interface FullArticleCardProps {
   article: {
@@ -228,13 +229,13 @@ const FullArticleCard: React.FC<FullArticleCardProps> = ({
             <div className="prose prose-slate prose-invert max-w-none">
               <div 
                 className="text-slate-300 leading-relaxed whitespace-pre-line"
-                dangerouslySetInnerHTML={{
-                  __html: article.content
+                dangerouslySetInnerHTML={createSafeHTML(
+                  article.content
                     ?.replace(/\n\n/g, '</p><p>')
                     ?.replace(/^/, '<p>')
                     ?.replace(/$/, '</p>')
                     || ''
-                }}
+                )}
               />
             </div>
           </ScrollArea>

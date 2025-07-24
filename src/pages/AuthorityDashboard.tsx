@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -8,6 +7,8 @@ import { useNavigate } from 'react-router-dom';
 import { FileText, DollarSign, Timer, TrendingUp, CheckCircle, CheckCircle2, Inbox, Search, Eye, Zap, Sparkles, Clock, Image, Send, Play, Edit, User, ExternalLink, MoreVertical, Image as ImageIcon, List, Grid3X3, Calendar, Star, Trash2, RefreshCw, Settings, ChevronDown, ChevronUp, Info, X, Plus, Download, Palette, Lightbulb } from 'lucide-react';
 import { useArticleBannerGeneration } from '@/hooks/useArticleBannerGeneration';
 import { useRealtimeData } from '@/hooks/useRealtimeData';
+import { format } from 'date-fns';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { useDirectApiGeneration } from '@/hooks/useDirectApiGeneration';
 import { NewSuggestionsTab } from '@/components/NewSuggestionsTab';
@@ -18,6 +19,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { createSafeHTML } from '@/utils/htmlSanitizer';
 import { cn } from '@/lib/utils';
 import ArticleGenerationProgress from '@/components/ArticleGenerationProgress';
 import { formatVideoDuration } from '@/utils/timeFormat';
@@ -1802,9 +1804,9 @@ const AuthorityDashboard = () => {
           
           <ScrollArea className="h-[60vh] mt-4">
             <div className="prose prose-slate prose-invert max-w-none">
-              {reviewArticle?.content ? <div className="text-slate-300 leading-relaxed whitespace-pre-line" dangerouslySetInnerHTML={{
-              __html: reviewArticle.content?.replace(/\n\n/g, '</p><p>')?.replace(/^/, '<p>')?.replace(/$/, '</p>') || ''
-            }} /> : <div className="text-center py-12 text-slate-400">
+              {reviewArticle?.content ? <div className="text-slate-300 leading-relaxed whitespace-pre-line" dangerouslySetInnerHTML={createSafeHTML(
+              reviewArticle.content?.replace(/\n\n/g, '</p><p>')?.replace(/^/, '<p>')?.replace(/$/, '</p>') || ''
+            )} /> : <div className="text-center py-12 text-slate-400">
                   <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
                   <p>No content available yet.</p>
                   <p className="text-sm mt-2">The article is still being generated.</p>
@@ -1832,9 +1834,9 @@ const AuthorityDashboard = () => {
 
           <ScrollArea className="max-h-[70vh]">
             <div className="prose prose-slate prose-invert max-w-none">
-              {viewingArticle?.content ? <div className="text-slate-300 leading-relaxed" dangerouslySetInnerHTML={{
-              __html: viewingArticle.content
-            }} /> : <div className="text-center py-12 text-slate-400">
+              {viewingArticle?.content ? <div className="text-slate-300 leading-relaxed" dangerouslySetInnerHTML={createSafeHTML(
+              viewingArticle.content
+            )} /> : <div className="text-center py-12 text-slate-400">
                   <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
                   <p>No content available yet.</p>
                   <p className="text-sm mt-2">The article is still being generated.</p>

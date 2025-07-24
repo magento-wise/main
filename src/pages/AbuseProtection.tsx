@@ -8,6 +8,7 @@ import AlertsPanel from '@/components/abuse-protection/AlertsPanel';
 import AnalyticsCharts from '@/components/abuse-protection/AnalyticsCharts';
 import QuickActionsPanel from '@/components/abuse-protection/QuickActionsPanel';
 import { useAuth } from '@/hooks/useAuth';
+import { useOwnerAccess } from '@/hooks/useOwnerAccess';
 import { Shield, AlertTriangle } from 'lucide-react';
 
 const AbuseProtection = () => {
@@ -15,7 +16,7 @@ const AbuseProtection = () => {
   const [activeTab, setActiveTab] = useState('overview');
 
   // Check if current user is the owner
-  const isOwner = user?.email === 'yacov@ygl.co.il';
+  const { isOwner } = useOwnerAccess();
 
   if (!isOwner) {
     return (
