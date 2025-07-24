@@ -239,6 +239,7 @@ const AIToolAPIs = () => {
         .from('platform_api_keys')
         .select('*')
         .eq('status', 'active')
+        .eq('user_id', user.id)
         .order('created_at', { ascending: false });
 
       if (keysError) throw keysError;
@@ -249,6 +250,7 @@ const AIToolAPIs = () => {
         .select('*')
         .eq('provider', 'youtube')
         .eq('status', 'active')
+        .eq('user_id', user.id)
         .order('created_at', { ascending: false });
 
       if (youtubeError) throw youtubeError;
