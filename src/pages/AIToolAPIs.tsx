@@ -234,11 +234,11 @@ const AIToolAPIs = () => {
     try {
       setLoading(true);
       
-      // Load API keys from user_api_keys table
+      // Load API keys from platform_api_keys table
       const { data: userKeysData, error: keysError } = await supabase
-        .from('user_api_keys')
+        .from('platform_api_keys')
         .select('*')
-        .eq('user_id', user?.id)
+        .eq('status', 'active')
         .order('created_at', { ascending: false });
 
       if (keysError) throw keysError;

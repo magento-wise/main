@@ -24,14 +24,25 @@ export const useBannerApiKeys = () => {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('user_api_keys')
-        .select('id, api_provider, api_name, is_active, last_used_at, usage_count, created_at')
-        .eq('user_id', user.id)
-        .eq('api_provider', 'openai')
+        .from('platform_api_keys')
+        .select('id, provider, notes, status, last_used_at, daily_quota_used, created_at')
+        .eq('provider', 'openai')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setApiKeys(data || []);
+      
+      // Transform data to match the expected interface
+      const transformedData = data?.map(key => ({
+        id: key.id,
+        api_provider: key.provider,
+        api_name: key.notes,
+        is_active: key.status === 'active',
+        last_used_at: key.last_used_at,
+        usage_count: key.daily_quota_used || 0,
+        created_at: key.created_at
+      })) || [];
+      
+      setApiKeys(transformedData);
     } catch (error) {
       console.error('Error fetching API keys:', error);
       toast({
@@ -63,15 +74,15 @@ export const useBannerApiKeys = () => {
 
       // Save the API key
       const { error } = await supabase
-        .from('user_api_keys')
+        .from('platform_api_keys')
         .upsert([{
-          user_id: user.id,
-          api_provider: 'openai',
-          api_name: name || 'OpenAI API Key',
+          provider: 'openai',
+          notes: name || 'OpenAI API Key',
           api_key: apiKey,
-          is_active: true
+          status: 'active',
+          priority: 1
         }], {
-          onConflict: 'user_id,api_provider'
+          onConflict: 'provider'
         });
 
       if (error) throw error;
@@ -118,10 +129,9 @@ export const useBannerApiKeys = () => {
       
       // Get the API key
       const { data, error } = await supabase
-        .from('user_api_keys')
+        .from('platform_api_keys')
         .select('api_key')
         .eq('id', keyId)
-        .eq('user_id', user?.id)
         .single();
 
       if (error) throw error;
@@ -161,10 +171,9 @@ export const useBannerApiKeys = () => {
     try {
       setLoading(true);
       const { error } = await supabase
-        .from('user_api_keys')
-        .delete()
-        .eq('id', keyId)
-        .eq('user_id', user.id);
+        .from('platform_api_keys')
+        .update({ status: 'inactive' })
+        .eq('id', keyId);
 
       if (error) throw error;
 
