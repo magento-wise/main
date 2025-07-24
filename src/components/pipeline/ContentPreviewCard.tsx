@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle, XCircle, Eye, Calendar, Clock, User, Video } from 'lucide-react';
+import { CheckCircle, XCircle, Eye, Calendar, Clock, User, Video, Upload } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { YouTubeService } from '@/services/providers/YouTubeService';
 
 interface ContentPreviewCardProps {
   item: any;
@@ -13,6 +14,26 @@ interface ContentPreviewCardProps {
 
 const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ item, onUpdate }) => {
   const [isProcessing, setIsProcessing] = useState(false);
+  const [youtubeUploadDate, setYoutubeUploadDate] = useState<string | null>(null);
+
+  // Fetch YouTube upload date
+  useEffect(() => {
+    if (item.video_id && !youtubeUploadDate) {
+      const fetchUploadDate = async () => {
+        try {
+          const videoDetails = await YouTubeService.getVideoDetails(item.video_id);
+          setYoutubeUploadDate(videoDetails.snippet.publishedAt);
+        } catch (error) {
+          console.error(`Failed to fetch upload date for video ${item.video_id}:`, error);
+        }
+      };
+      fetchUploadDate();
+    }
+  }, [item.video_id, youtubeUploadDate]);
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString();
+  };
 
   const handleApprove = async () => {
     setIsProcessing(true);
@@ -95,9 +116,19 @@ const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ item, onUpdate 
                 <Clock className="w-4 h-4" />
                 <span>{formatDuration(item.video_duration)}</span>
               </div>
+            </div>
+            
+            {/* Date Information - Two dates */}
+            <div className="flex flex-col gap-1 mt-2 text-xs text-gray-400">
+              {youtubeUploadDate && (
+                <div className="flex items-center gap-1">
+                  <Upload className="w-3 h-3" />
+                  <span>YouTube: {formatDate(youtubeUploadDate)}</span>
+                </div>
+              )}
               <div className="flex items-center gap-1">
-                <Calendar className="w-4 h-4" />
-                <span>{new Date(item.created_at).toLocaleDateString()}</span>
+                <Calendar className="w-3 h-3" />
+                <span>Preview: {formatDate(item.created_at)}</span>
               </div>
             </div>
           </div>
