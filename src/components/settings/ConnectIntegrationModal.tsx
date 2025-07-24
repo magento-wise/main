@@ -2,13 +2,13 @@
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Bot, Brain, Sparkles, Zap, Stars, ExternalLink, Mail } from 'lucide-react';
+import { Bot, Brain, Sparkles, Zap, Stars, ExternalLink, Mail, Youtube } from 'lucide-react';
 import AddIntegrationForm from './AddIntegrationForm';
 
 interface ConnectIntegrationModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onIntegrationAdded: (integration: { name: string; type: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'xai' | 'resend'; apiKey: string }) => void;
+  onIntegrationAdded: (integration: { name: string; type: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'xai' | 'youtube' | 'resend'; apiKey: string }) => void;
 }
 
 interface IntegrationType {
@@ -40,6 +40,13 @@ const integrationTypes: IntegrationType[] = [
     icon: Sparkles,
     description: 'Use Google Gemini for multimodal AI experiences',
     apiKeyUrl: 'https://aistudio.google.com/app/apikey'
+  },
+  {
+    id: 'youtube',
+    name: 'YouTube Data API',
+    icon: Youtube,
+    description: 'Connect YouTube Data API v3 for video monitoring and channel analytics',
+    apiKeyUrl: 'https://console.cloud.google.com/apis/credentials'
   },
   {
     id: 'deepseek',

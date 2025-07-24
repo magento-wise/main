@@ -19,7 +19,7 @@ interface AddIntegrationFormProps {
   integration: IntegrationType;
   onBack: () => void;
   onClose: () => void;
-  onIntegrationAdded: (integration: { name: string; type: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'xai' | 'resend'; apiKey: string }) => void;
+  onIntegrationAdded: (integration: { name: string; type: 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'xai' | 'youtube' | 'resend'; apiKey: string }) => void;
 }
 
 const AddIntegrationForm = ({ integration, onBack, onClose, onIntegrationAdded }: AddIntegrationFormProps) => {
@@ -70,7 +70,7 @@ const AddIntegrationForm = ({ integration, onBack, onClose, onIntegrationAdded }
       // Add the integration to the parent component
       onIntegrationAdded({
         name: name.trim(),
-        type: integration.id as 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'xai' | 'resend',
+        type: integration.id as 'openai' | 'anthropic' | 'gemini' | 'deepseek' | 'xai' | 'youtube' | 'resend',
         apiKey: apiKey.trim()
       });
       

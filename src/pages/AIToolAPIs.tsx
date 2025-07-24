@@ -43,6 +43,7 @@ import DiagnosticQueries from '@/components/ai-tools/DiagnosticQueries';
 import FallbackMonitoring from '@/components/ai-tools/FallbackMonitoring';
 import ApiRotationAutomationDashboard from '@/components/ai-tools/ApiRotationAutomationDashboard';
 import YouTubeApiRotationToggle from '@/components/ai-tools/YouTubeApiRotationToggle';
+import YouTubeApiKeyManager from '@/components/integrations/YouTubeApiKeyManager';
 
 interface ApiKeyWithValidation {
   id: string;
@@ -1202,6 +1203,11 @@ const AIToolAPIs = () => {
             </Card>
           </TabsContent>
         </Tabs>
+
+        {/* YouTube API Key Management */}
+        <div className="mt-8">
+          <YouTubeApiKeyManager />
+        </div>
 
         {/* Connect Integration Modal */}
         <ConnectIntegrationModal
