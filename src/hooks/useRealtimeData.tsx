@@ -30,10 +30,11 @@ export const useRealtimeData = (customerId: string): RealtimeData => {
 
       if (articlesError) throw articlesError;
 
-      // Fetch article previews
+      // Fetch article previews (filter by current user)
       const { data: previewsData, error: previewsError } = await supabase
         .from('article_previews')
         .select('*')
+        .eq('customer_id', customerId)
         .order('created_at', { ascending: false });
 
       if (previewsError) throw previewsError;
@@ -98,7 +99,8 @@ export const useRealtimeData = (customerId: string): RealtimeData => {
         {
           event: '*',
           schema: 'public',
-          table: 'article_previews'
+          table: 'article_previews',
+          filter: `customer_id=eq.${customerId}`
         },
         (payload) => {
           console.log('Previews change:', payload);
