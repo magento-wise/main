@@ -80,15 +80,18 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       
       // Fetch upload dates in parallel for videos we don't have
       if (videosToFetch.length > 0) {
+        console.log(`🎥 Fetching upload dates for ${videosToFetch.length} videos:`, videosToFetch.map(v => v.video_id));
         const uploadDatePromises = videosToFetch.map(async (preview) => {
           try {
+            console.log(`🔍 Fetching upload date for video: ${preview.video_id}`);
             const videoDetails = await YouTubeService.getVideoDetails(preview.video_id);
+            console.log(`✅ Got upload date for ${preview.video_id}:`, videoDetails.snippet.publishedAt);
             return { 
               video_id: preview.video_id, 
               upload_date: videoDetails.snippet.publishedAt 
             };
           } catch (error) {
-            console.error(`Failed to fetch upload date for video ${preview.video_id}:`, error);
+            console.error(`❌ Failed to fetch upload date for video ${preview.video_id}:`, error);
             return { video_id: preview.video_id, upload_date: null };
           }
         });
@@ -399,12 +402,10 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                         
                         {/* Date Information - Two dates */}
                         <div className="flex flex-col gap-1 text-xs text-[#A5A5A5]">
-                          {videoUploadDates[preview.video_id] && (
-                            <div className="flex items-center space-x-1">
-                              <Upload className="h-3 w-3" />
-                              <span>YouTube: {formatDate(videoUploadDates[preview.video_id])}</span>
-                            </div>
-                          )}
+                          <div className="flex items-center space-x-1">
+                            <Upload className="h-3 w-3" />
+                            <span>YouTube: {videoUploadDates[preview.video_id] ? formatDate(videoUploadDates[preview.video_id]) : 'Loading...'}</span>
+                          </div>
                           <div className="flex items-center space-x-1">
                             <Calendar className="h-3 w-3" />
                             <span>Preview: {formatDate(preview.created_at)}</span>
