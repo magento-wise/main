@@ -253,13 +253,13 @@ const AIToolAPIs = () => {
 
       if (youtubeError) throw youtubeError;
 
-      // Transform YouTube API keys to match the user_api_keys format
+      // Transform YouTube API keys to match the platform_api_keys format
       const transformedYouTubeKeys: ApiKeyWithValidation[] = youtubeKeysData?.map(key => ({
         id: key.id,
         user_id: user?.id || '',
         api_key: key.api_key,
-        api_provider: 'youtube',
-        api_name: 'YouTube Data API v3',
+        api_provider: key.provider,
+        api_name: key.notes || 'YouTube Data API v3',
         is_active: key.status === 'active',
         created_at: key.created_at,
         updated_at: key.updated_at,
@@ -283,11 +283,23 @@ const AIToolAPIs = () => {
       // Merge validation data with user API keys
       const mergedUserKeys = userKeysData?.map(key => {
         const validation = validationData?.find(
-          v => v.api_provider === key.api_provider && v.api_key_id === key.id
+          v => v.api_provider === key.provider && v.api_key_id === key.id
         );
         return {
-          ...key,
-          ...validation
+          id: key.id,
+          api_provider: key.provider,
+          api_key: key.api_key,
+          api_name: key.notes,
+          is_active: key.status === 'active',
+          created_at: key.created_at,
+          updated_at: key.updated_at,
+          last_used_at: key.last_used_at,
+          usage_count: key.daily_quota_used || 0,
+          validation_status: validation?.validation_status || 'pending',
+          last_validated_at: validation?.last_validated_at,
+          failure_count: validation?.failure_count || 0,
+          error_message: validation?.error_message,
+          response_time_ms: validation?.response_time_ms
         };
       }) || [];
 
@@ -400,12 +412,11 @@ const AIToolAPIs = () => {
 
         console.log('YouTube API key disabled:', data);
       } else {
-        // Delete from user_api_keys table for other keys
+        // Delete from platform_api_keys table for other keys
         const { data, error } = await supabase
-          .from('user_api_keys')
-          .delete()
+          .from('platform_api_keys')
+          .update({ status: 'inactive' })
           .eq('id', keyId)
-          .eq('user_id', user?.id)
           .select();
 
         if (error) {
@@ -458,15 +469,14 @@ const AIToolAPIs = () => {
 
         if (error) throw error;
       } else {
-        // Update user_api_keys table for other keys
+        // Update platform_api_keys table for other keys
         const { error } = await supabase
-          .from('user_api_keys')
+          .from('platform_api_keys')
           .update({ 
-            is_active: newStatus,
+            status: newStatus ? 'active' : 'inactive',
             updated_at: new Date().toISOString()
           })
-          .eq('id', keyId)
-          .eq('user_id', user?.id);
+          .eq('id', keyId);
 
         if (error) throw error;
       }
@@ -589,13 +599,13 @@ const AIToolAPIs = () => {
 
     try {
       const { error } = await supabase
-        .from('user_api_keys')
+        .from('platform_api_keys')
         .insert({
-          user_id: user.id,
-          api_provider: integration.type,
+          provider: integration.type,
           api_key: integration.apiKey,
-          api_name: integration.name,
-          is_active: true
+          notes: integration.name,
+          status: 'active',
+          priority: 1
         });
 
       if (error) throw error;

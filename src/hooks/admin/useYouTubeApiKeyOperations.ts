@@ -19,13 +19,12 @@ export const useYouTubeApiKeyOperations = () => {
 
       // First save the key temporarily to test it via edge function
       const { data: tempKey, error: insertError } = await supabase
-        .from('user_api_keys')
+        .from('platform_api_keys')
         .insert({
-          user_id: user.id,
+          provider: 'youtube',
           api_key: key.trim(),
-          api_provider: 'youtube',
-          api_name: 'YouTube Data API v3',
-          is_active: false // Keep inactive until validation passes
+          notes: 'YouTube Data API v3',
+          status: 'testing' // Keep in testing until validation passes
         })
         .select('id')
         .single();
@@ -45,7 +44,7 @@ export const useYouTubeApiKeyOperations = () => {
 
       // Clean up the temporary key
       await supabase
-        .from('user_api_keys')
+        .from('platform_api_keys')
         .delete()
         .eq('id', tempKey.id);
 

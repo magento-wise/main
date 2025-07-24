@@ -134,11 +134,11 @@ const EnhancedAIToolsPage = () => {
     try {
       setLoading(true);
       
-      // Load API keys
+      // Load API keys from platform_api_keys table
       const { data: keysData, error: keysError } = await supabase
-        .from('user_api_keys')
+        .from('platform_api_keys')
         .select('*')
-        .eq('user_id', user?.id)
+        .eq('status', 'active')
         .order('created_at', { ascending: false });
 
       if (keysError) throw keysError;
@@ -154,11 +154,22 @@ const EnhancedAIToolsPage = () => {
       // Merge validation data with API keys
       const mergedData = keysData?.map(key => {
         const validation = validationData?.find(
-          v => v.api_provider === key.api_provider && v.api_key_id === key.id
+          v => v.api_provider === key.provider && v.api_key_id === key.id
         );
         return {
-          ...key,
-          ...validation
+          id: key.id,
+          api_provider: key.provider,
+          api_key: key.api_key,
+          api_name: key.notes,
+          is_active: key.status === 'active',
+          created_at: key.created_at,
+          last_used_at: key.last_used_at,
+          usage_count: key.daily_quota_used || 0,
+          validation_status: validation?.validation_status || 'pending',
+          last_validated_at: validation?.last_validated_at,
+          failure_count: validation?.failure_count || 0,
+          error_message: validation?.error_message,
+          response_time_ms: validation?.response_time_ms
         };
       }) || [];
 
@@ -360,13 +371,13 @@ const EnhancedAIToolsPage = () => {
   const saveApiKey = async (provider: string, apiKey: string, keyName?: string) => {
     try {
       const { error } = await supabase
-        .from('user_api_keys')
+        .from('platform_api_keys')
         .insert({
-          user_id: user?.id,
-          api_provider: provider,
+          provider: provider,
           api_key: apiKey,
-          api_name: keyName || `${provider.charAt(0).toUpperCase()}${provider.slice(1)} API Key`,
-          is_active: true
+          notes: keyName || `${provider.charAt(0).toUpperCase()}${provider.slice(1)} API Key`,
+          status: 'active',
+          priority: 1
         });
 
       if (error) throw error;
@@ -400,10 +411,10 @@ const EnhancedAIToolsPage = () => {
     setDeletingKeys(prev => [...prev, keyToDelete.id]);
     
     try {
-      // Delete from user_api_keys table
+      // Delete from platform_api_keys table
       const { error } = await supabase
-        .from('user_api_keys')
-        .delete()
+        .from('platform_api_keys')
+        .update({ status: 'inactive' })
         .eq('id', keyToDelete.id);
 
       if (error) throw error;

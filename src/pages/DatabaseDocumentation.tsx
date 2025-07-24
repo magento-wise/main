@@ -206,7 +206,7 @@ const DatabaseDocumentation = () => {
                       <Badge variant="secondary">User channel settings</Badge>
                     </div>
                     <div className="flex items-center justify-between p-2 border rounded">
-                      <span className="font-mono">user_api_keys</span>
+                      <span className="font-mono">platform_api_keys</span>
                       <Badge variant="secondary">Unified API key storage</Badge>
                     </div>
                     <div className="flex items-center justify-between p-2 border rounded">

@@ -56,13 +56,27 @@ export const UserApiKeysManager = () => {
   const loadApiKeys = async () => {
     try {
       const { data, error } = await supabase
-        .from('user_api_keys')
+        .from('platform_api_keys')
         .select('*')
-        .eq('user_id', user?.id)
+        .eq('status', 'active')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setApiKeys(data || []);
+      
+      // Transform data to match the expected interface
+      const transformedData = data?.map(key => ({
+        id: key.id,
+        api_provider: key.provider,
+        api_key: key.api_key,
+        api_name: key.notes,
+        is_active: key.status === 'active',
+        created_at: key.created_at,
+        updated_at: key.updated_at,
+        last_used_at: key.last_used_at,
+        usage_count: key.daily_quota_used || 0
+      })) || [];
+      
+      setApiKeys(transformedData);
     } catch (error) {
       console.error('Error loading API keys:', error);
       toast({
@@ -81,13 +95,13 @@ export const UserApiKeysManager = () => {
     setSaving(true);
     try {
       const { error } = await supabase
-        .from('user_api_keys')
+        .from('platform_api_keys')
         .insert({
-          user_id: user?.id,
-          api_provider: newProvider,
+          provider: newProvider,
           api_key: newApiKey,
-          api_name: newApiName || null,
-          is_active: true
+          notes: newApiName || null,
+          status: 'active',
+          priority: 1
         });
 
       if (error) throw error;
@@ -119,8 +133,8 @@ export const UserApiKeysManager = () => {
   const handleDeleteApiKey = async (id: string) => {
     try {
       const { error } = await supabase
-        .from('user_api_keys')
-        .delete()
+        .from('platform_api_keys')
+        .update({ status: 'inactive' })
         .eq('id', id);
 
       if (error) throw error;

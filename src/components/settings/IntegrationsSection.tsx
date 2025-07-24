@@ -49,13 +49,13 @@ const IntegrationsSection = () => {
       if (!user) throw new Error('No authenticated user');
 
       const { error } = await supabase
-        .from('user_api_keys')
+        .from('platform_api_keys')
         .insert({
-          user_id: user.id,
-          api_provider: integration.type,
+          provider: integration.type,
           api_key: integration.apiKey,
-          api_name: integration.name,
-          is_active: true
+          notes: integration.name,
+          status: 'active',
+          priority: 1
         });
 
       if (error) throw error;
