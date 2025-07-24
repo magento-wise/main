@@ -132,7 +132,32 @@ const ArticleWorkflowCard: React.FC<ArticleWorkflowCardProps> = ({
       if (data?.success && data?.bannerUrl) {
         setBannerUrl(data.bannerUrl);
         setBannerStatus('ready');
-        showSuccessToast('Banner Generated', 'Banner has been generated successfully!');
+        
+        // Refresh existing banners to update the display logic
+        try {
+          const { data: customer } = await supabase
+            .from('customers')
+            .select('id')
+            .eq('user_id', userId)
+            .single();
+          
+          if (customer) {
+            const { data: updatedBanners } = await supabase
+              .from('article_banners')
+              .select('*')
+              .eq('article_id', article.id)
+              .eq('customer_id', customer.id)
+              .order('created_at', { ascending: false });
+              
+            if (updatedBanners) {
+              setExistingBanners(updatedBanners);
+            }
+          }
+        } catch (refreshError) {
+          console.error('Error refreshing banners:', refreshError);
+        }
+        
+        showSuccessToast('Banner Generated', 'Article banner has been generated successfully');
         
         // Trigger update to refresh the card
         if (onUpdate) {
