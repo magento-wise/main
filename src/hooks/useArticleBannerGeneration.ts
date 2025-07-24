@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -87,10 +88,13 @@ export const useArticleBannerGeneration = (options: UseArticleBannerGenerationOp
 
       showSuccessToast(
         "Banner Generated",
-        `Banner created for "${articleTitle}"`
+        `Article banner has been generated successfully`
       );
 
-      options.onSuccess?.(articleId, imageUrl);
+      // Wait a moment for the database to be updated, then call success callback
+      setTimeout(() => {
+        options.onSuccess?.(articleId, imageUrl);
+      }, 1000);
 
     } catch (error) {
       console.error('Banner generation failed:', error);

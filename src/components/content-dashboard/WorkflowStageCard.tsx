@@ -110,28 +110,32 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
                 </span>
               </div>
               
-              {/* Banner/Thumbnail Display for stages with articles that may have banners */}
+              {/* Banner/Thumbnail Display - PRIORITIZE GENERATED BANNER */}
               {(stage === 'awaiting_final_approval' || stage === 'new_suggestions' || stage === 'queue' || stage === 'published') && (
                 <div className="mb-3">
                   <div className="relative">
-                    {/* Show generated banner if available */}
+                    {/* Show generated banner if available - THIS IS THE FIX */}
                      {item.featured_image_url ? (
                        <div className="relative">
                          <img 
                            src={item.featured_image_url} 
                            alt="Generated banner" 
                            className="w-full h-24 object-cover rounded-lg"
+                           onError={(e) => {
+                             console.error('Failed to load banner image:', item.featured_image_url);
+                           }}
                          />
                           <div className="absolute top-1 right-1 bg-purple-600 text-white text-xs px-2 py-1 rounded-full">
                             AI Banner
                           </div>
                        </div>
                      ) : item.video_id ? (
+                       // Only show YouTube thumbnail as fallback when no banner exists
                        <div className="relative">
                          <img 
                            src={`https://img.youtube.com/vi/${item.video_id}/maxresdefault.jpg`}
                            alt="YouTube thumbnail"
-                           className="w-full h-24 object-cover rounded-lg"
+                           className="w-full h-24 object-cover rounded-lg opacity-60"
                            onError={(e) => {
                              // Fallback to lower resolution if maxresdefault fails
                              e.currentTarget.src = `https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`;
@@ -146,24 +150,9 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
                            YouTube
                          </div>
                        </div>
-                     ) : item.video_id ? (
-                      <div className="relative">
-                        <img 
-                          src={`https://img.youtube.com/vi/${item.video_id}/maxresdefault.jpg`}
-                          alt="YouTube thumbnail"
-                          className="w-full h-24 object-cover rounded-lg"
-                          onError={(e) => {
-                            // Fallback to lower resolution if maxresdefault fails
-                            e.currentTarget.src = `https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`;
-                          }}
-                        />
-                        <div className="absolute top-1 right-1 bg-blue-500 text-white text-xs px-2 py-1 rounded-full">
-                          YouTube
-                        </div>
-                      </div>
-                    ) : (
+                     ) : (
                       <div className="w-full h-24 bg-gray-700/50 rounded-lg flex items-center justify-center">
-                        <span className="text-gray-400 text-sm">No thumbnail</span>
+                        <span className="text-gray-400 text-sm">No banner available</span>
                       </div>
                     )}
                   </div>

@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -26,13 +27,14 @@ const ArticleBannerPreview: React.FC<ArticleBannerPreviewProps> = ({
   const [existingBanner, setExistingBanner] = useState<any>(null);
   const [showBannerModal, setShowBannerModal] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const { generateBannerForArticle, generatingArticles } = useArticleBannerGeneration({
     onSuccess: (articleId, bannerUrl) => {
       console.log('Banner generated successfully for article:', articleId);
       onBannerGenerated?.(bannerUrl);
-      // Refresh banner data after generation
-      loadExistingBanner();
+      // Force refresh banner data after generation
+      setRefreshTrigger(prev => prev + 1);
     }
   });
 
@@ -41,6 +43,8 @@ const ArticleBannerPreview: React.FC<ArticleBannerPreviewProps> = ({
     if (!user?.id) return;
     
     try {
+      setLoading(true);
+      
       // Get customer ID first
       const { data: customer } = await supabase
         .from('customers')
@@ -63,7 +67,13 @@ const ArticleBannerPreview: React.FC<ArticleBannerPreviewProps> = ({
       if (error) {
         console.error('Error loading banner:', error);
       } else {
+        console.log('Loaded banner data:', data);
         setExistingBanner(data);
+        
+        // If we have a banner URL, notify parent component
+        if (data?.banner_url) {
+          onBannerGenerated?.(data.banner_url);
+        }
       }
     } catch (error) {
       console.error('Error loading existing banner:', error);
@@ -74,7 +84,22 @@ const ArticleBannerPreview: React.FC<ArticleBannerPreviewProps> = ({
 
   useEffect(() => {
     loadExistingBanner();
-  }, [articleId, user?.id]);
+  }, [articleId, user?.id, refreshTrigger]);
+
+  // Also check for new banners periodically when generating
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    
+    if (generatingArticles.has(articleId)) {
+      interval = setInterval(() => {
+        loadExistingBanner();
+      }, 3000); // Check every 3 seconds while generating
+    }
+    
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [generatingArticles, articleId]);
 
   const isGenerating = generatingArticles.has(articleId);
   
