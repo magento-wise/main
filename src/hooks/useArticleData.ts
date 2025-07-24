@@ -50,10 +50,20 @@ export const useArticleData = ({
         return;
       }
 
-      // Apply filters using the articles_with_video_info view
+      // Use the articles table directly instead of the view to ensure RLS applies
       let query = supabase
-        .from('articles_with_video_info')
-        .select('*', { count: 'exact' })
+        .from('articles')
+        .select(`
+          *,
+          article_previews!inner(
+            summary,
+            strategic_fit,
+            strategic_value,
+            video_title,
+            video_url,
+            user_id
+          )
+        `, { count: 'exact' })
         .eq('customer_id', customerId)
         .order('created_at', { ascending: false });
 
