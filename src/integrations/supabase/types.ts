@@ -2076,6 +2076,30 @@ export type Database = {
           },
         ]
       }
+      rate_limit_log: {
+        Row: {
+          created_at: string | null
+          id: string
+          ip_address: unknown | null
+          operation: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          ip_address?: unknown | null
+          operation: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          ip_address?: unknown | null
+          operation?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       rate_limit_tracking: {
         Row: {
           created_at: string | null
@@ -3509,8 +3533,8 @@ export type Database = {
           p_user_id: string
           p_ip_address: unknown
           p_operation: string
-          p_limit?: number
-          p_window_minutes?: number
+          p_limit: number
+          p_window_minutes: number
         }
         Returns: boolean
       }
@@ -3806,6 +3830,10 @@ export type Database = {
           channel_match: boolean
           status_issue: string
         }[]
+      }
+      validate_owner_access: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
     }
     Enums: {
