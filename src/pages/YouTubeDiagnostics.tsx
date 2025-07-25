@@ -1,0 +1,545 @@
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Separator } from '@/components/ui/separator';
+import { Progress } from '@/components/ui/progress';
+import { 
+  CheckCircle, 
+  XCircle, 
+  AlertTriangle, 
+  Clock, 
+  RefreshCw, 
+  Youtube,
+  Activity,
+  Zap,
+  Shield,
+  BarChart3,
+  Settings
+} from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+
+interface APIKeyDiagnostic {
+  id: string;
+  api_key: string;
+  key_name?: string;
+  status: 'active' | 'failed' | 'quota_exceeded' | 'invalid' | 'testing';
+  last_error?: string;
+  quota_remaining?: number;
+  test_result: string;
+  response_time_ms?: number;
+  last_tested_at?: string;
+  daily_usage?: number;
+  monthly_usage?: number;
+  error_details?: any;
+}
+
+interface DiagnosticSummary {
+  totalKeys: number;
+  activeKeys: number;
+  failedKeys: number;
+  quotaExceededKeys: number;
+  averageResponseTime: number;
+  overallHealth: 'excellent' | 'good' | 'warning' | 'critical';
+}
+
+export default function YouTubeDiagnostics() {
+  const [diagnostics, setDiagnostics] = useState<APIKeyDiagnostic[]>([]);
+  const [summary, setSummary] = useState<DiagnosticSummary | null>(null);
+  const [isRunning, setIsRunning] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [currentTestingKey, setCurrentTestingKey] = useState<string>('');
+
+  useEffect(() => {
+    loadStoredDiagnostics();
+  }, []);
+
+  const loadStoredDiagnostics = async () => {
+    try {
+      const { data: apiKeys, error } = await supabase
+        .from('platform_api_keys')
+        .select('*')
+        .eq('provider', 'youtube')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      const diagnosticData: APIKeyDiagnostic[] = apiKeys.map(key => ({
+        id: key.id,
+        api_key: key.api_key,
+        key_name: `YouTube Key ${key.id.slice(0, 8)}`,
+        status: key.status === 'active' ? 'active' : 'failed',
+        last_error: key.last_error_at ? 'Previous error recorded' : undefined,
+        test_result: key.status === 'active' ? 'Previously validated' : 'Unknown error',
+        daily_usage: key.daily_quota_used || 0,
+        monthly_usage: 0, // Monthly usage not available in schema
+        last_tested_at: key.updated_at
+      }));
+
+      setDiagnostics(diagnosticData);
+      calculateSummary(diagnosticData);
+    } catch (error) {
+      console.error('Error loading API keys:', error);
+      toast.error('Failed to load API keys from database');
+    }
+  };
+
+  const testSingleAPIKey = async (keyData: APIKeyDiagnostic): Promise<APIKeyDiagnostic> => {
+    const testChannelId = 'UCBJycsmduvYEL83R_U4JriQ'; // Test channel
+    const testUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet&id=${testChannelId}&key=${keyData.api_key}`;
+    
+    const startTime = Date.now();
+    
+    try {
+      const response = await fetch(testUrl);
+      const responseTime = Date.now() - startTime;
+      
+      if (response.ok) {
+        const data = await response.json();
+        
+        // Update database with success
+        await supabase
+          .from('platform_api_keys')
+          .update({
+            status: 'active',
+            last_error_at: null,
+            error_count: 0,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', keyData.id);
+
+        return {
+          ...keyData,
+          status: 'active',
+          test_result: `✅ Success - Retrieved channel data (${data.items?.length || 0} items)`,
+          response_time_ms: responseTime,
+          last_error: undefined,
+          last_tested_at: new Date().toISOString()
+        };
+      } else {
+        const errorData = await response.json().catch(() => null);
+        let status: APIKeyDiagnostic['status'] = 'failed';
+        let errorMessage = `HTTP ${response.status}`;
+        
+        if (response.status === 403) {
+          if (errorData?.error?.message?.includes('quota')) {
+            status = 'quota_exceeded';
+            errorMessage = 'Daily quota exceeded';
+          } else {
+            status = 'invalid';
+            errorMessage = 'API key invalid or YouTube API not enabled';
+          }
+        } else if (response.status === 400) {
+          status = 'invalid';
+          errorMessage = 'Invalid API key format';
+        }
+        
+        // Update database with failure
+        await supabase
+          .from('platform_api_keys')
+          .update({
+            status: 'failed',
+            last_error_at: new Date().toISOString(),
+            error_count: ((keyData as any).error_count || 0) + 1,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', keyData.id);
+
+        return {
+          ...keyData,
+          status,
+          test_result: `❌ ${errorMessage}`,
+          response_time_ms: responseTime,
+          last_error: errorMessage,
+          error_details: errorData,
+          last_tested_at: new Date().toISOString()
+        };
+      }
+    } catch (error) {
+      const responseTime = Date.now() - startTime;
+      const errorMessage = 'Network error or timeout';
+      
+      // Update database with network error
+      await supabase
+        .from('platform_api_keys')
+        .update({
+          status: 'failed',
+          last_error_at: new Date().toISOString(),
+          error_count: ((keyData as any).error_count || 0) + 1,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', keyData.id);
+
+      return {
+        ...keyData,
+        status: 'failed',
+        test_result: `❌ ${errorMessage}`,
+        response_time_ms: responseTime,
+        last_error: errorMessage,
+        error_details: error,
+        last_tested_at: new Date().toISOString()
+      };
+    }
+  };
+
+  const runFullDiagnostic = async () => {
+    if (diagnostics.length === 0) {
+      toast.error('No API keys found to test');
+      return;
+    }
+
+    setIsRunning(true);
+    setProgress(0);
+    
+    const updatedDiagnostics: APIKeyDiagnostic[] = [];
+    
+    for (let i = 0; i < diagnostics.length; i++) {
+      const keyData = diagnostics[i];
+      setCurrentTestingKey(keyData.key_name || `Key ${i + 1}`);
+      
+      // Set testing status
+      const testingKey = { ...keyData, status: 'testing' as const };
+      setDiagnostics(prev => prev.map(d => d.id === keyData.id ? testingKey : d));
+      
+      const result = await testSingleAPIKey(keyData);
+      updatedDiagnostics.push(result);
+      
+      setProgress(((i + 1) / diagnostics.length) * 100);
+      
+      // Small delay to prevent rate limiting
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+    
+    setDiagnostics(updatedDiagnostics);
+    calculateSummary(updatedDiagnostics);
+    setIsRunning(false);
+    setCurrentTestingKey('');
+    
+    toast.success('Diagnostic completed successfully');
+  };
+
+  const calculateSummary = (diagnosticData: APIKeyDiagnostic[]) => {
+    const totalKeys = diagnosticData.length;
+    const activeKeys = diagnosticData.filter(d => d.status === 'active').length;
+    const failedKeys = diagnosticData.filter(d => d.status === 'failed').length;
+    const quotaExceededKeys = diagnosticData.filter(d => d.status === 'quota_exceeded').length;
+    
+    const responseTimes = diagnosticData
+      .filter(d => d.response_time_ms)
+      .map(d => d.response_time_ms!);
+    const averageResponseTime = responseTimes.length > 0 
+      ? Math.round(responseTimes.reduce((a, b) => a + b, 0) / responseTimes.length)
+      : 0;
+
+    let overallHealth: DiagnosticSummary['overallHealth'] = 'excellent';
+    if (activeKeys === 0) overallHealth = 'critical';
+    else if (activeKeys / totalKeys < 0.5) overallHealth = 'warning';
+    else if (activeKeys / totalKeys < 0.8) overallHealth = 'good';
+
+    setSummary({
+      totalKeys,
+      activeKeys,
+      failedKeys,
+      quotaExceededKeys,
+      averageResponseTime,
+      overallHealth
+    });
+  };
+
+  const getStatusIcon = (status: APIKeyDiagnostic['status']) => {
+    switch (status) {
+      case 'active': return <CheckCircle className="h-5 w-5 text-green-500" />;
+      case 'failed': return <XCircle className="h-5 w-5 text-red-500" />;
+      case 'quota_exceeded': return <AlertTriangle className="h-5 w-5 text-yellow-500" />;
+      case 'invalid': return <XCircle className="h-5 w-5 text-red-500" />;
+      case 'testing': return <RefreshCw className="h-5 w-5 text-blue-500 animate-spin" />;
+      default: return <Clock className="h-5 w-5 text-gray-500" />;
+    }
+  };
+
+  const getStatusBadge = (status: APIKeyDiagnostic['status']) => {
+    const variants: Record<APIKeyDiagnostic['status'], { variant: any; label: string }> = {
+      active: { variant: 'default', label: 'Active' },
+      failed: { variant: 'destructive', label: 'Failed' },
+      quota_exceeded: { variant: 'secondary', label: 'Quota Exceeded' },
+      invalid: { variant: 'destructive', label: 'Invalid' },
+      testing: { variant: 'outline', label: 'Testing...' }
+    };
+    
+    const config = variants[status];
+    return <Badge variant={config.variant}>{config.label}</Badge>;
+  };
+
+  const getHealthColor = (health: DiagnosticSummary['overallHealth']) => {
+    switch (health) {
+      case 'excellent': return 'text-green-600 bg-green-50';
+      case 'good': return 'text-blue-600 bg-blue-50';
+      case 'warning': return 'text-yellow-600 bg-yellow-50';
+      case 'critical': return 'text-red-600 bg-red-50';
+    }
+  };
+
+  return (
+    <div className="container mx-auto p-6 space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Youtube className="h-8 w-8 text-red-500" />
+          <div>
+            <h1 className="text-3xl font-bold">YouTube API Diagnostics</h1>
+            <p className="text-muted-foreground">
+              Monitor and troubleshoot YouTube Data API v3 key health
+            </p>
+          </div>
+        </div>
+        
+        <Button 
+          onClick={runFullDiagnostic} 
+          disabled={isRunning || diagnostics.length === 0}
+          size="lg"
+          className="gap-2"
+        >
+          {isRunning ? (
+            <>
+              <RefreshCw className="h-4 w-4 animate-spin" />
+              Testing Keys...
+            </>
+          ) : (
+            <>
+              <Activity className="h-4 w-4" />
+              Run Full Diagnostic
+            </>
+          )}
+        </Button>
+      </div>
+
+      {/* Progress Bar */}
+      {isRunning && (
+        <Card>
+          <CardContent className="pt-6">
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span>Testing API Keys...</span>
+                <span>{Math.round(progress)}%</span>
+              </div>
+              <Progress value={progress} className="w-full" />
+              {currentTestingKey && (
+                <p className="text-sm text-muted-foreground">
+                  Currently testing: {currentTestingKey}
+                </p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Summary Cards */}
+      {summary && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-2">
+                <Shield className="h-5 w-5 text-blue-500" />
+                <div>
+                  <div className="text-2xl font-bold">{summary.totalKeys}</div>
+                  <p className="text-sm text-muted-foreground">Total Keys</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-2">
+                <CheckCircle className="h-5 w-5 text-green-500" />
+                <div>
+                  <div className="text-2xl font-bold text-green-600">{summary.activeKeys}</div>
+                  <p className="text-sm text-muted-foreground">Active Keys</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-2">
+                <Zap className="h-5 w-5 text-yellow-500" />
+                <div>
+                  <div className="text-2xl font-bold">{summary.averageResponseTime}ms</div>
+                  <p className="text-sm text-muted-foreground">Avg Response</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="h-5 w-5" />
+                <div>
+                  <div className={`text-2xl font-bold ${getHealthColor(summary.overallHealth).split(' ')[0]}`}>
+                    {summary.overallHealth.toUpperCase()}
+                  </div>
+                  <p className="text-sm text-muted-foreground">System Health</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* System Health Alert */}
+      {summary && summary.overallHealth === 'critical' && (
+        <Alert className="border-red-200 bg-red-50">
+          <AlertTriangle className="h-4 w-4 text-red-600" />
+          <AlertDescription className="text-red-800">
+            <strong>Critical:</strong> No active YouTube API keys available. 
+            This will block content generation. Please add valid API keys immediately.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* API Keys List */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <Settings className="h-5 w-5" />
+          <h2 className="text-xl font-semibold">API Key Details</h2>
+        </div>
+        
+        {diagnostics.length === 0 ? (
+          <Card>
+            <CardContent className="pt-6 text-center">
+              <p className="text-muted-foreground">
+                No YouTube API keys found in the database.
+              </p>
+              <Button className="mt-4" variant="outline">
+                Add API Key
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid gap-4">
+            {diagnostics.map((diagnostic, index) => (
+              <Card key={diagnostic.id}>
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      {getStatusIcon(diagnostic.status)}
+                      <div>
+                        <CardTitle className="text-lg">
+                          {diagnostic.key_name || `API Key ${index + 1}`}
+                        </CardTitle>
+                        <CardDescription>
+                          {diagnostic.api_key.substring(0, 12)}...{diagnostic.api_key.slice(-4)}
+                        </CardDescription>
+                      </div>
+                    </div>
+                    {getStatusBadge(diagnostic.status)}
+                  </div>
+                </CardHeader>
+                
+                <CardContent className="space-y-4">
+                  {/* Test Result */}
+                  <div>
+                    <h4 className="font-medium mb-2">Test Result</h4>
+                    <p className="text-sm text-muted-foreground">
+                      {diagnostic.test_result}
+                    </p>
+                  </div>
+                  
+                  {/* Performance Metrics */}
+                  {diagnostic.response_time_ms && (
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <h4 className="font-medium mb-1">Response Time</h4>
+                        <p className="text-sm text-muted-foreground">
+                          {diagnostic.response_time_ms}ms
+                        </p>
+                      </div>
+                      <div>
+                        <h4 className="font-medium mb-1">Last Tested</h4>
+                        <p className="text-sm text-muted-foreground">
+                          {diagnostic.last_tested_at 
+                            ? new Date(diagnostic.last_tested_at).toLocaleString()
+                            : 'Never'
+                          }
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* Usage Stats */}
+                  {(diagnostic.daily_usage || diagnostic.monthly_usage) && (
+                    <div>
+                      <h4 className="font-medium mb-2">Usage Statistics</h4>
+                      <div className="grid grid-cols-2 gap-4 text-sm">
+                        <div>Daily: {diagnostic.daily_usage || 0}</div>
+                        <div>Monthly: {diagnostic.monthly_usage || 0}</div>
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* Error Details */}
+                  {diagnostic.last_error && (
+                    <div>
+                      <h4 className="font-medium mb-2 text-red-600">Error Details</h4>
+                      <p className="text-sm text-red-600 bg-red-50 p-2 rounded">
+                        {diagnostic.last_error}
+                      </p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Troubleshooting Guide */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Troubleshooting Guide</CardTitle>
+          <CardDescription>
+            Common solutions for YouTube API key issues
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-3">
+            <div>
+              <h4 className="font-medium text-red-600">🔴 Invalid API Key</h4>
+              <p className="text-sm text-muted-foreground">
+                • Verify the API key is correct and copied fully<br/>
+                • Ensure YouTube Data API v3 is enabled in Google Cloud Console<br/>
+                • Check that the API key has proper restrictions (if any)
+              </p>
+            </div>
+            
+            <Separator />
+            
+            <div>
+              <h4 className="font-medium text-yellow-600">🟡 Quota Exceeded</h4>
+              <p className="text-sm text-muted-foreground">
+                • Wait until quota resets (usually daily at midnight Pacific Time)<br/>
+                • Add additional API keys to distribute load<br/>
+                • Consider increasing quota limits in Google Cloud Console
+              </p>
+            </div>
+            
+            <Separator />
+            
+            <div>
+              <h4 className="font-medium text-green-600">🟢 Best Practices</h4>
+              <p className="text-sm text-muted-foreground">
+                • Rotate multiple API keys to avoid quota issues<br/>
+                • Monitor usage patterns and adjust accordingly<br/>
+                • Keep backup keys ready for high-traffic periods
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

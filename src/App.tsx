@@ -73,6 +73,7 @@ import AbuseProtection from "./pages/AbuseProtection";
 import UserWorkflowMonitor from "./pages/admin/UserWorkflowMonitor";
 import DevDebugDashboard from "./pages/DevDebugDashboard";
 import DatabaseDocumentation from "./pages/DatabaseDocumentation";
+import YouTubeDiagnostics from "./pages/YouTubeDiagnostics";
 
 const queryClient = new QueryClient(); // Build restart
 
@@ -205,6 +206,7 @@ const AppContent = () => {
               <Route path="/dev-tools" element={<DevTools />} />
               <Route path="/dev-debug-dashboard" element={<DevDebugDashboard />} />
               <Route path="/dev-tools/onboarding" element={<OnBoarding />} />
+              <Route path="/dev-tools/youtube-diagnostics" element={<YouTubeDiagnostics />} />
               <Route path="/dev-tools/website-analysis" element={<WebsiteAnalysis />} />
               <Route path="/dev-tools/analysis-progress-flow" element={<WebsiteAnalysisProgressFlow />} />
               <Route path="/channel-recommendations" element={<ChannelRecommendationsNew />} />
