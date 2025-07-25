@@ -212,13 +212,13 @@ async function checkApiKeyQuota(key: YouTubeApiKey): Promise<QuotaCheckResult> {
   const RESET_THRESHOLD_PERCENTAGE = 80;
   
   try {
-    // Test the API key with a lightweight request
-    const testUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=test&maxResults=1&key=${key.api_key}`;
+    // Use a proper YouTube API endpoint that won't cause parameter errors
+    const testUrl = `https://www.googleapis.com/youtube/v3/channels?part=id&mine=true&key=${key.api_key}`;
     
     const response = await fetch(testUrl);
     
     if (!response.ok) {
-      const errorData = await response.json();
+      const errorData = await response.json().catch(() => ({}));
       
       // Check if it's a quota exceeded error
       if (response.status === 403 && errorData.error?.errors?.[0]?.reason === 'quotaExceeded') {
@@ -231,8 +231,11 @@ async function checkApiKeyQuota(key: YouTubeApiKey): Promise<QuotaCheckResult> {
           isValid: true, // Key is valid but quota exceeded
           errorCount: key.error_count
         };
-      } else {
-        // Invalid key or other error
+      } else if (response.status === 401 || 
+                 (response.status === 403 && 
+                  (errorData.error?.message?.includes('API key not valid') || 
+                   errorData.error?.errors?.[0]?.reason === 'forbidden'))) {
+        // Invalid API key or authentication error
         return {
           keyId: key.id,
           currentUsage: key.daily_quota_used || 0,
@@ -241,6 +244,18 @@ async function checkApiKeyQuota(key: YouTubeApiKey): Promise<QuotaCheckResult> {
           shouldReset: false,
           isValid: false,
           errorCount: key.error_count + 1
+        };
+      } else {
+        // Other errors (400, 500, etc.) - don't mark as invalid, could be temporary
+        console.log(`Non-critical error for key ${key.id}: ${response.status} - ${JSON.stringify(errorData)}`);
+        return {
+          keyId: key.id,
+          currentUsage: key.daily_quota_used || 0,
+          dailyLimit: key.daily_quota_limit,
+          usagePercentage: (key.daily_quota_used || 0) / key.daily_quota_limit * 100,
+          shouldReset: false,
+          isValid: true, // Don't mark as invalid for non-auth errors
+          errorCount: key.error_count // Don't increment error count for non-critical errors
         };
       }
     }

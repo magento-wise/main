@@ -352,13 +352,24 @@ async function logRotation(supabase: any, fromKeyId: string | null, toKeyId: str
 
 async function testApiKey(apiKey: string): Promise<boolean> {
   try {
-    // Simple test call to YouTube API
+    // Use a proper YouTube API endpoint that won't cause parameter errors
     const response = await fetch(
       `https://www.googleapis.com/youtube/v3/channels?part=id&mine=true&key=${apiKey}`
     );
-    return response.status === 200;
+    
+    // Only consider authentication and quota errors as real failures
+    if (response.status === 401 || 
+        (response.status === 403 && response.text().then(text => 
+          text.includes('API key not valid') || text.includes('quotaExceeded')
+        ))) {
+      return false;
+    }
+    
+    // For other errors (400, 500, etc.) or success, consider key valid
+    return response.status === 200 || response.status === 400;
   } catch {
-    return false;
+    // Network errors - don't mark key as failed
+    return true;
   }
 }
 
