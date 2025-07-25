@@ -157,10 +157,10 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
 
       console.log('✅ DEBUGGING: Found customer:', customer.id);
 
-      // Fetch articles and article_previews with clear separation
+      // Fetch ALL articles without filtering - let the stage determination handle display
       const [{ data: articles, error: articlesError }, { data: articlePreviews, error: previewsError }] = await Promise.all([
         supabase
-          .from('articles_with_video_info')
+          .from('articles')
           .select(`
             id,
             title,
@@ -169,19 +169,16 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
             status,
             workflow_stage,
             video_id,
-            video_title,
-            video_url,
             featured_image_url,
             created_at,
             queued_for_generation_at,
             full_article_generated_at,
             final_approval_at,
             published_at,
-            analytics_data
+            analytics_data,
+            preview_id
           `)
           .eq('customer_id', customer.id)
-          .not('status', 'eq', 'rejected')
-          .not('workflow_stage', 'eq', 'rejected')
           .order('created_at', { ascending: false }),
         
         supabase
@@ -191,8 +188,11 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
             suggested_title,
             status,
             video_id,
+            video_title,
+            channel_name,
             summary,
             strategic_value,
+            strategic_fit,
             video_duration,
             created_at,
             updated_at,
@@ -279,9 +279,7 @@ export const useContentWorkflowData = (): ContentWorkflowData => {
           stage,
           status: article.status,
           workflow_stage: article.workflow_stage,
-          video_url: article.video_url,
           video_id: article.video_id,
-          video_title: article.video_title,
           content: article.content,
           excerpt: article.excerpt,
           featured_image_url: article.featured_image_url, // CRITICAL: Include banner URL
