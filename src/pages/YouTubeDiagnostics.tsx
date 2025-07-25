@@ -403,7 +403,7 @@ export default function YouTubeDiagnostics() {
         </Alert>
       )}
 
-      {/* API Keys List */}
+      {/* API Keys Table */}
       <div className="space-y-4">
         <div className="flex items-center gap-2">
           <Settings className="h-5 w-5" />
@@ -422,80 +422,76 @@ export default function YouTubeDiagnostics() {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-4">
-            {diagnostics.map((diagnostic, index) => (
-              <Card key={diagnostic.id}>
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      {getStatusIcon(diagnostic.status)}
-                      <div>
-                        <CardTitle className="text-lg">
-                          {diagnostic.key_name || `API Key ${index + 1}`}
-                        </CardTitle>
-                        <CardDescription>
-                          {diagnostic.api_key.substring(0, 12)}...{diagnostic.api_key.slice(-4)}
-                        </CardDescription>
-                      </div>
-                    </div>
-                    {getStatusBadge(diagnostic.status)}
-                  </div>
-                </CardHeader>
-                
-                <CardContent className="space-y-4">
-                  {/* Test Result */}
-                  <div>
-                    <h4 className="font-medium mb-2">Test Result</h4>
-                    <p className="text-sm text-muted-foreground">
-                      {diagnostic.test_result}
-                    </p>
-                  </div>
-                  
-                  {/* Performance Metrics */}
-                  {diagnostic.response_time_ms && (
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <h4 className="font-medium mb-1">Response Time</h4>
-                        <p className="text-sm text-muted-foreground">
-                          {diagnostic.response_time_ms}ms
-                        </p>
-                      </div>
-                      <div>
-                        <h4 className="font-medium mb-1">Last Tested</h4>
-                        <p className="text-sm text-muted-foreground">
-                          {diagnostic.last_tested_at 
-                            ? new Date(diagnostic.last_tested_at).toLocaleString()
-                            : 'Never'
-                          }
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                  
-                  {/* Usage Stats */}
-                  {(diagnostic.daily_usage || diagnostic.monthly_usage) && (
-                    <div>
-                      <h4 className="font-medium mb-2">Usage Statistics</h4>
-                      <div className="grid grid-cols-2 gap-4 text-sm">
-                        <div>Daily: {diagnostic.daily_usage || 0}</div>
-                        <div>Monthly: {diagnostic.monthly_usage || 0}</div>
-                      </div>
-                    </div>
-                  )}
-                  
-                  {/* Error Details */}
-                  {diagnostic.last_error && (
-                    <div>
-                      <h4 className="font-medium mb-2 text-red-600">Error Details</h4>
-                      <p className="text-sm text-red-600 bg-red-50 p-2 rounded">
-                        {diagnostic.last_error}
-                      </p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <Card>
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className="border-b bg-muted/50">
+                      <th className="text-left p-3 text-sm font-medium">Status</th>
+                      <th className="text-left p-3 text-sm font-medium">API Key</th>
+                      <th className="text-left p-3 text-sm font-medium">Test Result</th>
+                      <th className="text-left p-3 text-sm font-medium">Response Time</th>
+                      <th className="text-left p-3 text-sm font-medium">Daily Usage</th>
+                      <th className="text-left p-3 text-sm font-medium">Last Tested</th>
+                      <th className="text-left p-3 text-sm font-medium">Error</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {diagnostics.map((diagnostic, index) => (
+                      <tr key={diagnostic.id} className="border-b hover:bg-muted/30 transition-colors">
+                        <td className="p-3">
+                          <div className="flex items-center gap-2">
+                            {getStatusIcon(diagnostic.status)}
+                            {getStatusBadge(diagnostic.status)}
+                          </div>
+                        </td>
+                        <td className="p-3">
+                          <div>
+                            <div className="font-medium text-sm">
+                              {diagnostic.key_name || `Key ${index + 1}`}
+                            </div>
+                            <div className="text-xs text-muted-foreground font-mono">
+                              {diagnostic.api_key.substring(0, 12)}...{diagnostic.api_key.slice(-4)}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="p-3">
+                          <div className="text-sm max-w-xs">
+                            {diagnostic.test_result}
+                          </div>
+                        </td>
+                        <td className="p-3">
+                          <div className="text-sm">
+                            {diagnostic.response_time_ms ? `${diagnostic.response_time_ms}ms` : '-'}
+                          </div>
+                        </td>
+                        <td className="p-3">
+                          <div className="text-sm">
+                            {diagnostic.daily_usage || 0}
+                          </div>
+                        </td>
+                        <td className="p-3">
+                          <div className="text-xs text-muted-foreground">
+                            {diagnostic.last_tested_at 
+                              ? new Date(diagnostic.last_tested_at).toLocaleDateString() + ' ' + 
+                                new Date(diagnostic.last_tested_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+                              : 'Never'
+                            }
+                          </div>
+                        </td>
+                        <td className="p-3">
+                          <div className="text-xs text-red-600 max-w-xs truncate" title={diagnostic.last_error}>
+                            {diagnostic.last_error || '-'}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
         )}
       </div>
 
