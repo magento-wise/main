@@ -351,9 +351,9 @@ export default function YouTubeDiagnostics() {
 
   const getRotationStatusBadge = (rotationStatus: APIKeyDiagnostic['rotation_status']) => {
     const variants: Record<NonNullable<APIKeyDiagnostic['rotation_status']>, { variant: any; label: string; tooltip: string }> = {
-      in_use: { variant: 'default', label: '🔄 In Use', tooltip: 'Key currently used in rotation pool' },
-      cooldown: { variant: 'secondary', label: '⏸ Cooling', tooltip: 'Key temporarily paused to avoid quota limits' },
-      excluded: { variant: 'destructive', label: '🚫 Excluded', tooltip: 'Key removed from rotation due to errors' }
+      in_use: { variant: 'default', label: 'In Use', tooltip: 'Key currently used in rotation pool' },
+      cooldown: { variant: 'secondary', label: 'Cooling', tooltip: 'Key temporarily paused to avoid quota limits' },
+      excluded: { variant: 'destructive', label: 'Excluded', tooltip: 'Key removed from rotation due to errors' }
     };
     
     const config = variants[rotationStatus || 'in_use'];
