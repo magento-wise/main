@@ -79,12 +79,37 @@ export default function YouTubeDiagnostics() {
         last_tested_at: key.updated_at
       }));
 
-      setDiagnostics(diagnosticData);
+      setDiagnostics(sortDiagnosticsByStatus(diagnosticData));
       calculateSummary(diagnosticData);
     } catch (error) {
       console.error('Error loading API keys:', error);
       toast.error('Failed to load API keys from database');
     }
+  };
+
+  const sortDiagnosticsByStatus = (diagnosticData: APIKeyDiagnostic[]) => {
+    return [...diagnosticData].sort((a, b) => {
+      // Priority order: active -> failed -> quota_exceeded -> invalid -> testing
+      const statusPriority: Record<APIKeyDiagnostic['status'], number> = {
+        'active': 1,
+        'failed': 2,
+        'quota_exceeded': 3,
+        'invalid': 4,
+        'testing': 5
+      };
+      
+      const priorityA = statusPriority[a.status] || 999;
+      const priorityB = statusPriority[b.status] || 999;
+      
+      if (priorityA !== priorityB) {
+        return priorityA - priorityB;
+      }
+      
+      // Secondary sort by last tested date (most recent first)
+      const dateA = a.last_tested_at ? new Date(a.last_tested_at).getTime() : 0;
+      const dateB = b.last_tested_at ? new Date(b.last_tested_at).getTime() : 0;
+      return dateB - dateA;
+    });
   };
 
   const testSingleAPIKey = async (keyData: APIKeyDiagnostic): Promise<APIKeyDiagnostic> => {
@@ -213,7 +238,7 @@ export default function YouTubeDiagnostics() {
       await new Promise(resolve => setTimeout(resolve, 1000));
     }
     
-    setDiagnostics(updatedDiagnostics);
+    setDiagnostics(sortDiagnosticsByStatus(updatedDiagnostics));
     calculateSummary(updatedDiagnostics);
     setIsRunning(false);
     setCurrentTestingKey('');
