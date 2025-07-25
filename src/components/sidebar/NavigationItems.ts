@@ -148,6 +148,12 @@ export const developerItems = [
     description: 'Manage AI service API keys for content generation'
   },
   {
+    title: 'Youtube Diagnostics',
+    url: '/dev-tools/youtube-diagnostics',
+    icon: Youtube,
+    description: 'YouTube API diagnostics and health monitoring'
+  },
+  {
     title: 'Developer Tools',
     url: '/dev-tools',
     icon: Code,
