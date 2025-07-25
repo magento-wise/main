@@ -102,6 +102,7 @@ const ArticleManager = ({ customerId, publishingMode }: ArticleManagerProps) => 
           </div>
 
           <ArticleFilters 
+            customerId={customerId}
             onSearchChange={setSearchValue}
             onStatusFilter={setStatusFilter}
             onChannelFilter={setChannelFilter}

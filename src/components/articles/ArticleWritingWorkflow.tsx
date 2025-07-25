@@ -251,6 +251,7 @@ const ArticleWritingWorkflow: React.FC<ArticleWritingWorkflowProps> = ({
         <TabsContent value="articles" className="mt-6">
           <div className="space-y-6">
             <ArticleFilters
+              customerId={customerId}
               onSearchChange={setSearchValue}
               onStatusFilter={setStatusFilter}
               onChannelFilter={setChannelFilter}

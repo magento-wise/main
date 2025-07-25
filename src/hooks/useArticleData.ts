@@ -57,18 +57,8 @@ export const useArticleData = ({
         .eq('customer_id', customerId)
         .order('created_at', { ascending: false });
 
-      if (searchValue) {
-        // Search across multiple fields for comprehensive results
-        query = query.or(
-          `title.ilike.%${searchValue}%,` +
-          `content.ilike.%${searchValue}%,` +
-          `video_title.ilike.%${searchValue}%,` +
-          `preview_summary.ilike.%${searchValue}%,` +
-          `strategic_value.ilike.%${searchValue}%,` +
-          `workflow_stage.ilike.%${searchValue}%,` +
-          `status.ilike.%${searchValue}%`
-        );
-      }
+      // Note: Search filtering removed from here to prevent interference with pipeline stages
+      // Search functionality is now handled separately in a dropdown
 
       if (statusFilter !== 'all') {
         // Check if the filter is a workflow stage or a status
