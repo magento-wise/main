@@ -6,6 +6,10 @@ import { WorkflowItem } from '@/hooks/useContentWorkflowData';
 import { StageActionButtons } from './StageActionButtons';
 import { ScriptSummarySection } from './ScriptSummarySection';
 import ProcessingOverlay from '@/components/ui/processing-overlay';
+import { LiveProcessingCard } from '@/components/articles/LiveProcessingCard';
+import { useBackgroundProcessingStatus } from '@/hooks/useBackgroundProcessingStatus';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 
 interface WorkflowStageCardProps {
   title: string;
@@ -26,6 +30,29 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
   disappearingIds = new Set(),
   color
 }) => {
+  const processingStatus = useBackgroundProcessingStatus();
+  const { user } = useAuth();
+  const [customerId, setCustomerId] = React.useState<string>('');
+
+  // Get customer ID when component mounts
+  React.useEffect(() => {
+    const getCustomerId = async () => {
+      if (!user) return;
+      try {
+        const { data: customer } = await supabase
+          .from('customers')
+          .select('id')
+          .eq('user_id', user.id)
+          .single();
+        if (customer) {
+          setCustomerId(customer.id);
+        }
+      } catch (error) {
+        console.error('Error fetching customer ID:', error);
+      }
+    };
+    getCustomerId();
+  }, [user]);
   const getColorClasses = (color: string) => {
     switch (color) {
       case 'blue': return 'border-blue-500/30 bg-blue-500/5';
@@ -56,6 +83,47 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
           items.map((item) => {
             const isDisappearing = disappearingIds.has(item.id);
             const isProcessing = processingActions.has(item.id);
+            
+            // Show LiveProcessingCard for Final Approval items that are actively being processed
+            if (stage === 'final' && (processingStatus.awaiting_final_approval || isProcessing)) {
+              // Parse time_in_stage to get approximate start time
+              const timeMatch = item.time_in_stage.match(/(\d+)([dhm])/);
+              let startedAt = Date.now();
+              
+              if (timeMatch) {
+                const value = parseInt(timeMatch[1]);
+                const unit = timeMatch[2];
+                const multiplier = unit === 'd' ? 24 * 60 * 60 * 1000 : 
+                                 unit === 'h' ? 60 * 60 * 1000 : 
+                                 60 * 1000;
+                startedAt = Date.now() - (value * multiplier);
+              }
+
+              return (
+                <LiveProcessingCard
+                  key={item.id}
+                  article={{
+                    id: item.id,
+                    title: item.title,
+                    previewId: item.id, // Use the item id as preview id for now
+                    customerId: customerId,
+                    startedAt: startedAt
+                  }}
+                  onComplete={(articleId) => {
+                    console.log('Processing completed for:', articleId);
+                    // Could trigger refresh or notification
+                  }}
+                  onError={(articleId, error) => {
+                    console.error('Processing error for:', articleId, error);
+                  }}
+                  onRetry={(articleId) => {
+                    console.log('Retrying processing for:', articleId);
+                    onAction('approve_article', articleId);
+                  }}
+                />
+              );
+            }
+            
             return (
             <ProcessingOverlay
               key={item.id}
@@ -63,7 +131,7 @@ export const WorkflowStageCard: React.FC<WorkflowStageCardProps> = ({
               message="Processing action..."
               variant="processing"
             >
-              <div 
+              <div
                 className={`bg-white/5 rounded-lg p-4 border border-white/10 transition-all duration-400 ease-out ${
                   isDisappearing 
                     ? 'opacity-0 scale-[0.97] bg-red-500/5 border-red-500/20' 
