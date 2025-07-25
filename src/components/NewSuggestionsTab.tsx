@@ -15,6 +15,7 @@ import { BulkActionBar } from '@/components/bulk/BulkActionBar';
 import { BulkSelectionCheckbox, BulkSelectAllCheckbox } from '@/components/bulk/BulkSelectionCheckbox';
 import { useBulkActions } from '@/hooks/useBulkActions';
 import { showErrorToast, showSuccessToast } from '@/utils/toastUtils';
+import { useProcessingContext } from '@/contexts/ProcessingContext';
 
 
 interface ArticlePreview {
@@ -42,10 +43,9 @@ interface ArticlePreview {
 
 interface NewSuggestionsContentProps {
   viewMode?: 'list' | 'grid';
-  onArticleApproved?: (id: string, title: string) => void;
 }
 
-const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode = 'grid', onArticleApproved }) => {
+const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode = 'grid' }) => {
   const queryClient = useQueryClient();
   const [expandedCards, setExpandedCards] = React.useState<Set<string>>(new Set());
   const [approvingId, setApprovingId] = React.useState<string | null>(null);
@@ -53,6 +53,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
   const [completedIds, setCompletedIds] = React.useState<Set<string>>(new Set()); // Track articles ready to disappear
   const [processingVideos, setProcessingVideos] = React.useState<Set<string>>(new Set());
   const { bulkApprove, bulkReject, bulkDelete } = useBulkActions('new_suggestions');
+  const { addProcessingArticle } = useProcessingContext();
 
   // Fetch pending article previews
   const { data: previews = [], isLoading, refetch } = useQuery({
@@ -226,7 +227,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
         throw rpcError;
       }
 
-      return { previewId, title: preview.suggested_title };
+      return { previewId, title: preview.suggested_title, preview };
     },
     onSuccess: (data) => {
       setApprovingId(null);
@@ -242,10 +243,8 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
         "We're generating your full article now. Watch for the blinking indicator!"
       );
       
-      // Notify parent about approval for processing tracking
-      if (onArticleApproved) {
-        onArticleApproved(data.previewId, data.title);
-      }
+      // Add to processing context immediately to show Live Processing Card
+      addProcessingArticle(data.previewId, data.title, data.previewId, data.preview.customer_id);
     },
     onError: (error) => {
       setApprovingId(null);

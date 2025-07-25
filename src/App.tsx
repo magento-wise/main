@@ -7,6 +7,7 @@ import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/s
 import OnboardingProvider from "./components/onboarding/OnboardingProvider";
 import { AuthProvider, useAuth } from "./hooks/useAuth";
 import { ProcessingNotificationProvider } from "./components/notifications/ProcessingNotifications";
+import { ProcessingProvider } from "./contexts/ProcessingContext";
 import DebugInfo from "./components/debug/DebugInfo";
 import SecurityGuard from "./components/security/SecurityGuard";
 import AppSidebar from "./components/AppSidebar";
@@ -244,20 +245,22 @@ const AppContent = () => {
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
-      <ProcessingNotificationProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          <DebugInfo />
-          <BrowserRouter>
-            <OnboardingProvider>
-              <AppContent />
-            </OnboardingProvider>
-          </BrowserRouter>
-          {/* Global Scripts - Body End */}
-          <GlobalScripts position="body_end" />
-        </TooltipProvider>
-      </ProcessingNotificationProvider>
+      <ProcessingProvider>
+        <ProcessingNotificationProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Sonner />
+            <DebugInfo />
+            <BrowserRouter>
+              <OnboardingProvider>
+                <AppContent />
+              </OnboardingProvider>
+            </BrowserRouter>
+            {/* Global Scripts - Body End */}
+            <GlobalScripts position="body_end" />
+          </TooltipProvider>
+        </ProcessingNotificationProvider>
+      </ProcessingProvider>
     </AuthProvider>
   </QueryClientProvider>
 );

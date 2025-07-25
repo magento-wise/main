@@ -6,7 +6,7 @@ import { LiveProcessingCard } from './LiveProcessingCard';
 import { useArticleData } from '@/hooks/useArticleData';
 import { useBulkArticleOperations } from '@/hooks/useBulkArticleOperations';
 import { useArticleOperations } from '@/hooks/useArticleOperations';
-import { useProcessingArticles } from '@/hooks/useProcessingArticles';
+import { useProcessingContext } from '@/contexts/ProcessingContext';
 import { useAuth } from '@/hooks/useAuth';
 import { Article } from '@/types/article';
 
@@ -41,7 +41,7 @@ const ArticleList = ({
     processingArticles,
     addProcessingArticle,
     removeProcessingArticle
-  } = useProcessingArticles();
+  } = useProcessingContext();
 
   const {
     articles,

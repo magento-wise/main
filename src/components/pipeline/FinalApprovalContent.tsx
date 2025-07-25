@@ -14,7 +14,7 @@ import {
 import { BulkSelectionCheckbox } from '@/components/bulk/BulkSelectionCheckbox';
 import { cn } from '@/lib/utils';
 import { ArticleSkeleton } from '@/components/ui/article-skeleton';
-import { useProcessingArticles } from '@/hooks/useProcessingArticles';
+import { useProcessingContext } from '@/contexts/ProcessingContext';
 
 interface ArticleWithDetails {
   id: string;
@@ -46,7 +46,7 @@ export const FinalApprovalContent: React.FC<FinalApprovalContentProps> = ({
   onReject,
   isLoading = false
 }) => {
-  const { processingArticles } = useProcessingArticles();
+  const { processingArticles } = useProcessingContext();
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString();
   };

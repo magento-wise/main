@@ -7,7 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import ProgressTracker from './ProgressTracker';
 import { Clock, CheckCircle, AlertCircle, FileText, RefreshCw } from 'lucide-react';
 import { useArticlePipeline } from '@/hooks/useArticlePipeline';
-import { useProcessingArticles } from '@/hooks/useProcessingArticles';
+import { useProcessingContext } from '@/contexts/ProcessingContext';
 import { Button } from '@/components/ui/button';
 import { ScriptSummarySection } from '@/components/content-dashboard/ScriptSummarySection';
 import { toast } from '@/hooks/use-toast';
@@ -54,7 +54,7 @@ const ProcessingDashboard: React.FC = () => {
   const [tabLoading, setTabLoading] = useState(false);
   const [processingActions, setProcessingActions] = useState<Set<string>>(new Set());
   
-  const { addProcessingArticle } = useProcessingArticles();
+  const { addProcessingArticle } = useProcessingContext();
   
   const handleProcessingStart = (id: string, title: string, previewId: string, customerId: string) => {
     addProcessingArticle(id, title, previewId, customerId);
