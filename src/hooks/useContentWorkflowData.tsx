@@ -70,6 +70,7 @@ const getWorkflowStage = (article: any): string => {
       return 'processing';
     
     case 'awaiting_final_approval':
+    case 'awaiting_banner_approval':  // Banner approval is part of final approval
     case 'generating_banner':  // Banner generation is now part of final approval
       return 'awaiting_final_approval';
     
