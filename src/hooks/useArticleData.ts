@@ -58,7 +58,16 @@ export const useArticleData = ({
         .order('created_at', { ascending: false });
 
       if (searchValue) {
-        query = query.ilike('title', `%${searchValue}%`);
+        // Search across multiple fields for comprehensive results
+        query = query.or(
+          `title.ilike.%${searchValue}%,` +
+          `content.ilike.%${searchValue}%,` +
+          `video_title.ilike.%${searchValue}%,` +
+          `preview_summary.ilike.%${searchValue}%,` +
+          `strategic_value.ilike.%${searchValue}%,` +
+          `workflow_stage.ilike.%${searchValue}%,` +
+          `status.ilike.%${searchValue}%`
+        );
       }
 
       if (statusFilter !== 'all') {
