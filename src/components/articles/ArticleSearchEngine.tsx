@@ -53,6 +53,7 @@ const ArticleSearchEngine: React.FC<ArticleSearchEngineProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('all');
+  const [selectedWorkflowStage, setSelectedWorkflowStage] = useState('all');
   const [selectedChannel, setSelectedChannel] = useState('all');
   const [sortBy, setSortBy] = useState('created_at');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
@@ -76,15 +77,21 @@ const ArticleSearchEngine: React.FC<ArticleSearchEngineProps> = ({
         const contentMatch = article.content?.toLowerCase().includes(query);
         const channelMatch = article.channel_name?.toLowerCase().includes(query);
         const statusMatch = article.status.toLowerCase().includes(query);
+        const workflowStageMatch = article.workflow_stage?.toLowerCase().includes(query);
         const excerptMatch = article.excerpt?.toLowerCase().includes(query);
         
-        return titleMatch || contentMatch || channelMatch || statusMatch || excerptMatch;
+        return titleMatch || contentMatch || channelMatch || statusMatch || workflowStageMatch || excerptMatch;
       });
     }
 
     // Apply status filter
     if (selectedStatus !== 'all') {
       filtered = filtered.filter(article => article.status === selectedStatus);
+    }
+
+    // Apply workflow stage filter
+    if (selectedWorkflowStage !== 'all') {
+      filtered = filtered.filter(article => article.workflow_stage === selectedWorkflowStage);
     }
 
     // Apply channel filter
@@ -125,7 +132,7 @@ const ArticleSearchEngine: React.FC<ArticleSearchEngineProps> = ({
     });
 
     return filtered;
-  }, [articles, searchQuery, selectedStatus, selectedChannel, sortBy, sortOrder]);
+  }, [articles, searchQuery, selectedStatus, selectedWorkflowStage, selectedChannel, sortBy, sortOrder]);
 
   const getStatusColor = (status: string) => {
     const colors = {
@@ -151,12 +158,13 @@ const ArticleSearchEngine: React.FC<ArticleSearchEngineProps> = ({
   const clearFilters = () => {
     setSearchQuery('');
     setSelectedStatus('all');
+    setSelectedWorkflowStage('all');
     setSelectedChannel('all');
     setSortBy('created_at');
     setSortOrder('desc');
   };
 
-  const hasActiveFilters = searchQuery || selectedStatus !== 'all' || selectedChannel !== 'all';
+  const hasActiveFilters = searchQuery || selectedStatus !== 'all' || selectedWorkflowStage !== 'all' || selectedChannel !== 'all';
 
   return (
     <div className="space-y-6">
@@ -173,7 +181,7 @@ const ArticleSearchEngine: React.FC<ArticleSearchEngineProps> = ({
           <div className="relative mb-4">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
             <Input
-              placeholder="Search articles by title, content, channel, status, or excerpt..."
+              placeholder="Search articles by title, content, channel, status, workflow stage, or excerpt..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-12 bg-white/10 border-white/20 text-white placeholder:text-gray-400 text-lg h-12"
@@ -214,6 +222,24 @@ const ArticleSearchEngine: React.FC<ArticleSearchEngineProps> = ({
                       {channel}
                     </SelectItem>
                   ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Workflow Stage Filter */}
+            <div className="flex items-center gap-2">
+              <label className="text-sm text-gray-300">Stage:</label>
+              <Select value={selectedWorkflowStage} onValueChange={setSelectedWorkflowStage}>
+                <SelectTrigger className="w-40 bg-white/10 border-white/20 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-slate-900 border-white/10">
+                  <SelectItem value="all">All Stages</SelectItem>
+                  <SelectItem value="processing">🔄 Processing</SelectItem>
+                  <SelectItem value="queued_for_generation">⚡ Generation</SelectItem>
+                  <SelectItem value="awaiting_final_approval">📄 Final Approval</SelectItem>
+                  <SelectItem value="publishing_queue">📅 Publishing</SelectItem>
+                  <SelectItem value="published">✅ Published</SelectItem>
                 </SelectContent>
               </Select>
             </div>

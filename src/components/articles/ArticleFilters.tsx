@@ -106,14 +106,19 @@ export const ArticleFilters = ({
                   </SelectTrigger>
                   <SelectContent className="bg-slate-900 border-white/10">
                     <SelectItem value="all">All Statuses</SelectItem>
-                    <SelectItem value="pending">Pending</SelectItem>
-                    <SelectItem value="approved">Approved</SelectItem>
-                    <SelectItem value="published">Published</SelectItem>
-                    <SelectItem value="rejected">Rejected</SelectItem>
-                    <SelectItem value="awaiting_final_approval">Awaiting Final Approval</SelectItem>
                     
-                    <SelectItem value="generating_banner">Generating Banner</SelectItem>
-                    <SelectItem value="queued_for_generation">Queued for Generation</SelectItem>
+                    {/* Workflow Stages */}
+                    <SelectItem value="processing">🔄 Processing (New Suggestions)</SelectItem>
+                    <SelectItem value="queued_for_generation">⚡ Queued for Generation</SelectItem>
+                    <SelectItem value="awaiting_final_approval">📄 Awaiting Final Approval</SelectItem>
+                    <SelectItem value="publishing_queue">📅 Publishing Queue</SelectItem>
+                    <SelectItem value="published">✅ Published</SelectItem>
+                    
+                    {/* Legacy Status Values */}
+                    <SelectItem value="pending">🟡 Pending</SelectItem>
+                    <SelectItem value="approved">🟢 Approved</SelectItem>
+                    <SelectItem value="rejected">🔴 Rejected</SelectItem>
+                    <SelectItem value="generating_banner">🎨 Generating Banner</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
