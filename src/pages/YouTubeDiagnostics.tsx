@@ -16,7 +16,10 @@ import {
   Zap,
   Shield,
   BarChart3,
-  Settings
+  Settings,
+  Pause,
+  Play,
+  Ban
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -27,6 +30,7 @@ interface APIKeyDiagnostic {
   api_key: string;
   key_name?: string;
   status: 'active' | 'failed' | 'quota_exceeded' | 'invalid' | 'testing';
+  rotation_status?: 'in_use' | 'cooldown' | 'excluded';
   last_error?: string;
   quota_remaining?: number;
   test_result: string;
@@ -52,10 +56,47 @@ export default function YouTubeDiagnostics() {
   const [isRunning, setIsRunning] = useState(false);
   const [progress, setProgress] = useState(0);
   const [currentTestingKey, setCurrentTestingKey] = useState<string>('');
+  const [rotationFilter, setRotationFilter] = useState<'all' | 'in_use' | 'cooldown' | 'excluded'>('all');
 
   useEffect(() => {
     loadStoredDiagnostics();
+    setupRealtimeSubscription();
+    
+    // Set up auto-refresh every 60 seconds
+    const autoRefreshInterval = setInterval(() => {
+      loadStoredDiagnostics();
+    }, 60000);
+
+    return () => {
+      clearInterval(autoRefreshInterval);
+    };
   }, []);
+
+  const setupRealtimeSubscription = () => {
+    // Subscribe to real-time updates for YouTube API keys
+    const channel = supabase
+      .channel('youtube-api-keys-updates')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'platform_api_keys',
+          filter: 'provider=eq.youtube'
+        },
+        (payload) => {
+          console.log('YouTube API key updated:', payload);
+          // Reload diagnostics when data changes
+          loadStoredDiagnostics();
+        }
+      )
+      .subscribe();
+
+    // Cleanup subscription on component unmount
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  };
 
   const loadStoredDiagnostics = async () => {
     try {
@@ -72,6 +113,7 @@ export default function YouTubeDiagnostics() {
         api_key: key.api_key,
         key_name: `YouTube Key ${key.id.slice(0, 8)}`,
         status: key.status === 'active' ? 'active' : 'failed',
+        rotation_status: (key.rotation_status as 'in_use' | 'cooldown' | 'excluded') || 'in_use',
         last_error: key.last_error_at ? 'Previous error recorded' : undefined,
         test_result: key.status === 'active' ? 'Previously validated' : 'Unknown error',
         daily_usage: key.daily_quota_used || 0,
@@ -298,6 +340,30 @@ export default function YouTubeDiagnostics() {
     return <Badge variant={config.variant}>{config.label}</Badge>;
   };
 
+  const getRotationStatusIcon = (rotationStatus: APIKeyDiagnostic['rotation_status']) => {
+    switch (rotationStatus) {
+      case 'in_use': return <Play className="h-4 w-4 text-green-500" />;
+      case 'cooldown': return <Pause className="h-4 w-4 text-yellow-500" />;
+      case 'excluded': return <Ban className="h-4 w-4 text-red-500" />;
+      default: return <Clock className="h-4 w-4 text-gray-500" />;
+    }
+  };
+
+  const getRotationStatusBadge = (rotationStatus: APIKeyDiagnostic['rotation_status']) => {
+    const variants: Record<NonNullable<APIKeyDiagnostic['rotation_status']>, { variant: any; label: string; tooltip: string }> = {
+      in_use: { variant: 'default', label: '🔄 In Use', tooltip: 'Key currently used in rotation pool' },
+      cooldown: { variant: 'secondary', label: '⏸ Cooling', tooltip: 'Key temporarily paused to avoid quota limits' },
+      excluded: { variant: 'destructive', label: '🚫 Excluded', tooltip: 'Key removed from rotation due to errors' }
+    };
+    
+    const config = variants[rotationStatus || 'in_use'];
+    return (
+      <Badge variant={config.variant} title={config.tooltip}>
+        {config.label}
+      </Badge>
+    );
+  };
+
   const getHealthColor = (health: DiagnosticSummary['overallHealth']) => {
     switch (health) {
       case 'excellent': return 'text-green-600 bg-green-50';
@@ -452,15 +518,16 @@ export default function YouTubeDiagnostics() {
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse">
                   <thead>
-                    <tr className="border-b bg-muted/50">
-                      <th className="text-left p-3 text-sm font-medium">Status</th>
-                      <th className="text-left p-3 text-sm font-medium">API Key</th>
-                      <th className="text-left p-3 text-sm font-medium">Test Result</th>
-                      <th className="text-left p-3 text-sm font-medium">Response Time</th>
-                      <th className="text-left p-3 text-sm font-medium">Daily Usage</th>
-                      <th className="text-left p-3 text-sm font-medium">Last Tested</th>
-                      <th className="text-left p-3 text-sm font-medium">Error</th>
-                    </tr>
+                     <tr className="border-b bg-muted/50">
+                       <th className="text-left p-3 text-sm font-medium">Status</th>
+                       <th className="text-left p-3 text-sm font-medium">Rotation</th>
+                       <th className="text-left p-3 text-sm font-medium">API Key</th>
+                       <th className="text-left p-3 text-sm font-medium">Test Result</th>
+                       <th className="text-left p-3 text-sm font-medium">Response Time</th>
+                       <th className="text-left p-3 text-sm font-medium">Daily Usage</th>
+                       <th className="text-left p-3 text-sm font-medium">Last Tested</th>
+                       <th className="text-left p-3 text-sm font-medium">Error</th>
+                     </tr>
                   </thead>
                   <tbody>
                     {diagnostics.map((diagnostic, index) => (
@@ -471,16 +538,22 @@ export default function YouTubeDiagnostics() {
                             {getStatusBadge(diagnostic.status)}
                           </div>
                         </td>
-                        <td className="p-3">
-                          <div>
-                            <div className="font-medium text-sm">
-                              {diagnostic.key_name || `Key ${index + 1}`}
-                            </div>
-                            <div className="text-xs text-muted-foreground font-mono">
-                              {diagnostic.api_key.substring(0, 12)}...{diagnostic.api_key.slice(-4)}
-                            </div>
-                          </div>
-                        </td>
+                         <td className="p-3">
+                           <div className="flex items-center gap-2">
+                             {getRotationStatusIcon(diagnostic.rotation_status)}
+                             {getRotationStatusBadge(diagnostic.rotation_status)}
+                           </div>
+                         </td>
+                         <td className="p-3">
+                           <div>
+                             <div className="font-medium text-sm">
+                               {diagnostic.key_name || `Key ${index + 1}`}
+                             </div>
+                             <div className="text-xs text-muted-foreground font-mono">
+                               {diagnostic.api_key.substring(0, 12)}...{diagnostic.api_key.slice(-4)}
+                             </div>
+                           </div>
+                         </td>
                         <td className="p-3">
                           <div className="text-sm max-w-xs">
                             {diagnostic.test_result}

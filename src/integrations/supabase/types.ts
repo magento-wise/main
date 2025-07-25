@@ -1766,6 +1766,7 @@ export type Database = {
           provider: string
           request_count: number | null
           rotation_position: number | null
+          rotation_status: string | null
           source_module: string | null
           status: string | null
           updated_at: string | null
@@ -1787,6 +1788,7 @@ export type Database = {
           provider: string
           request_count?: number | null
           rotation_position?: number | null
+          rotation_status?: string | null
           source_module?: string | null
           status?: string | null
           updated_at?: string | null
@@ -1808,6 +1810,7 @@ export type Database = {
           provider?: string
           request_count?: number | null
           rotation_position?: number | null
+          rotation_status?: string | null
           source_module?: string | null
           status?: string | null
           updated_at?: string | null

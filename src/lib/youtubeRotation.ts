@@ -137,6 +137,7 @@ export class EnhancedYouTubeRotation {
           daily_quota_used: 0,
           last_error_at: null,
           status: 'active',
+          rotation_status: 'in_use', // Reset rotation status to in_use
           updated_at: new Date().toISOString()
         })
         .eq('id', keyId);
@@ -205,15 +206,16 @@ export class EnhancedYouTubeRotation {
   /**
    * Update last used timestamp for a key
    */
-  private async updateLastUsed(keyId: string): Promise<void> {
-    try {
-      const { error } = await supabase
-        .from('platform_api_keys')
-        .update({
-          last_used_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', keyId);
+   private async updateLastUsed(keyId: string): Promise<void> {
+     try {
+       const { error } = await supabase
+         .from('platform_api_keys')
+         .update({
+           last_used_at: new Date().toISOString(),
+           rotation_status: 'in_use', // Mark as in_use when actively used
+           updated_at: new Date().toISOString()
+         })
+         .eq('id', keyId);
 
       if (error) {
         console.error(`Failed to update last_used_at for key ${keyId}:`, error);
