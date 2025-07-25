@@ -83,23 +83,10 @@ const ArticleList = ({
     await handleBulkStatusUpdate('rejected');
   };
 
-  // Filter articles based on search
+  // Use articles directly from useArticleData hook since filtering is done at database level
   useEffect(() => {
-    if (!searchValue.trim()) {
-      setFilteredArticles(articles);
-      return;
-    }
-
-    const filtered = articles.filter(article => {
-      const titleMatch = article.title.toLowerCase().includes(searchValue.toLowerCase());
-      const contentMatch = article.content && article.content.toLowerCase().includes(searchValue.toLowerCase());
-      const videoMatch = article.video_id && article.video_id.toLowerCase().includes(searchValue);
-
-      return titleMatch || contentMatch || videoMatch;
-    });
-
-    setFilteredArticles(filtered);
-  }, [articles, searchValue]);
+    setFilteredArticles(articles);
+  }, [articles]);
 
   // Update channel options for filtering
   useEffect(() => {
@@ -107,22 +94,6 @@ const ArticleList = ({
     setChannelOptions(['all', ...uniqueChannels.map(channel => ({ value: channel!, label: channel! }))]);
   }, [articles]);
 
-  const handleSearch = (searchTerm: string) => {
-    if (!searchTerm.trim()) {
-      setFilteredArticles(articles);
-      return;
-    }
-
-    const filtered = articles.filter(article => {
-      const titleMatch = article.title.toLowerCase().includes(searchTerm.toLowerCase());
-      const contentMatch = article.content && article.content.toLowerCase().includes(searchTerm.toLowerCase());
-      const videoMatch = article.video_id && article.video_id.toLowerCase().includes(searchTerm);
-
-      return titleMatch || contentMatch || videoMatch;
-    });
-
-    setFilteredArticles(filtered);
-  };
 
   const handleToggleSelection = (id: string) => {
     setSelectedArticles(prev => 
