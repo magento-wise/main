@@ -250,7 +250,7 @@ async function validateAnthropic(apiKey: string): Promise<boolean> {
 
 async function validateYouTube(apiKey: string): Promise<boolean> {
   try {
-    const response = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&maxResults=1&q=test&key=${apiKey}`);
+    const response = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=id&mine=true&key=${apiKey}`);
     return response.ok;
   } catch (error) {
     return false;
