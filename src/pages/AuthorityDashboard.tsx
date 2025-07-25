@@ -462,11 +462,8 @@ const AuthorityDashboard = () => {
       articles: articles?.length || 0
     });
     
-    // If there's a search query, search across all stages and return all matching results
-    if (searchQuery && searchQuery.trim()) {
-      const allItems = getAllArticlesForSearch();
-      return filterArticlesBySearch(allItems);
-    }
+    // NOTE: Search functionality is handled separately - pipeline stages should always show stage-specific data
+    // The search dropdown component handles search independently
     
     // Otherwise, return items for the specific stage
     let stageItems: any[] = [];
@@ -521,12 +518,8 @@ const AuthorityDashboard = () => {
   const getArticleCountByStage = (stage: StageType) => {
     console.log(`🔢 Calculating count for stage: ${stage}, articles: ${articles?.length}, previews: ${articlePreviews?.length}`);
     
-    // If there's a search query, show total search results for all stages
-    if (searchQuery && searchQuery.trim()) {
-      const allItems = getAllArticlesForSearch();
-      const searchResults = filterArticlesBySearch(allItems);
-      return searchResults.length;
-    }
+    // NOTE: Pipeline stages should show consistent counts regardless of search
+    // Search functionality is handled separately in the search dropdown component
     
     // Otherwise, return count for the specific stage
     let stageItems: any[] = [];
