@@ -254,6 +254,7 @@ export type Database = {
           title: string
           video_id: string | null
           wordpress_post_id: number | null
+          workflow_stage: string | null
         }
         Insert: {
           analytics_data?: Json | null
@@ -272,6 +273,7 @@ export type Database = {
           title: string
           video_id?: string | null
           wordpress_post_id?: number | null
+          workflow_stage?: string | null
         }
         Update: {
           analytics_data?: Json | null
@@ -290,6 +292,7 @@ export type Database = {
           title?: string
           video_id?: string | null
           wordpress_post_id?: number | null
+          workflow_stage?: string | null
         }
         Relationships: [
           {

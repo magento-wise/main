@@ -14,6 +14,7 @@ interface Article {
   video_id?: string;
   channel_name?: string;
   status: 'pending' | 'approved' | 'published' | 'rejected';
+  workflow_stage?: string;
   featured_image_url?: string;
   wordpress_post_id?: number;
   created_at: string;

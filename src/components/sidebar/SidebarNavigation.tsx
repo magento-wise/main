@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   SidebarContent,
@@ -16,7 +15,7 @@ import { useAuth } from '@/hooks/useAuth';
 export function SidebarNavigation() {
   const location = useLocation();
   const { user } = useAuth();
-  
+
   // Check if current user is the owner
   const isOwner = user?.email === 'yacov@ygl.co.il';
 
@@ -24,14 +23,14 @@ export function SidebarNavigation() {
     <SidebarContent>
       <SidebarGroup>
         <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
-          NAVIGATION
+          NAVIGATION - TEST
         </SidebarGroupLabel>
         <SidebarGroupContent>
           <SidebarMenu>
             {navigationItems.map((item) => (
               <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton 
-                  asChild 
+                <SidebarMenuButton
+                  asChild
                   isActive={location.pathname === item.url}
                   tooltip={item.title}
                 >
@@ -56,8 +55,8 @@ export function SidebarNavigation() {
           <SidebarMenu>
             {apiIntegrationsItems.map((item) => (
               <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton 
-                  asChild 
+                <SidebarMenuButton
+                  asChild
                   isActive={location.pathname === item.url}
                   tooltip={item.title}
                 >
@@ -82,6 +81,20 @@ export function SidebarNavigation() {
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
+                {/* Yacov Test Link */}
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={location.pathname === '/'}
+                    tooltip="yacov - Home"
+                  >
+                    <Link to="/">
+                      <span className="text-xl font-bold text-red-500 bg-yellow-200 px-2 py-1 rounded group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
+                        🔥 YACOV TEST 🔥
+                      </span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     asChild
@@ -97,8 +110,8 @@ export function SidebarNavigation() {
                 </SidebarMenuItem>
                 {developerItems.map((item) => (
                   <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton 
-                      asChild 
+                    <SidebarMenuButton
+                      asChild
                       isActive={location.pathname === item.url}
                       tooltip={item.title}
                     >
@@ -128,8 +141,8 @@ export function SidebarNavigation() {
               <SidebarMenu>
                 {promptsCenterItems.map((item) => (
                   <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton 
-                      asChild 
+                    <SidebarMenuButton
+                      asChild
                       isActive={location.pathname === item.url}
                       tooltip={item.title}
                     >
@@ -154,8 +167,8 @@ export function SidebarNavigation() {
               <SidebarMenu>
                 {ownerOnlyItems.map((item) => (
                   <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton 
-                      asChild 
+                    <SidebarMenuButton
+                      asChild
                       isActive={location.pathname === item.url}
                       tooltip={item.title}
                     >

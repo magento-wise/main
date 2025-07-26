@@ -106,10 +106,13 @@ export const ArticleFilters = ({
                   </SelectTrigger>
                   <SelectContent className="bg-slate-900 border-white/10">
                     <SelectItem value="all">All Statuses</SelectItem>
-                    <SelectItem value="pending">Pending</SelectItem>
-                    <SelectItem value="approved">Approved</SelectItem>
+                    <SelectItem value="awaiting_final_approval">Awaiting Final Approval</SelectItem>
+                    <SelectItem value="queued_for_generation">Queued for Generation</SelectItem>
+                    <SelectItem value="queued_for_publishing">Queued for Publishing</SelectItem>
+                    <SelectItem value="publishing">Publishing</SelectItem>
                     <SelectItem value="published">Published</SelectItem>
                     <SelectItem value="rejected">Rejected</SelectItem>
+                    <SelectItem value="regeneration_in_progress">Regeneration in Progress</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

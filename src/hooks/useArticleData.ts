@@ -11,6 +11,7 @@ interface Article {
   video_id?: string;
   channel_name?: string;
   status: 'pending' | 'approved' | 'published' | 'rejected';
+  workflow_stage?: string;
   featured_image_url?: string;
   wordpress_post_id?: number;
   created_at: string;
@@ -79,7 +80,29 @@ export const useArticleData = ({
       }
 
       if (statusFilter !== 'all') {
-        query = query.eq('status', statusFilter);
+        // Map filter values to actual workflow stages
+        const workflowStageFilters = [
+          'awaiting_final_approval',
+          'queued_for_generation', 
+          'queued_for_publishing',
+          'publishing',
+          'published',
+          'rejected',
+          'regeneration_in_progress'
+        ];
+        
+        if (workflowStageFilters.includes(statusFilter)) {
+          // Map the filter to the actual workflow stage value
+          const workflowStageMap = {
+            'awaiting_final_approval': 'awaiting_banner_approval'
+          };
+          
+          const actualWorkflowStage = workflowStageMap[statusFilter] || statusFilter;
+          query = query.eq('workflow_stage', actualWorkflowStage);
+        } else {
+          // For other filters like 'pending', 'approved', filter by status
+          query = query.eq('status', statusFilter);
+        }
       }
 
       if (channelFilter !== 'all') {
@@ -120,6 +143,7 @@ export const useArticleData = ({
       const typedArticles: Article[] = (data || []).map(article => ({
         ...article,
         status: article.status as 'pending' | 'approved' | 'published' | 'rejected',
+        workflow_stage: article.workflow_stage,
         analytics_data: article.analytics_data && typeof article.analytics_data === 'object' 
           ? article.analytics_data as { strategy_settings_used?: any; generation_metadata?: any; }
           : undefined

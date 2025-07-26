@@ -16,6 +16,7 @@ interface Article {
   video_id?: string;
   channel_name?: string;
   status: 'pending' | 'approved' | 'published' | 'rejected';
+  workflow_stage?: string;
   featured_image_url?: string;
   wordpress_post_id?: number;
   created_at: string;
@@ -53,7 +54,24 @@ export const ArticleTable = ({
   customerWordPressUrl,
   onRefresh
 }: ArticleTableProps) => {
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (status: string, workflowStage?: string) => {
+    // If we have a workflow stage, use that for more specific status display
+    if (workflowStage) {
+      const workflowColors = {
+        'awaiting_banner_approval': 'bg-purple-500/20 text-purple-400',
+        'queued_for_generation': 'bg-orange-500/20 text-orange-400',
+        'queued_for_publishing': 'bg-blue-500/20 text-blue-400',
+        'publishing': 'bg-cyan-500/20 text-cyan-400',
+        'published': 'bg-green-500/20 text-green-400',
+        'rejected': 'bg-red-500/20 text-red-400',
+        'regeneration_in_progress': 'bg-yellow-500/20 text-yellow-400'
+      };
+      if (workflowColors[workflowStage]) {
+        return workflowColors[workflowStage];
+      }
+    }
+    
+    // Fall back to status-based colors
     const colors = {
       'pending': 'bg-yellow-500/20 text-yellow-400',
       'approved': 'bg-green-500/20 text-green-400',
@@ -61,6 +79,27 @@ export const ArticleTable = ({
       'rejected': 'bg-red-500/20 text-red-400'
     };
     return colors[status] || 'bg-gray-500/20 text-gray-400';
+  };
+
+  const getDisplayStatus = (status: string, workflowStage?: string) => {
+    // If we have a workflow stage, show a more descriptive status
+    if (workflowStage) {
+      const workflowLabels = {
+        'awaiting_banner_approval': 'Awaiting Final Approval',
+        'queued_for_generation': 'Queued for Generation',
+        'queued_for_publishing': 'Queued for Publishing',
+        'publishing': 'Publishing',
+        'published': 'Published',
+        'rejected': 'Rejected',
+        'regeneration_in_progress': 'Regeneration in Progress'
+      };
+      if (workflowLabels[workflowStage]) {
+        return workflowLabels[workflowStage];
+      }
+    }
+    
+    // Fall back to status
+    return status.charAt(0).toUpperCase() + status.slice(1);
   };
 
   const getVideoUrl = (article: Article) => {
@@ -149,8 +188,8 @@ export const ArticleTable = ({
                   )}
                 </TableCell>
                 <TableCell>
-                  <Badge className={getStatusBadge(article.status)}>
-                    {article.status}
+                  <Badge className={getStatusBadge(article.status, article.workflow_stage)}>
+                    {getDisplayStatus(article.status, article.workflow_stage)}
                   </Badge>
                 </TableCell>
                 <TableCell>
