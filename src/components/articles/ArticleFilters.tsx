@@ -1,21 +1,15 @@
-
 import { useState } from 'react';
 import { Filter } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { ArticleSearchDropdown } from './ArticleSearchDropdown';
-import { Article } from '@/types/article';
 
 interface ArticleFiltersProps {
   customerId: string;
-  onSearchChange: (search: string) => void;
   onStatusFilter: (status: string) => void;
   onChannelFilter: (channel: string) => void;
   onDateRangeFilter: (range: string) => void;
-  onSelectArticle?: (article: Article) => void;
-  searchValue: string;
   statusFilter: string;
   channelFilter: string;
   dateRangeFilter: string;
@@ -26,12 +20,9 @@ interface ArticleFiltersProps {
 
 export const ArticleFilters = ({
   customerId,
-  onSearchChange,
   onStatusFilter,
   onChannelFilter,
   onDateRangeFilter,
-  onSelectArticle,
-  searchValue,
   statusFilter,
   channelFilter,
   dateRangeFilter,
@@ -42,10 +33,10 @@ export const ArticleFilters = ({
   const [isExpanded, setIsExpanded] = useState(false);
 
   const clearFilters = () => {
-    onSearchChange('');
     onStatusFilter('all');
     onChannelFilter('all');
     onDateRangeFilter('all');
+    setIsExpanded(false);
   };
 
   const hasActiveFilters = statusFilter !== 'all' || channelFilter !== 'all' || dateRangeFilter !== 'all';
@@ -54,15 +45,10 @@ export const ArticleFilters = ({
     <Card className="bg-white/5 backdrop-blur-md border-white/10 mb-6">
       <CardContent className="p-4">
         <div className="flex flex-col space-y-4">
-          {/* Search dropdown and main controls */}
+          {/* Filter controls */}
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-            <div className="flex-1 max-w-md">
-              <ArticleSearchDropdown
-                customerId={customerId}
-                searchValue={searchValue}
-                onSearchChange={onSearchChange}
-                onSelectArticle={onSelectArticle}
-              />
+            <div className="flex-1 min-w-0">
+              {/* Search functionality removed */}
             </div>
             
             <div className="flex items-center gap-2">
@@ -95,11 +81,6 @@ export const ArticleFilters = ({
             {hasActiveFilters && (
               <Badge variant="secondary" className="bg-purple-500/20 text-purple-300">
                 Filters Applied
-              </Badge>
-            )}
-            {searchValue && (
-              <Badge variant="secondary" className="bg-blue-500/20 text-blue-300">
-                Search: "{searchValue}"
               </Badge>
             )}
           </div>

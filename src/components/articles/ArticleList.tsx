@@ -13,7 +13,6 @@ import { Article } from '@/types/article';
 interface ArticleListProps {
   customerId: string;
   publishingMode: string;
-  searchValue: string;
   statusFilter: string;
   channelFilter: string;
   dateRangeFilter: string;
@@ -25,7 +24,6 @@ interface ArticleListProps {
 const ArticleList = ({
   customerId,
   publishingMode,
-  searchValue,
   statusFilter,
   channelFilter,
   dateRangeFilter,
@@ -53,7 +51,7 @@ const ArticleList = ({
   } = useArticleData({
     customerId,
     publishingMode,
-    searchValue,
+    searchValue: '',
     statusFilter,
     channelFilter,
     dateRangeFilter,

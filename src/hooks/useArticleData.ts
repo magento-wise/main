@@ -57,8 +57,7 @@ export const useArticleData = ({
         .eq('customer_id', customerId)
         .order('created_at', { ascending: false });
 
-      // Note: Search filtering removed from here to prevent interference with pipeline stages
-      // Search functionality is now handled separately in a dropdown
+      // Search functionality has been completely removed from the system
 
       if (statusFilter !== 'all') {
         // Map filter values to actual workflow stages

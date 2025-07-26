@@ -29,7 +29,6 @@ const ArticleWritingWorkflow: React.FC<ArticleWritingWorkflowProps> = ({
   publishingMode
 }) => {
   const [activeTab, setActiveTab] = useState('overview');
-  const [searchValue, setSearchValue] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [channelFilter, setChannelFilter] = useState('all');
   const [dateRangeFilter, setDateRangeFilter] = useState('all');
@@ -252,11 +251,9 @@ const ArticleWritingWorkflow: React.FC<ArticleWritingWorkflowProps> = ({
           <div className="space-y-6">
             <ArticleFilters
               customerId={customerId}
-              onSearchChange={setSearchValue}
               onStatusFilter={setStatusFilter}
               onChannelFilter={setChannelFilter}
               onDateRangeFilter={setDateRangeFilter}
-              searchValue={searchValue}
               statusFilter={statusFilter}
               channelFilter={channelFilter}
               dateRangeFilter={dateRangeFilter}
@@ -268,7 +265,6 @@ const ArticleWritingWorkflow: React.FC<ArticleWritingWorkflowProps> = ({
             <ArticleList
               customerId={customerId}
               publishingMode={publishingMode}
-              searchValue={searchValue}
               statusFilter={statusFilter}
               channelFilter={channelFilter}
               dateRangeFilter={dateRangeFilter}

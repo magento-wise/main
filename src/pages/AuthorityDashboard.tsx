@@ -309,7 +309,7 @@ const AuthorityDashboard = () => {
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectAnimationStep, setRejectAnimationStep] = useState<'idle' | 'initial' | 'fadeOut' | 'complete'>('idle');
   const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  
   const [reviewArticle, setReviewArticle] = useState<any>(null);
   const [generatingId, setGeneratingId] = useState<string | null>(null);
   const [viewingArticle, setViewingArticle] = useState<any>(null);
@@ -413,48 +413,8 @@ const AuthorityDashboard = () => {
     }
   }, [articles, articlePreviews]);
 
-  // Helper function to filter articles based on search query
-  const filterArticlesBySearch = (items: any[]) => {
-    if (!searchQuery) return items;
-    const query = searchQuery.toLowerCase();
-    return items.filter(item => {
-      // Search across multiple fields
-      const searchFields = [item.suggested_title, item.title, item.video_title, item.summary, item.excerpt, item.content, item.channel_name, item.strategic_fit, item.strategic_value];
-      return searchFields.some(field => field && field.toLowerCase().includes(query));
-    });
-  };
 
-  // Helper function to get all articles from all stages for search
-  const getAllArticlesForSearch = () => {
-    const allItems: any[] = [];
-    
-    // Add article previews (new_suggestions stage)
-    if (articlePreviews) {
-      const pendingPreviews = articlePreviews.filter(p => p.status === 'pending');
-      allItems.push(...pendingPreviews.map(p => ({ ...p, _stage: 'new_suggestions' })));
-    }
-    
-    // Add articles from all stages
-    if (articles) {
-      articles.forEach(article => {
-        let stage = 'draft';
-        
-        if (article.status === 'published') {
-          stage = 'published';
-        } else if (article.workflow_stage === 'publishing') {
-          stage = 'publishing';
-        } else if (article.workflow_stage === 'awaiting_final_approval' && article.content) {
-          stage = 'awaiting_final_approval';
-        }
-        
-        allItems.push({ ...article, _stage: stage });
-      });
-    }
-    
-    return allItems;
-  };
-
-  // Helper function to get articles by stage with search filtering (fixed)
+  // Helper function to get articles by stage
   const getArticlesByStage = (stage: StageType) => {
     console.log(`Getting articles for stage: ${stage}`);
     console.log('Available data:', {
@@ -462,8 +422,7 @@ const AuthorityDashboard = () => {
       articles: articles?.length || 0
     });
     
-    // NOTE: Search functionality is handled separately - pipeline stages should always show stage-specific data
-    // The search dropdown component handles search independently
+    // Pipeline stages show stage-specific data only (search functionality removed)
     
     // Otherwise, return items for the specific stage
     let stageItems: any[] = [];
@@ -510,16 +469,15 @@ const AuthorityDashboard = () => {
         stageItems = [];
     }
 
-    // Return stage items without search filter since search is handled above
+    // Return stage items (search functionality removed)
     return stageItems;
   };
 
-  // Helper function to get article count by stage with search filtering
+  // Helper function to get article count by stage
   const getArticleCountByStage = (stage: StageType) => {
     console.log(`🔢 Calculating count for stage: ${stage}, articles: ${articles?.length}, previews: ${articlePreviews?.length}`);
     
-    // NOTE: Pipeline stages should show consistent counts regardless of search
-    // Search functionality is handled separately in the search dropdown component
+    // Pipeline stages show consistent counts (search functionality removed)
     
     // Otherwise, return count for the specific stage
     let stageItems: any[] = [];
@@ -1387,20 +1345,6 @@ const AuthorityDashboard = () => {
         </div>
 
         {/* Search Section */}
-        <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-4 mb-2">
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Search className="h-5 w-5 text-slate-400" />
-            </div>
-            <input type="text" value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="block w-full pl-10 pr-10 py-3 border border-white/20 rounded-lg bg-white/5 backdrop-blur-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200" placeholder="Search across all pipeline stages (title, content, channel, video)..." />
-            {searchQuery && <button onClick={() => setSearchQuery('')} className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-white transition-colors">
-                <X className="h-5 w-5" />
-              </button>}
-          </div>
-          {searchQuery && <div className="mt-2 text-sm text-slate-300">
-              {searchQuery ? `Searching for "${searchQuery}" across all pipeline stages` : ''}
-            </div>}
-        </div>
 
         {/* Section 3: Content Display */}
         <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-6">
@@ -1475,21 +1419,17 @@ const AuthorityDashboard = () => {
               {getArticlesByStage(activeStage).length === 0 ? <div className="col-span-full">
                 <div className="text-center py-12">
                   <Search className="mx-auto h-12 w-12 text-slate-400 mb-4" />
-                  <h3 className="text-lg font-medium text-white mb-2">
-                    {searchQuery ? 'No results found' : 'No articles in this stage'}
-                  </h3>
-                   <p className="text-slate-400 mb-4">
-                     {searchQuery ? `No articles match "${searchQuery}" across all pipeline stages.` : `There are currently no articles in the ${stages.find(s => s.id === activeStage)?.title} stage.`}
-                   </p>
-                  {searchQuery && <Button onClick={() => setSearchQuery('')} variant="outline" className="border-white/30 text-white hover:bg-white/10">
-                      Clear search
-                    </Button>}
+                   <h3 className="text-lg font-medium text-white mb-2">
+                     No articles in this stage
+                   </h3>
+                    <p className="text-slate-400 mb-4">
+                      There are currently no articles in the {stages.find(s => s.id === activeStage)?.title} stage.
+                    </p>
                 </div>
               </div> : getArticlesByStage(activeStage).map((item, index) => {
               const stageConfig = stages.find(s => s.id === activeStage);
-              // When searching, show which stage the item belongs to
-              const itemStage = searchQuery && item._stage ? item._stage : activeStage;
-              const itemStageConfig = stages.find(s => s.id === itemStage);
+               const itemStage = activeStage;
+               const itemStageConfig = stages.find(s => s.id === itemStage);
               return <Card key={item.id || index} className={`bg-slate-800/90 relative ${activeStage === 'processing' ? 'border-blue-500/50 shadow-lg shadow-blue-500/20' : activeStage === 'awaiting_final_approval' ? 'border-green-500/50 shadow-lg shadow-green-500/20' : activeStage === 'published' ? 'border-emerald-500/50 shadow-lg shadow-emerald-500/20' : 'border-white/10'} group hover:shadow-lg hover:shadow-${activeStage === 'processing' ? 'blue' : activeStage === 'awaiting_final_approval' ? 'green' : activeStage === 'published' ? 'emerald' : 'white'}-500/30 transition-all duration-200 ${approvingId === item.id ? animationStep === 'initial' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'transition' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'complete' ? 'animate-fade-out' : '' : ''} ${approvingId === item.id && animationStep === 'complete' ? 'animate-[slideOut_0.5s_ease-in-out_forwards] opacity-0 translate-x-full' : ''} ${rejectingId === item.id ? rejectAnimationStep === 'initial' ? 'border-red-400 shadow-red-400/50 shadow-lg animate-pulse' : rejectAnimationStep === 'fadeOut' ? 'animate-[fadeOutSlideUp_0.5s_ease-in-out_forwards] opacity-0 -translate-y-4 scale-95' : rejectAnimationStep === 'complete' ? 'hidden' : '' : ''}`} style={{
                 transition: approvingId === item.id && animationStep === 'complete' || rejectingId === item.id && rejectAnimationStep === 'fadeOut' ? 'all 0.5s ease-in-out' : 'all 0.2s ease-in-out'
               }}>
@@ -1506,8 +1446,8 @@ const AuthorityDashboard = () => {
                      </div>}
                    
                    <CardContent className="p-6">
-                     {/* Stage indicator for search results */}
-                     {searchQuery && item._stage && (
+                      {/* Removed stage indicator for search results */}
+                      {false && (
                        <div className="mb-4">
                          <Badge 
                            className={`${itemStageConfig?.bgColor || 'bg-gray-600'} ${itemStageConfig?.textColor || 'text-white'} text-xs`}

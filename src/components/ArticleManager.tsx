@@ -23,7 +23,6 @@ interface ArticleManagerProps {
 const ArticleManager = ({ customerId, publishingMode }: ArticleManagerProps) => {
   const { user } = useAuth();
   const [refreshTrigger, setRefreshTrigger] = useState(0);
-  const [searchValue, setSearchValue] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [channelFilter, setChannelFilter] = useState('all');
   const [dateRangeFilter, setDateRangeFilter] = useState('all');
@@ -103,11 +102,9 @@ const ArticleManager = ({ customerId, publishingMode }: ArticleManagerProps) => 
 
           <ArticleFilters 
             customerId={customerId}
-            onSearchChange={setSearchValue}
             onStatusFilter={setStatusFilter}
             onChannelFilter={setChannelFilter}
             onDateRangeFilter={setDateRangeFilter}
-            searchValue={searchValue}
             statusFilter={statusFilter}
             channelFilter={channelFilter}
             dateRangeFilter={dateRangeFilter}
@@ -119,7 +116,6 @@ const ArticleManager = ({ customerId, publishingMode }: ArticleManagerProps) => 
           <ArticleList 
             customerId={customerId} 
             publishingMode={publishingMode}
-            searchValue={searchValue}
             statusFilter={statusFilter}
             channelFilter={channelFilter}
             dateRangeFilter={dateRangeFilter}
