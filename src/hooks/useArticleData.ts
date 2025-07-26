@@ -81,7 +81,14 @@ export const useArticleData = ({
           
           const actualWorkflowStage = workflowStageMap[statusFilter] || statusFilter;
           console.log('🔍 DEBUG: Filtering by workflow_stage:', actualWorkflowStage, 'for statusFilter:', statusFilter);
-          query = query.eq('workflow_stage', actualWorkflowStage);
+          
+          // Temporary: Try filtering by status instead to test if basic query works
+          if (statusFilter === 'awaiting_final_approval') {
+            query = query.eq('status', 'pending');
+            console.log('🔍 DEBUG: Using status=pending as fallback for awaiting_final_approval');
+          } else {
+            query = query.eq('workflow_stage', actualWorkflowStage);
+          }
         } else {
           // For other filters like 'pending', 'approved', filter by status
           query = query.eq('status', statusFilter as ContentStatus);
