@@ -81,6 +81,7 @@ export const useArticleData = ({
           
           const actualWorkflowStage = workflowStageMap[statusFilter] || statusFilter;
           console.log('🔍 DEBUG: Filtering by workflow_stage:', actualWorkflowStage, 'for statusFilter:', statusFilter);
+          console.warn('🚨 ARTICLE FILTER DEBUG:', { statusFilter, actualWorkflowStage, customerId });
           query = query.eq('workflow_stage', actualWorkflowStage);
         } else {
           // For other filters like 'pending', 'approved', filter by status
@@ -118,6 +119,7 @@ export const useArticleData = ({
       const { data, error, count } = await query;
 
       console.log('🔍 DEBUG: Query results - count:', count, 'data length:', data?.length);
+      console.warn('🚨 QUERY RESULTS DEBUG:', { count, dataLength: data?.length, customerId });
       console.log('🔍 DEBUG: First few articles workflow_stage:', data?.slice(0, 3).map(a => ({ id: a.id, title: a.title?.substring(0, 50), workflow_stage: a.workflow_stage })));
 
       if (error) {
