@@ -125,13 +125,13 @@ export const ArticleTable = ({
                 className="border-white/20"
               />
             </TableHead>
-            <TableHead className="text-white">Title & Banner</TableHead>
-            <TableHead className="text-white">Channel</TableHead>
-            <TableHead className="text-white">Source Video</TableHead>
-            <TableHead className="text-white">Status</TableHead>
-            <TableHead className="text-white">Enhanced</TableHead>
-            <TableHead className="text-white">Created</TableHead>
-            <TableHead className="text-white">Actions</TableHead>
+            <TableHead className="text-white w-2/5">Title & Banner</TableHead>
+            <TableHead className="text-white w-24">Channel</TableHead>
+            <TableHead className="text-white w-24">Source Video</TableHead>
+            <TableHead className="text-white w-32">Status</TableHead>
+            <TableHead className="text-white w-20">Enhanced</TableHead>
+            <TableHead className="text-white w-24">Created</TableHead>
+            <TableHead className="text-white w-32">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -151,8 +151,8 @@ export const ArticleTable = ({
                     className="border-white/20"
                   />
                 </TableCell>
-                <TableCell className="text-white font-medium">
-                  <div className="flex items-start gap-3 max-w-[400px]">
+                <TableCell className="text-white font-medium w-2/5">
+                  <div className="flex items-start gap-3 max-w-[600px]">
                     {/* Display banner for final approval stage */}
                     {article.workflow_stage === 'awaiting_final_approval' && article.featured_image_url && (
                       <div className="flex-shrink-0">
@@ -168,7 +168,7 @@ export const ArticleTable = ({
                     )}
                     
                     <div className="flex-1 min-w-0">
-                      <div className="font-medium text-white truncate">
+                      <div className="font-medium text-white text-sm leading-5 line-clamp-2">
                         {article.title}
                       </div>
                       
