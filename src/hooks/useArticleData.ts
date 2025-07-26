@@ -50,9 +50,9 @@ export const useArticleData = ({
         return;
       }
 
-      // Apply filters using the articles table directly to access workflow_stage
+      // Apply filters using the articles_with_video_info view (now secure)
       let query = supabase
-        .from('articles')
+        .from('articles_with_video_info')
         .select('*', { count: 'exact' })
         .eq('customer_id', customerId)
         .order('created_at', { ascending: false });
