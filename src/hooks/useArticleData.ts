@@ -61,12 +61,28 @@ export const useArticleData = ({
       // Search functionality is now handled separately in a dropdown
 
       if (statusFilter !== 'all') {
-        // Check if the filter is a workflow stage or a status
-        const workflowStageFilters = ['awaiting_final_approval', 'generating_banner', 'queued_for_generation'];
+        // Map filter values to actual workflow stages
+        const workflowStageFilters = [
+          'awaiting_final_approval',
+          'queued_for_generation', 
+          'queued_for_publishing',
+          'publishing',
+          'published',
+          'rejected',
+          'regeneration_in_progress',
+          'generating_banner'
+        ];
         
         if (workflowStageFilters.includes(statusFilter)) {
-          query = query.eq('workflow_stage', statusFilter);
+          // Map the filter to the actual workflow stage value
+          const workflowStageMap = {
+            'awaiting_final_approval': 'awaiting_banner_approval'
+          };
+          
+          const actualWorkflowStage = workflowStageMap[statusFilter] || statusFilter;
+          query = query.eq('workflow_stage', actualWorkflowStage);
         } else {
+          // For other filters like 'pending', 'approved', filter by status
           query = query.eq('status', statusFilter as ContentStatus);
         }
       }

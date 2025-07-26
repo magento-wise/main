@@ -27,7 +27,7 @@ export function SidebarNavigation() {
     <SidebarContent>
       <SidebarGroup>
         <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
-          NAVIGATION
+          NAVIGATION - DEV TEST
         </SidebarGroupLabel>
         <SidebarGroupContent>
           <SidebarMenu>
@@ -84,6 +84,20 @@ export function SidebarNavigation() {
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
+                {/* Yacov Test Link */}
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={location.pathname === '/'}
+                    tooltip="yacov - Home Test"
+                  >
+                    <Link to="/">
+                      <span className="text-xl font-bold text-red-500 bg-yellow-200 px-2 py-1 rounded group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
+                        🔥 YACOV DEV TEST 🔥
+                      </span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
                 {developerItems.map((item) => (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton 
