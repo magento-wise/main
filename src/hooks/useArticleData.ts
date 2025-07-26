@@ -50,9 +50,9 @@ export const useArticleData = ({
         return;
       }
 
-      // Apply filters using the articles_with_video_info view (now secure)
+      // Apply filters using the articles table directly with proper RLS
       let query = supabase
-        .from('articles_with_video_info')
+        .from('articles')
         .select('*', { count: 'exact' })
         .eq('customer_id', customerId)
         .order('created_at', { ascending: false });
@@ -81,14 +81,7 @@ export const useArticleData = ({
           
           const actualWorkflowStage = workflowStageMap[statusFilter] || statusFilter;
           console.log('🔍 DEBUG: Filtering by workflow_stage:', actualWorkflowStage, 'for statusFilter:', statusFilter);
-          
-          // Temporary: Try filtering by status instead to test if basic query works
-          if (statusFilter === 'awaiting_final_approval') {
-            query = query.eq('status', 'pending');
-            console.log('🔍 DEBUG: Using status=pending as fallback for awaiting_final_approval');
-          } else {
-            query = query.eq('workflow_stage', actualWorkflowStage);
-          }
+          query = query.eq('workflow_stage', actualWorkflowStage);
         } else {
           // For other filters like 'pending', 'approved', filter by status
           query = query.eq('status', statusFilter as ContentStatus);
