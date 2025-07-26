@@ -33,7 +33,6 @@ export const useArticleData = ({
   const [customerWordPressUrl, setCustomerWordPressUrl] = useState<string | null>(null);
 
   const loadArticles = async () => {
-    console.warn('🚨 LOAD ARTICLES STARTED:', { customerId, statusFilter, searchValue });
     setLoading(true);
     setError(null);
 
