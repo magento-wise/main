@@ -17,10 +17,10 @@ import { useOwnerAccess } from '@/hooks/useOwnerAccess';
 export function SidebarNavigation() {
   const location = useLocation();
   const { user } = useAuth();
-  
+
   // Check if current user is the owner
   const { isOwner } = useOwnerAccess();
-  
+
   console.log('🔍 SidebarNavigation: User:', user?.email, 'isOwner:', isOwner);
 
   return (
@@ -33,11 +33,11 @@ export function SidebarNavigation() {
           <SidebarMenu>
             {navigationItems.map((item) => (
               <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton 
-                  asChild 
+                <SidebarMenuButton
+                  asChild
                   isActive={location.pathname === item.url}
                   tooltip={item.title}
-                   className=""
+                  className=""
                 >
                   <Link to={item.url}>
                     <item.icon className="w-5 h-5 shrink-0" />
@@ -57,11 +57,11 @@ export function SidebarNavigation() {
           <SidebarMenu>
             {apiIntegrationsItems.map((item) => (
               <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton 
-                  asChild 
+                <SidebarMenuButton
+                  asChild
                   isActive={location.pathname === item.url}
                   tooltip={item.title}
-                   className=""
+                  className=""
                 >
                   <Link to={item.url}>
                     <item.icon className="w-5 h-5 shrink-0" />
@@ -100,17 +100,17 @@ export function SidebarNavigation() {
                 </SidebarMenuItem>
                 {developerItems.map((item) => (
                   <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton 
-                      asChild 
+                    <SidebarMenuButton
+                      asChild
                       isActive={location.pathname === item.url}
                       tooltip={item.title}
-                       className=""
+                      className=""
                     >
                       <Link to={item.url}>
                         <item.icon className="w-5 h-5 shrink-0" />
-                         <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
-                           {item.title}
-                         </span>
+                        <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
+                          {item.title}
+                        </span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -127,11 +127,11 @@ export function SidebarNavigation() {
               <SidebarMenu>
                 {promptsCenterItems.map((item) => (
                   <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton 
-                      asChild 
+                    <SidebarMenuButton
+                      asChild
                       isActive={location.pathname === item.url}
                       tooltip={item.title}
-                       className=""
+                      className=""
                     >
                       <Link to={item.url}>
                         <item.icon className="w-5 h-5 shrink-0" />
@@ -154,11 +154,11 @@ export function SidebarNavigation() {
               <SidebarMenu>
                 {ownerOnlyItems.map((item) => (
                   <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton 
-                      asChild 
+                    <SidebarMenuButton
+                      asChild
                       isActive={location.pathname === item.url}
                       tooltip={item.title}
-                       className=""
+                      className=""
                     >
                       <Link to={item.url}>
                         <item.icon className="w-5 h-5 shrink-0" />
@@ -180,8 +180,8 @@ export function SidebarNavigation() {
               <SidebarMenu>
                 {backupItems.map((item) => (
                   <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton 
-                      asChild 
+                    <SidebarMenuButton
+                      asChild
                       isActive={location.pathname === item.url}
                       tooltip={item.title}
                       className=""
