@@ -27,7 +27,7 @@ export function SidebarNavigation() {
     <SidebarContent>
       <SidebarGroup>
         <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
-          NAVIGATION - DEV TEST
+          NAVIGATION
         </SidebarGroupLabel>
         <SidebarGroupContent>
           <SidebarMenu>
