@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useBulkSelection } from '@/contexts/BulkSelectionContext';
+import { useRejectedCountRefresh } from './useRejectedCountRefresh';
 
 type BulkActionType = 'approve' | 'reject' | 'move_to_next' | 'delete';
 type StageType = 'new_suggestions' | 'awaiting_final_approval' | 'publishing' | 'published';
@@ -16,6 +17,7 @@ interface BulkActionResult {
 export const useBulkActions = (stage: StageType) => {
   const queryClient = useQueryClient();
   const { selectedItems, clearSelection, setIsProcessing } = useBulkSelection();
+  const { refreshRejectedCount } = useRejectedCountRefresh();
 
   const bulkMutation = useMutation({
     mutationFn: async ({ action, itemIds }: { action: BulkActionType; itemIds: string[] }) => {
@@ -37,10 +39,10 @@ export const useBulkActions = (stage: StageType) => {
         }
       }
 
-      return results;
+      return { ...results, action };
     },
-    onSuccess: (results) => {
-      const { processed, failed, errors } = results;
+    onSuccess: async (results) => {
+      const { processed, failed, errors, action } = results;
       
       if (processed > 0) {
         toast.success(`Successfully processed ${processed} item${processed > 1 ? 's' : ''}`);
@@ -56,6 +58,11 @@ export const useBulkActions = (stage: StageType) => {
       queryClient.invalidateQueries({ queryKey: ['new-suggestions'] });
       queryClient.invalidateQueries({ queryKey: ['articles'] });
       queryClient.invalidateQueries({ queryKey: ['publishing-queue'] });
+      
+      // Refresh rejected count if any delete or reject operations were performed
+      if (action === 'delete' || action === 'reject') {
+        await refreshRejectedCount();
+      }
       
       clearSelection();
     },
