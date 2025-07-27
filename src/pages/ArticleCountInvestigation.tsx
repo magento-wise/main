@@ -78,25 +78,42 @@ export default function ArticleCountInvestigation() {
   };
 
   const investigateArticleCounts = async () => {
-    if (!user) return;
+    if (!user) {
+      console.log('❌ No user found');
+      return;
+    }
     
     setLoading(true);
     
     try {
-      // Get customer ID
+      console.log('🔍 Starting investigation for user:', user.id);
+      
+      // Get customer ID with detailed logging
+      console.log('📊 Querying customers table...');
       const { data: customer, error: customerError } = await supabase
         .from('customers')
-        .select('id')
+        .select('id, user_id, email, full_name')
         .eq('user_id', user.id)
         .single();
 
-      if (customerError || !customer) {
+      console.log('📊 Customer query result:', { customer, customerError });
+
+      if (customerError) {
+        console.error('❌ Customer error:', customerError);
+        throw new Error(`Customer query failed: ${customerError.message}`);
+      }
+
+      if (!customer) {
+        console.error('❌ No customer found for user_id:', user.id);
         throw new Error('Customer not found');
       }
 
+      console.log('✅ Found customer:', customer);
       setCustomerId(customer.id);
 
-      // Get ALL articles with detailed information
+      // Get ALL articles with detailed information and logging
+      console.log('📊 Querying articles table for customer_id:', customer.id);
+      
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
         .select(`
@@ -110,16 +127,51 @@ export default function ArticleCountInvestigation() {
           final_approval_at,
           published_at,
           content,
-          featured_image_url
+          featured_image_url,
+          customer_id
         `)
         .eq('customer_id', customer.id)
         .order('created_at', { ascending: false });
 
+      console.log('📊 Articles query result:', { 
+        articlesCount: articles?.length || 0, 
+        articlesError,
+        sampleArticles: articles?.slice(0, 3)
+      });
+
       if (articlesError) {
-        throw articlesError;
+        console.error('❌ Articles error:', articlesError);
+        throw new Error(`Articles query failed: ${articlesError.message}`);
       }
 
       console.log('🔍 Raw articles data:', articles);
+      
+      // Also check if there are ANY articles in the table (debugging)
+      console.log('🔍 Checking total articles in database...');
+      const { data: allArticles, error: allArticlesError } = await supabase
+        .from('articles')
+        .select('id, customer_id, title')
+        .limit(10);
+      
+      console.log('📊 Sample of all articles in DB:', { 
+        totalSample: allArticles?.length || 0, 
+        sampleData: allArticles,
+        error: allArticlesError 
+      });
+      
+      // Also check article_previews for comparison
+      console.log('🔍 Checking article_previews...');
+      const { data: previews, error: previewsError } = await supabase
+        .from('article_previews')
+        .select('id, suggested_title, status, user_id')
+        .eq('user_id', user.id)
+        .limit(10);
+      
+      console.log('📊 Article previews:', { 
+        previewsCount: previews?.length || 0, 
+        previewsData: previews,
+        error: previewsError 
+      });
 
       // Process articles and group by determined stage
       const stageGroups: { [key: string]: ArticleData[] } = {};
