@@ -129,29 +129,20 @@ async function processWorkflowAction(
 }
 
 async function handleFinalApproval(supabase: any, articleId: string, customerId: string) {
-  // Move article directly to publishing stage after final approval
+  // Mark article as approved but keep in current workflow stage - don't auto-move to publishing
   const { error } = await supabase
     .from('articles')
     .update({
       final_approval_at: new Date().toISOString(),
-      workflow_stage: 'publishing'
+      status: 'approved'
+      // Remove automatic workflow_stage progression - let user manually approve
     })
     .eq('id', articleId)
 
   if (error) throw error
 
-  // Add to publishing queue
-  await supabase
-    .from('publishing_queue')
-    .insert({
-      article_id: articleId,
-      customer_id: customerId,
-      scheduled_date: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-      publish_method: 'manual',
-      status: 'pending'
-    })
-
-  console.log(`Final approval completed for article ${articleId} - moved to publishing queue`)
+  // Don't automatically add to publishing queue - let user decide when to publish
+  console.log(`Final approval completed for article ${articleId} - staying in current workflow stage for manual publishing approval`)
 }
 
 

@@ -532,7 +532,7 @@ const ContentWorkflowDashboard = () => {
         .from('articles')
         .update({
           final_approval_at: new Date().toISOString(),
-          workflow_stage: 'publishing', // Move directly to publishing queue
+          // Keep workflow_stage unchanged - don't auto-move to publishing
           status: 'approved' // Update status to approved
         })
         .eq('id', articleId)
@@ -548,7 +548,7 @@ const ContentWorkflowDashboard = () => {
 
       toast({
         title: 'Article Approved',
-        description: 'Article approved and moved to Publishing Queue.',
+        description: 'Article approved and ready for final review.',
         duration: 3000
       });
 
