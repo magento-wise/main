@@ -193,7 +193,7 @@ export function Sidebar({ className }: SidebarProps) {
 
   function renderSidebarContent(expanded: boolean) {
     return (
-      <>
+      <div>
         {/* Logo Section */}
         <header className="flex items-center justify-between h-16 px-4 border-b border-gray-200 dark:border-gray-700">
           <div className="flex items-center space-x-3 rtl:space-x-reverse">
@@ -370,4 +370,5 @@ export function Sidebar({ className }: SidebarProps) {
       </div>
     </div>
   )
+  }
 }
