@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { supabase } from '@/integrations/supabase/client';
 import { Microscope, AlertTriangle, CheckCircle, XCircle } from 'lucide-react';
+import { validateYouTubeApiKeySafely, getChannelInfoSafely } from '@/utils/safeYouTubeEndpoints';
 
 interface TestResult {
   name: string;
@@ -52,24 +53,23 @@ export const DeepYouTubeAPIDiagnostic = () => {
     try {
       console.log(`🔬 Starting deep diagnostic for key: ${keyId}`);
 
-      // Test 1: Basic Channel Request (what we've been doing)
-      console.log('Test 1: Basic channel request...');
+      // Test 1: Safe Channel Request (using safe endpoint)
+      console.log('Test 1: Safe channel request...');
       try {
-        const response1 = await fetch(
-          `https://www.googleapis.com/youtube/v3/channels?part=snippet&id=UCBJycsmduvYEL83R_U4JriQ&key=${apiKey}`
-        );
-        const data1 = await response1.json();
+        const channelResult = await getChannelInfoSafely('UCBJycsmduvYEL83R_U4JriQ', apiKey);
         
         results.tests.push({
-          name: 'Basic Channel Request',
-          status: response1.ok ? 'PASS' : 'FAIL',
-          statusCode: response1.status,
-          response: data1,
-          details: response1.ok ? 'Channel data retrieved successfully' : data1.error?.message || 'Unknown error'
+          name: 'Safe Channel Request',
+          status: channelResult.success ? 'PASS' : 'FAIL',
+          statusCode: channelResult.success ? 200 : 400,
+          response: channelResult,
+          details: channelResult.success 
+            ? `Channel data retrieved safely (costs only ${channelResult.quotaUsed} unit)` 
+            : channelResult.error || 'Channel request failed'
         });
       } catch (error: any) {
         results.tests.push({
-          name: 'Basic Channel Request',
+          name: 'Safe Channel Request',
           status: 'ERROR',
           statusCode: 'Network',
           response: null,
@@ -77,24 +77,23 @@ export const DeepYouTubeAPIDiagnostic = () => {
         });
       }
 
-      // Test 2: Quota Usage Check
-      console.log('Test 2: Checking quota usage...');
+      // Test 2: Safe Quota Usage Check (using safe endpoint)
+      console.log('Test 2: Checking quota usage with safe endpoint...');
       try {
-        const response2 = await fetch(
-          `https://www.googleapis.com/youtube/v3/search?part=snippet&q=test&maxResults=1&key=${apiKey}`
-        );
-        const data2 = await response2.json();
+        const safeResult = await validateYouTubeApiKeySafely(apiKey);
         
         results.tests.push({
-          name: 'Quota Usage Test (Search)',
-          status: response2.ok ? 'PASS' : 'FAIL',
-          statusCode: response2.status,
-          response: data2,
-          details: response2.ok ? 'Search API working (costs 100 units)' : data2.error?.message || 'Search failed'
+          name: 'Safe Quota Usage Test',
+          status: safeResult.isValid ? 'PASS' : 'FAIL',
+          statusCode: safeResult.isValid ? 200 : 400,
+          response: safeResult,
+          details: safeResult.isValid 
+            ? `Safe validation passed (costs only ${safeResult.quotaUsed} unit)` 
+            : safeResult.error || 'Safe validation failed'
         });
       } catch (error: any) {
         results.tests.push({
-          name: 'Quota Usage Test (Search)',
+          name: 'Safe Quota Usage Test',
           status: 'ERROR',
           statusCode: 'Network',
           response: null,

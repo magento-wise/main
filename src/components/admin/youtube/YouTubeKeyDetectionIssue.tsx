@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { AlertTriangle, RefreshCw, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
+import { validateYouTubeApiKeySafely } from '@/utils/safeYouTubeEndpoints';
 
 const YouTubeKeyDetectionIssue = () => {
   const [isFixing, setIsFixing] = useState(false);
@@ -201,7 +202,7 @@ const YouTubeKeyDetectionIssue = () => {
            apiKey.length <= 40;
   };
 
-  // Function to validate YouTube API key with Google API and get usage data
+  // Function to validate YouTube API key with Google API using safe endpoints
   const validateYouTubeApiKeyWithGoogle = async (apiKey: string): Promise<{
     isValid: boolean;
     quotaUsed?: number;
@@ -209,47 +210,26 @@ const YouTubeKeyDetectionIssue = () => {
     error?: string;
   }> => {
     try {
-      // Test with a lightweight endpoint to check validity and get quota info
-      const response = await fetch(
-        `https://www.googleapis.com/youtube/v3/channels?part=id&id=UCBJycsmduvYEL83R_U4JriQ&key=${apiKey}`,
-        {
-          method: 'GET',
-          headers: {
-            'Accept': 'application/json'
-          }
-        }
-      );
-
-      const data = await response.json();
-
-      if (response.ok) {
-        // Key is valid - try to get quota info from headers
-        const quotaUsed = response.headers.get('X-RateLimit-Remaining');
-        const quotaLimit = response.headers.get('X-RateLimit-Limit');
-        
+      // Use safe validation endpoint (only 1 quota unit)
+      const result = await validateYouTubeApiKeySafely(apiKey);
+      
+      if (result.isValid) {
         return {
           isValid: true,
-          quotaUsed: quotaUsed ? parseInt(quotaUsed) : undefined,
-          quotaLimit: quotaLimit ? parseInt(quotaLimit) : undefined
+          quotaUsed: result.quotaUsed,
+          quotaLimit: 10000 // Default YouTube quota
         };
       } else {
         // Check specific error types
-        const errorMessage = data?.error?.message || 'Unknown error';
-        const errorCode = data?.error?.code || response.status;
-
-        if (errorCode === 401) {
+        if (result.error?.includes('quota')) {
+          // Quota exceeded but key is valid
+          return { isValid: true, error: 'Quota exceeded' };
+        } else if (result.error?.includes('disabled')) {
+          return { isValid: false, error: 'YouTube Data API v3 is not enabled' };
+        } else if (result.error?.includes('401')) {
           return { isValid: false, error: 'Invalid API key' };
-        } else if (errorCode === 403) {
-          if (errorMessage.includes('quota')) {
-            // Quota exceeded but key is valid
-            return { isValid: true, error: 'Quota exceeded' };
-          } else if (errorMessage.includes('disabled')) {
-            return { isValid: false, error: 'YouTube Data API v3 is not enabled' };
-          } else {
-            return { isValid: false, error: 'Access forbidden' };
-          }
         } else {
-          return { isValid: false, error: errorMessage };
+          return { isValid: false, error: result.error || 'Unknown error' };
         }
       }
     } catch (error: any) {
