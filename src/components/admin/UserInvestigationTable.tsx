@@ -126,7 +126,7 @@ export default function UserInvestigationTable() {
         return 'processing';
       
       case 'awaiting_final_approval':
-      case 'awaiting_banner_approval':
+      // case 'awaiting_banner_approval': // Stage removed - consolidated into awaiting_final_approval
       case 'generating_banner':
         return 'awaiting_final_approval';
       

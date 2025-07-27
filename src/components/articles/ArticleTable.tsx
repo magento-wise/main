@@ -48,7 +48,7 @@ export const ArticleTable = ({
     // If we have a workflow stage, use that for more specific status display
     if (workflowStage) {
       const workflowColors = {
-        'awaiting_banner_approval': 'bg-purple-500/20 text-purple-400',
+        // 'awaiting_banner_approval' stage removed - consolidated into 'awaiting_final_approval'
         'queued_for_generation': 'bg-orange-500/20 text-orange-400',
         'queued_for_publishing': 'bg-blue-500/20 text-blue-400',
         'publishing': 'bg-cyan-500/20 text-cyan-400',
@@ -76,7 +76,7 @@ export const ArticleTable = ({
     // If we have a workflow stage, show a more descriptive status
     if (workflowStage) {
       const workflowLabels = {
-        'awaiting_banner_approval': 'Awaiting Final Approval',
+        // 'awaiting_banner_approval' stage removed - consolidated into 'awaiting_final_approval'
         'queued_for_generation': 'Queued for Generation',
         'queued_for_publishing': 'Queued for Publishing',
         'publishing': 'Publishing',

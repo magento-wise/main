@@ -58,7 +58,7 @@ export default function ArticleCountInvestigation() {
         return 'processing';
       
       case 'awaiting_final_approval':
-      case 'awaiting_banner_approval':
+      // case 'awaiting_banner_approval': // Stage removed - consolidated into awaiting_final_approval
       case 'generating_banner':
         return 'awaiting_final_approval';
       
@@ -370,7 +370,7 @@ export default function ArticleCountInvestigation() {
                 <div>queued_for_generation → processing</div>
                 <div>generating_full_article → processing</div>
                 <div>awaiting_final_approval → awaiting_final_approval</div>
-                <div>awaiting_banner_approval → awaiting_final_approval</div>
+                <div>awaiting_banner_approval → awaiting_final_approval (STAGE REMOVED)</div>
                 <div>generating_banner → awaiting_final_approval</div>
                 <div>publishing → publishing_queue</div>
                 <div>published → published</div>
