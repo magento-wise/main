@@ -114,6 +114,29 @@ export class UnifiedYouTubeKeyDetector {
             activeKeys.push(key);
           } else {
             console.log(`❌ Key ${key.id} failed validation - keeping as ${key.status}`);
+            // IMPORTANT: If validation failed due to quota, the key is still valid
+            // Use DiagnosticAlignment to get more detailed error information
+            try {
+              const { DiagnosticAlignment } = await import('./DiagnosticAlignment');
+              const diagnosticResult = await DiagnosticAlignment.validateKeyUsingDiagnosticLogic(key.api_key);
+              
+              // If diagnostic shows quota error, the key is valid but quota-limited
+              const isQuotaLimited = diagnosticResult.lastError && (
+                diagnosticResult.lastError.includes('quota') || 
+                diagnosticResult.lastError.includes('exceeded') ||
+                diagnosticResult.errorCode === 403
+              );
+              
+              if (isQuotaLimited && diagnosticResult.validationDetails.formatValid) {
+                console.log(`🟡 Key ${key.id} is quota-limited but VALID - updating status and including in active keys`);
+                key.status = 'quota_exceeded';
+                activeKeys.push(key);
+              } else {
+                console.log(`❌ Key ${key.id} failed validation - actual failure, not quota issue`);
+              }
+            } catch (diagError) {
+              console.error(`❌ Error running diagnostic validation for key ${key.id}:`, diagError);
+            }
           }
           
           // Small delay to avoid rate limiting

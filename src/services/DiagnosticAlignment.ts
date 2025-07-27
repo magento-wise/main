@@ -251,9 +251,20 @@ export class DiagnosticAlignment {
       // Determine if key is working based on diagnostic tool logic
       // A key is considered working if:
       // 1. Format is valid AND
-      // 2. At least 2 out of 5 API tests pass (same threshold as diagnostic tool)
+      // 2. Either at least 2 out of 5 API tests pass OR all failures are quota-related
       const apiTestsPassed = result.testsPassed - (result.validationDetails.formatValid ? 1 : 0);
-      result.isWorking = result.validationDetails.formatValid && apiTestsPassed >= 2;
+      
+      // Check if failures are quota-related (quota errors mean the key is valid!)
+      const isQuotaLimited = result.lastError && (
+        result.lastError.includes('quota') || 
+        result.lastError.includes('exceeded') ||
+        result.errorCode === 403
+      );
+      
+      result.isWorking = result.validationDetails.formatValid && (
+        apiTestsPassed >= 2 || // Normal success condition
+        (apiTestsPassed >= 1 && isQuotaLimited) // Quota-limited but valid key
+      );
       
       console.log(`🎯 Diagnostic validation complete: ${result.testsPassed}/${result.totalTests} tests passed, isWorking: ${result.isWorking}`);
       
