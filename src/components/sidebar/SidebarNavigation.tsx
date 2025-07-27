@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { navigationItems, ownerOnlyItems, developerItems, promptsCenterItems, apiIntegrationsItems, backupItems } from './NavigationItems';
 import { useAuth } from '@/hooks/useAuth';
 import { useOwnerAccess } from '@/hooks/useOwnerAccess';
+import { VERSION_CONFIG } from '@/config/version';
 
 export function SidebarNavigation() {
   const location = useLocation();
@@ -80,7 +81,7 @@ export function SidebarNavigation() {
         <>
           <SidebarGroup>
             <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300 text-green-500">
-              DEVELOPER-2707-7
+              {VERSION_CONFIG.title} - {VERSION_CONFIG.currentIssue}
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>

@@ -91,8 +91,11 @@ serve(async (req) => {
     }
 
     if (!openaiApiKey) {
-      throw new Error('No OpenAI API key available')
+      console.error('No OpenAI API key available - checking environment and user keys')
+      throw new Error('No OpenAI API key available. Please check your API key configuration.')
     }
+
+    console.log('Using OpenAI API key:', openaiApiKey.substring(0, 10) + '...')
 
     // Generate contextual banner prompt using both settings and custom prompts
     let bannerPrompt = generateBannerPrompt(article, bannerSettings, bannerPromptData)
@@ -225,12 +228,12 @@ serve(async (req) => {
       })
       .eq('id', bannerRecord.id)
 
-    // Update article with banner URL and keep in awaiting_banner_approval for user review
+    // Update article with banner URL and keep in awaiting_final_approval for user review
     await supabaseClient
       .from('articles')
       .update({
         featured_image_url: bannerUrl,
-        workflow_stage: 'awaiting_banner_approval'
+        workflow_stage: 'awaiting_final_approval'
       })
       .eq('id', articleId)
 
@@ -242,12 +245,12 @@ serve(async (req) => {
         customer_id: customerId,
         type: 'banner_ready',
         title: 'Banner Generated Successfully',
-        message: `Banner has been generated for "${article.title}". Please review and approve the banner.`,
+        message: `Banner has been generated for "${article.title}". Please review and approve the article.`,
         data: {
           article_id: articleId,
           article_title: article.title,
           banner_url: bannerUrl,
-          stage: 'awaiting_banner_approval'
+          stage: 'awaiting_final_approval'
         }
       })
 

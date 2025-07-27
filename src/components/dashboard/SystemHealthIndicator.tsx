@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { CircleCheck, CircleAlert, CircleX, Youtube, Trash2 } from 'lucide-react';
+import { CircleCheck, CircleAlert, CircleX, Youtube, Trash2, RefreshCw } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { RejectedBin } from './RejectedBin';
@@ -13,8 +13,10 @@ export const SystemHealthIndicator: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [rejectedCount, setRejectedCount] = useState(0);
   const [showRejectedBin, setShowRejectedBin] = useState(false);
+  const [isRefreshingCount, setIsRefreshingCount] = useState(false);
   const fetchRejectedCount = async () => {
     if (!user) return;
+    setIsRefreshingCount(true);
     try {
       // Get customer ID
       const {
@@ -23,20 +25,35 @@ export const SystemHealthIndicator: React.FC = () => {
       if (!customer) return;
 
       // Count rejected articles and previews
-      const [{
-        count: articlesCount
-      }, {
-        count: previewsCount
-      }] = await Promise.all([supabase.from('articles').select('id', {
-        count: 'exact',
-        head: true
-      }).eq('customer_id', customer.id).eq('status', 'rejected'), supabase.from('article_previews').select('id', {
-        count: 'exact',
-        head: true
-      }).eq('user_id', user.id).eq('status', 'rejected')]);
-      setRejectedCount((articlesCount || 0) + (previewsCount || 0));
+      const [articlesResponse, previewsResponse] = await Promise.all([
+        supabase.from('articles').select('id', {
+          count: 'exact',
+          head: true
+        }).eq('customer_id', customer.id).eq('status', 'rejected'),
+        supabase.from('article_previews').select('id', {
+          count: 'exact',
+          head: true
+        }).eq('user_id', user.id).eq('status', 'rejected')
+      ]);
+
+      const articlesCount = articlesResponse.count || 0;
+      const previewsCount = previewsResponse.count || 0;
+      const totalCount = articlesCount + previewsCount;
+
+      console.log('🔍 Rejected Count Debug:', {
+        articlesCount,
+        previewsCount,
+        totalCount,
+        customerId: customer.id,
+        userId: user.id
+      });
+
+      setRejectedCount(totalCount);
     } catch (error) {
       console.error('Error fetching rejected count:', error);
+      setRejectedCount(0); // Reset to 0 on error
+    } finally {
+      setIsRefreshingCount(false);
     }
   };
   useEffect(() => {
@@ -127,10 +144,26 @@ export const SystemHealthIndicator: React.FC = () => {
         
         
 
-        {rejectedCount > 0 && <Button variant="outline" size="sm" onClick={() => setShowRejectedBin(true)} className="bg-red-500/20 text-red-300 border-red-500/30 hover:bg-red-500/30 backdrop-blur-sm flex items-center gap-2">
-            <Trash2 className="w-3 h-3" />
-            ({rejectedCount})
-          </Button>}
+        <Button 
+          variant="outline" 
+          size="sm" 
+          onClick={() => setShowRejectedBin(true)} 
+          className={`${rejectedCount > 0 ? 'bg-red-500/20 text-red-300 border-red-500/30 hover:bg-red-500/30' : 'bg-gray-500/20 text-gray-300 border-gray-500/30 hover:bg-gray-500/30'} backdrop-blur-sm flex items-center gap-2`}
+        >
+          <Trash2 className="w-3 h-3" />
+          ({rejectedCount})
+        </Button>
+        
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          onClick={fetchRejectedCount}
+          disabled={isRefreshingCount}
+          className="text-gray-300 hover:text-white"
+          title="Refresh rejected count"
+        >
+          <RefreshCw className={`w-3 h-3 ${isRefreshingCount ? 'animate-spin' : ''}`} />
+        </Button>
       </div>
 
       <RejectedBin isOpen={showRejectedBin} onClose={() => setShowRejectedBin(false)} onRefresh={fetchRejectedCount} />

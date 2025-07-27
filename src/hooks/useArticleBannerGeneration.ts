@@ -51,6 +51,12 @@ export const useArticleBannerGeneration = (options: UseArticleBannerGenerationOp
       console.log('Generated prompt for article:', articleTitle, prompt);
 
       // Call the banner generation edge function
+      console.log('🔍 Calling auto-banner-generation with:', {
+        articleId: articleId,
+        customerId: customer.id,
+        userId: user.id
+      });
+      
       const { data, error } = await supabase.functions.invoke('auto-banner-generation', {
         body: {
           articleId: articleId,
@@ -58,6 +64,8 @@ export const useArticleBannerGeneration = (options: UseArticleBannerGenerationOp
           userId: user.id
         }
       });
+
+      console.log('🔍 Banner generation response:', { data, error });
 
       if (error) {
         console.error('Banner generation error details:', error);
