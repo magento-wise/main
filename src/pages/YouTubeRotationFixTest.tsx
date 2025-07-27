@@ -355,7 +355,7 @@ export default function YouTubeRotationFixTest() {
             <strong>🎯 Expected Results After Fix:</strong>
             <ul className="text-sm space-y-1 ml-4">
               <li>• <strong>UnifiedYouTubeKeyDetector:</strong> Should find keys from multiple sources</li>
-              <li>• <strong>AutomatedKeyRotationService:</strong> Should show activeKeys > 0 if keys exist</li>
+              <li>• <strong>AutomatedKeyRotationService:</strong> Should show activeKeys {`>`} 0 if keys exist</li>
               <li>• <strong>System Consistency:</strong> Both systems should report same active key count</li>
               <li>• <strong>False Alert Prevention:</strong> No critical alerts if keys exist but not detected</li>
             </ul>
