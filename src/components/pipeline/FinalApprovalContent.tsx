@@ -208,21 +208,18 @@ export const FinalApprovalContent: React.FC<FinalApprovalContentProps> = ({
 
                   {/* Action Buttons */}
                   <div className="flex items-center gap-2 ml-4">
-                    {/* Banner Generation Button */}
+                    {/* Single Generate Banner Button */}
                     {!article.featured_image_url && (
                       <Button
                         onClick={() => generateBannerForArticle(article.id, article.title)}
                         disabled={isLoading || generatingArticles.has(article.id)}
                         size="sm"
-                        variant="outline"
-                        className="h-9 min-w-[100px] border-purple-500 text-purple-400 hover:bg-purple-500/10 flex items-center justify-center"
+                        className="bg-purple-600 hover:bg-purple-700 text-white rounded-full px-4 py-1 text-sm font-semibold shadow flex items-center justify-center"
                       >
                         {generatingArticles.has(article.id) ? (
-                          <div className="w-4 h-4 border-2 border-purple-400/30 border-t-purple-400 rounded-full animate-spin mr-1" />
-                        ) : (
-                          <div className="w-4 h-4 mr-1">🎨</div>
-                        )}
-                        {generatingArticles.has(article.id) ? 'Generating...' : 'AI Banner'}
+                          <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2" />
+                        ) : null}
+                        {generatingArticles.has(article.id) ? 'Generating...' : 'Generate Banner'}
                       </Button>
                     )}
                     
@@ -331,6 +328,21 @@ export const FinalApprovalContent: React.FC<FinalApprovalContentProps> = ({
 
             {/* Action Buttons */}
             <div className="flex items-stretch gap-2 pt-2 border-t border-border">
+              {/* Generate Banner Button */}
+              {!article.featured_image_url && (
+                <Button
+                  onClick={() => generateBannerForArticle(article.id, article.title)}
+                  disabled={isLoading || generatingArticles.has(article.id)}
+                  size="sm"
+                  className="bg-purple-600 hover:bg-purple-700 text-white rounded-full px-3 py-1 text-xs font-semibold shadow flex items-center justify-center"
+                >
+                  {generatingArticles.has(article.id) ? (
+                    <div className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin mr-1" />
+                  ) : null}
+                  {generatingArticles.has(article.id) ? 'Generating...' : 'Generate Banner'}
+                </Button>
+              )}
+              
               <Button
                 onClick={() => onApprove(article.id)}
                 disabled={isLoading}

@@ -1,6 +1,6 @@
 export const VERSION_CONFIG = {
-  title: "DEVELOPER-2708-2",
-  currentIssue: "Fix banner display issue - Add proper sync and UI updates",
+  title: "DEVELOPER-2708-3",
+  currentIssue: "Refactor Banner Card UI - Single purple Generate Banner button",
   lastUpdated: new Date().toISOString(),
   version: "1.0.0"
 };
