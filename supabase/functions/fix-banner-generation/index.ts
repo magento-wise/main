@@ -74,7 +74,7 @@ async function testBannerGeneration(supabase: any, openaiKey: string) {
   const { data: articlesNeedingBanners } = await supabase
     .from('articles')
     .select('id, title, workflow_stage, featured_image_url')
-    .eq('workflow_stage', 'awaiting_banner_approval')
+    .eq('workflow_stage', 'awaiting_final_approval')
     .is('featured_image_url', null)
     .limit(5);
 
@@ -114,11 +114,11 @@ async function testBannerGeneration(supabase: any, openaiKey: string) {
 async function fixStuckArticles(supabase: any) {
   console.log('🔄 Fixing stuck articles in banner approval stage...');
   
-  // Find articles stuck awaiting banner approval but missing featured_image_url
+  // Find articles stuck awaiting final approval but missing featured_image_url
   const { data: stuckArticles } = await supabase
     .from('articles')
     .select('id, title, workflow_stage, featured_image_url, customer_id')
-    .eq('workflow_stage', 'awaiting_banner_approval')
+    .eq('workflow_stage', 'awaiting_final_approval')
     .is('featured_image_url', null);
 
   const fixResults = {
@@ -162,7 +162,7 @@ async function generateMissingBanners(supabase: any, openaiKey: string) {
   const { data: articles } = await supabase
     .from('articles')
     .select('id, title, content, customer_id, workflow_stage')
-    .eq('workflow_stage', 'awaiting_banner_approval')
+    .eq('workflow_stage', 'awaiting_final_approval')
     .is('featured_image_url', null)
     .limit(3); // Process 3 at a time
 

@@ -189,7 +189,7 @@ async function fixBannerGeneration(supabase: any, data: any) {
     .from('articles')
     .update({
       featured_image_url: bannerUrl,
-      workflow_stage: 'awaiting_banner_approval'
+              workflow_stage: 'awaiting_final_approval'
     })
     .eq('id', articleId);
 
@@ -217,7 +217,7 @@ async function testPipeline(supabase: any) {
     'draft',
     'queued_for_generation', 
     'awaiting_final_approval',
-    'awaiting_banner_approval',
+          // 'awaiting_banner_approval', // Stage removed - consolidated into awaiting_final_approval
     'publishing',
     'published'
   ];

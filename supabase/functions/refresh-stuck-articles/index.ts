@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
       .in('workflow_stage', [
         'queued_for_generation',
         'generating',
-        'awaiting_banner_approval',
+        // 'awaiting_banner_approval', // Stage removed - consolidated into awaiting_final_approval
         'generating_banner'
       ])
       .in('status', ['generating', 'pending'])

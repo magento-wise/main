@@ -33,11 +33,11 @@ serve(async (req) => {
 
     console.log(`📊 Found ${stuckFinalApproval?.length || 0} articles stuck in final approval`)
 
-    // 2. Find articles with banners generated but stuck in awaiting_banner_approval
+    // 2. Find articles with banners generated but stuck in awaiting_final_approval (consolidated stage)
     const { data: stuckBannerApproval, error: bannerError } = await supabaseClient
       .from('articles')
       .select('id, title, workflow_stage, final_approval_at, featured_image_url')
-      .eq('workflow_stage', 'awaiting_banner_approval')
+      .eq('workflow_stage', 'awaiting_final_approval')
       .not('featured_image_url', 'is', null)
 
     if (bannerError) {
@@ -52,12 +52,12 @@ serve(async (req) => {
     // 3. Fix articles that should move from final approval to banner approval
     if (stuckFinalApproval && stuckFinalApproval.length > 0) {
       for (const article of stuckFinalApproval) {
-        console.log(`🔧 Moving article "${article.title}" from awaiting_final_approval to awaiting_banner_approval`)
+        console.log(`🔧 Moving article "${article.title}" from awaiting_final_approval to publishing (consolidated workflow)`)
         
         const { error: updateError } = await supabaseClient
           .from('articles')
           .update({
-            workflow_stage: 'awaiting_banner_approval'
+            workflow_stage: 'publishing_queue'
           })
           .eq('id', article.id)
 
@@ -85,7 +85,7 @@ serve(async (req) => {
     // 4. Fix articles that should move from banner approval to publishing
     if (stuckBannerApproval && stuckBannerApproval.length > 0) {
       for (const article of stuckBannerApproval) {
-        console.log(`🔧 Moving article "${article.title}" from awaiting_banner_approval to publishing`)
+        console.log(`🔧 Moving article "${article.title}" from awaiting_final_approval to publishing`)
         
         const { error: updateError } = await supabaseClient
           .from('articles')
