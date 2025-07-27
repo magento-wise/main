@@ -74,8 +74,50 @@ Deno.serve(async (req) => {
       }
     }
 
-    // No platform keys available
-    console.warn('⚠️ No active platform YouTube API keys found')
+    // Fallback to external_api_keys table
+    console.log('🔄 Falling back to external_api_keys table...')
+    const { data: externalKeys, error: externalKeysError } = await supabase
+      .from('external_api_keys')
+      .select('*')
+      .eq('provider', 'youtube')
+      .eq('status', 'active')
+      .order('daily_usage', { ascending: true })
+      .limit(fallbackCount)
+
+    if (externalKeysError) {
+      console.error('❌ Error fetching external API keys:', externalKeysError)
+    }
+
+    if (externalKeys && externalKeys.length > 0) {
+      console.log(`✅ Found ${externalKeys.length} active external YouTube API keys`)
+      
+      // Find keys with sufficient quota
+      const availableKeys = externalKeys.filter(key => 
+        (key.daily_limit - key.daily_usage) >= requiredQuota
+      )
+
+      if (availableKeys.length > 0) {
+        const selectedKey = availableKeys[0]
+        console.log(`✅ Selected external API key: ${selectedKey.id} (quota used: ${selectedKey.daily_usage}/${selectedKey.daily_limit})`)
+
+        return new Response(
+          JSON.stringify({
+            success: true,
+            primaryKey: selectedKey.api_key,
+            fallbackKeys: availableKeys.slice(1).map(key => key.api_key),
+            selectedKeyId: selectedKey.id,
+            quotaRemaining: selectedKey.daily_limit - selectedKey.daily_usage,
+            keySource: 'external'
+          }),
+          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      } else {
+        console.warn('⚠️ No external API keys with sufficient quota available')
+      }
+    }
+
+    // No keys available from either source
+    console.warn('⚠️ No active YouTube API keys found in either platform_api_keys or external_api_keys')
     return new Response(
       JSON.stringify({ error: 'No active API keys available', success: false }),
       { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
