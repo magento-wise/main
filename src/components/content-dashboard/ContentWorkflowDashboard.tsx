@@ -842,6 +842,19 @@ const ContentWorkflowDashboard = () => {
     published: items.filter(item => item.stage === 'published')
   };
 
+  // DEBUG: Log the filtering results to identify the issue
+  console.log('🔍 DASHBOARD DEBUG - Stage Groups:', {
+    totalItems: items.length,
+    finalStageItems: stageGroups.final.length,
+    allStages: items.map(item => ({ id: item.id, stage: item.stage, title: item.title })),
+    finalStageDetails: stageGroups.final.map(item => ({ 
+      id: item.id, 
+      title: item.title, 
+      stage: item.stage,
+      workflow_stage: item.workflow_stage 
+    }))
+  });
+
   return (
     <div className="space-y-6">
       {/* Pipeline Overview */}
