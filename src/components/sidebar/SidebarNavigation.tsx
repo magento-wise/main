@@ -80,7 +80,7 @@ export function SidebarNavigation() {
         <>
           <SidebarGroup>
             <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
-              DEVELOPER
+              DEVELOPER-2707
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
