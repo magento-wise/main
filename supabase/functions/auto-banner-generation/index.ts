@@ -224,17 +224,35 @@ serve(async (req) => {
         generation_completed_at: new Date().toISOString(),
         banner_width: 1792,
         banner_height: 1024,
-        file_format: 'png'
+        file_format: 'png',
+        is_featured: true // Mark as featured banner
       })
       .eq('id', bannerRecord.id)
 
-    // Update article with banner URL only - DO NOT change workflow stage
+    // Update article with banner URL and banner_id - this should trigger the sync function
     await supabaseClient
       .from('articles')
       .update({
-        featured_image_url: bannerUrl
+        featured_image_url: bannerUrl,
+        banner_id: bannerRecord.id
       })
       .eq('id', articleId)
+
+    // Double-check that the sync worked by verifying the update
+    const { data: updatedArticle, error: verifyError } = await supabaseClient
+      .from('articles')
+      .select('featured_image_url, banner_id')
+      .eq('id', articleId)
+      .single()
+
+    if (verifyError) {
+      console.error('Error verifying article update:', verifyError)
+    } else {
+      console.log('Article updated successfully:', {
+        featured_image_url: updatedArticle.featured_image_url,
+        banner_id: updatedArticle.banner_id
+      })
+    }
 
     // Create success notification
     await supabaseClient

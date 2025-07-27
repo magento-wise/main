@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +15,7 @@ import { BulkSelectionCheckbox } from '@/components/bulk/BulkSelectionCheckbox';
 import { cn } from '@/lib/utils';
 import { ArticleSkeleton } from '@/components/ui/article-skeleton';
 import { useProcessingContext } from '@/contexts/ProcessingContext';
+import { useArticleBannerGeneration } from '@/hooks/useArticleBannerGeneration';
 
 interface ArticleWithDetails {
   id: string;
@@ -37,6 +38,7 @@ interface FinalApprovalContentProps {
   onApprove: (articleId: string) => void;
   onReject: (articleId: string) => void;
   isLoading?: boolean;
+  onRefresh?: () => void; // Add refresh callback
 }
 
 export const FinalApprovalContent: React.FC<FinalApprovalContentProps> = ({
@@ -44,9 +46,36 @@ export const FinalApprovalContent: React.FC<FinalApprovalContentProps> = ({
   viewMode,
   onApprove,
   onReject,
-  isLoading = false
+  isLoading = false,
+  onRefresh
 }) => {
+  // Debug logging
+  useEffect(() => {
+    console.log('FinalApprovalContent received articles:', articles?.map(a => ({
+      id: a.id,
+      title: a.title,
+      featured_image_url: a.featured_image_url,
+      video_id: a.video_id
+    })));
+  }, [articles]);
+
   const { processingArticles } = useProcessingContext();
+  
+  // Add banner generation hook
+  const { generateBannerForArticle, generatingArticles } = useArticleBannerGeneration({
+    onSuccess: (articleId, bannerUrl) => {
+      console.log('Banner generated successfully for article:', articleId);
+      // Force a refresh of the articles data to show the new banner
+      if (onRefresh) {
+        onRefresh();
+      }
+    },
+    onRefresh: () => {
+      // This will be called after banner generation to refresh the data
+      console.log('Refreshing articles data after banner generation');
+    }
+  });
+
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString();
   };
@@ -107,15 +136,29 @@ export const FinalApprovalContent: React.FC<FinalApprovalContentProps> = ({
               {article.video_id && (
                 <div className="flex-shrink-0">
                   <div className="relative w-32 h-20 rounded-lg overflow-hidden bg-gray-800">
+                    {/* Debug info - remove after testing */}
+                    {process.env.NODE_ENV === 'development' && (
+                      <div className="absolute top-0 left-0 bg-black/80 text-white text-xs p-1 z-10">
+                        {article.featured_image_url ? 'Has Banner' : 'No Banner'}
+                      </div>
+                    )}
                     <img 
                       src={article.featured_image_url || `https://img.youtube.com/vi/${article.video_id}/hqdefault.jpg`} 
                       alt={article.title}
                       className="w-full h-full object-cover"
                       onError={(e) => {
+                        console.log('Image load error for article:', article.id, 'src:', e.currentTarget.src);
                         if (article.featured_image_url && e.currentTarget.src === article.featured_image_url) {
+                          console.log('Banner failed to load, falling back to YouTube thumbnail');
                           e.currentTarget.src = `https://img.youtube.com/vi/${article.video_id}/hqdefault.jpg`;
                         } else {
+                          console.log('YouTube thumbnail failed, using placeholder');
                           e.currentTarget.src = 'https://images.unsplash.com/photo-1721322800607-8c38375eef04?w=480&h=360&fit=crop';
+                        }
+                      }}
+                      onLoad={(e) => {
+                        if (article.featured_image_url) {
+                          console.log('Banner loaded successfully for article:', article.id);
                         }
                       }}
                     />
@@ -165,6 +208,24 @@ export const FinalApprovalContent: React.FC<FinalApprovalContentProps> = ({
 
                   {/* Action Buttons */}
                   <div className="flex items-center gap-2 ml-4">
+                    {/* Banner Generation Button */}
+                    {!article.featured_image_url && (
+                      <Button
+                        onClick={() => generateBannerForArticle(article.id, article.title)}
+                        disabled={isLoading || generatingArticles.has(article.id)}
+                        size="sm"
+                        variant="outline"
+                        className="h-9 min-w-[100px] border-purple-500 text-purple-400 hover:bg-purple-500/10 flex items-center justify-center"
+                      >
+                        {generatingArticles.has(article.id) ? (
+                          <div className="w-4 h-4 border-2 border-purple-400/30 border-t-purple-400 rounded-full animate-spin mr-1" />
+                        ) : (
+                          <div className="w-4 h-4 mr-1">🎨</div>
+                        )}
+                        {generatingArticles.has(article.id) ? 'Generating...' : 'AI Banner'}
+                      </Button>
+                    )}
+                    
                     <Button
                       onClick={() => onApprove(article.id)}
                       disabled={isLoading}

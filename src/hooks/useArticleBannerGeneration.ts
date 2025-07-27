@@ -7,6 +7,7 @@ import { showErrorToast, showSuccessToast, showCopyableError } from '@/utils/toa
 
 interface UseArticleBannerGenerationOptions {
   onSuccess?: (articleId: string, bannerUrl: string) => void;
+  onRefresh?: () => void; // Added for data refetching
 }
 
 export const useArticleBannerGeneration = (options: UseArticleBannerGenerationOptions = {}) => {
@@ -101,6 +102,8 @@ export const useArticleBannerGeneration = (options: UseArticleBannerGenerationOp
 
       // Update the article's featured_image_url field so WorkflowStageCard displays the banner
       try {
+        console.log('Updating article featured_image_url:', { articleId, imageUrl });
+        
         const { error: updateError } = await supabase
           .from('articles')
           .update({ featured_image_url: imageUrl })
@@ -110,6 +113,24 @@ export const useArticleBannerGeneration = (options: UseArticleBannerGenerationOp
           console.error('Failed to update article featured_image_url:', updateError);
         } else {
           console.log('Successfully updated article featured_image_url:', imageUrl);
+          
+          // Also update the banner_id to ensure proper linking
+          const { data: bannerRecord } = await supabase
+            .from('article_banners')
+            .select('id')
+            .eq('article_id', articleId)
+            .eq('generation_status', 'completed')
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .single();
+            
+          if (bannerRecord) {
+            await supabase
+              .from('articles')
+              .update({ banner_id: bannerRecord.id })
+              .eq('id', articleId);
+            console.log('Updated article banner_id:', bannerRecord.id);
+          }
         }
       } catch (updateErr) {
         console.error('Error updating article featured_image_url:', updateErr);
@@ -118,6 +139,12 @@ export const useArticleBannerGeneration = (options: UseArticleBannerGenerationOp
       // Wait a moment for the database to be updated, then call success callback
       setTimeout(() => {
         options.onSuccess?.(articleId, imageUrl);
+        
+        // Force a refetch of the articles data to show the banner immediately
+        if (options.onRefresh) {
+          console.log('Triggering data refresh to show new banner');
+          options.onRefresh();
+        }
       }, 1000);
 
     } catch (error) {

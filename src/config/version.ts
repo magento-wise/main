@@ -1,6 +1,6 @@
 export const VERSION_CONFIG = {
-  title: "DEVELOPER-2708-1",
-  currentIssue: "Fix YouTube API key detection - Remove expensive validation calls",
+  title: "DEVELOPER-2708-2",
+  currentIssue: "Fix banner display issue - Add proper sync and UI updates",
   lastUpdated: new Date().toISOString(),
   version: "1.0.0"
 };
