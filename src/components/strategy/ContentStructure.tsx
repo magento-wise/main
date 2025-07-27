@@ -166,9 +166,9 @@ const ContentStructure: React.FC<ContentStructureProps> = ({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-gray-900 border-white/20 text-white">
-                  <SelectItem value="short" className="text-white hover:bg-gray-700">Short (up to 600 words)</SelectItem>
-                  <SelectItem value="middle" className="text-white hover:bg-gray-700">Middle (600-900 words)</SelectItem>
-                  <SelectItem value="long" className="text-white hover:bg-gray-700">Long (900-1000 words)</SelectItem>
+                  <SelectItem value="short" className="text-white hover:bg-gray-700">Short (~800 words)</SelectItem>
+                  <SelectItem value="middle" className="text-white hover:bg-gray-700">Medium (~1,500 words)</SelectItem>
+                  <SelectItem value="long" className="text-white hover:bg-gray-700">Long (~2,500 words)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
