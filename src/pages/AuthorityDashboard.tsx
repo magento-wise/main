@@ -32,6 +32,7 @@ import { HeaderRegenerateBanner } from '@/components/header/HeaderRegenerateBann
 import { SystemHealthIndicator } from '@/components/dashboard/SystemHealthIndicator';
 import MonitoringStrip from '@/components/dashboard/MonitoringStrip';
 import PublishingQueueTab from '@/components/dashboard/PublishingQueueTab';
+import { BannerGenerationDebug } from '@/components/debug/BannerGenerationDebug';
 
 // Custom CSS for pipeline animations
 const pipelineStyles = `
@@ -1307,6 +1308,9 @@ const AuthorityDashboard = () => {
         
         {/* System Monitoring Strip */}
         <MonitoringStrip />
+
+        {/* Debug Component - Temporary */}
+        <BannerGenerationDebug />
 
         {/* Section 2: Stage Navigation */}
         <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-6">
