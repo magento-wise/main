@@ -725,7 +725,7 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
                       size="sm" 
                       onClick={() => handlePublishNow([item.id])}
                       disabled={!hasWordPressCredentials}
-                      className="h-8 px-3 text-xs bg-accent-success hover:bg-accent-success/90 text-white border-0"
+                      className="h-8 px-2 text-xs bg-accent-success hover:bg-accent-success/90 text-white border-0 rounded-md"
                     >
                       <Send className="w-3 h-3 mr-1" />
                       Publish
@@ -734,7 +734,7 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
                     <Button 
                       size="sm" 
                       variant="ghost"
-                      className="h-8 w-8 p-0 text-text-secondary hover:text-text-primary hover:bg-bg-tertiary"
+                      className="h-8 w-8 p-0 text-text-secondary hover:text-text-primary hover:bg-bg-tertiary rounded-md"
                     >
                       <Eye className="w-3 h-3" />
                     </Button>
@@ -743,7 +743,7 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
                       size="sm" 
                       variant="ghost"
                       onClick={() => handleRemoveFromQueue([item.id])}
-                      className="h-8 w-8 p-0 text-text-secondary hover:text-red-400 hover:bg-bg-tertiary"
+                      className="h-8 w-8 p-0 text-text-secondary hover:text-red-400 hover:bg-bg-tertiary rounded-md"
                     >
                       <Trash2 className="w-3 h-3" />
                     </Button>
@@ -751,7 +751,7 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
                     <Button 
                       size="sm" 
                       variant="ghost"
-                      className="h-8 w-8 p-0 text-text-secondary hover:text-text-primary hover:bg-bg-tertiary"
+                      className="h-8 w-8 p-0 text-text-secondary hover:text-text-primary hover:bg-bg-tertiary rounded-md"
                     >
                       <MoreHorizontal className="w-3 h-3" />
                     </Button>
