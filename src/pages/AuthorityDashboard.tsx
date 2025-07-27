@@ -1484,8 +1484,8 @@ const AuthorityDashboard = () => {
                                 {/* Banner indicator for stages with banner */}
                                 {activeStage === 'awaiting_final_approval' && item.featured_image_url && <div className="absolute top-2 right-2">
                                    <Badge className="bg-purple-600 text-white text-xs">
-                                     AI Banner
-                                   </Badge>
+                                      Generate Banner
+                                    </Badge>
                                  </div>}
                                 {/* Play button overlay - only for YouTube thumbnails */}
                                 {(activeStage !== 'awaiting_final_approval' || !item.featured_image_url) && <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity">
