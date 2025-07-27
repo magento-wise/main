@@ -211,7 +211,7 @@ export function Sidebar({ className }: SidebarProps) {
               )}
             >
               <h1 className="text-lg font-semibold text-gray-900 dark:text-white whitespace-nowrap">
-                DEVELOPER-2708-4 - Remove duplicate ImageIcon - Single icon only
+                DEVELOPER-2708-5 - YouTube Key Detection Issue - Fix API Key Detection System
               </h1>
             </div>
           </div>
