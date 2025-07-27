@@ -8,56 +8,84 @@ export const useYouTubeApiKeyOperations = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [deletingKeyId, setDeletingKeyId] = useState<string | null>(null);
 
+  // Legacy function for backward compatibility
   const validateYouTubeApiKey = async (key: string): Promise<boolean> => {
+    const result = await testYouTubeKeyWithQuota(key);
+    return result.isValid;
+  };
+
+  const testYouTubeKey = async (apiKey: string): Promise<boolean> => {
+    // Legacy function for backward compatibility - keep existing behavior
+    return await validateYouTubeApiKey(apiKey);
+  };
+
+  const testYouTubeKeyWithQuota = async (apiKey: string): Promise<{
+    isValid: boolean;
+    reason?: string;
+    quotaExceeded?: boolean;
+  }> => {
     try {
-      // Get current user ID
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        console.error('No authenticated user found');
-        return false;
-      }
-
-      // First save the key temporarily to test it via edge function
-      const { data: tempKey, error: insertError } = await supabase
-        .from('platform_api_keys')
-        .insert({
-          provider: 'youtube',
-          api_key: key.trim(),
-          notes: 'YouTube Data API v3',
-          status: 'testing' // Keep in testing until validation passes
-        })
-        .select('id')
-        .single();
-
-      if (insertError || !tempKey) {
-        console.error('Error inserting temp API key:', insertError);
-        return false;
-      }
-
-      // Test the API key using the edge function
-      const { data: testResult, error: testError } = await supabase.functions.invoke('test-api-key', {
-        body: {
-          keyId: tempKey.id,
-          provider: 'youtube'
+      // Use a safe YouTube endpoint - channel test with well-known channel
+      const testUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet&id=UC_x5XG1OV2P6uZZ5FSM9Ttw&key=${apiKey.trim()}`;
+      
+      const response = await fetch(testUrl);
+      const timestamp = new Date().toISOString();
+      
+      if (response.ok) {
+        const data = await response.json();
+        
+        // Validate response structure
+        if (data.items && Array.isArray(data.items)) {
+          return {
+            isValid: true,
+            quotaExceeded: false
+          };
+        } else {
+          return {
+            isValid: false,
+            reason: 'Unexpected API response format',
+            quotaExceeded: false
+          };
         }
-      });
-
-      // Clean up the temporary key
-      await supabase
-        .from('platform_api_keys')
-        .delete()
-        .eq('id', tempKey.id);
-
-      if (testError) {
-        console.error('Edge function test error:', testError);
-        return false;
+      } else {
+        const errorData = await response.json().catch(() => null);
+        
+        // Classify the error
+        if (response.status === 403) {
+          if (errorData?.error?.message?.includes('quota') || 
+              errorData?.error?.errors?.[0]?.reason === 'quotaExceeded') {
+            return {
+              isValid: true, // Key is valid but quota exceeded
+              reason: 'Daily quota exceeded',
+              quotaExceeded: true
+            };
+          } else {
+            return {
+              isValid: false,
+              reason: 'Invalid API key or YouTube API not enabled',
+              quotaExceeded: false
+            };
+          }
+        } else if (response.status === 400) {
+          return {
+            isValid: false,
+            reason: 'Invalid API key format or malformed request',
+            quotaExceeded: false
+          };
+        } else {
+          return {
+            isValid: false,
+            reason: `HTTP ${response.status}: ${errorData?.error?.message || 'Unknown error'}`,
+            quotaExceeded: false
+          };
+        }
       }
-
-      console.log('YouTube API key test result:', testResult);
-      return testResult?.valid === true;
     } catch (error) {
-      console.error('Error validating YouTube API key:', error);
-      return false;
+      return {
+        isValid: false,
+        reason: `Network error: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        quotaExceeded: false
+      };
     }
   };
 
@@ -167,6 +195,8 @@ export const useYouTubeApiKeyOperations = () => {
     isSaving,
     deletingKeyId,
     saveApiKey,
-    deleteApiKey
+    deleteApiKey,
+    testYouTubeKey,
+    testYouTubeKeyWithQuota
   };
 };

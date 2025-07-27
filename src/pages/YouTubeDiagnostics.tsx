@@ -42,6 +42,10 @@ interface APIKeyDiagnostic {
   daily_usage?: number;
   monthly_usage?: number;
   error_details?: any;
+  // Enhanced quota-awareness fields
+  quota_exceeded?: boolean;
+  last_checked_at?: string;
+  quota_status?: 'Active' | 'Quota Exceeded' | 'Invalid';
 }
 
 interface DiagnosticSummary {
@@ -111,18 +115,39 @@ export default function YouTubeDiagnostics() {
 
       if (error) throw error;
 
-      const diagnosticData: APIKeyDiagnostic[] = apiKeys.map(key => ({
-        id: key.id,
-        api_key: key.api_key,
-        key_name: `YouTube Key ${key.id.slice(0, 8)}`,
-        status: key.status === 'active' ? 'active' : 'failed',
-        rotation_status: (key.rotation_status as 'in_use' | 'cooldown' | 'excluded') || 'in_use',
-        last_error: key.last_error_at ? 'Previous error recorded' : undefined,
-        test_result: key.status === 'active' ? 'Previously validated' : 'Unknown error',
-        daily_usage: key.daily_quota_used || 0,
-        monthly_usage: 0, // Monthly usage not available in schema
-        last_tested_at: key.updated_at
-      }));
+      const diagnosticData: APIKeyDiagnostic[] = apiKeys.map(key => {
+        // Enhanced quota status determination
+        let quotaStatus: 'Active' | 'Quota Exceeded' | 'Invalid' = 'Active';
+        let status: APIKeyDiagnostic['status'] = 'active';
+        
+        if (key.quota_exceeded) {
+          quotaStatus = 'Quota Exceeded';
+          status = 'quota_exceeded';
+        } else if (key.status === 'failed' || key.status === 'disabled') {
+          quotaStatus = 'Invalid';
+          status = 'failed';
+        } else if (key.status === 'active') {
+          quotaStatus = 'Active';
+          status = 'active';
+        }
+
+        return {
+          id: key.id,
+          api_key: key.api_key,
+          key_name: `YouTube Key ${key.id.slice(0, 8)}`,
+          status,
+          rotation_status: (key.rotation_status as 'in_use' | 'cooldown' | 'excluded') || 'in_use',
+          last_error: key.last_error || (key.last_error_at ? 'Previous error recorded' : undefined),
+          test_result: key.status === 'active' ? 'Previously validated' : (key.last_error || 'Unknown error'),
+          daily_usage: key.daily_quota_used || 0,
+          monthly_usage: 0, // Monthly usage not available in schema
+          last_tested_at: key.last_checked_at || key.updated_at,
+          // Enhanced fields
+          quota_exceeded: key.quota_exceeded,
+          last_checked_at: key.last_checked_at,
+          quota_status: quotaStatus
+        };
+      });
 
       setDiagnostics(sortDiagnosticsByStatus(diagnosticData));
       calculateSummary(diagnosticData);
@@ -158,10 +183,16 @@ export default function YouTubeDiagnostics() {
   };
 
   const testSingleAPIKey = async (keyData: APIKeyDiagnostic): Promise<APIKeyDiagnostic> => {
-    // Use the corrected YouTube API endpoint - most popular videos
-    const testUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet&chart=mostPopular&maxResults=1&key=${keyData.api_key}`;
+    // Use the enhanced testing function
+    return await testSingleAPIKeyWithQuota(keyData);
+  };
+
+  const testSingleAPIKeyWithQuota = async (keyData: APIKeyDiagnostic): Promise<APIKeyDiagnostic> => {
+    // Use a safe YouTube endpoint - channel test with well-known channel
+    const testUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet&id=UC_x5XG1OV2P6uZZ5FSM9Ttw&key=${keyData.api_key}`;
     
     const startTime = Date.now();
+    const timestamp = new Date().toISOString();
     
     try {
       const response = await fetch(testUrl);
@@ -170,51 +201,75 @@ export default function YouTubeDiagnostics() {
       if (response.ok) {
         const data = await response.json();
         
+        // Validate response structure
+        const isValid = data.items && Array.isArray(data.items);
+        
         // Update database with success
         await supabase
           .from('platform_api_keys')
           .update({
             status: 'active',
             last_error_at: null,
+            last_error: null,
             error_count: 0,
-            updated_at: new Date().toISOString()
+            quota_exceeded: false,
+            last_checked_at: timestamp,
+            updated_at: timestamp
           })
           .eq('id', keyData.id);
 
         return {
           ...keyData,
           status: 'active',
-          test_result: `✅ Success - Retrieved channel data (${data.items?.length || 0} items)`,
+          test_result: `✅ Success - API key is valid and working (${data.items?.length || 0} items)`,
           response_time_ms: responseTime,
           last_error: undefined,
-          last_tested_at: new Date().toISOString()
+          last_tested_at: timestamp,
+          quota_exceeded: false,
+          last_checked_at: timestamp,
+          quota_status: 'Active'
         };
       } else {
         const errorData = await response.json().catch(() => null);
         let status: APIKeyDiagnostic['status'] = 'failed';
+        let quotaStatus: 'Active' | 'Quota Exceeded' | 'Invalid' = 'Invalid';
         let errorMessage = `HTTP ${response.status}`;
+        let quotaExceeded = false;
         
+        // Enhanced error classification
         if (response.status === 403) {
-          if (errorData?.error?.message?.includes('quota')) {
+          if (errorData?.error?.message?.includes('quota') || 
+              errorData?.error?.errors?.[0]?.reason === 'quotaExceeded') {
             status = 'quota_exceeded';
+            quotaStatus = 'Quota Exceeded';
             errorMessage = 'Daily quota exceeded';
+            quotaExceeded = true;
           } else {
             status = 'invalid';
+            quotaStatus = 'Invalid';
             errorMessage = 'API key invalid or YouTube API not enabled';
           }
         } else if (response.status === 400) {
           status = 'invalid';
-          errorMessage = 'Invalid API key format';
+          quotaStatus = 'Invalid';
+          errorMessage = 'Invalid API key format or malformed request';
+        } else {
+          status = 'failed';
+          quotaStatus = 'Invalid';
+          errorMessage = `HTTP ${response.status}: ${errorData?.error?.message || 'Unknown error'}`;
         }
         
-        // Update database with failure
+        // Update database with failure including enhanced fields
         await supabase
           .from('platform_api_keys')
           .update({
-            status: 'failed',
-            last_error_at: new Date().toISOString(),
+            status: status === 'quota_exceeded' ? 'active' : 'failed', // Keep active for quota exceeded
+            last_error_at: timestamp,
+            last_error: errorMessage,
             error_count: ((keyData as any).error_count || 0) + 1,
-            updated_at: new Date().toISOString()
+            quota_exceeded: quotaExceeded,
+            last_checked_at: timestamp,
+            updated_at: timestamp
           })
           .eq('id', keyData.id);
 
@@ -225,21 +280,27 @@ export default function YouTubeDiagnostics() {
           response_time_ms: responseTime,
           last_error: errorMessage,
           error_details: errorData,
-          last_tested_at: new Date().toISOString()
+          last_tested_at: timestamp,
+          quota_exceeded: quotaExceeded,
+          last_checked_at: timestamp,
+          quota_status: quotaStatus
         };
       }
     } catch (error) {
       const responseTime = Date.now() - startTime;
-      const errorMessage = 'Network error or timeout';
+      const errorMessage = `Network error: ${error instanceof Error ? error.message : 'Unknown error'}`;
       
       // Update database with network error
       await supabase
         .from('platform_api_keys')
         .update({
           status: 'failed',
-          last_error_at: new Date().toISOString(),
+          last_error_at: timestamp,
+          last_error: errorMessage,
           error_count: ((keyData as any).error_count || 0) + 1,
-          updated_at: new Date().toISOString()
+          quota_exceeded: false,
+          last_checked_at: timestamp,
+          updated_at: timestamp
         })
         .eq('id', keyData.id);
 
@@ -250,7 +311,10 @@ export default function YouTubeDiagnostics() {
         response_time_ms: responseTime,
         last_error: errorMessage,
         error_details: error,
-        last_tested_at: new Date().toISOString()
+        last_tested_at: timestamp,
+        quota_exceeded: false,
+        last_checked_at: timestamp,
+        quota_status: 'Invalid'
       };
     }
   };
@@ -439,33 +503,89 @@ export default function YouTubeDiagnostics() {
             Reset Failed Keys
           </Button>
 
-          <Button
-            onClick={async () => {
-              try {
-                console.log('🔧 Fixing YouTube API test failures...');
-                const result = await fixYouTubeApiTestFailures();
-                console.log('✅ Fix result:', result);
-                
-                if (result.success) {
-                  toast.success(`Fixed API test failures: ${result.summary?.recovered} keys recovered, ${result.summary?.stillFailed} still failed`);
-                  // Reload diagnostics to show updated status
-                  await loadStoredDiagnostics();
-                } else {
-                  toast.error(`Failed to fix API test failures: ${result.error}`);
-                }
-              } catch (error) {
-                console.error('❌ Error fixing API test failures:', error);
-                toast.error('Failed to fix YouTube API test failures');
-              }
-            }}
-            disabled={isRunning}
-            size="lg"
-            variant="secondary"
-            className="gap-2"
-          >
-            <Shield className="h-4 w-4" />
-            Fix Test Failures
-          </Button>
+           <Button
+             onClick={async () => {
+               try {
+                 console.log('🔧 Fixing YouTube API test failures...');
+                 const result = await fixYouTubeApiTestFailures();
+                 console.log('✅ Fix result:', result);
+                 
+                 if (result.success) {
+                   toast.success(`Fixed API test failures: ${result.summary?.recovered} keys recovered, ${result.summary?.stillFailed} still failed`);
+                   // Reload diagnostics to show updated status
+                   await loadStoredDiagnostics();
+                 } else {
+                   toast.error(`Failed to fix API test failures: ${result.error}`);
+                 }
+               } catch (error) {
+                 console.error('❌ Error fixing API test failures:', error);
+                 toast.error('Failed to fix YouTube API test failures');
+               }
+             }}
+             disabled={isRunning}
+             size="lg"
+             variant="secondary"
+             className="gap-2"
+           >
+             <Shield className="h-4 w-4" />
+             Fix Test Failures
+           </Button>
+
+           <Button
+             onClick={async () => {
+               if (diagnostics.length === 0) {
+                 toast.error('No API keys found to refresh');
+                 return;
+               }
+               
+               try {
+                 console.log('🔄 Running batch key health refresh...');
+                 setIsRunning(true);
+                 setProgress(0);
+                 
+                 // Run enhanced quota testing for all keys with 1.5s delay between requests
+                 const refreshedKeys: APIKeyDiagnostic[] = [];
+                 
+                 for (let i = 0; i < diagnostics.length; i++) {
+                   const keyData = diagnostics[i];
+                   setCurrentTestingKey(keyData.key_name || `Key ${i + 1}`);
+                   
+                   // Set testing status for visual feedback
+                   const testingKey = { ...keyData, status: 'testing' as const };
+                   setDiagnostics(prev => prev.map(d => d.id === keyData.id ? testingKey : d));
+                   
+                   // Test with enhanced quota awareness
+                   const result = await testSingleAPIKeyWithQuota(keyData);
+                   refreshedKeys.push(result);
+                   
+                   setProgress(((i + 1) / diagnostics.length) * 100);
+                   
+                   // Delay to avoid quota burst (batch testing best practice)
+                   if (i < diagnostics.length - 1) {
+                     await new Promise(resolve => setTimeout(resolve, 1500));
+                   }
+                 }
+                 
+                 setDiagnostics(sortDiagnosticsByStatus(refreshedKeys));
+                 calculateSummary(refreshedKeys);
+                 setCurrentTestingKey('');
+                 
+                 toast.success(`Refreshed health status for ${refreshedKeys.length} YouTube API keys`);
+               } catch (error: any) {
+                 console.error('❌ Error refreshing key health:', error);
+                 toast.error(`Failed to refresh key health: ${error.message}`);
+               } finally {
+                 setIsRunning(false);
+               }
+             }}
+             disabled={isRunning || diagnostics.length === 0}
+             size="lg"
+             variant="outline"
+             className="gap-2"
+           >
+             <RefreshCw className="h-4 w-4" />
+             Refresh Key Health
+           </Button>
         </div>
       </div>
 
@@ -578,9 +698,10 @@ export default function YouTubeDiagnostics() {
             <CardContent className="p-0">
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse">
-                  <thead>
+                   <thead>
                      <tr className="border-b bg-muted/50">
                        <th className="text-left p-3 text-sm font-medium">Status</th>
+                       <th className="text-left p-3 text-sm font-medium">Quota Status</th>
                        <th className="text-left p-3 text-sm font-medium">Rotation</th>
                        <th className="text-left p-3 text-sm font-medium">API Key</th>
                        <th className="text-left p-3 text-sm font-medium">Test Result</th>
@@ -589,63 +710,80 @@ export default function YouTubeDiagnostics() {
                        <th className="text-left p-3 text-sm font-medium">Last Tested</th>
                        <th className="text-left p-3 text-sm font-medium">Error</th>
                      </tr>
-                  </thead>
+                   </thead>
                   <tbody>
-                    {diagnostics.map((diagnostic, index) => (
-                      <tr key={diagnostic.id} className="border-b hover:bg-muted/30 transition-colors">
-                        <td className="p-3">
-                          <div className="flex items-center gap-2">
-                            {getStatusIcon(diagnostic.status)}
-                            {getStatusBadge(diagnostic.status)}
-                          </div>
-                        </td>
+                     {diagnostics.map((diagnostic, index) => (
+                       <tr key={diagnostic.id} className="border-b hover:bg-muted/30 transition-colors">
                          <td className="p-3">
                            <div className="flex items-center gap-2">
-                             {getRotationStatusIcon(diagnostic.rotation_status)}
-                             {getRotationStatusBadge(diagnostic.rotation_status)}
+                             {getStatusIcon(diagnostic.status)}
+                             {getStatusBadge(diagnostic.status)}
                            </div>
                          </td>
                          <td className="p-3">
-                           <div>
-                             <div className="font-medium text-sm">
-                               {diagnostic.key_name || `Key ${index + 1}`}
-                             </div>
-                             <div className="text-xs text-muted-foreground font-mono">
-                               {diagnostic.api_key.substring(0, 12)}...{diagnostic.api_key.slice(-4)}
-                             </div>
+                           <div className="flex items-center gap-2">
+                             {diagnostic.quota_status === 'Active' && <CheckCircle className="h-4 w-4 text-green-500" />}
+                             {diagnostic.quota_status === 'Quota Exceeded' && <AlertTriangle className="h-4 w-4 text-yellow-500" />}
+                             {diagnostic.quota_status === 'Invalid' && <XCircle className="h-4 w-4 text-red-500" />}
+                             <Badge 
+                               variant={
+                                 diagnostic.quota_status === 'Active' ? 'default' : 
+                                 diagnostic.quota_status === 'Quota Exceeded' ? 'secondary' : 
+                                 'destructive'
+                               }
+                               className="text-xs"
+                             >
+                               {diagnostic.quota_status || 'Unknown'}
+                             </Badge>
                            </div>
                          </td>
-                        <td className="p-3">
-                          <div className="text-sm max-w-xs">
-                            {diagnostic.test_result}
-                          </div>
-                        </td>
-                        <td className="p-3">
-                          <div className="text-sm">
-                            {diagnostic.response_time_ms ? `${diagnostic.response_time_ms}ms` : '-'}
-                          </div>
-                        </td>
-                        <td className="p-3">
-                          <div className="text-sm">
-                            {diagnostic.daily_usage || 0}
-                          </div>
-                        </td>
-                        <td className="p-3">
-                          <div className="text-xs text-muted-foreground">
-                            {diagnostic.last_tested_at 
-                              ? new Date(diagnostic.last_tested_at).toLocaleDateString() + ' ' + 
-                                new Date(diagnostic.last_tested_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
-                              : 'Never'
-                            }
-                          </div>
-                        </td>
-                        <td className="p-3">
-                          <div className="text-xs text-red-600 max-w-xs truncate" title={diagnostic.last_error}>
-                            {diagnostic.last_error || '-'}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
+                          <td className="p-3">
+                            <div className="flex items-center gap-2">
+                              {getRotationStatusIcon(diagnostic.rotation_status)}
+                              {getRotationStatusBadge(diagnostic.rotation_status)}
+                            </div>
+                          </td>
+                          <td className="p-3">
+                            <div>
+                              <div className="font-medium text-sm">
+                                {diagnostic.key_name || `Key ${index + 1}`}
+                              </div>
+                              <div className="text-xs text-muted-foreground font-mono">
+                                {diagnostic.api_key.substring(0, 12)}...{diagnostic.api_key.slice(-4)}
+                              </div>
+                            </div>
+                          </td>
+                         <td className="p-3">
+                           <div className="text-sm max-w-xs">
+                             {diagnostic.test_result}
+                           </div>
+                         </td>
+                         <td className="p-3">
+                           <div className="text-sm">
+                             {diagnostic.response_time_ms ? `${diagnostic.response_time_ms}ms` : '-'}
+                           </div>
+                         </td>
+                         <td className="p-3">
+                           <div className="text-sm">
+                             {diagnostic.daily_usage || 0}
+                           </div>
+                         </td>
+                         <td className="p-3">
+                           <div className="text-xs text-muted-foreground">
+                             {diagnostic.last_tested_at 
+                               ? new Date(diagnostic.last_tested_at).toLocaleDateString() + ' ' + 
+                                 new Date(diagnostic.last_tested_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+                               : 'Never'
+                             }
+                           </div>
+                         </td>
+                         <td className="p-3">
+                           <div className="text-xs text-red-600 max-w-xs truncate" title={diagnostic.last_error}>
+                             {diagnostic.last_error || '-'}
+                           </div>
+                         </td>
+                       </tr>
+                     ))}
                   </tbody>
                 </table>
               </div>

@@ -1744,12 +1744,15 @@ export type Database = {
           error_count: number | null
           id: string
           is_fallback: boolean | null
+          last_checked_at: string | null
+          last_error: string | null
           last_error_at: string | null
           last_rotation_at: string | null
           last_used_at: string | null
           notes: string | null
           priority: number | null
           provider: string
+          quota_exceeded: boolean | null
           request_count: number | null
           rotation_position: number | null
           rotation_status: string | null
@@ -1766,12 +1769,15 @@ export type Database = {
           error_count?: number | null
           id?: string
           is_fallback?: boolean | null
+          last_checked_at?: string | null
+          last_error?: string | null
           last_error_at?: string | null
           last_rotation_at?: string | null
           last_used_at?: string | null
           notes?: string | null
           priority?: number | null
           provider: string
+          quota_exceeded?: boolean | null
           request_count?: number | null
           rotation_position?: number | null
           rotation_status?: string | null
@@ -1788,12 +1794,15 @@ export type Database = {
           error_count?: number | null
           id?: string
           is_fallback?: boolean | null
+          last_checked_at?: string | null
+          last_error?: string | null
           last_error_at?: string | null
           last_rotation_at?: string | null
           last_used_at?: string | null
           notes?: string | null
           priority?: number | null
           provider?: string
+          quota_exceeded?: boolean | null
           request_count?: number | null
           rotation_position?: number | null
           rotation_status?: string | null
