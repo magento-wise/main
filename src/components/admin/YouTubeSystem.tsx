@@ -8,6 +8,7 @@ import SystemStatisticsCard from './youtube/SystemStatisticsCard';
 import ChannelHealthCheck from './youtube/ChannelHealthCheck';
 import YouTubeDurationSettings from './youtube/YouTubeDurationSettings';
 import AutomatedRotationStatus from './youtube/AutomatedRotationStatus';
+import YouTubeKeyDetectionIssue from './youtube/YouTubeKeyDetectionIssue';
 
 const YouTubeSystem = () => {
   const [refreshTrigger, setRefreshTrigger] = React.useState(0);
@@ -18,6 +19,9 @@ const YouTubeSystem = () => {
 
   return (
     <div className="space-y-6">
+      {/* YouTube Key Detection Issue - New Section */}
+      <YouTubeKeyDetectionIssue />
+
       {/* Automated Rotation Status - Critical System Monitoring */}
       <AutomatedRotationStatus />
 
