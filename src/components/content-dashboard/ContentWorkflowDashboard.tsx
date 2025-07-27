@@ -855,6 +855,26 @@ const ContentWorkflowDashboard = () => {
     }))
   });
 
+  // ALERT DEBUG: Show alert with key info
+  if (items.length > 0) {
+    console.warn('🚨 DASHBOARD ALERT:', `Total items: ${items.length}, Final stage: ${stageGroups.final.length}`);
+    
+    // Show alert only once per session
+    if (!window.dashboardDebugShown) {
+      window.dashboardDebugShown = true;
+      setTimeout(() => {
+        alert(`DASHBOARD DEBUG:
+Total Articles: ${items.length}
+Final Approval: ${stageGroups.final.length}
+Processing: ${stageGroups.review.length}
+Publishing: ${stageGroups.queue.length}
+Published: ${stageGroups.published.length}
+
+Check console for detailed logs!`);
+      }, 1000);
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Pipeline Overview */}
