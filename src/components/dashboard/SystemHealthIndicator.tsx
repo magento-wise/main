@@ -81,7 +81,19 @@ export const SystemHealthIndicator: React.FC = () => {
 
     // Set up interval to update every 5 minutes
     const interval = setInterval(fetchData, 5 * 60 * 1000);
-    return () => clearInterval(interval);
+    
+    // Listen for rejected count updates from other components
+    const handleRejectedCountUpdate = (event: CustomEvent) => {
+      console.log('🔄 SystemHealthIndicator: Received rejected count update:', event.detail);
+      setRejectedCount(event.detail.count);
+    };
+    
+    window.addEventListener('rejectedCountUpdated', handleRejectedCountUpdate as EventListener);
+    
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('rejectedCountUpdated', handleRejectedCountUpdate as EventListener);
+    };
   }, [user]);
   const getHealthStatus = () => {
     if (!systemConfig || !systemConfig.last_global_check) return 'unknown';

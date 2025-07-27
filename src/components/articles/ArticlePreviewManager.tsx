@@ -12,6 +12,7 @@ import { ArticlePreview, ArticlePreviewService } from '@/services/ArticlePreview
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { showErrorToast, showSuccessToast, showCopyableError } from '@/utils/toastUtils';
+import { useRejectedCountRefresh } from '@/hooks/useRejectedCountRefresh';
 
 
 interface ArticlePreviewManagerProps {
@@ -28,6 +29,7 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
   const [selectedPreviews, setSelectedPreviews] = useState<string[]>([]);
   const [isSelectAllActive, setIsSelectAllActive] = useState(false);
   const [pauseRequested, setPauseRequested] = useState(false);
+  const { refreshRejectedCount } = useRejectedCountRefresh();
 
   useEffect(() => {
     console.log('ArticlePreviewManager: Component mounted with userId:', userId);
@@ -211,6 +213,9 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
       // Reload previews to update the UI
       await loadPreviews();
       
+      // Refresh the rejected count in the SystemHealthIndicator
+      await refreshRejectedCount();
+      
     } catch (error) {
       console.error('Error deleting rejected previews:', error);
       showCopyableError(error, "Delete Rejected Previews");
@@ -285,6 +290,9 @@ const ArticlePreviewManager = ({ userId }: ArticlePreviewManagerProps) => {
       setSelectedPreviews([]);
       setIsSelectAllActive(false);
       await loadPreviews();
+      
+      // Refresh the rejected count in the SystemHealthIndicator
+      await refreshRejectedCount();
       
     } catch (error) {
       console.error('🔴 Error deleting selected previews:', error);

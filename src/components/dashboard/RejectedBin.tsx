@@ -196,8 +196,9 @@ export const RejectedBin: React.FC<RejectedBinProps> = ({ isOpen, onClose, onRef
         duration: 3000
       });
 
-      // Refresh the list
+      // Refresh the list and update counter
       fetchRejectedItems();
+      onRefresh?.();
       
     } catch (error) {
       console.error('Error deleting item:', error);
