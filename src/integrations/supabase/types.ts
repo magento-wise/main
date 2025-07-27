@@ -440,13 +440,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "article_banners_article_id_fkey"
-            columns: ["article_id"]
-            isOneToOne: false
-            referencedRelation: "articles_with_video_info"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "article_banners_customer_id_fkey"
             columns: ["customer_id"]
             isOneToOne: false
@@ -569,13 +562,6 @@ export type Database = {
             columns: ["generation_article_id"]
             isOneToOne: false
             referencedRelation: "articles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "article_previews_generation_article_id_fkey"
-            columns: ["generation_article_id"]
-            isOneToOne: false
-            referencedRelation: "articles_with_video_info"
             referencedColumns: ["id"]
           },
         ]
@@ -1940,13 +1926,6 @@ export type Database = {
             referencedRelation: "articles"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "processing_events_article_id_fkey"
-            columns: ["article_id"]
-            isOneToOne: false
-            referencedRelation: "articles_with_video_info"
-            referencedColumns: ["id"]
-          },
         ]
       }
       profiles: {
@@ -2085,13 +2064,6 @@ export type Database = {
             columns: ["article_id"]
             isOneToOne: false
             referencedRelation: "articles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "publishing_queue_article_id_fkey"
-            columns: ["article_id"]
-            isOneToOne: false
-            referencedRelation: "articles_with_video_info"
             referencedColumns: ["id"]
           },
           {
@@ -3434,70 +3406,7 @@ export type Database = {
       }
     }
     Views: {
-      articles_with_video_info: {
-        Row: {
-          analytics_data: Json | null
-          auto_publish_enabled: boolean | null
-          banner_id: string | null
-          content: string | null
-          created_at: string | null
-          customer_id: string | null
-          enhanced_at: string | null
-          enhanced_by: string | null
-          excerpt: string | null
-          featured_image_url: string | null
-          final_approval_at: string | null
-          full_article_generated_at: string | null
-          id: string | null
-          preview_id: string | null
-          preview_summary: string | null
-          publish_frequency: string | null
-          published_at: string | null
-          queued_for_generation_at: string | null
-          scheduled_publish_at: string | null
-          scheduled_publish_date: string | null
-          source_channel_id: string | null
-          status: Database["public"]["Enums"]["content_status"] | null
-          strategic_fit: string | null
-          strategic_value: string | null
-          title: string | null
-          video_id: string | null
-          video_title: string | null
-          video_url: string | null
-          wordpress_post_id: number | null
-          workflow_stage: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "articles_banner_id_fkey"
-            columns: ["banner_id"]
-            isOneToOne: false
-            referencedRelation: "article_banners"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "articles_customer_id_fkey"
-            columns: ["customer_id"]
-            isOneToOne: false
-            referencedRelation: "customers"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "articles_preview_id_fkey"
-            columns: ["preview_id"]
-            isOneToOne: false
-            referencedRelation: "article_previews"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "articles_source_channel_id_fkey"
-            columns: ["source_channel_id"]
-            isOneToOne: false
-            referencedRelation: "youtube_channels"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
+      [_ in never]: never
     }
     Functions: {
       add_api_key_safely: {
