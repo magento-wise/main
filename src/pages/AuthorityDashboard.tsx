@@ -33,6 +33,7 @@ import { SystemHealthIndicator } from '@/components/dashboard/SystemHealthIndica
 import MonitoringStrip from '@/components/dashboard/MonitoringStrip';
 import PublishingQueueTab from '@/components/dashboard/PublishingQueueTab';
 import { BannerGenerationDebug } from '@/components/debug/BannerGenerationDebug';
+import { YouTubeKeyAccessDebugger } from '@/components/debug/YouTubeKeyAccessDebugger';
 
 // Custom CSS for pipeline animations
 const pipelineStyles = `
@@ -1311,6 +1312,7 @@ const AuthorityDashboard = () => {
 
         {/* Debug Component - Temporary */}
         <BannerGenerationDebug />
+        <YouTubeKeyAccessDebugger />
 
         {/* Section 2: Stage Navigation */}
         <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-6">
