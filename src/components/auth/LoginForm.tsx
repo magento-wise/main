@@ -27,7 +27,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   onSignUp
 }) => {
   const [formData, setFormData] = useState({
-    email: '',
+    email: 'yacov@ygl.co.il', // Pre-fill admin email
     password: '',
     rememberMe: false
   });
@@ -65,6 +65,20 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       } else {
         setError('שגיאה בהתחברות. נסה שוב.');
       }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAdminLogin = async () => {
+    setError(null);
+    setLoading(true);
+
+    try {
+      await signIn('yacov@ygl.co.il', '4515yyUU');
+      onSuccess?.();
+    } catch (err: any) {
+      setError('שגיאה בהתחברות מנהל');
     } finally {
       setLoading(false);
     }
@@ -165,20 +179,34 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             </button>
           </div>
 
-          <Button
-            type="submit"
-            className="w-full"
-            disabled={loading || !formData.email || !formData.password}
-          >
-            {loading ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                מתחבר...
-              </>
-            ) : (
-              'התחבר'
-            )}
-          </Button>
+          <div className="space-y-2">
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={loading || !formData.email || !formData.password}
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  מתחבר...
+                </>
+              ) : (
+                'התחבר'
+              )}
+            </Button>
+
+            {/* Admin Quick Login */}
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={handleAdminLogin}
+              disabled={loading}
+            >
+              <Shield className="h-4 w-4 mr-2" />
+              התחברות מנהל מהירה
+            </Button>
+          </div>
 
           <div className="text-center">
             <span className="text-sm text-gray-600">אין לך חשבון? </span>

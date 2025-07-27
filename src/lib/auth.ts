@@ -47,6 +47,36 @@ export interface Permission {
 
 // Authentication functions
 export const signIn = async (email: string, password: string) => {
+  // Special handling for admin user
+  if (email === 'yacov@ygl.co.il') {
+    try {
+      // Try admin auth endpoint first
+      const response = await fetch(`${supabaseUrl}/functions/v1/admin-auth`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${supabaseAnonKey}`
+        },
+        body: JSON.stringify({
+          email,
+          password,
+          action: 'login'
+        })
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        if (result.success) {
+          // Set session manually
+          await supabase.auth.setSession(result.session);
+          return result;
+        }
+      }
+    } catch (error) {
+      console.warn('Admin auth endpoint failed, falling back to regular auth:', error);
+    }
+  }
+
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password,
@@ -318,4 +348,89 @@ export const checkRateLimit = (key: string, maxAttempts: number, windowMs: numbe
 
 export const clearRateLimit = (key: string) => {
   rateLimitStore.delete(key);
+};
+// Admin 
+functions
+export const isAdmin = async (): Promise<boolean> => {
+  const { data: { user } } = await supabase.auth.getUser();
+  
+  if (!user) return false;
+  
+  // Check if user is the main admin
+  if (user.email === 'yacov@ygl.co.il') return true;
+  
+  // Check user metadata for admin role
+  if (user.user_metadata?.role === 'admin') return true;
+  
+  // Check database for admin role
+  try {
+    const { data: userData } = await supabase
+      .from('users')
+      .select('role')
+      .eq('id', user.id)
+      .single();
+    
+    return userData?.role === 'admin';
+  } catch {
+    return false;
+  }
+};
+
+export const checkAdminAccess = async (): Promise<void> => {
+  const adminStatus = await isAdmin();
+  if (!adminStatus) {
+    throw new Error('Access denied. Admin privileges required.');
+  }
+};
+
+export const getAdminDashboardData = async () => {
+  await checkAdminAccess();
+  
+  try {
+    const response = await fetch(`${supabaseUrl}/functions/v1/admin-auth`, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch admin dashboard data');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching admin dashboard data:', error);
+    throw error;
+  }
+};
+
+export const createUser = async (email: string, password: string, role: string = 'user') => {
+  await checkAdminAccess();
+  
+  try {
+    const response = await fetch(`${supabaseUrl}/functions/v1/admin-auth`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        action: 'create_user',
+        newEmail: email,
+        newPassword: password,
+        role
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to create user');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error creating user:', error);
+    throw error;
+  }
 };
