@@ -9,6 +9,7 @@ import { toast } from '@/hooks/use-toast';
 
 const YouTubeKeyDetectionIssue = () => {
   const [isFixing, setIsFixing] = useState(false);
+  const [isSimulating, setIsSimulating] = useState(false);
 
   const { data: keyStats, refetch, isLoading } = useQuery({
     queryKey: ['youtubeKeyDetection'],
@@ -126,6 +127,67 @@ const YouTubeKeyDetectionIssue = () => {
     }
   };
 
+  // Function to test quota exceeded scenarios
+  const testQuotaScenarios = async () => {
+    setIsSimulating(true);
+    try {
+      let simulatedQuotaExceeded = 0;
+      let simulatedHighUsage = 0;
+      let normalKeys = 0;
+
+      // Test each key with quota simulation
+      for (const key of keyStats?.allKeys || []) {
+        console.log(`🧪 Testing quota scenarios for key: ${key.id}...`);
+        
+        const simulation = await simulateQuotaExceededTest(key.api_key);
+        
+        if (simulation.isSimulated) {
+          // Update database with simulated quota data
+          const updateData: any = { status: 'active' };
+          
+          if (simulation.quotaUsed !== undefined) {
+            updateData.daily_quota_used = simulation.quotaUsed;
+          }
+          if (simulation.quotaLimit !== undefined) {
+            updateData.daily_quota_limit = simulation.quotaLimit;
+          }
+          
+          // Add simulation note
+          updateData.notes = `Simulated quota test: ${simulation.error}`;
+          
+          await supabase
+            .from('platform_api_keys')
+            .update(updateData)
+            .eq('id', key.id);
+          
+          if (simulation.error === 'Quota exceeded') {
+            simulatedQuotaExceeded++;
+          } else if (simulation.error === 'High usage') {
+            simulatedHighUsage++;
+          }
+        } else {
+          normalKeys++;
+        }
+      }
+
+      toast({
+        title: "Quota Simulation Complete",
+        description: `Simulated: ${simulatedQuotaExceeded} quota exceeded, ${simulatedHighUsage} high usage, ${normalKeys} normal keys`,
+      });
+
+      refetch();
+    } catch (error: any) {
+      console.error('Error testing quota scenarios:', error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to test quota scenarios",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSimulating(false);
+    }
+  };
+
   const hasIssue = keyStats && (
     keyStats.totalKeys > 0 && 
     keyStats.activeKeys === 0
@@ -192,6 +254,59 @@ const YouTubeKeyDetectionIssue = () => {
       }
     } catch (error: any) {
       return { isValid: false, error: `Network error: ${error.message}` };
+    }
+  };
+
+  // Function to simulate quota exceeded testing
+  const simulateQuotaExceededTest = async (apiKey: string): Promise<{
+    isValid: boolean;
+    quotaUsed?: number;
+    quotaLimit?: number;
+    error?: string;
+    isSimulated?: boolean;
+  }> => {
+    try {
+      // First, check if the key is valid with a real API call
+      const realValidation = await validateYouTubeApiKeyWithGoogle(apiKey);
+      
+      if (!realValidation.isValid) {
+        return realValidation; // Return real error if key is invalid
+      }
+
+      // If key is valid, simulate quota exceeded scenarios
+      const simulationType = Math.floor(Math.random() * 3); // 0, 1, or 2
+      
+      switch (simulationType) {
+        case 0:
+          // Simulate quota exceeded (403 with quota error)
+          return {
+            isValid: true,
+            quotaUsed: 10000, // Full quota used
+            quotaLimit: 10000,
+            error: 'Quota exceeded',
+            isSimulated: true
+          };
+          
+        case 1:
+          // Simulate high quota usage (80%+ used)
+          const highUsage = Math.floor(Math.random() * 2000) + 8000; // 8000-10000
+          return {
+            isValid: true,
+            quotaUsed: highUsage,
+            quotaLimit: 10000,
+            error: highUsage >= 10000 ? 'Quota exceeded' : 'High usage',
+            isSimulated: true
+          };
+          
+        case 2:
+          // Return normal validation (no simulation)
+          return {
+            ...realValidation,
+            isSimulated: false
+          };
+      }
+    } catch (error: any) {
+      return { isValid: false, error: `Simulation error: ${error.message}` };
     }
   };
 
@@ -290,8 +405,8 @@ const YouTubeKeyDetectionIssue = () => {
             </div>
           </div>
 
-          {/* Fix Button */}
-          <div className="flex justify-center">
+          {/* Action Buttons */}
+          <div className="flex justify-center gap-4">
             <Button
               onClick={fixKeyDetectionIssue}
               disabled={isFixing}
@@ -306,6 +421,25 @@ const YouTubeKeyDetectionIssue = () => {
                 <>
                   <RefreshCw className="w-4 h-4 mr-2" />
                   Validate All Keys with Google API
+                </>
+              )}
+            </Button>
+            
+            <Button
+              onClick={testQuotaScenarios}
+              disabled={isSimulating}
+              variant="outline"
+              className="bg-blue-600 hover:bg-blue-700 text-white border-blue-600"
+            >
+              {isSimulating ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Testing Quota Scenarios...
+                </>
+              ) : (
+                <>
+                  <AlertTriangle className="w-4 h-4 mr-2" />
+                  Test Quota Scenarios
                 </>
               )}
             </Button>
