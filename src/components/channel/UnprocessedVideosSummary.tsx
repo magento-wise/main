@@ -2,18 +2,20 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { RefreshCw, AlertTriangle, Play, Clock } from 'lucide-react';
+import { RefreshCw, AlertTriangle, Play, Clock, Eye, ChevronRight } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 
 interface UnprocessedVideosSummaryProps {
   customerId: string;
   onRefresh?: () => void;
+  onReviewVideos?: () => void;
 }
 
 const UnprocessedVideosSummary: React.FC<UnprocessedVideosSummaryProps> = ({
   customerId,
-  onRefresh
+  onRefresh,
+  onReviewVideos
 }) => {
   const [stats, setStats] = useState({
     totalVideos: 0,
@@ -78,6 +80,15 @@ const UnprocessedVideosSummary: React.FC<UnprocessedVideosSummaryProps> = ({
     });
   };
 
+  const handleReviewVideos = () => {
+    if (onReviewVideos) {
+      onReviewVideos();
+    } else {
+      // Navigate to the review page
+      window.location.href = '/channels?review=videos';
+    }
+  };
+
   if (stats.unprocessedVideos === 0 && stats.pendingProcessing === 0) {
     return null; // Don't show anything if no unprocessed videos
   }
@@ -102,15 +113,17 @@ const UnprocessedVideosSummary: React.FC<UnprocessedVideosSummaryProps> = ({
               </Badge>
             )}
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleRefresh}
-            disabled={loading}
-            className="text-gray-400 hover:text-white"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleRefresh}
+              disabled={loading}
+              className="text-gray-400 hover:text-white"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </Button>
+          </div>
         </div>
       </CardHeader>
       <CardContent className="pt-0">
@@ -147,13 +160,37 @@ const UnprocessedVideosSummary: React.FC<UnprocessedVideosSummaryProps> = ({
         </div>
         
         {stats.unprocessedVideos > 0 && (
-          <div className="mt-4 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
-            <div className="flex items-center gap-2 text-sm text-yellow-400">
-              <AlertTriangle className="w-4 h-4" />
-              <span>
-                {stats.unprocessedVideos} new videos detected across all channels. 
-                Review and process them to generate content.
-              </span>
+          <div className="mt-4 p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
+            <div className="flex items-start justify-between">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-yellow-400 mt-0.5" />
+                <div className="flex-1">
+                  <p className="text-sm text-yellow-400 font-medium mb-2">
+                    {stats.unprocessedVideos} new videos detected across all channels
+                  </p>
+                  <p className="text-xs text-yellow-300 mb-3">
+                    Review each video individually to decide whether to process it for content generation or ignore it.
+                  </p>
+                  <div className="flex flex-wrap gap-2 text-xs text-yellow-300">
+                    <span className="flex items-center gap-1">
+                      <Eye className="w-3 h-3" />
+                      Process Now - Generate article content
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <ChevronRight className="w-3 h-3" />
+                      Ignore - Skip this video permanently
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <Button
+                onClick={handleReviewVideos}
+                className="bg-yellow-600 hover:bg-yellow-700 text-white"
+                size="sm"
+              >
+                <Eye className="w-4 h-4 mr-2" />
+                Review Videos
+              </Button>
             </div>
           </div>
         )}

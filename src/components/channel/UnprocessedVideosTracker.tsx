@@ -272,6 +272,7 @@ const UnprocessedVideosTracker: React.FC<UnprocessedVideosTrackerProps> = ({
               size="sm"
               onClick={() => setIsExpanded(!isExpanded)}
               className="text-gray-400 hover:text-white"
+              data-expand-videos
             >
               {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
             </Button>

@@ -722,7 +722,7 @@ const ChannelCard = ({
     }
     return num.toString();
   };
-  return <Card className="bg-white/5 backdrop-blur-md border-white/10">
+  return <Card className="bg-white/5 backdrop-blur-md border-white/10" data-channel-card>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3 flex-1">

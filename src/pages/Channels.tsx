@@ -6,13 +6,22 @@ import { useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import ChannelManager from '@/components/ChannelManager';
+import UnprocessedVideosReviewPage from '@/components/channel/UnprocessedVideosReviewPage';
 
 const Channels = () => {
   const { user, loading } = useAuth();
   const { data: customer, isLoading, error } = useCustomerData(user, loading);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [showReviewPage, setShowReviewPage] = useState(false);
   const location = useLocation();
+
+  // Check for review parameter
+  useEffect(() => {
+    if (location.search.includes('review=videos')) {
+      setShowReviewPage(true);
+    }
+  }, [location.search]);
 
   const handleUpdate = () => {
     setRefreshTrigger(prev => prev + 1);
@@ -107,6 +116,25 @@ const Channels = () => {
           <p className="text-white text-lg">Setting up your account...</p>
           <p className="text-gray-300 mt-2">Please complete your profile setup first.</p>
           <p className="text-sm text-gray-500 mt-4">User: {user?.email}</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show review page if requested
+  if (showReviewPage) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 px-4 py-6 lg:px-6 xl:px-8">
+        <div className="max-w-[1440px] mx-auto w-full">
+          <UnprocessedVideosReviewPage
+            customerId={customer.id}
+            onBack={() => {
+              setShowReviewPage(false);
+              // Update URL to remove review parameter
+              window.history.replaceState({}, '', '/channels');
+            }}
+            onVideoProcessed={handleUpdate}
+          />
         </div>
       </div>
     );
