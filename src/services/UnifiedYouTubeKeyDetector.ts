@@ -75,77 +75,47 @@ export class UnifiedYouTubeKeyDetector {
       const allKeys = [...platformKeys, ...customerKeys];
       console.log(`📋 Total keys found: ${allKeys.length}`);
       
-      // Filter potentially active keys - include failed/error keys for validation
-      // since database status might not reflect actual key functionality
-      const potentiallyActiveKeys = allKeys.filter(key => {
+      // Filter active keys based on database status and format validation
+      // Trust the database status rather than making expensive API calls
+      const activeKeys = allKeys.filter(key => {
         const hasValidKey = key.api_key && key.api_key.trim() !== '';
-        const notPermanentlyDisabled = key.status !== 'disabled';
+        const isActiveStatus = key.status === 'active';
+        const isNotDisabled = key.status !== 'disabled';
+        const hasValidFormat = key.api_key.trim().length === 39 && key.api_key.trim().startsWith('AIza');
         
         if (!hasValidKey) {
           console.log(`⚠️ Excluding key ${key.id}: no API key`);
           return false;
         }
         
-        if (!notPermanentlyDisabled) {
+        if (!hasValidFormat) {
+          console.log(`⚠️ Excluding key ${key.id}: invalid format`);
+          return false;
+        }
+        
+        if (key.status === 'disabled') {
           console.log(`⚠️ Excluding key ${key.id}: permanently disabled`);
           return false;
         }
         
-        // Include active, failed, and error keys for testing
-        // since failed keys might actually work (database status could be stale)
-        console.log(`✅ Including key ${key.id} for validation: status=${key.status}`);
-        return true;
+        // Include keys that are marked as active or have a non-disabled status
+        // Trust the database status rather than making expensive API calls
+        if (isActiveStatus) {
+          console.log(`✅ Including key ${key.id}: status=${key.status} (trusting database)`);
+          return true;
+        }
+        
+        // For keys with error/failed status, check if they have reasonable error counts
+        if (key.error_count && key.error_count < 10) {
+          console.log(`✅ Including key ${key.id}: status=${key.status} but low error count (${key.error_count})`);
+          return true;
+        }
+        
+        console.log(`⚠️ Excluding key ${key.id}: status=${key.status}, error_count=${key.error_count}`);
+        return false;
       });
       
-      console.log(`🔍 Found ${potentiallyActiveKeys.length} potentially active keys to validate`);
-      
-      // Now validate keys that might work using diagnostic logic
-      const activeKeys: YouTubeKeySource[] = [];
-      
-      for (const key of potentiallyActiveKeys) {
-        try {
-          console.log(`🧪 Testing key ${key.id} with diagnostic validation...`);
-          const isWorking = await this.validateKey(key.api_key);
-          
-          if (isWorking) {
-            console.log(`✅ Key ${key.id} passed validation - marking as active`);
-            // Update the key status to reflect it's actually working
-            key.status = 'active';
-            activeKeys.push(key);
-          } else {
-            console.log(`❌ Key ${key.id} failed validation - keeping as ${key.status}`);
-            // IMPORTANT: If validation failed due to quota, the key is still valid
-            // Use DiagnosticAlignment to get more detailed error information
-            try {
-              const { DiagnosticAlignment } = await import('./DiagnosticAlignment');
-              const diagnosticResult = await DiagnosticAlignment.validateKeyUsingDiagnosticLogic(key.api_key);
-              
-              // If diagnostic shows quota error, the key is valid but quota-limited
-              const isQuotaLimited = diagnosticResult.lastError && (
-                diagnosticResult.lastError.includes('quota') || 
-                diagnosticResult.lastError.includes('exceeded') ||
-                diagnosticResult.errorCode === 403
-              );
-              
-              if (isQuotaLimited && diagnosticResult.validationDetails.formatValid) {
-                console.log(`🟡 Key ${key.id} is quota-limited but VALID - updating status and including in active keys`);
-                key.status = 'quota_exceeded';
-                activeKeys.push(key);
-              } else {
-                console.log(`❌ Key ${key.id} failed validation - actual failure, not quota issue`);
-              }
-            } catch (diagError) {
-              console.error(`❌ Error running diagnostic validation for key ${key.id}:`, diagError);
-            }
-          }
-          
-          // Small delay to avoid rate limiting
-          await new Promise(resolve => setTimeout(resolve, 500));
-          
-        } catch (error) {
-          console.error(`❌ Error validating key ${key.id}:`, error);
-        }
-      }
+      console.log(`🔍 Found ${activeKeys.length} active keys (trusting database status)`);
       
       const failedKeys = allKeys.filter(key => key.status === 'failed');
       const disabledKeys = allKeys.filter(key => key.status === 'disabled');
@@ -297,8 +267,8 @@ export class UnifiedYouTubeKeyDetector {
   }
   
   /**
-   * Validate a specific API key using comprehensive diagnostic logic
-   * Now aligned with Full Diagnostic tool for consistent results
+   * Validate a specific API key using lightweight validation
+   * Avoids heavy API calls that consume quota and cause false negatives
    */
   static async validateKey(apiKey: string): Promise<boolean> {
     if (!apiKey || apiKey.trim() === '') {
@@ -306,30 +276,18 @@ export class UnifiedYouTubeKeyDetector {
       return false;
     }
     
-    try {
-      // Use DiagnosticAlignment for comprehensive validation
-      const { DiagnosticAlignment } = await import('./DiagnosticAlignment');
-      const diagnosticResult = await DiagnosticAlignment.validateKeyUsingDiagnosticLogic(apiKey);
-      
-      console.log(`🔬 Diagnostic validation result: ${diagnosticResult.testsPassed}/${diagnosticResult.totalTests} tests passed, isWorking: ${diagnosticResult.isWorking}`);
-      
-      return diagnosticResult.isWorking;
-      
-    } catch (error) {
-      console.error('❌ Error in diagnostic validation, falling back to basic validation:', error);
-      
-      // Fallback to basic validation if diagnostic fails
-      const trimmedKey = apiKey.trim();
-      
-      // YouTube API keys are typically 39 characters long and start with 'AIza'
-      if (trimmedKey.length !== 39 || !trimmedKey.startsWith('AIza')) {
-        console.log(`❌ Key validation failed: invalid format (length: ${trimmedKey.length}, starts with: ${trimmedKey.substring(0, 4)})`);
-        return false;
-      }
-      
-      console.log('✅ Key passed basic format validation (fallback)');
-      return true;
+    const trimmedKey = apiKey.trim();
+    
+    // YouTube API keys are typically 39 characters long and start with 'AIza'
+    if (trimmedKey.length !== 39 || !trimmedKey.startsWith('AIza')) {
+      console.log(`❌ Key validation failed: invalid format (length: ${trimmedKey.length}, starts with: ${trimmedKey.substring(0, 4)})`);
+      return false;
     }
+    
+    // For keys that pass format validation, we'll trust the database status
+    // rather than making expensive API calls that consume quota
+    console.log('✅ Key passed format validation - trusting database status');
+    return true;
   }
   
   /**
