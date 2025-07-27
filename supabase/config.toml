@@ -71,44 +71,47 @@ port = 54327
 vector_port = 54328
 backend = "postgres"
 
+# Critical Security Update: Enable JWT verification for all functions
+# Only specific functions that need public access should have verify_jwt = false
+
 [functions.generate-articles]
-verify_jwt = false
+verify_jwt = true
 
 [functions.unified-article-generation]
-verify_jwt = false
+verify_jwt = true
 
 [functions.auto-banner-generation]
-verify_jwt = false
+verify_jwt = true
 
 [functions.regenerate-article]
-verify_jwt = false
+verify_jwt = true
 
 [functions.send-auth-email]
 verify_jwt = false
 
 [functions.generate-permanent-image]
-verify_jwt = false
+verify_jwt = true
 
 [functions.sync-youtube-api-keys]
-verify_jwt = false
+verify_jwt = true
 
 [functions.smart-publishing-scheduler]
-verify_jwt = false
+verify_jwt = true
 
 [functions.reset-youtube-quotas]
-verify_jwt = false
+verify_jwt = true
 
 [functions.schedule-youtube-monitor]
-verify_jwt = false
+verify_jwt = true
 
 [functions.get-rotation-stats]
-verify_jwt = false
+verify_jwt = true
 
 [functions.youtube-monitor]
-verify_jwt = false
+verify_jwt = true
 
 [functions.process-queued-banners]
-verify_jwt = false
+verify_jwt = true
 
 [functions.recover-failed-api-keys]
-verify_jwt = false
+verify_jwt = true
