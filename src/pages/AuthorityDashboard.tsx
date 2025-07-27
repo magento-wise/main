@@ -1507,7 +1507,7 @@ const AuthorityDashboard = () => {
                                   <Tooltip>
                                     <TooltipTrigger asChild>
                                       <Button size="sm" variant="secondary" onClick={() => generateBannerForArticle(item.id, item.title || item.suggested_title || 'Article')} disabled={generatingArticles.has(item.id)} className="bg-purple-600 hover:bg-purple-700 text-white border-0 h-8 w-8 p-0">
-                                        {generatingArticles.has(item.id) ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <ImageIcon className="w-4 h-4" />}
+                                        {generatingArticles.has(item.id) ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <span className="text-xs">🎨</span>}
                                       </Button>
                                     </TooltipTrigger>
                                     <TooltipContent>

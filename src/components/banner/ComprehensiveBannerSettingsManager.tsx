@@ -587,7 +587,7 @@ const ComprehensiveBannerSettingsManager: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <ImageIcon className="w-4 h-4 mr-2" />
+                  <span className="mr-2">🎨</span>
                   Generate Sample Banner ({(limits?.previews_limit || 1) - (limits?.previews_used || 0)} remaining)
                 </>
               )}
@@ -1130,7 +1130,7 @@ const ComprehensiveBannerSettingsManager: React.FC = () => {
                 variant="outline"
                 className="border-blue-500/30 text-blue-300 hover:bg-blue-500/10"
               >
-                <ImageIcon className="w-4 h-4 mr-2" />
+                <span className="mr-2">🎨</span>
                 Generate Test Banner
               </Button>
               

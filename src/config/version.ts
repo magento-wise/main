@@ -1,6 +1,6 @@
 export const VERSION_CONFIG = {
-  title: "DEVELOPER-2708-3",
-  currentIssue: "Refactor Banner Card UI - Single purple Generate Banner button",
+  title: "DEVELOPER-2708-4",
+  currentIssue: "Remove duplicate ImageIcon - Single icon only",
   lastUpdated: new Date().toISOString(),
   version: "1.0.0"
 };

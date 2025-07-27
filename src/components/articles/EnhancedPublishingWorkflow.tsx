@@ -393,7 +393,6 @@ const EnhancedPublishingWorkflow: React.FC<EnhancedPublishingWorkflowProps> = ({
                     {/* Banner Status */}
                     <div className="flex items-center gap-4 mb-4">
                       <div className="flex items-center gap-2">
-                        <ImageIcon className="w-4 h-4 text-purple-400" />
                         <span className="text-sm text-gray-300">Banner:</span>
                         {item.banner ? (
                           <Badge className="bg-green-600 text-white">Ready</Badge>

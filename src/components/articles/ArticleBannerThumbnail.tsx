@@ -205,7 +205,7 @@ export const ArticleBannerThumbnail = ({
     return (
       <div className="flex items-center gap-2">
         <div className="w-24 h-16 bg-white/5 rounded-lg border border-white/10 flex items-center justify-center">
-          <ImageIcon className="w-6 h-6 text-gray-400" />
+          <span className="text-gray-400 text-lg">🎨</span>
         </div>
         <Button
           size="sm"
@@ -216,9 +216,7 @@ export const ArticleBannerThumbnail = ({
         >
           {isGenerating ? (
             <Loader2 className="w-3 h-3 animate-spin mr-1" />
-          ) : (
-            <ImageIcon className="w-3 h-3 mr-1" />
-          )}
+          ) : null}
           Generate
         </Button>
       </div>
