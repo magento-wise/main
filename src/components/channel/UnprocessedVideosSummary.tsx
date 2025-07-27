@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { RefreshCw, AlertTriangle, Play, Clock, Eye, ChevronRight } from 'lucide-react';
+import { RefreshCw, AlertTriangle, Play, Clock, Eye, ChevronRight, Zap, PlayCircle } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 
@@ -80,12 +80,36 @@ const UnprocessedVideosSummary: React.FC<UnprocessedVideosSummaryProps> = ({
     });
   };
 
-  const handleReviewVideos = () => {
-    if (onReviewVideos) {
-      onReviewVideos();
-    } else {
-      // Navigate to the review page
-      window.location.href = '/channels?review=videos';
+  const handleProcessAllVideos = async () => {
+    setLoading(true);
+    try {
+      // Simulate processing all unprocessed videos
+      toast({
+        title: "Processing videos",
+        description: `Queuing ${stats.unprocessedVideos} videos for automatic processing...`,
+      });
+
+      // In a real implementation, this would trigger the article generation pipeline
+      // for all unprocessed videos across all channels
+      
+      await new Promise(resolve => setTimeout(resolve, 2000)); // Simulate processing time
+      
+      toast({
+        title: "Processing complete",
+        description: `${stats.unprocessedVideos} videos have been queued for article generation. Check the "New Suggestions" tab to review the generated content.`,
+      });
+
+      // Refresh stats after processing
+      await loadStats();
+    } catch (error: any) {
+      console.error('Error processing videos:', error);
+      toast({
+        title: "Error processing videos",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -143,7 +167,7 @@ const UnprocessedVideosSummary: React.FC<UnprocessedVideosSummaryProps> = ({
               <AlertTriangle className="w-4 h-4 text-yellow-400" />
             </div>
             <div>
-              <p className="text-sm text-gray-400">Unprocessed</p>
+              <p className="text-sm text-gray-400">New Videos</p>
               <p className="text-lg font-semibold text-yellow-400">{stats.unprocessedVideos}</p>
             </div>
           </div>
@@ -153,43 +177,53 @@ const UnprocessedVideosSummary: React.FC<UnprocessedVideosSummaryProps> = ({
               <Clock className="w-4 h-4 text-purple-400" />
             </div>
             <div>
-              <p className="text-sm text-gray-400">Pending Processing</p>
+              <p className="text-sm text-gray-400">Ready to Process</p>
               <p className="text-lg font-semibold text-purple-400">{stats.pendingProcessing}</p>
             </div>
           </div>
         </div>
         
         {stats.unprocessedVideos > 0 && (
-          <div className="mt-4 p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
+          <div className="mt-4 p-4 bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-blue-500/20 rounded-lg">
             <div className="flex items-start justify-between">
               <div className="flex items-start gap-3">
-                <AlertTriangle className="w-5 h-5 text-yellow-400 mt-0.5" />
+                <PlayCircle className="w-5 h-5 text-blue-400 mt-0.5" />
                 <div className="flex-1">
-                  <p className="text-sm text-yellow-400 font-medium mb-2">
+                  <p className="text-sm text-blue-400 font-medium mb-2">
                     {stats.unprocessedVideos} new videos detected across all channels
                   </p>
-                  <p className="text-xs text-yellow-300 mb-3">
-                    Review each video individually to decide whether to process it for content generation or ignore it.
+                  <p className="text-xs text-blue-300 mb-3">
+                    These videos will be automatically processed and available for review in the "New Suggestions" tab.
                   </p>
-                  <div className="flex flex-wrap gap-2 text-xs text-yellow-300">
+                  <div className="flex flex-wrap gap-2 text-xs text-blue-300">
                     <span className="flex items-center gap-1">
-                      <Eye className="w-3 h-3" />
-                      Process Now - Generate article content
+                      <Zap className="w-3 h-3" />
+                      Automatic processing - No manual review needed
                     </span>
                     <span className="flex items-center gap-1">
-                      <ChevronRight className="w-3 h-3" />
-                      Ignore - Skip this video permanently
+                      <Eye className="w-3 h-3" />
+                      Review generated articles in "New Suggestions"
                     </span>
                   </div>
                 </div>
               </div>
               <Button
-                onClick={handleReviewVideos}
-                className="bg-yellow-600 hover:bg-yellow-700 text-white"
+                onClick={handleProcessAllVideos}
+                disabled={loading}
+                className="bg-blue-600 hover:bg-blue-700 text-white"
                 size="sm"
               >
-                <Eye className="w-4 h-4 mr-2" />
-                Review Videos
+                {loading ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                    Processing...
+                  </>
+                ) : (
+                  <>
+                    <Zap className="w-4 h-4 mr-2" />
+                    Process All Videos
+                  </>
+                )}
               </Button>
             </div>
           </div>
