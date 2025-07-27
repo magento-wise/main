@@ -55,6 +55,16 @@ export const useRealtimeData = (customerId: string): RealtimeData => {
   };
 
   useEffect(() => {
+    // Only proceed if we have a valid customerId
+    if (!customerId) {
+      console.log('🔍 DEBUGGING: No customerId provided, skipping data fetch');
+      setArticles(null);
+      setArticlePreviews(null);
+      setLoading(false);
+      return;
+    }
+
+    console.log('🔄 DEBUGGING: Setting up data fetch for customerId:', customerId);
     fetchInitialData();
 
     // Set up real-time subscriptions with optimistic updates
