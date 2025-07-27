@@ -228,12 +228,11 @@ serve(async (req) => {
       })
       .eq('id', bannerRecord.id)
 
-    // Update article with banner URL and keep in awaiting_final_approval for user review
+    // Update article with banner URL only - DO NOT change workflow stage
     await supabaseClient
       .from('articles')
       .update({
-        featured_image_url: bannerUrl,
-        workflow_stage: 'awaiting_final_approval'
+        featured_image_url: bannerUrl
       })
       .eq('id', articleId)
 
@@ -245,7 +244,7 @@ serve(async (req) => {
         customer_id: customerId,
         type: 'banner_ready',
         title: 'Banner Generated Successfully',
-        message: `Banner has been generated for "${article.title}". Please review and approve the article.`,
+        message: `Banner has been generated for "${article.title}". The article is ready for your final review.`,
         data: {
           article_id: articleId,
           article_title: article.title,
