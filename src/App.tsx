@@ -1,94 +1,64 @@
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import OnboardingProvider from "./components/onboarding/OnboardingProvider";
-import { AuthProvider } from "./hooks/useAuth";
-import Index from "./pages/Index";
-import Auth from "./pages/Auth";
-import Dashboard from "./pages/Dashboard";
-import Articles from "./pages/Articles";
-import ArticlePreview from "./pages/ArticlePreview";
-import ApprovedArticles from "./pages/ApprovedArticles";
-import PublishPending from "./pages/PublishPending";
-import Analytics from "./pages/Analytics";
-import Strategy from "./pages/Strategy";
-import BannerSettings from "./pages/BannerSettings";
-import Channels from "./pages/Channels";
-import Billing from "./pages/Billing";
-import Settings from "./pages/Settings";
-import Integrations from "./pages/Integrations";
-import Support from "./pages/Support";
-import Setup from "./pages/Setup";
-import SystemMonitor from "./pages/SystemMonitor";
-import Admin from "./pages/Admin";
-import Backup from "./pages/Backup";
-import StrategyBackup from "./pages/StrategyBackup";
-import PipelineDashboard from "./pages/PipelineDashboard";
-import ArticlePipeline from "./pages/ArticlePipeline";
-import SocialMedia from "./pages/SocialMedia";
-import DevTools from "./pages/DevTools";
-import PromptCenter from "./pages/PromptCenter";
-import AIToolAPIs from "./pages/AIToolAPIs";
-import WPPublisher from "./pages/WPPublisher";
-import Welcome from "./pages/Welcome";
-import NotFound from "./pages/NotFound";
-import Cur from "./pages/Cur";
-import PromptHierarchy from "./pages/PromptHierarchy";
-import TokensUsage from "./pages/TokensUsage";
-import BannerPrompt from "./pages/BannerPrompt";
+import React from 'react'
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { Toaster } from '@/components/ui/sonner'
+import { Layout } from '@/components/layout/Layout'
+import { Dashboard } from '@/pages/Dashboard'
+import { UploadCall } from '@/pages/UploadCall'
+import { CallAnalysis } from '@/pages/CallAnalysis'
+import { SearchCalls } from '@/pages/SearchCalls'
+import { AdminDashboard } from '@/pages/AdminDashboard'
+import { Reports } from '@/pages/Reports'
+import { TeamComparison } from '@/pages/TeamComparison'
+import { ThemeProvider } from '@/components/theme/ThemeProvider'
+import { AccessibleNavigation } from '@/components/accessibility/AccessibleNavigation'
+import { ResponsiveLayout } from '@/components/accessibility/ResponsiveLayout'
+import { AccessibilitySettingsPage } from '@/pages/AccessibilitySettings'
 
-const queryClient = new QueryClient();
+// Create a client
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 60 * 5, // 5 minutes
+      cacheTime: 1000 * 60 * 10, // 10 minutes
+    },
+  },
+})
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <AuthProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <OnboardingProvider>
-            <Routes>
-              <Route path="/" element={<Index />} />
-              <Route path="/auth" element={<Auth />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/articles" element={<Articles />} />
-              <Route path="/article-preview" element={<ArticlePreview />} />
-              <Route path="/approved-articles" element={<ApprovedArticles />} />
-              <Route path="/publish-pending" element={<PublishPending />} />
-              <Route path="/analytics" element={<Analytics />} />
-              <Route path="/strategy" element={<Strategy />} />
-              <Route path="/banner-settings" element={<BannerSettings />} />
-              <Route path="/channels" element={<Channels />} />
-              <Route path="/wp-publisher" element={<WPPublisher />} />
-              <Route path="/billing" element={<Billing />} />
-              <Route path="/settings" element={<Settings />} />
-              <Route path="/integrations" element={<Integrations />} />
-              <Route path="/integrations/ai-tools" element={<AIToolAPIs />} />
-              <Route path="/support" element={<Support />} />
-              <Route path="/setup" element={<Setup />} />
-              <Route path="/system-monitor" element={<SystemMonitor />} />
-              <Route path="/admin" element={<Admin />} />
-              <Route path="/backup" element={<Backup />} />
-              <Route path="/strategy-backup" element={<StrategyBackup />} />
-              <Route path="/pipeline-dashboard" element={<PipelineDashboard />} />
-              <Route path="/article-pipeline" element={<ArticlePipeline />} />
-              <Route path="/social-media" element={<SocialMedia />} />
-              <Route path="/dev-tools" element={<DevTools />} />
-              <Route path="/prompt-center" element={<PromptCenter />} />
-              <Route path="/prompt-hierarchy" element={<PromptHierarchy />} />
-              <Route path="/welcome" element={<Welcome />} />
-              <Route path="/cur" element={<Cur />} />
-              <Route path="/admin/tokens-usage" element={<TokensUsage />} />
-              <Route path="/banner-prompt" element={<BannerPrompt />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </OnboardingProvider>
-        </BrowserRouter>
-      </TooltipProvider>
-    </AuthProvider>
-  </QueryClientProvider>
-);
+function App() {
+  return (
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <Router>
+          <AccessibleNavigation>
+            <ResponsiveLayout>
+              <div className="min-h-screen bg-gray-50 dark:dark-gradient-bg transition-all duration-500">
+                <main id="main-content" role="main" tabIndex={-1}>
+                  <Routes>
+                    <Route path="/" element={<Layout />}>
+                      <Route index element={<Dashboard />} />
+                      <Route path="upload" element={<UploadCall />} />
+                      <Route path="calls" element={<SearchCalls />} />
+                      <Route path="calls/:callId" element={<CallAnalysis />} />
+                      <Route path="analytics" element={<div>Analytics Page</div>} />
+                      <Route path="team" element={<TeamComparison />} />
+                      <Route path="reports" element={<Reports />} />
+                      <Route path="insights" element={<div>Insights Page</div>} />
+                      <Route path="feedback" element={<div>Feedback Page</div>} />
+                      <Route path="admin" element={<AdminDashboard />} />
+                      <Route path="settings" element={<div>Settings Page</div>} />
+                      <Route path="accessibility" element={<AccessibilitySettingsPage />} />
+                    </Route>
+                  </Routes>
+                </main>
+              </div>
+              <Toaster />
+            </ResponsiveLayout>
+          </AccessibleNavigation>
+        </Router>
+      </QueryClientProvider>
+    </ThemeProvider>
+  )
+}
 
-export default App;
+export default App
