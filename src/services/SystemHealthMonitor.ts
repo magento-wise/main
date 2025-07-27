@@ -107,17 +107,38 @@ class SystemHealthMonitorService {
       
       // Check automated rotation status first
       try {
-        const rotationStatus = await AutomatedKeyRotationService.getRotationStatus();
+        console.log('🔍 SystemHealthMonitor: Starting rotation status check at', new Date().toISOString());
         
-        console.log('🔍 SystemHealthMonitor: Rotation status check:', {
+        // Force fresh import to avoid caching issues
+        const { AutomatedKeyRotationService: FreshRotationService } = await import('./AutomatedKeyRotationService');
+        const rotationStatus = await FreshRotationService.getRotationStatus();
+        
+        console.log('🔍 SystemHealthMonitor: Fresh rotation status check:', {
           activeKeys: rotationStatus.activeKeys,
           totalSources: rotationStatus.sources,
-          detectionSummary: rotationStatus.detectionSummary
+          detectionSummary: rotationStatus.detectionSummary,
+          hasEnhancedFields: !!(rotationStatus.sources && rotationStatus.detectionSummary),
+          timestamp: new Date().toISOString()
         });
         
         // Enhanced logic to prevent false alerts
+        // First, verify we're using the enhanced system
+        if (!rotationStatus.sources || !rotationStatus.detectionSummary) {
+          console.error('🚨 CRITICAL: SystemHealthMonitor is using OLD AutomatedKeyRotationService!');
+          console.error('🔧 Enhanced fields missing - the fix is not active in SystemHealthMonitor');
+          
+          alerts.push({
+            id: `system-outdated-${Date.now()}`,
+            type: 'critical',
+            title: 'System Update Required',
+            message: 'SystemHealthMonitor is using outdated rotation service. System restart may be required.',
+            timestamp: new Date()
+          });
+          status = 'critical';
+        }
+        
         // Critical: No active YouTube keys AND no keys found in any source
-        if (rotationStatus.activeKeys === 0) {
+        else if (rotationStatus.activeKeys === 0) {
           const totalKeysInSources = (rotationStatus.sources?.platform_api_keys || 0) + 
                                    (rotationStatus.sources?.customers || 0);
           
