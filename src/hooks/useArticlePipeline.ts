@@ -5,7 +5,7 @@ import { toast } from '@/hooks/use-toast';
 interface ArticlePipelineActions {
   approveForGeneration: (previewId: string) => Promise<void>;
   approveArticle: (articleId: string) => Promise<void>;
-  approveBanner: (articleId: string) => Promise<void>;
+  
   rejectArticle: (articleId: string) => Promise<void>;
   publishArticle: (articleId: string) => Promise<void>;
   isProcessing: (id: string) => boolean;
@@ -128,40 +128,6 @@ export const useArticlePipeline = (refreshCallback?: () => void, onProcessingSta
     }
   }, [refreshCallback, setProcessing]);
 
-  const approveBanner = useCallback(async (articleId: string) => {
-    setProcessing(articleId, true);
-    try {
-      console.log('📋 Approving article for publishing:', articleId);
-
-      const { data, error } = await supabase
-        .from('articles')
-        .update({
-          workflow_stage: 'publishing'
-        })
-        .eq('id', articleId)
-        .select('id, title')
-        .single();
-
-      if (error) throw error;
-
-      toast({
-        title: 'Article Approved for Publishing',
-        description: `"${data.title}" moved to publishing queue`,
-        duration: 3000
-      });
-
-      refreshCallback?.();
-    } catch (error) {
-      console.error('❌ Error approving article for publishing:', error);
-      toast({
-        title: 'Publishing Approval Failed',
-        description: 'Failed to approve article for publishing',
-        variant: 'destructive'
-      });
-    } finally {
-      setProcessing(articleId, false);
-    }
-  }, [refreshCallback, setProcessing]);
 
   const rejectArticle = useCallback(async (articleId: string) => {
     setProcessing(articleId, true);
@@ -243,7 +209,7 @@ export const useArticlePipeline = (refreshCallback?: () => void, onProcessingSta
   return {
     approveForGeneration,
     approveArticle,
-    approveBanner,
+    
     rejectArticle,
     publishArticle,
     isProcessing

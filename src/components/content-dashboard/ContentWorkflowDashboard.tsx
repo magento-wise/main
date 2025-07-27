@@ -675,27 +675,6 @@ const ContentWorkflowDashboard = () => {
     }
   };
 
-  const handleApproveBanner = async (articleId: string) => {
-    try {
-      const { error } = await supabase
-        .from('articles')
-        .update({
-          workflow_stage: 'publishing'
-        })
-        .eq('id', articleId);
-
-      if (error) throw error;
-
-      toast({
-        title: 'Banner Approved',
-        description: 'Article moved to publishing queue successfully.',
-        duration: 3000
-      });
-      // No refresh needed - real-time subscription will handle updates
-    } catch (error) {
-      throw new Error('Failed to approve banner');
-    }
-  };
 
   const handleGenerateBanner = async (articleId: string) => {
     try {
