@@ -169,6 +169,13 @@ export const developerItems = [
     badge: 'DEBUG'
   },
   {
+    title: 'User Articles Overview',
+    url: '/dev-tools/user-articles-overview',
+    icon: Users,
+    description: 'Simple table showing all users and their article counts by stage',
+    badge: 'NEW'
+  },
+  {
     title: 'Developer Tools',
     url: '/dev-tools',
     icon: Code,
