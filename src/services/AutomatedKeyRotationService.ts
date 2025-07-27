@@ -317,9 +317,8 @@ export class AutomatedKeyRotationService {
 
       // Enhanced logging for debugging - now with source information
       const activeKeys = keys.filter(k => k.status === 'active');
-      const failedKeys = keys.filter(k => k.status === 'failed');
-      const disabledKeys = keys.filter(k => k.status === 'disabled');
       const errorKeys = keys.filter(k => k.status === 'error');
+      const disabledKeys = keys.filter(k => k.status === 'disabled');
       const quotaExceededKeys = keys.filter(k => k.status === 'quota_exceeded');
       
       // Log source breakdown
@@ -329,7 +328,7 @@ export class AutomatedKeyRotationService {
       console.log('🎯 ENHANCED YouTube Keys Summary:', {
         '📊 Total Keys': keys.length,
         '🟢 Active Keys': activeKeys.length,
-        '🔴 Failed Keys': failedKeys.length,
+        '🔴 Error Keys': errorKeys.length,
         '⚫ Disabled Keys': disabledKeys.length,
         '❌ Error Keys': errorKeys.length,
         '📈 Quota Exceeded': quotaExceededKeys.length,
@@ -396,7 +395,7 @@ export class AutomatedKeyRotationService {
     console.log('🔍 Original method results:', {
       total: keys.length,
       active: keys.filter(k => k.status === 'active').length,
-      failed: keys.filter(k => k.status === 'failed').length
+      failed: keys.filter(k => k.status === 'error').length
     });
     
     return keys;
