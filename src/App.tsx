@@ -76,6 +76,7 @@ import DevDebugDashboard from "./pages/DevDebugDashboard";
 import DatabaseDocumentation from "./pages/DatabaseDocumentation";
 import YouTubeDiagnostics from "./pages/YouTubeDiagnostics";
 import YouTubeRotationFixTest from "./pages/YouTubeRotationFixTest";
+import ArticleCountInvestigation from "./pages/ArticleCountInvestigation";
 
 const queryClient = new QueryClient(); // Build restart
 
@@ -210,6 +211,7 @@ const AppContent = () => {
               <Route path="/dev-tools/onboarding" element={<OnBoarding />} />
               <Route path="/dev-tools/youtube-diagnostics" element={<YouTubeDiagnostics />} />
               <Route path="/dev-tools/youtube-rotation-fix-test" element={<YouTubeRotationFixTest />} />
+              <Route path="/dev-tools/article-count-investigation" element={<ArticleCountInvestigation />} />
               <Route path="/dev-tools/website-analysis" element={<WebsiteAnalysis />} />
               <Route path="/dev-tools/analysis-progress-flow" element={<WebsiteAnalysisProgressFlow />} />
               <Route path="/channel-recommendations" element={<ChannelRecommendationsNew />} />

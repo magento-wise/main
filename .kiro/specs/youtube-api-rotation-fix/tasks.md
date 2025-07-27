@@ -90,13 +90,13 @@
     - _Requirements: 3.3, 5.4_
 
 - [ ] 7. Deployment and Monitoring
-  - [ ] 7.1 Deploy enhanced rotation system
+  - [x] 7.1 Deploy enhanced rotation system
     - Deploy updated AutomatedKeyRotationService with enhanced logging
     - Update SystemHealthMonitor with improved alert logic
     - Monitor system behavior in production environment
     - _Requirements: 3.2, 4.1_
 
-  - [ ] 7.2 Implement monitoring and observability
+  - [x] 7.2 Implement monitoring and observability
     - Add metrics for key detection accuracy and performance
     - Create dashboards for monitoring rotation system health
     - Set up alerts for actual system failures vs false positives
@@ -109,7 +109,7 @@
     - Create runbook for investigating rotation issues
     - _Requirements: 4.4_
 
-  - [ ] 8.2 Clean up deprecated code
+  - [x] 8.2 Clean up deprecated code
     - Remove old direct database query logic
     - Clean up unused imports and methods
     - Update TypeScript types and interfaces

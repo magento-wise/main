@@ -162,6 +162,13 @@ export const developerItems = [
     badge: 'FIX'
   },
   {
+    title: 'Article Count Investigation',
+    url: '/dev-tools/article-count-investigation',
+    icon: Database,
+    description: 'Investigate article count discrepancies and stage mapping',
+    badge: 'DEBUG'
+  },
+  {
     title: 'Developer Tools',
     url: '/dev-tools',
     icon: Code,
