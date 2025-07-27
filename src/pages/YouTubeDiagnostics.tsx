@@ -19,11 +19,13 @@ import {
   Settings,
   Pause,
   Play,
-  Ban
+  Ban,
+  RotateCcw
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { DeepYouTubeAPIDiagnostic } from '@/components/deep-diagnostics/DeepYouTubeAPIDiagnostic';
+import { resetFailedYouTubeKeys } from '@/utils/resetFailedYouTubeKeys';
 
 interface APIKeyDiagnostic {
   id: string;
@@ -388,24 +390,54 @@ export default function YouTubeDiagnostics() {
           </div>
         </div>
         
-        <Button 
-          onClick={runFullDiagnostic} 
-          disabled={isRunning || diagnostics.length === 0}
-          size="lg"
-          className="gap-2"
-        >
-          {isRunning ? (
-            <>
-              <RefreshCw className="h-4 w-4 animate-spin" />
-              Testing Keys...
-            </>
-          ) : (
-            <>
-              <Activity className="h-4 w-4" />
-              Run Full Diagnostic
-            </>
-          )}
-        </Button>
+        <div className="flex gap-2">
+          <Button 
+            onClick={runFullDiagnostic} 
+            disabled={isRunning || diagnostics.length === 0}
+            size="lg"
+            className="gap-2"
+          >
+            {isRunning ? (
+              <>
+                <RefreshCw className="h-4 w-4 animate-spin" />
+                Testing Keys...
+              </>
+            ) : (
+              <>
+                <Activity className="h-4 w-4" />
+                Run Full Diagnostic
+              </>
+            )}
+          </Button>
+
+          <Button
+            onClick={async () => {
+              try {
+                console.log('🔄 Resetting failed YouTube keys...');
+                const result = await resetFailedYouTubeKeys();
+                console.log('✅ Reset result:', result);
+                
+                if (result.success) {
+                  toast.success(`Reset ${result.keysReset} failed keys to active status`);
+                  // Reload diagnostics to show updated status
+                  await loadStoredDiagnostics();
+                } else {
+                  toast.error(`Failed to reset keys: ${result.error}`);
+                }
+              } catch (error) {
+                console.error('❌ Error resetting keys:', error);
+                toast.error('Failed to reset YouTube keys');
+              }
+            }}
+            disabled={isRunning}
+            size="lg"
+            variant="outline"
+            className="gap-2"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Reset Failed Keys
+          </Button>
+        </div>
       </div>
 
       {/* Progress Bar */}
