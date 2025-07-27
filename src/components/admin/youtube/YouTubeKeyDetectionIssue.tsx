@@ -62,37 +62,55 @@ const YouTubeKeyDetectionIssue = () => {
   const fixKeyDetectionIssue = async () => {
     setIsFixing(true);
     try {
-      // Step 1: Activate all valid YouTube API keys (format check only - no quota consumption)
-      const validKeys = keyStats?.allKeys.filter(key => 
-        isValidYouTubeKeyFormat(key.api_key)
-      ) || [];
+      let validKeysCount = 0;
+      let invalidKeysCount = 0;
+      let quotaExceededCount = 0;
 
-      for (const key of validKeys) {
-        if (key.status !== 'active') {
+      // Step 1: Validate each key with Google API and get usage data
+      for (const key of keyStats?.allKeys || []) {
+        console.log(`🔍 Validating key: ${key.id}...`);
+        
+        const validation = await validateYouTubeApiKeyWithGoogle(key.api_key);
+        
+        if (validation.isValid) {
+          // Update key status and quota information
+          const updateData: any = { status: 'active' };
+          
+          if (validation.quotaUsed !== undefined) {
+            updateData.daily_quota_used = validation.quotaUsed;
+          }
+          if (validation.quotaLimit !== undefined) {
+            updateData.daily_quota_limit = validation.quotaLimit;
+          }
+          
           await supabase
             .from('platform_api_keys')
-            .update({ status: 'active' })
+            .update(updateData)
             .eq('id', key.id);
-        }
-      }
-
-      // Step 2: Deactivate invalid keys (format check only)
-      const invalidKeys = keyStats?.allKeys.filter(key => 
-        !isValidYouTubeKeyFormat(key.api_key)
-      ) || [];
-
-      for (const key of invalidKeys) {
-        if (key.status === 'active') {
+          
+          validKeysCount++;
+          
+          if (validation.error === 'Quota exceeded') {
+            quotaExceededCount++;
+          }
+        } else {
+          // Deactivate invalid keys
           await supabase
             .from('platform_api_keys')
-            .update({ status: 'inactive' })
+            .update({ 
+              status: 'inactive',
+              error_count: (key.error_count || 0) + 1
+            })
             .eq('id', key.id);
+          
+          invalidKeysCount++;
+          console.log(`❌ Key ${key.id} invalid: ${validation.error}`);
         }
       }
 
       toast({
-        title: "Issue Fixed",
-        description: `Activated ${validKeys.length} valid format keys and deactivated ${invalidKeys.length} invalid format keys (format check only - no API quota consumed)`,
+        title: "Validation Complete",
+        description: `Validated ${keyStats?.allKeys.length || 0} keys: ${validKeysCount} valid, ${invalidKeysCount} invalid, ${quotaExceededCount} quota exceeded`,
       });
 
       refetch();
@@ -100,7 +118,7 @@ const YouTubeKeyDetectionIssue = () => {
       console.error('Error fixing key detection issue:', error);
       toast({
         title: "Error",
-        description: error.message || "Failed to fix key detection issue",
+        description: error.message || "Failed to validate API keys",
         variant: "destructive"
       });
     } finally {
@@ -119,6 +137,62 @@ const YouTubeKeyDetectionIssue = () => {
            apiKey.startsWith('AIza') && 
            apiKey.length >= 35 && 
            apiKey.length <= 40;
+  };
+
+  // Function to validate YouTube API key with Google API and get usage data
+  const validateYouTubeApiKeyWithGoogle = async (apiKey: string): Promise<{
+    isValid: boolean;
+    quotaUsed?: number;
+    quotaLimit?: number;
+    error?: string;
+  }> => {
+    try {
+      // Test with a lightweight endpoint to check validity and get quota info
+      const response = await fetch(
+        `https://www.googleapis.com/youtube/v3/channels?part=id&id=UCBJycsmduvYEL83R_U4JriQ&key=${apiKey}`,
+        {
+          method: 'GET',
+          headers: {
+            'Accept': 'application/json'
+          }
+        }
+      );
+
+      const data = await response.json();
+
+      if (response.ok) {
+        // Key is valid - try to get quota info from headers
+        const quotaUsed = response.headers.get('X-RateLimit-Remaining');
+        const quotaLimit = response.headers.get('X-RateLimit-Limit');
+        
+        return {
+          isValid: true,
+          quotaUsed: quotaUsed ? parseInt(quotaUsed) : undefined,
+          quotaLimit: quotaLimit ? parseInt(quotaLimit) : undefined
+        };
+      } else {
+        // Check specific error types
+        const errorMessage = data?.error?.message || 'Unknown error';
+        const errorCode = data?.error?.code || response.status;
+
+        if (errorCode === 401) {
+          return { isValid: false, error: 'Invalid API key' };
+        } else if (errorCode === 403) {
+          if (errorMessage.includes('quota')) {
+            // Quota exceeded but key is valid
+            return { isValid: true, error: 'Quota exceeded' };
+          } else if (errorMessage.includes('disabled')) {
+            return { isValid: false, error: 'YouTube Data API v3 is not enabled' };
+          } else {
+            return { isValid: false, error: 'Access forbidden' };
+          }
+        } else {
+          return { isValid: false, error: errorMessage };
+        }
+      }
+    } catch (error: any) {
+      return { isValid: false, error: `Network error: ${error.message}` };
+    }
   };
 
   if (isLoading) {
@@ -153,7 +227,7 @@ const YouTubeKeyDetectionIssue = () => {
               YouTube Key Detection Issue
             </CardTitle>
             <CardDescription className="text-red-300">
-              Found {keyStats?.totalKeys} YouTube keys with {keyStats?.activeKeys} active. System checks format only to avoid consuming API quota.
+              Found {keyStats?.totalKeys} YouTube keys with {keyStats?.activeKeys} active. Click "Fix Issue" to validate all keys with Google API and get usage data.
             </CardDescription>
           </div>
           <Button
@@ -203,7 +277,7 @@ const YouTubeKeyDetectionIssue = () => {
               {keyStats?.activeKeys > 0 && keyStats?.aizaKeys === 0 && (
                 <div className="flex items-center text-yellow-300">
                   <AlertTriangle className="w-4 h-4 mr-2" />
-                  Some active keys may not be in AIza format (format check only)
+                  Some active keys may need validation with Google API
                 </div>
               )}
 
@@ -226,12 +300,12 @@ const YouTubeKeyDetectionIssue = () => {
               {isFixing ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Fixing...
+                  Validating with Google API...
                 </>
               ) : (
                 <>
-                  <CheckCircle className="w-4 h-4 mr-2" />
-                  Fix Key Detection Issue
+                  <RefreshCw className="w-4 h-4 mr-2" />
+                  Validate All Keys with Google API
                 </>
               )}
             </Button>
