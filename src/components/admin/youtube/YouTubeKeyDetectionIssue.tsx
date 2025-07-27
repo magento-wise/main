@@ -62,9 +62,9 @@ const YouTubeKeyDetectionIssue = () => {
   const fixKeyDetectionIssue = async () => {
     setIsFixing(true);
     try {
-      // Step 1: Activate all valid YouTube API keys
+      // Step 1: Activate all valid YouTube API keys (format check only - no quota consumption)
       const validKeys = keyStats?.allKeys.filter(key => 
-        key.api_key.startsWith('AIza') && key.api_key.length >= 35
+        isValidYouTubeKeyFormat(key.api_key)
       ) || [];
 
       for (const key of validKeys) {
@@ -76,9 +76,9 @@ const YouTubeKeyDetectionIssue = () => {
         }
       }
 
-      // Step 2: Deactivate invalid keys
+      // Step 2: Deactivate invalid keys (format check only)
       const invalidKeys = keyStats?.allKeys.filter(key => 
-        !key.api_key.startsWith('AIza') || key.api_key.length < 35
+        !isValidYouTubeKeyFormat(key.api_key)
       ) || [];
 
       for (const key of invalidKeys) {
@@ -92,7 +92,7 @@ const YouTubeKeyDetectionIssue = () => {
 
       toast({
         title: "Issue Fixed",
-        description: `Activated ${validKeys.length} valid keys and deactivated ${invalidKeys.length} invalid keys`,
+        description: `Activated ${validKeys.length} valid format keys and deactivated ${invalidKeys.length} invalid format keys (format check only - no API quota consumed)`,
       });
 
       refetch();
@@ -112,6 +112,14 @@ const YouTubeKeyDetectionIssue = () => {
     keyStats.totalKeys > 0 && 
     keyStats.activeKeys === 0
   );
+
+  // Helper function to validate YouTube API key format without consuming quota
+  const isValidYouTubeKeyFormat = (apiKey: string): boolean => {
+    return apiKey && 
+           apiKey.startsWith('AIza') && 
+           apiKey.length >= 35 && 
+           apiKey.length <= 40;
+  };
 
   if (isLoading) {
     return (
@@ -145,7 +153,7 @@ const YouTubeKeyDetectionIssue = () => {
               YouTube Key Detection Issue
             </CardTitle>
             <CardDescription className="text-red-300">
-              Found {keyStats?.totalKeys} YouTube keys with {keyStats?.activeKeys} active, but {keyStats?.aizaKeys} in correct AIza format. Detection system may need attention.
+              Found {keyStats?.totalKeys} YouTube keys with {keyStats?.activeKeys} active. System checks format only to avoid consuming API quota.
             </CardDescription>
           </div>
           <Button
@@ -193,9 +201,9 @@ const YouTubeKeyDetectionIssue = () => {
                 </div>
               )}
               {keyStats?.activeKeys > 0 && keyStats?.aizaKeys === 0 && (
-                <div className="flex items-center text-red-300">
-                  <XCircle className="w-4 h-4 mr-2" />
-                  Active keys are not in AIza format (YouTube API format)
+                <div className="flex items-center text-yellow-300">
+                  <AlertTriangle className="w-4 h-4 mr-2" />
+                  Some active keys may not be in AIza format (format check only)
                 </div>
               )}
 
