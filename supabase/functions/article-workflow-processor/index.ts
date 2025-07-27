@@ -129,19 +129,29 @@ async function processWorkflowAction(
 }
 
 async function handleFinalApproval(supabase: any, articleId: string, customerId: string) {
-  // Atomically update article with final approval timestamp
-  // The database trigger will handle banner generation and workflow stage changes
+  // Move article directly to publishing stage after final approval
   const { error } = await supabase
     .from('articles')
     .update({
-      final_approval_at: new Date().toISOString()
+      final_approval_at: new Date().toISOString(),
+      workflow_stage: 'publishing'
     })
     .eq('id', articleId)
 
   if (error) throw error
 
-  // Don't create notification here - the database trigger handles that now
-  console.log(`Final approval completed for article ${articleId} - banner generation will start automatically`)
+  // Add to publishing queue
+  await supabase
+    .from('publishing_queue')
+    .insert({
+      article_id: articleId,
+      customer_id: customerId,
+      scheduled_date: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      publish_method: 'manual',
+      status: 'pending'
+    })
+
+  console.log(`Final approval completed for article ${articleId} - moved to publishing queue`)
 }
 
 
