@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { toast } from '@/hooks/use-toast';
@@ -300,6 +300,12 @@ const UserPlanOverrides = () => {
               <DialogTitle>
                 {editingOverride ? 'Edit Override' : 'Create User Override'}
               </DialogTitle>
+              <DialogDescription>
+                {editingOverride 
+                  ? 'Modify the billing override settings for this customer.'
+                  : 'Create a custom billing override for a specific customer to modify their plan limits.'
+                }
+              </DialogDescription>
             </DialogHeader>
             
             <div className="grid grid-cols-2 gap-4">

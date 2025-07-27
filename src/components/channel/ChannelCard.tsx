@@ -13,6 +13,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { ProcessingConfirmModal } from './ProcessingConfirmModal';
 import { DuplicateProcessingModal } from './DuplicateProcessingModal';
+import UnprocessedVideosTracker from './UnprocessedVideosTracker';
 interface ProcessingStatus {
   lastRange: string;
   lastProcessedAt: string;
@@ -1046,6 +1047,18 @@ const ChannelCard = ({
         channelName={channel.channel_name}
         lastProcessedAt={duplicateProcessingInfo?.lastProcessedAt || ''}
         videosProcessedLast={duplicateProcessingInfo?.videosProcessed || 0}
+      />
+
+      {/* Unprocessed Videos Tracker */}
+      <UnprocessedVideosTracker
+        channelId={channel.id}
+        channelName={channel.channel_name}
+        customerId={channel.customer_id}
+        onVideoProcessed={() => {
+          // Refresh the channel data when a video is processed
+          loadProcessedVideosCount();
+          estimateVideoCount();
+        }}
       />
     </Card>;
 };

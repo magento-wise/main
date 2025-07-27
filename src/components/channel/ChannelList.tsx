@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import ChannelCard from './ChannelCard';
 import ChannelListItem from './ChannelListItem';
+import UnprocessedVideosSummary from './UnprocessedVideosSummary';
 
 interface YouTubeChannel {
   id: string;
@@ -98,6 +99,19 @@ const ChannelList = ({ channels, onChannelToggle, onChannelRemove, onChannelsUpd
 
   return (
     <div className="space-y-6">
+      {/* Unprocessed Videos Summary */}
+      {channels.length > 0 && (
+        <UnprocessedVideosSummary
+          customerId={channels[0].customer_id}
+          onRefresh={() => {
+            // Trigger a refresh of the channels
+            if (onChannelsUpdated) {
+              onChannelsUpdated();
+            }
+          }}
+        />
+      )}
+      
       <div className="flex items-center justify-between">
         <div className="flex-1">
           <div className="flex items-center justify-between">

@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -191,6 +191,12 @@ const BillingPlans = () => {
               <DialogTitle>
                 {editingPlan ? 'Edit Plan' : 'Create New Plan'}
               </DialogTitle>
+              <DialogDescription>
+                {editingPlan 
+                  ? 'Modify the billing plan settings and limits.'
+                  : 'Create a new billing plan with custom pricing and feature limits.'
+                }
+              </DialogDescription>
             </DialogHeader>
             
             <div className="grid grid-cols-2 gap-4">

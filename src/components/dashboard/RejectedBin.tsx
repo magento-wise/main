@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -342,6 +342,9 @@ export const RejectedBin: React.FC<RejectedBinProps> = ({ isOpen, onClose, onRef
             <Trash2 className="w-5 h-5 text-red-400" />
             Rejected Content ({rejectedItems.length})
           </DialogTitle>
+          <DialogDescription className="text-gray-400">
+            Review and manage content that has been rejected from the workflow pipeline. You can restore items or permanently delete them.
+          </DialogDescription>
         </DialogHeader>
 
         <ScrollArea className="flex-1 pr-4">

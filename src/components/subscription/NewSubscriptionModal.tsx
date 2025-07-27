@@ -1,7 +1,7 @@
 
 import { useState } from 'react';
 import { X } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -58,6 +58,9 @@ export const NewSubscriptionModal = ({ isOpen, onClose }: NewSubscriptionModalPr
           <DialogTitle className="text-xl font-semibold bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
             New Subscription
           </DialogTitle>
+          <DialogDescription>
+            Create a new subscription plan for your content automation needs. Choose your plan and billing preferences.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="flex gap-6">

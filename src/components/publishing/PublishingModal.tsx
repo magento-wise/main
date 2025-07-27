@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Badge } from '@/components/ui/badge';
@@ -368,6 +368,12 @@ export const PublishingModal: React.FC<PublishingModalProps> = ({
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>{getModalTitle()}</DialogTitle>
+          <DialogDescription>
+            {modalType === 'schedule' 
+              ? 'Schedule when this content should be published to WordPress.'
+              : 'Configure publishing settings for this content.'
+            }
+          </DialogDescription>
         </DialogHeader>
 
         <div className="py-4">
