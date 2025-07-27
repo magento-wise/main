@@ -58,10 +58,10 @@ serve(async (req) => {
       try {
         console.log(`🔍 Checking quota for key: ${key.id.substring(0, 8)}...`);
 
-        // Use Google Cloud Monitoring API to get quota usage
-        // Note: This requires the YouTube API key to have monitoring permissions
+        // Test YouTube API key using channels endpoint
+        // Using specific test channel UCBJycsmduvYEL83R_U4JriQ
         const quotaResponse = await fetch(
-          `https://www.googleapis.com/youtube/v3/videos?part=id&maxResults=1&key=${youtubeApiKey}`,
+          `https://www.googleapis.com/youtube/v3/channels?part=snippet&id=UCBJycsmduvYEL83R_U4JriQ&key=${key.api_key}`,
           {
             method: 'GET',
             headers: {
