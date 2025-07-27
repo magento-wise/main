@@ -218,8 +218,8 @@ async function validateClaude(apiKey: string): Promise<{ isValid: boolean; metad
 
 async function validateYouTube(apiKey: string): Promise<boolean> {
   try {
-    // Use a simple channel list endpoint that's less likely to have parameter issues
-    const response = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=id&mine=true&key=${apiKey}`, {
+    // Test with a well-known public channel ID instead of mine=true (which requires OAuth)
+    const response = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=id&id=UCBJycsmduvYEL83R_U4JriQ&key=${apiKey}`, {
       method: 'GET'
     });
     

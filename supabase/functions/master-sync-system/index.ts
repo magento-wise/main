@@ -250,7 +250,8 @@ async function validateAnthropic(apiKey: string): Promise<boolean> {
 
 async function validateYouTube(apiKey: string): Promise<boolean> {
   try {
-    const response = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=id&mine=true&key=${apiKey}`);
+    // Test with a well-known public channel ID instead of mine=true (which requires OAuth)
+    const response = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=id&id=UCBJycsmduvYEL83R_U4JriQ&key=${apiKey}`);
     return response.ok;
   } catch (error) {
     return false;
