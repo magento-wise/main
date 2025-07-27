@@ -311,7 +311,6 @@ const AuthorityDashboard = () => {
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectAnimationStep, setRejectAnimationStep] = useState<'idle' | 'initial' | 'fadeOut' | 'complete'>('idle');
   const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
-  
   const [reviewArticle, setReviewArticle] = useState<any>(null);
   const [generatingId, setGeneratingId] = useState<string | null>(null);
   const [viewingArticle, setViewingArticle] = useState<any>(null);
@@ -415,7 +414,6 @@ const AuthorityDashboard = () => {
     }
   }, [articles, articlePreviews]);
 
-
   // Helper function to get articles by stage
   const getArticlesByStage = (stage: StageType) => {
     console.log(`Getting articles for stage: ${stage}`);
@@ -423,9 +421,9 @@ const AuthorityDashboard = () => {
       articlePreviews: articlePreviews?.length || 0,
       articles: articles?.length || 0
     });
-    
+
     // Pipeline stages show stage-specific data only (search functionality removed)
-    
+
     // Otherwise, return items for the specific stage
     let stageItems: any[] = [];
     switch (stage) {
@@ -478,9 +476,9 @@ const AuthorityDashboard = () => {
   // Helper function to get article count by stage
   const getArticleCountByStage = (stage: StageType) => {
     console.log(`🔢 Calculating count for stage: ${stage}, articles: ${articles?.length}, previews: ${articlePreviews?.length}`);
-    
+
     // Pipeline stages show consistent counts (search functionality removed)
-    
+
     // Otherwise, return count for the specific stage
     let stageItems: any[] = [];
     switch (stage) {
@@ -510,7 +508,6 @@ const AuthorityDashboard = () => {
       default:
         stageItems = [];
     }
-
     console.log(`🔢 Stage ${stage} count: ${stageItems.length}`, {
       stageItems: stageItems.length,
       filtered: stageItems.length
@@ -1365,18 +1362,19 @@ const AuthorityDashboard = () => {
               <Button onClick={async () => {
                 // Trigger data refetch
                 refetch();
-                
+
                 // Force refresh missing YouTube thumbnails by trying different resolutions
-                const allItems = [
-                  ...(articles || []).map(a => ({ ...a, type: 'article' })),
-                  ...(articlePreviews || []).map(p => ({ ...p, type: 'preview' }))
-                ];
-                
+                const allItems = [...(articles || []).map(a => ({
+                  ...a,
+                  type: 'article'
+                })), ...(articlePreviews || []).map(p => ({
+                  ...p,
+                  type: 'preview'
+                }))];
+
                 // Find items with video_id but missing or broken thumbnails
-                const itemsWithMissingThumbnails = allItems.filter(item => 
-                  item.video_id && (!item.featured_image_url || item.featured_image_url === null)
-                );
-                
+                const itemsWithMissingThumbnails = allItems.filter(item => item.video_id && (!item.featured_image_url || item.featured_image_url === null));
+
                 // Force refresh images by updating src attributes to try different YouTube thumbnail qualities
                 setTimeout(() => {
                   const images = document.querySelectorAll('img[src*="youtube.com"]');
@@ -1392,7 +1390,6 @@ const AuthorityDashboard = () => {
                     }
                   });
                 }, 500);
-                
                 toast({
                   title: "Refreshing Data",
                   description: `Content dashboard refreshed. ${itemsWithMissingThumbnails.length > 0 ? `Attempting to fix ${itemsWithMissingThumbnails.length} missing thumbnails...` : 'All thumbnails look good!'}`
@@ -1433,12 +1430,12 @@ const AuthorityDashboard = () => {
                     </p>
                 </div>
               </div> : getArticlesByStage(activeStage).map((item, index) => {
-              const stageConfig = stages.find(s => s.id === activeStage);
-               const itemStage = activeStage;
-               const itemStageConfig = stages.find(s => s.id === itemStage);
-              return <Card key={item.id || index} className={`bg-slate-800/90 relative ${activeStage === 'processing' ? 'border-blue-500/50 shadow-lg shadow-blue-500/20' : activeStage === 'awaiting_final_approval' ? 'border-green-500/50 shadow-lg shadow-green-500/20' : activeStage === 'published' ? 'border-emerald-500/50 shadow-lg shadow-emerald-500/20' : 'border-white/10'} group hover:shadow-lg hover:shadow-${activeStage === 'processing' ? 'blue' : activeStage === 'awaiting_final_approval' ? 'green' : activeStage === 'published' ? 'emerald' : 'white'}-500/30 transition-all duration-200 ${approvingId === item.id ? animationStep === 'initial' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'transition' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'complete' ? 'animate-fade-out' : '' : ''} ${approvingId === item.id && animationStep === 'complete' ? 'animate-[slideOut_0.5s_ease-in-out_forwards] opacity-0 translate-x-full' : ''} ${rejectingId === item.id ? rejectAnimationStep === 'initial' ? 'border-red-400 shadow-red-400/50 shadow-lg animate-pulse' : rejectAnimationStep === 'fadeOut' ? 'animate-[fadeOutSlideUp_0.5s_ease-in-out_forwards] opacity-0 -translate-y-4 scale-95' : rejectAnimationStep === 'complete' ? 'hidden' : '' : ''}`} style={{
-                transition: approvingId === item.id && animationStep === 'complete' || rejectingId === item.id && rejectAnimationStep === 'fadeOut' ? 'all 0.5s ease-in-out' : 'all 0.2s ease-in-out'
-              }}>
+                const stageConfig = stages.find(s => s.id === activeStage);
+                const itemStage = activeStage;
+                const itemStageConfig = stages.find(s => s.id === itemStage);
+                return <Card key={item.id || index} className={`bg-slate-800/90 relative ${activeStage === 'processing' ? 'border-blue-500/50 shadow-lg shadow-blue-500/20' : activeStage === 'awaiting_final_approval' ? 'border-green-500/50 shadow-lg shadow-green-500/20' : activeStage === 'published' ? 'border-emerald-500/50 shadow-lg shadow-emerald-500/20' : 'border-white/10'} group hover:shadow-lg hover:shadow-${activeStage === 'processing' ? 'blue' : activeStage === 'awaiting_final_approval' ? 'green' : activeStage === 'published' ? 'emerald' : 'white'}-500/30 transition-all duration-200 ${approvingId === item.id ? animationStep === 'initial' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'transition' ? 'border-green-400 shadow-green-400/50 shadow-lg' : animationStep === 'complete' ? 'animate-fade-out' : '' : ''} ${approvingId === item.id && animationStep === 'complete' ? 'animate-[slideOut_0.5s_ease-in-out_forwards] opacity-0 translate-x-full' : ''} ${rejectingId === item.id ? rejectAnimationStep === 'initial' ? 'border-red-400 shadow-red-400/50 shadow-lg animate-pulse' : rejectAnimationStep === 'fadeOut' ? 'animate-[fadeOutSlideUp_0.5s_ease-in-out_forwards] opacity-0 -translate-y-4 scale-95' : rejectAnimationStep === 'complete' ? 'hidden' : '' : ''}`} style={{
+                  transition: approvingId === item.id && animationStep === 'complete' || rejectingId === item.id && rejectAnimationStep === 'fadeOut' ? 'all 0.5s ease-in-out' : 'all 0.2s ease-in-out'
+                }}>
                     {/* Channel Management Icon - Top Right Corner */}
                    {item.channel_name && <div className="absolute top-3 right-3 z-10">
                        <Tooltip>
@@ -1453,42 +1450,37 @@ const AuthorityDashboard = () => {
                    
                    <CardContent className="p-6">
                       {/* Removed stage indicator for search results */}
-                      {false && (
-                       <div className="mb-4">
-                         <Badge 
-                           className={`${itemStageConfig?.bgColor || 'bg-gray-600'} ${itemStageConfig?.textColor || 'text-white'} text-xs`}
-                         >
+                      {false && <div className="mb-4">
+                         <Badge className={`${itemStageConfig?.bgColor || 'bg-gray-600'} ${itemStageConfig?.textColor || 'text-white'} text-xs`}>
                            {itemStageConfig?.icon && <itemStageConfig.icon className="w-3 h-3 mr-1" />}
                            {itemStageConfig?.title || 'Unknown Stage'}
                          </Badge>
-                       </div>
-                     )}
+                       </div>}
                     <div className={`${viewMode === 'list' ? 'grid grid-cols-1 lg:grid-cols-12 gap-4' : 'space-y-4'} items-start`}>
                       
                        {/* Thumbnail - Banner or YouTube */}
                        {item.video_id && <div className={`${viewMode === 'list' ? 'lg:col-span-2' : 'w-full'} relative`}>
                            <div className="relative aspect-video rounded-lg overflow-hidden bg-gray-800">
                                <img src={item.featured_image_url ? item.featured_image_url : `https://img.youtube.com/vi/${item.video_id}/maxresdefault.jpg`} alt={item.featured_image_url ? `Generated banner for ${item.video_title || item.suggested_title || item.title}` : item.video_title || item.suggested_title || item.title} className="w-full h-full object-cover" onError={e => {
-                           // Enhanced fallback hierarchy: banner -> youtube (multiple qualities) -> placeholder
-                           const target = e.currentTarget as HTMLImageElement;
-                           
-                           if (item.featured_image_url && target.src === item.featured_image_url) {
-                             // If banner fails, try highest quality YouTube thumbnail first
-                             target.src = `https://img.youtube.com/vi/${item.video_id}/maxresdefault.jpg`;
-                           } else if (target.src.includes('maxresdefault')) {
-                             // If maxres fails, try high quality
-                             target.src = `https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`;
-                           } else if (target.src.includes('hqdefault')) {
-                             // If hq fails, try medium quality
-                             target.src = `https://img.youtube.com/vi/${item.video_id}/mqdefault.jpg`;
-                           } else if (target.src.includes('mqdefault')) {
-                             // If mq fails, try standard quality
-                             target.src = `https://img.youtube.com/vi/${item.video_id}/sddefault.jpg`;
-                           } else {
-                             // Final fallback to placeholder
-                             target.src = 'https://images.unsplash.com/photo-1721322800607-8c38375eef04?w=480&h=360&fit=crop';
-                           }
-                         }} />
+                            // Enhanced fallback hierarchy: banner -> youtube (multiple qualities) -> placeholder
+                            const target = e.currentTarget as HTMLImageElement;
+                            if (item.featured_image_url && target.src === item.featured_image_url) {
+                              // If banner fails, try highest quality YouTube thumbnail first
+                              target.src = `https://img.youtube.com/vi/${item.video_id}/maxresdefault.jpg`;
+                            } else if (target.src.includes('maxresdefault')) {
+                              // If maxres fails, try high quality
+                              target.src = `https://img.youtube.com/vi/${item.video_id}/hqdefault.jpg`;
+                            } else if (target.src.includes('hqdefault')) {
+                              // If hq fails, try medium quality
+                              target.src = `https://img.youtube.com/vi/${item.video_id}/mqdefault.jpg`;
+                            } else if (target.src.includes('mqdefault')) {
+                              // If mq fails, try standard quality
+                              target.src = `https://img.youtube.com/vi/${item.video_id}/sddefault.jpg`;
+                            } else {
+                              // Final fallback to placeholder
+                              target.src = 'https://images.unsplash.com/photo-1721322800607-8c38375eef04?w=480&h=360&fit=crop';
+                            }
+                          }} />
                                 {/* Banner indicator for stages with banner */}
                                 {activeStage === 'awaiting_final_approval' && item.featured_image_url && <div className="absolute top-2 right-2">
                                    <Badge className="bg-purple-600 text-white text-xs">
@@ -1506,9 +1498,7 @@ const AuthorityDashboard = () => {
                               {activeStage === 'awaiting_final_approval' && <div className="absolute top-2 left-2">
                                   <Tooltip>
                                     <TooltipTrigger asChild>
-                                      <Button size="sm" variant="secondary" onClick={() => generateBannerForArticle(item.id, item.title || item.suggested_title || 'Article')} disabled={generatingArticles.has(item.id)} className="bg-purple-600 hover:bg-purple-700 text-white border-0 h-8 w-8 p-0">
-                                        {generatingArticles.has(item.id) ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <span className="text-xs">🎨</span>}
-                                      </Button>
+                                      
                                     </TooltipTrigger>
                                     <TooltipContent>
                                       <p>{generatingArticles.has(item.id) ? 'Generating banner...' : 'Generate post banner'}</p>
@@ -1540,8 +1530,8 @@ const AuthorityDashboard = () => {
                         </div>
                         
                         <h4 className={`text-white font-semibold ${viewMode === 'grid' ? 'text-lg' : 'text-xl'} mb-2 line-clamp-2`} style={{
-                        direction: getTextDirection(item.suggested_title || item.title || item.video_title || 'Processing...')
-                      }}>
+                          direction: getTextDirection(item.suggested_title || item.title || item.video_title || 'Processing...')
+                        }}>
                           {/* Always show the generated/suggested title first, fallback to video title */}
                           {item.suggested_title || item.title || item.video_title || 'Processing...'}
                         </h4>
@@ -1553,8 +1543,8 @@ const AuthorityDashboard = () => {
                               <span className="text-xs font-medium text-slate-400 uppercase tracking-wider">Original Video</span>
                             </div>
                             <h5 className="text-sm font-medium text-slate-200 mb-1 line-clamp-2" style={{
-                          direction: getTextDirection(item.video_title)
-                        }}>
+                            direction: getTextDirection(item.video_title)
+                          }}>
                               {item.video_title}
                             </h5>
                             <div className="flex items-center gap-3 text-xs text-slate-400">
@@ -1571,8 +1561,8 @@ const AuthorityDashboard = () => {
                         {/* Summary - Enhanced with full content and RTL support */}
                         <div className="mb-3">
                           <p className={`text-slate-300 text-sm ${viewMode === 'grid' ? expandedCards.has(item.id) ? 'line-clamp-none' : 'line-clamp-3' : expandedCards.has(item.id) ? 'line-clamp-none' : 'line-clamp-4'}`} style={{
-                          direction: getTextDirection(item.summary || item.excerpt || item.content?.substring(0, 200) + '...' || 'Processing video content...')
-                        }}>
+                            direction: getTextDirection(item.summary || item.excerpt || item.content?.substring(0, 200) + '...' || 'Processing video content...')
+                          }}>
                             {/* Always show summary first, then fallback to other content */}
                             {item.summary || item.excerpt || item.content?.substring(0, 200) + '...' || 'Processing video content...'}
                           </p>
@@ -1595,8 +1585,8 @@ const AuthorityDashboard = () => {
                                 <div className="w-2 h-2 rounded-full bg-blue-400"></div>
                                 <span className="text-xs font-medium text-blue-400">Strategic Fit:</span>
                                 <span className="text-sm text-slate-300" style={{
-                            direction: getTextDirection(item.strategic_fit)
-                          }}>
+                              direction: getTextDirection(item.strategic_fit)
+                            }}>
                                   {item.strategic_fit}
                                 </span>
                               </div>}
@@ -1604,8 +1594,8 @@ const AuthorityDashboard = () => {
                                 <div className="w-2 h-2 rounded-full bg-green-400"></div>
                                 <span className="text-xs font-medium text-green-400">Strategic Value:</span>
                                 <span className="text-sm text-slate-300" style={{
-                            direction: getTextDirection(item.strategic_value)
-                          }}>
+                              direction: getTextDirection(item.strategic_value)
+                            }}>
                                   {item.strategic_value}
                                 </span>
                               </div>}
@@ -1616,9 +1606,9 @@ const AuthorityDashboard = () => {
                          {/* Generation Progress for articles being generated */}
                          {activeStage === 'processing' && item.status === 'generating_full_article' && <div className="mb-4">
                              <ArticleGenerationProgress articleId={item.id} customerId={customerId} onComplete={() => {
-                          console.log('Article generation completed:', item.id);
-                          // Real-time subscriptions will handle data updates automatically
-                        }} />
+                            console.log('Article generation completed:', item.id);
+                            // Real-time subscriptions will handle data updates automatically
+                          }} />
                            </div>}
                          
                           {/* New 2x3 Button Grid Layout */}
@@ -1626,46 +1616,19 @@ const AuthorityDashboard = () => {
                              {activeStage === 'processing' && item.status !== 'generating_full_article' ? <div className="grid grid-cols-3 gap-2 mb-2">
                                 {/* Icon buttons: Approve, Review, Reject */}
                                 <Button onClick={() => handleApproveWithAnimation(item)} disabled={approvingId === item.id} className={`px-4 py-2 rounded-md transition-all duration-500 transform ${approvingId === item.id && animationStep === 'initial' ? 'bg-green-200 text-green-800 border-green-300 scale-105 shadow-lg shadow-green-400/50' : 'bg-green-100 hover:bg-green-200 text-green-800 hover:scale-102'}`} size="sm" style={{
-                            backgroundColor: '#dcfce7',
-                            color: '#166534',
-                            borderRadius: '6px',
-                            padding: '8px 16px',
-                            transition: 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
-                            transform: approvingId === item.id && animationStep === 'initial' ? 'scale(1.05)' : 'scale(1)'
-                          }}>
+                              backgroundColor: '#dcfce7',
+                              color: '#166534',
+                              borderRadius: '6px',
+                              padding: '8px 16px',
+                              transition: 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
+                              transform: approvingId === item.id && animationStep === 'initial' ? 'scale(1.05)' : 'scale(1)'
+                            }}>
                                   <CheckCircle2 className="w-4 h-4" />
                                 </Button>
                                 
                                 
                                 
                                 <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" variant="ghost" style={{
-                            backgroundColor: '#fecaca !important',
-                            color: '#991b1b',
-                            borderRadius: '6px',
-                            padding: '8px 16px',
-                            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                            transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
-                          }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
-                                      <X className="w-4 h-4" />
-                                    </Button>
-              </div> : activeStage !== 'published' && <div className="grid grid-cols-2 gap-2 mb-2">
-                                 {/* Approve and Reject buttons for processing stage */}
-                                  {activeStage === 'processing' ? <div className="contents">
-                                      <Button onClick={() => {
-                              toast({
-                                title: "Preview Approved",
-                                description: "Article preview has been approved"
-                              });
-                            }} size="sm" variant="ghost" style={{
-                              backgroundColor: '#dcfce7 !important',
-                              color: '#166534',
-                              borderRadius: '6px',
-                              padding: '8px 16px'
-                            }} className="transition-all duration-200 hover:!bg-green-200 !bg-green-50">
-                                      <CheckCircle2 className="w-4 h-4" />
-                                    </Button>
-                                    
-                                     <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" variant="ghost" style={{
                               backgroundColor: '#fecaca !important',
                               color: '#991b1b',
                               borderRadius: '6px',
@@ -1673,13 +1636,40 @@ const AuthorityDashboard = () => {
                               transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                               transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
                             }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
+                                      <X className="w-4 h-4" />
+                                    </Button>
+              </div> : activeStage !== 'published' && <div className="grid grid-cols-2 gap-2 mb-2">
+                                 {/* Approve and Reject buttons for processing stage */}
+                                  {activeStage === 'processing' ? <div className="contents">
+                                      <Button onClick={() => {
+                                toast({
+                                  title: "Preview Approved",
+                                  description: "Article preview has been approved"
+                                });
+                              }} size="sm" variant="ghost" style={{
+                                backgroundColor: '#dcfce7 !important',
+                                color: '#166534',
+                                borderRadius: '6px',
+                                padding: '8px 16px'
+                              }} className="transition-all duration-200 hover:!bg-green-200 !bg-green-50">
+                                      <CheckCircle2 className="w-4 h-4" />
+                                    </Button>
+                                    
+                                     <Button onClick={() => handleRejectWithAnimation(item)} disabled={rejectingId === item.id || approvingId === item.id} size="sm" variant="ghost" style={{
+                                backgroundColor: '#fecaca !important',
+                                color: '#991b1b',
+                                borderRadius: '6px',
+                                padding: '8px 16px',
+                                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                                transform: rejectingId === item.id && rejectAnimationStep === 'initial' ? 'scale(1.05) rotate(-2deg)' : 'scale(1)'
+                              }} className={`transition-all duration-300 hover:!bg-red-200 !bg-red-100 ${rejectingId === item.id && rejectAnimationStep === 'initial' ? 'shadow-lg shadow-red-400/50 animate-pulse' : ''}`}>
                                        <X className="w-4 h-4" />
                                      </Button>
                                     </div> : item.status === 'generating_full_article' || item.content ? <div className="col-span-2">
                               {activeStage === 'awaiting_final_approval' && item.content ? <div className="flex flex-wrap gap-2 w-full">
                                     <Button onClick={() => {
-                                 setReviewArticle(item);
-                               }} className="bg-amber-600 hover:bg-amber-700 flex-1 min-w-[120px]" size="sm">
+                                  setReviewArticle(item);
+                                }} className="bg-amber-600 hover:bg-amber-700 flex-1 min-w-[120px]" size="sm">
                                       <FileText className="w-4 h-4 mr-2" />
                   Review
                                     </Button>
@@ -1696,16 +1686,16 @@ const AuthorityDashboard = () => {
                                     </Button>
                                  </div> : <div className="flex gap-2">
                                    <Button onClick={() => {
-                                if (item.content) {
-                                  setReviewArticle(item);
-                                } else {
-                                  // Show a message that content is being generated
-                                  console.log("Article is being generated. Please wait...");
-                                }
-                              }} className="bg-amber-600 hover:bg-amber-700" size="sm" style={{
-                                borderRadius: '6px',
-                                padding: '8px 12px'
-                              }}>
+                                  if (item.content) {
+                                    setReviewArticle(item);
+                                  } else {
+                                    // Show a message that content is being generated
+                                    console.log("Article is being generated. Please wait...");
+                                  }
+                                }} className="bg-amber-600 hover:bg-amber-700" size="sm" style={{
+                                  borderRadius: '6px',
+                                  padding: '8px 12px'
+                                }}>
                                      <FileText className="w-4 h-4 mr-2" />
                                      {item.content ? 'Review Article' : 'Generating...'}
                                    </Button>
@@ -1773,7 +1763,7 @@ const AuthorityDashboard = () => {
                            {activeStage === 'awaiting_final_approval' && <CustomInstructionsCard userId={user?.id || ''} customerId={customerId || ''} articleId={item.id} />}
                          </CardContent>
                       </Card>;
-             }).filter(Boolean)}
+              }).filter(Boolean)}
              </div>}
         </div>
           </div>
@@ -1799,9 +1789,7 @@ const AuthorityDashboard = () => {
           
           <ScrollArea className="h-[60vh] mt-4">
             <div className="prose prose-slate prose-invert max-w-none">
-              {reviewArticle?.content ? <div className="text-slate-300 leading-relaxed whitespace-pre-line" dangerouslySetInnerHTML={createSafeHTML(
-              reviewArticle.content?.replace(/\n\n/g, '</p><p>')?.replace(/^/, '<p>')?.replace(/$/, '</p>') || ''
-            )} /> : <div className="text-center py-12 text-slate-400">
+              {reviewArticle?.content ? <div className="text-slate-300 leading-relaxed whitespace-pre-line" dangerouslySetInnerHTML={createSafeHTML(reviewArticle.content?.replace(/\n\n/g, '</p><p>')?.replace(/^/, '<p>')?.replace(/$/, '</p>') || '')} /> : <div className="text-center py-12 text-slate-400">
                   <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
                   <p>No content available yet.</p>
                   <p className="text-sm mt-2">The article is still being generated.</p>
@@ -1829,9 +1817,7 @@ const AuthorityDashboard = () => {
 
           <ScrollArea className="max-h-[70vh]">
             <div className="prose prose-slate prose-invert max-w-none">
-              {viewingArticle?.content ? <div className="text-slate-300 leading-relaxed" dangerouslySetInnerHTML={createSafeHTML(
-              viewingArticle.content
-            )} /> : <div className="text-center py-12 text-slate-400">
+              {viewingArticle?.content ? <div className="text-slate-300 leading-relaxed" dangerouslySetInnerHTML={createSafeHTML(viewingArticle.content)} /> : <div className="text-center py-12 text-slate-400">
                   <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
                   <p>No content available yet.</p>
                   <p className="text-sm mt-2">The article is still being generated.</p>
