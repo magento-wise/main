@@ -1482,11 +1482,32 @@ const AuthorityDashboard = () => {
                             }
                           }} />
                                 {/* Banner indicator for stages with banner */}
-                                {activeStage === 'awaiting_final_approval' && item.featured_image_url && <div className="absolute top-2 right-2">
-                                   <Badge className="bg-purple-600 text-white text-xs">
-                                      Generate Banner
-                                    </Badge>
-                                 </div>}
+                                 {activeStage === 'awaiting_final_approval' && item.featured_image_url && <div className="absolute top-2 right-2">
+                                    <Button
+                                      size="sm"
+                                      variant="secondary"
+                                      className="bg-purple-600 hover:bg-purple-700 text-white text-xs px-2 py-1 h-auto"
+                                      onClick={async (e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        console.log('🎨 Generating banner for article:', item.id);
+                                        await generateBannerForArticle(item.id, customerId);
+                                      }}
+                                      disabled={generatingArticles.has(item.id)}
+                                    >
+                                      {generatingArticles.has(item.id) ? (
+                                        <>
+                                          <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white mr-1"></div>
+                                          Generating...
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Palette className="w-3 h-3 mr-1" />
+                                          Generate Banner
+                                        </>
+                                      )}
+                                    </Button>
+                                  </div>}
                                 {/* Play button overlay - only for YouTube thumbnails */}
                                 {(activeStage !== 'awaiting_final_approval' || !item.featured_image_url) && <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity">
                                    <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
