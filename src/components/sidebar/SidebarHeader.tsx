@@ -19,7 +19,7 @@ export function SidebarHeader({ user }: SidebarHeaderProps) {
           />
         </div>
         <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
-          <p className="text-sm font-semibold text-sidebar-foreground">DEVELOPER-2708-8 - Fix Rejected Article Counter Not Updating After Deletion</p>
+          <p className="text-sm font-semibold text-sidebar-foreground">DEVELOPER-2708-10 - Add Unprocessed New Videos Tracker Feature</p>
           <p className="text-xs text-sidebar-foreground/70 truncate">
             {user?.email || 'Content Platform'}
           </p>
