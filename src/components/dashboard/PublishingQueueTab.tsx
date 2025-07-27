@@ -66,7 +66,7 @@ interface PublishingQueueArticle {
   final_approval_at: string;
   scheduled_publish_date: string | null;
   auto_publish_enabled: boolean;
-  video_title: string;
+  video_title?: string;
   featured_image_url?: string | null;
 }
 
@@ -139,7 +139,7 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
 
       // Fetch articles that are in publishing queue (workflow_stage = 'publishing' or 'queued_for_publishing')
       const { data, error } = await supabase
-        .from('articles_with_video_info')
+        .from('articles')
         .select('*')
         .eq('customer_id', customerData.id)
         .or('workflow_stage.eq.publishing,workflow_stage.eq.queued_for_publishing')
@@ -149,17 +149,20 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
       
       // Transform the data to match the expected structure
       const transformedItems = (data || []).map(article => ({
-        id: article.id,
-        article_id: article.id,
+        id: article.id.toString(),
+        article_id: article.id.toString(),
         customer_id: article.customer_id,
-        user_id: user?.id,
+        user_id: user?.id || '',
         scheduled_date: article.scheduled_publish_date || article.final_approval_at || article.created_at,
         publish_method: article.auto_publish_enabled ? 'auto' : 'manual',
         status: 'pending',
         created_at: article.final_approval_at || article.created_at,
         updated_at: article.enhanced_at || article.created_at,
         wordpress_settings: {},
-        article: article
+        article: {
+          ...article,
+          video_title: article.title || 'Unknown Video'
+        }
       }));
       
       setQueueItems(transformedItems);

@@ -110,13 +110,16 @@ const SystemMonitor = () => {
     queryKey: ['recentArticles'],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from('articles_with_video_info')
+        .from('articles')
         .select('*')
         .order('created_at', { ascending: false })
         .limit(20);
       
       if (error) throw error;
-      return data as ArticleWithVideoInfo[];
+      return (data || []).map(article => ({
+        ...article,
+        video_title: article.title || 'Unknown Video'
+      })) as unknown as ArticleWithVideoInfo[];
     },
     refetchInterval: 15000 // Refresh every 15 seconds
   });

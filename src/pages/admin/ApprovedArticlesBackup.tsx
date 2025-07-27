@@ -158,7 +158,7 @@ const ApprovedArticles = () => {
 
       // Load generated articles
       const { data: articles, error: articlesError } = await supabase
-        .from('articles_with_video_info')
+        .from('articles')
         .select('*')
         .eq('customer_id', customerId)
         .in('status', ['pending', 'published'])

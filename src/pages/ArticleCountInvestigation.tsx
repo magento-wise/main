@@ -116,20 +116,19 @@ export default function ArticleCountInvestigation() {
       
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
-        .select(`
-          id,
-          title,
-          workflow_stage,
-          status,
-          created_at,
-          updated_at,
-          full_article_generated_at,
-          final_approval_at,
-          published_at,
-          content,
-          featured_image_url,
-          customer_id
-        `)
+         .select(`
+           id,
+           title,
+           workflow_stage,
+           status,
+           created_at,
+           full_article_generated_at,
+           final_approval_at,
+           published_at,
+           content,
+           featured_image_url,
+           customer_id
+         `)
         .eq('customer_id', customer.id)
         .order('created_at', { ascending: false });
 
@@ -178,8 +177,17 @@ export default function ArticleCountInvestigation() {
       
       articles?.forEach(article => {
         const processedArticle: ArticleData = {
-          ...article,
-          content: !!article.content
+          id: article.id,
+          title: article.title,
+          workflow_stage: article.workflow_stage,
+          status: article.status,
+          created_at: article.created_at,
+          updated_at: article.created_at,
+          full_article_generated_at: article.full_article_generated_at || '',
+          final_approval_at: article.final_approval_at || '',
+          published_at: article.published_at || '',
+          content: !!article.content,
+          featured_image_url: article.featured_image_url || ''
         };
         
         const determinedStage = getWorkflowStage(processedArticle);

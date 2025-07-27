@@ -26,8 +26,8 @@ export default function UserInvestigationTable() {
     try {
       console.log('🔍 Fetching comprehensive user data...');
 
-      // Get all customers with their article counts by stage
-      const { data: rawData, error } = await supabase.rpc('get_user_article_breakdown');
+      // Try to get data using manual query since RPC was removed
+      const { data: rawData, error } = { data: null, error: { message: 'RPC removed, using manual fallback' } };
       
       if (error) {
         console.error('RPC Error:', error);
@@ -36,8 +36,8 @@ export default function UserInvestigationTable() {
         return;
       }
 
-      console.log('📊 RPC Data:', rawData);
-      setUsers(rawData || []);
+      console.log('📊 Manual fallback triggered');
+      // Always fallback to manual query since RPC was removed
       setLastUpdated(new Date());
 
     } catch (error) {

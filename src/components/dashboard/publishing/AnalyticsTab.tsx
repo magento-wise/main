@@ -44,7 +44,7 @@ export const AnalyticsTab: React.FC<AnalyticsTabProps> = ({ customerId }) => {
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
       const { data: publishedArticles, error } = await supabase
-        .from('articles_with_video_info')
+        .from('articles')
         .select('*')
         .eq('customer_id', customerData.id)
         .eq('workflow_stage', 'published')

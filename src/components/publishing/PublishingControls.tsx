@@ -24,7 +24,7 @@ interface QueuedArticle {
   id: string;
   title: string;
   excerpt: string;
-  video_title: string; // Updated to use video_title from view
+  video_title?: string; // Made optional since we're not fetching from articles_with_video_info anymore
   created_at: string;
   scheduled_publish_at: string | null;
   status: string;
@@ -94,15 +94,18 @@ export const PublishingControls: React.FC<PublishingControlsProps> = ({
       if (!customer) return;
 
       const { data: articles, error } = await supabase
-        .from('articles_with_video_info')
-        .select('id, title, excerpt, video_title, created_at, scheduled_publish_at, status, customer_id')
+        .from('articles')
+        .select('id, title, excerpt, created_at, scheduled_publish_at, status, customer_id')
         .eq('customer_id', customer.id)
         .eq('status', 'approved')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
-      setQueuedArticles(articles || []);
+      setQueuedArticles((articles || []).map(article => ({
+        ...article,
+        video_title: article.title // Use title as fallback for video_title
+      })));
     } catch (error) {
       console.error('Error loading queued articles:', error);
     }

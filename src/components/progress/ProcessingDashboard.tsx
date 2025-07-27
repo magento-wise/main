@@ -135,7 +135,7 @@ const ProcessingDashboard: React.FC = () => {
       ] = await Promise.all([
         // Get all articles with video info and preview data
         supabase
-          .from('articles_with_video_info')
+          .from('articles')
           .select(`
             id,
             title,
@@ -145,10 +145,6 @@ const ProcessingDashboard: React.FC = () => {
             customer_id,
             content,
             video_id,
-            video_title,
-            video_url,
-            preview_summary,
-            strategic_value,
             preview_id
           `)
           .eq('customer_id', customer.id)
@@ -224,11 +220,11 @@ const ProcessingDashboard: React.FC = () => {
           created_at: article.created_at,
           customer_id: article.customer_id,
           content: article.content,
-          summary: article.preview_summary,
-          strategic_value: article.strategic_value,
+          summary: '', // Will need to fetch from preview if needed
+          strategic_value: '', // Will need to fetch from preview if needed
           video_id: article.video_id,
-          video_title: article.video_title,
-          channel_name: null, // Not available in articles_with_video_info
+          video_title: '', // Will need to fetch from videos table if needed
+          channel_name: null,
           preview_id: article.preview_id
         });
       });

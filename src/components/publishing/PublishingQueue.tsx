@@ -110,13 +110,19 @@ const PublishingQueueContent = () => {
         .from('publishing_queue')
         .select(`
           *,
-          article:articles_with_video_info(*)
+          article:articles(id, title, content, customer_id, status, workflow_stage, created_at, final_approval_at, scheduled_publish_date, auto_publish_enabled, featured_image_url)
         `)
         .eq('user_id', user?.id)
         .order('scheduled_date', { ascending: true });
 
       if (error) throw error;
-      setQueueItems(data || []);
+      setQueueItems((data || []).map(item => ({
+        ...item,
+        article: {
+          ...item.article,
+          video_title: item.article.title // Use title as fallback for video_title
+        }
+      })));
     } catch (error) {
       console.error('Error fetching publishing queue:', error);
       toast({
