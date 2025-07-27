@@ -442,7 +442,7 @@ const AuthorityDashboard = () => {
       case 'awaiting_final_approval':
         // Stage 2: Awaiting Final Approval - articles with content ready for final approval
         stageItems = articles?.filter(a => {
-          const isAwaitingFinalApproval = a.workflow_stage === 'awaiting_final_approval' && a.status !== 'rejected';
+          const isAwaitingFinalApproval = (a.workflow_stage === 'awaiting_final_approval' || a.workflow_stage === 'awaiting_banner_approval') && a.status !== 'rejected';
           const isGeneratedWithContent = a.workflow_stage === 'queued_for_generation' && a.content;
           const isContentReadyForApproval = a.content && !a.final_approval_at && (a.workflow_stage === 'full_generation' || a.workflow_stage === 'draft');
           console.log(`Article ${a.id}: stage=${a.workflow_stage}, status=${a.status}, has_content=${!!a.content}, final_approval=${!!a.final_approval_at}`);
@@ -495,7 +495,7 @@ const AuthorityDashboard = () => {
         break;
       case 'awaiting_final_approval':
         // Stage 2: Awaiting Final Approval - articles with content ready for final approval
-        stageItems = articles?.filter(a => a.workflow_stage === 'awaiting_final_approval' || a.workflow_stage === 'queued_for_generation' && a.content || a.content && !a.final_approval_at && (a.workflow_stage === 'full_generation' || a.workflow_stage === 'draft')) || [];
+        stageItems = articles?.filter(a => (a.workflow_stage === 'awaiting_final_approval' || a.workflow_stage === 'awaiting_banner_approval') || a.workflow_stage === 'queued_for_generation' && a.content || a.content && !a.final_approval_at && (a.workflow_stage === 'full_generation' || a.workflow_stage === 'draft')) || [];
         break;
       case 'publishing':
         // Stage 3: Publishing Queue - articles ready for publishing
