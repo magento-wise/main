@@ -28,6 +28,16 @@ export default {
 				ring: 'hsl(var(--ring))',
 				background: 'hsl(var(--background))',
 				foreground: 'hsl(var(--foreground))',
+				// Professional SaaS Design Tokens
+				'bg-primary': 'hsl(0 0% 6%)', // #0F0F0F
+				'bg-secondary': 'hsl(0 0% 10%)', // #1A1A1A
+				'bg-tertiary': 'hsl(0 0% 15%)', // #262626
+				'text-primary': 'hsl(0 0% 100%)', // #FFFFFF
+				'text-secondary': 'hsl(0 0% 64%)', // #A3A3A3
+				'text-muted': 'hsl(0 0% 45%)', // #737373
+				'accent-success': 'hsl(142 71% 45%)', // #22C55E
+				'accent-warning': 'hsl(38 92% 50%)', // #F59E0B
+				'accent-info': 'hsl(217 91% 60%)', // #3B82F6
 				// Add Slate color palette for better backgrounds (HSL values)
 				slate: {
 					50: 'hsl(210 40% 98%)',

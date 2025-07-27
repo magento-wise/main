@@ -434,218 +434,172 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
   const allQueueIds = queueItems.map(item => item.id);
 
   return (
-    <div className="space-y-8">
-      {/* Glass Stats Cards with Apple-style design */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <div className="space-y-4">
+      {/* Compact KPI Header - Professional Dark */}
+      <div className="grid grid-cols-4 gap-3">
         <div 
           onClick={() => filterItems('ready')} 
-          className={`group cursor-pointer transform transition-all duration-300 hover:scale-105 ${
-            activeFilter === 'ready' ? 'ring-2 ring-emerald-400/50 shadow-lg shadow-emerald-400/20' : ''
+          className={`cursor-pointer p-3 rounded-lg bg-bg-secondary border border-border hover:border-accent-success/50 transition-all duration-200 ${
+            activeFilter === 'ready' ? 'border-accent-success bg-accent-success/5' : ''
           }`}
         >
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-xl border border-white/20 p-6 hover:from-white/15 hover:to-white/10 transition-all duration-300">
-            <div className="absolute inset-0 bg-gradient-to-br from-emerald-400/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-            <div className="relative z-10">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 rounded-xl bg-emerald-400/20 backdrop-blur-sm">
-                  <CheckCircle className="w-6 h-6 text-emerald-400" />
-                </div>
-                <div className="text-right">
-                  <div className="text-2xl font-bold text-white">{stats.total_ready}</div>
-                  <div className="text-xs text-white/60 uppercase tracking-wider">Ready</div>
-                </div>
-              </div>
-              <div className="text-sm font-medium text-white/90">Ready to Publish</div>
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-2xl font-semibold text-text-primary">{stats.total_ready}</div>
+              <div className="text-xs text-text-secondary uppercase tracking-wider">Ready</div>
             </div>
+            <CheckCircle className="w-4 h-4 text-accent-success" />
           </div>
         </div>
 
         <div 
           onClick={() => filterItems('published')} 
-          className={`group cursor-pointer transform transition-all duration-300 hover:scale-105 ${
-            activeFilter === 'published' ? 'ring-2 ring-violet-400/50 shadow-lg shadow-violet-400/20' : ''
+          className={`cursor-pointer p-3 rounded-lg bg-bg-secondary border border-border hover:border-accent-info/50 transition-all duration-200 ${
+            activeFilter === 'published' ? 'border-accent-info bg-accent-info/5' : ''
           }`}
         >
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-xl border border-white/20 p-6 hover:from-white/15 hover:to-white/10 transition-all duration-300">
-            <div className="absolute inset-0 bg-gradient-to-br from-violet-400/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-            <div className="relative z-10">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 rounded-xl bg-violet-400/20 backdrop-blur-sm">
-                  <TrendingUp className="w-6 h-6 text-violet-400" />
-                </div>
-                <div className="text-right">
-                  <div className="text-2xl font-bold text-white">{stats.published_today}</div>
-                  <div className="text-xs text-white/60 uppercase tracking-wider">Today</div>
-                </div>
-              </div>
-              <div className="text-sm font-medium text-white/90">Published Today</div>
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-2xl font-semibold text-text-primary">{stats.published_today}</div>
+              <div className="text-xs text-text-secondary uppercase tracking-wider">Today</div>
             </div>
+            <TrendingUp className="w-4 h-4 text-accent-info" />
           </div>
         </div>
 
         <div 
           onClick={() => filterItems('scheduled')} 
-          className={`group cursor-pointer transform transition-all duration-300 hover:scale-105 ${
-            activeFilter === 'scheduled' ? 'ring-2 ring-amber-400/50 shadow-lg shadow-amber-400/20' : ''
+          className={`cursor-pointer p-3 rounded-lg bg-bg-secondary border border-border hover:border-accent-warning/50 transition-all duration-200 ${
+            activeFilter === 'scheduled' ? 'border-accent-warning bg-accent-warning/5' : ''
           }`}
         >
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-xl border border-white/20 p-6 hover:from-white/15 hover:to-white/10 transition-all duration-300">
-            <div className="absolute inset-0 bg-gradient-to-br from-amber-400/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-            <div className="relative z-10">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 rounded-xl bg-amber-400/20 backdrop-blur-sm">
-                  <Calendar className="w-6 h-6 text-amber-400" />
-                </div>
-                <div className="text-right">
-                  <div className="text-xs font-bold text-white truncate max-w-20">
-                    {stats.next_publication ? formatDate(stats.next_publication) : 'None'}
-                  </div>
-                  <div className="text-xs text-white/60 uppercase tracking-wider">Next</div>
-                </div>
-              </div>
-              <div className="text-sm font-medium text-white/90">Next Publication</div>
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-2xl font-semibold text-text-primary">{stats.total_scheduled}</div>
+              <div className="text-xs text-text-secondary uppercase tracking-wider">Scheduled</div>
             </div>
+            <Clock className="w-4 h-4 text-accent-warning" />
           </div>
         </div>
 
-        <div 
-          onClick={() => filterItems('scheduled')} 
-          className={`group cursor-pointer transform transition-all duration-300 hover:scale-105 ${
-            activeFilter === 'scheduled' ? 'ring-2 ring-cyan-400/50 shadow-lg shadow-cyan-400/20' : ''
-          }`}
-        >
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-xl border border-white/20 p-6 hover:from-white/15 hover:to-white/10 transition-all duration-300">
-            <div className="absolute inset-0 bg-gradient-to-br from-cyan-400/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-            <div className="relative z-10">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 rounded-xl bg-cyan-400/20 backdrop-blur-sm">
-                  <Clock className="w-6 h-6 text-cyan-400" />
-                </div>
-                <div className="text-right">
-                  <div className="text-2xl font-bold text-white">{stats.total_scheduled}</div>
-                  <div className="text-xs text-white/60 uppercase tracking-wider">Total</div>
-                </div>
+        <div className="p-3 rounded-lg bg-bg-secondary border border-border">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-sm font-medium text-text-primary truncate">
+                {stats.next_publication ? formatDate(stats.next_publication) : 'None'}
               </div>
-              <div className="text-sm font-medium text-white/90">Total Scheduled</div>
+              <div className="text-xs text-text-secondary uppercase tracking-wider">Next</div>
             </div>
+            <Calendar className="w-4 h-4 text-text-secondary" />
           </div>
         </div>
       </div>
 
-      {/* Glass Tabs with Apple-style design */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <div className="relative">
-          <TabsList className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl p-1 grid w-full grid-cols-4 gap-1">
-            <TabsTrigger 
-              value="queue" 
-              className="relative flex items-center gap-2 px-6 py-3 rounded-xl transition-all duration-300 data-[state=active]:bg-white/20 data-[state=active]:text-white data-[state=active]:shadow-lg text-white/70 hover:text-white/90 hover:bg-white/10"
-            >
-              <List className="w-4 h-4" />
-              <span className="font-medium">Queue</span>
-              <div className="ml-1 px-2 py-0.5 bg-white/20 rounded-full text-xs font-medium">
-                {filteredItems.length}
-              </div>
-              {activeTab === 'queue' && !hasWordPressCredentials && (
-                <div className="ml-2 w-2 h-2 bg-amber-400 rounded-full animate-pulse" title="WordPress connection required" />
-              )}
-            </TabsTrigger>
-            <TabsTrigger 
-              value="calendar" 
-              className="relative flex items-center gap-2 px-6 py-3 rounded-xl transition-all duration-300 data-[state=active]:bg-white/20 data-[state=active]:text-white data-[state=active]:shadow-lg text-white/70 hover:text-white/90 hover:bg-white/10"
-            >
-              <Calendar className="w-4 h-4" />
-              <span className="font-medium">Calendar</span>
-            </TabsTrigger>
-            <TabsTrigger 
-              value="analytics" 
-              className="relative flex items-center gap-2 px-6 py-3 rounded-xl transition-all duration-300 data-[state=active]:bg-white/20 data-[state=active]:text-white data-[state=active]:shadow-lg text-white/70 hover:text-white/90 hover:bg-white/10"
-            >
-              <BarChart3 className="w-4 h-4" />
-              <span className="font-medium">Analytics</span>
-            </TabsTrigger>
-            <TabsTrigger 
-              value="settings" 
-              className="relative flex items-center gap-2 px-6 py-3 rounded-xl transition-all duration-300 data-[state=active]:bg-white/20 data-[state=active]:text-white data-[state=active]:shadow-lg text-white/70 hover:text-white/90 hover:bg-white/10"
-            >
-              <Settings className="w-4 h-4" />
-              <span className="font-medium">Settings</span>
-            </TabsTrigger>
-          </TabsList>
-        </div>
+      {/* Compact Professional Tabs */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+        <TabsList className="bg-bg-secondary border border-border rounded-lg p-1 grid w-full grid-cols-4 gap-1 h-12">
+          <TabsTrigger 
+            value="queue" 
+            className="flex items-center gap-2 px-4 py-2 rounded-md transition-all duration-200 data-[state=active]:bg-bg-tertiary data-[state=active]:text-text-primary text-text-secondary hover:text-text-primary"
+          >
+            <List className="w-4 h-4" />
+            <span className="text-sm font-medium">Queue</span>
+            <div className="ml-1 px-1.5 py-0.5 bg-bg-tertiary rounded text-xs font-medium">
+              {filteredItems.length}
+            </div>
+          </TabsTrigger>
+          <TabsTrigger 
+            value="calendar" 
+            className="flex items-center gap-2 px-4 py-2 rounded-md transition-all duration-200 data-[state=active]:bg-bg-tertiary data-[state=active]:text-text-primary text-text-secondary hover:text-text-primary"
+          >
+            <Calendar className="w-4 h-4" />
+            <span className="text-sm font-medium">Calendar</span>
+          </TabsTrigger>
+          <TabsTrigger 
+            value="analytics" 
+            className="flex items-center gap-2 px-4 py-2 rounded-md transition-all duration-200 data-[state=active]:bg-bg-tertiary data-[state=active]:text-text-primary text-text-secondary hover:text-text-primary"
+          >
+            <BarChart3 className="w-4 h-4" />
+            <span className="text-sm font-medium">Analytics</span>
+          </TabsTrigger>
+          <TabsTrigger 
+            value="settings" 
+            className="flex items-center gap-2 px-4 py-2 rounded-md transition-all duration-200 data-[state=active]:bg-bg-tertiary data-[state=active]:text-text-primary text-text-secondary hover:text-text-primary"
+          >
+            <Settings className="w-4 h-4" />
+            <span className="text-sm font-medium">Settings</span>
+          </TabsTrigger>
+        </TabsList>
 
-        <TabsContent value="queue" className="space-y-6">
-          {/* Glass Search and Filter Controls */}
-          <div className="flex flex-col lg:flex-row gap-4 mb-8">
+        <TabsContent value="queue" className="space-y-4">
+          {/* Compact Search and Controls */}
+          <div className="flex gap-3">
             <div className="flex-1 relative">
-              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-white/40 w-5 h-5 z-10" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-text-muted w-4 h-4" />
               <Input
-                placeholder="Search articles, titles, or content..."
+                placeholder="Search articles..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-12 pr-4 py-3 bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl text-white placeholder:text-white/50 focus:bg-white/15 focus:border-white/30 transition-all duration-300 text-base"
+                className="pl-10 h-10 bg-bg-secondary border border-border rounded-lg text-text-primary placeholder:text-text-muted focus:border-accent-info"
               />
             </div>
-            <div className="flex gap-3">
-              <Select value={sortBy} onValueChange={(value: 'created_at' | 'title' | 'scheduled_date') => setSortBy(value)}>
-                <SelectTrigger className="w-44 bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl text-white px-4 py-3 hover:bg-white/15 transition-all duration-300">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="bg-slate-800/95 backdrop-blur-xl border border-white/20 rounded-xl">
-                  <SelectItem value="created_at">Sort by Date</SelectItem>
-                  <SelectItem value="title">Sort by Title</SelectItem>
-                  <SelectItem value="scheduled_date">Sort by Schedule</SelectItem>
-                </SelectContent>
-              </Select>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
-                className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl text-white hover:bg-white/15 transition-all duration-300 p-3"
-              >
-                <ArrowUpDown className="w-4 h-4" />
-              </Button>
-            </div>
+            <Select value={sortBy} onValueChange={(value: 'created_at' | 'title' | 'scheduled_date') => setSortBy(value)}>
+              <SelectTrigger className="w-36 h-10 bg-bg-secondary border border-border rounded-lg text-text-primary">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-bg-secondary border border-border rounded-lg">
+                <SelectItem value="created_at">Date</SelectItem>
+                <SelectItem value="title">Title</SelectItem>
+                <SelectItem value="scheduled_date">Schedule</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
+              className="h-10 px-3 bg-bg-secondary border border-border text-text-secondary hover:text-text-primary hover:bg-bg-tertiary"
+            >
+              <ArrowUpDown className="w-4 h-4" />
+            </Button>
           </div>
 
-          {/* Glass Bulk Selection Controls */}
+          {/* Compact Bulk Selection */}
           {filteredItems.length > 0 && (
-            <div className="relative overflow-hidden rounded-2xl bg-white/10 backdrop-blur-xl border border-white/20 p-6 mb-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <Checkbox
-                    checked={selectedItems.length === filteredItems.length}
-                    onCheckedChange={handleSelectAll}
-                    className="border-white/40 data-[state=checked]:bg-white/20 data-[state=checked]:border-white/60 w-5 h-5"
-                  />
-                  <span className="text-white font-medium">
-                    {selectedItems.length > 0 
-                      ? `${selectedItems.length} of ${filteredItems.length} selected`
-                      : `Select all ${filteredItems.length} articles`}
-                  </span>
-                </div>
-                {selectedItems.length > 0 && (
-                  <div className="flex gap-3">
-                    <Button
-                      size="sm"
-                      onClick={handleBulkPublish}
-                      disabled={!hasWordPressCredentials}
-                      className="bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white border-0 rounded-xl px-4 py-2 font-medium transition-all duration-300 transform hover:scale-105 shadow-lg"
-                    >
-                      <Send className="w-4 h-4 mr-2" />
-                      Publish Selected ({selectedItems.length})
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={handleBulkRemove}
-                      className="bg-white/10 backdrop-blur-xl border border-red-400/50 text-red-400 hover:bg-red-500/10 hover:border-red-400 rounded-xl px-4 py-2 font-medium transition-all duration-300"
-                    >
-                      <Trash2 className="w-4 h-4 mr-2" />
-                      Remove Selected
-                    </Button>
-                  </div>
-                )}
+            <div className="flex items-center justify-between p-3 bg-bg-secondary border border-border rounded-lg">
+              <div className="flex items-center gap-3">
+                <Checkbox
+                  checked={selectedItems.length === filteredItems.length}
+                  onCheckedChange={handleSelectAll}
+                  className="w-4 h-4"
+                />
+                <span className="text-sm text-text-secondary">
+                  {selectedItems.length > 0 
+                    ? `${selectedItems.length} of ${filteredItems.length} selected`
+                    : `Select all ${filteredItems.length} articles`}
+                </span>
               </div>
+              {selectedItems.length > 0 && (
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    onClick={handleBulkPublish}
+                    disabled={!hasWordPressCredentials}
+                    className="h-8 px-3 bg-accent-success text-white hover:bg-accent-success/90"
+                  >
+                    <Send className="w-3 h-3 mr-1" />
+                    Publish ({selectedItems.length})
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleBulkRemove}
+                    className="h-8 px-3 border-red-500/50 text-red-400 hover:bg-red-500/10"
+                  >
+                    <Trash2 className="w-3 h-3 mr-1" />
+                    Remove
+                  </Button>
+                </div>
+              )}
             </div>
           )}
 
@@ -722,124 +676,85 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
             </div>
           ) : (
             <div className={viewMode === 'grid' 
-              ? 'grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6' 
-              : 'space-y-6'
+              ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3' 
+              : 'space-y-2'
             }>
               {filteredItems.map((item) => (
                 <div 
                   key={item.id} 
-                  className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-white/10 via-white/5 to-transparent backdrop-blur-2xl border border-white/20 hover:border-white/40 transition-all duration-500 transform hover:scale-[1.02] hover:shadow-2xl hover:shadow-white/10"
+                  className="bg-bg-secondary border border-border rounded-lg p-4 hover:border-accent-info/50 transition-all duration-200 h-[140px] flex flex-col justify-between"
                 >
-                  {/* Glassmorphism overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-br from-white/5 via-transparent to-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                  
-                  {/* Content */}
-                  <div className="relative z-10 p-6">
-                    {/* Header with image and checkbox */}
-                    <div className="flex items-start gap-4 mb-4">
-                      <div className="relative">
-                        <Checkbox
-                          checked={selectedItems.includes(item.id)}
-                          onCheckedChange={(checked) => handleSelectItem(item.id, checked as boolean)}
-                          className="absolute -top-2 -left-2 z-20 border-white/40 data-[state=checked]:bg-white/20 data-[state=checked]:border-white/60 w-5 h-5 backdrop-blur-sm"
-                        />
-                        <div className="relative overflow-hidden rounded-2xl ring-1 ring-white/20 group-hover:ring-white/40 transition-all duration-300">
-                          <img 
-                            src={item.article.featured_image_url || '/placeholder.svg'} 
-                            alt="Article Banner" 
-                            className="w-20 h-20 object-cover transition-transform duration-500 group-hover:scale-110" 
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
-                        </div>
-                      </div>
-                      
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex-1 min-w-0">
-                            <h3 className="text-white font-semibold text-lg leading-tight mb-1 line-clamp-2 group-hover:text-white/90 transition-colors">
-                              {item.article.title}
-                            </h3>
-                            <p className="text-white/60 text-sm truncate">
-                              Source: {item.article.video_title}
-                            </p>
-                          </div>
-                          <div className="flex-shrink-0">
-                            {getStatusBadge(item.status)}
-                          </div>
-                        </div>
-                      </div>
+                  {/* Row 1: Thumbnail + Title + Status */}
+                  <div className="flex items-start gap-3 h-10">
+                    <Checkbox
+                      checked={selectedItems.includes(item.id)}
+                      onCheckedChange={(checked) => handleSelectItem(item.id, checked as boolean)}
+                      className="w-4 h-4 mt-1"
+                    />
+                    <img 
+                      src={item.article.featured_image_url || '/placeholder.svg'} 
+                      alt="Article Banner" 
+                      className="w-10 h-10 object-cover rounded border border-border flex-shrink-0" 
+                    />
+                    <div className="flex-1 min-w-0">
+                      <h3 className="text-text-primary font-medium text-sm leading-tight truncate">
+                        {item.article.title}
+                      </h3>
                     </div>
-
-                    {/* Metadata with glass design */}
-                    <div className="flex flex-wrap items-center gap-4 mb-4 p-3 rounded-xl bg-white/5 backdrop-blur-sm border border-white/10">
-                      <div className="flex items-center gap-2 text-xs text-white/70">
-                        <Calendar className="w-3 h-3" />
-                        <span>Added: {formatDate(item.created_at)}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-xs text-white/70">
-                        <Clock className="w-3 h-3" />
-                        <span>Scheduled: {formatDate(item.scheduled_date)}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-xs text-white/70">
-                        {item.publish_method === 'auto' ? (
-                          <>
-                            <Bot className="w-3 h-3 text-emerald-400" />
-                            <span className="text-emerald-400 font-medium">Auto</span>
-                          </>
-                        ) : (
-                          <>
-                            <UserCheck className="w-3 h-3 text-cyan-400" />
-                            <span className="text-cyan-400 font-medium">Manual</span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Action buttons with liquid glass design */}
-                    <div className="flex gap-2 flex-wrap">
-                      <Button 
-                        size="sm" 
-                        onClick={() => handlePublishNow([item.id])}
-                        disabled={!hasWordPressCredentials}
-                        className="flex-1 bg-gradient-to-r from-emerald-500/80 to-emerald-600/80 hover:from-emerald-600/90 hover:to-emerald-700/90 text-white border-0 rounded-xl backdrop-blur-sm font-medium transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-emerald-500/25"
-                      >
-                        <Send className="w-3 h-3 mr-1" />
-                        {hasWordPressCredentials ? 'Publish' : 'Setup Required'}
-                      </Button>
-                      
-                      <Button 
-                        size="sm" 
-                        variant="outline" 
-                        className="bg-white/10 backdrop-blur-sm border border-cyan-400/50 text-cyan-400 hover:bg-cyan-500/10 hover:border-cyan-400 rounded-xl font-medium transition-all duration-300"
-                      >
-                        <Clock className="w-3 h-3 mr-1" />
-                        Reschedule
-                      </Button>
-                      
-                      <Button 
-                        size="sm" 
-                        variant="outline" 
-                        className="bg-white/10 backdrop-blur-sm border border-violet-400/50 text-violet-400 hover:bg-violet-500/10 hover:border-violet-400 rounded-xl font-medium transition-all duration-300"
-                      >
-                        <Eye className="w-3 h-3 mr-1" />
-                        Preview
-                      </Button>
-                      
-                      <Button 
-                        size="sm" 
-                        variant="outline"
-                        onClick={() => handleRemoveFromQueue([item.id])}
-                        className="bg-white/10 backdrop-blur-sm border border-red-400/50 text-red-400 hover:bg-red-500/10 hover:border-red-400 rounded-xl font-medium transition-all duration-300"
-                      >
-                        <X className="w-3 h-3 mr-1" />
-                        Remove
-                      </Button>
+                    <div className="flex-shrink-0">
+                      {getStatusBadge(item.status)}
                     </div>
                   </div>
-                  
-                  {/* Subtle animated border effect */}
-                  <div className="absolute inset-0 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500">
-                    <div className="absolute inset-0 rounded-3xl border border-gradient-to-r from-white/20 via-white/10 to-white/20 animate-pulse" />
+
+                  {/* Row 2: Source Channel */}
+                  <div className="h-5">
+                    <p className="text-text-secondary text-xs truncate">
+                      {item.article.video_title}
+                    </p>
+                  </div>
+
+                  {/* Row 3: Metadata */}
+                  <div className="flex items-center gap-4 h-6 text-xs text-text-muted">
+                    <span>Added: {formatDate(item.created_at)}</span>
+                    <span>Sched: {formatDate(item.scheduled_date)}</span>
+                  </div>
+
+                  {/* Row 4: Action Buttons */}
+                  <div className="flex gap-1 h-8">
+                    <Button 
+                      size="sm" 
+                      onClick={() => handlePublishNow([item.id])}
+                      disabled={!hasWordPressCredentials}
+                      className="h-8 px-3 text-xs bg-accent-success hover:bg-accent-success/90 text-white border-0"
+                    >
+                      <Send className="w-3 h-3 mr-1" />
+                      Publish
+                    </Button>
+                    
+                    <Button 
+                      size="sm" 
+                      variant="ghost"
+                      className="h-8 w-8 p-0 text-text-secondary hover:text-text-primary hover:bg-bg-tertiary"
+                    >
+                      <Eye className="w-3 h-3" />
+                    </Button>
+                    
+                    <Button 
+                      size="sm" 
+                      variant="ghost"
+                      onClick={() => handleRemoveFromQueue([item.id])}
+                      className="h-8 w-8 p-0 text-text-secondary hover:text-red-400 hover:bg-bg-tertiary"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </Button>
+
+                    <Button 
+                      size="sm" 
+                      variant="ghost"
+                      className="h-8 w-8 p-0 text-text-secondary hover:text-text-primary hover:bg-bg-tertiary"
+                    >
+                      <MoreHorizontal className="w-3 h-3" />
+                    </Button>
                   </div>
                 </div>
               ))}
