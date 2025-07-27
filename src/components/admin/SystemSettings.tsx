@@ -38,7 +38,7 @@ const mockSettings: SystemSetting[] = [
     id: 'system_name',
     name: 'שם המערכת',
     description: 'השם שיוצג בממשק המשתמש',
-    value: 'SalesTricks',
+    value: 'SalesTrick',
     type: 'text',
     category: 'general'
   },

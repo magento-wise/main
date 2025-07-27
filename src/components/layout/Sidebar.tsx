@@ -200,7 +200,7 @@ export function Sidebar({ className }: SidebarProps) {
             <div 
               className="w-8 h-8 bg-blue-600 dark:bg-blue-500 rounded-lg flex items-center justify-center dark-glow"
               role="img"
-              aria-label="לוגו SalesTricks"
+              aria-label="לוגו SalesTrick"
             >
               <Phone className="w-5 h-5 text-white" />
             </div>
@@ -211,7 +211,7 @@ export function Sidebar({ className }: SidebarProps) {
               )}
             >
               <h1 className="text-lg font-semibold text-gray-900 dark:text-white whitespace-nowrap">
-                SalesTricks
+                SalesTrick
               </h1>
             </div>
           </div>
