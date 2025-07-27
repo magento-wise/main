@@ -368,8 +368,8 @@ const PublishingTimeline: React.FC<PublishingTimelineProps> = ({ userId, onRefre
                     <div className="flex-1">
                       <div className="flex items-start justify-between mb-3">
                         <div className="flex-1">
-                          <div className="flex items-center gap-3 mb-2">
-                            <h3 className="text-lg font-semibold text-white">{item.article.title}</h3>
+                           <div className="flex items-center gap-3 mb-2">
+                            <h3 className="text-sm font-semibold text-white">{item.article.title}</h3>
                             {getStatusBadge(item.status)}
                             {isOverdue && (
                               <Badge variant="destructive" className="text-xs">
@@ -378,7 +378,7 @@ const PublishingTimeline: React.FC<PublishingTimelineProps> = ({ userId, onRefre
                             )}
                           </div>
                           
-                          <p className="text-sm text-gray-400 mb-2">
+                          <p className="text-xs text-gray-400 mb-2">
                             Source: {item.article.video_title}
                           </p>
                           
