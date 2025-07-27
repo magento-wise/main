@@ -13,26 +13,29 @@ const YouTubeKeyDetectionIssue = () => {
   const { data: keyStats, refetch, isLoading } = useQuery({
     queryKey: ['youtubeKeyDetection'],
     queryFn: async () => {
-      // Get all YouTube API keys
+      // Get all YouTube API keys from platform_api_keys
       const { data: allKeys, error: allKeysError } = await supabase
-        .from('youtube_api_keys')
-        .select('*');
+        .from('platform_api_keys')
+        .select('*')
+        .eq('provider', 'youtube');
 
       if (allKeysError) throw allKeysError;
 
       // Get active YouTube API keys
       const { data: activeKeys, error: activeKeysError } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .select('*')
-        .eq('is_active', true);
+        .eq('provider', 'youtube')
+        .eq('status', 'active');
 
       if (activeKeysError) throw activeKeysError;
 
       // Get YouTube API keys that start with AIza (YouTube format)
       const { data: aizaKeys, error: aizaKeysError } = await supabase
-        .from('youtube_api_keys')
+        .from('platform_api_keys')
         .select('*')
-        .eq('is_active', true)
+        .eq('provider', 'youtube')
+        .eq('status', 'active')
         .ilike('api_key', 'AIza%');
 
       if (aizaKeysError) throw aizaKeysError;
@@ -47,7 +50,7 @@ const YouTubeKeyDetectionIssue = () => {
         totalKeys: allKeys?.length || 0,
         activeKeys: activeKeys?.length || 0,
         aizaKeys: aizaKeys?.length || 0,
-        platformKeys: 0, // Table doesn't exist
+        platformKeys: allKeys?.length || 0,
         customerKeys: customerKeys?.length || 0,
         allKeys: allKeys || [],
         activeKeysList: activeKeys || [],
@@ -65,10 +68,10 @@ const YouTubeKeyDetectionIssue = () => {
       ) || [];
 
       for (const key of validKeys) {
-        if (!key.is_active) {
+        if (key.status !== 'active') {
           await supabase
-            .from('youtube_api_keys')
-            .update({ is_active: true })
+            .from('platform_api_keys')
+            .update({ status: 'active' })
             .eq('id', key.id);
         }
       }
@@ -79,10 +82,10 @@ const YouTubeKeyDetectionIssue = () => {
       ) || [];
 
       for (const key of invalidKeys) {
-        if (key.is_active) {
+        if (key.status === 'active') {
           await supabase
-            .from('youtube_api_keys')
-            .update({ is_active: false })
+            .from('platform_api_keys')
+            .update({ status: 'inactive' })
             .eq('id', key.id);
         }
       }
@@ -107,7 +110,7 @@ const YouTubeKeyDetectionIssue = () => {
 
   const hasIssue = keyStats && (
     keyStats.totalKeys > 0 && 
-    (keyStats.activeKeys === 0 || (keyStats.activeKeys > 0 && keyStats.aizaKeys === 0))
+    keyStats.activeKeys === 0
   );
 
   if (isLoading) {
@@ -228,7 +231,7 @@ const YouTubeKeyDetectionIssue = () => {
 
           {/* Summary */}
           <div className="text-center text-sm text-gray-400">
-            Found {keyStats?.activeKeys} active YouTube keys out of {keyStats?.totalKeys} total keys ({keyStats?.totalKeys} from youtube_api_keys, {keyStats?.customerKeys} from customers)
+            Found {keyStats?.activeKeys} active YouTube keys out of {keyStats?.totalKeys} total keys ({keyStats?.platformKeys} from platform_api_keys, {keyStats?.customerKeys} from customers)
           </div>
         </div>
       </CardContent>
