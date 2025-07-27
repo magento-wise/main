@@ -73,15 +73,10 @@ export const useArticleData = ({
         ];
         
         if (workflowStageFilters.includes(statusFilter)) {
-          // Map the filter to the actual workflow stage value
-          const workflowStageMap = {
-            'awaiting_final_approval': 'awaiting_banner_approval'
-          };
-          
-          const actualWorkflowStage = workflowStageMap[statusFilter] || statusFilter;
-          console.log('🔍 DEBUG: Filtering by workflow_stage:', actualWorkflowStage, 'for statusFilter:', statusFilter);
-          console.warn('🚨 ARTICLE FILTER DEBUG:', { statusFilter, actualWorkflowStage, customerId });
-          query = query.eq('workflow_stage', actualWorkflowStage);
+          // Direct mapping for workflow stages
+          console.log('🔍 DEBUG: Filtering by workflow_stage:', statusFilter);
+          console.warn('🚨 ARTICLE FILTER DEBUG:', { statusFilter, customerId });
+          query = query.eq('workflow_stage', statusFilter);
         } else {
           // For other filters like 'pending', 'approved', filter by status
           query = query.eq('status', statusFilter as ContentStatus);
