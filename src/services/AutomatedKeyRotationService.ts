@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+// Note: UnifiedYouTubeKeyDetector is imported dynamically to avoid circular imports
 
 interface ApiKeyStatus {
   id: string;
@@ -286,24 +287,119 @@ export class AutomatedKeyRotationService {
   }
 
   private static async getAllYouTubeKeys(): Promise<ApiKeyStatus[]> {
+    console.log('🔍 AutomatedKeyRotationService: Fetching YouTube keys using UnifiedYouTubeKeyDetector...');
+    
+    try {
+      // Import UnifiedYouTubeKeyDetector dynamically to avoid circular imports
+      const { UnifiedYouTubeKeyDetector } = await import('./UnifiedYouTubeKeyDetector');
+      
+      // Use the new unified detector to get all keys
+      const detectionResult = await UnifiedYouTubeKeyDetector.getAllWorkingKeys();
+      
+      console.log('📊 UnifiedYouTubeKeyDetector results:', {
+        totalKeys: detectionResult.totalKeys.length,
+        activeKeys: detectionResult.activeCount,
+        failedKeys: detectionResult.failedCount,
+        disabledKeys: detectionResult.disabledCount
+      });
+      
+      // Convert UnifiedYouTubeKeyDetector format to AutomatedKeyRotationService format
+      const keys = detectionResult.totalKeys.map(key => ({
+        id: key.id,
+        api_key: key.api_key,
+        status: key.status as 'active' | 'disabled' | 'error' | 'quota_exceeded',
+        daily_quota_used: key.daily_quota_used || 0,
+        daily_quota_limit: key.daily_quota_limit || 10000,
+        error_count: key.error_count || 0,
+        last_used_at: key.last_used_at,
+        priority: key.priority || 1
+      }));
+
+      // Enhanced logging for debugging - now with source information
+      const activeKeys = keys.filter(k => k.status === 'active');
+      const failedKeys = keys.filter(k => k.status === 'failed');
+      const disabledKeys = keys.filter(k => k.status === 'disabled');
+      const errorKeys = keys.filter(k => k.status === 'error');
+      const quotaExceededKeys = keys.filter(k => k.status === 'quota_exceeded');
+      
+      // Log source breakdown
+      const platformKeys = detectionResult.totalKeys.filter(k => k.source === 'platform_api_keys');
+      const customerKeys = detectionResult.totalKeys.filter(k => k.source === 'customers');
+      
+      console.log('🎯 ENHANCED YouTube Keys Summary:', {
+        '📊 Total Keys': keys.length,
+        '🟢 Active Keys': activeKeys.length,
+        '🔴 Failed Keys': failedKeys.length,
+        '⚫ Disabled Keys': disabledKeys.length,
+        '❌ Error Keys': errorKeys.length,
+        '📈 Quota Exceeded': quotaExceededKeys.length,
+        '📍 Sources': {
+          platform_api_keys: platformKeys.length,
+          customers: customerKeys.length
+        },
+        '🔑 Active Key IDs': activeKeys.map(k => k.id.substring(0, 8)),
+        '📋 All Statuses': keys.map(k => ({ 
+          id: k.id.substring(0, 8), 
+          status: k.status,
+          source: detectionResult.totalKeys.find(dk => dk.id === k.id)?.source 
+        }))
+      });
+      
+      // Critical alert if no active keys found but total keys exist
+      if (activeKeys.length === 0 && keys.length > 0) {
+        console.error('🚨 CRITICAL: No active YouTube keys found despite having keys in database!');
+        console.error('🔍 This indicates the rotation system bug - keys exist but are not detected as active');
+        
+        // Log detailed breakdown for debugging
+        detectionResult.totalKeys.forEach(key => {
+          console.error(`  🔑 Key ${key.id}: status=${key.status}, source=${key.source}, provider=${key.provider}`);
+        });
+      }
+      
+      return keys;
+      
+    } catch (error) {
+      console.error('❌ Error in enhanced getAllYouTubeKeys:', error);
+      console.error('🔄 Falling back to original method...');
+      
+      // Fallback to original method if UnifiedYouTubeKeyDetector fails
+      return this.getAllYouTubeKeysOriginal();
+    }
+  }
+
+  // Keep original method as fallback
+  private static async getAllYouTubeKeysOriginal(): Promise<ApiKeyStatus[]> {
+    console.log('🔍 AutomatedKeyRotationService: Using original method (fallback)...');
+    
     const { data, error } = await supabase
       .from('platform_api_keys')
       .select('*')
       .eq('provider', 'youtube')
       .order('created_at', { ascending: false });
 
-    if (error) throw error;
+    if (error) {
+      console.error('❌ Error fetching YouTube keys (original method):', error);
+      throw error;
+    }
     
-    return (data || []).map(key => ({
+    const keys = (data || []).map(key => ({
       id: key.id,
       api_key: key.api_key,
       status: key.status as 'active' | 'disabled' | 'error' | 'quota_exceeded',
-      daily_quota_used: key.daily_quota_used,
-      daily_quota_limit: key.daily_quota_limit,
-      error_count: key.error_count,
+      daily_quota_used: key.daily_quota_used || 0,
+      daily_quota_limit: key.daily_quota_limit || 10000,
+      error_count: key.error_count || 0,
       last_used_at: key.last_used_at,
-      priority: key.priority
+      priority: key.priority || 1
     }));
+
+    console.log('🔍 Original method results:', {
+      total: keys.length,
+      active: keys.filter(k => k.status === 'active').length,
+      failed: keys.filter(k => k.status === 'failed').length
+    });
+    
+    return keys;
   }
 
   private static async attemptQuotaReset(): Promise<{ success: boolean; message: string }> {
@@ -320,6 +416,7 @@ export class AutomatedKeyRotationService {
 
   /**
    * Get current rotation status and statistics
+   * Enhanced with UnifiedYouTubeKeyDetector for accurate key detection
    */
   static async getRotationStatus(): Promise<{
     activeKeys: number;
@@ -330,27 +427,154 @@ export class AutomatedKeyRotationService {
     totalQuotaLimit: number;
     rotationInProgress: boolean;
     lastRotationTime: number;
-  }> {
-    const keys = await this.getAllYouTubeKeys();
-    
-    const activeKeys = keys.filter(k => k.status === 'active').length;
-    const disabledKeys = keys.filter(k => k.status === 'disabled').length;
-    const quotaExceededKeys = keys.filter(k => k.status === 'quota_exceeded').length;
-    const errorKeys = keys.filter(k => k.status === 'error').length;
-    
-    const totalQuotaUsed = keys.reduce((sum, k) => sum + (k.daily_quota_used || 0), 0);
-    const totalQuotaLimit = keys.reduce((sum, k) => sum + (k.daily_quota_limit || 0), 0);
-    
-    return {
-      activeKeys,
-      disabledKeys,
-      quotaExceededKeys,
-      errorKeys,
-      totalQuotaUsed,
-      totalQuotaLimit,
-      rotationInProgress: this.rotationInProgress,
-      lastRotationTime: this.lastRotationTime
+    detectionSummary?: string; // Added for debugging
+    sources?: { platform_api_keys: number; customers: number }; // Added for debugging
+    diagnosticAlignment?: {
+      isAligned: boolean;
+      consistencyPercentage: number;
+      recommendations: string[];
     };
+  }> {
+    console.log('📊 AutomatedKeyRotationService: Getting enhanced rotation status...');
+    
+    try {
+      const keys = await this.getAllYouTubeKeys();
+      
+      const activeKeys = keys.filter(k => k.status === 'active').length;
+      const disabledKeys = keys.filter(k => k.status === 'disabled').length;
+      const quotaExceededKeys = keys.filter(k => k.status === 'quota_exceeded').length;
+      const errorKeys = keys.filter(k => k.status === 'error').length;
+      
+      const totalQuotaUsed = keys.reduce((sum, k) => sum + (k.daily_quota_used || 0), 0);
+      const totalQuotaLimit = keys.reduce((sum, k) => sum + (k.daily_quota_limit || 0), 0);
+      
+      // Get additional debugging information from UnifiedYouTubeKeyDetector
+      let detectionSummary = '';
+      let sources = { platform_api_keys: 0, customers: 0 };
+      let diagnosticAlignment;
+      
+      try {
+        const { UnifiedYouTubeKeyDetector } = await import('./UnifiedYouTubeKeyDetector');
+        const summary = await UnifiedYouTubeKeyDetector.getDetectionSummary();
+        detectionSummary = summary.summary;
+        sources = {
+          platform_api_keys: summary.details.platformKeys,
+          customers: summary.details.customerKeys
+        };
+        diagnosticAlignment = summary.diagnosticAlignment;
+        
+        // Log diagnostic alignment status
+        if (diagnosticAlignment) {
+          console.log('🔬 Diagnostic Alignment Status:', {
+            isAligned: diagnosticAlignment.isAligned,
+            consistency: `${diagnosticAlignment.consistencyPercentage.toFixed(1)}%`,
+            recommendations: diagnosticAlignment.recommendations
+          });
+          
+          // Warn if systems are not aligned
+          if (!diagnosticAlignment.isAligned) {
+            console.warn('⚠️ WARNING: Rotation system not aligned with diagnostic system!');
+            console.warn('🔍 Recommendations:', diagnosticAlignment.recommendations);
+          }
+        }
+        
+      } catch (error) {
+        console.warn('⚠️ Could not get detection summary:', error);
+        detectionSummary = 'Detection summary unavailable';
+      }
+      
+      const result = {
+        activeKeys,
+        disabledKeys,
+        quotaExceededKeys,
+        errorKeys,
+        totalQuotaUsed,
+        totalQuotaLimit,
+        rotationInProgress: this.rotationInProgress,
+        lastRotationTime: this.lastRotationTime,
+        detectionSummary,
+        sources,
+        diagnosticAlignment
+      };
+      
+      console.log('✅ Enhanced rotation status:', result);
+      
+      // Log warning if no active keys found
+      if (activeKeys === 0) {
+        console.warn('⚠️ WARNING: No active YouTube keys detected in rotation status!');
+        console.warn('🔍 This may indicate the rotation system bug we are fixing');
+      }
+      
+      return result;
+      
+    } catch (error) {
+      console.error('❌ Error getting rotation status:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Run consistency check between rotation system and diagnostic system
+   * This helps identify discrepancies and ensures both systems are aligned
+   */
+  static async runConsistencyCheck(): Promise<{
+    success: boolean;
+    isConsistent: boolean;
+    consistencyPercentage: number;
+    rotationActiveKeys: number;
+    diagnosticWorkingKeys: number;
+    discrepancies: any[];
+    recommendations: string[];
+    timestamp: string;
+  }> {
+    console.log('🔍 AutomatedKeyRotationService: Running consistency check with diagnostic system...');
+    
+    try {
+      const { UnifiedYouTubeKeyDetector } = await import('./UnifiedYouTubeKeyDetector');
+      const comparison = await UnifiedYouTubeKeyDetector.compareWithDiagnostic();
+      
+      const result = {
+        success: true,
+        isConsistent: comparison.isAligned,
+        consistencyPercentage: comparison.consistencyPercentage,
+        rotationActiveKeys: comparison.rotationKeys,
+        diagnosticWorkingKeys: comparison.diagnosticKeys,
+        discrepancies: comparison.discrepancies,
+        recommendations: comparison.recommendations,
+        timestamp: new Date().toISOString()
+      };
+      
+      console.log('🎯 Consistency check results:', {
+        isConsistent: result.isConsistent,
+        consistency: `${result.consistencyPercentage.toFixed(1)}%`,
+        rotationKeys: result.rotationActiveKeys,
+        diagnosticKeys: result.diagnosticWorkingKeys,
+        discrepancies: result.discrepancies.length
+      });
+      
+      // Log recommendations if not consistent
+      if (!result.isConsistent) {
+        console.warn('⚠️ Systems are not consistent! Recommendations:');
+        result.recommendations.forEach(rec => console.warn(`  - ${rec}`));
+      } else {
+        console.log('✅ Systems are consistent - rotation and diagnostic results match!');
+      }
+      
+      return result;
+      
+    } catch (error) {
+      console.error('❌ Consistency check failed:', error);
+      return {
+        success: false,
+        isConsistent: false,
+        consistencyPercentage: 0,
+        rotationActiveKeys: 0,
+        diagnosticWorkingKeys: 0,
+        discrepancies: [],
+        recommendations: [`Consistency check failed: ${error instanceof Error ? error.message : 'Unknown error'}`],
+        timestamp: new Date().toISOString()
+      };
+    }
   }
 }
 

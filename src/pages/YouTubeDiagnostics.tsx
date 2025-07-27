@@ -596,6 +596,117 @@ export default function YouTubeDiagnostics() {
       {/* Deep Diagnostic Tool */}
       <DeepYouTubeAPIDiagnostic />
 
+      {/* YouTube Rotation Fix Test */}
+      <Card className="border-blue-200 bg-blue-50">
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <div className="p-2 bg-blue-100 rounded-lg">
+              <span className="text-blue-600 font-bold text-sm">FIX</span>
+            </div>
+            <div>
+              <CardTitle className="text-blue-800">YouTube API Rotation Fix Test</CardTitle>
+              <CardDescription className="text-blue-600">
+                Test the fix for false "No active YouTube keys available" alerts
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="bg-white p-4 rounded-lg border border-blue-200">
+            <h4 className="font-medium text-blue-800 mb-2">🔧 Quick Fix Test</h4>
+            <p className="text-sm text-blue-700 mb-3">
+              Run this test to check if the YouTube API rotation fix is working correctly.
+            </p>
+            
+            <Button 
+              onClick={async () => {
+                try {
+                  console.log('🧪 Testing YouTube Rotation Fix...');
+                  
+                  // Test UnifiedYouTubeKeyDetector
+                  const { UnifiedYouTubeKeyDetector } = await import('../services/UnifiedYouTubeKeyDetector');
+                  const detectionResult = await UnifiedYouTubeKeyDetector.getAllWorkingKeys();
+                  
+                  console.log('📊 UnifiedYouTubeKeyDetector Results:', {
+                    totalKeys: detectionResult.totalKeys.length,
+                    activeKeys: detectionResult.activeCount,
+                    sources: {
+                      platform_api_keys: detectionResult.totalKeys.filter(k => k.source === 'platform_api_keys').length,
+                      customers: detectionResult.totalKeys.filter(k => k.source === 'customers').length
+                    }
+                  });
+                  
+                  // Test AutomatedKeyRotationService
+                  const { AutomatedKeyRotationService } = await import('../services/AutomatedKeyRotationService');
+                  const rotationStatus = await AutomatedKeyRotationService.getRotationStatus();
+                  
+                  console.log('🔄 AutomatedKeyRotationService Results:', {
+                    activeKeys: rotationStatus.activeKeys,
+                    sources: rotationStatus.sources,
+                    detectionSummary: rotationStatus.detectionSummary,
+                    hasEnhancedFields: !!(rotationStatus.sources && rotationStatus.detectionSummary)
+                  });
+                  
+                  // Analysis
+                  const totalKeysInSources = (rotationStatus.sources?.platform_api_keys || 0) + 
+                                           (rotationStatus.sources?.customers || 0);
+                  
+                  let status = '';
+                  if (totalKeysInSources === 0) {
+                    status = '🔴 No keys found - legitimate critical alert expected';
+                  } else if (rotationStatus.activeKeys === 0) {
+                    status = '⚠️ Keys exist but not active - should generate WARNING not CRITICAL (this is the bug we fixed)';
+                  } else {
+                    status = '✅ Keys properly detected - no false alerts expected';
+                  }
+                  
+                  console.log('🎯 Fix Status Analysis:', status);
+                  
+                  alert(`YouTube Rotation Fix Test Results:
+
+📊 Detection Results:
+- Total Keys Found: ${detectionResult.totalKeys.length}
+- Active Keys (UnifiedDetector): ${detectionResult.activeCount}
+- Active Keys (RotationService): ${rotationStatus.activeKeys}
+
+📍 Key Sources:
+- Platform API Keys: ${rotationStatus.sources?.platform_api_keys || 0}
+- Customer Keys: ${rotationStatus.sources?.customers || 0}
+
+🎯 Status: ${status}
+
+${rotationStatus.sources && rotationStatus.detectionSummary ? 
+  '✅ Enhanced fields present - fix is active!' : 
+  '❌ Enhanced fields missing - fix may not be active'}
+
+Check browser console for detailed logs.`);
+                  
+                } catch (error) {
+                  console.error('❌ Fix test failed:', error);
+                  alert(`Fix test failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+                }
+              }}
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+            >
+              🧪 Run Fix Test
+            </Button>
+            
+            <div className="mt-3 text-xs text-blue-600">
+              <strong>Expected after fix:</strong> Enhanced fields present, consistent key counts, proper alert types
+            </div>
+          </div>
+          
+          <div className="bg-yellow-50 p-3 rounded-lg border border-yellow-200">
+            <h5 className="font-medium text-yellow-800 text-sm mb-1">🚨 If still getting false alerts:</h5>
+            <ul className="text-xs text-yellow-700 space-y-1">
+              <li>• The old system might still be running (restart required)</li>
+              <li>• Check browser console for errors after running this test</li>
+              <li>• Verify enhanced fields are present in the test results</li>
+            </ul>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Troubleshooting Guide */}
       <Card>
         <CardHeader>

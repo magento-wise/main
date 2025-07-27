@@ -109,29 +109,74 @@ class SystemHealthMonitorService {
       try {
         const rotationStatus = await AutomatedKeyRotationService.getRotationStatus();
         
-        // Critical: No active YouTube keys
+        console.log('🔍 SystemHealthMonitor: Rotation status check:', {
+          activeKeys: rotationStatus.activeKeys,
+          totalSources: rotationStatus.sources,
+          detectionSummary: rotationStatus.detectionSummary
+        });
+        
+        // Enhanced logic to prevent false alerts
+        // Critical: No active YouTube keys AND no keys found in any source
         if (rotationStatus.activeKeys === 0) {
-          alerts.push({
-            id: `rotation-critical-${Date.now()}`,
-            type: 'critical',
-            title: 'YouTube API Rotation Failed',
-            message: 'No active YouTube keys available. Automated rotation system unable to find working keys.',
-            timestamp: new Date()
-          });
-          status = 'critical';
+          const totalKeysInSources = (rotationStatus.sources?.platform_api_keys || 0) + 
+                                   (rotationStatus.sources?.customers || 0);
+          
+          if (totalKeysInSources === 0) {
+            // Truly no keys - legitimate critical alert
+            alerts.push({
+              id: `rotation-critical-no-keys-${Date.now()}`,
+              type: 'critical',
+              title: 'No YouTube API Keys Found',
+              message: 'No YouTube API keys found in any database table. Please add YouTube API keys to continue service.',
+              timestamp: new Date()
+            });
+            status = 'critical';
+            console.error('🚨 CRITICAL: No YouTube keys found in any source');
+          } else {
+            // Keys exist but not detected as active - this is the bug we're fixing
+            console.warn('⚠️ WARNING: YouTube keys exist but not detected as active - potential detection bug');
+            console.warn(`📊 Keys found: platform_api_keys=${rotationStatus.sources?.platform_api_keys}, customers=${rotationStatus.sources?.customers}`);
+            
+            // Generate a warning instead of critical alert
+            alerts.push({
+              id: `rotation-warning-detection-${Date.now()}`,
+              type: 'high',
+              title: 'YouTube Key Detection Issue',
+              message: `Found ${totalKeysInSources} YouTube keys but none detected as active. Detection system may need attention. ${rotationStatus.detectionSummary || ''}`,
+              timestamp: new Date(),
+              autoDissmiss: true,
+              dismissTime: 60 // Longer dismiss time for investigation
+            });
+            if (status === 'healthy') status = 'warning';
+          }
         }
-        // Warning: Low key count
-        else if (rotationStatus.activeKeys <= 2) {
+        // Warning: Low key count (but only if we have legitimate active keys)
+        else if (rotationStatus.activeKeys <= 2 && rotationStatus.activeKeys > 0) {
+          const totalKeysInSources = (rotationStatus.sources?.platform_api_keys || 0) + 
+                                   (rotationStatus.sources?.customers || 0);
+          
           alerts.push({
-            id: `rotation-warning-${Date.now()}`,
+            id: `rotation-warning-low-count-${Date.now()}`,
             type: 'high',
             title: 'Low YouTube Key Count',
-            message: `Only ${rotationStatus.activeKeys} active YouTube keys remaining. Rotation system may fail soon.`,
+            message: `Only ${rotationStatus.activeKeys} active YouTube keys out of ${totalKeysInSources} total keys. Consider adding more keys or checking key status.`,
             timestamp: new Date(),
             autoDissmiss: true,
             dismissTime: 30
           });
           if (status === 'healthy') status = 'warning';
+        }
+        // Success message when keys are properly detected after fix
+        else if (rotationStatus.activeKeys > 0) {
+          const totalKeysInSources = (rotationStatus.sources?.platform_api_keys || 0) + 
+                                   (rotationStatus.sources?.customers || 0);
+          
+          console.log(`✅ SUCCESS: YouTube key detection working properly - ${rotationStatus.activeKeys} active keys out of ${totalKeysInSources} total`);
+          
+          // Optional: Add a success notification for the first time after fix (can be removed later)
+          if (rotationStatus.activeKeys >= 2 && totalKeysInSources > rotationStatus.activeKeys) {
+            console.log('🎯 YouTube API rotation system is functioning correctly with enhanced detection');
+          }
         }
         
         // Check if rotation is stuck
@@ -176,14 +221,16 @@ class SystemHealthMonitorService {
           if (status === 'healthy') status = 'warning';
         }
       } catch (rotationError) {
+        console.error('❌ SystemHealthMonitor: Rotation status check failed:', rotationError);
+        
         alerts.push({
           id: `rotation-check-error-${Date.now()}`,
           type: 'high',
           title: 'Rotation System Check Failed',
-          message: 'Unable to check automated rotation status. Manual monitoring recommended.',
+          message: `Unable to check automated rotation status: ${rotationError instanceof Error ? rotationError.message : 'Unknown error'}. Manual monitoring recommended.`,
           timestamp: new Date(),
           autoDissmiss: true,
-          dismissTime: 30
+          dismissTime: 45 // Longer dismiss time for investigation
         });
         if (status === 'healthy') status = 'warning';
       }

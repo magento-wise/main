@@ -28,7 +28,8 @@ import {
   Mail,
   Shield,
   TrendingUp,
-  Terminal
+  Terminal,
+  Bug
 } from 'lucide-react';
 
 export const navigationItems = [
@@ -152,6 +153,13 @@ export const developerItems = [
     url: '/dev-tools/youtube-diagnostics',
     icon: Youtube,
     description: 'YouTube API diagnostics and health monitoring'
+  },
+  {
+    title: 'YouTube Rotation Fix Test',
+    url: '/dev-tools/youtube-rotation-fix-test',
+    icon: Bug,
+    description: 'Test the YouTube API rotation fix implementation',
+    badge: 'FIX'
   },
   {
     title: 'Developer Tools',
