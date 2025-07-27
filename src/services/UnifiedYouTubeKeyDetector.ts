@@ -75,18 +75,54 @@ export class UnifiedYouTubeKeyDetector {
       const allKeys = [...platformKeys, ...customerKeys];
       console.log(`📋 Total keys found: ${allKeys.length}`);
       
-      // Filter active keys (exclude failed/disabled)
-      const activeKeys = allKeys.filter(key => {
-        const isActive = key.status === 'active' && 
-                        key.api_key && 
-                        key.api_key.trim() !== '';
+      // Filter potentially active keys - include failed/error keys for validation
+      // since database status might not reflect actual key functionality
+      const potentiallyActiveKeys = allKeys.filter(key => {
+        const hasValidKey = key.api_key && key.api_key.trim() !== '';
+        const notPermanentlyDisabled = key.status !== 'disabled';
         
-        if (!isActive) {
-          console.log(`⚠️ Excluding key ${key.id}: status=${key.status}, hasKey=${!!key.api_key}`);
+        if (!hasValidKey) {
+          console.log(`⚠️ Excluding key ${key.id}: no API key`);
+          return false;
         }
         
-        return isActive;
+        if (!notPermanentlyDisabled) {
+          console.log(`⚠️ Excluding key ${key.id}: permanently disabled`);
+          return false;
+        }
+        
+        // Include active, failed, and error keys for testing
+        // since failed keys might actually work (database status could be stale)
+        console.log(`✅ Including key ${key.id} for validation: status=${key.status}`);
+        return true;
       });
+      
+      console.log(`🔍 Found ${potentiallyActiveKeys.length} potentially active keys to validate`);
+      
+      // Now validate keys that might work using diagnostic logic
+      const activeKeys: YouTubeKeySource[] = [];
+      
+      for (const key of potentiallyActiveKeys) {
+        try {
+          console.log(`🧪 Testing key ${key.id} with diagnostic validation...`);
+          const isWorking = await this.validateKey(key.api_key);
+          
+          if (isWorking) {
+            console.log(`✅ Key ${key.id} passed validation - marking as active`);
+            // Update the key status to reflect it's actually working
+            key.status = 'active';
+            activeKeys.push(key);
+          } else {
+            console.log(`❌ Key ${key.id} failed validation - keeping as ${key.status}`);
+          }
+          
+          // Small delay to avoid rate limiting
+          await new Promise(resolve => setTimeout(resolve, 500));
+          
+        } catch (error) {
+          console.error(`❌ Error validating key ${key.id}:`, error);
+        }
+      }
       
       const failedKeys = allKeys.filter(key => key.status === 'failed');
       const disabledKeys = allKeys.filter(key => key.status === 'disabled');
