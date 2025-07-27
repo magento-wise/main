@@ -212,8 +212,8 @@ async function checkApiKeyQuota(key: YouTubeApiKey): Promise<QuotaCheckResult> {
   const RESET_THRESHOLD_PERCENTAGE = 80;
   
   try {
-    // Use a proper YouTube API endpoint that won't cause parameter errors
-    const testUrl = `https://www.googleapis.com/youtube/v3/channels?part=id&mine=true&key=${key.api_key}`;
+    // Use a lightweight and valid YouTube API endpoint - most popular videos
+    const testUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet&chart=mostPopular&maxResults=1&key=${key.api_key}`;
     
     const response = await fetch(testUrl);
     

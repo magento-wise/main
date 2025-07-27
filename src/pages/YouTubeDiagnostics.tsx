@@ -26,6 +26,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { DeepYouTubeAPIDiagnostic } from '@/components/deep-diagnostics/DeepYouTubeAPIDiagnostic';
 import { resetFailedYouTubeKeys } from '@/utils/resetFailedYouTubeKeys';
+import { fixYouTubeApiTestFailures } from '@/utils/fixYouTubeApiTestFailures';
 
 interface APIKeyDiagnostic {
   id: string;
@@ -157,8 +158,8 @@ export default function YouTubeDiagnostics() {
   };
 
   const testSingleAPIKey = async (keyData: APIKeyDiagnostic): Promise<APIKeyDiagnostic> => {
-    const testChannelId = 'UCBJycsmduvYEL83R_U4JriQ'; // Test channel
-    const testUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet&id=${testChannelId}&key=${keyData.api_key}`;
+    // Use the corrected YouTube API endpoint - most popular videos
+    const testUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet&chart=mostPopular&maxResults=1&key=${keyData.api_key}`;
     
     const startTime = Date.now();
     
@@ -436,6 +437,34 @@ export default function YouTubeDiagnostics() {
           >
             <RotateCcw className="h-4 w-4" />
             Reset Failed Keys
+          </Button>
+
+          <Button
+            onClick={async () => {
+              try {
+                console.log('🔧 Fixing YouTube API test failures...');
+                const result = await fixYouTubeApiTestFailures();
+                console.log('✅ Fix result:', result);
+                
+                if (result.success) {
+                  toast.success(`Fixed API test failures: ${result.summary?.recovered} keys recovered, ${result.summary?.stillFailed} still failed`);
+                  // Reload diagnostics to show updated status
+                  await loadStoredDiagnostics();
+                } else {
+                  toast.error(`Failed to fix API test failures: ${result.error}`);
+                }
+              } catch (error) {
+                console.error('❌ Error fixing API test failures:', error);
+                toast.error('Failed to fix YouTube API test failures');
+              }
+            }}
+            disabled={isRunning}
+            size="lg"
+            variant="secondary"
+            className="gap-2"
+          >
+            <Shield className="h-4 w-4" />
+            Fix Test Failures
           </Button>
         </div>
       </div>

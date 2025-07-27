@@ -30,50 +30,56 @@ const testOpenAIKey = async (apiKey: string): Promise<{ valid: boolean; message:
 
 const testYouTubeKey = async (apiKey: string): Promise<{ valid: boolean; message: string }> => {
   try {
-    // Use a simple channel list endpoint that's less likely to have parameter issues
-    const response = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=id&mine=true&key=${apiKey}`, {
+    // Use a lightweight and valid YouTube API endpoint - most popular videos
+    const response = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&chart=mostPopular&maxResults=1&key=${apiKey}`, {
       method: 'GET',
     });
 
+    const data = await response.json();
+
     if (response.ok) {
-      return { valid: true, message: 'YouTube API key is valid and working' };
-    } else {
-      const errorData = await response.text();
-      let errorObj: any = {};
-      
-      try {
-        errorObj = JSON.parse(errorData);
-      } catch {
-        // If parsing fails, use the raw text
+      // Check if we got valid data back
+      if (data?.items && Array.isArray(data.items)) {
+        return { valid: true, message: "YouTube API key is valid and working" };
+      } else {
+        return { valid: true, message: "YouTube API key is valid but returned unexpected data format" };
       }
-
-      // Check for specific error types that indicate real key failures
+    } else {
       const status = response.status;
-      const errorMessage = errorObj.error?.message || errorData;
-      const errorReason = errorObj.error?.errors?.[0]?.reason;
-
-      // Only mark as failed for actual auth/quota issues
-      if (status === 403 && (errorReason === 'quotaExceeded' || 
-                             errorMessage.includes('quota') || 
-                             errorMessage.includes('API key not valid'))) {
-        return { valid: false, message: `YouTube API error: ${status} - ${errorMessage}` };
+      const errorMessage = data?.error?.message || 'Unknown error';
+      
+      console.log(`YouTube API test failed with status ${status}: ${errorMessage}`);
+      
+      // Handle specific error types
+      if (status === 403) {
+        // Could be quota exceeded, disabled API, or access restricted
+        if (errorMessage.includes('quota')) {
+          return { valid: true, message: "YouTube API key is valid but quota exceeded" };
+        }
+        if (errorMessage.includes('disabled') || errorMessage.includes('not been used')) {
+          return { valid: false, message: `YouTube Data API v3 is not enabled for this project: ${errorMessage}` };
+        }
+        if (errorMessage.includes('referer') || errorMessage.includes('blocked')) {
+          return { valid: false, message: `YouTube API key access is restricted: ${errorMessage}` };
+        }
+        return { valid: false, message: `YouTube API access forbidden: ${errorMessage}` };
       }
       
       if (status === 401) {
-        return { valid: false, message: `YouTube API authentication error: ${status} - ${errorMessage}` };
+        return { valid: false, message: `YouTube API authentication error - invalid key: ${errorMessage}` };
       }
 
-      // For parameter errors or other non-auth issues, consider the key potentially valid
       if (status === 400) {
-        return { valid: true, message: `YouTube API key appears valid (parameter error encountered during test)` };
+        return { valid: false, message: `YouTube API bad request: ${errorMessage}` };
       }
 
-      // For other errors, don't mark as failed - could be temporary
-      return { valid: true, message: `YouTube API key status uncertain due to: ${status} - ${errorMessage}` };
+      // For other errors, mark as failed to be safe
+      return { valid: false, message: `YouTube API test failed: ${status} - ${errorMessage}` };
     }
   } catch (error) {
-    // Network errors or timeouts - don't mark key as failed
-    return { valid: true, message: `YouTube API test inconclusive due to network error: ${error.message}` };
+    // Network errors or timeouts - mark as failed for now
+    console.error('YouTube API test network error:', error);
+    return { valid: false, message: `YouTube API test failed due to network error: ${error.message}` };
   }
 };
 

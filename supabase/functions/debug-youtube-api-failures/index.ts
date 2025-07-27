@@ -39,8 +39,8 @@ serve(async (req) => {
       console.log(`🧪 Testing key: ${testKey.id.substring(0, 8)}...`)
       
       try {
-        // בדיקה פשוטה של YouTube API
-        const testUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet&id=UCBJycsmduvYEL83R_U4JriQ&key=${testKey.api_key}`
+        // בדיקה פשוטה של YouTube API עם endpoint תקין
+        const testUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet&chart=mostPopular&maxResults=1&key=${testKey.api_key}`
         
         const testResponse = await fetch(testUrl)
         const testResult = await testResponse.json()

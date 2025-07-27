@@ -159,79 +159,93 @@ Deno.serve(async (req) => {
 
 async function testYouTubeApiKey(apiKey: string): Promise<{ shouldRecover: boolean; message: string }> {
   try {
-    // Use a proper YouTube API endpoint with correct parameters
-    const response = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=id&mine=true&key=${apiKey}`, {
+    // Use a proper YouTube API endpoint - most popular videos
+    const response = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&chart=mostPopular&maxResults=1&key=${apiKey}`, {
       method: 'GET',
     });
 
-    if (response.ok) {
-      return { 
-        shouldRecover: true, 
-        message: 'API key is valid and working correctly' 
-      };
-    }
+    const data = await response.json();
 
-    // Parse error response
-    let errorData: any = {};
-    try {
-      errorData = await response.json();
-    } catch {
-      errorData = { error: { message: await response.text() } };
+    if (response.ok) {
+      // Check if we got valid data back
+      if (data?.items && Array.isArray(data.items)) {
+        return { 
+          shouldRecover: true, 
+          message: 'API key is valid and working perfectly' 
+        };
+      } else {
+        return { 
+          shouldRecover: true, 
+          message: 'API key is valid but returned unexpected data format' 
+        };
+      }
     }
 
     const status = response.status;
-    const errorMessage = errorData.error?.message || 'Unknown error';
-    const errorReason = errorData.error?.errors?.[0]?.reason;
+    const errorMessage = data?.error?.message || 'Unknown error';
+    
+    console.log(`YouTube API recovery test failed with status ${status}: ${errorMessage}`);
 
     // Classify the error
     if (status === 401) {
       return { 
         shouldRecover: false, 
-        message: `Authentication failed: Invalid API key` 
+        message: `Authentication failed: Invalid API key - ${errorMessage}` 
       };
     }
 
     if (status === 403) {
-      if (errorReason === 'quotaExceeded' || errorMessage.includes('quota')) {
-        return { 
-          shouldRecover: true, 
-          message: 'API key valid but quota exceeded (temporary issue)' 
-        };
-      }
-      
-      if (errorMessage.includes('API key not valid') || errorMessage.includes('forbidden')) {
+      // YouTube Data API is not enabled
+      if (errorMessage.includes('disabled') || errorMessage.includes('not been used')) {
         return { 
           shouldRecover: false, 
-          message: 'API key is invalid or access forbidden' 
+          message: `YouTube Data API v3 is not enabled for this project: ${errorMessage}` 
         };
       }
       
-      // Other 403 errors might be temporary permission issues
+      // Referer restrictions
+      if (errorMessage.includes('referer') || errorMessage.includes('blocked')) {
+        return { 
+          shouldRecover: false, 
+          message: `API key access is restricted: ${errorMessage}` 
+        };
+      }
+      
+      // Quota exceeded - key is valid but temporarily limited
+      if (errorMessage.includes('quota')) {
+        return { 
+          shouldRecover: true, 
+          message: 'API key valid but quota exceeded (will reset)' 
+        };
+      }
+      
+      // Other 403 errors - be conservative
       return { 
-        shouldRecover: true, 
-        message: 'API key appears valid, permission issue might be temporary' 
+        shouldRecover: false, 
+        message: `Access forbidden: ${errorMessage}` 
       };
     }
 
     if (status === 400) {
-      // Parameter errors during testing don't indicate invalid keys
+      // Bad request - don't recover as this indicates a real API issue
       return { 
-        shouldRecover: true, 
-        message: 'API key appears valid (test parameter error)' 
+        shouldRecover: false, 
+        message: `Bad request error: ${errorMessage}` 
       };
     }
 
-    // For other errors (5xx, etc.), assume key might be valid
+    // For other errors (5xx, etc.), be conservative and don't recover
     return { 
-      shouldRecover: true, 
-      message: `API key status uncertain (${status}: ${errorMessage})` 
+      shouldRecover: false, 
+      message: `API test failed: ${status} - ${errorMessage}` 
     };
 
   } catch (error) {
-    // Network errors - assume key might be valid
+    // Network errors - don't recover to be safe
+    console.error('YouTube API recovery test error:', error);
     return { 
-      shouldRecover: true, 
-      message: `Network error during test, key might be valid: ${error.message}` 
+      shouldRecover: false, 
+      message: `Network error during test: ${error.message}` 
     };
   }
 }
