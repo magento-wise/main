@@ -107,7 +107,7 @@ export const CompactPublishingQueue: React.FC = () => {
         article_id: article.id.toString(),
         customer_id: article.customer_id,
         user_id: user?.id || '',
-        scheduled_date: article.scheduled_publish_date || article.final_approval_at || article.created_at,
+        scheduled_date: article.scheduled_publish_date || null, // Only use scheduled_publish_date, not fallback
         publish_method: article.auto_publish_enabled ? 'auto' : 'manual',
         status: 'pending',
         created_at: article.final_approval_at || article.created_at,

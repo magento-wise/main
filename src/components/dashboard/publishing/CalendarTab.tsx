@@ -119,14 +119,14 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
         onReschedule(draggableId, scheduleDate.toISOString());
         
         toast({
-          title: "מאמר תוזמן בהצלחה",
-          description: `"${item.article.title}" תוזמן ל-${moment(scheduleDate).format('DD/MM/YYYY בשעה HH:mm')}`
+          title: "Article Scheduled Successfully",
+          description: `"${item.article.title}" scheduled for ${moment(scheduleDate).format('MMM DD, YYYY at h:mm A')}`
         });
       } catch (error) {
         console.error('Error scheduling:', error);
         toast({
-          title: "שגיאה",
-          description: "נכשל בתיזמון המאמר",
+          title: "Error",
+          description: "Failed to schedule article",
           variant: "destructive"
         });
       }
@@ -174,7 +174,7 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
                 <div className="text-center">
                   <div className="text-sm text-gray-400">{weekDays[index]}</div>
                   <div className="text-lg font-semibold text-white">{date.getDate()}</div>
-                  {isToday && <div className="text-xs text-blue-400">היום</div>}
+                  {isToday && <div className="text-xs text-blue-400">Today</div>}
                 </div>
               </CardHeader>
               <CardContent className="space-y-2">
@@ -222,7 +222,7 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
                       {dayItems.length === 0 && (
                         <div className="flex flex-col items-center justify-center h-24 text-gray-400 border-2 border-dashed border-[#333] rounded-lg">
                           <Plus className="w-6 h-6 mb-1" />
-                          <span className="text-xs">גרור לכאן</span>
+                          <span className="text-xs">Drop here</span>
                         </div>
                       )}
                     </div>
@@ -290,7 +290,7 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
             <CardHeader>
               <CardTitle className="text-white flex items-center gap-2">
                 <Layers className="w-5 h-5" />
-                מאמרים לא מתוזמנים ({unscheduledItems.length})
+                Unscheduled Articles ({unscheduledItems.length})
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -332,9 +332,9 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
                                   {item.article.video_title}
                                 </p>
                                 <div className="flex items-center gap-2 mt-1">
-                                  <Badge variant="secondary" className="text-xs">
-                                    מוכן
-                                  </Badge>
+                                                    <Badge variant="secondary" className="text-xs">
+                    Ready
+                  </Badge>
                                   <Button
                                     size="sm"
                                     variant="ghost"
@@ -354,7 +354,7 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
                     {unscheduledItems.length === 0 && (
                       <div className="text-center py-8 text-gray-400">
                         <CalendarIcon className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                        <p className="text-sm">כל המאמרים מתוזמנים</p>
+                        <p className="text-sm">All articles are scheduled</p>
                       </div>
                     )}
                   </div>
@@ -366,20 +366,20 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
           {/* Status Legend */}
           <Card className="bg-[#1A1A1A] border-[#333]">
             <CardHeader>
-              <CardTitle className="text-white text-sm">מצב מאמרים</CardTitle>
+              <CardTitle className="text-white text-sm">Article Status</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 bg-purple-500 rounded"></div>
-                <span className="text-white text-sm">מוכן לפרסום</span>
+                <span className="text-white text-sm">Ready to Publish</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 bg-blue-500 rounded"></div>
-                <span className="text-white text-sm">מתוזמן</span>
+                <span className="text-white text-sm">Scheduled</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 bg-green-500 rounded"></div>
-                <span className="text-white text-sm">פורסם</span>
+                <span className="text-white text-sm">Published</span>
               </div>
             </CardContent>
           </Card>
@@ -392,7 +392,7 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
               <div className="flex items-center justify-between">
                 <CardTitle className="text-white flex items-center gap-2">
                   <CalendarIcon className="w-5 h-5" />
-                  לוח פרסום
+                  Publishing Calendar
                 </CardTitle>
                 <div className="flex items-center gap-2">
                   <Button
@@ -401,7 +401,7 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
                     onClick={() => setShowMonthly(!showMonthly)}
                     className="border-[#333] text-white hover:bg-[#262626]"
                   >
-                    {showMonthly ? 'שבועי' : 'חודשי'} תצוגה
+                    {showMonthly ? 'Weekly' : 'Monthly'} View
                   </Button>
                 </div>
               </div>
