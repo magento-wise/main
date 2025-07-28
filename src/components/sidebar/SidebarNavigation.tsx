@@ -83,11 +83,11 @@ export function SidebarNavigation() {
             <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300 text-green-500">
               DEVELOPER TOOLS
             </SidebarGroupLabel>
-                              <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
-                    <p className="text-xs text-green-400 px-2 py-1 font-medium">
-                      {new Date().toLocaleDateString()} {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} - Disabled YouTube API Monitoring
-                    </p>
-                  </div>
+            <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
+              <p className="text-xs text-green-400 px-2 py-1 font-medium">
+                {new Date().toLocaleDateString()} {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} - Channel Manager: Replace Emoji with Flat White Icons
+              </p>
+            </div>
             <SidebarGroupContent>
               <SidebarMenu>
 
