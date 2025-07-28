@@ -81,7 +81,7 @@ export function SidebarNavigation() {
         <>
           <SidebarGroup>
             <SidebarGroupLabel className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300 text-green-500">
-              {VERSION_CONFIG.title} - {VERSION_CONFIG.currentIssue}
+              DEVELOPER TOOLS
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
