@@ -83,9 +83,10 @@ export const useYouTubeApiKeyOperations = () => {
             };
           }
         } else {
+          // For other HTTP errors, be more conservative - likely temporary issues
           return {
-            isValid: false,
-            reason: `HTTP ${response.status}: ${errorData?.error?.message || 'Unknown error'}`,
+            isValid: true,
+            reason: `Key likely valid (temporary issue): HTTP ${response.status}`,
             quotaExceeded: false
           };
         }

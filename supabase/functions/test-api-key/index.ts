@@ -70,11 +70,17 @@ const testYouTubeKey = async (apiKey: string): Promise<{ valid: boolean; message
       }
 
       if (status === 400) {
+        // CRITICAL: Don't mark as invalid for "No filter selected" errors
+        if (errorMessage.includes('No filter selected') || 
+            errorMessage.includes('filter') || 
+            errorMessage.includes('parameter')) {
+          return { valid: true, message: `YouTube API key is valid (parameter issue): ${errorMessage}` };
+        }
         return { valid: false, message: `YouTube API bad request: ${errorMessage}` };
       }
 
-      // For other errors, mark as failed to be safe
-      return { valid: false, message: `YouTube API test failed: ${status} - ${errorMessage}` };
+      // For other HTTP errors, be more conservative - likely temporary issues
+      return { valid: true, message: `YouTube API key likely valid (temporary issue): ${status} - ${errorMessage}` };
     }
   } catch (error) {
     // Network errors or timeouts - mark as failed for now

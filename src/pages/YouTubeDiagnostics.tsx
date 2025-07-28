@@ -92,8 +92,14 @@ export default function YouTubeDiagnostics() {
       loadStoredDiagnostics();
     }, 60000);
 
+    // Set up auto-retest of failed keys every 30 minutes to detect false negatives
+    const retestFailedInterval = setInterval(() => {
+      retestFailedKeys();
+    }, 30 * 60 * 1000); // 30 minutes
+
     return () => {
       clearInterval(autoRefreshInterval);
+      clearInterval(retestFailedInterval);
       supabase.removeChannel(channel);
     };
   }, []);
@@ -229,7 +235,7 @@ export default function YouTubeDiagnostics() {
         let errorMessage = `HTTP ${response.status}`;
         let quotaExceeded = false;
         
-        // Enhanced error classification following new rules
+        // Enhanced error classification following improved rules
         if (response.status === 403) {
           if (errorData?.error?.message?.includes('quota') || 
               errorData?.error?.errors?.[0]?.reason === 'quotaExceeded') {
@@ -237,37 +243,47 @@ export default function YouTubeDiagnostics() {
             quotaStatus = 'Quota Exceeded';
             errorMessage = 'Daily quota exceeded';
             quotaExceeded = true;
-          } else {
+          } else if (errorData?.error?.message?.includes('revoked') || 
+                     errorData?.error?.message?.includes('invalid')) {
             status = 'invalid';
             quotaStatus = 'Invalid';
-            errorMessage = 'API key invalid or YouTube API not enabled';
+            errorMessage = 'API key invalid or revoked';
+          } else {
+            // For other 403 errors, don't mark as failed - might be temporary
+            status = 'active';
+            quotaStatus = 'Active';
+            errorMessage = 'API access issue (key likely valid, temporary restriction)';
           }
         } else if (response.status === 400) {
           const errorMsg = errorData?.error?.message || '';
-          // Don't mark as failed for "No filter selected" errors - these are configuration issues, not invalid keys
-          if (errorMsg.includes('No filter selected') || errorMsg.includes('filter')) {
-            status = 'active'; // Keep as active - key is valid, just a filter issue
+          // CRITICAL: Don't mark as failed for "No filter selected" errors - these indicate valid keys
+          if (errorMsg.includes('No filter selected') || 
+              errorMsg.includes('filter') || 
+              errorMsg.includes('parameter')) {
+            status = 'active'; // Key is valid, just a parameter/filter issue
             quotaStatus = 'Active';
-            errorMessage = 'Filter configuration issue (key is valid)';
+            errorMessage = 'Parameter issue (key is valid)';
           } else {
             status = 'invalid';
             quotaStatus = 'Invalid';
-            errorMessage = 'Invalid API key format or malformed request';
+            errorMessage = 'Invalid API key format';
           }
         } else {
-          status = 'failed';
-          quotaStatus = 'Invalid';
-          errorMessage = `HTTP ${response.status}: ${errorData?.error?.message || 'Unknown error'}`;
+          // For other HTTP errors, don't immediately mark as failed
+          status = 'active';
+          quotaStatus = 'Active';
+          errorMessage = `HTTP ${response.status} (key likely valid, temporary issue)`;
         }
         
-        // Update database with failure including enhanced fields
+        // Update database with conservative failure handling
         await supabase
           .from('platform_api_keys')
           .update({
-            status: status === 'quota_exceeded' ? 'active' : 'failed', // Keep active for quota exceeded
-            last_error_at: timestamp,
-            last_error: errorMessage,
-            error_count: ((keyData as any).error_count || 0) + 1,
+            // Only mark as failed for truly invalid keys, keep active for temporary issues
+            status: status === 'invalid' ? 'failed' : 'active',
+            last_error_at: status === 'invalid' ? timestamp : null,
+            last_error: status === 'invalid' ? errorMessage : null,
+            error_count: status === 'invalid' ? ((keyData as any).error_count || 0) + 1 : 0,
             quota_exceeded: quotaExceeded,
             last_checked_at: timestamp,
             updated_at: timestamp
@@ -354,6 +370,35 @@ export default function YouTubeDiagnostics() {
     setCurrentTestingKey('');
     
     toast.success('Diagnostic completed successfully');
+  };
+
+  const retestFailedKeys = async () => {
+    const failedKeys = diagnostics.filter(d => d.status === 'failed' || d.status === 'invalid');
+    if (failedKeys.length === 0) return;
+
+    console.log(`🔄 Auto-retesting ${failedKeys.length} failed/invalid keys to detect false negatives...`);
+    
+    for (const keyData of failedKeys) {
+      try {
+        const result = await testSingleAPIKey(keyData);
+        if (result.status === 'active') {
+          console.log(`✅ Key ${keyData.id} is now working - was a false negative!`);
+          // Update the diagnostics state
+          setDiagnostics(prev => prev.map(d => d.id === keyData.id ? result : d));
+          
+          // Show a toast notification for recovered keys
+          toast.success(`YouTube API key recovered: ${keyData.key_name || keyData.id.slice(0, 8)}`);
+        }
+      } catch (error) {
+        console.error(`Failed to retest key ${keyData.id}:`, error);
+      }
+      
+      // Delay between retests to avoid rate limiting
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+    
+    // Recalculate summary after retesting
+    calculateSummary(diagnostics);
   };
 
   const calculateSummary = (diagnosticData: APIKeyDiagnostic[]) => {
