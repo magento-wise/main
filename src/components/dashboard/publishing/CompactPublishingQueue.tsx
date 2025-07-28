@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { CompactArticleCard } from './CompactArticleCard';
 import { CalendarTab } from './CalendarTab';
+import { EmergencyStopButton } from './EmergencyStopButton';
 import { useArticlePublishing } from '@/hooks/useArticlePublishing';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -74,6 +75,7 @@ export const CompactPublishingQueue: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('queue');
   const [hasWordPressCredentials, setHasWordPressCredentials] = useState(false);
+  const [isPublishingPaused, setIsPublishingPaused] = useState(false);
   const { publishArticle, isPublishing, isArticlePublishing } = useArticlePublishing();
 
   useEffect(() => {
@@ -97,7 +99,7 @@ export const CompactPublishingQueue: React.FC = () => {
         .from('articles')
         .select('*')
         .eq('customer_id', customerData.id)
-        .or('workflow_stage.eq.publishing,workflow_stage.eq.queued_for_publishing')
+        .or('workflow_stage.eq.publishing,workflow_stage.eq.queued_for_publishing,workflow_stage.eq.paused')
         .order('final_approval_at', { ascending: true });
 
       if (error) throw error;
@@ -445,6 +447,13 @@ export const CompactPublishingQueue: React.FC = () => {
               <Send className="w-4 h-4 mr-2" />
               Publish First
             </Button>
+            
+            {/* Emergency Stop Button */}
+            <EmergencyStopButton
+              isPaused={isPublishingPaused}
+              onTogglePause={setIsPublishingPaused}
+              disabled={filteredItems.length === 0}
+            />
           </div>
 
           {/* Bulk Selection Bar */}
@@ -501,9 +510,9 @@ export const CompactPublishingQueue: React.FC = () => {
               </p>
             </div>
           ) : (
-            <div className={`grid gap-3 ${
+            <div className={`grid gap-4 ${
               viewMode === 'grid' 
-                ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' 
+                ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5' 
                 : 'grid-cols-1'
             }`}>
               {filteredItems.map((item) => (
@@ -512,7 +521,7 @@ export const CompactPublishingQueue: React.FC = () => {
                   id={item.id}
                   title={item.article.title}
                   thumbnail={item.article.featured_image_url || undefined}
-                  status={item.status === 'pending' ? 'ready' : item.status as any}
+                  status={item.article.workflow_stage === 'paused' ? 'paused' : item.status === 'pending' ? 'ready' : item.status as any}
                   addedAt={new Date(item.created_at)}
                   isSelected={selectedItems.includes(item.id)}
                   isPublishing={isArticlePublishing(item.id)}

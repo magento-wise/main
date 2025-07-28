@@ -15,7 +15,7 @@ interface CompactArticleCardProps {
   id: string;
   title: string;
   thumbnail?: string;
-  status: 'ready' | 'scheduled' | 'processing' | 'error' | 'draft';
+  status: 'ready' | 'scheduled' | 'processing' | 'error' | 'draft' | 'paused';
   addedAt: Date;
   isSelected: boolean;
   isPublishing?: boolean;
@@ -68,6 +68,13 @@ export const CompactArticleCard: React.FC<CompactArticleCardProps> = ({
         return { 
           label: 'Draft', 
           color: 'bg-gray-500', 
+          icon: Pause,
+          textColor: 'text-white'
+        };
+      case 'paused':
+        return { 
+          label: 'Paused', 
+          color: 'bg-red-500', 
           icon: Pause,
           textColor: 'text-white'
         };
