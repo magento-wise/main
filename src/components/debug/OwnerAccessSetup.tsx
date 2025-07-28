@@ -6,6 +6,8 @@ import { CheckCircle, Crown, AlertTriangle, RefreshCw, User } from 'lucide-react
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 interface OwnerSetupStatus {
   currentUser: any;
@@ -19,6 +21,7 @@ export const OwnerAccessSetup: React.FC = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<OwnerSetupStatus | null>(null);
+  const [manualUserId, setManualUserId] = useState('');
 
   const OWNER_EMAIL = 'yacov@ygl.co.il';
 
@@ -33,16 +36,21 @@ export const OwnerAccessSetup: React.FC = () => {
         setupComplete: false
       };
 
-      // Find the owner user by email from auth.users (if accessible) or use a different approach
-      // For now, we'll check if the current user is the owner
-      if (user && user.email === OWNER_EMAIL) {
-        setupStatus.ownerUserId = user.id;
+      // Try to find the owner user by email in the customers table
+      const { data: ownerCustomer, error: customerError } = await supabase
+        .from('customers')
+        .select('user_id, email')
+        .eq('email', OWNER_EMAIL)
+        .single();
+
+      if (!customerError && ownerCustomer) {
+        setupStatus.ownerUserId = ownerCustomer.user_id;
         
         // Check if owner config exists
         const { data: ownerConfig, error: configError } = await supabase
           .from('owner_config')
           .select('*')
-          .eq('owner_user_id', user.id)
+          .eq('owner_user_id', ownerCustomer.user_id)
           .limit(1);
 
         if (!configError && ownerConfig && ownerConfig.length > 0) {
@@ -50,9 +58,7 @@ export const OwnerAccessSetup: React.FC = () => {
           setupStatus.setupComplete = true;
         }
       } else {
-        // If current user is not the owner, we'll need to find the owner user ID
-        // This might require admin access or a different approach
-        console.log('Current user is not the owner, need alternative approach');
+        console.log('Owner user not found in customers table. You may need to create the user first.');
       }
 
       setStatus(setupStatus);
@@ -65,8 +71,10 @@ export const OwnerAccessSetup: React.FC = () => {
   };
 
   const setupOwnerAccess = async () => {
-    if (!status?.ownerUserId) {
-      toast.error('Owner user not found');
+    const userIdToUse = status?.ownerUserId || manualUserId;
+    
+    if (!userIdToUse) {
+      toast.error('Owner user not found. Please provide a user ID manually.');
       return;
     }
 
@@ -75,7 +83,7 @@ export const OwnerAccessSetup: React.FC = () => {
       const { error } = await supabase
         .from('owner_config')
         .insert({
-          owner_user_id: status.ownerUserId,
+          owner_user_id: userIdToUse,
           system_status: 'active',
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
@@ -90,6 +98,39 @@ export const OwnerAccessSetup: React.FC = () => {
       }
     } catch (error) {
       console.error('Error in setup:', error);
+      toast.error('Error setting up owner access');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const setupManualOwnerAccess = async () => {
+    if (!manualUserId.trim()) {
+      toast.error('Please enter a valid user ID');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { error } = await supabase
+        .from('owner_config')
+        .insert({
+          owner_user_id: manualUserId.trim(),
+          system_status: 'active',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        });
+
+      if (error) {
+        console.error('Error setting up manual owner access:', error);
+        toast.error('Failed to set up owner access: ' + error.message);
+      } else {
+        toast.success('Manual owner access set up successfully');
+        setManualUserId('');
+        await checkOwnerStatus(); // Refresh status
+      }
+    } catch (error) {
+      console.error('Error in manual setup:', error);
       toast.error('Error setting up owner access');
     } finally {
       setLoading(false);
@@ -174,6 +215,50 @@ export const OwnerAccessSetup: React.FC = () => {
           </div>
           {getStatusBadge(status?.setupComplete || false)}
         </div>
+
+        {/* Manual Setup Section */}
+        {status && !status.setupComplete && !status.ownerUserId && (
+          <Card className="bg-yellow-900/20 border-yellow-700/30">
+            <CardContent className="p-4">
+              <h3 className="font-semibold text-yellow-300 mb-2">Manual Setup Required</h3>
+              <div className="text-sm text-yellow-200 space-y-3">
+                <p>yacov@ygl.co.il not found automatically. Please provide the user ID manually:</p>
+                
+                <div className="flex gap-3 items-end">
+                  <div className="flex-1">
+                    <Label htmlFor="manual-user-id" className="text-white text-xs">User ID for yacov@ygl.co.il</Label>
+                    <Input
+                      id="manual-user-id"
+                      type="text"
+                      placeholder="Enter user ID (e.g., 12345678-1234-1234-1234-123456789012)"
+                      value={manualUserId}
+                      onChange={(e) => setManualUserId(e.target.value)}
+                      className="bg-gray-700/50 border-gray-600 text-white placeholder:text-gray-400 focus:border-blue-500"
+                    />
+                  </div>
+                  <Button 
+                    onClick={setupManualOwnerAccess}
+                    disabled={loading || !manualUserId.trim()}
+                    className="bg-yellow-600 hover:bg-yellow-700 text-white"
+                  >
+                    <Crown className="w-4 h-4 mr-2" />
+                    Setup Manual Access
+                  </Button>
+                </div>
+                
+                <div className="mt-3 p-2 bg-yellow-900/30 rounded text-xs border border-yellow-700/30">
+                  <strong>How to find the User ID:</strong><br/>
+                  <ol className="list-decimal list-inside space-y-1 mt-1">
+                    <li>Log in as yacov@ygl.co.il</li>
+                    <li>Check the browser console or network tab</li>
+                    <li>Look for user ID in API responses</li>
+                    <li>Or check the database directly</li>
+                  </ol>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Action Buttons */}
         <div className="flex gap-3">
