@@ -41,6 +41,7 @@ import MonitoringStrip from '@/components/dashboard/MonitoringStrip';
 import { PublishingTest } from '@/components/admin/queue/PublishingTest';
 import { SimplePublishTest } from '@/components/SimplePublishTest';
 import { NewSuggestionsDiagnostic } from '@/components/debug/NewSuggestionsDiagnostic';
+import { YouTubeKeyManager } from '@/components/debug/YouTubeKeyManager';
 
 interface DashboardStats {
   totalArticles: number;
@@ -610,6 +611,9 @@ const Dashboard = () => {
 
         {/* New Suggestions Diagnostic */}
         <NewSuggestionsDiagnostic />
+
+        {/* YouTube API Key Manager */}
+        <YouTubeKeyManager />
       </div>
     </div>
   );
