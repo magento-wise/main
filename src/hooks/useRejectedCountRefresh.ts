@@ -23,7 +23,7 @@ export const useRejectedCountRefresh = () => {
 
       if (!customer) return;
 
-      // Count rejected articles and previews
+      // Count rejected articles and previews for the current user's customer
       const [articlesResponse, previewsResponse] = await Promise.all([
         supabase
           .from('articles')
@@ -52,7 +52,8 @@ export const useRejectedCountRefresh = () => {
         previewsCount,
         totalCount,
         customerId: customer.id,
-        userId: user.id
+        userId: user.id,
+        debug: 'Count hook executing'
       });
 
       // Dispatch a custom event to notify SystemHealthIndicator

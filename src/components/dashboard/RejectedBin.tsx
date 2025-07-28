@@ -105,6 +105,15 @@ export const RejectedBin: React.FC<RejectedBinProps> = ({ isOpen, onClose, onRef
         }))
       ].sort((a, b) => new Date(b.rejected_at).getTime() - new Date(a.rejected_at).getTime());
 
+      console.log('🗑️ RejectedBin fetched items:', {
+        articlesCount: articles?.length || 0,
+        previewsCount: previews?.length || 0,
+        totalItems: combinedItems.length,
+        customerId: customer.id,
+        userId: user.id,
+        debug: 'RejectedBin component'
+      });
+
       setRejectedItems(combinedItems);
     } catch (error) {
       console.error('Error fetching rejected items:', error);
