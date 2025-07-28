@@ -1054,7 +1054,7 @@ const ChannelCard = ({
         channelId={channel.id}
         channelName={channel.channel_name}
         customerId={channel.customer_id}
-        onVideoProcessed={() => {
+        onRefresh={() => {
           // Refresh the channel data when a video is processed
           loadProcessedVideosCount();
           estimateVideoCount();
