@@ -20,9 +20,11 @@ import {
   Layers,
   Filter,
   Move,
-  Plus
+  Plus,
+  Send,
+  Trash2
 } from 'lucide-react';
-import 'react-big-calendar/lib/css/react-big-calendar.css';
+// CSS is imported globally in index.css
 
 const localizer = momentLocalizer(moment);
 
@@ -92,8 +94,19 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
       const item = unscheduledItems.find(item => item.id === draggableId);
       if (!item) return;
 
-      // Schedule for today at current time
-      const scheduleDate = new Date();
+      // Get the target date from the destination
+      let scheduleDate: Date;
+      
+      if (destination.droppableId.startsWith('day-')) {
+        // Extract day index from droppableId (e.g., "day-0" -> 0)
+        const dayIndex = parseInt(destination.droppableId.split('-')[1]);
+        scheduleDate = new Date();
+        scheduleDate.setDate(scheduleDate.getDate() + dayIndex);
+        scheduleDate.setHours(9, 0, 0, 0); // Set to 9 AM
+      } else {
+        // Default to today at current time
+        scheduleDate = new Date();
+      }
       
       try {
         const { error } = await supabase
@@ -106,14 +119,14 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
         onReschedule(draggableId, scheduleDate.toISOString());
         
         toast({
-          title: "Article Scheduled",
-          description: `"${item.article.title}" scheduled for ${moment(scheduleDate).format('MMM DD, YYYY at h:mm A')}`
+          title: "מאמר תוזמן בהצלחה",
+          description: `"${item.article.title}" תוזמן ל-${moment(scheduleDate).format('DD/MM/YYYY בשעה HH:mm')}`
         });
       } catch (error) {
         console.error('Error scheduling:', error);
         toast({
-          title: "Error",
-          description: "Failed to schedule article",
+          title: "שגיאה",
+          description: "נכשל בתיזמון המאמר",
           variant: "destructive"
         });
       }
@@ -129,10 +142,10 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
     }
   };
 
-  // Weekly view (original)
+  // Weekly view with drag & drop
   const getWeeklyView = () => {
     const today = new Date();
-    const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const weekDays = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
     
     const weekDates = Array.from({ length: 7 }, (_, i) => {
       const date = new Date(today);
@@ -156,12 +169,12 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
           const isToday = date.toDateString() === today.toDateString();
           
           return (
-            <Card key={index} className={`bg-white/5 border-white/10 min-h-[200px] ${isToday ? 'ring-2 ring-blue-400' : ''}`}>
+            <Card key={index} className={`bg-[#1A1A1A] border-[#333] min-h-[200px] ${isToday ? 'ring-2 ring-blue-400' : ''}`}>
               <CardHeader className="pb-2">
                 <div className="text-center">
-                  <div className="text-sm text-white/60">{weekDays[index]}</div>
+                  <div className="text-sm text-gray-400">{weekDays[index]}</div>
                   <div className="text-lg font-semibold text-white">{date.getDate()}</div>
-                  {isToday && <div className="text-xs text-blue-400">Today</div>}
+                  {isToday && <div className="text-xs text-blue-400">היום</div>}
                 </div>
               </CardHeader>
               <CardContent className="space-y-2">
@@ -179,7 +192,7 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
                               ref={provided.innerRef}
                               {...provided.draggableProps}
                               {...provided.dragHandleProps}
-                              className={`p-2 rounded-lg cursor-move border border-white/10 ${getStatusColor(item.status)} bg-opacity-20 hover:bg-opacity-30 transition-all mb-2 ${
+                              className={`p-2 rounded-lg cursor-move border border-[#333] ${getStatusColor(item.status)} bg-opacity-20 hover:bg-opacity-30 transition-all mb-2 ${
                                 snapshot.isDragging ? 'opacity-50' : ''
                               }`}
                             >
@@ -197,7 +210,7 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
                                   className="h-6 px-2 text-xs text-white/60 hover:text-white"
                                   onClick={() => onPublishNow([item.id])}
                                 >
-                                  Publish
+                                  <Send className="w-3 h-3" />
                                 </Button>
                               </div>
                             </div>
@@ -207,9 +220,9 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
                       {provided.placeholder}
                       
                       {dayItems.length === 0 && (
-                        <div className="flex flex-col items-center justify-center h-24 text-white/40 border-2 border-dashed border-white/20 rounded-lg">
+                        <div className="flex flex-col items-center justify-center h-24 text-gray-400 border-2 border-dashed border-[#333] rounded-lg">
                           <Plus className="w-6 h-6 mb-1" />
-                          <span className="text-xs">Drop here</span>
+                          <span className="text-xs">גרור לכאן</span>
                         </div>
                       )}
                     </div>
@@ -249,7 +262,7 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
     };
 
     return (
-      <div className="h-96 bg-white rounded-lg">
+      <div className="h-96 bg-[#1A1A1A] rounded-lg">
         <Calendar
           localizer={localizer}
           events={events}
@@ -273,11 +286,11 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
       <div className="flex gap-6 h-full">
         {/* Unscheduled Articles Sidebar */}
         <div className="w-80 space-y-4">
-          <Card className="bg-white/5 backdrop-blur-md border-white/10">
+          <Card className="bg-[#1A1A1A] border-[#333]">
             <CardHeader>
               <CardTitle className="text-white flex items-center gap-2">
                 <Layers className="w-5 h-5" />
-                Unscheduled Articles ({unscheduledItems.length})
+                מאמרים לא מתוזמנים ({unscheduledItems.length})
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -295,16 +308,22 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
                             ref={provided.innerRef}
                             {...provided.draggableProps}
                             {...provided.dragHandleProps}
-                            className={`p-3 bg-gray-800/50 rounded-lg border border-gray-600 hover:border-gray-500 transition cursor-move ${
+                            className={`p-3 bg-[#262626] rounded-lg border border-[#333] hover:border-[#444] transition cursor-move ${
                               snapshot.isDragging ? 'opacity-50' : ''
                             }`}
                           >
                             <div className="flex items-start gap-2">
-                              <img 
-                                src={item.article.featured_image_url || '/placeholder.svg'} 
-                                alt="" 
-                                className="w-12 h-12 rounded object-cover"
-                              />
+                              <div className="w-12 h-12 bg-[#333] rounded flex items-center justify-center">
+                                {item.article.featured_image_url ? (
+                                  <img 
+                                    src={item.article.featured_image_url} 
+                                    alt="" 
+                                    className="w-full h-full rounded object-cover"
+                                  />
+                                ) : (
+                                  <span className="text-gray-400 text-xs">📄</span>
+                                )}
+                              </div>
                               <div className="flex-1 min-w-0">
                                 <h4 className="text-white text-sm font-medium truncate">
                                   {item.article.title}
@@ -314,7 +333,7 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
                                 </p>
                                 <div className="flex items-center gap-2 mt-1">
                                   <Badge variant="secondary" className="text-xs">
-                                    Ready
+                                    מוכן
                                   </Badge>
                                   <Button
                                     size="sm"
@@ -322,7 +341,7 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
                                     className="p-1 h-6 text-gray-400 hover:text-white"
                                     onClick={() => onPublishNow([item.id])}
                                   >
-                                    <Upload className="w-3 h-3" />
+                                    <Send className="w-3 h-3" />
                                   </Button>
                                 </div>
                               </div>
@@ -335,7 +354,7 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
                     {unscheduledItems.length === 0 && (
                       <div className="text-center py-8 text-gray-400">
                         <CalendarIcon className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                        <p className="text-sm">All articles are scheduled</p>
+                        <p className="text-sm">כל המאמרים מתוזמנים</p>
                       </div>
                     )}
                   </div>
@@ -345,22 +364,22 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
           </Card>
 
           {/* Status Legend */}
-          <Card className="bg-white/5 backdrop-blur-md border-white/10">
+          <Card className="bg-[#1A1A1A] border-[#333]">
             <CardHeader>
-              <CardTitle className="text-white text-sm">Status Legend</CardTitle>
+              <CardTitle className="text-white text-sm">מצב מאמרים</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 bg-purple-500 rounded"></div>
-                <span className="text-white text-sm">Ready to Publish</span>
+                <span className="text-white text-sm">מוכן לפרסום</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 bg-blue-500 rounded"></div>
-                <span className="text-white text-sm">Scheduled</span>
+                <span className="text-white text-sm">מתוזמן</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 bg-green-500 rounded"></div>
-                <span className="text-white text-sm">Published</span>
+                <span className="text-white text-sm">פורסם</span>
               </div>
             </CardContent>
           </Card>
@@ -368,21 +387,21 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
 
         {/* Calendar View */}
         <div className="flex-1">
-          <Card className="bg-white/5 backdrop-blur-md border-white/10 h-full">
+          <Card className="bg-[#1A1A1A] border-[#333] h-full">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle className="text-white flex items-center gap-2">
                   <CalendarIcon className="w-5 h-5" />
-                  Publishing Calendar
+                  לוח פרסום
                 </CardTitle>
                 <div className="flex items-center gap-2">
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => setShowMonthly(!showMonthly)}
-                    className="border-white/10 text-white hover:bg-white/10"
+                    className="border-[#333] text-white hover:bg-[#262626]"
                   >
-                    {showMonthly ? 'Weekly' : 'Monthly'} View
+                    {showMonthly ? 'שבועי' : 'חודשי'} תצוגה
                   </Button>
                 </div>
               </div>

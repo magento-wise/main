@@ -25,6 +25,7 @@ import {
   Square
 } from 'lucide-react';
 import { CompactArticleCard } from './CompactArticleCard';
+import { CalendarTab } from './CalendarTab';
 import { useArticlePublishing } from '@/hooks/useArticlePublishing';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -324,6 +325,32 @@ export const CompactPublishingQueue: React.FC = () => {
     }
   };
 
+  const handleReschedule = async (itemId: string, newDate: string) => {
+    try {
+      const { error } = await supabase
+        .from('articles')
+        .update({ scheduled_publish_date: newDate })
+        .eq('id', itemId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Article Rescheduled",
+        description: "Article has been rescheduled successfully."
+      });
+
+      await fetchPublishingQueue();
+      await fetchStats();
+    } catch (error) {
+      console.error('Error rescheduling:', error);
+      toast({
+        title: "Error",
+        description: "Failed to reschedule article",
+        variant: "destructive"
+      });
+    }
+  };
+
   const handlePreview = (itemId: string) => {
     // TODO: Implement preview functionality
     console.log('Preview article:', itemId);
@@ -595,10 +622,10 @@ export const CompactPublishingQueue: React.FC = () => {
                   scheduledAt={item.scheduled_date ? new Date(item.scheduled_date) : undefined}
                   isSelected={selectedItems.includes(item.id)}
                   isPublishing={isArticlePublishing(item.id)}
-                  onSelect={handleSelectItem}
-                  onPublish={handlePublishNow}
+                  onSelect={(id) => handleSelectItem(id, !selectedItems.includes(id))}
+                  onPublish={(id) => handlePublishNow([id])}
                   onPreview={handlePreview}
-                  onRemove={handleRemoveFromQueue}
+                  onRemove={(id) => handleRemoveFromQueue([id])}
                   onMore={handleMore}
                 />
               ))}
@@ -609,8 +636,12 @@ export const CompactPublishingQueue: React.FC = () => {
 
       {/* Other Tab Content */}
       {activeTab === 'calendar' && (
-        <div className="mt-4 p-4 bg-[#1A1A1A] border border-[#333] rounded-lg">
-          <p className="text-white">Calendar view coming soon...</p>
+        <div className="mt-4">
+          <CalendarTab 
+            queueItems={filteredItems}
+            onReschedule={handleReschedule}
+            onPublishNow={handlePublishNow}
+          />
         </div>
       )}
 
