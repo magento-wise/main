@@ -14,6 +14,8 @@ import WordPressIntegrationPanel from '@/components/dev-tools/WordPressIntegrati
 import WordPressPostTester from '@/components/dev-tools/WordPressPostTester';
 import SecurityCheckPage from '@/components/security/SecurityCheckPage';
 import DeveloperOnlyFeature from '@/components/social/DeveloperOnlyFeature';
+import { YouTubeApiKeyDiagnostic } from '@/components/debug/YouTubeApiKeyDiagnostic';
+import { AccessDiagnostic } from '@/components/debug/AccessDiagnostic';
 
 interface ConnectionResult {
   success: boolean;
@@ -216,6 +218,12 @@ const DevTools = () => {
 
           {/* NEW: WordPress POST Tester */}
           <WordPressPostTester />
+
+          {/* NEW: YouTube API Key Diagnostic */}
+          <YouTubeApiKeyDiagnostic />
+
+          {/* NEW: Access Diagnostic */}
+          <AccessDiagnostic />
 
           {/* WordPress Simple Connection Test */}
           <Card className="bg-gray-800/50 backdrop-blur-md border-gray-700">

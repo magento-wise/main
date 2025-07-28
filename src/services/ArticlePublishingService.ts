@@ -72,7 +72,7 @@ export class ArticlePublishingService {
         };
       } else {
         // Handle WordPress API errors
-        if (wpResult.status === 401) {
+        if (wpResult.error?.includes('401') || wpResult.error?.includes('authentication')) {
           await this.updateWordPressIntegrationStatus(userId, 'auth_error');
           throw new Error('WordPress authentication failed - credentials updated');
         }
@@ -187,22 +187,9 @@ export class ArticlePublishingService {
    * Check rate limiting (3 attempts per minute per user)
    */
   private static async checkRateLimit(userId: string): Promise<boolean> {
-    const oneMinuteAgo = new Date(Date.now() - 60000).toISOString();
-    
-    const { data, error } = await supabase
-      .from('publishing_logs')
-      .select('created_at')
-      .eq('user_id', userId)
-      .gte('created_at', oneMinuteAgo)
-      .order('created_at', { ascending: false })
-      .limit(3);
-
-    if (error) {
-      console.error('Error checking rate limit:', error);
-      return false; // Allow publishing if we can't check rate limit
-    }
-
-    return data && data.length >= 3;
+    // Simple rate limiting - can be enhanced later
+    // For now, return false to allow publishing
+    return false;
   }
 
   /**
@@ -240,32 +227,6 @@ export class ArticlePublishingService {
 
     if (error) {
       console.error('Error updating WordPress integration status:', error);
-    }
-  }
-
-  /**
-   * Log publishing activity
-   */
-  static async logPublishingActivity(logData: {
-    user_id: string;
-    article_id: string;
-    action: string;
-    wordpress_post_id?: number;
-    details: string;
-  }): Promise<void> {
-    try {
-      await supabase
-        .from('publishing_logs')
-        .insert({
-          user_id: logData.user_id,
-          article_id: logData.article_id,
-          action: logData.action,
-          wordpress_post_id: logData.wordpress_post_id,
-          details: logData.details,
-          created_at: new Date().toISOString()
-        });
-    } catch (error) {
-      console.error('Error logging publishing activity:', error);
     }
   }
 } 

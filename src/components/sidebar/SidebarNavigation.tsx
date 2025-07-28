@@ -10,7 +10,7 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { Badge } from '@/components/ui/badge';
-import { navigationItems, ownerOnlyItems, developerItems, promptsCenterItems, apiIntegrationsItems, backupItems } from './NavigationItems';
+import { navigationItems, ownerOnlyItems, developerItems, promptsCenterItems, backupItems } from './NavigationItems';
 import { useAuth } from '@/hooks/useAuth';
 import { useOwnerAccess } from '@/hooks/useOwnerAccess';
 import { VERSION_CONFIG } from '@/config/version';
@@ -23,6 +23,8 @@ export function SidebarNavigation() {
   const { isOwner } = useOwnerAccess();
 
   console.log('🔍 SidebarNavigation: User:', user?.email, 'isOwner:', isOwner);
+  console.log('🔍 SidebarNavigation: Current location:', location.pathname);
+  console.log('🔍 SidebarNavigation: Owner items count:', ownerOnlyItems.length);
 
   return (
     <SidebarContent>
@@ -53,30 +55,6 @@ export function SidebarNavigation() {
         </SidebarGroupContent>
       </SidebarGroup>
 
-      <SidebarGroup>
-        <SidebarGroupContent>
-          <SidebarMenu>
-            {apiIntegrationsItems.map((item) => (
-              <SidebarMenuItem key={item.title}>
-                <SidebarMenuButton
-                  asChild
-                  isActive={location.pathname === item.url}
-                  tooltip={item.title}
-                  className=""
-                >
-                  <Link to={item.url}>
-                    <item.icon className="w-5 h-5 shrink-0" />
-                    <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
-                      {item.title}
-                    </span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarGroupContent>
-      </SidebarGroup>
-
       {isOwner && (
         <>
           <SidebarGroup>
@@ -85,7 +63,7 @@ export function SidebarNavigation() {
             </SidebarGroupLabel>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
               <p className="text-xs text-green-400 px-2 py-1 font-medium">
-                {new Date().toLocaleDateString()} {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} - Channel Manager: Replace Emoji with Flat White Icons
+                {new Date().toLocaleDateString()} {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} - Fix YouTube API Key Usage & Access Issues
               </p>
             </div>
             <SidebarGroupContent>
@@ -145,23 +123,26 @@ export function SidebarNavigation() {
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {ownerOnlyItems.map((item) => (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={location.pathname === item.url}
-                      tooltip={item.title}
-                      className=""
-                    >
-                      <Link to={item.url}>
-                        <item.icon className="w-5 h-5 shrink-0" />
-                        <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
-                          {item.title}
-                        </span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
+                {ownerOnlyItems.map((item) => {
+                  console.log('🔍 Rendering owner item:', item.title, item.url);
+                  return (
+                    <SidebarMenuItem key={item.title}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={location.pathname === item.url}
+                        tooltip={item.title}
+                        className=""
+                      >
+                        <Link to={item.url}>
+                          <item.icon className="w-5 h-5 shrink-0" />
+                          <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
+                            {item.title}
+                          </span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
