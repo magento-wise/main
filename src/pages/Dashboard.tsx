@@ -38,6 +38,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { HeaderRegenerateBanner } from '@/components/header/HeaderRegenerateBanner';
 import MonitoringStrip from '@/components/dashboard/MonitoringStrip';
+import { PublishingTest } from '@/components/admin/queue/PublishingTest';
 
 interface DashboardStats {
   totalArticles: number;
@@ -598,6 +599,9 @@ const Dashboard = () => {
             Account Settings
           </Button>
         </div>
+
+        {/* Publishing Test Component */}
+        <PublishingTest />
       </div>
     </div>
   );
