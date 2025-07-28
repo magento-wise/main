@@ -151,197 +151,198 @@ const DevTools = () => {
 
   return (
     <DeveloperOnlyFeature>
-      <div className="flex-1 flex flex-col">
-        <header className="h-16 border-b border-white/10 bg-slate-900/50 backdrop-blur-md flex items-center justify-between px-6">
+      <div className="min-h-screen bg-gradient-to-br from-black via-gray-900 to-gray-800 flex-1 flex flex-col">
+        <header className="h-16 border-b border-gray-700 bg-black/50 backdrop-blur-md flex items-center justify-between px-6">
           <div>
             <h1 className="text-2xl font-bold text-white flex items-center">
               <Code className="w-6 h-6 mr-2" />
               Developer Tools
             </h1>
             <p className="text-sm text-gray-300">Security checks, connection testing & system development</p>
-              </div>
-            </header>
+          </div>
+        </header>
 
-            <main className="flex-1 p-6 space-y-6">
-              {/* Quick Navigation */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                <Link to="/dev-tools/website-analysis">
-                  <Card className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all cursor-pointer">
-                    <CardContent className="p-4">
-                      <div className="flex items-center space-x-3">
-                        <Globe className="w-8 h-8 text-blue-400" />
-                        <div>
-                          <h3 className="text-white font-semibold">Website Analysis</h3>
-                          <p className="text-gray-400 text-sm">Test original website analysis</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </Link>
-                
-                <Link to="/smart-youtube-recommendations">
-                  <Card className="bg-white/5 backdrop-blur-md border-white/10 hover:bg-white/10 transition-all cursor-pointer">
-                    <CardContent className="p-4">
-                      <div className="flex items-center space-x-3">
-                        <Youtube className="w-8 h-8 text-red-400" />
-                        <div>
-                          <h3 className="text-white font-semibold">Smart YouTube Recommendations</h3>
-                          <p className="text-gray-400 text-sm">Enhanced AI-powered channel discovery</p>
-                        </div>
-                        <Sparkles className="w-5 h-5 text-yellow-400" />
-                      </div>
-                    </CardContent>
-                  </Card>
-                </Link>
-              </div>
-              {/* Security Check Panel */}
-              <Card className="bg-white/5 backdrop-blur-md border-white/10">
-                <CardHeader>
-                  <CardTitle className="text-white flex items-center">
-                    <Shield className="w-5 h-5 mr-2" />
-                    Security Monitoring
-                  </CardTitle>
-                  <CardDescription className="text-gray-300">
-                    Customer data isolation verification and emergency controls
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <SecurityCheckPage />
+        <main className="flex-1 p-6 space-y-6">
+          {/* Quick Navigation */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <Link to="/dev-tools/website-analysis">
+              <Card className="bg-gray-800/50 backdrop-blur-md border-gray-700 hover:bg-gray-700/50 transition-all cursor-pointer">
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-3">
+                    <Globe className="w-8 h-8 text-blue-400" />
+                    <div>
+                      <h3 className="text-white font-semibold">Website Analysis</h3>
+                      <p className="text-gray-300 text-sm">Test original website analysis</p>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
-
-              {/* WordPress Integration Panel */}
-              <WordPressIntegrationPanel />
-
-              {/* NEW: WordPress POST Tester */}
-              <WordPressPostTester />
-
-            {/* WordPress Simple Connection Test */}
-            <Card className="bg-white/5 backdrop-blur-md border-white/10">
-              <CardHeader>
-                <CardTitle className="text-white flex items-center">
-                  <Database className="w-5 h-5 mr-2" />
-                  חיבור WordPress - בדיקה פשוטה
-                </CardTitle>
-                <CardDescription className="text-gray-300">
-                  בדיקת חיבור פשוטה ללא בדיקות אבטחה מורכבות
-                </CardDescription>
-              </CardHeader>
-              
-              <CardContent className="space-y-4">
-                {/* הוראות התקנה */}
-                <div className="bg-blue-500/10 border-blue-500/20 rounded-lg p-4">
-                  <h3 className="text-blue-400 font-medium mb-2 flex items-center">
-                    <AlertCircle className="w-4 h-4 mr-2" />
-                    הוראות התקנת תוסף Basic Auth
-                  </h3>
-                  <ol className="text-sm text-blue-300 space-y-1 list-decimal list-inside">
-                    <li>הורד את התוסף מ: <a href="https://github.com/WP-API/Basic-Auth" target="_blank" rel="noopener noreferrer" className="underline">GitHub</a></li>
-                    <li>התחבר לממשק הניהול של WordPress</li>
-                    <li>עבור ל"תוספים" ולחץ "הוסף חדש"</li>
-                    <li>בחר "העלה תוסף" ובחר את הקובץ שהורדת</li>
-                    <li>התקן והפעל את התוסף</li>
-                  </ol>
-                </div>
-
-                {/* טופס חיבור */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="wpUrl" className="text-white">כתובת אתר WordPress</Label>
-                    <Input
-                      id="wpUrl"
-                      type="url"
-                      placeholder="https://example.com"
-                      value={wpUrl}
-                      onChange={(e) => setWpUrl(e.target.value)}
-                      className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"
-                    />
+            </Link>
+            
+            <Link to="/smart-youtube-recommendations">
+              <Card className="bg-gray-800/50 backdrop-blur-md border-gray-700 hover:bg-gray-700/50 transition-all cursor-pointer">
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-3">
+                    <Youtube className="w-8 h-8 text-red-400" />
+                    <div>
+                      <h3 className="text-white font-semibold">Smart YouTube Recommendations</h3>
+                      <p className="text-gray-300 text-sm">Enhanced AI-powered channel discovery</p>
+                    </div>
+                    <Sparkles className="w-5 h-5 text-yellow-400" />
                   </div>
-                  
-                  <div>
-                    <Label htmlFor="wpUsername" className="text-white">שם משתמש</Label>
-                    <Input
-                      id="wpUsername"
-                      type="text"
-                      placeholder="admin"
-                      value={wpUsername}
-                      onChange={(e) => setWpUsername(e.target.value)}
-                      className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"
-                    />
-                  </div>
-                </div>
+                </CardContent>
+              </Card>
+            </Link>
+          </div>
 
+          {/* Security Check Panel */}
+          <Card className="bg-gray-800/50 backdrop-blur-md border-gray-700">
+            <CardHeader>
+              <CardTitle className="text-white flex items-center">
+                <Shield className="w-5 h-5 mr-2" />
+                Security Monitoring
+              </CardTitle>
+              <CardDescription className="text-gray-300">
+                Customer data isolation verification and emergency controls
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <SecurityCheckPage />
+            </CardContent>
+          </Card>
+
+          {/* WordPress Integration Panel */}
+          <WordPressIntegrationPanel />
+
+          {/* NEW: WordPress POST Tester */}
+          <WordPressPostTester />
+
+          {/* WordPress Simple Connection Test */}
+          <Card className="bg-gray-800/50 backdrop-blur-md border-gray-700">
+            <CardHeader>
+              <CardTitle className="text-white flex items-center">
+                <Database className="w-5 h-5 mr-2" />
+                חיבור WordPress - בדיקה פשוטה
+              </CardTitle>
+              <CardDescription className="text-gray-300">
+                בדיקת חיבור פשוטה ללא בדיקות אבטחה מורכבות
+              </CardDescription>
+            </CardHeader>
+            
+            <CardContent className="space-y-4">
+              {/* הוראות התקנה */}
+              <div className="bg-blue-600/20 border-blue-500/30 rounded-lg p-4">
+                <h3 className="text-blue-300 font-medium mb-2 flex items-center">
+                  <AlertCircle className="w-4 h-4 mr-2" />
+                  הוראות התקנת תוסף Basic Auth
+                </h3>
+                <ol className="text-sm text-blue-200 space-y-1 list-decimal list-inside">
+                  <li>הורד את התוסף מ: <a href="https://github.com/WP-API/Basic-Auth" target="_blank" rel="noopener noreferrer" className="underline text-blue-300 hover:text-blue-200">GitHub</a></li>
+                  <li>התחבר לממשק הניהול של WordPress</li>
+                  <li>עבור ל"תוספים" ולחץ "הוסף חדש"</li>
+                  <li>בחר "העלה תוסף" ובחר את הקובץ שהורדת</li>
+                  <li>התקן והפעל את התוסף</li>
+                </ol>
+              </div>
+
+              {/* טופס חיבור */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="wpPassword" className="text-white">סיסמה</Label>
+                  <Label htmlFor="wpUrl" className="text-white">כתובת אתר WordPress</Label>
                   <Input
-                    id="wpPassword"
-                    type="password"
-                    placeholder="סיסמת המשתמש"
-                    value={wpPassword}
-                    onChange={(e) => setWpPassword(e.target.value)}
-                    className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"
+                    id="wpUrl"
+                    type="url"
+                    placeholder="https://example.com"
+                    value={wpUrl}
+                    onChange={(e) => setWpUrl(e.target.value)}
+                    className="bg-gray-700/50 border-gray-600 text-white placeholder:text-gray-400 focus:border-blue-500"
                   />
                 </div>
+                
+                <div>
+                  <Label htmlFor="wpUsername" className="text-white">שם משתמש</Label>
+                  <Input
+                    id="wpUsername"
+                    type="text"
+                    placeholder="admin"
+                    value={wpUsername}
+                    onChange={(e) => setWpUsername(e.target.value)}
+                    className="bg-gray-700/50 border-gray-600 text-white placeholder:text-gray-400 focus:border-blue-500"
+                  />
+                </div>
+              </div>
 
-                <Button
-                  onClick={testWordPressConnection}
-                  disabled={isConnecting}
-                  className="w-full bg-blue-600 hover:bg-blue-700"
-                >
-                  {isConnecting ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      בודק חיבור...
-                    </>
-                  ) : (
-                    <>
-                      <LinkIcon className="w-4 h-4 mr-2" />
-                      בדק חיבור WordPress
-                    </>
-                  )}
-                </Button>
+              <div>
+                <Label htmlFor="wpPassword" className="text-white">סיסמה</Label>
+                <Input
+                  id="wpPassword"
+                  type="password"
+                  placeholder="סיסמת המשתמש"
+                  value={wpPassword}
+                  onChange={(e) => setWpPassword(e.target.value)}
+                  className="bg-gray-700/50 border-gray-600 text-white placeholder:text-gray-400 focus:border-blue-500"
+                />
+              </div>
 
-                {/* תוצאות החיבור */}
-                {connectionStatus && (
-                  <div className={`p-4 rounded-lg ${
-                    connectionStatus.success 
-                      ? 'bg-green-500/10 border-green-500/20' 
-                      : 'bg-red-500/10 border-red-500/20'
+              <Button
+                onClick={testWordPressConnection}
+                disabled={isConnecting}
+                className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                {isConnecting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    בודק חיבור...
+                  </>
+                ) : (
+                  <>
+                    <LinkIcon className="w-4 h-4 mr-2" />
+                    בדק חיבור WordPress
+                  </>
+                )}
+              </Button>
+
+              {/* תוצאות החיבור */}
+              {connectionStatus && (
+                <div className={`p-4 rounded-lg ${
+                  connectionStatus.success 
+                    ? 'bg-green-600/20 border-green-500/30' 
+                    : 'bg-red-600/20 border-red-500/30'
+                }`}>
+                  <div className="flex items-center mb-2">
+                    {connectionStatus.success ? (
+                      <CheckCircle className="w-5 h-5 text-green-400 mr-2" />
+                    ) : (
+                      <AlertCircle className="w-5 h-5 text-red-400 mr-2" />
+                    )}
+                    <Badge variant={connectionStatus.success ? "default" : "destructive"}>
+                      {connectionStatus.success ? 'מחובר' : 'שגיאה'}
+                    </Badge>
+                  </div>
+                  <p className={`text-sm ${
+                    connectionStatus.success ? 'text-green-200' : 'text-red-200'
                   }`}>
-                    <div className="flex items-center mb-2">
-                      {connectionStatus.success ? (
-                        <CheckCircle className="w-5 h-5 text-green-400 mr-2" />
-                      ) : (
-                        <AlertCircle className="w-5 h-5 text-red-400 mr-2" />
-                      )}
-                      <Badge variant={connectionStatus.success ? "default" : "destructive"}>
-                        {connectionStatus.success ? 'מחובר' : 'שגיאה'}
-                      </Badge>
-                    </div>
-                    <p className={`text-sm ${
-                      connectionStatus.success ? 'text-green-300' : 'text-red-300'
-                    }`}>
-                      {connectionStatus.message || connectionStatus.error}
-                    </p>
-                  </div>
-                )}
+                    {connectionStatus.message || connectionStatus.error}
+                  </p>
+                </div>
+              )}
 
-                {/* תוצאות מפורטות */}
-                {testResult && (
-                  <div>
-                    <Label className="text-white">תוצאות מפורטות</Label>
-                    <Textarea
-                      value={testResult}
-                      readOnly
-                      className="bg-black/20 border-white/10 text-white font-mono text-xs"
-                      rows={10}
-                    />
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-            </main>
-          </div>
+              {/* תוצאות מפורטות */}
+              {testResult && (
+                <div>
+                  <Label className="text-white">תוצאות מפורטות</Label>
+                  <Textarea
+                    value={testResult}
+                    readOnly
+                    className="bg-gray-900/50 border-gray-600 text-gray-200 font-mono text-xs"
+                    rows={10}
+                  />
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </main>
+      </div>
     </DeveloperOnlyFeature>
   );
 };

@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { enforcePromptInApprovalFlow } from '@/lib/prompt-system/approval-integration';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { YouTubeService } from '@/services/providers/YouTubeService';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -42,7 +41,7 @@ interface ArticlePreview {
 }
 
 interface NewSuggestionsContentProps {
-  viewMode?: 'list' | 'grid';
+  viewMode?: 'grid' | 'list';
 }
 
 const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode = 'grid' }) => {
@@ -51,7 +50,6 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
   const [approvingId, setApprovingId] = React.useState<string | null>(null);
   const [processingIds, setProcessingIds] = React.useState<Set<string>>(new Set()); // Track processing articles
   const [completedIds, setCompletedIds] = React.useState<Set<string>>(new Set()); // Track articles ready to disappear
-  const [processingVideos, setProcessingVideos] = React.useState<Set<string>>(new Set());
   const { bulkApprove, bulkReject, bulkDelete } = useBulkActions('new_suggestions');
   const { addProcessingArticle } = useProcessingContext();
 
@@ -90,65 +88,8 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
 
       if (error) throw error;
 
-      // Identify videos that need YouTube data fetching
-      const videosNeedingData = (data || []).filter(preview => 
-        preview.video_id && 
-        (!preview.youtube_data_fetched_at || 
-         new Date().getTime() - new Date(preview.youtube_data_fetched_at).getTime() > 24 * 60 * 60 * 1000) // older than 24 hours
-      );
-      
-      // Fetch and store YouTube data for videos that need it (in background)
-      if (videosNeedingData.length > 0) {
-        console.log(`🎥 Fetching YouTube data for ${videosNeedingData.length} videos:`, videosNeedingData.map(v => v.video_id));
-        
-        // Mark videos as processing to show loading state
-        setProcessingVideos(prev => new Set([...prev, ...videosNeedingData.map(v => v.video_id)]));
-        
-        // Run YouTube API calls in background (don't await to avoid blocking UI)
-        Promise.all(videosNeedingData.map(async (preview) => {
-          try {
-            console.log(`🔍 Fetching YouTube data for video: ${preview.video_id}`);
-            const videoDetails = await YouTubeService.getVideoDetails(preview.video_id);
-            console.log(`✅ Got YouTube data for ${preview.video_id}:`, videoDetails.snippet.publishedAt);
-            
-            // Store YouTube data in database
-            const { error: updateError } = await supabase
-              .from('article_previews')
-              .update({
-                youtube_upload_date: videoDetails.snippet.publishedAt,
-                youtube_description: videoDetails.snippet.description,
-                youtube_thumbnail_url: videoDetails.snippet.thumbnails?.high?.url || videoDetails.snippet.thumbnails?.medium?.url,
-                youtube_view_count: videoDetails.statistics?.viewCount ? parseInt(videoDetails.statistics.viewCount) : null,
-                youtube_like_count: videoDetails.statistics?.likeCount ? parseInt(videoDetails.statistics.likeCount) : null,
-                youtube_comment_count: videoDetails.statistics?.commentCount ? parseInt(videoDetails.statistics.commentCount) : null,
-                youtube_channel_id: videoDetails.snippet.channelId,
-                youtube_data_fetched_at: new Date().toISOString()
-              })
-              .eq('id', preview.id);
-            
-            if (updateError) {
-              console.error(`❌ Failed to store YouTube data for ${preview.video_id}:`, updateError);
-            } else {
-              console.log(`💾 Stored YouTube data for ${preview.video_id}`);
-            }
-            
-            return { video_id: preview.video_id, success: true };
-          } catch (error) {
-            console.error(`❌ Failed to fetch YouTube data for video ${preview.video_id}:`, error);
-            return { video_id: preview.video_id, success: false };
-          }
-        })).then(() => {
-          // Remove from processing set and refetch data
-          setProcessingVideos(prev => {
-            const next = new Set(prev);
-            videosNeedingData.forEach(v => next.delete(v.video_id));
-            return next;
-          });
-          
-          // Refetch the data to get updated YouTube metadata
-          queryClient.invalidateQueries({ queryKey: ['new-suggestions'] });
-        });
-      }
+      // NOTE: Removed YouTube API calls to avoid dependency on invalid API keys
+      // The system will work with existing YouTube data or use fallback thumbnails
       
       // Check if any processing articles are now complete
       const currentProcessingIds = Array.from(processingIds);
@@ -449,9 +390,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                             <span>YouTube: {
                               preview.youtube_upload_date 
                                 ? formatDate(preview.youtube_upload_date)
-                                : processingVideos.has(preview.video_id)
-                                  ? 'Loading...'
-                                  : 'Not available'
+                                : 'Not available'
                             }</span>
                           </div>
                           <div className="flex items-center space-x-1">

@@ -6,15 +6,12 @@ import { supabase } from '@/integrations/supabase/client';
 interface YouTubeAPIKey {
   id: string;
   api_key: string;
-  status: string; // 'active' | 'failed' | 'rate_limited' - allowing any string to match database
-  provider: string;
-  last_error_at?: string;
-  error_count: number;
-  last_used_at?: string;
+  status: string;
   daily_quota_used: number;
   daily_quota_limit: number;
-  created_at: string;
-  updated_at: string;
+  error_count: number;
+  last_used_at?: string;
+  last_error_at?: string;
 }
 
 interface RotationState {
@@ -37,45 +34,13 @@ export class EnhancedYouTubeRotation {
 
   /**
    * Get all active YouTube API keys with robust error handling
+   * DISABLED: No new content processing needed
    */
   async getActiveKeys(): Promise<YouTubeAPIKey[]> {
-    try {
-      console.log('🔍 Fetching YouTube API keys from platform_api_keys...');
-      
-      const { data: keys, error } = await supabase
-        .from('platform_api_keys')
-        .select('*')
-        .eq('provider', 'youtube')
-        .eq('status', 'active')
-        .order('created_at', { ascending: true });
-
-      if (error) {
-        console.error('❌ Database error fetching YouTube keys:', error);
-        throw new Error(`Database error: ${error.message}`);
-      }
-
-      if (!keys || keys.length === 0) {
-        console.error('❌ No active YouTube API keys found in database');
-        throw new Error('No YouTube API keys configured. Please add keys in Settings > AI Tools.');
-      }
-
-      console.log(`✅ Found ${keys.length} active YouTube API keys`);
-      
-      // Filter out keys that should be reset (quota reset logic)
-      const viableKeys = this.filterViableKeys(keys);
-      
-      if (viableKeys.length === 0) {
-        console.error('❌ All YouTube API keys are exhausted or failed');
-        throw new Error('All YouTube API keys are exhausted. Please check quotas or add more keys.');
-      }
-
-      console.log(`✅ ${viableKeys.length} viable keys available for rotation`);
-      return viableKeys;
-
-    } catch (error: any) {
-      console.error('💥 Critical error in getActiveKeys:', error);
-      throw error;
-    }
+    console.log('🚀 YouTube API key rotation DISABLED - no new content processing needed');
+    
+    // Return empty array to prevent any API calls
+    return [];
   }
 
   /**
@@ -126,196 +91,59 @@ export class EnhancedYouTubeRotation {
   }
 
   /**
-   * Reset key status for quota reset or recovery
+   * Reset key status for new day
+   * DISABLED: No new content processing needed
    */
   private async resetKeyStatus(keyId: string): Promise<void> {
-    try {
-      const { error } = await supabase
-        .from('platform_api_keys')
-        .update({
-          error_count: 0,
-          daily_quota_used: 0,
-          last_error_at: null,
-          status: 'active',
-          rotation_status: 'in_use', // Reset rotation status to in_use
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', keyId);
-
-      if (error) {
-        console.error(`Failed to reset key ${keyId}:`, error);
-      } else {
-        console.log(`✅ Reset key ${keyId} status`);
-      }
-    } catch (error) {
-      console.error(`Error resetting key ${keyId}:`, error);
-    }
+    console.log('🚀 YouTube API key reset DISABLED - no new content processing needed');
+    // Do nothing - no new content processing needed
   }
 
   /**
    * Get the next available API key using smart rotation
+   * DISABLED: No new content processing needed
    */
   async getNextAPIKey(): Promise<string> {
-    try {
-      const keys = await this.getActiveKeys();
-      
-      // Reset rotation if we've tried all keys
-      if (this.rotationState.rotationAttempts >= this.maxRotationAttempts) {
-        console.log('🔄 Resetting rotation state - max attempts reached');
-        this.rotationState.rotationAttempts = 0;
-        this.rotationState.failedKeys.clear();
-      }
-
-      // Find next viable key
-      let attempts = 0;
-      const maxAttempts = keys.length * 2; // Allow multiple rounds
-
-      while (attempts < maxAttempts) {
-        const keyIndex = this.rotationState.currentKeyIndex % keys.length;
-        const selectedKey = keys[keyIndex];
-
-        // Move to next key for next request
-        this.rotationState.currentKeyIndex = (this.rotationState.currentKeyIndex + 1) % keys.length;
-        attempts++;
-
-        // Skip if this key recently failed
-        if (this.rotationState.failedKeys.has(selectedKey.id)) {
-          console.log(`⏭️ Skipping recently failed key: ${selectedKey.id}`);
-          continue;
-        }
-
-        console.log(`✅ Selected YouTube API key: ${selectedKey.id} (attempt ${attempts})`);
-        
-        // Update last_used_at timestamp
-        await this.updateLastUsed(selectedKey.id);
-        
-        return selectedKey.api_key;
-      }
-
-      // If we get here, all keys have been tried recently
-      console.error('❌ All YouTube API keys have been exhausted in current rotation');
-      throw new Error('YouTube API Rotation Failed: All keys exhausted. Please check API quotas and key health.');
-
-    } catch (error: any) {
-      console.error('💥 Failed to get next API key:', error);
-      this.rotationState.rotationAttempts++;
-      throw error;
-    }
+    console.log('🚀 YouTube API key rotation DISABLED - no new content processing needed');
+    throw new Error('YouTube API key rotation disabled - no new content processing needed');
   }
 
   /**
-   * Update last used timestamp for a key
+   * Update last used timestamp
+   * DISABLED: No new content processing needed
    */
-   private async updateLastUsed(keyId: string): Promise<void> {
-     try {
-       const { error } = await supabase
-         .from('platform_api_keys')
-         .update({
-           last_used_at: new Date().toISOString(),
-           rotation_status: 'in_use', // Mark as in_use when actively used
-           updated_at: new Date().toISOString()
-         })
-         .eq('id', keyId);
-
-      if (error) {
-        console.error(`Failed to update last_used_at for key ${keyId}:`, error);
-      }
-    } catch (error) {
-      console.error(`Error updating last_used_at for key ${keyId}:`, error);
-    }
+  private async updateLastUsed(keyId: string): Promise<void> {
+    console.log('🚀 YouTube API key usage tracking DISABLED - no new content processing needed');
+    // Do nothing - no new content processing needed
   }
 
   /**
    * Handle API key failure and update rotation state
+   * DISABLED: No new content processing needed
    */
   async handleKeyFailure(apiKey: string, error: any): Promise<void> {
-    try {
-      console.log(`❌ Handling API key failure for key ending in: ...${apiKey.slice(-8)}`);
-      
-      // Find the key ID
-      const { data: keys } = await supabase
-        .from('platform_api_keys')
-        .select('*')
-        .eq('provider', 'youtube')
-        .eq('api_key', apiKey);
-
-      const failedKey = keys?.[0];
-      
-      if (!failedKey) {
-        console.error('Failed to find key in database for failure handling');
-        return;
-      }
-
-      // Add to failed keys set for current rotation
-      this.rotationState.failedKeys.add(failedKey.id);
-
-      // Determine error type and severity
-      const errorType = this.categorizeError(error);
-      const shouldDisableKey = this.shouldDisableKey(errorType);
-
-      // Update database record
-      const updateData: any = {
-        last_error_at: new Date().toISOString(),
-        error_count: (failedKey.error_count || 0) + 1,
-        updated_at: new Date().toISOString()
-      };
-
-      // Handle quota exceeded
-      if (errorType === 'QUOTA_EXCEEDED') {
-        updateData.daily_quota_used = failedKey.daily_quota_limit;
-        updateData.status = 'rate_limited';
-        console.log(`📊 Key ${failedKey.id} quota exhausted`);
-      }
-
-      // Disable key if too many failures
-      if (shouldDisableKey || updateData.error_count >= 5) {
-        updateData.status = 'failed';
-        console.log(`🚫 Marking key ${failedKey.id} as failed due to repeated failures`);
-      }
-
-      const { error: updateError } = await supabase
-        .from('platform_api_keys')
-        .update(updateData)
-        .eq('id', failedKey.id);
-
-      if (updateError) {
-        console.error('Failed to update key failure status:', updateError);
-      } else {
-        console.log(`✅ Updated failure status for key ${failedKey.id}`);
-      }
-
-    } catch (error: any) {
-      console.error('Error handling key failure:', error);
-    }
+    console.log('🚀 YouTube API key failure handling DISABLED - no new content processing needed');
+    // Do nothing - no new content processing needed
   }
 
   /**
-   * Categorize error types for proper handling
+   * Categorize error type
    */
   private categorizeError(error: any): string {
-    const errorMessage = error.message?.toLowerCase() || '';
-    const errorCode = error.status || error.code;
-
-    if (errorCode === 403 || errorMessage.includes('quota') || errorMessage.includes('exceeded')) {
+    if (error.message?.includes('quota') || error.message?.includes('exceeded')) {
       return 'QUOTA_EXCEEDED';
-    } else if (errorCode === 400 || errorMessage.includes('invalid') || errorMessage.includes('not valid')) {
-      return 'INVALID_REQUEST';
-    } else if (errorCode === 429 || errorMessage.includes('rate limit')) {
-      return 'RATE_LIMITED';
-    } else if (errorMessage.includes('network') || errorMessage.includes('timeout')) {
-      return 'NETWORK_ERROR';
-    } else if (errorMessage.includes('referrer') || errorMessage.includes('blocked')) {
-      return 'REFERRER_BLOCKED';
-    } else {
-      return 'UNKNOWN_ERROR';
     }
+    if (error.message?.includes('invalid') || error.message?.includes('unauthorized')) {
+      return 'INVALID_KEY';
+    }
+    return 'UNKNOWN_ERROR';
   }
 
   /**
-   * Determine if key should be disabled based on error type
+   * Determine if key should be disabled
    */
   private shouldDisableKey(errorType: string): boolean {
-    return ['INVALID_REQUEST', 'REFERRER_BLOCKED'].includes(errorType);
+    return errorType === 'INVALID_KEY';
   }
 
   /**

@@ -109,39 +109,88 @@ const WordPressPostTester = () => {
         });
 
         if (draftResponse.ok) {
-          const draftPost = await draftResponse.json();
+          const draftResult = await draftResponse.json();
           tests.push({
             success: true,
             status: draftResponse.status,
-            response: draftPost,
+            response: draftResult,
             testType: 'Draft Post Creation'
           });
-          console.log('✅ Draft post created successfully:', draftPost.id);
+          console.log('✅ Draft post created successfully');
         } else {
           const errorData = await draftResponse.text();
           tests.push({
             success: false,
             status: draftResponse.status,
-            error: `Draft post creation failed: ${draftResponse.status} - ${errorData}`,
-            errorType: draftResponse.status === 403 ? 'PERMISSIONS' : 'SERVER',
+            error: `Draft creation failed: ${draftResponse.status} - ${errorData}`,
+            errorType: draftResponse.status === 401 ? 'AUTH' : draftResponse.status === 403 ? 'PERMISSIONS' : 'SERVER',
             testType: 'Draft Post Creation'
           });
-          console.log('❌ Draft post creation failed:', draftResponse.status, errorData);
+          console.log('❌ Draft creation failed:', draftResponse.status);
         }
       } catch (draftError: any) {
         tests.push({
           success: false,
-          error: `Draft post network error: ${draftError.message}`,
-          errorType: draftError.message.includes('fetch') ? 'CORS' : 'NETWORK',
+          error: `Draft creation network error: ${draftError.message}`,
+          errorType: 'NETWORK',
           testType: 'Draft Post Creation'
         });
-        console.log('❌ Draft post network error:', draftError);
+        console.log('❌ Draft creation network error:', draftError);
       }
 
-      // Test 3: Check user capabilities
-      console.log('Test 3: Checking user capabilities');
+      // Test 3: Published post creation
+      console.log('Test 3: Creating published post');
       try {
-        const capabilitiesResponse = await fetch(`${cleanUrl}/wp-json/wp/v2/users/me?context=edit`, {
+        const publishedPostData = {
+          title: `${postTitle} - Published`,
+          content: `${postContent}\n\nThis is a published test post.`,
+          status: 'publish'
+        };
+
+        const publishedResponse = await fetch(`${cleanUrl}/wp-json/wp/v2/posts`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Basic ${credentials}`,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify(publishedPostData)
+        });
+
+        if (publishedResponse.ok) {
+          const publishedResult = await publishedResponse.json();
+          tests.push({
+            success: true,
+            status: publishedResponse.status,
+            response: publishedResult,
+            testType: 'Published Post Creation'
+          });
+          console.log('✅ Published post created successfully');
+        } else {
+          const errorData = await publishedResponse.text();
+          tests.push({
+            success: false,
+            status: publishedResponse.status,
+            error: `Published post creation failed: ${publishedResponse.status} - ${errorData}`,
+            errorType: publishedResponse.status === 401 ? 'AUTH' : publishedResponse.status === 403 ? 'PERMISSIONS' : 'SERVER',
+            testType: 'Published Post Creation'
+          });
+          console.log('❌ Published post creation failed:', publishedResponse.status);
+        }
+      } catch (publishedError: any) {
+        tests.push({
+          success: false,
+          error: `Published post creation network error: ${publishedError.message}`,
+          errorType: 'NETWORK',
+          testType: 'Published Post Creation'
+        });
+        console.log('❌ Published post creation network error:', publishedError);
+      }
+
+      // Test 4: Categories endpoint check
+      console.log('Test 4: Categories endpoint check');
+      try {
+        const categoriesResponse = await fetch(`${cleanUrl}/wp-json/wp/v2/categories`, {
           method: 'GET',
           headers: {
             'Authorization': `Basic ${credentials}`,
@@ -149,84 +198,59 @@ const WordPressPostTester = () => {
           }
         });
 
-        if (capabilitiesResponse.ok) {
-          const userData = await capabilitiesResponse.json();
+        if (categoriesResponse.ok) {
+          const categoriesData = await categoriesResponse.json();
           tests.push({
             success: true,
-            status: capabilitiesResponse.status,
-            response: userData,
-            testType: 'User Capabilities Check'
+            status: categoriesResponse.status,
+            response: categoriesData,
+            testType: 'Categories Endpoint'
           });
-          console.log('✅ User capabilities retrieved:', userData.capabilities);
+          console.log('✅ Categories endpoint accessible');
         } else {
           tests.push({
             success: false,
-            status: capabilitiesResponse.status,
-            error: `Capabilities check failed: ${capabilitiesResponse.status}`,
+            status: categoriesResponse.status,
+            error: `Categories endpoint failed: ${categoriesResponse.status}`,
             errorType: 'PERMISSIONS',
-            testType: 'User Capabilities Check'
+            testType: 'Categories Endpoint'
           });
+          console.log('❌ Categories endpoint failed');
         }
-      } catch (capError: any) {
+      } catch (categoriesError: any) {
         tests.push({
           success: false,
-          error: `Capabilities network error: ${capError.message}`,
+          error: `Categories endpoint network error: ${categoriesError.message}`,
           errorType: 'NETWORK',
-          testType: 'User Capabilities Check'
+          testType: 'Categories Endpoint'
         });
-      }
-
-      // Test 4: OPTIONS request (CORS preflight)
-      console.log('Test 4: CORS preflight check');
-      try {
-        const optionsResponse = await fetch(`${cleanUrl}/wp-json/wp/v2/posts`, {
-          method: 'OPTIONS',
-          headers: {
-            'Access-Control-Request-Method': 'POST',
-            'Access-Control-Request-Headers': 'Authorization, Content-Type'
-          }
-        });
-
-        tests.push({
-          success: optionsResponse.ok,
-          status: optionsResponse.status,
-          response: Object.fromEntries(optionsResponse.headers.entries()),
-          testType: 'CORS Preflight Check'
-        });
-        console.log('CORS preflight result:', optionsResponse.status);
-      } catch (corsError: any) {
-        tests.push({
-          success: false,
-          error: `CORS preflight error: ${corsError.message}`,
-          errorType: 'CORS',
-          testType: 'CORS Preflight Check'
-        });
+        console.log('❌ Categories endpoint network error:', categoriesError);
       }
 
       setTestResults(tests);
 
-      // Show summary
-      const successfulTests = tests.filter(t => t.success).length;
+      // Show summary toast
+      const successCount = tests.filter(t => t.success).length;
       const totalTests = tests.length;
       
-      if (successfulTests === totalTests) {
+      if (successCount === totalTests) {
         toast({
-          title: "כל הבדיקות עברו בהצלחה! ✅",
-          description: "ה-WordPress API עובד כראוי"
+          title: "All Tests Passed! ✅",
+          description: `All ${totalTests} WordPress API tests completed successfully.`
         });
       } else {
         toast({
-          title: `${successfulTests}/${totalTests} בדיקות עברו`,
-          description: "יש בעיות שצריך לפתור",
+          title: "Tests Completed",
+          description: `${successCount}/${totalTests} tests passed. Check results for details.`,
           variant: "destructive"
         });
       }
 
     } catch (error: any) {
-      console.error('❌ Post test failed:', error);
+      console.error('Test suite failed:', error);
       toast({
-        title: "בדיקה נכשלה",
-        description: error.message,
+        title: "Test Suite Failed ❌",
+        description: error.message || "An unexpected error occurred during testing.",
         variant: "destructive"
       });
     } finally {
@@ -236,190 +260,184 @@ const WordPressPostTester = () => {
 
   const getResultBadge = (result: PostTestResult) => {
     if (result.success) {
-      return <Badge className="bg-green-500/20 text-green-400 border-green-500/20">הצליח</Badge>;
+      return <Badge className="bg-green-600 text-white">Passed</Badge>;
     }
     
-    const colors = {
-      'CORS': 'bg-orange-500/20 text-orange-400 border-orange-500/20',
-      'AUTH': 'bg-red-500/20 text-red-400 border-red-500/20',
-      'PERMISSIONS': 'bg-yellow-500/20 text-yellow-400 border-yellow-500/20',
-      'NETWORK': 'bg-blue-500/20 text-blue-400 border-blue-500/20',
-      'SERVER': 'bg-purple-500/20 text-purple-400 border-purple-500/20'
-    };
-    
-    const colorClass = result.errorType ? colors[result.errorType] : 'bg-gray-500/20 text-gray-400 border-gray-500/20';
-    return <Badge className={colorClass}>נכשל - {result.errorType}</Badge>;
+    switch (result.errorType) {
+      case 'CORS':
+        return <Badge variant="destructive">CORS Error</Badge>;
+      case 'AUTH':
+        return <Badge variant="destructive">Auth Error</Badge>;
+      case 'PERMISSIONS':
+        return <Badge variant="destructive">Permissions</Badge>;
+      case 'NETWORK':
+        return <Badge variant="destructive">Network</Badge>;
+      case 'SERVER':
+        return <Badge variant="destructive">Server Error</Badge>;
+      default:
+        return <Badge variant="destructive">Failed</Badge>;
+    }
   };
 
   const getSolution = (result: PostTestResult) => {
-    if (result.success) return null;
-
-    const solutions = {
-      'CORS': 'הוסף CORS headers לשרת או השתמש ב-proxy',
-      'AUTH': 'בדוק שם משתמש וסיסמה, וודא שתוסף Basic Auth מותקן',
-      'PERMISSIONS': 'המשתמש צריך הרשאות publish_posts',
-      'NETWORK': 'בדוק חיבור אינטרנט וזמינות השרת',
-      'SERVER': 'שגיאת שרת WordPress - בדוק לוגים'
-    };
-
-    return result.errorType ? solutions[result.errorType] : 'שגיאה לא מזוהה';
+    switch (result.errorType) {
+      case 'CORS':
+        return "Install and configure the Basic Auth plugin on your WordPress site.";
+      case 'AUTH':
+        return "Check your username and password. Ensure Basic Auth plugin is active.";
+      case 'PERMISSIONS':
+        return "Verify user has 'publish_posts' capability in WordPress.";
+      case 'NETWORK':
+        return "Check your internet connection and WordPress site accessibility.";
+      case 'SERVER':
+        return "WordPress site may be experiencing issues. Try again later.";
+      default:
+        return "Check WordPress site configuration and plugin setup.";
+    }
   };
 
   return (
-    <Card className="bg-white/5 backdrop-blur-md border-white/10">
+    <Card className="bg-gray-800/50 backdrop-blur-md border-gray-700">
       <CardHeader>
         <CardTitle className="text-white flex items-center">
           <Send className="w-5 h-5 mr-2" />
-          בדיקת POST ל-WordPress API
+          WordPress POST API Tester
         </CardTitle>
+        <p className="text-gray-300 text-sm">
+          Comprehensive testing of WordPress REST API endpoints for publishing
+        </p>
       </CardHeader>
       
-      <CardContent className="space-y-4">
-        <div className="bg-blue-500/10 border-blue-500/20 rounded-lg p-4">
-          <div className="flex items-center text-blue-400 mb-2">
-            <Info className="w-4 h-4 mr-2" />
-            <span className="font-medium">בדיקה מתקדמת</span>
+      <CardContent className="space-y-6">
+        {/* Test Configuration */}
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="test-url" className="text-white">WordPress URL</Label>
+              <Input
+                id="test-url"
+                type="url"
+                placeholder="https://your-site.com"
+                value={wpUrl}
+                onChange={(e) => setWpUrl(e.target.value)}
+                className="bg-gray-700/50 border-gray-600 text-white placeholder:text-gray-400 focus:border-blue-500"
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="test-username" className="text-white">Username</Label>
+              <Input
+                id="test-username"
+                type="text"
+                placeholder="admin"
+                value={wpUsername}
+                onChange={(e) => setWpUsername(e.target.value)}
+                className="bg-gray-700/50 border-gray-600 text-white placeholder:text-gray-400 focus:border-blue-500"
+              />
+            </div>
           </div>
-          <p className="text-sm text-blue-300">
-            הכלי הזה יבצע מספר בדיקות לזיהוי הבעיה המדויקת: אימות, הרשאות, CORS, ויצירת פוסט
-          </p>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <Label htmlFor="wpUrl" className="text-white">כתובת WordPress</Label>
+            <Label htmlFor="test-password" className="text-white">Password</Label>
             <Input
-              id="wpUrl"
-              type="url"
-              value={wpUrl}
-              onChange={(e) => setWpUrl(e.target.value)}
-              className="bg-white/10 border-white/20 text-white"
+              id="test-password"
+              type="password"
+              placeholder="Your WordPress password"
+              value={wpPassword}
+              onChange={(e) => setWpPassword(e.target.value)}
+              className="bg-gray-700/50 border-gray-600 text-white placeholder:text-gray-400 focus:border-blue-500"
             />
           </div>
-          
+
           <div>
-            <Label htmlFor="wpUsername" className="text-white">שם משתמש</Label>
+            <Label htmlFor="test-title" className="text-white">Test Post Title</Label>
             <Input
-              id="wpUsername"
+              id="test-title"
               type="text"
-              value={wpUsername}
-              onChange={(e) => setWpUsername(e.target.value)}
-              className="bg-white/10 border-white/20 text-white"
+              placeholder="Test Post Title"
+              value={postTitle}
+              onChange={(e) => setPostTitle(e.target.value)}
+              className="bg-gray-700/50 border-gray-600 text-white placeholder:text-gray-400 focus:border-blue-500"
             />
           </div>
+
+          <div>
+            <Label htmlFor="test-content" className="text-white">Test Post Content</Label>
+            <Textarea
+              id="test-content"
+              placeholder="Test post content..."
+              value={postContent}
+              onChange={(e) => setPostContent(e.target.value)}
+              className="bg-gray-700/50 border-gray-600 text-white placeholder:text-gray-400 focus:border-blue-500"
+              rows={4}
+            />
+          </div>
+
+          <Button
+            onClick={runPostTest}
+            disabled={testing}
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+          >
+            {testing ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Running Tests...
+              </>
+            ) : (
+              <>
+                <Send className="w-4 h-4 mr-2" />
+                Run WordPress API Tests
+              </>
+            )}
+          </Button>
         </div>
 
-        <div>
-          <Label htmlFor="wpPassword" className="text-white">סיסמה</Label>
-          <Input
-            id="wpPassword"
-            type="password"
-            value={wpPassword}
-            onChange={(e) => setWpPassword(e.target.value)}
-            className="bg-white/10 border-white/20 text-white"
-          />
-        </div>
-
-        <div>
-          <Label htmlFor="postTitle" className="text-white">כותרת הפוסט לבדיקה</Label>
-          <Input
-            id="postTitle"
-            type="text"
-            value={postTitle}
-            onChange={(e) => setPostTitle(e.target.value)}
-            className="bg-white/10 border-white/20 text-white"
-          />
-        </div>
-
-        <div>
-          <Label htmlFor="postContent" className="text-white">תוכן הפוסט לבדיקה</Label>
-          <Textarea
-            id="postContent"
-            value={postContent}
-            onChange={(e) => setPostContent(e.target.value)}
-            className="bg-white/10 border-white/20 text-white"
-            rows={3}
-          />
-        </div>
-
-        <Button
-          onClick={runPostTest}
-          disabled={testing}
-          className="w-full bg-blue-600 hover:bg-blue-700"
-        >
-          {testing ? (
-            <>
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              מבצע בדיקות...
-            </>
-          ) : (
-            <>
-              <Send className="w-4 h-4 mr-2" />
-              הרץ בדיקת POST מלאה
-            </>
-          )}
-        </Button>
-
+        {/* Test Results */}
         {testResults.length > 0 && (
           <div className="space-y-4">
-            <h3 className="text-white font-semibold">תוצאות הבדיקות:</h3>
+            <h3 className="text-white font-medium flex items-center">
+              <Info className="w-4 h-4 mr-2" />
+              Test Results
+            </h3>
             
-            {testResults.map((result, index) => (
-              <div key={index} className="bg-white/5 rounded-lg p-4 border border-white/10">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-white font-medium">{result.testType}</span>
-                  {getResultBadge(result)}
-                </div>
-                
-                {result.status && (
-                  <p className="text-sm text-gray-300 mb-1">
-                    Status Code: {result.status}
-                  </p>
-                )}
-                
-                {result.error && (
-                  <p className="text-sm text-red-300 mb-2">{result.error}</p>
-                )}
-                
-                {!result.success && getSolution(result) && (
-                  <div className="bg-yellow-500/10 border border-yellow-500/20 rounded p-2 mt-2">
-                    <p className="text-sm text-yellow-300">
-                      <strong>פתרון מוצע:</strong> {getSolution(result)}
-                    </p>
+            <div className="space-y-3">
+              {testResults.map((result, index) => (
+                <div
+                  key={index}
+                  className={`p-4 rounded-lg border ${
+                    result.success 
+                      ? 'bg-green-600/20 border-green-500/30' 
+                      : 'bg-red-600/20 border-red-500/30'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center space-x-2">
+                      {result.success ? (
+                        <CheckCircle className="w-4 h-4 text-green-400" />
+                      ) : (
+                        <AlertCircle className="w-4 h-4 text-red-400" />
+                      )}
+                      <span className="text-white font-medium">{result.testType}</span>
+                    </div>
+                    {getResultBadge(result)}
                   </div>
-                )}
-                
-                {result.response && (
-                  <details className="mt-2">
-                    <summary className="text-sm text-gray-400 cursor-pointer hover:text-gray-300">
-                      הצג תגובה מפורטת
-                    </summary>
-                    <pre className="text-xs text-gray-300 bg-black/20 p-2 rounded mt-1 overflow-auto max-h-32">
-                      {JSON.stringify(result.response, null, 2)}
-                    </pre>
-                  </details>
-                )}
-              </div>
-            ))}
-
-            {/* Summary Analysis */}
-            <div className="bg-slate-500/10 border border-slate-500/20 rounded-lg p-4 mt-4">
-              <h4 className="text-white font-semibold mb-2">סיכום אבחון:</h4>
-              {testResults.some(r => r.success && r.testType === 'Authentication Check') ? (
-                <p className="text-green-400 text-sm mb-2">✅ האימות עובד - הסיסמה נכונה</p>
-              ) : (
-                <p className="text-red-400 text-sm mb-2">❌ בעיה באימות - בדוק שם משתמש וסיסמה</p>
-              )}
-              
-              {testResults.some(r => r.success && r.testType === 'Draft Post Creation') ? (
-                <p className="text-green-400 text-sm mb-2">✅ יצירת פוסט עובדת - ה-API פעיל</p>
-              ) : (
-                <p className="text-red-400 text-sm mb-2">❌ יצירת פוסט נכשלה - בעיה בהרשאות או CORS</p>
-              )}
-              
-              {testResults.find(r => r.errorType === 'CORS') && (
-                <p className="text-orange-400 text-sm">⚠️ זוהתה בעיית CORS - הבעיה בארכיטקטורת התקשורת, לא בסיסמה</p>
-              )}
+                  
+                  {result.success ? (
+                    <p className="text-green-200 text-sm">
+                      Status: {result.status} - Test completed successfully
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      <p className="text-red-200 text-sm">
+                        Error: {result.error}
+                      </p>
+                      <p className="text-yellow-200 text-sm">
+                        Solution: {getSolution(result)}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
           </div>
         )}

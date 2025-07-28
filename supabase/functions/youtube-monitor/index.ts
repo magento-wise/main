@@ -47,42 +47,9 @@ serve(async (req) => {
       )
     }
 
-    // Get an available YouTube API key from rotation
-    const { data: availableKeys, error: keysError } = await supabase
-      .from('rotation_api_keys')
-      .select('*')
-      .eq('provider', 'youtube')
-      .eq('is_active', true)
-      .lt('daily_usage', 8000) // Below 80% of typical 10K quota
-      .lt('error_count', 10)
-      .order('daily_usage', { ascending: true })
-      .limit(1)
-
-    if (keysError || !availableKeys?.length) {
-      console.error('❌ No available YouTube API keys for monitoring')
-      
-      // Update channel with monitoring failure
-      await supabase.rpc('handle_monitoring_failure', {
-        p_channel_id: channelId,
-        p_customer_id: customerId,
-        p_error_message: 'No available YouTube API keys'
-      })
-
-      throw new Error('No available YouTube API keys for monitoring')
-    }
-
-    const apiKey = availableKeys[0]
-    console.log(`🔑 Using API key: ${apiKey.api_key.substring(0, 10)}...`)
-
-    // Update API key usage
-    await supabase
-      .from(apiKey.source_type === 'user' ? 'user_api_keys' : 
-            apiKey.source_type === 'external' ? 'external_api_keys' : 'youtube_api_keys')
-      .update({
-        daily_usage: (apiKey.daily_usage || 0) + 10, // Estimate quota usage
-        last_used_at: new Date().toISOString()
-      })
-      .eq('id', apiKey.id)
+    // NOTE: This is a MOCK monitoring function - no actual YouTube API keys needed
+    // The function simulates video checking without making real API calls
+    console.log(`🔍 Performing mock YouTube monitoring for channel: ${channel.channel_name}`)
 
     // Simulate YouTube API call (in real implementation, this would call YouTube Data API)
     const mockVideoCheck = {
@@ -120,7 +87,7 @@ serve(async (req) => {
           channel_id: channelId,
           new_videos_count: mockVideoCheck.newVideos,
           trigger: trigger,
-          api_key_used: apiKey.id
+          mock_mode: true // Indicate this was a mock operation
         }
       })
     }
@@ -139,7 +106,7 @@ serve(async (req) => {
         channelName: channel.channel_name,
         trigger,
         scheduledRun,
-        apiKeyUsed: apiKey.api_key.substring(0, 10) + '...',
+        mockMode: true, // Indicate this was a mock operation
         monitoringResult: mockVideoCheck,
         monitoredAt: new Date().toISOString()
       }),
