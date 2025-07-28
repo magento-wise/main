@@ -39,6 +39,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { HeaderRegenerateBanner } from '@/components/header/HeaderRegenerateBanner';
 import MonitoringStrip from '@/components/dashboard/MonitoringStrip';
 import { PublishingTest } from '@/components/admin/queue/PublishingTest';
+import { SimplePublishTest } from '@/components/SimplePublishTest';
 
 interface DashboardStats {
   totalArticles: number;
@@ -602,6 +603,9 @@ const Dashboard = () => {
 
         {/* Publishing Test Component */}
         <PublishingTest />
+        
+        {/* Simple Publish Test */}
+        <SimplePublishTest />
       </div>
     </div>
   );
