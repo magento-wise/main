@@ -88,19 +88,31 @@ serve(async (req) => {
 
     console.log(`📄 Article data fetched: ${article.title}`)
 
-    // 2. Fetch WordPress integration
-    const { data: wpIntegration, error: wpError } = await supabase
-      .from('wordpress_integrations')
-      .select('*')
+    // 2. Fetch WordPress integration from customers table
+    const { data: customer, error: customerError } = await supabase
+      .from('customers')
+      .select('wordpress_url, wordpress_username, wordpress_password, automation_status')
       .eq('user_id', userId)
       .single()
 
-    if (wpError || !wpIntegration) {
+    if (customerError || !customer) {
       throw new Error('WordPress integration not found. Please configure your WordPress connection.')
     }
 
-    if (wpIntegration.status === 'auth_error') {
-      throw new Error('WordPress authentication error. Please check your credentials.')
+    if (!customer.wordpress_url || !customer.wordpress_username || !customer.wordpress_password) {
+      throw new Error('WordPress credentials not configured. Please set up your WordPress connection.')
+    }
+
+    // Create WordPress integration object from customer data
+    const wpIntegration = {
+      id: 'customer-integration',
+      user_id: userId,
+      wp_url: customer.wordpress_url,
+      wp_username: customer.wordpress_username,
+      wp_password: customer.wordpress_password,
+      status: (customer.automation_status === 'active' ? 'active' : 'inactive') as 'active' | 'auth_error' | 'inactive',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
     }
 
     console.log(`🔗 WordPress integration found: ${wpIntegration.wp_url}`)

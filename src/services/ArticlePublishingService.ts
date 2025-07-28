@@ -135,12 +135,12 @@ export class ArticlePublishingService {
   }
 
   /**
-   * Fetch WordPress integration data
+   * Fetch WordPress integration data from customers table
    */
   private static async getWordPressIntegration(userId: string): Promise<WordPressIntegration | null> {
-    const { data, error } = await supabase
-      .from('wordpress_integrations')
-      .select('*')
+    const { data: customer, error } = await supabase
+      .from('customers')
+      .select('wordpress_url, wordpress_username, wordpress_password, automation_status')
       .eq('user_id', userId)
       .single();
 
@@ -149,7 +149,21 @@ export class ArticlePublishingService {
       return null;
     }
 
-    return data;
+    if (!customer || !customer.wordpress_url || !customer.wordpress_username || !customer.wordpress_password) {
+      return null;
+    }
+
+    // Create WordPress integration object from customer data
+    return {
+      id: 'customer-integration',
+      user_id: userId,
+      wp_url: customer.wordpress_url,
+      wp_username: customer.wordpress_username,
+      wp_password: customer.wordpress_password,
+      status: customer.automation_status === 'active' ? 'active' : 'inactive',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    };
   }
 
   /**
@@ -198,12 +212,13 @@ export class ArticlePublishingService {
   }
 
   /**
-   * Update WordPress integration status
+   * Update WordPress integration status in customers table
    */
   private static async updateWordPressIntegrationStatus(userId: string, status: 'active' | 'auth_error' | 'inactive'): Promise<void> {
+    const automationStatus = status === 'active' ? 'active' : 'inactive';
     const { error } = await supabase
-      .from('wordpress_integrations')
-      .update({ status })
+      .from('customers')
+      .update({ automation_status: automationStatus })
       .eq('user_id', userId);
 
     if (error) {

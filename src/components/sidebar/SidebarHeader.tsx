@@ -15,7 +15,7 @@ export function SidebarHeader({
     const updateDate = () => {
       const now = new Date();
       const dateString = now.toLocaleDateString();
-      setCurrentDate(`DEVELOPER ${dateString} - Publishing Queue Redesign with Responsive Cards`);
+      setCurrentDate(`DEVELOPER ${dateString} - Fix WordPress Integration Table Mismatch`);
     };
     
     updateDate();
