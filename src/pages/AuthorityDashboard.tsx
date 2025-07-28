@@ -1307,9 +1307,13 @@ const AuthorityDashboard = () => {
         {/* System Monitoring Strip */}
         <MonitoringStrip />
 
-        {/* Debug Component - Temporary */}
-        <BannerGenerationDebug />
-        <YouTubeKeyAccessDebugger />
+        {/* Debug Component - Only for yacov@ygl.co.il */}
+        {user?.email === 'yacov@ygl.co.il' && (
+          <>
+            <BannerGenerationDebug />
+            <YouTubeKeyAccessDebugger />
+          </>
+        )}
 
         {/* Section 2: Stage Navigation */}
         <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-6">
