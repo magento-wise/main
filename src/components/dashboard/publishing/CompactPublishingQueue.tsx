@@ -61,7 +61,7 @@ interface PublishingQueueItem {
 
 
 export const CompactPublishingQueue: React.FC = () => {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
   const [queueItems, setQueueItems] = useState<PublishingQueueItem[]>([]);
   const [filteredItems, setFilteredItems] = useState<PublishingQueueItem[]>([]);
@@ -79,21 +79,32 @@ export const CompactPublishingQueue: React.FC = () => {
   const { publishArticle, isPublishing, isArticlePublishing } = useArticlePublishing();
 
   useEffect(() => {
+    console.log('useEffect triggered, user:', user);
     if (user) {
+      console.log('User authenticated, starting to fetch data');
       fetchPublishingQueue();
       checkWordPressCredentials();
+    } else {
+      console.log('No user found, not fetching data');
     }
   }, [user]);
 
   const fetchPublishingQueue = async () => {
     try {
+      console.log('Fetching publishing queue for user:', user?.id);
+      
       const { data: customerData, error: customerError } = await supabase
         .from('customers')
         .select('id')
         .eq('user_id', user?.id)
         .single();
 
-      if (customerError) throw customerError;
+      if (customerError) {
+        console.error('Customer error:', customerError);
+        throw customerError;
+      }
+
+      console.log('Customer data:', customerData);
 
       const { data, error } = await supabase
         .from('articles')
@@ -102,7 +113,12 @@ export const CompactPublishingQueue: React.FC = () => {
         .or('workflow_stage.eq.publishing,workflow_stage.eq.queued_for_publishing,workflow_stage.eq.paused')
         .order('final_approval_at', { ascending: true });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Articles error:', error);
+        throw error;
+      }
+
+      console.log('Articles data:', data);
       
       const transformedItems = (data || []).map(article => ({
         id: article.id.toString(),
@@ -125,6 +141,12 @@ export const CompactPublishingQueue: React.FC = () => {
       setFilteredItems(transformedItems);
     } catch (error) {
       console.error('Error fetching publishing queue:', error);
+      console.error('Error details:', {
+        message: error.message,
+        code: error.code,
+        details: error.details,
+        hint: error.hint
+      });
       toast({
         title: "Error",
         description: "Failed to load publishing queue",
@@ -304,6 +326,16 @@ export const CompactPublishingQueue: React.FC = () => {
 
 
 
+  console.log('Rendering CompactPublishingQueue, loading:', loading, 'authLoading:', authLoading, 'user:', user);
+  
+  if (authLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-white">Loading authentication...</div>
+      </div>
+    );
+  }
+  
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
