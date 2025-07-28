@@ -530,7 +530,36 @@ export default function YouTubeDiagnostics() {
            >
              <Shield className="h-4 w-4" />
              Fix Test Failures
-           </Button>
+            </Button>
+
+            <Button
+              onClick={async () => {
+                console.log('🔄 Re-testing failed YouTube API keys...');
+                try {
+                  const response = await supabase.functions.invoke('youtube-api-key-retest');
+                  if (response.error) {
+                    throw response.error;
+                  }
+                  const result = response.data;
+                  if (result.success) {
+                    toast.success(`Re-testing complete! ${result.summary.recovered} keys recovered, ${result.summary.stillFailed} still failed`);
+                    loadStoredDiagnostics(); // Reload to show updated data
+                  } else {
+                    toast.error(result.error || 'Failed to re-test keys');
+                  }
+                } catch (error) {
+                  console.error('❌ Re-testing failed:', error);
+                  toast.error('Failed to re-test failed keys');
+                }
+              }}
+              disabled={isRunning}
+              size="lg"
+              variant="secondary"
+              className="gap-2"
+            >
+              <RefreshCw className="h-4 w-4" />
+              Re-test Failed Keys
+            </Button>
 
            <Button
              onClick={async () => {
