@@ -686,93 +686,95 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
               </p>
             </div>
           ) : (
-            <div className={viewMode === 'grid' 
-              ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3' 
-              : 'space-y-2'
-            }>
-              {filteredItems.map((item) => (
-                <div 
-                  key={item.id} 
-                  className="bg-bg-secondary border border-border rounded-lg p-4 hover:border-accent-info/50 transition-all duration-200 h-[140px] flex flex-col justify-between"
-                >
-                  {/* Row 1: Thumbnail + Title + Status */}
-                  <div className="flex items-start gap-3 h-10">
-                    <Checkbox
-                      checked={selectedItems.includes(item.id)}
-                      onCheckedChange={(checked) => handleSelectItem(item.id, checked as boolean)}
-                      className="w-4 h-4 mt-1"
-                    />
-                    <img 
-                      src={item.article.featured_image_url || '/placeholder.svg'} 
-                      alt="Article Banner" 
-                      className="w-10 h-10 object-cover rounded border border-border flex-shrink-0" 
-                    />
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-text-primary font-medium text-sm leading-tight truncate">
-                        {item.article.title}
-                      </h3>
+            <div className="max-w-[1200px] mx-auto px-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {filteredItems.map((item) => (
+                  <div 
+                    key={item.id} 
+                    className="bg-zinc-900 rounded-xl p-4 min-h-[120px] flex flex-col justify-between shadow-md hover:ring-2 hover:ring-purple-400 transition"
+                  >
+                    {/* Top Row: Title + Status */}
+                    <div className="flex items-start justify-between mb-2">
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <Checkbox
+                          checked={selectedItems.includes(item.id)}
+                          onCheckedChange={(checked) => handleSelectItem(item.id, checked as boolean)}
+                          className="w-4 h-4 flex-shrink-0"
+                        />
+                        <h3 className="text-base font-semibold text-white truncate">
+                          {item.article.title}
+                        </h3>
+                      </div>
+                      <div className="flex-shrink-0">
+                        <span className="text-xs bg-purple-600 text-white px-2 py-1 rounded-full">
+                          {item.status}
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex-shrink-0">
-                      {getStatusBadge(item.status)}
+
+                    {/* Metadata Row */}
+                    <div className="text-xs text-muted-foreground mt-1 space-y-1">
+                      <div>Added: {formatDate(item.created_at)}</div>
+                      <div>Sched: {formatDate(item.scheduled_date)}</div>
+                    </div>
+
+                    {/* Bottom Action Row */}
+                    <div className="flex items-center justify-between mt-3">
+                      <div className="flex items-center gap-1">
+                        <Button 
+                          size="sm" 
+                          onClick={() => handlePublishNow([item.id])}
+                          disabled={!hasWordPressCredentials || isArticlePublishing(item.id)}
+                          className="text-sm px-3"
+                        >
+                          {isArticlePublishing(item.id) ? (
+                            <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-1" />
+                          ) : (
+                            <Send className="w-3 h-3 mr-1" />
+                          )}
+                          {isArticlePublishing(item.id) ? 'Publishing...' : 'Publish'}
+                        </Button>
+                        
+                        <Button 
+                          size="sm" 
+                          variant="ghost"
+                          className="w-8 h-8 text-muted-foreground hover:text-white"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </Button>
+                        
+                        <Button 
+                          size="sm" 
+                          variant="ghost"
+                          onClick={() => handleRemoveFromQueue([item.id])}
+                          className="w-8 h-8 text-muted-foreground hover:text-red-400"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+
+                        <Button 
+                          size="sm" 
+                          variant="ghost"
+                          className="w-8 h-8 text-muted-foreground hover:text-white"
+                        >
+                          <MoreHorizontal className="w-4 h-4" />
+                        </Button>
+                      </div>
+
+                      {/* Image Thumbnail */}
+                      <div className="flex-shrink-0">
+                        {item.article.featured_image_url && (
+                          <img 
+                            src={item.article.featured_image_url} 
+                            alt="Article thumbnail" 
+                            className="w-12 h-8 object-cover rounded border border-border"
+                          />
+                        )}
+                      </div>
                     </div>
                   </div>
-
-                  {/* Row 2: Source Channel */}
-                  <div className="h-5">
-                    <p className="text-text-secondary text-xs truncate">
-                      {item.article.video_title}
-                    </p>
-                  </div>
-
-                  {/* Row 3: Metadata */}
-                  <div className="flex items-center gap-4 h-6 text-xs text-text-muted">
-                    <span>Added: {formatDate(item.created_at)}</span>
-                    <span>Sched: {formatDate(item.scheduled_date)}</span>
-                  </div>
-
-                  {/* Row 4: Action Buttons */}
-                  <div className="flex gap-1 h-8">
-                    <Button 
-                      size="sm" 
-                      onClick={() => handlePublishNow([item.id])}
-                      disabled={!hasWordPressCredentials || isArticlePublishing(item.id)}
-                      className="h-8 px-2 text-xs bg-accent-success hover:bg-accent-success/90 text-white border-0 rounded-md"
-                    >
-                      {isArticlePublishing(item.id) ? (
-                        <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-1" />
-                      ) : (
-                        <Send className="w-3 h-3 mr-1" />
-                      )}
-                      {isArticlePublishing(item.id) ? 'Publishing...' : 'Publish'}
-                    </Button>
-                    
-                    <Button 
-                      size="sm" 
-                      variant="ghost"
-                      className="h-8 w-8 p-0 text-text-secondary hover:text-text-primary hover:bg-bg-tertiary rounded-md"
-                    >
-                      <Eye className="w-3 h-3" />
-                    </Button>
-                    
-                    <Button 
-                      size="sm" 
-                      variant="ghost"
-                      onClick={() => handleRemoveFromQueue([item.id])}
-                      className="h-8 w-8 p-0 text-text-secondary hover:text-red-400 hover:bg-bg-tertiary rounded-md"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </Button>
-
-                    <Button 
-                      size="sm" 
-                      variant="ghost"
-                      className="h-8 w-8 p-0 text-text-secondary hover:text-text-primary hover:bg-bg-tertiary rounded-md"
-                    >
-                      <MoreHorizontal className="w-3 h-3" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           )}
         </TabsContent>
