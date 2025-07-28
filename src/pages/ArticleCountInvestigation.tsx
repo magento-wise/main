@@ -5,10 +5,10 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { 
-  Search, 
-  Database, 
-  Clock, 
+import {
+  Search,
+  Database,
+  Clock,
   AlertTriangle,
   RefreshCw,
   FileText,
@@ -56,19 +56,19 @@ export default function ArticleCountInvestigation() {
       case 'queued_for_generation':
       case 'generating_full_article':
         return 'processing';
-      
+
       case 'awaiting_final_approval':
       // case 'awaiting_banner_approval': // Stage removed - consolidated into awaiting_final_approval
       case 'generating_banner':
         return 'awaiting_final_approval';
-      
+
       case 'publishing':
       case 'queued_for_publishing':
         return 'publishing_queue';
-      
+
       case 'published':
         return 'published';
-      
+
       default:
         if (article.content && article.full_article_generated_at) {
           return 'awaiting_final_approval';
@@ -82,12 +82,12 @@ export default function ArticleCountInvestigation() {
       console.log('❌ No user found');
       return;
     }
-    
+
     setLoading(true);
-    
+
     try {
       console.log('🔍 Starting investigation for user:', user.id);
-      
+
       // Get customer ID with detailed logging
       console.log('📊 Querying customers table...');
       const { data: customer, error: customerError } = await supabase
@@ -113,10 +113,10 @@ export default function ArticleCountInvestigation() {
 
       // Get ALL articles with detailed information and logging
       console.log('📊 Querying articles table for customer_id:', customer.id);
-      
+
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
-         .select(`
+        .select(`
            id,
            title,
            workflow_stage,
@@ -132,8 +132,8 @@ export default function ArticleCountInvestigation() {
         .eq('customer_id', customer.id)
         .order('created_at', { ascending: false });
 
-      console.log('📊 Articles query result:', { 
-        articlesCount: articles?.length || 0, 
+      console.log('📊 Articles query result:', {
+        articlesCount: articles?.length || 0,
         articlesError,
         sampleArticles: articles?.slice(0, 3)
       });
@@ -144,20 +144,20 @@ export default function ArticleCountInvestigation() {
       }
 
       console.log('🔍 Raw articles data:', articles);
-      
+
       // Also check if there are ANY articles in the table (debugging)
       console.log('🔍 Checking total articles in database...');
       const { data: allArticles, error: allArticlesError } = await supabase
         .from('articles')
         .select('id, customer_id, title')
         .limit(10);
-      
-      console.log('📊 Sample of all articles in DB:', { 
-        totalSample: allArticles?.length || 0, 
+
+      console.log('📊 Sample of all articles in DB:', {
+        totalSample: allArticles?.length || 0,
         sampleData: allArticles,
-        error: allArticlesError 
+        error: allArticlesError
       });
-      
+
       // Also check article_previews for comparison
       console.log('🔍 Checking article_previews...');
       const { data: previews, error: previewsError } = await supabase
@@ -165,16 +165,16 @@ export default function ArticleCountInvestigation() {
         .select('id, suggested_title, status, user_id')
         .eq('user_id', user.id)
         .limit(10);
-      
-      console.log('📊 Article previews:', { 
-        previewsCount: previews?.length || 0, 
+
+      console.log('📊 Article previews:', {
+        previewsCount: previews?.length || 0,
         previewsData: previews,
-        error: previewsError 
+        error: previewsError
       });
 
       // Process articles and group by determined stage
       const stageGroups: { [key: string]: ArticleData[] } = {};
-      
+
       articles?.forEach(article => {
         const processedArticle: ArticleData = {
           id: article.id,
@@ -189,13 +189,13 @@ export default function ArticleCountInvestigation() {
           content: !!article.content,
           featured_image_url: article.featured_image_url || ''
         };
-        
+
         const determinedStage = getWorkflowStage(processedArticle);
-        
+
         if (!stageGroups[determinedStage]) {
           stageGroups[determinedStage] = [];
         }
-        
+
         stageGroups[determinedStage].push(processedArticle);
       });
 
@@ -301,8 +301,8 @@ export default function ArticleCountInvestigation() {
             </Badge>
           )}
         </div>
-        <Button 
-          onClick={investigateArticleCounts} 
+        <Button
+          onClick={investigateArticleCounts}
           disabled={loading}
           className="flex items-center gap-2"
         >
@@ -386,7 +386,7 @@ export default function ArticleCountInvestigation() {
               </div>
             </div>
           </div>
-          
+
           <Alert className="bg-blue-50 border-blue-200">
             <Calendar className="h-4 w-4 text-blue-600" />
             <AlertDescription className="text-blue-800">
