@@ -4,7 +4,6 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { 
   Send, 
-  CheckCircle,
   Clock,
   AlertCircle,
   Play,
@@ -40,56 +39,48 @@ export const CompactArticleCard: React.FC<CompactArticleCardProps> = ({
         return { 
           label: 'Ready', 
           color: 'bg-green-500', 
-          icon: CheckCircle,
           textColor: 'text-white'
         };
       case 'scheduled':
         return { 
           label: 'Scheduled', 
           color: 'bg-blue-500', 
-          icon: Clock,
           textColor: 'text-white'
         };
       case 'processing':
         return { 
           label: 'Processing', 
           color: 'bg-yellow-500', 
-          icon: Play,
           textColor: 'text-white'
         };
       case 'error':
         return { 
           label: 'Error', 
           color: 'bg-red-500', 
-          icon: AlertCircle,
           textColor: 'text-white'
         };
       case 'draft':
         return { 
           label: 'Draft', 
           color: 'bg-gray-500', 
-          icon: Pause,
           textColor: 'text-white'
         };
       case 'paused':
         return { 
           label: 'Paused', 
           color: 'bg-red-500', 
-          icon: Pause,
           textColor: 'text-white'
         };
       default:
         return { 
           label: 'Ready', 
           color: 'bg-green-500', 
-          icon: CheckCircle,
           textColor: 'text-white'
         };
     }
   };
 
   const statusConfig = getStatusConfig(status);
-  const StatusIcon = statusConfig.icon;
 
   const formatDate = (date: Date) => {
     return date.toLocaleDateString('en-US', {

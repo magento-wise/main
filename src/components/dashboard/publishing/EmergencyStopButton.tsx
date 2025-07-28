@@ -15,8 +15,7 @@ import {
 import { 
   Square, 
   Play, 
-  AlertTriangle,
-  CheckCircle
+  AlertTriangle
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -101,7 +100,6 @@ export const EmergencyStopButton: React.FC<EmergencyStopButtonProps> = ({
     return (
       <div className="flex items-center gap-2">
         <Alert className="border-green-500/20 bg-green-500/10 text-green-400">
-          <CheckCircle className="h-4 w-4" />
           <AlertDescription>
             Publishing is paused. Resume when you're ready.
           </AlertDescription>

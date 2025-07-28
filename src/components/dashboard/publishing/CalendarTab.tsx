@@ -22,7 +22,8 @@ import {
   Move,
   Plus,
   Send,
-  Trash2
+  Trash2,
+  FileText
 } from 'lucide-react';
 import { TimePickerModal } from './TimePickerModal';
 // CSS is imported globally in index.css
@@ -366,7 +367,7 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
                                     className="w-full h-full rounded object-cover"
                                   />
                                 ) : (
-                                  <span className="text-gray-400 text-xs">📄</span>
+                                  <FileText className="w-3 h-3 text-gray-400" />
                                 )}
                               </div>
                               <div className="flex-1 min-w-0">
