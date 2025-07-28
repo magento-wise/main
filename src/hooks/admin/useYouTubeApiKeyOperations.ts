@@ -25,8 +25,8 @@ export const useYouTubeApiKeyOperations = () => {
     quotaExceeded?: boolean;
   }> => {
     try {
-      // Use a safe YouTube endpoint - channel test with well-known channel
-      const testUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet&id=UC_x5XG1OV2P6uZZ5FSM9Ttw&key=${apiKey.trim()}`;
+      // Use the recommended YouTube API endpoint for key testing
+      const testUrl = `https://www.googleapis.com/youtube/v3/videos?chart=mostPopular&maxResults=1&regionCode=US&key=${apiKey.trim()}`;
       
       const response = await fetch(testUrl);
       const timestamp = new Date().toISOString();
@@ -50,7 +50,7 @@ export const useYouTubeApiKeyOperations = () => {
       } else {
         const errorData = await response.json().catch(() => null);
         
-        // Classify the error
+        // Enhanced error classification following the new rules
         if (response.status === 403) {
           if (errorData?.error?.message?.includes('quota') || 
               errorData?.error?.errors?.[0]?.reason === 'quotaExceeded') {
@@ -67,11 +67,21 @@ export const useYouTubeApiKeyOperations = () => {
             };
           }
         } else if (response.status === 400) {
-          return {
-            isValid: false,
-            reason: 'Invalid API key format or malformed request',
-            quotaExceeded: false
-          };
+          const errorMessage = errorData?.error?.message || '';
+          // Don't mark as failed for "No filter selected" errors - these are configuration issues, not invalid keys
+          if (errorMessage.includes('No filter selected') || errorMessage.includes('filter')) {
+            return {
+              isValid: true, // Key is valid, just a filter configuration issue
+              reason: 'Filter configuration issue (key is valid)',
+              quotaExceeded: false
+            };
+          } else {
+            return {
+              isValid: false,
+              reason: 'Invalid API key format or malformed request',
+              quotaExceeded: false
+            };
+          }
         } else {
           return {
             isValid: false,

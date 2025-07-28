@@ -181,8 +181,8 @@ export default function YouTubeDiagnostics() {
   };
 
   const testSingleAPIKeyWithQuota = async (keyData: APIKeyDiagnostic): Promise<APIKeyDiagnostic> => {
-    // Use a safe YouTube endpoint - channel test with well-known channel
-    const testUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet&id=UC_x5XG1OV2P6uZZ5FSM9Ttw&key=${keyData.api_key}`;
+    // Use the recommended YouTube API endpoint for accurate key testing
+    const testUrl = `https://www.googleapis.com/youtube/v3/videos?chart=mostPopular&maxResults=1&regionCode=US&key=${keyData.api_key}`;
     
     const startTime = Date.now();
     const timestamp = new Date().toISOString();
@@ -229,7 +229,7 @@ export default function YouTubeDiagnostics() {
         let errorMessage = `HTTP ${response.status}`;
         let quotaExceeded = false;
         
-        // Enhanced error classification
+        // Enhanced error classification following new rules
         if (response.status === 403) {
           if (errorData?.error?.message?.includes('quota') || 
               errorData?.error?.errors?.[0]?.reason === 'quotaExceeded') {
@@ -243,9 +243,17 @@ export default function YouTubeDiagnostics() {
             errorMessage = 'API key invalid or YouTube API not enabled';
           }
         } else if (response.status === 400) {
-          status = 'invalid';
-          quotaStatus = 'Invalid';
-          errorMessage = 'Invalid API key format or malformed request';
+          const errorMsg = errorData?.error?.message || '';
+          // Don't mark as failed for "No filter selected" errors - these are configuration issues, not invalid keys
+          if (errorMsg.includes('No filter selected') || errorMsg.includes('filter')) {
+            status = 'active'; // Keep as active - key is valid, just a filter issue
+            quotaStatus = 'Active';
+            errorMessage = 'Filter configuration issue (key is valid)';
+          } else {
+            status = 'invalid';
+            quotaStatus = 'Invalid';
+            errorMessage = 'Invalid API key format or malformed request';
+          }
         } else {
           status = 'failed';
           quotaStatus = 'Invalid';
