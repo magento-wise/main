@@ -138,6 +138,8 @@ export class ArticlePublishingService {
    * Fetch WordPress integration data from customers table
    */
   private static async getWordPressIntegration(userId: string): Promise<WordPressIntegration | null> {
+    console.log(`🔍 Fetching WordPress integration for user: ${userId}`);
+    
     const { data: customer, error } = await supabase
       .from('customers')
       .select('wordpress_url, wordpress_username, wordpress_password, automation_status')
@@ -149,21 +151,36 @@ export class ArticlePublishingService {
       return null;
     }
 
+    console.log(`📋 Customer data found:`, customer);
+
     if (!customer || !customer.wordpress_url || !customer.wordpress_username || !customer.wordpress_password) {
+      console.error('❌ Missing WordPress credentials in customer data:', {
+        hasUrl: !!customer?.wordpress_url,
+        hasUsername: !!customer?.wordpress_username,
+        hasPassword: !!customer?.wordpress_password
+      });
       return null;
     }
 
     // Create WordPress integration object from customer data
-    return {
+    const wpIntegration = {
       id: 'customer-integration',
       user_id: userId,
       wp_url: customer.wordpress_url,
       wp_username: customer.wordpress_username,
       wp_password: customer.wordpress_password,
-      status: customer.automation_status === 'active' ? 'active' : 'inactive',
+      status: (customer.automation_status === 'active' ? 'active' : 'inactive') as 'active' | 'auth_error' | 'inactive',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
+
+    console.log(`✅ WordPress integration created:`, {
+      url: wpIntegration.wp_url,
+      username: wpIntegration.wp_username,
+      status: wpIntegration.status
+    });
+
+    return wpIntegration;
   }
 
   /**
