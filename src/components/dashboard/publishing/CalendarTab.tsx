@@ -378,9 +378,6 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
                                   {item.article.video_title}
                                 </p>
                                 <div className="flex items-center gap-2 mt-1">
-                                                    <Badge variant="secondary" className="text-xs">
-                    Ready
-                  </Badge>
                                   <Button
                                     size="sm"
                                     variant="ghost"
@@ -415,10 +412,7 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
               <CardTitle className="text-white text-sm">Article Status</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 bg-purple-500 rounded"></div>
-                <span className="text-white text-sm">Ready to Publish</span>
-              </div>
+
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 bg-blue-500 rounded"></div>
                 <span className="text-white text-sm">Scheduled</span>

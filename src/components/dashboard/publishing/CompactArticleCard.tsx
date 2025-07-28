@@ -1,6 +1,5 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { 
   Send, 
@@ -122,12 +121,7 @@ export const CompactArticleCard: React.FC<CompactArticleCardProps> = ({
         </div>
       </div>
 
-      {/* Status Badge */}
-      <div className="mb-4">
-        <Badge className="text-xs bg-green-600 text-white px-2 py-1 rounded-md">
-          {statusConfig.label}
-        </Badge>
-      </div>
+
 
       {/* Publish Button */}
       <div className="flex items-center justify-between">
