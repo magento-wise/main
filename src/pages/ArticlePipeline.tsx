@@ -254,7 +254,7 @@ const ArticlePipeline = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Articles</SelectItem>
-                <SelectItem value="stuck">Stuck Articles</SelectItem>
+
                 <SelectItem value="priority">High Priority</SelectItem>
                 <SelectItem value="errors">With Errors</SelectItem>
               </SelectContent>

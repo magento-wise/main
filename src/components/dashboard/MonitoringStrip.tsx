@@ -22,7 +22,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from '@/hooks/use-toast';
-import StuckArticleQueue from './StuckArticleQueue';
+
 
 interface SystemStatus {
   overall: 'healthy' | 'warning' | 'error';
@@ -351,8 +351,7 @@ const MonitoringStrip: React.FC = () => {
               </Badge>
             )}
             
-            {/* Stuck Article Queue Trigger */}
-            <StuckArticleQueue />
+            
             
             <Button
               variant="ghost"
