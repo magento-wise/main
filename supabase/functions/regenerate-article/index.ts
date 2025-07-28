@@ -170,13 +170,7 @@ serve(async (req) => {
       throw new Error('OpenAI API key not configured');
     }
 
-    // Import and use the hierarchical prompt system
-    const { HierarchicalPromptBuilder } = await import('../../../src/lib/prompt-system/hierarchical-builder.ts');
-    const { UserOverridesHandler } = await import('../../../src/lib/prompt-system/user-overrides.ts');
-    const { ContentStrategyHandler } = await import('../../../src/lib/prompt-system/content-strategies.ts');
-    const { PLATFORM_DEFAULTS } = await import('../../../src/lib/prompt-system/platform-defaults.ts');
-
-    // Build user strategy settings from customer data
+    // Build a simple prompt for regeneration
     const userStrategySettings = {
       ...customer?.strategy_settings,
       customInstructions: articleSpecificInstructions?.custom_prompt_content || 
@@ -184,40 +178,30 @@ serve(async (req) => {
                          undefined
     };
 
-    // Initialize prompt system components
-    const overridesHandler = new UserOverridesHandler();
-    const strategyHandler = new ContentStrategyHandler();
-    const promptBuilder = new HierarchicalPromptBuilder();
+    // Create a simple but effective prompt for regeneration
+    const basePrompt = `
+You are an expert content writer. Please regenerate the following article with improved quality, clarity, and engagement.
 
-    // Process user overrides against platform defaults
-    const mergedSettings = overridesHandler.mergeUserSettings(
-      PLATFORM_DEFAULTS,
-      userStrategySettings
-    );
+Original Article Title: ${article.title}
+Video Source: ${article.video_title || 'Unknown'}
 
-    // Detect and resolve conflicts
-    const conflictAnalysis = overridesHandler.detectConflicts(
-      PLATFORM_DEFAULTS,
-      userStrategySettings
-    );
+${customInstructions ? `Custom Instructions: ${customInstructions}` : ''}
 
-    // Apply content strategy enhancements
-    const strategyEnhancedSettings = strategyHandler.enhanceWithStrategy(
-      mergedSettings,
-      userStrategySettings
-    );
+${transcript ? `Video Transcript Context: ${transcript}` : ''}
 
-    // Build hierarchical prompt
-    const promptResult = promptBuilder.buildHierarchicalPrompt({
-      userOverrides: userStrategySettings,
-      platformDefaults: PLATFORM_DEFAULTS,
-      mergedSettings: strategyEnhancedSettings,
-      transcript,
-      previewData: articlePreview,
-      conflictAnalysis
-    });
+Please create a comprehensive, well-structured article that:
+1. Has a compelling introduction
+2. Provides valuable insights and actionable information
+3. Uses clear, engaging language
+4. Includes relevant examples and case studies
+5. Has a strong conclusion with key takeaways
+6. Is optimized for SEO and readability
+7. Maintains the original topic but improves the content quality significantly
 
-    console.log(`Using hierarchical prompt system with quality score: ${promptResult.qualityScore}`);
+Format the article with proper headings, paragraphs, and structure.
+`;
+
+    console.log(`Using simplified prompt system for regeneration`);
 
     const gptResponse = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
@@ -230,9 +214,9 @@ serve(async (req) => {
         messages: [
           { 
             role: 'system', 
-            content: 'You are an expert content writer. Follow the instruction hierarchy exactly as specified in the user prompt. User preferences always take precedence over platform defaults.' 
+            content: 'You are an expert content writer. Create high-quality, engaging content that provides value to readers.' 
           },
-          { role: 'user', content: promptResult.prompt }
+          { role: 'user', content: basePrompt }
         ],
         max_tokens: 4000,
         temperature: 0.7,
