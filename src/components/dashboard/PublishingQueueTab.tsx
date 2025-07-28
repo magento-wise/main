@@ -39,6 +39,7 @@ import {
   Target,
   TrendingUp,
   X,
+  XCircle,
   List,
   Grid3X3,
   Search,
@@ -497,39 +498,59 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
 
       {/* Compact Professional Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="bg-bg-secondary border border-border rounded-lg p-1 grid w-full grid-cols-4 gap-1 h-12">
-          <TabsTrigger 
-            value="queue" 
-            className="flex items-center gap-2 px-4 py-2 rounded-md transition-all duration-200 data-[state=active]:bg-bg-tertiary data-[state=active]:text-text-primary text-text-secondary hover:text-text-primary"
-          >
-            <List className="w-4 h-4" />
-            <span className="text-sm font-medium">Queue</span>
-            <div className="ml-1 px-1.5 py-0.5 bg-bg-tertiary rounded text-xs font-medium">
-              {filteredItems.length}
+        {/* WordPress Connection Status Indicator */}
+        <div className="flex items-center justify-between">
+          <TabsList className="bg-bg-secondary border border-border rounded-lg p-1 grid w-full grid-cols-4 gap-1 h-12">
+            <TabsTrigger 
+              value="queue" 
+              className="flex items-center gap-2 px-4 py-2 rounded-md transition-all duration-200 data-[state=active]:bg-bg-tertiary data-[state=active]:text-text-primary text-text-secondary hover:text-text-primary"
+            >
+              <List className="w-4 h-4" />
+              <span className="text-sm font-medium">Queue</span>
+              <div className="ml-1 px-1.5 py-0.5 bg-bg-tertiary rounded text-xs font-medium">
+                {filteredItems.length}
+              </div>
+            </TabsTrigger>
+            <TabsTrigger 
+              value="calendar" 
+              className="flex items-center gap-2 px-4 py-2 rounded-md transition-all duration-200 data-[state=active]:bg-bg-tertiary data-[state=active]:text-text-primary text-text-secondary hover:text-text-primary"
+            >
+              <Calendar className="w-4 h-4" />
+              <span className="text-sm font-medium">Calendar</span>
+            </TabsTrigger>
+            <TabsTrigger 
+              value="analytics" 
+              className="flex items-center gap-2 px-4 py-2 rounded-md transition-all duration-200 data-[state=active]:bg-bg-tertiary data-[state=active]:text-text-primary text-text-secondary hover:text-text-primary"
+            >
+              <BarChart3 className="w-4 h-4" />
+              <span className="text-sm font-medium">Analytics</span>
+            </TabsTrigger>
+            <TabsTrigger 
+              value="settings" 
+              className="flex items-center gap-2 px-4 py-2 rounded-md transition-all duration-200 data-[state=active]:bg-bg-tertiary data-[state=active]:text-text-primary text-text-secondary hover:text-text-primary"
+            >
+              <Settings className="w-4 h-4" />
+              <span className="text-sm font-medium">Settings</span>
+            </TabsTrigger>
+          </TabsList>
+          
+          {/* WordPress Connection Status Icon */}
+          {hasWordPressCredentials ? (
+            <div className="flex items-center gap-2 ml-4">
+              <div className="flex items-center gap-1 px-2 py-1 bg-green-500/20 border border-green-500/30 rounded-md">
+                <CheckCircle className="w-4 h-4 text-green-400" />
+                <span className="text-xs text-green-300 font-medium">WordPress Connected</span>
+              </div>
             </div>
-          </TabsTrigger>
-          <TabsTrigger 
-            value="calendar" 
-            className="flex items-center gap-2 px-4 py-2 rounded-md transition-all duration-200 data-[state=active]:bg-bg-tertiary data-[state=active]:text-text-primary text-text-secondary hover:text-text-primary"
-          >
-            <Calendar className="w-4 h-4" />
-            <span className="text-sm font-medium">Calendar</span>
-          </TabsTrigger>
-          <TabsTrigger 
-            value="analytics" 
-            className="flex items-center gap-2 px-4 py-2 rounded-md transition-all duration-200 data-[state=active]:bg-bg-tertiary data-[state=active]:text-text-primary text-text-secondary hover:text-text-primary"
-          >
-            <BarChart3 className="w-4 h-4" />
-            <span className="text-sm font-medium">Analytics</span>
-          </TabsTrigger>
-          <TabsTrigger 
-            value="settings" 
-            className="flex items-center gap-2 px-4 py-2 rounded-md transition-all duration-200 data-[state=active]:bg-bg-tertiary data-[state=active]:text-text-primary text-text-secondary hover:text-text-primary"
-          >
-            <Settings className="w-4 h-4" />
-            <span className="text-sm font-medium">Settings</span>
-          </TabsTrigger>
-        </TabsList>
+          ) : (
+            <div className="flex items-center gap-2 ml-4">
+              <div className="flex items-center gap-1 px-2 py-1 bg-red-500/20 border border-red-500/30 rounded-md">
+                <XCircle className="w-4 h-4 text-red-400" />
+                <span className="text-xs text-red-300 font-medium">WordPress Disconnected</span>
+              </div>
+            </div>
+          )}
+        </div>
 
         <TabsContent value="queue" className="space-y-4">
           {/* Compact Search and Controls */}
@@ -604,7 +625,7 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
           )}
 
           {/* WordPress Integration Warnings */}
-          {!hasWordPressCredentials ? (
+          {!hasWordPressCredentials && (
             <div className="space-y-3">
               <Card className="bg-red-500/10 border-red-500/50">
                 <CardContent className="p-4">
@@ -647,21 +668,6 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
                 </CardContent>
               </Card>
             </div>
-          ) : (
-            <Card className="bg-green-500/10 border-green-500/50 mb-4">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <CheckCircle className="w-5 h-5 text-green-400" />
-                  <div className="flex-1">
-                    <p className="text-green-300 font-medium">WordPress Connected</p>
-                    <p className="text-green-200/80 text-sm">Ready to publish articles to your WordPress site.</p>
-                  </div>
-                  <div className="text-xs text-green-200/70">
-                    Last verified: Just now
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
           )}
           
           {filteredItems.length === 0 ? (
