@@ -1,0 +1,340 @@
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { 
+  Youtube, 
+  Search, 
+  AlertTriangle, 
+  CheckCircle, 
+  RefreshCw, 
+  Play,
+  Database,
+  Settings
+} from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from '@/hooks/use-toast';
+
+interface DiagnosticData {
+  user: any;
+  customer: any;
+  youtubeChannels: any[];
+  articlePreviews: any[];
+  articles: any[];
+  hasStrategySettings: boolean;
+  hasWordPressIntegration: boolean;
+}
+
+export const NewSuggestionsDiagnostic = () => {
+  const [diagnosticData, setDiagnosticData] = useState<DiagnosticData | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [issues, setIssues] = useState<string[]>([]);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+
+  const runDiagnostic = async () => {
+    setLoading(true);
+    setIssues([]);
+    setSuggestions([]);
+
+    try {
+      // Get authenticated user
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) {
+        setIssues(['❌ User not authenticated']);
+        return;
+      }
+
+      // Get customer data
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('*')
+        .eq('user_id', user.id)
+        .single();
+
+      if (customerError || !customer) {
+        setIssues(['❌ Customer record not found']);
+        return;
+      }
+
+      // Get YouTube channels
+      const { data: youtubeChannels, error: channelsError } = await supabase
+        .from('youtube_channels')
+        .select('*')
+        .eq('customer_id', customer.id);
+
+      if (channelsError) {
+        setIssues(['❌ Error fetching YouTube channels']);
+        return;
+      }
+
+      // Get article previews
+      const { data: articlePreviews, error: previewsError } = await supabase
+        .from('article_previews')
+        .select('*')
+        .eq('user_id', user.id);
+
+      if (previewsError) {
+        setIssues(['❌ Error fetching article previews']);
+        return;
+      }
+
+      // Get articles
+      const { data: articles, error: articlesError } = await supabase
+        .from('articles')
+        .select('*')
+        .eq('customer_id', customer.id);
+
+      if (articlesError) {
+        setIssues(['❌ Error fetching articles']);
+        return;
+      }
+
+      // Check WordPress integration
+      const hasWordPressIntegration = !!(customer.wordpress_url && customer.wordpress_username && customer.wordpress_password);
+
+      const data: DiagnosticData = {
+        user,
+        customer,
+        youtubeChannels: youtubeChannels || [],
+        articlePreviews: articlePreviews || [],
+        articles: articles || [],
+        hasStrategySettings: !!(customer.strategy_settings && Object.keys(customer.strategy_settings).length > 0),
+        hasWordPressIntegration
+      };
+
+      setDiagnosticData(data);
+
+      // Analyze issues
+      const newIssues: string[] = [];
+      const newSuggestions: string[] = [];
+
+      // Check for YouTube channels
+      if (youtubeChannels?.length === 0) {
+        newIssues.push('❌ No YouTube channels connected');
+        newSuggestions.push('Add YouTube channels to start generating article suggestions');
+      } else {
+        const activeChannels = youtubeChannels?.filter(ch => ch.active_status) || [];
+        if (activeChannels.length === 0) {
+          newIssues.push('⚠️ YouTube channels exist but none are active');
+          newSuggestions.push('Activate your YouTube channels to start monitoring');
+        }
+      }
+
+      // Check for article previews
+      if (articlePreviews?.length === 0) {
+        newIssues.push('❌ No article previews found');
+        newSuggestions.push('Article previews are generated from YouTube videos - add channels first');
+      } else {
+        const pendingPreviews = articlePreviews?.filter(p => p.status === 'pending') || [];
+        if (pendingPreviews.length === 0) {
+          newIssues.push('⚠️ No pending article previews found');
+          newSuggestions.push('All previews may have been processed or rejected');
+        }
+      }
+
+      // Check strategy settings
+      if (!data.hasStrategySettings) {
+        newIssues.push('⚠️ No content strategy configured');
+        newSuggestions.push('Configure your content strategy for better article generation');
+      }
+
+      // Check WordPress integration
+      if (!hasWordPressIntegration) {
+        newSuggestions.push('Connect WordPress for publishing articles');
+      }
+
+      setIssues(newIssues);
+      setSuggestions(newSuggestions);
+
+    } catch (error: any) {
+      console.error('Diagnostic error:', error);
+      setIssues(['❌ Diagnostic failed: ' + error.message]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const triggerYouTubeMonitoring = async () => {
+    if (!diagnosticData?.customer) return;
+
+    try {
+      toast({
+        title: "Starting YouTube Monitoring",
+        description: "Scanning channels for new content...",
+      });
+
+      const { data, error } = await supabase.functions.invoke('youtube-monitor', {
+        body: {
+          action: 'full_sync',
+          customerId: diagnosticData.customer.id,
+          userId: diagnosticData.user.id
+        }
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      toast({
+        title: "Monitoring Complete",
+        description: "Successfully scanned YouTube channels for new content.",
+      });
+
+      // Re-run diagnostic
+      setTimeout(runDiagnostic, 2000);
+
+    } catch (error: any) {
+      console.error('YouTube monitoring error:', error);
+      toast({
+        title: "Monitoring Failed",
+        description: error.message || "Failed to scan YouTube channels",
+        variant: "destructive"
+      });
+    }
+  };
+
+  useEffect(() => {
+    runDiagnostic();
+  }, []);
+
+  return (
+    <Card className="w-full">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Search className="h-5 w-5" />
+          New Suggestions Diagnostic
+        </CardTitle>
+        <CardDescription>
+          Identify why you're not seeing new article suggestions
+        </CardDescription>
+      </CardHeader>
+      
+      <CardContent className="space-y-4">
+        <div className="flex gap-2">
+          <Button 
+            onClick={runDiagnostic} 
+            disabled={loading}
+            variant="outline"
+            size="sm"
+          >
+            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+            {loading ? 'Running...' : 'Run Diagnostic'}
+          </Button>
+          
+          {diagnosticData?.youtubeChannels?.length > 0 && (
+            <Button 
+              onClick={triggerYouTubeMonitoring}
+              variant="outline"
+              size="sm"
+            >
+              <Play className="h-4 w-4 mr-2" />
+              Trigger YouTube Monitoring
+            </Button>
+          )}
+        </div>
+
+        {diagnosticData && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="text-center p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+              <Youtube className="h-6 w-6 mx-auto mb-2 text-blue-600" />
+              <div className="text-lg font-bold">{diagnosticData.youtubeChannels.length}</div>
+              <div className="text-sm text-gray-600 dark:text-gray-400">YouTube Channels</div>
+            </div>
+            
+            <div className="text-center p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
+              <Database className="h-6 w-6 mx-auto mb-2 text-green-600" />
+              <div className="text-lg font-bold">{diagnosticData.articlePreviews.length}</div>
+              <div className="text-sm text-gray-600 dark:text-gray-400">Article Previews</div>
+            </div>
+            
+            <div className="text-center p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg">
+              <Settings className="h-6 w-6 mx-auto mb-2 text-purple-600" />
+              <div className="text-lg font-bold">{diagnosticData.hasStrategySettings ? 'Yes' : 'No'}</div>
+              <div className="text-sm text-gray-600 dark:text-gray-400">Strategy Configured</div>
+            </div>
+            
+            <div className="text-center p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
+              <CheckCircle className="h-6 w-6 mx-auto mb-2 text-orange-600" />
+              <div className="text-lg font-bold">{diagnosticData.articles.length}</div>
+              <div className="text-sm text-gray-600 dark:text-gray-400">Articles Generated</div>
+            </div>
+          </div>
+        )}
+
+        {issues.length > 0 && (
+          <Alert variant="destructive">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription>
+              <div className="space-y-1">
+                {issues.map((issue, index) => (
+                  <div key={index} className="text-sm">{issue}</div>
+                ))}
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {suggestions.length > 0 && (
+          <Alert>
+            <CheckCircle className="h-4 w-4" />
+            <AlertDescription>
+              <div className="space-y-1">
+                <div className="font-medium mb-2">Suggestions:</div>
+                {suggestions.map((suggestion, index) => (
+                  <div key={index} className="text-sm">• {suggestion}</div>
+                ))}
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {diagnosticData && (
+          <div className="space-y-4">
+            <div>
+              <h4 className="font-medium mb-2">YouTube Channels:</h4>
+              {diagnosticData.youtubeChannels.length === 0 ? (
+                <p className="text-sm text-gray-500">No channels connected</p>
+              ) : (
+                <div className="space-y-2">
+                  {diagnosticData.youtubeChannels.map(channel => (
+                    <div key={channel.id} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded">
+                      <div className="flex items-center gap-2">
+                        <Youtube className="h-4 w-4" />
+                        <span className="text-sm">{channel.channel_name}</span>
+                      </div>
+                      <Badge variant={channel.active_status ? "default" : "secondary"}>
+                        {channel.active_status ? 'Active' : 'Inactive'}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <h4 className="font-medium mb-2">Article Previews (Status):</h4>
+              {diagnosticData.articlePreviews.length === 0 ? (
+                <p className="text-sm text-gray-500">No previews found</p>
+              ) : (
+                <div className="space-y-2">
+                  {diagnosticData.articlePreviews.slice(0, 5).map(preview => (
+                    <div key={preview.id} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded">
+                      <span className="text-sm truncate flex-1">{preview.suggested_title}</span>
+                      <Badge variant="outline" className="ml-2">
+                        {preview.status}
+                      </Badge>
+                    </div>
+                  ))}
+                  {diagnosticData.articlePreviews.length > 5 && (
+                    <p className="text-sm text-gray-500">... and {diagnosticData.articlePreviews.length - 5} more</p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}; 

@@ -40,6 +40,7 @@ import { HeaderRegenerateBanner } from '@/components/header/HeaderRegenerateBann
 import MonitoringStrip from '@/components/dashboard/MonitoringStrip';
 import { PublishingTest } from '@/components/admin/queue/PublishingTest';
 import { SimplePublishTest } from '@/components/SimplePublishTest';
+import { NewSuggestionsDiagnostic } from '@/components/debug/NewSuggestionsDiagnostic';
 
 interface DashboardStats {
   totalArticles: number;
@@ -606,6 +607,9 @@ const Dashboard = () => {
         
         {/* Simple Publish Test */}
         <SimplePublishTest />
+
+        {/* New Suggestions Diagnostic */}
+        <NewSuggestionsDiagnostic />
       </div>
     </div>
   );
