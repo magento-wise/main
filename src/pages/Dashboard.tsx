@@ -42,6 +42,7 @@ import { PublishingTest } from '@/components/admin/queue/PublishingTest';
 import { SimplePublishTest } from '@/components/SimplePublishTest';
 import { NewSuggestionsDiagnostic } from '@/components/debug/NewSuggestionsDiagnostic';
 import { YouTubeKeyManager } from '@/components/debug/YouTubeKeyManager';
+import { FixOwnerAccess } from '@/components/debug/FixOwnerAccess';
 
 interface DashboardStats {
   totalArticles: number;
@@ -614,6 +615,9 @@ const Dashboard = () => {
 
         {/* YouTube API Key Manager */}
         <YouTubeKeyManager />
+
+        {/* Fix Owner Access */}
+        <FixOwnerAccess />
       </div>
     </div>
   );
