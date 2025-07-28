@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { Youtube, Plus, ExternalLink, Users, Video, Check, Sparkles, Brain } from 'lucide-react';
+import { Youtube, Plus, ExternalLink, Users, Video, Check, Sparkles, Brain, Target, Zap, FileText } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -558,8 +558,9 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
                     </p>
 
                     {channel.reason && isAiPowered && (
-                      <p className="text-blue-300 text-xs mb-3 italic">
-                        🎯 {channel.reason}
+                      <p className="text-blue-300 text-xs mb-3 italic flex items-center gap-1">
+                        <Target className="w-3 h-3" />
+                        {channel.reason}
                       </p>
                     )}
                     
@@ -634,12 +635,14 @@ const SuggestedChannels = ({ businessUrl, onChannelAdd, customer }: SuggestedCha
           <p className="text-sm text-gray-400 mb-2">
             {isAiPowered ? (
               <>
-                ✨ AI-powered suggestions based on your website analysis
+                <Sparkles className="w-3 h-3 inline mr-1" />
+                AI-powered suggestions based on your website analysis
                 {businessUrl && ` (${businessUrl})`}
               </>
             ) : (
               <>
-                📋 Industry-specific channels 
+                <FileText className="w-3 h-3 inline mr-1" />
+                Industry-specific channels 
                 {businessUrl && ` for ${businessUrl}`}
               </>
             )}

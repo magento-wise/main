@@ -13,7 +13,10 @@ import {
   Zap,
   PlayCircle,
   ExternalLink,
-  Youtube
+  Youtube,
+  Video,
+  Calendar,
+  Watch
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
@@ -258,10 +261,22 @@ const UnprocessedVideosTracker: React.FC<UnprocessedVideosTrackerProps> = ({
                 <Table>
                   <TableHeader>
                     <TableRow className="border-white/10">
-                      <TableHead className="text-white">🎬 Video</TableHead>
-                      <TableHead className="text-white">📅 Published</TableHead>
-                      <TableHead className="text-white">⏱ Duration</TableHead>
-                      <TableHead className="text-white">🔗 Watch</TableHead>
+                      <TableHead className="text-white flex items-center gap-1">
+                        <Video className="w-4 h-4" />
+                        Video
+                      </TableHead>
+                      <TableHead className="text-white flex items-center gap-1">
+                        <Calendar className="w-4 h-4" />
+                        Published
+                      </TableHead>
+                      <TableHead className="text-white flex items-center gap-1">
+                        <Watch className="w-4 h-4" />
+                        Duration
+                      </TableHead>
+                      <TableHead className="text-white flex items-center gap-1">
+                        <ExternalLink className="w-4 h-4" />
+                        Watch
+                      </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

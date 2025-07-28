@@ -219,8 +219,8 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
                       'professional and educational'
       } : null;
       
-      console.log('🎯 User context being sent:', userContext);
-      console.log('🌐 Website URL being analyzed:', url);
+      console.log('User context being sent:', userContext);
+      console.log('Website URL being analyzed:', url);
       
       const { data, error } = await supabase.functions.invoke('find-relevant-channels', {
         body: { 
@@ -230,24 +230,24 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
         }
       });
 
-      console.log('🔍 Raw response from find-relevant-channels:', { data, error });
+      console.log('Raw response from find-relevant-channels:', { data, error });
 
       if (error) {
-        console.error('❌ Error calling find-relevant-channels function:', error);
+        console.error('Error calling find-relevant-channels function:', error);
         throw new Error(error.message || 'Failed to get AI suggestions');
       }
 
       if (!data) {
-        console.error('❌ No data returned from find-relevant-channels function');
+        console.error('No data returned from find-relevant-channels function');
         throw new Error('No data returned from AI service');
       }
 
       if (!data.success) {
-        console.error('❌ AI analysis failed:', data.error);
+        console.error('AI analysis failed:', data.error);
         throw new Error(data.error || 'AI analysis failed');
       }
 
-      console.log('✅ AI channel suggestions received:', data.channels);
+      console.log('AI channel suggestions received:', data.channels);
       
       // Transform the response to match our interface
       const transformedChannels = (data.channels || []).map((channel: any) => ({
@@ -273,7 +273,7 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
       return transformedChannels;
 
     } catch (error) {
-      console.error('❌ AI channel suggestion failed:', error);
+      console.error('AI channel suggestion failed:', error);
       toast({
         title: "AI Analysis Unavailable",
         description: "Please try again later or contact support.",
@@ -285,25 +285,25 @@ const EnhancedSuggestedChannels = ({ businessUrl, onChannelAdd, customer }: Enha
 
   useEffect(() => {
     const loadChannelSuggestions = async () => {
-      console.log('🚀 Starting to load channel suggestions for:', businessUrl);
+      console.log('Starting to load channel suggestions for:', businessUrl);
       if (!businessUrl) {
-        console.log('❌ No business URL provided');
+        console.log('No business URL provided');
         return;
       }
       
       setLoading(true);
       setError(''); // Clear any previous errors
       try {
-        console.log('📞 Calling fetchAiChannelSuggestions with URL:', businessUrl);
+        console.log('Calling fetchAiChannelSuggestions with URL:', businessUrl);
         const channels = await fetchAiChannelSuggestions(businessUrl);
-        console.log('📊 Received channels from AI:', channels.length, channels);
+                  console.log('Received channels from AI:', channels.length, channels);
         setSuggestedChannels(channels);
         
         if (channels.length === 0) {
           setError('No relevant channels found for this website. Please try a different URL or check if the website is accessible.');
         }
       } catch (error) {
-        console.error('💥 Error loading channel suggestions:', error);
+        console.error('Error loading channel suggestions:', error);
         setError(`Failed to load channel suggestions: ${error.message}`);
         setSuggestedChannels([]);
       } finally {

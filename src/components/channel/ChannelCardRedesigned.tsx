@@ -13,7 +13,9 @@ import {
   ExternalLink,
   CheckCircle,
   Clock,
-  AlertTriangle
+  AlertTriangle,
+  FileText,
+  BarChart3
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { format } from 'date-fns';
@@ -242,7 +244,10 @@ const ChannelCardRedesigned: React.FC<ChannelCardRedesignedProps> = ({
                   {/* Channel-wide Summary Block */}
                   {stats && (
                     <div className="bg-gray-50 rounded-lg p-4">
-                      <h4 className="font-medium text-gray-900 mb-3">📊 Channel Content Summary</h4>
+                      <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                        <BarChart3 className="w-4 h-4" />
+                        Channel Content Summary
+                      </h4>
                       <div className="grid grid-cols-2 gap-4 text-sm text-gray-700">
                         <div><strong>Articles Created:</strong> {stats.total}</div>
                         <div><strong>Published:</strong> {stats.published}</div>
@@ -262,7 +267,10 @@ const ChannelCardRedesigned: React.FC<ChannelCardRedesignedProps> = ({
                   {/* Mini Article Table */}
                   {articles.length > 0 ? (
                     <div>
-                      <h4 className="font-medium text-gray-900 mb-3">📄 Recent Articles</h4>
+                      <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                        <FileText className="w-4 h-4" />
+                        Recent Articles
+                      </h4>
                       <Table>
                         <TableHeader>
                           <TableRow>
