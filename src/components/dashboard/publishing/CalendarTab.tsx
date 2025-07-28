@@ -98,10 +98,9 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
       let scheduleDate: Date;
       
       if (destination.droppableId.startsWith('day-')) {
-        // Extract day index from droppableId (e.g., "day-0" -> 0)
-        const dayIndex = parseInt(destination.droppableId.split('-')[1]);
-        scheduleDate = new Date();
-        scheduleDate.setDate(scheduleDate.getDate() + dayIndex);
+        // Extract timestamp from droppableId (day-{timestamp})
+        const timestamp = parseInt(destination.droppableId.split('-')[1]);
+        scheduleDate = new Date(timestamp);
         scheduleDate.setHours(9, 0, 0, 0); // Set to 9 AM
       } else {
         // Default to today at current time
@@ -142,16 +141,32 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
     }
   };
 
-  // Weekly view with drag & drop
-  const getWeeklyView = () => {
+  // Monthly view with drag & drop
+  const getMonthlyView = () => {
     const today = new Date();
-    const weekDays = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+    const currentMonth = today.getMonth();
+    const currentYear = today.getFullYear();
     
-    const weekDates = Array.from({ length: 7 }, (_, i) => {
-      const date = new Date(today);
-      date.setDate(today.getDate() + i);
-      return date;
-    });
+    // Get first day of month and number of days
+    const firstDay = new Date(currentYear, currentMonth, 1);
+    const lastDay = new Date(currentYear, currentMonth + 1, 0);
+    const daysInMonth = lastDay.getDate();
+    const startDayOfWeek = firstDay.getDay(); // 0 = Sunday
+    
+    // Create calendar grid
+    const calendarDays = [];
+    
+    // Add empty cells for days before month starts
+    for (let i = 0; i < startDayOfWeek; i++) {
+      calendarDays.push(null);
+    }
+    
+    // Add days of the month
+    for (let day = 1; day <= daysInMonth; day++) {
+      calendarDays.push(new Date(currentYear, currentMonth, day));
+    }
+    
+    const weekDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
     const getItemsForDate = (date: Date) => {
       const dateStr = date.toISOString().split('T')[0];
@@ -163,123 +178,89 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
     };
 
     return (
-      <div className="grid grid-cols-7 gap-4">
-        {weekDates.map((date, index) => {
-          const dayItems = getItemsForDate(date);
-          const isToday = date.toDateString() === today.toDateString();
-          
-          return (
-            <Card key={index} className={`bg-[#1A1A1A] border-[#333] min-h-[200px] ${isToday ? 'ring-2 ring-blue-400' : ''}`}>
-              <CardHeader className="pb-2">
-                <div className="text-center">
-                  <div className="text-sm text-gray-400">{weekDays[index]}</div>
-                  <div className="text-lg font-semibold text-white">{date.getDate()}</div>
-                  {isToday && <div className="text-xs text-blue-400">Today</div>}
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <Droppable droppableId={`day-${index}`}>
-                  {(provided) => (
-                    <div
-                      {...provided.droppableProps}
-                      ref={provided.innerRef}
-                      className="min-h-[120px]"
-                    >
-                      {dayItems.map((item, itemIndex) => (
-                        <Draggable key={item.id} draggableId={item.id} index={itemIndex}>
-                          {(provided, snapshot) => (
-                            <div
-                              ref={provided.innerRef}
-                              {...provided.draggableProps}
-                              {...provided.dragHandleProps}
-                              className={`p-2 rounded-lg cursor-move border border-[#333] ${getStatusColor(item.status)} bg-opacity-20 hover:bg-opacity-30 transition-all mb-2 ${
-                                snapshot.isDragging ? 'opacity-50' : ''
-                              }`}
-                            >
-                              <div className="flex items-center gap-1 mb-1">
-                                <Move className="w-3 h-3 text-white/40" />
-                                <span className="text-xs text-white/80 truncate flex-1">{item.article.title}</span>
+      <div className="space-y-4">
+        {/* Month Header */}
+        <div className="text-center mb-4">
+          <h3 className="text-xl font-semibold text-white">
+            {today.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+          </h3>
+        </div>
+        
+        {/* Week Days Header */}
+        <div className="grid grid-cols-7 gap-1 mb-2">
+          {weekDays.map((day, index) => (
+            <div key={index} className="text-center p-2 text-sm font-medium text-gray-400">
+              {day}
+            </div>
+          ))}
+        </div>
+        
+        {/* Calendar Grid */}
+        <div className="grid grid-cols-7 gap-1">
+          {calendarDays.map((date, index) => {
+            if (!date) {
+              return <div key={index} className="h-32 bg-[#0F0F0F] border border-[#333] rounded-lg"></div>;
+            }
+            
+            const dayItems = getItemsForDate(date);
+            const isToday = date.toDateString() === today.toDateString();
+            
+            return (
+              <Card key={index} className={`bg-[#1A1A1A] border-[#333] h-32 ${isToday ? 'ring-2 ring-blue-400' : ''}`}>
+                <CardHeader className="pb-1">
+                  <div className="text-center">
+                    <div className="text-sm font-semibold text-white">{date.getDate()}</div>
+                    {isToday && <div className="text-xs text-blue-400">Today</div>}
+                  </div>
+                </CardHeader>
+                <CardContent className="p-2">
+                  <Droppable droppableId={`day-${date.getTime()}`}>
+                    {(provided) => (
+                      <div
+                        {...provided.droppableProps}
+                        ref={provided.innerRef}
+                        className="min-h-[60px] max-h-[60px] overflow-y-auto"
+                      >
+                        {dayItems.map((item, itemIndex) => (
+                          <Draggable key={item.id} draggableId={item.id} index={itemIndex}>
+                            {(provided, snapshot) => (
+                              <div
+                                ref={provided.innerRef}
+                                {...provided.draggableProps}
+                                {...provided.dragHandleProps}
+                                className={`p-1 rounded cursor-move border border-[#333] ${getStatusColor(item.status)} bg-opacity-20 hover:bg-opacity-30 transition-all mb-1 ${
+                                  snapshot.isDragging ? 'opacity-50' : ''
+                                }`}
+                              >
+                                <div className="flex items-center gap-1">
+                                  <Move className="w-2 h-2 text-white/40" />
+                                  <span className="text-xs text-white/80 truncate flex-1">{item.article.title}</span>
+                                </div>
                               </div>
-                              <div className="flex items-center justify-between">
-                                <Badge variant="secondary" className="text-xs">
-                                  {item.publish_method === 'auto' ? '🤖' : '👤'}
-                                </Badge>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  className="h-6 px-2 text-xs text-white/60 hover:text-white"
-                                  onClick={() => onPublishNow([item.id])}
-                                >
-                                  <Send className="w-3 h-3" />
-                                </Button>
-                              </div>
-                            </div>
-                          )}
-                        </Draggable>
-                      ))}
-                      {provided.placeholder}
-                      
-                      {dayItems.length === 0 && (
-                        <div className="flex flex-col items-center justify-center h-24 text-gray-400 border-2 border-dashed border-[#333] rounded-lg">
-                          <Plus className="w-6 h-6 mb-1" />
-                          <span className="text-xs">Drop here</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </Droppable>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-    );
-  };
-
-  // Monthly view using react-big-calendar
-  const getMonthlyView = () => {
-    const EventComponent = ({ event }: { event: CalendarEvent }) => (
-      <div className="p-1 text-xs text-white font-medium truncate">
-        <div className="flex items-center gap-1">
-          <div className={`w-2 h-2 rounded-full ${
-            event.status === 'published' ? 'bg-green-300' :
-            event.status === 'scheduled' ? 'bg-blue-300' : 'bg-purple-300'
-          }`} />
-          {event.title}
+                            )}
+                          </Draggable>
+                        ))}
+                        {provided.placeholder}
+                        
+                        {dayItems.length === 0 && (
+                          <div className="flex flex-col items-center justify-center h-8 text-gray-400 border border-dashed border-[#333] rounded text-xs">
+                            <Plus className="w-3 h-3 mb-1" />
+                            <span>Drop</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </Droppable>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       </div>
     );
-
-    const getEventStyle = (event: CalendarEvent) => {
-      const statusColors = {
-        ready: { backgroundColor: '#8b5cf6', borderColor: '#7c3aed' },
-        scheduled: { backgroundColor: '#3b82f6', borderColor: '#2563eb' },
-        published: { backgroundColor: '#10b981', borderColor: '#059669' }
-      };
-      return {
-        style: statusColors[event.status] || statusColors.ready
-      };
-    };
-
-    return (
-      <div className="h-96 bg-[#1A1A1A] rounded-lg">
-        <Calendar
-          localizer={localizer}
-          events={events}
-          startAccessor="start"
-          endAccessor="end"
-          style={{ height: '100%' }}
-          view="month"
-          date={date}
-          onNavigate={setDate}
-          components={{
-            event: EventComponent
-          }}
-          eventPropGetter={getEventStyle}
-        />
-      </div>
-    );
   };
+
+
 
   return (
     <DragDropContext onDragEnd={handleDragEnd}>
@@ -394,20 +375,11 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
                   <CalendarIcon className="w-5 h-5" />
                   Publishing Calendar
                 </CardTitle>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowMonthly(!showMonthly)}
-                    className="border-[#333] text-white hover:bg-[#262626]"
-                  >
-                    {showMonthly ? 'Weekly' : 'Monthly'} View
-                  </Button>
-                </div>
+
               </div>
             </CardHeader>
             <CardContent>
-              {showMonthly ? getMonthlyView() : getWeeklyView()}
+              {getMonthlyView()}
             </CardContent>
           </Card>
         </div>
