@@ -1307,14 +1307,6 @@ const AuthorityDashboard = () => {
         {/* System Monitoring Strip */}
         <MonitoringStrip />
 
-        {/* Debug Component - Only for yacov@ygl.co.il */}
-        {user?.email === 'yacov@ygl.co.il' && (
-          <>
-            <BannerGenerationDebug />
-            <YouTubeKeyAccessDebugger />
-          </>
-        )}
-
         {/* Section 2: Stage Navigation */}
         <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-6">
           <h2 className="text-xl font-semibold text-white mb-4">Content Pipeline</h2>
@@ -1928,6 +1920,14 @@ const AuthorityDashboard = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Debug Components - Only for yacov@ygl.co.il - At Bottom */}
+      {user?.email === 'yacov@ygl.co.il' && (
+        <div className="mt-8 space-y-4">
+          <BannerGenerationDebug />
+          <YouTubeKeyAccessDebugger />
+        </div>
+      )}
     </TooltipProvider>;
 };
 export default AuthorityDashboard;
