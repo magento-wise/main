@@ -24,6 +24,7 @@ import {
   Send,
   Trash2
 } from 'lucide-react';
+import { TimePickerModal } from './TimePickerModal';
 // CSS is imported globally in index.css
 
 const localizer = momentLocalizer(moment);
@@ -54,6 +55,19 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [unscheduledItems, setUnscheduledItems] = useState<any[]>([]);
   const [showMonthly, setShowMonthly] = useState(false);
+  const [timePickerModal, setTimePickerModal] = useState<{
+    isOpen: boolean;
+    articleId: string;
+    articleTitle: string;
+    initialDate: Date;
+  }>({
+    isOpen: false,
+    articleId: '',
+    articleTitle: '',
+    initialDate: new Date()
+  });
+  const [currentMonth, setCurrentMonth] = useState(new Date().getMonth());
+  const [currentYear, setCurrentYear] = useState(new Date().getFullYear());
 
   // Convert queue items to calendar events
   useEffect(() => {
@@ -141,11 +155,27 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
     }
   };
 
+  const handleArticleClick = (itemId: string) => {
+    const item = queueItems.find(item => item.id === itemId);
+    if (item) {
+      const scheduledDate = item.scheduled_date ? new Date(item.scheduled_date) : new Date();
+      setTimePickerModal({
+        isOpen: true,
+        articleId: itemId,
+        articleTitle: item.article.title,
+        initialDate: scheduledDate
+      });
+    }
+  };
+
+  const handleTimeConfirm = (newDate: Date) => {
+    onReschedule(timePickerModal.articleId, newDate.toISOString());
+    setTimePickerModal(prev => ({ ...prev, isOpen: false }));
+  };
+
   // Monthly view with drag & drop
   const getMonthlyView = () => {
     const today = new Date();
-    const currentMonth = today.getMonth();
-    const currentYear = today.getFullYear();
     
     // Get first day of month and number of days
     const firstDay = new Date(currentYear, currentMonth, 1);
@@ -179,11 +209,43 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
 
     return (
       <div className="space-y-4">
-        {/* Month Header */}
-        <div className="text-center mb-4">
+        {/* Month Header with Navigation */}
+        <div className="flex items-center justify-between mb-4">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              if (currentMonth === 0) {
+                setCurrentMonth(11);
+                setCurrentYear(currentYear - 1);
+              } else {
+                setCurrentMonth(currentMonth - 1);
+              }
+            }}
+            className="p-2"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </Button>
+          
           <h3 className="text-xl font-semibold text-white">
-            {today.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+            {new Date(currentYear, currentMonth).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
           </h3>
+          
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              if (currentMonth === 11) {
+                setCurrentMonth(0);
+                setCurrentYear(currentYear + 1);
+              } else {
+                setCurrentMonth(currentMonth + 1);
+              }
+            }}
+            className="p-2"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </Button>
         </div>
         
         {/* Week Days Header */}
@@ -224,19 +286,20 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
                         {dayItems.map((item, itemIndex) => (
                           <Draggable key={item.id} draggableId={item.id} index={itemIndex}>
                             {(provided, snapshot) => (
-                              <div
-                                ref={provided.innerRef}
-                                {...provided.draggableProps}
-                                {...provided.dragHandleProps}
-                                className={`p-1 rounded cursor-move border border-[#333] ${getStatusColor(item.status)} bg-opacity-20 hover:bg-opacity-30 transition-all mb-1 ${
-                                  snapshot.isDragging ? 'opacity-50' : ''
-                                }`}
-                              >
-                                <div className="flex items-center gap-1">
-                                  <Move className="w-2 h-2 text-white/40" />
-                                  <span className="text-xs text-white/80 truncate flex-1">{item.article.title}</span>
-                                </div>
-                              </div>
+                                                                    <div
+                                        ref={provided.innerRef}
+                                        {...provided.draggableProps}
+                                        {...provided.dragHandleProps}
+                                        className={`p-1 rounded cursor-pointer border border-[#333] ${getStatusColor(item.status)} bg-opacity-20 hover:bg-opacity-30 transition-all mb-1 ${
+                                          snapshot.isDragging ? 'opacity-50' : ''
+                                        }`}
+                                        onClick={() => handleArticleClick(item.id)}
+                                      >
+                                        <div className="flex items-center gap-1">
+                                          <Move className="w-2 h-2 text-white/40" />
+                                          <span className="text-xs text-white/80 truncate flex-1">{item.article.title}</span>
+                                        </div>
+                                      </div>
                             )}
                           </Draggable>
                         ))}
@@ -263,8 +326,9 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
 
 
   return (
-    <DragDropContext onDragEnd={handleDragEnd}>
-      <div className="flex gap-6 h-full">
+    <>
+      <DragDropContext onDragEnd={handleDragEnd}>
+        <div className="flex gap-6 h-full">
         {/* Unscheduled Articles Sidebar */}
         <div className="w-80 space-y-4">
           <Card className="bg-[#1A1A1A] border-[#333]">
@@ -385,5 +449,15 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
         </div>
       </div>
     </DragDropContext>
-  );
+    
+    {/* Time Picker Modal */}
+    <TimePickerModal
+      isOpen={timePickerModal.isOpen}
+      onClose={() => setTimePickerModal(prev => ({ ...prev, isOpen: false }))}
+      onConfirm={handleTimeConfirm}
+      initialDate={timePickerModal.initialDate}
+      articleTitle={timePickerModal.articleTitle}
+    />
+  </>
+);
 };
