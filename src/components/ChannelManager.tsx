@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import AddChannelForm from './channel/AddChannelForm';
-import ChannelListRedesigned from './channel/ChannelListRedesigned';
+import ChannelList from './channel/ChannelList';
 
 interface YouTubeChannel {
   id: string;
@@ -171,7 +171,7 @@ const ChannelManager: React.FC<ChannelManagerProps> = ({ customerId, onStatsUpda
         hasExistingChannels={channels.length > 0}
       />
       
-      <ChannelListRedesigned 
+      <ChannelList 
         channels={channels}
         onChannelToggle={handleChannelToggle}
         onChannelRemove={handleChannelRemove}

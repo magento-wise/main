@@ -85,7 +85,7 @@ export function SidebarNavigation() {
             </SidebarGroupLabel>
                               <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
                     <p className="text-xs text-green-400 px-2 py-1 font-medium">
-                      {new Date().toLocaleDateString()} {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} - Add Calendar Navigation + Time Picker Modal: Click Articles to Set Exact Time
+                      {new Date().toLocaleDateString()} {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} - Restore Previous Channel Manager Design: Revert to Original Layout
                     </p>
                   </div>
             <SidebarGroupContent>
