@@ -15,7 +15,7 @@ export function SidebarHeader({
     const updateDate = () => {
       const now = new Date();
       const dateString = now.toLocaleDateString();
-      setCurrentDate(`DEVELOPER ${dateString} - Remove Old Sidebar Title`);
+      setCurrentDate(`DEVELOPER ${dateString} - Remove Old Header Text & Add Green Task Title`);
     };
     
     updateDate();
