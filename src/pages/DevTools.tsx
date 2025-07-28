@@ -154,7 +154,7 @@ const DevTools = () => {
 
   return (
     <DeveloperOnlyFeature>
-      <div className="min-h-screen bg-gradient-to-br from-black via-gray-900 to-gray-800 flex-1 flex flex-col">
+      <div className="min-h-screen bg-gradient-to-br from-black via-gray-900 to-gray-800 flex-1 flex flex-col text-white dark">
         <header className="h-16 border-b border-gray-700 bg-black/50 backdrop-blur-md flex items-center justify-between px-6">
           <div>
             <h1 className="text-2xl font-bold text-white flex items-center">
@@ -165,7 +165,7 @@ const DevTools = () => {
           </div>
         </header>
 
-        <main className="flex-1 p-6 space-y-6">
+        <main className="flex-1 p-6 space-y-6 bg-gradient-to-br from-black via-gray-900 to-gray-800 text-white">
           {/* Quick Navigation */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
             <Link to="/dev-tools/website-analysis">
