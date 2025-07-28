@@ -168,7 +168,7 @@ export const CompactArticleCard: React.FC<CompactArticleCardProps> = ({
             ) : (
               <Send className="w-3 h-3 mr-1" />
             )}
-            {isPublishing ? 'Pub...' : 'Pub'}
+            {isPublishing ? 'Pub...' : 'Publish'}
           </Button>
 
           {/* Preview Button */}

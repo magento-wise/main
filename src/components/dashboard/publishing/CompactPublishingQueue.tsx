@@ -420,6 +420,31 @@ export const CompactPublishingQueue: React.FC = () => {
             >
               {viewMode === 'grid' ? <List className="w-4 h-4" /> : <Grid3X3 className="w-4 h-4" />}
             </Button>
+            {/* Publish All Button */}
+            <Button
+              size="sm"
+              onClick={() => handlePublishNow(filteredItems.map(item => item.id))}
+              disabled={!hasWordPressCredentials || filteredItems.length === 0}
+              className="h-10 px-4 bg-green-500 text-white hover:bg-green-600 disabled:opacity-50"
+            >
+              <Send className="w-4 h-4 mr-2" />
+              Publish All ({filteredItems.length})
+            </Button>
+            {/* Individual Publish Button */}
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                if (filteredItems.length > 0) {
+                  handlePublishNow([filteredItems[0].id]);
+                }
+              }}
+              disabled={!hasWordPressCredentials || filteredItems.length === 0}
+              className="h-10 px-4 border-green-500 text-green-400 hover:bg-green-500/10"
+            >
+              <Send className="w-4 h-4 mr-2" />
+              Publish First
+            </Button>
           </div>
 
           {/* Bulk Selection Bar */}
