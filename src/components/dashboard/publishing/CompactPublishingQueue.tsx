@@ -512,17 +512,12 @@ export const CompactPublishingQueue: React.FC = () => {
                   id={item.id}
                   title={item.article.title}
                   thumbnail={item.article.featured_image_url || undefined}
-                  channelName={item.article.video_title || 'Unknown Channel'}
                   status={item.status === 'pending' ? 'ready' : item.status as any}
                   addedAt={new Date(item.created_at)}
-                  scheduledAt={item.scheduled_date ? new Date(item.scheduled_date) : undefined}
                   isSelected={selectedItems.includes(item.id)}
                   isPublishing={isArticlePublishing(item.id)}
                   onSelect={(id) => handleSelectItem(id, !selectedItems.includes(id))}
                   onPublish={(id) => handlePublishNow([id])}
-                  onPreview={handlePreview}
-                  onRemove={(id) => handleRemoveFromQueue([id])}
-                  onMore={handleMore}
                 />
               ))}
             </div>

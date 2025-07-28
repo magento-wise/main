@@ -85,7 +85,7 @@ export function SidebarNavigation() {
             </SidebarGroupLabel>
                               <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
                     <p className="text-xs text-green-400 px-2 py-1 font-medium">
-                      {new Date().toLocaleDateString()} {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} - Fix Calendar: English Only, Full Month View, Accurate Drag & Drop
+                      {new Date().toLocaleDateString()} {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} - Redesign Publishing Queue Cards: Clean Layout, Focus on Publish Action
                     </p>
                   </div>
             <SidebarGroupContent>

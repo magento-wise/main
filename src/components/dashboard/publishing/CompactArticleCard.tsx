@@ -4,9 +4,6 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { 
   Send, 
-  Eye, 
-  Trash2, 
-  MoreHorizontal,
   CheckCircle,
   Clock,
   AlertCircle,
@@ -18,34 +15,24 @@ interface CompactArticleCardProps {
   id: string;
   title: string;
   thumbnail?: string;
-  channelName: string;
   status: 'ready' | 'scheduled' | 'processing' | 'error' | 'draft';
   addedAt: Date;
-  scheduledAt?: Date;
   isSelected: boolean;
   isPublishing?: boolean;
   onSelect: (id: string) => void;
   onPublish: (id: string) => void;
-  onPreview: (id: string) => void;
-  onRemove: (id: string) => void;
-  onMore: (id: string) => void;
 }
 
 export const CompactArticleCard: React.FC<CompactArticleCardProps> = ({
   id,
   title,
   thumbnail,
-  channelName,
   status,
   addedAt,
-  scheduledAt,
   isSelected,
   isPublishing = false,
   onSelect,
-  onPublish,
-  onPreview,
-  onRemove,
-  onMore
+  onPublish
 }) => {
   const getStatusConfig = (status: string) => {
     switch (status) {
@@ -107,108 +94,64 @@ export const CompactArticleCard: React.FC<CompactArticleCardProps> = ({
   };
 
   return (
-    <div className="w-full h-[140px] bg-[#1A1A1A] border border-[#333] rounded-lg p-3 transition-all duration-200 hover:border-[#3B82F6] group">
-      {/* Row 1: Thumbnail + Title (40px) */}
-      <div className="flex items-start gap-3 mb-3">
-        {/* Thumbnail */}
-        <div className="w-[60px] h-[40px] bg-[#262626] rounded border border-[#333] overflow-hidden flex-shrink-0">
-          {thumbnail ? (
-            <img 
-              src={thumbnail} 
-              alt="Article thumbnail" 
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div className="w-full h-full bg-[#333] flex items-center justify-center">
-              <span className="text-[10px] text-[#737373]">No Image</span>
-            </div>
-          )}
-        </div>
-        
-        {/* Title */}
-        <div className="flex-1 min-w-0">
-          <h3 className="text-[14px] font-medium text-white leading-tight line-clamp-2">
-            {title}
-          </h3>
-        </div>
+    <div className="w-full min-h-[180px] rounded-xl border border-zinc-700 bg-zinc-900 p-4 transition-all duration-200 hover:border-zinc-600 group">
+      {/* Thumbnail */}
+      <div className="w-full h-24 bg-zinc-800 rounded-lg border border-zinc-700 overflow-hidden flex-shrink-0 mb-3">
+        {thumbnail ? (
+          <img 
+            src={thumbnail} 
+            alt="Article thumbnail" 
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <div className="w-full h-full bg-zinc-700 flex items-center justify-center">
+            <span className="text-xs text-zinc-400">No Image</span>
+          </div>
+        )}
+      </div>
+      
+      {/* Title */}
+      <div className="mb-3">
+        <h3 className="text-base font-semibold text-white truncate line-clamp-2">
+          {title}
+        </h3>
       </div>
 
-      {/* Row 2: Source Channel (24px) */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="text-[12px] text-[#A3A3A3] font-normal">
-          Source: {channelName}
-        </div>
-        <StatusIcon className="w-3 h-3 text-[#A3A3A3]" />
-      </div>
-
-      {/* Row 3: Status + Timestamp (24px) */}
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <span className={`text-[11px] px-[6px] py-[2px] rounded ${statusConfig.color} ${statusConfig.textColor} font-medium`}>
-            {statusConfig.label}
-          </span>
-        </div>
-        <div className="text-[11px] text-[#737373] font-normal">
+      {/* Added Date */}
+      <div className="mb-3">
+        <div className="text-xs text-muted-foreground">
           Added: {formatDate(addedAt)}
         </div>
       </div>
 
-      {/* Row 4: Action Buttons (36px) */}
+      {/* Status Badge */}
+      <div className="mb-4">
+        <Badge className="text-xs bg-green-600 text-white px-2 py-1 rounded-md">
+          {statusConfig.label}
+        </Badge>
+      </div>
+
+      {/* Publish Button */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1">
-          {/* Publish Button */}
-          <Button
-            size="sm"
-            onClick={() => onPublish(id)}
-            disabled={isPublishing || status === 'processing'}
-            className="h-[28px] px-2 bg-green-500 text-white border border-green-500 hover:bg-green-600 text-[11px] font-medium"
-          >
-            {isPublishing ? (
-              <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-1" />
-            ) : (
-              <Send className="w-3 h-3 mr-1" />
-            )}
-            {isPublishing ? 'Pub...' : 'Publish'}
-          </Button>
-
-          {/* Preview Button */}
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => onPreview(id)}
-            className="h-[28px] px-2 text-[#A3A3A3] hover:text-white hover:bg-[#262626] border border-transparent hover:border-[#333] text-[11px] font-medium"
-          >
-            <Eye className="w-3 h-3 mr-1" />
-            Preview
-          </Button>
-
-          {/* Remove Button */}
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => onRemove(id)}
-            className="h-[28px] px-2 text-[#A3A3A3] hover:text-red-400 hover:bg-red-500/10 border border-transparent hover:border-red-500/30 text-[11px] font-medium"
-          >
-            <Trash2 className="w-3 h-3 mr-1" />
-            Remove
-          </Button>
-
-          {/* More Options */}
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => onMore(id)}
-            className="h-[28px] px-2 text-[#A3A3A3] hover:text-white hover:bg-[#262626] border border-transparent hover:border-[#333]"
-          >
-            <MoreHorizontal className="w-3 h-3" />
-          </Button>
-        </div>
+        <Button
+          variant="default"
+          onClick={() => onPublish(id)}
+          disabled={isPublishing || status === 'processing'}
+          className="flex-1"
+        >
+          {isPublishing ? (
+            <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+          ) : (
+            <Send className="w-4 h-4 mr-2" />
+          )}
+          {isPublishing ? 'Publishing...' : 'Publish'}
+        </Button>
 
         {/* Selection Checkbox */}
         <Checkbox
           checked={isSelected}
           onCheckedChange={(checked) => onSelect(id)}
-          className="w-4 h-4"
+          className="w-4 h-4 ml-2"
         />
       </div>
     </div>
