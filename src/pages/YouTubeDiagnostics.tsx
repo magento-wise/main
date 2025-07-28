@@ -67,19 +67,7 @@ export default function YouTubeDiagnostics() {
 
   useEffect(() => {
     loadStoredDiagnostics();
-    setupRealtimeSubscription();
     
-    // Set up auto-refresh every 60 seconds
-    const autoRefreshInterval = setInterval(() => {
-      loadStoredDiagnostics();
-    }, 60000);
-
-    return () => {
-      clearInterval(autoRefreshInterval);
-    };
-  }, []);
-
-  const setupRealtimeSubscription = () => {
     // Subscribe to real-time updates for YouTube API keys
     const channel = supabase
       .channel('youtube-api-keys-updates')
@@ -98,12 +86,17 @@ export default function YouTubeDiagnostics() {
         }
       )
       .subscribe();
+    
+    // Set up auto-refresh every 60 seconds
+    const autoRefreshInterval = setInterval(() => {
+      loadStoredDiagnostics();
+    }, 60000);
 
-    // Cleanup subscription on component unmount
     return () => {
+      clearInterval(autoRefreshInterval);
       supabase.removeChannel(channel);
     };
-  };
+  }, []);
 
   const loadStoredDiagnostics = async () => {
     try {
