@@ -287,20 +287,28 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
                         {dayItems.map((item, itemIndex) => (
                           <Draggable key={item.id} draggableId={item.id} index={itemIndex}>
                             {(provided, snapshot) => (
-                                                                    <div
-                                        ref={provided.innerRef}
-                                        {...provided.draggableProps}
-                                        {...provided.dragHandleProps}
-                                        className={`p-1 rounded cursor-pointer border border-[#333] ${getStatusColor(item.status)} bg-opacity-20 hover:bg-opacity-30 transition-all mb-1 ${
-                                          snapshot.isDragging ? 'opacity-50' : ''
-                                        }`}
-                                        onClick={() => handleArticleClick(item.id)}
-                                      >
-                                        <div className="flex items-center gap-1">
-                                          <Move className="w-2 h-2 text-white/40" />
-                                          <span className="text-xs text-white/80 truncate flex-1">{item.article.title}</span>
-                                        </div>
-                                      </div>
+                              <div
+                                ref={provided.innerRef}
+                                {...provided.draggableProps}
+                                {...provided.dragHandleProps}
+                                className={`p-1 rounded cursor-pointer border border-[#333] ${getStatusColor(item.status)} bg-opacity-20 hover:bg-opacity-30 transition-all mb-1 ${
+                                  snapshot.isDragging ? 'opacity-50 scale-75' : ''
+                                }`}
+                                style={{
+                                  ...provided.draggableProps.style,
+                                  ...(snapshot.isDragging && {
+                                    transform: `${provided.draggableProps.style?.transform} scale(0.6)`,
+                                    zIndex: 1000,
+                                    pointerEvents: 'none'
+                                  })
+                                }}
+                                onClick={() => handleArticleClick(item.id)}
+                              >
+                                <div className="flex items-center gap-1">
+                                  <Move className="w-2 h-2 text-white/40" />
+                                  <span className="text-xs text-white/80 truncate flex-1">{item.article.title}</span>
+                                </div>
+                              </div>
                             )}
                           </Draggable>
                         ))}
@@ -355,8 +363,18 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
                             {...provided.draggableProps}
                             {...provided.dragHandleProps}
                             className={`p-3 bg-[#262626] rounded-lg border border-[#333] hover:border-[#444] transition cursor-move ${
-                              snapshot.isDragging ? 'opacity-50' : ''
+                              snapshot.isDragging ? 'opacity-50 scale-75' : ''
                             }`}
+                            style={{
+                              ...provided.draggableProps.style,
+                              ...(snapshot.isDragging && {
+                                transform: `${provided.draggableProps.style?.transform} scale(0.5)`,
+                                zIndex: 1000,
+                                pointerEvents: 'none',
+                                width: '120px',
+                                height: '60px'
+                              })
+                            }}
                           >
                             <div className="flex items-start gap-2">
                               <div className="w-12 h-12 bg-[#333] rounded flex items-center justify-center">
