@@ -16,6 +16,7 @@ import SecurityCheckPage from '@/components/security/SecurityCheckPage';
 import DeveloperOnlyFeature from '@/components/social/DeveloperOnlyFeature';
 import { YouTubeApiKeyDiagnostic } from '@/components/debug/YouTubeApiKeyDiagnostic';
 import { AccessDiagnostic } from '@/components/debug/AccessDiagnostic';
+import { OwnerAccessSetup } from '@/components/debug/OwnerAccessSetup';
 
 interface ConnectionResult {
   success: boolean;
@@ -224,6 +225,9 @@ const DevTools = () => {
 
           {/* NEW: Access Diagnostic */}
           <AccessDiagnostic />
+
+          {/* NEW: Owner Access Setup */}
+          <OwnerAccessSetup />
 
           {/* WordPress Simple Connection Test */}
           <Card className="bg-gray-800/50 backdrop-blur-md border-gray-700">
