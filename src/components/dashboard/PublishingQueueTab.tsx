@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useArticlePublishing } from '@/hooks/useArticlePublishing.ts';
 import { CalendarTab } from './publishing/CalendarTab';
 import { AnalyticsTab } from './publishing/AnalyticsTab';
 import { SettingsTab } from './publishing/SettingsTab';
@@ -337,30 +338,30 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
     setSelectedItems([]);
   };
 
+  const { publishArticle, bulkPublishArticles, isPublishing, isArticlePublishing } = useArticlePublishing();
+
   const handlePublishNow = async (itemIds: string[]) => {
     try {
-      const { error } = await supabase
-        .from('articles')
-        .update({ 
-          workflow_stage: 'published',
-          published_at: new Date().toISOString()
-        })
-        .in('id', itemIds);
-
-      if (error) throw error;
-
-      toast({
-        title: "Publishing Started",
-        description: `Started publishing ${itemIds.length} article(s).`
-      });
-
-      await fetchPublishingQueue();
-      await fetchStats();
+      if (itemIds.length === 1) {
+        // Single article publishing
+        const result = await publishArticle(itemIds[0]);
+        if (result.success) {
+          await fetchPublishingQueue();
+          await fetchStats();
+        }
+      } else {
+        // Bulk publishing
+        const results = await bulkPublishArticles(itemIds);
+        if (results.some(r => r.success)) {
+          await fetchPublishingQueue();
+          await fetchStats();
+        }
+      }
     } catch (error) {
-      console.error('Error starting publish:', error);
+      console.error('Error publishing articles:', error);
       toast({
         title: "Error",
-        description: "Failed to start publishing",
+        description: "Failed to publish articles",
         variant: "destructive"
       });
     }
@@ -604,11 +605,15 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
                   <Button
                     size="sm"
                     onClick={handleBulkPublish}
-                    disabled={!hasWordPressCredentials}
+                    disabled={!hasWordPressCredentials || isPublishing}
                     className="h-8 px-3 bg-accent-success text-white hover:bg-accent-success/90"
                   >
-                    <Send className="w-3 h-3 mr-1" />
-                    Publish ({selectedItems.length})
+                    {isPublishing ? (
+                      <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-1" />
+                    ) : (
+                      <Send className="w-3 h-3 mr-1" />
+                    )}
+                    {isPublishing ? 'Publishing...' : `Publish (${selectedItems.length})`}
                   </Button>
                   <Button
                     size="sm"
@@ -730,11 +735,15 @@ const PublishingQueueTabContent: React.FC<PublishingQueueTabProps> = ({ viewMode
                     <Button 
                       size="sm" 
                       onClick={() => handlePublishNow([item.id])}
-                      disabled={!hasWordPressCredentials}
+                      disabled={!hasWordPressCredentials || isArticlePublishing(item.id)}
                       className="h-8 px-2 text-xs bg-accent-success hover:bg-accent-success/90 text-white border-0 rounded-md"
                     >
-                      <Send className="w-3 h-3 mr-1" />
-                      Publish
+                      {isArticlePublishing(item.id) ? (
+                        <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin mr-1" />
+                      ) : (
+                        <Send className="w-3 h-3 mr-1" />
+                      )}
+                      {isArticlePublishing(item.id) ? 'Publishing...' : 'Publish'}
                     </Button>
                     
                     <Button 

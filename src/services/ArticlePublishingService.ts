@@ -1,5 +1,11 @@
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from '@/hooks/use-toast';
+
+export interface PublishingResult {
+  success: boolean;
+  wordpressPostId?: number;
+  error?: string;
+  status?: string;
+}
 
 export interface WordPressIntegration {
   id: string;
@@ -21,13 +27,6 @@ export interface Article {
   wordpress_post_id?: number | null;
   customer_id: string;
   created_at: string;
-}
-
-export interface PublishingResult {
-  success: boolean;
-  wordpressPostId?: number;
-  error?: string;
-  status?: string;
 }
 
 export class ArticlePublishingService {
@@ -54,13 +53,16 @@ export class ArticlePublishingService {
         throw new Error('WordPress authentication error - please check credentials');
       }
 
-      // 3. Publish to WordPress
-      const wpResult = await this.publishToWordPress(article, wpIntegration);
+      // 3. Check rate limiting
+      const rateLimitExceeded = await this.checkRateLimit(userId);
+      if (rateLimitExceeded) {
+        throw new Error('Rate limit exceeded: Maximum 3 publishing attempts per minute');
+      }
+
+      // 4. Publish to WordPress via edge function
+      const wpResult = await this.publishToWordPress(articleId, userId);
 
       if (wpResult.success) {
-        // 4. Update article status in database
-        await this.updateArticleStatus(articleId, 'published', wpResult.wordpressPostId);
-        
         console.log(`✅ Article ${articleId} published successfully to WordPress`);
         
         return {
@@ -89,6 +91,32 @@ export class ArticlePublishingService {
   }
 
   /**
+   * Bulk publish multiple articles
+   */
+  static async bulkPublishArticles(articleIds: string[], userId: string): Promise<PublishingResult[]> {
+    const results: PublishingResult[] = [];
+    
+    for (const articleId of articleIds) {
+      try {
+        const result = await this.publishArticle(articleId, userId);
+        results.push(result);
+        
+        // Add small delay between requests to avoid overwhelming the API
+        if (articleIds.length > 1) {
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+      } catch (error) {
+        results.push({
+          success: false,
+          error: error instanceof Error ? error.message : 'Unknown error'
+        });
+      }
+    }
+    
+    return results;
+  }
+
+  /**
    * Fetch article data from database
    */
   private static async getArticleData(articleId: string): Promise<Article | null> {
@@ -103,7 +131,7 @@ export class ArticlePublishingService {
       return null;
     }
 
-    return data as Article;
+    return data;
   }
 
   /**
@@ -114,7 +142,6 @@ export class ArticlePublishingService {
       .from('wordpress_integrations')
       .select('*')
       .eq('user_id', userId)
-      .eq('status', 'active')
       .single();
 
     if (error) {
@@ -122,96 +149,50 @@ export class ArticlePublishingService {
       return null;
     }
 
-    return data as WordPressIntegration;
+    return data;
   }
 
   /**
-   * Publish article to WordPress via REST API
+   * Check rate limiting (3 attempts per minute per user)
    */
-  private static async publishToWordPress(
-    article: Article, 
-    wpIntegration: WordPressIntegration
-  ): Promise<{ success: boolean; wordpressPostId?: number; error?: string; status?: number }> {
-    try {
-      const apiUrl = `${wpIntegration.wp_url}/wp-json/wp/v2/posts`;
-      
-      // Prepare request body
-      const requestBody = {
-        title: article.title,
-        content: article.content,
-        status: 'publish'
-      };
-
-      // Add featured image if available
-      if (article.featured_image_url) {
-        // Note: In a real implementation, you'd need to upload the image first
-        // and get the WordPress media ID, then include it in the post
-        console.log('Featured image available but not yet implemented');
-      }
-
-      console.log(`📤 Publishing to WordPress: ${apiUrl}`);
-
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Basic ${btoa(`${wpIntegration.wp_username}:${wpIntegration.wp_password}`)}`
-        },
-        body: JSON.stringify(requestBody)
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error(`WordPress API error (${response.status}):`, errorText);
-        
-        return {
-          success: false,
-          error: `WordPress API error: ${response.status} ${response.statusText}`,
-          status: response.status
-        };
-      }
-
-      const wpPost = await response.json();
-      console.log('WordPress response:', wpPost);
-
-      return {
-        success: true,
-        wordpressPostId: wpPost.id
-      };
-
-    } catch (error) {
-      console.error('WordPress publishing error:', error);
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'WordPress publishing failed'
-      };
-    }
-  }
-
-  /**
-   * Update article status in database
-   */
-  private static async updateArticleStatus(
-    articleId: string, 
-    status: string, 
-    wordpressPostId?: number
-  ): Promise<void> {
-    const updateData: any = {
-      status,
-      published_at: new Date().toISOString()
-    };
-
-    if (wordpressPostId) {
-      updateData.wordpress_post_id = wordpressPostId;
-    }
-
-    const { error } = await supabase
-      .from('articles')
-      .update(updateData)
-      .eq('id', articleId);
+  private static async checkRateLimit(userId: string): Promise<boolean> {
+    const oneMinuteAgo = new Date(Date.now() - 60000).toISOString();
+    
+    const { data, error } = await supabase
+      .from('publishing_logs')
+      .select('created_at')
+      .eq('user_id', userId)
+      .gte('created_at', oneMinuteAgo)
+      .order('created_at', { ascending: false })
+      .limit(3);
 
     if (error) {
-      console.error('Error updating article status:', error);
+      console.error('Error checking rate limit:', error);
+      return false; // Allow publishing if we can't check rate limit
+    }
+
+    return data && data.length >= 3;
+  }
+
+  /**
+   * Publish to WordPress via edge function
+   */
+  private static async publishToWordPress(articleId: string, userId: string): Promise<PublishingResult> {
+    try {
+      const { data, error } = await supabase.functions.invoke('publish-to-wordpress', {
+        body: {
+          articleId,
+          userId
+        }
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      return data;
+    } catch (error) {
+      console.error('Error calling WordPress publishing function:', error);
       throw error;
     }
   }
@@ -219,64 +200,40 @@ export class ArticlePublishingService {
   /**
    * Update WordPress integration status
    */
-  private static async updateWordPressIntegrationStatus(
-    userId: string, 
-    status: string
-  ): Promise<void> {
+  private static async updateWordPressIntegrationStatus(userId: string, status: 'active' | 'auth_error' | 'inactive'): Promise<void> {
     const { error } = await supabase
       .from('wordpress_integrations')
-      .update({ 
-        status,
-        updated_at: new Date().toISOString()
-      })
+      .update({ status })
       .eq('user_id', userId);
 
     if (error) {
       console.error('Error updating WordPress integration status:', error);
-      throw error;
     }
   }
 
   /**
-   * Bulk publish multiple articles
+   * Log publishing activity
    */
-  static async bulkPublishArticles(articleIds: string[], userId: string): Promise<{
-    success: boolean;
-    published: number;
-    failed: number;
-    errors: string[];
-  }> {
-    const results = {
-      success: true,
-      published: 0,
-      failed: 0,
-      errors: [] as string[]
-    };
-
-    console.log(`🚀 Starting bulk publish for ${articleIds.length} articles`);
-
-    for (const articleId of articleIds) {
-      try {
-        const result = await this.publishArticle(articleId, userId);
-        
-        if (result.success) {
-          results.published++;
-        } else {
-          results.failed++;
-          results.errors.push(`Article ${articleId}: ${result.error}`);
-        }
-      } catch (error) {
-        results.failed++;
-        results.errors.push(`Article ${articleId}: ${error instanceof Error ? error.message : 'Unknown error'}`);
-      }
+  static async logPublishingActivity(logData: {
+    user_id: string;
+    article_id: string;
+    action: string;
+    wordpress_post_id?: number;
+    details: string;
+  }): Promise<void> {
+    try {
+      await supabase
+        .from('publishing_logs')
+        .insert({
+          user_id: logData.user_id,
+          article_id: logData.article_id,
+          action: logData.action,
+          wordpress_post_id: logData.wordpress_post_id,
+          details: logData.details,
+          created_at: new Date().toISOString()
+        });
+    } catch (error) {
+      console.error('Error logging publishing activity:', error);
     }
-
-    if (results.failed > 0) {
-      results.success = false;
-    }
-
-    console.log(`📊 Bulk publish completed: ${results.published} published, ${results.failed} failed`);
-
-    return results;
   }
 } 

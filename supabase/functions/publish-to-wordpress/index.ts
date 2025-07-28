@@ -1,239 +1,274 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.0'
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-Deno.serve(async (req) => {
-  console.log('🚀 WordPress Publishing Function Called')
-  console.log('Request method:', req.method)
-  
+interface PublishingRequest {
+  articleId: string;
+  userId: string;
+}
+
+interface PublishingResult {
+  success: boolean;
+  wordpressPostId?: number;
+  error?: string;
+  status?: string;
+}
+
+interface WordPressIntegration {
+  id: string;
+  user_id: string;
+  wp_url: string;
+  wp_username: string;
+  wp_password: string;
+  status: 'active' | 'auth_error' | 'inactive';
+  created_at: string;
+  updated_at: string;
+}
+
+interface Article {
+  id: string;
+  title: string;
+  content: string;
+  featured_image_url?: string | null;
+  status: string;
+  wordpress_post_id?: number | null;
+  customer_id: string;
+  created_at: string;
+}
+
+serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
-    console.log('✅ CORS preflight handled')
     return new Response('ok', { headers: corsHeaders })
   }
 
   try {
-    console.log('🔧 Initializing Supabase client...')
-    const supabaseClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
-    )
+    // Create Supabase client
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-    console.log('📥 Parsing request body...')
-    const requestBody = await req.json()
-    console.log('Request body:', requestBody)
-    
-    const { articleId } = requestBody
+    // Parse request body
+    const { articleId, userId }: PublishingRequest = await req.json()
 
-    if (!articleId) {
-      console.error('❌ Missing Article ID')
-      throw new Error('Article ID is required')
+    if (!articleId || !userId) {
+      throw new Error('Missing required parameters: articleId and userId')
     }
 
-    console.log('📄 Article ID:', articleId)
+    console.log(`🚀 Starting WordPress publishing for article ${articleId} by user ${userId}`)
 
-    // Get article data
-    console.log('🔍 Fetching article data...')
-    const { data: article, error: articleError } = await supabaseClient
+    // Check rate limiting (3 attempts per minute per user)
+    const rateLimitKey = `publish_rate_limit:${userId}`
+    const { data: rateLimitData } = await supabase
+      .from('publishing_logs')
+      .select('created_at')
+      .eq('user_id', userId)
+      .gte('created_at', new Date(Date.now() - 60000).toISOString()) // Last minute
+      .order('created_at', { ascending: false })
+      .limit(3)
+
+    if (rateLimitData && rateLimitData.length >= 3) {
+      throw new Error('Rate limit exceeded: Maximum 3 publishing attempts per minute')
+    }
+
+    // 1. Fetch article data
+    const { data: article, error: articleError } = await supabase
       .from('articles')
       .select('*')
       .eq('id', articleId)
       .single()
 
-    if (articleError) {
-      console.error('❌ Article fetch error:', articleError)
-      throw new Error(`Article fetch failed: ${articleError.message}`)
-    }
-
-    if (!article) {
-      console.error('❌ Article not found for ID:', articleId)
+    if (articleError || !article) {
       throw new Error('Article not found')
     }
 
-    console.log('✅ Article found:', article.title)
-    console.log('Article customer_id:', article.customer_id)
+    console.log(`📄 Article data fetched: ${article.title}`)
 
-    // Get customer's WordPress credentials
-    console.log('🔍 Fetching customer WordPress credentials...')
-    const { data: customer, error: customerError } = await supabaseClient
-      .from('customers')
-      .select('wordpress_url, wordpress_username, wordpress_password, wordpress_default_category, user_id')
-      .eq('id', article.customer_id)
+    // 2. Fetch WordPress integration
+    const { data: wpIntegration, error: wpError } = await supabase
+      .from('wordpress_integrations')
+      .select('*')
+      .eq('user_id', userId)
       .single()
 
-    if (customerError) {
-      console.error('❌ Customer fetch error:', customerError)
-      throw new Error(`Customer fetch failed: ${customerError.message}`)
+    if (wpError || !wpIntegration) {
+      throw new Error('WordPress integration not found. Please configure your WordPress connection.')
     }
 
-    if (!customer) {
-      console.error('❌ Customer not found for ID:', article.customer_id)
-      throw new Error('Customer not found')
+    if (wpIntegration.status === 'auth_error') {
+      throw new Error('WordPress authentication error. Please check your credentials.')
     }
 
-    let wpCredentials = {
-      wordpress_url: customer.wordpress_url,
-      wordpress_username: customer.wordpress_username,
-      wordpress_password: customer.wordpress_password,
-      wordpress_default_category: customer.wordpress_default_category
-    }
+    console.log(`🔗 WordPress integration found: ${wpIntegration.wp_url}`)
 
-    // If no credentials in customers table, check user_wp_credentials table
-    if (!wpCredentials.wordpress_url || !wpCredentials.wordpress_username || !wpCredentials.wordpress_password) {
-      console.log('🔍 No credentials in customers table, checking user_wp_credentials...')
-      const { data: userCreds, error: userCredsError } = await supabaseClient
-        .from('user_wp_credentials')
-        .select('wp_url, wp_username, wp_password')
-        .eq('user_id', customer.user_id)
-        .single()
+    // 3. Publish to WordPress
+    const wpResult = await publishToWordPress(article, wpIntegration)
 
-      if (!userCredsError && userCreds) {
-        console.log('✅ Found credentials in user_wp_credentials table')
-        wpCredentials.wordpress_url = userCreds.wp_url
-        wpCredentials.wordpress_username = userCreds.wp_username
-        wpCredentials.wordpress_password = userCreds.wp_password
+    if (wpResult.success) {
+      // 4. Update article status in database
+      const { error: updateError } = await supabase
+        .from('articles')
+        .update({
+          status: 'published',
+          wordpress_post_id: wpResult.wordpressPostId,
+          published_at: new Date().toISOString(),
+          workflow_stage: 'published'
+        })
+        .eq('id', articleId)
+
+      if (updateError) {
+        console.error('❌ Error updating article status:', updateError)
+        throw new Error('Failed to update article status')
       }
-    }
 
-    console.log('✅ Customer found')
-    console.log('WordPress URL:', wpCredentials.wordpress_url)
-    console.log('WordPress Username:', wpCredentials.wordpress_username)
-    console.log('Has Password:', !!wpCredentials.wordpress_password)
-
-    if (!wpCredentials.wordpress_url || !wpCredentials.wordpress_username || !wpCredentials.wordpress_password) {
-      console.error('❌ Missing WordPress credentials:', {
-        hasUrl: !!wpCredentials.wordpress_url,
-        hasUsername: !!wpCredentials.wordpress_username,
-        hasPassword: !!wpCredentials.wordpress_password
+      // 5. Log successful publishing
+      await logPublishingActivity(supabase, {
+        user_id: userId,
+        article_id: articleId,
+        action: 'publish_success',
+        wordpress_post_id: wpResult.wordpressPostId,
+        details: `Published to WordPress with post ID: ${wpResult.wordpressPostId}`
       })
-      throw new Error('WordPress credentials not configured. Please set them up in the Integrations page.')
+
+      console.log(`✅ Article ${articleId} published successfully to WordPress`)
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          wordpressPostId: wpResult.wordpressPostId,
+          status: 'published'
+        }),
+        {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 200,
+        }
+      )
+
+    } else {
+      // Handle WordPress API errors
+      if (wpResult.status === 401) {
+        // Update WordPress integration status to auth_error
+        await supabase
+          .from('wordpress_integrations')
+          .update({ status: 'auth_error' })
+          .eq('user_id', userId)
+
+        await logPublishingActivity(supabase, {
+          user_id: userId,
+          article_id: articleId,
+          action: 'publish_auth_error',
+          details: 'WordPress authentication failed - credentials updated'
+        })
+
+        throw new Error('WordPress authentication failed - please check your credentials')
+      }
+
+      await logPublishingActivity(supabase, {
+        user_id: userId,
+        article_id: articleId,
+        action: 'publish_failed',
+        details: wpResult.error || 'WordPress publishing failed'
+      })
+
+      throw new Error(wpResult.error || 'WordPress publishing failed')
     }
 
-    // Get article banner if exists
-    const { data: banner } = await supabaseClient
-      .from('article_banners')
-      .select('banner_url')
-      .eq('article_id', articleId)
-      .single()
+  } catch (error) {
+    console.error('❌ Publishing error:', error)
 
-    // Prepare WordPress post data
+    return new Response(
+      JSON.stringify({
+        success: false,
+        error: error.message || 'Unknown publishing error'
+      }),
+      {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 400,
+      }
+    )
+  }
+})
+
+async function publishToWordPress(article: Article, wpIntegration: WordPressIntegration): Promise<PublishingResult> {
+  try {
+    console.log(`🌐 Publishing to WordPress: ${wpIntegration.wp_url}`)
+
+    // Prepare authentication
+    const auth = btoa(`${wpIntegration.wp_username}:${wpIntegration.wp_password}`)
+    const wpApiUrl = `${wpIntegration.wp_url.replace(/\/$/, '')}/wp-json/wp/v2/posts`
+
+    // Prepare post data
     const postData = {
       title: article.title,
       content: article.content || '',
-      status: 'publish',
-      excerpt: article.excerpt || undefined
+      status: 'publish'
     }
 
-    // Only add categories if we have a valid category ID
-    if (wpCredentials.wordpress_default_category && !isNaN(parseInt(wpCredentials.wordpress_default_category))) {
-      postData.categories = [parseInt(wpCredentials.wordpress_default_category)]
-    }
+    console.log(`📤 Sending post data to WordPress:`, postData)
 
-    // Apply custom publishing settings if they exist
-    if (article.wordpress_settings) {
-      const settings = article.wordpress_settings as any
-      if (settings.category) postData.categories = [settings.category]
-      if (settings.excerpt) postData.excerpt = settings.excerpt
-      if (settings.status) postData.status = settings.status
-    }
-
-    // Create WordPress API request
-    console.log('🔐 Preparing WordPress authentication...')
-    const auth = btoa(`${wpCredentials.wordpress_username}:${wpCredentials.wordpress_password}`)
-    const wpApiUrl = `${wpCredentials.wordpress_url.replace(/\/$/, '')}/wp-json/wp/v2/posts`
-
-    console.log('🌐 WordPress API URL:', wpApiUrl)
-    console.log('📤 Post data:', JSON.stringify(postData, null, 2))
-
-    console.log('📡 Making WordPress API request...')
+    // Make WordPress API request
     const response = await fetch(wpApiUrl, {
       method: 'POST',
       headers: {
         'Authorization': `Basic ${auth}`,
         'Content-Type': 'application/json',
-        'User-Agent': 'AuthorityRank-App/1.0',
         'Accept': 'application/json'
       },
       body: JSON.stringify(postData)
     })
 
-    console.log('📥 WordPress API Response Status:', response.status)
-    console.log('📥 WordPress API Response Headers:', Object.fromEntries(response.headers))
-
     if (!response.ok) {
-      console.error('❌ WordPress API Error Response Status:', response.status)
-      let errorData;
-      try {
-        errorData = await response.json()
-        console.error('❌ WordPress API Error Details:', errorData)
-      } catch (parseError) {
-        console.error('❌ Failed to parse error response, getting text...')
-        errorData = { message: await response.text() }
-        console.error('❌ WordPress API Error Text:', errorData.message)
-      }
+      const errorData = await response.text()
+      console.error(`❌ WordPress API error: ${response.status} - ${errorData}`)
       
-      throw new Error(`WordPress API error (${response.status}): ${errorData.message || response.statusText}`)
+      return {
+        success: false,
+        status: response.status,
+        error: `WordPress API error: ${response.status} - ${errorData}`
+      }
     }
 
-    const wpPost = await response.json()
+    const result = await response.json()
+    console.log(`✅ WordPress API response:`, result)
 
-    // Update article in database
-    const { error: updateError } = await supabaseClient
-      .from('articles')
-      .update({
-        status: 'published',
-        published_at: new Date().toISOString(),
-        wordpress_post_id: wpPost.id,
-        wordpress_url: wpPost.link,
-        workflow_stage: 'published'
-      })
-      .eq('id', articleId)
-
-    if (updateError) {
-      console.error('Failed to update article status:', updateError)
-      // Don't throw here as the post was successfully created
+    return {
+      success: true,
+      wordpressPostId: result.id,
+      status: 'published'
     }
-
-    // Update publishing queue
-    await supabaseClient
-      .from('publishing_queue')
-      .update({
-        status: 'published',
-        published_at: new Date().toISOString(),
-        wordpress_post_id: wpPost.id
-      })
-      .eq('article_id', articleId)
-
-    console.log('Article published successfully:', wpPost.link)
-
-    return new Response(
-      JSON.stringify({
-        success: true,
-        postId: wpPost.id,
-        postUrl: wpPost.link,
-        message: 'Article published successfully'
-      }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
 
   } catch (error) {
-    console.error('💥 PUBLISHING ERROR:', error)
-    console.error('💥 Error message:', error.message)
-    console.error('💥 Error stack:', error.stack)
-    
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error: error.message || 'Publishing failed',
-        details: error.stack || 'No stack trace available'
-      }),
-      { 
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
-      }
-    )
+    console.error('❌ WordPress publishing error:', error)
+    return {
+      success: false,
+      error: error.message || 'WordPress publishing failed'
+    }
   }
-})
+}
+
+async function logPublishingActivity(supabase: any, logData: {
+  user_id: string;
+  article_id: string;
+  action: string;
+  wordpress_post_id?: number;
+  details: string;
+}) {
+  try {
+    await supabase
+      .from('publishing_logs')
+      .insert({
+        user_id: logData.user_id,
+        article_id: logData.article_id,
+        action: logData.action,
+        wordpress_post_id: logData.wordpress_post_id,
+        details: logData.details,
+        created_at: new Date().toISOString()
+      })
+  } catch (error) {
+    console.error('❌ Error logging publishing activity:', error)
+  }
+}
