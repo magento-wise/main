@@ -601,6 +601,35 @@ export const NewSuggestionsDiagnostic = () => {
             <Database className="h-4 w-4 mr-2" />
             Debug Job Queue
           </Button>
+          
+          <Button 
+            onClick={async () => {
+              setLoading(true);
+              try {
+                const { data, error } = await supabase.functions.invoke('test-rls-fix');
+                if (error) throw error;
+                setResult({
+                  success: data.success,
+                  message: data.message,
+                  details: data.results
+                });
+              } catch (err: any) {
+                setResult({
+                  success: false,
+                  message: `RLS test failed: ${err.message}`,
+                  error: err
+                });
+              } finally {
+                setLoading(false);
+              }
+            }}
+            variant="outline"
+            size="sm"
+            className="border-green-500 text-green-600 hover:bg-green-50"
+          >
+            <Shield className="h-4 w-4 mr-2" />
+            Test RLS Fix
+          </Button>
         </div>
 
         {diagnosticData && (
