@@ -37,6 +37,7 @@ import { YouTubeKeyAccessDebugger } from '@/components/debug/YouTubeKeyAccessDeb
 import { NewSuggestionsDiagnostic } from '@/components/debug/NewSuggestionsDiagnostic';
 import { ArticlePipelineDiagnostic } from '@/components/debug/ArticlePipelineDiagnostic';
 import { ManualStuckArticleFix } from '@/components/debug/ManualStuckArticleFix';
+import CustomerArticleSummary from '@/components/debug/CustomerArticleSummary';
 
 // Custom CSS for pipeline animations
 const pipelineStyles = `
@@ -1927,6 +1928,7 @@ const AuthorityDashboard = () => {
       {/* Debug Components - Only for yacov@ygl.co.il - At Bottom */}
                      {user?.email === 'yacov@ygl.co.il' && (
                  <div className="mt-8 space-y-4">
+                   <CustomerArticleSummary />
                    <BannerGenerationDebug />
                    <YouTubeKeyAccessDebugger />
                    <NewSuggestionsDiagnostic />
