@@ -85,7 +85,7 @@ export function SidebarNavigation() {
             </SidebarGroupLabel>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
                                    <p className="text-xs text-green-400 px-2 py-1 font-medium">
-                                               01/29 18:38 - Live Processing Indicator & Background Job Queue - Cursor
+                                               01/29 18:45 - Pipeline Stage Indicators & Owner-Only Processing Counters - Cursor
                      </p>
             </div>
             <SidebarGroupContent>

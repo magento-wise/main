@@ -1,0 +1,88 @@
+import React, { useState, useEffect } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Loader2 } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+
+interface StageCount {
+  stage: string;
+  count: number;
+  isProcessing: boolean;
+}
+
+export const PipelineStageIndicator: React.FC<{ stage: string }> = ({ stage }) => {
+  const { user } = useAuth();
+  const [stageCount, setStageCount] = useState<StageCount | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Only show for owner
+  if (user?.email !== 'yacov@ygl.co.il') {
+    return null;
+  }
+
+  const fetchStageCount = async () => {
+    if (!user) return;
+
+    try {
+      setIsLoading(true);
+
+      // Get customer ID
+      const { data: customer } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (!customer) return;
+
+      // Get count for specific stage
+      const { data: articles, error } = await supabase
+        .from('articles')
+        .select('id, workflow_stage, status')
+        .eq('customer_id', customer.id)
+        .eq('workflow_stage', stage)
+        .is('content', null); // Only processing articles
+
+      if (!error && articles) {
+        const isProcessing = articles.some(article =>
+          article.status === 'generating' ||
+          article.status === 'pending'
+        );
+
+        setStageCount({
+          stage,
+          count: articles.length,
+          isProcessing
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching stage count:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchStageCount();
+    const interval = setInterval(fetchStageCount, 5000); // Check every 5 seconds
+    return () => clearInterval(interval);
+  }, [user, stage]);
+
+  if (!stageCount || stageCount.count === 0) {
+    return null;
+  }
+
+  return (
+    <div className="absolute top-2 right-2 flex items-center gap-1">
+      {stageCount.isProcessing && (
+        <Loader2 className="w-3 h-3 animate-spin text-blue-400" />
+      )}
+      <Badge 
+        variant="secondary" 
+        className="text-xs bg-slate-700/80 text-slate-300 border-slate-600/50"
+      >
+        {stageCount.count}
+      </Badge>
+    </div>
+  );
+}; 

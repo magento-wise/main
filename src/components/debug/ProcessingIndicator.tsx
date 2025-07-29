@@ -14,7 +14,7 @@ interface ProcessingArticle {
   timeInStage: string;
 }
 
-export const ProcessingIndicator: React.FC = () => {
+export const LiveProcessingIndicator: React.FC = () => {
   const { user } = useAuth();
   const [processingArticles, setProcessingArticles] = useState<ProcessingArticle[]>([]);
   const [isLoading, setIsLoading] = useState(false);

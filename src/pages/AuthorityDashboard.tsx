@@ -41,7 +41,8 @@ import CustomerArticleSummary from '@/components/debug/CustomerArticleSummary';
 import { PipelineDebug } from '@/components/debug/PipelineDebug';
 import { FixStuckArticles } from '@/components/debug/FixStuckArticles';
 import { BackgroundJobIndicator } from '@/components/debug/BackgroundJobIndicator';
-import { ProcessingIndicator as LiveProcessingIndicator } from '@/components/debug/ProcessingIndicator';
+import { LiveProcessingIndicator } from '@/components/debug/ProcessingIndicator';
+import { PipelineStageIndicator } from '@/components/debug/PipelineStageIndicator';
 
 // Custom CSS for pipeline animations
 const pipelineStyles = `
@@ -1346,6 +1347,8 @@ const AuthorityDashboard = () => {
                   
                   {/* Processing Indicator */}
                   <ProcessingIndicator isProcessing={processingStatus[stage.id]} size="sm" className="absolute top-2 right-2" />
+                  {/* Pipeline Stage Indicator - Only for owner */}
+                  <PipelineStageIndicator stage={stage.id} />
                 </div>;
             })}
           </div>
@@ -1937,7 +1940,6 @@ const AuthorityDashboard = () => {
                      {user?.email === 'yacov@ygl.co.il' && (
                  <div className="mt-8 space-y-4">
                    <LiveProcessingIndicator />
-                   <BackgroundJobIndicator />
                    <FixStuckArticles />
                    <PipelineDebug />
                    <CustomerArticleSummary />
