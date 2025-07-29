@@ -14,6 +14,7 @@ serve(async (req) => {
   }
 
   try {
+    console.log('🚀 YouTube monitor function started')
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
@@ -217,17 +218,20 @@ serve(async (req) => {
 // Function to process all channels for a customer (for preview mode)
 async function processAllChannelsForPreview(supabase: any, customerId: string, userId: string, manual: boolean, forceLatest: boolean) {
   console.log(`📝 Processing all channels for customer ${customerId} in preview mode`)
+  console.log(`🔍 Parameters: customerId=${customerId}, userId=${userId}, manual=${manual}, forceLatest=${forceLatest}`)
 
-  // Get all active channels for the customer
-  const { data: channels, error: channelsError } = await supabase
-    .from('youtube_channels')
-    .select('*')
-    .eq('customer_id', customerId)
-    .eq('active_status', true)
+  try {
+    // Get all active channels for the customer
+    const { data: channels, error: channelsError } = await supabase
+      .from('youtube_channels')
+      .select('*')
+      .eq('customer_id', customerId)
+      .eq('active_status', true)
 
-  if (channelsError) {
-    throw new Error(`Failed to fetch channels: ${channelsError.message}`)
-  }
+    if (channelsError) {
+      console.error('❌ Error fetching channels:', channelsError)
+      throw new Error(`Failed to fetch channels: ${channelsError.message}`)
+    }
 
   if (!channels || channels.length === 0) {
     return new Response(
@@ -351,4 +355,8 @@ async function processAllChannelsForPreview(supabase: any, customerId: string, u
     }),
     { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
   )
+  } catch (error) {
+    console.error('❌ Error in processAllChannelsForPreview:', error)
+    throw error
+  }
 }
