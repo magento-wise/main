@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { useNetworkStatus } from './useNetworkStatus';
 
 export interface ProcessingStatus {
   isProcessing: boolean;
@@ -36,6 +37,8 @@ export const useRealProcessingStatus = (stage: string): ProcessingStatus => {
     progress: 0,
     lastActivity: null
   });
+  const [retryCount, setRetryCount] = useState(0);
+  const { isOnline, setReconnecting } = useNetworkStatus();
 
   useEffect(() => {
     const checkRealStatus = async () => {
@@ -131,14 +134,38 @@ export const useRealProcessingStatus = (stage: string): ProcessingStatus => {
 
       } catch (error) {
         console.error('❌ Error in useRealProcessingStatus:', error);
+        
+        // Implement exponential backoff for retries
+        if (isOnline && retryCount < 3) {
+          const backoffDelay = Math.pow(2, retryCount) * 1000; // 1s, 2s, 4s
+          console.log(`🔄 Retrying in ${backoffDelay}ms (attempt ${retryCount + 1}/3)`);
+          
+          setTimeout(() => {
+            setRetryCount(prev => prev + 1);
+            setReconnecting(true);
+          }, backoffDelay);
+        } else {
+          // Set safe fallback state on error
+          setStatus({
+            isProcessing: false,
+            activeJobs: 0,
+            currentTask: isOnline ? null : 'Offline - Unable to check status',
+            estimatedTime: null,
+            progress: 0,
+            lastActivity: null
+          });
+          setRetryCount(0);
+          setReconnecting(false);
+        }
       }
     };
 
     // Initial check
     checkRealStatus();
 
-    // Smart refresh intervals based on processing state
+    // Smart refresh intervals based on processing state and network status
     const getRefreshInterval = () => {
+      if (!isOnline) return 30000; // 30 seconds when offline
       if (status.isProcessing && status.activeJobs > 0) return 10000; // 10 seconds when actively processing
       if (status.activeJobs > 0) return 15000; // 15 seconds when jobs exist but not processing
       return 60000; // 1 minute when idle
@@ -147,7 +174,7 @@ export const useRealProcessingStatus = (stage: string): ProcessingStatus => {
     const interval = setInterval(checkRealStatus, getRefreshInterval());
 
     return () => clearInterval(interval);
-  }, [stage, status.isProcessing, status.activeJobs]);
+  }, [stage, status.isProcessing, status.activeJobs, isOnline, retryCount]);
 
   return status;
 };
@@ -447,6 +474,15 @@ export const useChannelScanStatus = () => {
         });
       } catch (error) {
         console.error('❌ Error in checkScanStatus:', error);
+        
+        // Set safe fallback state on error
+        setScanStatus({
+          isScanning: false,
+          channelsBeingScanned: 0,
+          nextScanIn: 'Unknown',
+          lastActivity: null,
+          newVideosFound: 0,
+        });
       }
     };
 
@@ -521,7 +557,16 @@ export const useSystemHealth = () => {
 
     } catch (error) {
       console.error('❌ Error checking system health:', error);
-      setSystemHealth(prev => ({ ...prev, status: 'error', issues: ['System check failed'] }));
+      
+      // Set error state with meaningful message
+      setSystemHealth(prev => ({
+        ...prev,
+        status: 'error',
+        activeJobs: 0,
+        activeChannels: 0,
+        lastUpdate: 'Error',
+        issues: ['Database connection failed', 'Unable to fetch system status']
+      }));
     }
   };
 

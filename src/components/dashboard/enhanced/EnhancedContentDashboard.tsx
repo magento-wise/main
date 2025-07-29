@@ -107,6 +107,18 @@ export const EnhancedContentDashboard: React.FC<EnhancedContentDashboardProps> =
       });
     } catch (error) {
       console.error('Error fetching real stats:', error);
+      
+      // Set safe fallback state on error
+      setRealStats({
+        newSuggestions: 0,
+        awaitingApproval: 0,
+        publishingQueue: 0,
+        published: 0,
+        totalProcessed: 0
+      });
+      
+      // Could show error toast here if needed
+      // toast.error('Failed to load dashboard data');
     } finally {
       setLoading(false);
     }

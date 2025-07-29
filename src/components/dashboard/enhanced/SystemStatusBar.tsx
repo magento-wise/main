@@ -11,9 +11,11 @@ import {
   MoreHorizontal,
   Zap,
   Database,
-  Wifi
+  Wifi,
+  WifiOff
 } from 'lucide-react';
 import { useSystemHealth } from '@/hooks/useRealProcessingStatus';
+import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 
 interface SystemStatusBarProps {
   onMoreDetails?: () => void;
