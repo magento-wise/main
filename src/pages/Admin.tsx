@@ -16,6 +16,7 @@ import GlobalScriptManager from '@/components/admin/GlobalScriptManager';
 
 import TestArticleGeneration from '@/components/admin/TestArticleGeneration';
 import PlatformDefaultsManager from '@/components/prompt-center/PlatformDefaultsManager';
+import { YacovAccessManager } from '@/components/admin/YacovAccessManager';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -141,6 +142,8 @@ const Admin = () => {
             <DashboardOverview />
             {/* Prompt System Monitor - only visible to yacov@ygl.co.il */}
             <PromptSystemMonitor userEmail={user?.email || ''} />
+            {/* Yacov Access Manager - only visible to yacov@ygl.co.il */}
+            <YacovAccessManager />
           </TabsContent>
 
           <TabsContent value="users">
