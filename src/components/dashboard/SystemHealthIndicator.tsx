@@ -166,16 +166,7 @@ export const SystemHealthIndicator: React.FC = () => {
           ({rejectedCount})
         </Button>
         
-        <Button 
-          variant="ghost" 
-          size="sm" 
-          onClick={fetchRejectedCount}
-          disabled={isRefreshingCount}
-          className="text-gray-300 hover:text-white"
-          title="Refresh rejected count"
-        >
-          <RefreshCw className={`w-3 h-3 ${isRefreshingCount ? 'animate-spin' : ''}`} />
-        </Button>
+
       </div>
 
       <RejectedBin isOpen={showRejectedBin} onClose={() => setShowRejectedBin(false)} onRefresh={fetchRejectedCount} />
