@@ -11,7 +11,8 @@ import {
   RefreshCw, 
   Play,
   Database,
-  Settings
+  Settings,
+  Shield
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
@@ -263,6 +264,132 @@ export const NewSuggestionsDiagnostic = () => {
     }
   };
 
+  // Add security and RLS diagnostic
+  const checkSecurityAndRLS = async () => {
+    setLoading(true);
+    try {
+      console.log('🔒 Checking security and RLS policies...');
+      
+      const securityChecks = [];
+
+      // 1. Check if user can access platform_api_keys
+      try {
+        const { data: apiKeys, error: keysError } = await supabase
+          .from('platform_api_keys')
+          .select('id, provider, status')
+          .eq('provider', 'youtube')
+          .limit(1);
+        
+        securityChecks.push({
+          test: 'Platform API Keys Access',
+          success: !keysError,
+          error: keysError?.message || null,
+          data: apiKeys?.length || 0
+        });
+      } catch (error: any) {
+        securityChecks.push({
+          test: 'Platform API Keys Access',
+          success: false,
+          error: error.message
+        });
+      }
+
+      // 2. Check if user can create article_previews
+      try {
+        const { data: previewTest, error: previewError } = await supabase
+          .from('article_previews')
+          .select('id')
+          .limit(1);
+        
+        securityChecks.push({
+          test: 'Article Previews Read Access',
+          success: !previewError,
+          error: previewError?.message || null
+        });
+      } catch (error: any) {
+        securityChecks.push({
+          test: 'Article Previews Read Access',
+          success: false,
+          error: error.message
+        });
+      }
+
+      // 3. Check Edge Function permissions
+      try {
+        const { data: edgeTest, error: edgeError } = await supabase.functions.invoke('youtube-monitor', {
+          body: {
+            test: true,
+            customerId: diagnosticData?.customer?.id,
+            userId: diagnosticData?.user?.id
+          }
+        });
+        
+        securityChecks.push({
+          test: 'Edge Function Access',
+          success: !edgeError,
+          error: edgeError?.message || null,
+          data: edgeTest
+        });
+      } catch (error: any) {
+        securityChecks.push({
+          test: 'Edge Function Access',
+          success: false,
+          error: error.message
+        });
+      }
+
+      // 4. Check service role permissions
+      try {
+        const { data: serviceTest, error: serviceError } = await supabase.functions.invoke('test-api-key', {
+          body: {
+            provider: 'youtube',
+            testMode: true,
+            checkServiceRole: true
+          }
+        });
+        
+        securityChecks.push({
+          test: 'Service Role Permissions',
+          success: !serviceError,
+          error: serviceError?.message || null,
+          data: serviceTest
+        });
+      } catch (error: any) {
+        securityChecks.push({
+          test: 'Service Role Permissions',
+          success: false,
+          error: error.message
+        });
+      }
+
+      const passedChecks = securityChecks.filter(check => check.success).length;
+      const totalChecks = securityChecks.length;
+
+      setResult({
+        success: passedChecks === totalChecks,
+        message: `Security Check: ${passedChecks}/${totalChecks} passed`,
+        details: {
+          securityChecks,
+          summary: {
+            passed: passedChecks,
+            total: totalChecks,
+            failed: totalChecks - passedChecks
+          }
+        }
+      });
+      
+    } catch (err: any) {
+      console.error('❌ Security check failed:', err);
+      setResult({
+        success: false,
+        message: `Security check failed: ${err.message}`,
+        error: err
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     runDiagnostic();
   }, []);
@@ -310,6 +437,16 @@ export const NewSuggestionsDiagnostic = () => {
           >
             <Settings className="h-4 w-4 mr-2" />
             Check YouTube API Status
+          </Button>
+          
+          <Button 
+            onClick={checkSecurityAndRLS}
+            variant="outline"
+            size="sm"
+            className="border-red-500 text-red-600 hover:bg-red-50"
+          >
+            <Shield className="h-4 w-4 mr-2" />
+            Check Security & RLS
           </Button>
         </div>
 
