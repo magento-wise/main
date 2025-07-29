@@ -32,6 +32,7 @@ export const NewSuggestionsDiagnostic = () => {
   const [loading, setLoading] = useState(false);
   const [issues, setIssues] = useState<string[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [result, setResult] = useState<any>(null);
 
   const runDiagnostic = async () => {
     setLoading(true);
@@ -170,13 +171,11 @@ export const NewSuggestionsDiagnostic = () => {
 
   const triggerYouTubeMonitoring = async () => {
     if (!diagnosticData?.customer) return;
-
+    
+    setLoading(true);
     try {
-      toast({
-        title: "Starting YouTube Monitoring",
-        description: "Scanning channels for new content...",
-      });
-
+      console.log('🚀 Triggering YouTube monitoring...');
+      
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
         body: {
           customerId: diagnosticData.customer.id,
@@ -188,24 +187,79 @@ export const NewSuggestionsDiagnostic = () => {
       });
 
       if (error) {
-        throw error;
+        throw new Error(`Function error: ${error.message}`);
       }
 
-      toast({
-        title: "Monitoring Complete",
-        description: "Successfully scanned YouTube channels for new content.",
+      console.log('✅ YouTube monitoring response:', data);
+      
+      // Show detailed response
+      setResult({
+        success: true,
+        message: `YouTube monitoring completed: ${data?.previewsCreated || 0} previews created`,
+        details: data
+      });
+      
+    } catch (err: any) {
+      console.error('❌ YouTube monitoring failed:', err);
+      setResult({
+        success: false,
+        message: `YouTube monitoring failed: ${err.message}`,
+        error: err
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Add YouTube API status check
+  const checkYouTubeApiStatus = async () => {
+    setLoading(true);
+    try {
+      console.log('🔍 Checking YouTube API status...');
+      
+      // Check platform API keys
+      const { data: apiKeys, error: keysError } = await supabase
+        .from('platform_api_keys')
+        .select('*')
+        .eq('provider', 'youtube')
+        .eq('status', 'active');
+
+      if (keysError) {
+        throw new Error(`Failed to fetch API keys: ${keysError.message}`);
+      }
+
+      console.log('🔑 Found API keys:', apiKeys?.length || 0);
+
+      // Test API key functionality
+      const { data: testResult, error: testError } = await supabase.functions.invoke('test-api-key', {
+        body: {
+          provider: 'youtube',
+          testMode: true
+        }
       });
 
-      // Re-run diagnostic
-      setTimeout(runDiagnostic, 2000);
+      if (testError) {
+        throw new Error(`API test failed: ${testError.message}`);
+      }
 
-    } catch (error: any) {
-      console.error('YouTube monitoring error:', error);
-      toast({
-        title: "Monitoring Failed",
-        description: error.message || "Failed to scan YouTube channels",
-        variant: "destructive"
+      setResult({
+        success: true,
+        message: `YouTube API Status: ${apiKeys?.length || 0} active keys`,
+        details: {
+          apiKeys: apiKeys || [],
+          testResult: testResult
+        }
       });
+      
+    } catch (err: any) {
+      console.error('❌ YouTube API status check failed:', err);
+      setResult({
+        success: false,
+        message: `YouTube API status check failed: ${err.message}`,
+        error: err
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -247,6 +301,16 @@ export const NewSuggestionsDiagnostic = () => {
               Trigger YouTube Monitoring
             </Button>
           )}
+          
+          <Button 
+            onClick={checkYouTubeApiStatus}
+            variant="outline"
+            size="sm"
+            className="border-orange-500 text-orange-600 hover:bg-orange-50"
+          >
+            <Settings className="h-4 w-4 mr-2" />
+            Check YouTube API Status
+          </Button>
         </div>
 
         {diagnosticData && (
@@ -369,6 +433,26 @@ export const NewSuggestionsDiagnostic = () => {
               )}
             </div>
           </div>
+        )}
+
+        {/* Result Display */}
+        {result && (
+          <Alert variant={result.success ? "default" : "destructive"}>
+            <CheckCircle className="h-4 w-4" />
+            <AlertDescription>
+              <div className="space-y-2">
+                <div className="font-medium">{result.message}</div>
+                {result.details && (
+                  <details className="text-xs">
+                    <summary className="cursor-pointer">View Details</summary>
+                    <pre className="mt-2 p-2 bg-gray-100 dark:bg-gray-800 rounded text-xs overflow-auto">
+                      {JSON.stringify(result.details, null, 2)}
+                    </pre>
+                  </details>
+                )}
+              </div>
+            </AlertDescription>
+          </Alert>
         )}
       </CardContent>
     </Card>
