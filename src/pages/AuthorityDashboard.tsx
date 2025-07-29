@@ -1288,7 +1288,8 @@ const AuthorityDashboard = () => {
         </div>
       </div>;
   }
-  return <TooltipProvider>
+  return (
+    <TooltipProvider>
       <div className="min-h-screen transition-all duration-300 p-6 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
       <div className="max-w-[1440px] mx-auto space-y-6">
         
@@ -1952,8 +1953,7 @@ const AuthorityDashboard = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
-  </TooltipProvider>
+    </TooltipProvider>
   );
 };
 
