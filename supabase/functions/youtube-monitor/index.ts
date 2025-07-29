@@ -54,23 +54,6 @@ serve(async (req) => {
     console.log(`⚡ Trigger: ${trigger}, Scheduled: ${scheduledRun}`)
     console.log(`📝 Preview Mode: ${previewMode}, Manual: ${manual}, Force Latest: ${forceLatest}`)
 
-    // Simple test response for debugging
-    if (previewMode && manual) {
-      console.log('🧪 Test mode - returning simple response')
-      return new Response(
-        JSON.stringify({
-          success: true,
-          message: 'Test response - function is working',
-          previewMode,
-          manual,
-          customerId,
-          userId,
-          test: true
-        }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
-    }
-
     // If previewMode is true, we need to process all channels for the customer
     if (previewMode) {
       console.log('📝 Preview mode enabled - processing all channels for customer')
