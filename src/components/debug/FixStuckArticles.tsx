@@ -66,30 +66,17 @@ export const FixStuckArticles: React.FC = () => {
             continue;
           }
 
-          // Trigger the generation process
-          const { error: invokeError } = await supabase.functions.invoke('generate-articles', {
-            body: { article_id: article.id }
+          // Instead of calling the Edge Function, we'll just reset the article
+          // The background job queue should pick it up automatically
+          fixResults.push({
+            id: article.id,
+            title: article.title,
+            status: 'success',
+            message: 'Article reset to queued_for_generation'
           });
 
-          if (invokeError) {
-            console.error(`Error invoking generation for ${article.id}:`, invokeError);
-            fixResults.push({
-              id: article.id,
-              title: article.title,
-              status: 'error',
-              error: invokeError.message
-            });
-          } else {
-            fixResults.push({
-              id: article.id,
-              title: article.title,
-              status: 'success',
-              message: 'Generation triggered'
-            });
-          }
-
           // Small delay between articles
-          await new Promise(resolve => setTimeout(resolve, 1000));
+          await new Promise(resolve => setTimeout(resolve, 500));
 
         } catch (error: any) {
           console.error(`Error processing article ${article.id}:`, error);
@@ -191,7 +178,7 @@ export const FixStuckArticles: React.FC = () => {
 
         {results.length === 0 && !isLoading && (
           <div className="text-slate-400 text-sm">
-            Click "Fix Stuck Articles" to restart the generation process for articles with no content.
+            Click "Fix Stuck Articles" to reset articles with no content back to the generation queue.
           </div>
         )}
       </CardContent>
