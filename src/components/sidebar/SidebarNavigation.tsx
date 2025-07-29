@@ -85,7 +85,7 @@ export function SidebarNavigation() {
             </SidebarGroupLabel>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
                                    <p className="text-xs text-green-400 px-2 py-1 font-medium">
-                       7/29 15:45 - Fix New Suggestions: Enable Real YouTube Monitoring - Cursor
+                       07/29 11:35 - Fix New Suggestions: Enable Real YouTube Monitoring - Cursor
                      </p>
             </div>
             <SidebarGroupContent>
