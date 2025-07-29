@@ -40,6 +40,7 @@ import { ManualStuckArticleFix } from '@/components/debug/ManualStuckArticleFix'
 import CustomerArticleSummary from '@/components/debug/CustomerArticleSummary';
 import { PipelineDebug } from '@/components/debug/PipelineDebug';
 import { FixStuckArticles } from '@/components/debug/FixStuckArticles';
+import { BackgroundJobIndicator } from '@/components/debug/BackgroundJobIndicator';
 
 // Custom CSS for pipeline animations
 const pipelineStyles = `
@@ -1934,6 +1935,7 @@ const AuthorityDashboard = () => {
       {/* Debug Components - Only for yacov@ygl.co.il - At Bottom */}
                      {user?.email === 'yacov@ygl.co.il' && (
                  <div className="mt-8 space-y-4">
+                   <BackgroundJobIndicator />
                    <FixStuckArticles />
                    <PipelineDebug />
                    <CustomerArticleSummary />
