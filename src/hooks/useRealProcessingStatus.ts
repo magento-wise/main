@@ -14,7 +14,7 @@ export interface JobDetails {
   id: string;
   title: string;
   operation: string;
-  status: 'processing' | 'generating' | 'enhancing' | 'queued' | 'completed' | 'failed';
+  status: 'processing' | 'generating' | 'enhancing' | 'queued' | 'completed' | 'failed' | 'pending' | 'approved' | 'rejected';
   progress: number;
   estimatedTimeRemaining: string;
   createdAt: string;
@@ -162,13 +162,27 @@ export const useJobQueue = (stage: string) => {
   useEffect(() => {
     const fetchJobs = async () => {
       try {
+        // Get current user and their customer ID
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+
+        // Get customer ID for current user
+        const { data: customer } = await supabase
+          .from('customers')
+          .select('id')
+          .eq('user_id', user.id)
+          .single();
+
+        if (!customer) return;
+
         let query;
         
         switch (stage) {
           case 'new_suggestions':
             query = supabase
               .from('article_previews')
-              .select('id, video_title, status, created_at')
+              .select('id, video_title, status, created_at, customer_id')
+              .eq('customer_id', customer.id) // Filter by current user's customer
               .order('created_at', { ascending: false })
               .limit(20);
             break;
@@ -272,6 +286,13 @@ export const useJobQueue = (stage: string) => {
         return 'completed';
       case 'failed':
         return 'failed';
+      // Handle article_previews statuses
+      case 'pending':
+        return 'pending';
+      case 'approved':
+        return 'approved';
+      case 'rejected':
+        return 'rejected';
       default:
         return 'queued';
     }
@@ -292,6 +313,13 @@ export const useJobQueue = (stage: string) => {
         return 'Publishing to WordPress';
       case 'published':
         return 'Published successfully';
+      // Handle article_previews statuses
+      case 'pending':
+        return 'Video suggestion pending review';
+      case 'approved':
+        return 'Approved for article generation';
+      case 'rejected':
+        return 'Suggestion rejected';
       default:
         return 'Processing';
     }
@@ -457,7 +485,7 @@ export const useSystemHealth = () => {
       const { data: processingPreviews } = await supabase
         .from('article_previews')
         .select('id')
-        .in('status', ['processing', 'generating']);
+        .in('status', ['pending']);
 
       // Count active channels
       const { data: channels } = await supabase
