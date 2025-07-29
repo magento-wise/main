@@ -43,6 +43,7 @@ import DiagnosticQueries from '@/components/ai-tools/DiagnosticQueries';
 import FallbackMonitoring from '@/components/ai-tools/FallbackMonitoring';
 import ApiRotationAutomationDashboard from '@/components/ai-tools/ApiRotationAutomationDashboard';
 import YouTubeApiRotationToggle from '@/components/ai-tools/YouTubeApiRotationToggle';
+import { HealthMonitorToggle } from '@/components/admin/HealthMonitorToggle';
 
 
 interface ApiKeyWithValidation {
@@ -1155,6 +1156,7 @@ const AIToolAPIs = () => {
             )}
             
             <YouTubeApiRotationToggle />
+            <HealthMonitorToggle />
             <ApiRotationAutomationDashboard />
           </TabsContent>
 

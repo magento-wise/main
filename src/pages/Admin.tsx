@@ -22,6 +22,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import PrivilegeManagement from '@/components/admin/PrivilegeManagement';
+import { HealthMonitorToggle } from '@/components/admin/HealthMonitorToggle';
 import { Shield, Users, BarChart3, Settings, Youtube, Calendar, Bell, Cog, TestTube, CheckCircle, Code2 } from 'lucide-react';
 
 const Admin = () => {
@@ -141,6 +142,8 @@ const Admin = () => {
 
           <TabsContent value="overview">
             <DashboardOverview />
+            {/* Health Monitor Toggle - Control system monitoring */}
+            <HealthMonitorToggle />
             {/* Prompt System Monitor - only visible to yacov@ygl.co.il */}
             <PromptSystemMonitor userEmail={user?.email || ''} />
             {/* Yacov Access Manager - only visible to yacov@ygl.co.il */}

@@ -121,9 +121,14 @@ class SystemHealthMonitorService {
           timestamp: new Date().toISOString()
         });
         
+        // Check if rotation system is disabled
+        if (rotationStatus.recommendations && rotationStatus.recommendations.some(rec => rec.includes('DISABLED'))) {
+          console.log('🚀 SystemHealthMonitor: YouTube rotation system is DISABLED - skipping key checks');
+          // Don't generate any alerts when rotation is disabled
+        }
         // Enhanced logic to prevent false alerts
         // First, verify we're using the enhanced system
-        if (!rotationStatus.sources || !rotationStatus.detectionSummary) {
+        else if (!rotationStatus.sources || !rotationStatus.detectionSummary) {
           console.error('🚨 CRITICAL: SystemHealthMonitor is using OLD AutomatedKeyRotationService!');
           console.error('🔧 Enhanced fields missing - the fix is not active in SystemHealthMonitor');
           
@@ -201,7 +206,10 @@ class SystemHealthMonitorService {
         }
         
         // Check if rotation is stuck
-        const timeSinceLastRotation = Date.now() - rotationStatus.lastRotationTime;
+        const lastRotationTime = typeof rotationStatus.lastRotationTime === 'string' 
+          ? new Date(rotationStatus.lastRotationTime).getTime() 
+          : rotationStatus.lastRotationTime;
+        const timeSinceLastRotation = Date.now() - lastRotationTime;
         if (rotationStatus.rotationInProgress && timeSinceLastRotation > 5 * 60 * 1000) { // 5 minutes
           alerts.push({
             id: `rotation-stuck-${Date.now()}`,
@@ -215,31 +223,33 @@ class SystemHealthMonitorService {
           if (status === 'healthy') status = 'warning';
         }
         
-        // Check total quota usage
-        const quotaPercentage = rotationStatus.totalQuotaLimit > 0 
-          ? (rotationStatus.totalQuotaUsed / rotationStatus.totalQuotaLimit) * 100 
-          : 0;
-        
-        if (quotaPercentage > 95) {
-          alerts.push({
-            id: `quota-critical-${Date.now()}`,
-            type: 'critical',
-            title: 'Critical YouTube Quota Usage',
-            message: `${quotaPercentage.toFixed(1)}% of total YouTube quota used. Service disruption imminent.`,
-            timestamp: new Date()
-          });
-          status = 'critical';
-        } else if (quotaPercentage > 80) {
-          alerts.push({
-            id: `quota-warning-${Date.now()}`,
-            type: 'high',
-            title: 'High YouTube Quota Usage',
-            message: `${quotaPercentage.toFixed(1)}% of total YouTube quota used. Monitor closely.`,
-            timestamp: new Date(),
-            autoDissmiss: true,
-            dismissTime: 30
-          });
-          if (status === 'healthy') status = 'warning';
+        // Check total quota usage (only if rotation is not disabled)
+        if (!rotationStatus.recommendations?.some(rec => rec.includes('DISABLED'))) {
+          const quotaPercentage = rotationStatus.totalQuotaLimit > 0 
+            ? (rotationStatus.totalQuotaUsed / rotationStatus.totalQuotaLimit) * 100 
+            : 0;
+          
+          if (quotaPercentage > 95) {
+            alerts.push({
+              id: `quota-critical-${Date.now()}`,
+              type: 'critical',
+              title: 'Critical YouTube Quota Usage',
+              message: `${quotaPercentage.toFixed(1)}% of total YouTube quota used. Service disruption imminent.`,
+              timestamp: new Date()
+            });
+            status = 'critical';
+          } else if (quotaPercentage > 80) {
+            alerts.push({
+              id: `quota-warning-${Date.now()}`,
+              type: 'high',
+              title: 'High YouTube Quota Usage',
+              message: `${quotaPercentage.toFixed(1)}% of total YouTube quota used. Monitor closely.`,
+              timestamp: new Date(),
+              autoDissmiss: true,
+              dismissTime: 30
+            });
+            if (status === 'healthy') status = 'warning';
+          }
         }
       } catch (rotationError) {
         console.error('❌ SystemHealthMonitor: Rotation status check failed:', rotationError);
