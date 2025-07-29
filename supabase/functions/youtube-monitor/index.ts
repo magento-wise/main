@@ -13,6 +13,19 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders })
   }
 
+  // Simple fallback response to test if function is reachable
+  if (req.url.includes('test=true')) {
+    console.log('🧪 Simple test response')
+    return new Response(
+      JSON.stringify({
+        success: true,
+        message: 'Function is reachable',
+        test: true
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
+  }
+
   try {
     console.log('🚀 YouTube monitor function started')
     
