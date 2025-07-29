@@ -15,11 +15,6 @@ export const PipelineStageIndicator: React.FC<{ stage: string }> = ({ stage }) =
   const [stageCount, setStageCount] = useState<StageCount | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Only show for owner
-  if (user?.email !== 'yacov@ygl.co.il') {
-    return null;
-  }
-
   const fetchStageCount = async () => {
     if (!user) return;
 
@@ -49,11 +44,15 @@ export const PipelineStageIndicator: React.FC<{ stage: string }> = ({ stage }) =
           article.status === 'pending'
         );
 
+        console.log(`PipelineStageIndicator: ${stage} - Count: ${articles.length}, Processing: ${isProcessing}`);
+        
         setStageCount({
           stage,
           count: articles.length,
           isProcessing
         });
+      } else {
+        console.log(`PipelineStageIndicator: ${stage} - Error:`, error);
       }
     } catch (error) {
       console.error('Error fetching stage count:', error);
@@ -68,8 +67,23 @@ export const PipelineStageIndicator: React.FC<{ stage: string }> = ({ stage }) =
     return () => clearInterval(interval);
   }, [user, stage]);
 
-  if (!stageCount || stageCount.count === 0) {
+  // Only show for owner
+  if (user?.email !== 'yacov@ygl.co.il') {
     return null;
+  }
+
+  // Always show for debugging, even if count is 0
+  if (!stageCount) {
+    return (
+      <div className="absolute top-1 right-2 flex flex-col items-end gap-1">
+        <Badge 
+          variant="secondary" 
+          className="text-xs bg-slate-700/80 text-slate-300 border-slate-600/50"
+        >
+          ...
+        </Badge>
+      </div>
+    );
   }
 
   return (
