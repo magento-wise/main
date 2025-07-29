@@ -9,7 +9,6 @@ extra_search_path = ["public", "extensions"]
 max_rows = 1000
 
 [db]
-enabled = true
 port = 54322
 shadow_port = 54320
 major_version = 15
@@ -23,8 +22,7 @@ max_client_conn = 100
 
 [realtime]
 enabled = true
-ip_version = "ipv4"
-port = 54323
+ip_version = "IPv4"
 
 [studio]
 enabled = true
@@ -34,14 +32,13 @@ openai_api_key = "env(OPENAI_API_KEY)"
 
 [inbucket]
 enabled = true
-port = 54325
-smtp_port = 54326
-pop3_port = 54327
+port = 54330
+smtp_port = 54331
+pop3_port = 54332
 
 [storage]
 enabled = true
 file_size_limit = "50MiB"
-features = "upload-resumability,upload-limits,upload-verification"
 
 [auth]
 enabled = true
@@ -49,7 +46,6 @@ site_url = "http://127.0.0.1:3000"
 additional_redirect_urls = ["https://kwouztrxlpqynyzsxutq.supabase.co"]
 jwt_expiry = 3600
 enable_signup = true
-enable_confirmations = false
 
 [functions.analyze-website]
 verify_jwt = false
@@ -81,8 +77,53 @@ verify_jwt = false
 [functions.validate-apple-pay-merchant]
 verify_jwt = false
 
-[edge-runtime]
-enabled = true
-ip_version = "ipv4"
-port = 54330
-inspector_port = 54331
+[functions.validate-youtube-channel]
+verify_jwt = false
+
+[functions.extract-channel-avatar]
+verify_jwt = false
+
+[functions.process-audio-analysis]
+verify_jwt = false
+
+[functions.process-speech-to-text]
+verify_jwt = false
+
+[functions.generate-article-banner]
+verify_jwt = false
+
+[functions.approve-preview-standalone]
+verify_jwt = false
+
+[functions.generate-hierarchical-prompt]
+verify_jwt = false
+
+[functions.generate-recommendations]
+verify_jwt = false
+
+[functions.progress-tracker]
+verify_jwt = false
+
+[functions.queue-priority-worker]
+verify_jwt = false
+
+[functions.queue-processor]
+verify_jwt = false
+
+[functions.sales-call-webhook]
+verify_jwt = false
+
+[functions.data-retention-manager]
+verify_jwt = false
+
+[functions.admin-auth]
+verify_jwt = false
+
+[functions.analyze-sales-call]
+verify_jwt = false
+
+[functions.analyze-sales-methodologies]
+verify_jwt = false
+
+[functions.wp-credentials-helpers]
+verify_jwt = false

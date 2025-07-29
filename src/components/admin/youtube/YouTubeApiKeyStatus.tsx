@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Trash2, Plus, Loader2, CheckCircle, XCircle } from 'lucide-react';
+import { Trash2, Plus, Loader2, CheckCircle, XCircle, AlertTriangle, ExternalLink } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import QuotaResetButton from './QuotaResetButton';
@@ -80,7 +80,7 @@ const YouTubeApiKeyStatus = () => {
       if (!isValid) {
         toast({
           title: "Invalid API Key",
-          description: "The provided API key is not valid or doesn't have access to YouTube Data API v3",
+          description: "The provided API key is not valid or doesn't have access to YouTube Data API v3. Please ensure you have enabled the YouTube Data API v3 in your Google Cloud Console.",
           variant: "destructive"
         });
         return;
@@ -120,7 +120,7 @@ const YouTubeApiKeyStatus = () => {
       
       toast({
         title: "Success",
-        description: "Valid API key added successfully"
+        description: "Valid API key added successfully. Channel validation should now work properly."
       });
     } catch (error: any) {
       console.error('Error adding API key:', error);
@@ -130,8 +130,8 @@ const YouTubeApiKeyStatus = () => {
         variant: "destructive"
       });
     } finally {
-      setIsAdding(false);
       setIsValidating(false);
+      setIsAdding(false);
     }
   };
 
@@ -140,22 +140,21 @@ const YouTubeApiKeyStatus = () => {
     try {
       const { error } = await supabase
         .from('youtube_api_keys')
-        .update({ is_active: false })
+        .delete()
         .eq('id', keyId);
 
       if (error) throw error;
 
+      refetch();
       toast({
         title: "Success",
-        description: "API key removed successfully"
+        description: "API key deleted successfully"
       });
-
-      refetch();
     } catch (error: any) {
       console.error('Error deleting API key:', error);
       toast({
         title: "Error",
-        description: error.message || "Failed to remove API key",
+        description: error.message || "Failed to delete API key",
         variant: "destructive"
       });
     } finally {
@@ -163,135 +162,158 @@ const YouTubeApiKeyStatus = () => {
     }
   };
 
-  const isProcessing = isAdding || isValidating;
+  const getStatusBadge = (key: any) => {
+    if (key.error_count > 5) {
+      return <Badge variant="destructive">Error Prone</Badge>;
+    } else if (key.daily_quota_used > key.daily_quota_limit * 0.8) {
+      return <Badge variant="secondary">High Usage</Badge>;
+    } else {
+      return <Badge variant="default">Active</Badge>;
+    }
+  };
+
+  const getQuotaPercentage = (key: any) => {
+    return Math.round((key.daily_quota_used / key.daily_quota_limit) * 100);
+  };
+
+  if (isLoading) {
+    return (
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center gap-2">
+            <Loader2 className="w-5 h-5 animate-spin" />
+            Loading API Keys...
+          </CardTitle>
+        </CardHeader>
+      </Card>
+    );
+  }
 
   return (
-    <Card className="bg-white/5 backdrop-blur-md border-white/10">
-      <CardHeader>
-        <CardTitle className="text-white flex items-center justify-between">
-          <div className="flex items-center">
-            <CheckCircle className="w-5 h-5 mr-2" />
-            API Key Status
-          </div>
-          <QuotaResetButton />
-        </CardTitle>
-        <CardDescription className="text-gray-300">
-          Manage your active YouTube API keys
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {/* Add new API key */}
-        <div className="space-y-2">
-          <Label htmlFor="new-api-key" className="text-white">Add New API Key</Label>
-          <div className="flex gap-2">
+    <div className="space-y-6">
+      {/* API Key Management */}
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center gap-2">
+            <Plus className="w-5 h-5" />
+            Add YouTube API Key
+          </CardTitle>
+          <CardDescription className="text-gray-300">
+            Add your YouTube Data API v3 key to enable channel validation and monitoring
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-2">
+            <Label htmlFor="new-api-key" className="text-white">YouTube API Key</Label>
             <Input
               id="new-api-key"
               value={newApiKey}
               onChange={(e) => setNewApiKey(e.target.value)}
               placeholder="AIzaSy..."
-              className="bg-white/10 border-white/20 text-white flex-1"
-              disabled={isProcessing}
+              type="password"
+              className="bg-white/10 border-white/20 text-white"
+              disabled={isValidating || isAdding}
             />
-            <Button 
-              onClick={handleAddApiKey}
-              disabled={isProcessing || !newApiKey.trim()}
-              className="bg-green-600 hover:bg-green-700"
-            >
-              {isValidating ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Validating...
-                </>
-              ) : isAdding ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Adding...
-                </>
-              ) : (
-                <>
-                  <Plus className="w-4 h-4 mr-2" />
-                  Add
-                </>
-              )}
-            </Button>
+            <p className="text-xs text-gray-400">
+              Get your API key from the{' '}
+              <a 
+                href="https://console.cloud.google.com/apis/credentials" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-blue-400 hover:text-blue-300 underline flex items-center gap-1"
+              >
+                Google Cloud Console
+                <ExternalLink className="w-3 h-3" />
+              </a>
+              . Make sure to enable the YouTube Data API v3.
+            </p>
           </div>
-          <p className="text-xs text-gray-400">
-            API key will be validated before saving to ensure it's working correctly.
-          </p>
-        </div>
+          <Button 
+            onClick={handleAddApiKey} 
+            disabled={!newApiKey.trim() || isValidating || isAdding}
+            className="w-full bg-green-600 hover:bg-green-700 text-white"
+          >
+            {isValidating ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Validating...
+              </>
+            ) : isAdding ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Adding...
+              </>
+            ) : (
+              'Add API Key'
+            )}
+          </Button>
+        </CardContent>
+      </Card>
 
-        {/* Existing API keys */}
-        {isLoading ? (
-          <div className="text-center py-4">
-            <Loader2 className="w-6 h-6 animate-spin mx-auto text-white" />
-            <p className="text-gray-300 mt-2">Loading API keys...</p>
-          </div>
-        ) : apiKeys && apiKeys.length > 0 ? (
-          <div className="space-y-2">
-            <h4 className="text-white font-medium">Active API Keys:</h4>
-            {apiKeys.map((key) => (
-              <div key={key.id} className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
-                <div className="flex items-center space-x-3">
-                  <span className="text-white font-mono text-sm">
-                    {key.api_key.substring(0, 8)}...{key.api_key.substring(key.api_key.length - 4)}
-                  </span>
-                  <Badge 
-                    variant="default" 
-                    className={
-                      Math.round((key.daily_quota_used / key.daily_quota_limit) * 100) >= 95 
-                        ? "bg-red-600" 
-                        : Math.round((key.daily_quota_used / key.daily_quota_limit) * 100) >= 80 
-                          ? "bg-yellow-600" 
-                          : "bg-green-600"
-                    }
-                  >
-                    {Math.round((key.daily_quota_used / key.daily_quota_limit) * 100)}% used
-                  </Badge>
-                  {key.error_count > 0 && (
-                    <Badge variant="destructive">
-                      {key.error_count} errors
-                    </Badge>
-                  )}
-                  {key.daily_quota_used >= key.daily_quota_limit * 0.95 && (
-                    <Badge variant="destructive">
-                      Over Quota
-                    </Badge>
-                  )}
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => handleDeleteApiKey(key.id)}
-                  disabled={deletingKeyId === key.id}
-                  className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
-                >
-                  {deletingKeyId === key.id ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Trash2 className="w-4 h-4" />
-                  )}
-                </Button>
+      {/* API Keys List */}
+      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+        <CardHeader>
+          <CardTitle className="text-white flex items-center gap-2">
+            <CheckCircle className="w-5 h-5" />
+            Active API Keys ({apiKeys?.length || 0})
+          </CardTitle>
+          <CardDescription className="text-gray-300">
+            Manage your YouTube API keys and monitor usage
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {!apiKeys || apiKeys.length === 0 ? (
+            <div className="text-center py-8">
+              <AlertTriangle className="w-12 h-12 text-yellow-500 mx-auto mb-4" />
+              <h3 className="text-lg font-semibold text-white mb-2">No API Keys Found</h3>
+              <p className="text-gray-400 mb-4">
+                You need to add at least one YouTube API key to enable channel validation.
+              </p>
+              <div className="text-sm text-gray-500 space-y-2">
+                <p>• Get your API key from Google Cloud Console</p>
+                <p>• Enable YouTube Data API v3</p>
+                <p>• Add the key above to get started</p>
               </div>
-            ))}
-            <div className="mt-4 p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
-              <p className="text-blue-400 text-sm font-medium mb-1">💡 Quota Management Tips:</p>
-              <ul className="text-blue-300 text-xs space-y-1">
-                <li>• YouTube API quotas reset daily at midnight Pacific Time</li>
-                <li>• Each API key has a default quota of 10,000 units per day</li>
-                <li>• Keys over 95% quota are automatically skipped until reset</li>
-                <li>• Use the "Reset API Quotas" button above for manual reset (testing only)</li>
-              </ul>
             </div>
-          </div>
-        ) : (
-          <div className="text-center py-6">
-            <XCircle className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-            <p className="text-gray-300">No active API keys found</p>
-            <p className="text-gray-400 text-sm">Add an API key above to get started</p>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+          ) : (
+            <div className="space-y-4">
+              {apiKeys.map((key) => (
+                <div key={key.id} className="flex items-center justify-between p-4 bg-white/5 rounded-lg">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-white font-mono text-sm">
+                        {key.api_key.substring(0, 10)}...{key.api_key.substring(key.api_key.length - 4)}
+                      </span>
+                      {getStatusBadge(key)}
+                    </div>
+                    <div className="text-xs text-gray-400 space-y-1">
+                      <p>Quota: {key.daily_quota_used} / {key.daily_quota_limit} ({getQuotaPercentage(key)}%)</p>
+                      <p>Errors: {key.error_count || 0}</p>
+                      <p>Last used: {key.last_used_at ? new Date(key.last_used_at).toLocaleDateString() : 'Never'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <QuotaResetButton keyId={key.id} onReset={refetch} />
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => handleDeleteApiKey(key.id)}
+                      disabled={deletingKeyId === key.id}
+                    >
+                      {deletingKeyId === key.id ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="w-4 h-4" />
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
   );
 };
 

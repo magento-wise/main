@@ -14,6 +14,9 @@ import { ThemeProvider } from '@/components/theme/ThemeProvider'
 import { AccessibleNavigation } from '@/components/accessibility/AccessibleNavigation'
 import { ResponsiveLayout } from '@/components/accessibility/ResponsiveLayout'
 import { AccessibilitySettingsPage } from '@/pages/AccessibilitySettings'
+import { Channels } from '@/pages/Channels'
+import { ProcessingDemoPage } from '@/pages/ProcessingDemo'
+import { ProxyTest } from '@/pages/ProxyTest'
 
 // Create a client
 const queryClient = new QueryClient({
@@ -48,6 +51,9 @@ function App() {
                       <Route path="admin" element={<AdminDashboard />} />
                       <Route path="settings" element={<div>Settings Page</div>} />
                       <Route path="accessibility" element={<AccessibilitySettingsPage />} />
+                      <Route path="channels" element={<Channels />} />
+                      <Route path="demo" element={<ProcessingDemoPage />} />
+                      <Route path="proxy-test" element={<ProxyTest />} />
                     </Route>
                   </Routes>
                 </main>

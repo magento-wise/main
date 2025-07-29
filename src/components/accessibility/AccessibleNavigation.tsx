@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { useAccessibility, useFocusManagement } from '@/hooks/useAccessibility';
+import { useAccessibility } from '@/hooks/useAccessibility';
 
 interface SkipLink {
   href: string;
@@ -23,8 +23,8 @@ export const AccessibleNavigation: React.FC<AccessibleNavigationProps> = ({
   skipLinks = defaultSkipLinks,
   children
 }) => {
-  const { settings, announce } = useAccessibility();
-  const { saveFocus, restoreFocus } = useFocusManagement();
+  const { settings, announce, focusManagement } = useAccessibility();
+  const { saveFocus, restoreFocus } = focusManagement;
   const skipLinksRef = useRef<HTMLDivElement>(null);
 
   // Handle skip link clicks

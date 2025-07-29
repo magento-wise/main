@@ -368,7 +368,7 @@ export const PerformanceTrends: React.FC<PerformanceTrendsProps> = ({
                     <p className="text-sm text-gray-600">{getMetricLabel(metric)}</p>
                     <p className="text-2xl font-bold">
                       {formatValue(
-                        mockTrendData[mockTrendData.length - 1].teamAverage[metric as keyof typeof mockTrendData[0].teamAverage],
+                        mockTrendData[mockTrendData.length - 1].teamAverage[metric as keyof (typeof mockTrendData[0].teamAverage)],
                         metric
                       )}
                     </p>
@@ -421,7 +421,7 @@ export const PerformanceTrends: React.FC<PerformanceTrendsProps> = ({
                 <div className="space-y-2">
                   {['avgScore', 'successRate', 'totalCalls'].map(metric => {
                     const latestData = mockTrendData[mockTrendData.length - 1];
-                    const value = latestData.salespeople[person]?.[metric as keyof typeof latestData.salespeople[person]] || 0;
+                    const value = latestData.salespeople[person]?.[metric as keyof (typeof latestData.salespeople[person])] || 0;
                     
                     return (
                       <div key={metric} className="flex justify-between text-sm">

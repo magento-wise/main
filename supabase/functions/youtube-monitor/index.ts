@@ -21,9 +21,20 @@ async function fetchChannelVideos(channelId: string, youtubeApiKey: string) {
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
   const publishedAfter = thirtyDaysAgo.toISOString();
 
-  const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channelId}&publishedAfter=${publishedAfter}&type=video&order=date&maxResults=50&key=${youtubeApiKey}`;
+  // Use proxy URL if available, otherwise direct call
+  const directUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channelId}&publishedAfter=${publishedAfter}&type=video&order=date&maxResults=50&key=${youtubeApiKey}`;
+  const proxyUrl = `https://your-domain.com/api/youtube/youtube/v3/search?part=snippet&channelId=${channelId}&publishedAfter=${publishedAfter}&type=video&order=date&maxResults=50&key=${youtubeApiKey}`;
   
-  const response = await fetch(searchUrl);
+  let response;
+  try {
+    // Try proxy first
+    console.log('🔄 Trying proxy for YouTube API...');
+    response = await fetch(proxyUrl);
+  } catch (proxyError) {
+    console.log('⚠️ Proxy failed, trying direct call...');
+    response = await fetch(directUrl);
+  }
+  
   if (!response.ok) {
     throw new Error(`YouTube API error: ${response.status} - ${response.statusText}`);
   }
