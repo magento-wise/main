@@ -319,18 +319,15 @@ export const NewSuggestionsDiagnostic = () => {
               {diagnosticData.articlePreviews.length === 0 ? (
                 <p className="text-sm text-gray-500">No previews found</p>
               ) : (
-                <div className="space-y-2">
-                  {diagnosticData.articlePreviews.slice(0, 5).map(preview => (
+                <div className="space-y-2 max-h-60 overflow-y-auto border rounded p-2">
+                  {diagnosticData.articlePreviews.map((preview, index) => (
                     <div key={preview.id} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded">
-                      <span className="text-sm truncate flex-1">{preview.suggested_title}</span>
+                      <span className="text-sm flex-1">{(index + 1)}. {preview.suggested_title}</span>
                       <Badge variant="outline" className="ml-2">
                         {preview.status}
                       </Badge>
                     </div>
                   ))}
-                  {diagnosticData.articlePreviews.length > 5 && (
-                    <p className="text-sm text-gray-500">... and {diagnosticData.articlePreviews.length - 5} more</p>
-                  )}
                 </div>
               )}
             </div>
