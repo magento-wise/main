@@ -390,6 +390,149 @@ export const NewSuggestionsDiagnostic = () => {
     }
   };
 
+  // Add job queue debug function
+  const debugJobQueue = async () => {
+    setLoading(true);
+    try {
+      console.log('🔍 Debugging job queue...');
+      
+      const jobQueueChecks = [];
+
+      // 1. Check scheduled_jobs table
+      try {
+        const { data: scheduledJobs, error: scheduledError } = await supabase
+          .from('scheduled_jobs')
+          .select('*')
+          .in('status', ['running', 'pending'])
+          .order('created_at', { ascending: false })
+          .limit(20);
+        
+        jobQueueChecks.push({
+          test: 'Scheduled Jobs',
+          success: !scheduledError,
+          error: scheduledError?.message || null,
+          data: {
+            total: scheduledJobs?.length || 0,
+            running: scheduledJobs?.filter(j => j.status === 'running').length || 0,
+            pending: scheduledJobs?.filter(j => j.status === 'pending').length || 0,
+            jobs: scheduledJobs?.slice(0, 5) || []
+          }
+        });
+      } catch (error: any) {
+        jobQueueChecks.push({
+          test: 'Scheduled Jobs',
+          success: false,
+          error: error.message
+        });
+      }
+
+      // 2. Check content_queue table
+      try {
+        const { data: contentQueue, error: contentError } = await supabase
+          .from('content_queue')
+          .select('*')
+          .in('status', ['processing', 'pending'])
+          .order('created_at', { ascending: false })
+          .limit(20);
+        
+        jobQueueChecks.push({
+          test: 'Content Queue',
+          success: !contentError,
+          error: contentError?.message || null,
+          data: {
+            total: contentQueue?.length || 0,
+            processing: contentQueue?.filter(j => j.status === 'processing').length || 0,
+            pending: contentQueue?.filter(j => j.status === 'pending').length || 0,
+            jobs: contentQueue?.slice(0, 5) || []
+          }
+        });
+      } catch (error: any) {
+        jobQueueChecks.push({
+          test: 'Content Queue',
+          success: false,
+          error: error.message
+        });
+      }
+
+      // 3. Check processing_events table
+      try {
+        const { data: processingEvents, error: eventsError } = await supabase
+          .from('processing_events')
+          .select('*')
+          .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()) // Last 24 hours
+          .order('created_at', { ascending: false })
+          .limit(20);
+        
+        jobQueueChecks.push({
+          test: 'Processing Events',
+          success: !eventsError,
+          error: eventsError?.message || null,
+          data: {
+            total: processingEvents?.length || 0,
+            recent: processingEvents?.slice(0, 5) || []
+          }
+        });
+      } catch (error: any) {
+        jobQueueChecks.push({
+          test: 'Processing Events',
+          success: false,
+          error: error.message
+        });
+      }
+
+      // 4. Test job processor function
+      try {
+        const { data: processorTest, error: processorError } = await supabase.functions.invoke('job-processor', {
+          body: {
+            jobType: 'test',
+            jobData: { test: true },
+            userId: diagnosticData?.user?.id,
+            customerId: diagnosticData?.customer?.id
+          }
+        });
+        
+        jobQueueChecks.push({
+          test: 'Job Processor Function',
+          success: !processorError,
+          error: processorError?.message || null,
+          data: processorTest
+        });
+      } catch (error: any) {
+        jobQueueChecks.push({
+          test: 'Job Processor Function',
+          success: false,
+          error: error.message
+        });
+      }
+
+      const passedChecks = jobQueueChecks.filter(check => check.success).length;
+      const totalChecks = jobQueueChecks.length;
+
+      setResult({
+        success: passedChecks === totalChecks,
+        message: `Job Queue Debug: ${passedChecks}/${totalChecks} passed`,
+        details: {
+          jobQueueChecks,
+          summary: {
+            passed: passedChecks,
+            total: totalChecks,
+            failed: totalChecks - passedChecks
+          }
+        }
+      });
+      
+    } catch (err: any) {
+      console.error('❌ Job queue debug failed:', err);
+      setResult({
+        success: false,
+        message: `Job queue debug failed: ${err.message}`,
+        error: err
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     runDiagnostic();
   }, []);
@@ -447,6 +590,16 @@ export const NewSuggestionsDiagnostic = () => {
           >
             <Shield className="h-4 w-4 mr-2" />
             Check Security & RLS
+          </Button>
+          
+          <Button 
+            onClick={debugJobQueue}
+            variant="outline"
+            size="sm"
+            className="border-purple-500 text-purple-600 hover:bg-purple-50"
+          >
+            <Database className="h-4 w-4 mr-2" />
+            Debug Job Queue
           </Button>
         </div>
 
