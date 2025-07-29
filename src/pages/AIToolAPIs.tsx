@@ -70,6 +70,7 @@ interface ServiceGroup {
   healthyCount: number;
   totalCount: number;
   apiUrl?: string;
+  groupKey?: string;
   colorTheme?: {
     border: string;
     background: string;
@@ -717,7 +718,7 @@ const AIToolAPIs = () => {
       keys: filteredKeys,
       healthyCount,
       totalCount: filteredKeys.length,
-      groupKey: key // Add unique key for React
+      groupKey: group.name // Add unique key for React
     };
   }).filter(group => group.keys.length > 0 || searchQuery === '');
 

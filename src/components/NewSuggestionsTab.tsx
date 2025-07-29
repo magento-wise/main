@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ChevronDown, ChevronUp, Play, Clock, Calendar, Check, X, Zap, Upload } from 'lucide-react';
+import { ChevronDown, ChevronUp, Play, Clock, Calendar, Check, X, Zap, Upload, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatVideoDuration } from '@/utils/timeFormat';
 import { BulkSelectionProvider } from '@/contexts/BulkSelectionContext';
