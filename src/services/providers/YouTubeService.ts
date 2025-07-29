@@ -171,10 +171,10 @@ export class YouTubeService {
   }
 
   static async getVideoDetails(videoId: string): Promise<YouTubeVideoDetails> {
-    const response = await this.makeRequest<{ items: YouTubeVideoDetails[] }>('/videos', {
+    const response = await this.makeTrackedRequest<{ items: YouTubeVideoDetails[] }>('/videos', {
       part: 'snippet,statistics',
       id: videoId,
-    });
+    }, 'getVideoDetails');
 
     if (!response.items || response.items.length === 0) {
       throw new Error(`Video not found: ${videoId}`);
@@ -184,10 +184,10 @@ export class YouTubeService {
   }
 
   static async getChannelDetails(channelId: string): Promise<YouTubeChannelDetails> {
-    const response = await this.makeRequest<{ items: YouTubeChannelDetails[] }>('/channels', {
+    const response = await this.makeTrackedRequest<{ items: YouTubeChannelDetails[] }>('/channels', {
       part: 'snippet,statistics',
       id: channelId,
-    });
+    }, 'getChannelDetails');
 
     if (!response.items || response.items.length === 0) {
       throw new Error(`Channel not found: ${channelId}`);
@@ -197,22 +197,22 @@ export class YouTubeService {
   }
 
   static async searchVideos(query: string, maxResults: number = 10) {
-    return this.makeRequest('/search', {
+    return this.makeTrackedRequest('/search', {
       part: 'snippet',
       q: query,
       type: 'video',
       maxResults: maxResults.toString(),
-    });
+    }, 'searchVideos');
   }
 
   static async getChannelVideos(channelId: string, maxResults: number = 50) {
-    return this.makeRequest('/search', {
+    return this.makeTrackedRequest('/search', {
       part: 'snippet',
       channelId: channelId,
       type: 'video',
       order: 'date',
       maxResults: maxResults.toString(),
-    });
+    }, 'getChannelVideos');
   }
 
   static async testConnection(): Promise<{ valid: boolean; message: string }> {
