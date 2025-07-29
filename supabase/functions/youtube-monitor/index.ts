@@ -15,9 +15,28 @@ serve(async (req) => {
 
   try {
     console.log('🚀 YouTube monitor function started')
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    
+    // Check environment variables
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+    
+    if (!supabaseUrl || !supabaseServiceKey) {
+      console.error('❌ Missing environment variables:', { supabaseUrl: !!supabaseUrl, supabaseServiceKey: !!supabaseServiceKey })
+      throw new Error('Missing required environment variables')
+    }
+    
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
+    console.log('✅ Supabase client created successfully')
+
+    // Parse request body with error handling
+    let body
+    try {
+      body = await req.json()
+      console.log('📝 Request body parsed:', body)
+    } catch (parseError) {
+      console.error('❌ Error parsing request body:', parseError)
+      throw new Error('Invalid request body')
+    }
 
     const { 
       channelId, 
@@ -28,12 +47,29 @@ serve(async (req) => {
       previewMode = false,
       manual = false,
       forceLatest = false
-    } = await req.json()
+    } = body
 
     console.log(`🎥 YouTube Monitor triggered for channel: ${channelId}`)
     console.log(`👤 User: ${userId}, Customer: ${customerId}`)
     console.log(`⚡ Trigger: ${trigger}, Scheduled: ${scheduledRun}`)
     console.log(`📝 Preview Mode: ${previewMode}, Manual: ${manual}, Force Latest: ${forceLatest}`)
+
+    // Simple test response for debugging
+    if (previewMode && manual) {
+      console.log('🧪 Test mode - returning simple response')
+      return new Response(
+        JSON.stringify({
+          success: true,
+          message: 'Test response - function is working',
+          previewMode,
+          manual,
+          customerId,
+          userId,
+          test: true
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
 
     // If previewMode is true, we need to process all channels for the customer
     if (previewMode) {
