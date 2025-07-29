@@ -630,6 +630,44 @@ export const NewSuggestionsDiagnostic = () => {
             <Shield className="h-4 w-4 mr-2" />
             Test RLS Fix
           </Button>
+          
+          <Button 
+            onClick={async () => {
+              setLoading(true);
+              try {
+                // Test if service role can access API keys directly
+                const { data: testResult, error } = await supabase.functions.invoke('auto-banner-generation', {
+                  body: {
+                    test: true,
+                    articleId: 'test-article-id',
+                    userId: diagnosticData?.user?.id,
+                    customerId: diagnosticData?.customer?.id
+                  }
+                });
+                
+                if (error) throw error;
+                setResult({
+                  success: true,
+                  message: 'Service role can access API keys - RLS fix is working',
+                  details: testResult
+                });
+              } catch (err: any) {
+                setResult({
+                  success: false,
+                  message: `Service role access test failed: ${err.message}`,
+                  error: err
+                });
+              } finally {
+                setLoading(false);
+              }
+            }}
+            variant="outline"
+            size="sm"
+            className="border-blue-500 text-blue-600 hover:bg-blue-50"
+          >
+            <Database className="h-4 w-4 mr-2" />
+            Test Service Role Access
+          </Button>
         </div>
 
         {diagnosticData && (
