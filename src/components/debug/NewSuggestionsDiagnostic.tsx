@@ -166,9 +166,11 @@ export const NewSuggestionsDiagnostic = () => {
 
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
         body: {
-          action: 'full_sync',
           customerId: diagnosticData.customer.id,
-          userId: diagnosticData.user.id
+          userId: diagnosticData.user.id,
+          previewMode: true,
+          manual: true,
+          forceLatest: true
         }
       });
 
