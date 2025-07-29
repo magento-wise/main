@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useNetworkStatus } from './useNetworkStatus';
+import { useRefreshManager } from './useRefreshManager';
 
 export interface ProcessingStatus {
   isProcessing: boolean;
@@ -38,10 +39,10 @@ export const useRealProcessingStatus = (stage: string): ProcessingStatus => {
     lastActivity: null
   });
   const [retryCount, setRetryCount] = useState(0);
+  const [hasErrors, setHasErrors] = useState(false);
   const { isOnline, setReconnecting } = useNetworkStatus();
 
-  useEffect(() => {
-    const checkRealStatus = async () => {
+  const checkRealStatus = async () => {
       try {
         console.log(`🔍 Checking real processing status for stage: ${stage}`);
         
@@ -126,6 +127,10 @@ export const useRealProcessingStatus = (stage: string): ProcessingStatus => {
           lastActivity
         });
 
+        // Reset error state on successful query
+        setHasErrors(false);
+        setRetryCount(0);
+
         console.log(`📊 Real processing status for ${stage}:`, {
           isProcessing: isActuallyProcessing,
           activeJobs: activeJobsCount,
@@ -134,6 +139,7 @@ export const useRealProcessingStatus = (stage: string): ProcessingStatus => {
 
       } catch (error) {
         console.error('❌ Error in useRealProcessingStatus:', error);
+        setHasErrors(true);
         
         // Implement exponential backoff for retries
         if (isOnline && retryCount < 3) {
@@ -160,21 +166,21 @@ export const useRealProcessingStatus = (stage: string): ProcessingStatus => {
       }
     };
 
+    // Use refresh manager for smart intervals
+    const { refresh } = useRefreshManager(checkRealStatus, {
+      isProcessing: status.isProcessing,
+      hasErrors,
+      isOnline,
+      activeJobs: status.activeJobs
+    });
+    };
+
     // Initial check
     checkRealStatus();
 
-    // Smart refresh intervals based on processing state and network status
-    const getRefreshInterval = () => {
-      if (!isOnline) return 30000; // 30 seconds when offline
-      if (status.isProcessing && status.activeJobs > 0) return 10000; // 10 seconds when actively processing
-      if (status.activeJobs > 0) return 15000; // 15 seconds when jobs exist but not processing
-      return 60000; // 1 minute when idle
-    };
-
-    const interval = setInterval(checkRealStatus, getRefreshInterval());
-
-    return () => clearInterval(interval);
-  }, [stage, status.isProcessing, status.activeJobs, isOnline, retryCount]);
+    // Refresh manager handles the intervals automatically
+    return () => {}; // Cleanup handled by useRefreshManager
+  }, [stage]);
 
   return status;
 };
@@ -419,7 +425,10 @@ export const useChannelScanStatus = () => {
   });
 
   useEffect(() => {
+    let isMounted = true; // Prevent state updates after unmount
+    
     const checkScanStatus = async () => {
+      if (!isMounted) return;
       try {
         // Check for recently processed videos (indicates scanning activity)
         const { data: recentPreviews } = await supabase
@@ -465,31 +474,38 @@ export const useChannelScanStatus = () => {
           }
         }
 
-        setScanStatus({
-          isScanning,
-          channelsBeingScanned: channelsNeedingUpdate?.length || 0,
-          nextScanIn,
-          lastActivity: recentPreviews?.[0]?.created_at || null,
-          newVideosFound,
-        });
+        if (isMounted) {
+          setScanStatus({
+            isScanning,
+            channelsBeingScanned: channelsNeedingUpdate?.length || 0,
+            nextScanIn,
+            lastActivity: recentPreviews?.[0]?.created_at || null,
+            newVideosFound,
+          });
+        }
       } catch (error) {
         console.error('❌ Error in checkScanStatus:', error);
         
         // Set safe fallback state on error
-        setScanStatus({
-          isScanning: false,
-          channelsBeingScanned: 0,
-          nextScanIn: 'Unknown',
-          lastActivity: null,
-          newVideosFound: 0,
-        });
+        if (isMounted) {
+          setScanStatus({
+            isScanning: false,
+            channelsBeingScanned: 0,
+            nextScanIn: 'Unknown',
+            lastActivity: null,
+            newVideosFound: 0,
+          });
+        }
       }
     };
 
     checkScanStatus();
     const interval = setInterval(checkScanStatus, 30000); // Check every 30 seconds
 
-    return () => clearInterval(interval);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
   }, []);
 
   return scanStatus;
@@ -571,10 +587,20 @@ export const useSystemHealth = () => {
   };
 
   useEffect(() => {
-    refresh();
-    const interval = setInterval(refresh, 60000); // Refresh every minute
+    let isMounted = true;
+    
+    const safeRefresh = async () => {
+      if (!isMounted) return;
+      await refresh();
+    };
+    
+    safeRefresh();
+    const interval = setInterval(safeRefresh, 60000); // Refresh every minute
 
-    return () => clearInterval(interval);
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
   }, []);
 
   return { ...systemHealth, refresh };

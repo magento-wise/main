@@ -1,6 +1,7 @@
 import { UnifiedAPIService } from '../UnifiedAPIService';
 import { RotatingAPIService } from '../RotatingAPIService';
 import { AutomatedKeyRotationService } from '../AutomatedKeyRotationService';
+import { APICallLogger } from '../APICallLogger';
 
 export interface YouTubeVideoDetails {
   id: string;
@@ -42,6 +43,70 @@ export interface YouTubeChannelDetails {
 }
 
 export class YouTubeService {
+  private static logger = APICallLogger.getInstance();
+
+  private static getQuotaCost(endpoint: string): number {
+    // YouTube API v3 quota costs per endpoint
+    const quotaCosts: Record<string, number> = {
+      '/videos': 1,
+      '/channels': 1,
+      '/search': 100,
+      '/playlistItems': 1,
+      '/playlists': 1,
+      '/commentThreads': 1,
+      '/comments': 1,
+    };
+    return quotaCosts[endpoint] || 1;
+  }
+
+  private static async makeTrackedRequest<T>(
+    endpoint: string, 
+    params: Record<string, string>,
+    functionName: string
+  ): Promise<T> {
+    const startTime = Date.now();
+    const quotaCost = this.getQuotaCost(endpoint);
+    
+    try {
+      const result = await this.makeRequest<T>(endpoint, params);
+      const responseTime = Date.now() - startTime;
+      
+      // Log successful call
+      await this.logger.logCall({
+        endpoint,
+        quota_cost: quotaCost,
+        function_name: functionName,
+        status_code: 200,
+        response_time_ms: responseTime,
+        success: true,
+        video_id: params.id || undefined,
+        channel_id: params.channelId || undefined,
+        request_params: params,
+        response_size: JSON.stringify(result).length
+      });
+      
+      return result;
+    } catch (error: any) {
+      const responseTime = Date.now() - startTime;
+      
+      // Log failed call
+      await this.logger.logCall({
+        endpoint,
+        quota_cost: quotaCost,
+        function_name: functionName,
+        status_code: error.status || 0,
+        response_time_ms: responseTime,
+        success: false,
+        error_message: error.message,
+        video_id: params.id || undefined,
+        channel_id: params.channelId || undefined,
+        request_params: params
+      });
+      
+      throw error;
+    }
+  }
+
   private static async makeRequest<T>(endpoint: string, params: Record<string, string>): Promise<T> {
     const result = await UnifiedAPIService.call<T>('youtube', async (apiKey: string, keyId?: string) => {
       const url = new URL(`https://www.googleapis.com/youtube/v3${endpoint}`);

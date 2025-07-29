@@ -126,7 +126,18 @@ export const EnhancedContentDashboard: React.FC<EnhancedContentDashboardProps> =
 
   // Fetch stats on component mount and when user changes
   useEffect(() => {
-    fetchRealStats();
+    let isMounted = true;
+    
+    const safeFetchStats = async () => {
+      if (!isMounted) return;
+      await fetchRealStats();
+    };
+    
+    safeFetchStats();
+    
+    return () => {
+      isMounted = false;
+    };
   }, [user]);
 
   const handleRefresh = async () => {
