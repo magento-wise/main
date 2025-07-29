@@ -13,27 +13,38 @@ export class YouTubeApiManager {
   private async initializeRotationService() {
     // Initialize proactive rotation via edge function
     try {
+      console.log('🔄 Attempting to initialize rotation service...');
       await this.supabase.functions.invoke('api-rotation-automation', {
         body: { operation: 'get_rotation_status' }
       });
       console.log('✅ Rotation service initialized');
     } catch (error) {
       console.warn('⚠️ Could not initialize rotation service:', error);
+      // Don't throw error, just continue without rotation service
     }
   }
 
   async initialize() {
     console.log('🔑 Initializing YouTube API Manager with proactive rotation...');
     
-    // Get current active key from rotation system
-    await this.refreshAvailableKeys();
-    
-    // Trigger rotation check to ensure optimal key selection
-    await this.checkRotationTriggers();
+    try {
+      // Get current active key from rotation system
+      await this.refreshAvailableKeys();
+      
+      // Trigger rotation check to ensure optimal key selection
+      await this.checkRotationTriggers();
+      
+      console.log('✅ YouTube API Manager initialized successfully');
+    } catch (error) {
+      console.error('❌ Error initializing YouTube API Manager:', error);
+      throw error;
+    }
   }
 
   private async refreshAvailableKeys() {
     try {
+      console.log('🔍 Fetching available YouTube API keys...');
+      
       // Use proactive rotation system to get optimal keys
       const { data, error } = await this.supabase
         .from('platform_api_keys')
@@ -45,7 +56,7 @@ export class YouTubeApiManager {
 
       if (error) {
         console.error('❌ Error loading API keys from rotation system:', error);
-        throw new Error('Failed to get YouTube API keys from rotation system');
+        throw new Error(`Failed to get YouTube API keys from rotation system: ${error.message}`);
       }
 
       // Filter keys with available quota
