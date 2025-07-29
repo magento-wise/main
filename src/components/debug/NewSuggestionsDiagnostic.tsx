@@ -21,6 +21,7 @@ interface DiagnosticData {
   customer: any;
   youtubeChannels: any[];
   articlePreviews: any[];
+  allArticlePreviews: any[]; // DEBUG: All previews in DB
   articles: any[];
   hasStrategySettings: boolean;
   hasWordPressIntegration: boolean;
@@ -79,6 +80,17 @@ export const NewSuggestionsDiagnostic = () => {
         return;
       }
 
+      // DEBUG: Get ALL article previews to see what's in the database
+      const { data: allArticlePreviews, error: allPreviewsError } = await supabase
+        .from('article_previews')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(20);
+
+      console.log('🔍 DEBUG - All article previews in DB:', allArticlePreviews?.length);
+      console.log('🔍 DEBUG - Sample previews:', allArticlePreviews?.slice(0, 3));
+      console.log('🔍 DEBUG - User-specific previews:', articlePreviews?.length);
+
       // Get articles
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
@@ -98,6 +110,7 @@ export const NewSuggestionsDiagnostic = () => {
         customer,
         youtubeChannels: youtubeChannels || [],
         articlePreviews: articlePreviews || [],
+        allArticlePreviews: allArticlePreviews || [], // DEBUG: All previews in DB
         articles: articles || [],
         hasStrategySettings: !!(customer.strategy_settings && Object.keys(customer.strategy_settings).length > 0),
         hasWordPressIntegration
@@ -323,6 +336,30 @@ export const NewSuggestionsDiagnostic = () => {
                   {diagnosticData.articlePreviews.map((preview, index) => (
                     <div key={preview.id} className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-800 rounded">
                       <span className="text-sm flex-1">{(index + 1)}. {preview.suggested_title}</span>
+                      <Badge variant="outline" className="ml-2">
+                        {preview.status}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* DEBUG: Show all previews in database */}
+            <div>
+              <h4 className="font-medium mb-2 text-orange-600">DEBUG: All Previews in DB (Last 10):</h4>
+              {diagnosticData.allArticlePreviews?.length === 0 ? (
+                <p className="text-sm text-gray-500">No previews in database at all</p>
+              ) : (
+                <div className="space-y-2 max-h-60 overflow-y-auto border rounded p-2 bg-orange-50 dark:bg-orange-900/20">
+                  {diagnosticData.allArticlePreviews?.slice(0, 10).map((preview, index) => (
+                    <div key={preview.id} className="flex items-center justify-between p-2 bg-orange-100 dark:bg-orange-800/30 rounded">
+                      <div className="flex-1">
+                        <div className="text-sm font-medium">{(index + 1)}. {preview.suggested_title}</div>
+                        <div className="text-xs text-gray-600 dark:text-gray-400">
+                          User: {preview.user_id?.slice(0, 8)}... | Status: {preview.status} | Created: {new Date(preview.created_at).toLocaleDateString()}
+                        </div>
+                      </div>
                       <Badge variant="outline" className="ml-2">
                         {preview.status}
                       </Badge>
