@@ -43,6 +43,7 @@ import { SimplePublishTest } from '@/components/SimplePublishTest';
 import { NewSuggestionsDiagnostic } from '@/components/debug/NewSuggestionsDiagnostic';
 import { YouTubeKeyManager } from '@/components/debug/YouTubeKeyManager';
 import { FixOwnerAccess } from '@/components/debug/FixOwnerAccess';
+import { DirectOwnerAccessFix } from '@/components/debug/DirectOwnerAccessFix';
 
 interface DashboardStats {
   totalArticles: number;
@@ -618,6 +619,9 @@ const Dashboard = () => {
 
         {/* Fix Owner Access */}
         <FixOwnerAccess />
+        
+        {/* Direct Owner Access Fix */}
+        <DirectOwnerAccessFix />
       </div>
     </div>
   );
