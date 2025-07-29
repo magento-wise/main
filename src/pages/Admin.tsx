@@ -24,6 +24,7 @@ import { supabase } from '@/integrations/supabase/client';
 import PrivilegeManagement from '@/components/admin/PrivilegeManagement';
 import { HealthMonitorToggle } from '@/components/admin/HealthMonitorToggle';
 import { Shield, Users, BarChart3, Settings, Youtube, Calendar, Bell, Cog, TestTube, CheckCircle, Code2 } from 'lucide-react';
+import { FixOwnerAccess } from '@/components/debug/FixOwnerAccess';
 
 const Admin = () => {
   const { user } = useAuth();
@@ -142,6 +143,8 @@ const Admin = () => {
 
           <TabsContent value="overview">
             <DashboardOverview />
+            {/* Fix Owner Access - for resolving RLS issues */}
+            <FixOwnerAccess />
             {/* Health Monitor Toggle - Control system monitoring */}
             <HealthMonitorToggle />
             {/* Prompt System Monitor - only visible to yacov@ygl.co.il */}
