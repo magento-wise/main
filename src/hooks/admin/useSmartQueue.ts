@@ -22,6 +22,7 @@ export interface SmartQueueItem {
   customer_name?: string;
   customer_email?: string;
   estimated_wait_time?: number;
+  updated_at: string;
 }
 
 export interface QueueMetrics {
@@ -71,7 +72,8 @@ export const useSmartQueue = () => {
           ...item,
           customer_name: customerName,
           customer_email: customerEmail,
-          estimated_wait_time: item.queue_position * 10 // Rough estimate
+          estimated_wait_time: item.queue_position * 10, // Rough estimate
+          updated_at: item.created_at // Use created_at as fallback for updated_at
         });
       }
 

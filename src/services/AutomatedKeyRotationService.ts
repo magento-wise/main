@@ -21,9 +21,23 @@ interface RotationStatus {
   healthStatus: 'healthy' | 'warning' | 'critical';
   lastRotation: string;
   recommendations: string[];
+  totalQuotaUsed: number;
+  totalQuotaLimit: number;
+  rotationInProgress: boolean;
+  lastRotationTime: string;
+  sources?: any;
+  detectionSummary?: any;
+  diagnosticAlignment?: any;
 }
 
 export class AutomatedKeyRotationService {
+  static async proactiveRotation(): Promise<void> {
+    console.log('🚀 Proactive rotation DISABLED - no new content processing needed');
+  }
+
+  static async automatedQuotaReset(): Promise<void> {
+    console.log('🚀 Automated quota reset DISABLED - no new content processing needed');
+  }
   /**
    * Get rotation status for YouTube API keys
    * DISABLED: No new content processing needed
@@ -40,7 +54,14 @@ export class AutomatedKeyRotationService {
       averageUsage: 0,
       healthStatus: 'healthy',
       lastRotation: new Date().toISOString(),
-      recommendations: ['YouTube API key rotation disabled - no new content processing needed']
+      recommendations: ['YouTube API key rotation disabled - no new content processing needed'],
+      totalQuotaUsed: 0,
+      totalQuotaLimit: 0,
+      rotationInProgress: false,
+      lastRotationTime: new Date().toISOString(),
+      sources: {},
+      detectionSummary: {},
+      diagnosticAlignment: {}
     };
   }
 
