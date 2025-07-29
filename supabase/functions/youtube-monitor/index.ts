@@ -126,6 +126,8 @@ serve(async (req) => {
           const previewData = await generateArticlePreview(video, customer, supabase)
           
           // Create preview in database
+          console.log(`🔍 Creating preview with user_id: ${userId}, customer_id: ${customerId}`)
+          
           const { data: preview, error: previewError } = await supabase
             .from('article_previews')
             .insert({
