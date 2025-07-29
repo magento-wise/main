@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { YouTubeApiManager } from './youtube-api-manager.ts'
+import { generateArticlePreview } from './article-generator.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -16,11 +18,32 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-    const { channelId, customerId, userId, scheduledRun = false, trigger = 'manual' } = await req.json()
+    const { 
+      channelId, 
+      customerId, 
+      userId, 
+      scheduledRun = false, 
+      trigger = 'manual',
+      previewMode = false,
+      manual = false,
+      forceLatest = false
+    } = await req.json()
 
     console.log(`🎥 YouTube Monitor triggered for channel: ${channelId}`)
     console.log(`👤 User: ${userId}, Customer: ${customerId}`)
     console.log(`⚡ Trigger: ${trigger}, Scheduled: ${scheduledRun}`)
+    console.log(`📝 Preview Mode: ${previewMode}, Manual: ${manual}, Force Latest: ${forceLatest}`)
+
+    // If previewMode is true, we need to process all channels for the customer
+    if (previewMode) {
+      console.log('📝 Preview mode enabled - processing all channels for customer')
+      return await processAllChannelsForPreview(supabase, customerId, userId, manual, forceLatest)
+    }
+
+    // Single channel monitoring (original functionality)
+    if (!channelId) {
+      throw new Error('Channel ID is required for single channel monitoring')
+    }
 
     // Get channel details
     const { data: channel, error: channelError } = await supabase
@@ -34,7 +57,7 @@ serve(async (req) => {
       throw new Error(`Channel not found: ${channelError?.message || 'Unknown error'}`)
     }
 
-    if (!channel.is_active) {
+    if (!channel.active_status) {
       console.log('⚠️ Channel is not active, skipping monitoring')
       return new Response(
         JSON.stringify({
@@ -47,18 +70,22 @@ serve(async (req) => {
       )
     }
 
-    // NOTE: This is a MOCK monitoring function - no actual YouTube API keys needed
-    // The function simulates video checking without making real API calls
-    console.log(`🔍 Performing mock YouTube monitoring for channel: ${channel.channel_name}`)
+    // Use real YouTube API instead of mock mode
+    console.log(`🔍 Performing REAL YouTube monitoring for channel: ${channel.channel_name}`)
 
-    // Simulate YouTube API call (in real implementation, this would call YouTube Data API)
-    const mockVideoCheck = {
-      newVideos: Math.floor(Math.random() * 3), // 0-2 new videos
-      totalVideos: Math.floor(Math.random() * 100) + 50,
-      lastVideoDate: new Date(Date.now() - Math.random() * 24 * 60 * 60 * 1000).toISOString()
-    }
+    const apiManager = new YouTubeApiManager(supabase)
+    await apiManager.initialize()
 
-    console.log(`📹 Mock monitoring result:`, mockVideoCheck)
+    // Get recent videos from the channel
+    const lastChecked = channel.last_checked_at
+    const recentVideos = await apiManager.getRecentVideos(
+      channel.channel_id, 
+      lastChecked, 
+      1000, // min views
+      forceLatest
+    )
+
+    console.log(`📹 Real monitoring result: ${recentVideos.length} videos found`)
 
     // Update channel monitoring status
     await supabase
@@ -73,21 +100,75 @@ serve(async (req) => {
       })
       .eq('id', channel.id)
 
-    // If new videos found, could trigger article generation here
-    if (mockVideoCheck.newVideos > 0) {
-      console.log(`🆕 Found ${mockVideoCheck.newVideos} new videos for processing`)
+    // Process videos and generate previews if any new videos found
+    let previewsCreated = 0
+    let articlesCreated = 0
+
+    if (recentVideos.length > 0) {
+      console.log(`🆕 Found ${recentVideos.length} new videos for processing`)
       
-      // In real implementation, would process new videos for article generation
-      // For now, just log the event
+      // Get customer data for preview generation
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('*')
+        .eq('id', customerId)
+        .single()
+
+      if (customerError) {
+        console.error('Error fetching customer data:', customerError)
+        throw new Error('Failed to fetch customer data')
+      }
+
+      // Process each video
+      for (const video of recentVideos) {
+        try {
+          // Generate article preview
+          const previewData = await generateArticlePreview(video, customer, supabase)
+          
+          // Create preview in database
+          const { data: preview, error: previewError } = await supabase
+            .from('article_previews')
+            .insert({
+              customer_id: customerId,
+              user_id: userId,
+              video_id: video.video_id,
+              channel_name: channel.channel_name,
+              video_title: video.title,
+              video_url: `https://www.youtube.com/watch?v=${video.video_id}`,
+              suggested_title: previewData.suggested_title,
+              summary: previewData.summary,
+              strategic_value: previewData.strategic_value,
+              strategic_fit: previewData.strategic_fit,
+              status: 'pending',
+              created_at: new Date().toISOString()
+            })
+            .select()
+            .single()
+
+          if (previewError) {
+            console.error('Error creating preview:', previewError)
+            continue
+          }
+
+          previewsCreated++
+          console.log(`✅ Created preview for video: ${video.title}`)
+
+        } catch (error) {
+          console.error(`Error processing video ${video.video_id}:`, error)
+        }
+      }
+
+      // Log the event
       await supabase.from('audit_log').insert({
         action: 'youtube_new_videos_detected',
         table_name: 'youtube_channels',
         record_id: channel.id,
         new_values: {
           channel_id: channelId,
-          new_videos_count: mockVideoCheck.newVideos,
+          new_videos_count: recentVideos.length,
+          previews_created: previewsCreated,
           trigger: trigger,
-          mock_mode: true // Indicate this was a mock operation
+          real_mode: true
         }
       })
     }
@@ -106,8 +187,10 @@ serve(async (req) => {
         channelName: channel.channel_name,
         trigger,
         scheduledRun,
-        mockMode: true, // Indicate this was a mock operation
-        monitoringResult: mockVideoCheck,
+        realMode: true,
+        videosProcessed: recentVideos.length,
+        previewsCreated,
+        articlesCreated,
         monitoredAt: new Date().toISOString()
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -128,3 +211,142 @@ serve(async (req) => {
     )
   }
 })
+
+// Function to process all channels for a customer (for preview mode)
+async function processAllChannelsForPreview(supabase: any, customerId: string, userId: string, manual: boolean, forceLatest: boolean) {
+  console.log(`📝 Processing all channels for customer ${customerId} in preview mode`)
+
+  // Get all active channels for the customer
+  const { data: channels, error: channelsError } = await supabase
+    .from('youtube_channels')
+    .select('*')
+    .eq('customer_id', customerId)
+    .eq('active_status', true)
+
+  if (channelsError) {
+    throw new Error(`Failed to fetch channels: ${channelsError.message}`)
+  }
+
+  if (!channels || channels.length === 0) {
+    return new Response(
+      JSON.stringify({
+        success: true,
+        message: 'No active channels found for customer',
+        channelsProcessed: 0,
+        previewsCreated: 0,
+        articlesCreated: 0
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
+  }
+
+  console.log(`📺 Found ${channels.length} active channels for processing`)
+
+  // Get customer data
+  const { data: customer, error: customerError } = await supabase
+    .from('customers')
+    .select('*')
+    .eq('id', customerId)
+    .single()
+
+  if (customerError) {
+    throw new Error(`Failed to fetch customer data: ${customerError.message}`)
+  }
+
+  const apiManager = new YouTubeApiManager(supabase)
+  await apiManager.initialize()
+
+  let totalPreviewsCreated = 0
+  let totalArticlesCreated = 0
+  let totalVideosProcessed = 0
+
+  // Process each channel
+  for (const channel of channels) {
+    try {
+      console.log(`🔍 Processing channel: ${channel.channel_name}`)
+
+      // Get recent videos from the channel
+      const lastChecked = channel.last_checked_at
+      const recentVideos = await apiManager.getRecentVideos(
+        channel.channel_id, 
+        lastChecked, 
+        1000, // min views
+        forceLatest
+      )
+
+      console.log(`📹 Found ${recentVideos.length} videos for channel ${channel.channel_name}`)
+
+      // Process each video
+      for (const video of recentVideos) {
+        try {
+          // Generate article preview
+          const previewData = await generateArticlePreview(video, customer, supabase)
+          
+          // Create preview in database
+          const { data: preview, error: previewError } = await supabase
+            .from('article_previews')
+            .insert({
+              customer_id: customerId,
+              user_id: userId,
+              video_id: video.video_id,
+              channel_name: channel.channel_name,
+              video_title: video.title,
+              video_url: `https://www.youtube.com/watch?v=${video.video_id}`,
+              suggested_title: previewData.suggested_title,
+              summary: previewData.summary,
+              strategic_value: previewData.strategic_value,
+              strategic_fit: previewData.strategic_fit,
+              status: 'pending',
+              created_at: new Date().toISOString()
+            })
+            .select()
+            .single()
+
+          if (previewError) {
+            console.error('Error creating preview:', previewError)
+            continue
+          }
+
+          totalPreviewsCreated++
+          console.log(`✅ Created preview for video: ${video.title}`)
+
+        } catch (error) {
+          console.error(`Error processing video ${video.video_id}:`, error)
+        }
+      }
+
+      totalVideosProcessed += recentVideos.length
+
+      // Update channel monitoring status
+      await supabase
+        .from('youtube_channels')
+        .update({
+          monitoring_status: 'active',
+          last_checked_at: new Date().toISOString(),
+          last_monitoring_error: null,
+          next_retry_at: null,
+          retry_attempts: 0,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', channel.id)
+
+    } catch (error) {
+      console.error(`Error processing channel ${channel.channel_name}:`, error)
+    }
+  }
+
+  console.log(`🎉 Preview mode processing complete: ${totalPreviewsCreated} previews created from ${totalVideosProcessed} videos across ${channels.length} channels`)
+
+  return new Response(
+    JSON.stringify({
+      success: true,
+      message: `Successfully processed ${channels.length} channels in preview mode`,
+      channelsProcessed: channels.length,
+      videosProcessed: totalVideosProcessed,
+      previewsCreated: totalPreviewsCreated,
+      articlesCreated: totalArticlesCreated,
+      processedAt: new Date().toISOString()
+    }),
+    { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+  )
+}
