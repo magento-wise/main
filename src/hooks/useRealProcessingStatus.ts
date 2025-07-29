@@ -166,21 +166,21 @@ export const useRealProcessingStatus = (stage: string): ProcessingStatus => {
       }
     };
 
-    // Use refresh manager for smart intervals
-    const { refresh } = useRefreshManager(checkRealStatus, {
-      isProcessing: status.isProcessing,
-      hasErrors,
-      isOnline,
-      activeJobs: status.activeJobs
-    });
-    };
+    useEffect(() => {
+      // Use refresh manager for smart intervals
+      const { refresh } = useRefreshManager(checkRealStatus, {
+        isProcessing: status.isProcessing,
+        hasErrors,
+        isOnline,
+        activeJobs: status.activeJobs
+      });
 
-    // Initial check
-    checkRealStatus();
+      // Initial check
+      checkRealStatus();
 
-    // Refresh manager handles the intervals automatically
-    return () => {}; // Cleanup handled by useRefreshManager
-  }, [stage]);
+      // Refresh manager handles the intervals automatically
+      // No cleanup needed - handled by useRefreshManager
+    }, [stage]);
 
   return status;
 };
