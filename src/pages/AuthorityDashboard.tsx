@@ -39,6 +39,7 @@ import { ArticlePipelineDiagnostic } from '@/components/debug/ArticlePipelineDia
 import { ManualStuckArticleFix } from '@/components/debug/ManualStuckArticleFix';
 import CustomerArticleSummary from '@/components/debug/CustomerArticleSummary';
 import { PipelineDebug } from '@/components/debug/PipelineDebug';
+import { useProcessingArticles } from '@/hooks/useProcessingArticles';
 
 // Custom CSS for pipeline animations
 const pipelineStyles = `
@@ -1311,6 +1312,8 @@ const AuthorityDashboard = () => {
         
         {/* System Monitoring Strip */}
         <MonitoringStrip />
+
+
 
         {/* Section 2: Stage Navigation */}
         <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-6">
