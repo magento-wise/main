@@ -34,12 +34,14 @@ const Channels = () => {
         description: "Scanning YouTube channels for new content...",
       });
 
-      // Trigger YouTube monitor
+      // Trigger YouTube monitor with preview mode to sync all channels
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
         body: { 
-          action: 'full_sync',
           customerId: customer.id,
-          userId: user?.id
+          userId: user?.id,
+          previewMode: true,
+          manual: true,
+          forceLatest: true
         }
       });
 
