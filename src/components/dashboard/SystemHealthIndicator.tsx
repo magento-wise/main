@@ -59,8 +59,8 @@ export const SystemHealthIndicator: React.FC = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // Update system health check first
-        await supabase.functions.invoke('system-health-update');
+        // Temporarily disable system health check to prevent interference
+        // await supabase.functions.invoke('system-health-update');
 
         // Fetch system config
         const configResponse = await supabase.from('system_config').select('enable_auto_monitoring, last_global_check').order('id', {
