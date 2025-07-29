@@ -92,13 +92,19 @@ const FixAccess = () => {
       const { data: verifyData, error: verifyError } = await supabase
         .from('owner_config')
         .select('*')
-        .eq('owner_user_id', user.id)
-        .single();
+        .eq('owner_user_id', user.id);
 
       if (verifyError) {
         console.error('❌ Error verifying owner access:', verifyError);
         throw new Error('Failed to verify owner access: ' + verifyError.message);
       }
+
+      if (!verifyData || verifyData.length === 0) {
+        console.error('❌ No owner_config record found for user');
+        throw new Error('Failed to verify owner access: No record found');
+      }
+
+      const ownerRecord = verifyData[0]; // Get the first record
 
       console.log('✅ Owner access verified successfully');
 
@@ -109,7 +115,7 @@ const FixAccess = () => {
           id: user.id,
           email: user.email
         },
-        ownerConfig: verifyData,
+        ownerConfig: ownerRecord,
         apiKeysUpdated: 0
       };
 
@@ -132,15 +138,17 @@ const FixAccess = () => {
       const { data, error } = await supabase
         .from('owner_config')
         .select('*')
-        .eq('owner_user_id', user.id)
-        .single();
+        .eq('owner_user_id', user.id);
 
       if (error) {
         console.error('❌ Error checking owner status:', error);
         setResult({ success: false, error: error.message });
+      } else if (!data || data.length === 0) {
+        console.log('❌ No owner_config record found for user');
+        setResult({ success: false, error: 'No owner_config record found' });
       } else {
-        console.log('✅ Owner status check:', data);
-        setResult({ success: true, ownerConfig: data });
+        console.log('✅ Owner status check:', data[0]);
+        setResult({ success: true, ownerConfig: data[0] });
       }
     } catch (error: any) {
       console.error('❌ Error checking owner status:', error);
