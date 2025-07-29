@@ -290,19 +290,6 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
           )}
         </div>
         <div className="flex items-center gap-2">
-          <Button
-            onClick={() => {
-              console.log('🔄 Manual refresh triggered');
-              refetch();
-            }}
-            size="sm"
-            variant="outline"
-            disabled={isLoading}
-            className="h-8"
-          >
-            <RotateCcw className={`h-4 w-4 mr-1 ${isLoading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
           <Badge variant="secondary" className="bg-accent/20 text-accent-foreground border-accent/30">
             {previews.length} pending
           </Badge>
