@@ -19,23 +19,17 @@ export const ManualStuckArticleFix = () => {
     try {
       console.log('🚨 Triggering emergency fix for stuck articles...');
       
-      const response = await fetch('/functions/v1/emergency-fix-stuck-articles', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`
-        },
-        body: JSON.stringify({
+      const { data, error } = await supabase.functions.invoke('emergency-fix-stuck-articles', {
+        body: {
           trigger: 'emergency',
           timestamp: new Date().toISOString()
-        })
+        }
       });
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+      if (error) {
+        throw new Error(`Function error: ${error.message}`);
       }
 
-      const data = await response.json();
       setResult(data);
       console.log('✅ Emergency fix completed:', data);
     } catch (err) {
@@ -54,23 +48,17 @@ export const ManualStuckArticleFix = () => {
     try {
       console.log('🔄 Triggering backup refresh for stuck articles...');
       
-      const response = await fetch('/functions/v1/refresh-stuck-articles', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`
-        },
-        body: JSON.stringify({
+      const { data, error } = await supabase.functions.invoke('refresh-stuck-articles', {
+        body: {
           trigger: 'manual_backup',
           timestamp: new Date().toISOString()
-        })
+        }
       });
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+      if (error) {
+        throw new Error(`Function error: ${error.message}`);
       }
 
-      const data = await response.json();
       setResult(data);
       console.log('✅ Backup fix completed:', data);
     } catch (err) {
