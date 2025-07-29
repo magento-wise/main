@@ -1,39 +1,44 @@
 
 import React, { useState, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Trash2, Key, Activity } from 'lucide-react';
-import { toast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Shield, Plus, Trash2, CheckCircle, XCircle, AlertTriangle, Youtube } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 interface YouTubeAPIKey {
   id: string;
   api_key: string;
+  status: string;
   daily_quota_used: number;
   daily_quota_limit: number;
-  is_active: boolean;
-  last_used_at: string;
   error_count: number;
+  last_used_at: string | null;
   created_at: string;
+  updated_at: string;
 }
 
-const YouTubeAPIKeyManager = () => {
+export const YouTubeAPIKeyManager: React.FC = () => {
+  const { user } = useAuth();
+  const { toast } = useToast();
   const [apiKeys, setApiKeys] = useState<YouTubeAPIKey[]>([]);
-  const [newApiKey, setNewApiKey] = useState('');
-  const [newQuotaLimit, setNewQuotaLimit] = useState(10000);
-  const [isLoading, setIsLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [newKey, setNewKey] = useState('');
+  const [keyName, setKeyName] = useState('');
 
   useEffect(() => {
-    fetchApiKeys();
+    loadAPIKeys();
   }, []);
 
-  const fetchApiKeys = async () => {
+  const loadAPIKeys = async () => {
+    setLoading(true);
     try {
+      // Load from platform_api_keys table
       const { data, error } = await supabase
         .from('platform_api_keys')
         .select('*')
@@ -41,345 +46,252 @@ const YouTubeAPIKeyManager = () => {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      
-      // Transform platform_api_keys data to match YouTubeAPIKey interface
-      const transformedData = (data || []).map(key => ({
-        id: key.id,
-        api_key: key.api_key,
-        daily_quota_used: key.daily_quota_used,
-        daily_quota_limit: key.daily_quota_limit,
-        is_active: key.status === 'active',
-        last_used_at: key.last_used_at,
-        error_count: key.error_count,
-        created_at: key.created_at
-      }));
-      
-      setApiKeys(transformedData);
-    } catch (error: any) {
-      console.error('Error fetching API keys:', error);
-      toast({
-        title: "Error",
-        description: "Failed to fetch API keys",
-        variant: "destructive"
-      });
+      setApiKeys(data || []);
+          } catch (error) {
+        console.error('Error loading API keys:', error);
+        toast({
+          title: "Error",
+          description: "Failed to load YouTube API keys",
+          variant: "destructive"
+        });
+      } finally {
+      setLoading(false);
     }
   };
 
-  const addApiKey = async () => {
-    if (!newApiKey.trim()) {
-      toast({
-        title: "Error",
-        description: "Please enter an API key",
-        variant: "destructive"
-      });
+  const addAPIKey = async () => {
+    if (!newKey.trim()) {
+      toast.error('Please enter a valid API key');
       return;
     }
 
-    setIsLoading(true);
+    if (!newKey.startsWith('AIzaSy')) {
+      toast.error('Invalid YouTube API key format. Must start with "AIzaSy"');
+      return;
+    }
+
+    setLoading(true);
     try {
       const { error } = await supabase
         .from('platform_api_keys')
         .insert({
           provider: 'youtube',
-          api_key: newApiKey.trim(),
-          daily_quota_limit: newQuotaLimit,
+          api_key: newKey.trim(),
+          status: 'active',
+          daily_quota_limit: 10000,
           daily_quota_used: 0,
           error_count: 0,
-          status: 'active',
-          source_module: 'admin_manual',
-          notes: 'Manually added YouTube API key'
+          priority: apiKeys.length + 1,
+          source_module: 'manual_add',
+          notes: keyName || 'Manually added YouTube API key'
         });
 
       if (error) throw error;
 
-      toast({
-        title: "Success",
-        description: "API key added successfully"
-      });
-
-      setNewApiKey('');
-      setNewQuotaLimit(10000);
-      fetchApiKeys();
-    } catch (error: any) {
+      toast.success('YouTube API key added successfully');
+      setNewKey('');
+      setKeyName('');
+      loadAPIKeys();
+    } catch (error) {
       console.error('Error adding API key:', error);
-      toast({
-        title: "Error",
-        description: error.message || "Failed to add API key",
-        variant: "destructive"
-      });
+      toast.error('Failed to add YouTube API key');
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
-  const toggleApiKeyStatus = async (id: string, currentStatus: boolean) => {
-    try {
-      const { error } = await supabase
-        .from('platform_api_keys')
-        .update({ status: currentStatus ? 'disabled' : 'active' })
-        .eq('id', id)
-        .eq('provider', 'youtube');
+  const deleteAPIKey = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this API key?')) return;
 
-      if (error) throw error;
-
-      toast({
-        title: "Success",
-        description: `API key ${!currentStatus ? 'activated' : 'deactivated'}`
-      });
-
-      fetchApiKeys();
-    } catch (error: any) {
-      console.error('Error updating API key status:', error);
-      toast({
-        title: "Error",
-        description: "Failed to update API key status",
-        variant: "destructive"
-      });
-    }
-  };
-
-  const deleteApiKey = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this API key?')) {
-      return;
-    }
-
+    setLoading(true);
     try {
       const { error } = await supabase
         .from('platform_api_keys')
         .delete()
-        .eq('id', id)
-        .eq('provider', 'youtube');
+        .eq('id', id);
 
       if (error) throw error;
 
-      toast({
-        title: "Success",
-        description: "API key deleted successfully"
-      });
-
-      fetchApiKeys();
-    } catch (error: any) {
+      toast.success('YouTube API key deleted successfully');
+      loadAPIKeys();
+    } catch (error) {
       console.error('Error deleting API key:', error);
-      toast({
-        title: "Error",
-        description: "Failed to delete API key",
-        variant: "destructive"
-      });
+      toast.error('Failed to delete YouTube API key');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const resetQuotaUsage = async (id: string) => {
+  const toggleKeyStatus = async (id: string, currentStatus: string) => {
+    setLoading(true);
     try {
+      const newStatus = currentStatus === 'active' ? 'disabled' : 'active';
+      
       const { error } = await supabase
         .from('platform_api_keys')
-        .update({ daily_quota_used: 0, error_count: 0 })
-        .eq('id', id)
-        .eq('provider', 'youtube');
+        .update({ status: newStatus })
+        .eq('id', id);
 
       if (error) throw error;
 
-      toast({
-        title: "Success",
-        description: "Quota usage reset successfully"
-      });
-
-      fetchApiKeys();
-    } catch (error: any) {
-      console.error('Error resetting quota:', error);
-      toast({
-        title: "Error",
-        description: "Failed to reset quota usage",
-        variant: "destructive"
-      });
+      toast.success(`API key ${newStatus === 'active' ? 'activated' : 'deactivated'} successfully`);
+      loadAPIKeys();
+    } catch (error) {
+      console.error('Error updating API key status:', error);
+      toast.error('Failed to update API key status');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const getQuotaPercentage = (used: number, limit: number) => {
-    return Math.round((used / limit) * 100);
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'active':
+        return <CheckCircle className="w-4 h-4 text-green-500" />;
+      case 'disabled':
+        return <XCircle className="w-4 h-4 text-red-500" />;
+      default:
+        return <AlertTriangle className="w-4 h-4 text-yellow-500" />;
+    }
   };
 
-  const getQuotaStatus = (percentage: number) => {
-    if (percentage >= 90) return 'destructive';
-    if (percentage >= 70) return 'secondary';
-    return 'default';
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'active':
+        return 'bg-green-100 text-green-800 border-green-200';
+      case 'disabled':
+        return 'bg-red-100 text-red-800 border-red-200';
+      default:
+        return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+    }
   };
 
-  const maskApiKey = (key: string) => {
+  const maskAPIKey = (key: string) => {
     if (key.length <= 8) return key;
-    return key.substring(0, 4) + '...' + key.substring(key.length - 4);
+    return key.substring(0, 8) + '...' + key.substring(key.length - 4);
   };
 
   return (
     <div className="space-y-6">
-      {/* Add New API Key */}
-      <Card className="bg-white/5 backdrop-blur-md border-white/10">
+      <Card className="bg-gradient-to-br from-red-900/20 to-red-800/20 border-red-500/30">
         <CardHeader>
-          <CardTitle className="text-white flex items-center">
-            <Plus className="w-5 h-5 mr-2" />
-            Add YouTube API Key
+          <CardTitle className="text-red-400 flex items-center">
+            <Youtube className="w-5 h-5 mr-2" />
+            YouTube API Key Manager
           </CardTitle>
-          <CardDescription className="text-gray-300">
-            Add a new YouTube Data API v3 key for content monitoring
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="api-key" className="text-white">API Key</Label>
-              <Input
-                id="api-key"
-                value={newApiKey}
-                onChange={(e) => setNewApiKey(e.target.value)}
-                placeholder="AIzaSy..."
-                className="bg-white/10 border-white/20 text-white"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="quota-limit" className="text-white">Daily Quota Limit</Label>
-              <Input
-                id="quota-limit"
-                type="number"
-                value={newQuotaLimit}
-                onChange={(e) => setNewQuotaLimit(Number(e.target.value))}
-                className="bg-white/10 border-white/20 text-white"
-              />
-            </div>
-          </div>
-          <Button 
-            onClick={addApiKey} 
-            disabled={isLoading}
-            className="bg-purple-600 hover:bg-purple-700 text-white"
-          >
-            {isLoading ? 'Adding...' : 'Add API Key'}
-          </Button>
-        </CardContent>
-      </Card>
-
-      {/* API Keys Table */}
-      <Card className="bg-white/5 backdrop-blur-md border-white/10">
-        <CardHeader>
-          <CardTitle className="text-white flex items-center">
-            <Key className="w-5 h-5 mr-2" />
-            YouTube API Keys ({apiKeys.length})
-          </CardTitle>
-          <CardDescription className="text-gray-300">
-            Manage your YouTube API keys and monitor their usage
+          <CardDescription className="text-red-300">
+            Manage YouTube API keys for content generation and channel analysis
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {apiKeys.length === 0 ? (
-            <p className="text-gray-400 text-center py-8">No API keys configured</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-white/10">
-                    <TableHead className="text-gray-300">API Key</TableHead>
-                    <TableHead className="text-gray-300">Status</TableHead>
-                    <TableHead className="text-gray-300">Quota Usage</TableHead>
-                    <TableHead className="text-gray-300">Errors</TableHead>
-                    <TableHead className="text-gray-300">Last Used</TableHead>
-                    <TableHead className="text-gray-300">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {apiKeys.map((key) => {
-                    const quotaPercentage = getQuotaPercentage(key.daily_quota_used, key.daily_quota_limit);
-                    return (
-                      <TableRow key={key.id} className="border-white/10">
-                        <TableCell className="text-white font-mono">
-                          {maskApiKey(key.api_key)}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center space-x-2">
-                            <Switch
-                              checked={key.is_active}
-                              onCheckedChange={() => toggleApiKeyStatus(key.id, key.is_active)}
-                            />
-                            <Badge variant={key.is_active ? "default" : "secondary"}>
-                              {key.is_active ? 'Active' : 'Inactive'}
-                            </Badge>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="space-y-1">
-                            <Badge variant={getQuotaStatus(quotaPercentage)}>
-                              {quotaPercentage}%
-                            </Badge>
-                            <div className="text-xs text-gray-400">
-                              {key.daily_quota_used.toLocaleString()} / {key.daily_quota_limit.toLocaleString()}
-                            </div>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-white">
-                          {key.error_count}
-                        </TableCell>
-                        <TableCell className="text-gray-300">
-                          {new Date(key.last_used_at).toLocaleDateString()}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex space-x-2">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => resetQuotaUsage(key.id)}
-                              className="border-white/20 text-white hover:bg-white/10"
-                            >
-                              <Activity className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="destructive"
-                              onClick={() => deleteApiKey(key.id)}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="api-key" className="text-white">YouTube API Key</Label>
+                <Input
+                  id="api-key"
+                  type="password"
+                  placeholder="AIzaSy..."
+                  value={newKey}
+                  onChange={(e) => setNewKey(e.target.value)}
+                  className="mt-1 bg-gray-800 border-gray-600 text-white"
+                />
+              </div>
+              <div>
+                <Label htmlFor="key-name" className="text-white">Key Name (Optional)</Label>
+                <Input
+                  id="key-name"
+                  type="text"
+                  placeholder="Primary Key, Backup Key, etc."
+                  value={keyName}
+                  onChange={(e) => setKeyName(e.target.value)}
+                  className="mt-1 bg-gray-800 border-gray-600 text-white"
+                />
+              </div>
             </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Quick Stats */}
-      <Card className="bg-white/5 backdrop-blur-md border-white/10">
-        <CardHeader>
-          <CardTitle className="text-white">API Key Statistics</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div>
-              <p className="text-gray-400">Total Keys</p>
-              <p className="text-2xl font-bold text-white">{apiKeys.length}</p>
-            </div>
-            <div>
-              <p className="text-gray-400">Active Keys</p>
-              <p className="text-2xl font-bold text-green-400">
-                {apiKeys.filter(k => k.is_active).length}
-              </p>
-            </div>
-            <div>
-              <p className="text-gray-400">Total Quota Used</p>
-              <p className="text-2xl font-bold text-blue-400">
-                {apiKeys.reduce((sum, k) => sum + k.daily_quota_used, 0).toLocaleString()}
-              </p>
-            </div>
-            <div>
-              <p className="text-gray-400">Total Errors</p>
-              <p className="text-2xl font-bold text-red-400">
-                {apiKeys.reduce((sum, k) => sum + k.error_count, 0)}
-              </p>
-            </div>
+            <Button 
+              onClick={addAPIKey} 
+              disabled={loading || !newKey.trim()}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              {loading ? 'Adding...' : 'Add YouTube API Key'}
+            </Button>
           </div>
         </CardContent>
       </Card>
+
+      {apiKeys.length === 0 ? (
+        <Alert className="bg-yellow-900/20 border-yellow-500/30">
+          <AlertTriangle className="h-4 w-4 text-yellow-400" />
+          <AlertDescription className="text-yellow-300">
+            No YouTube API keys found. Please add at least one YouTube API key to enable content generation and channel analysis.
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <Card className="bg-gradient-to-br from-gray-900/20 to-gray-800/20 border-gray-500/30">
+          <CardHeader>
+            <CardTitle className="text-white">Current YouTube API Keys</CardTitle>
+            <CardDescription className="text-gray-300">
+              {apiKeys.length} key(s) configured
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {apiKeys.map((key) => (
+                <div key={key.id} className="flex items-center justify-between p-4 rounded-lg border border-gray-600 bg-gray-800/50">
+                  <div className="flex items-center space-x-4">
+                    {getStatusIcon(key.status)}
+                    <div>
+                      <div className="flex items-center space-x-2">
+                        <span className="font-mono text-sm text-gray-300">
+                          {maskAPIKey(key.api_key)}
+                        </span>
+                        <Badge className={getStatusColor(key.status)}>
+                          {key.status}
+                        </Badge>
+                      </div>
+                      <div className="text-xs text-gray-400 mt-1">
+                        Quota: {key.daily_quota_used}/{key.daily_quota_limit} | 
+                        Errors: {key.error_count} | 
+                        Added: {new Date(key.created_at).toLocaleDateString()}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex space-x-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => toggleKeyStatus(key.id, key.status)}
+                      disabled={loading}
+                      className="border-gray-600 text-gray-300 hover:bg-gray-700"
+                    >
+                      {key.status === 'active' ? 'Disable' : 'Enable'}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => deleteAPIKey(key.id)}
+                      disabled={loading}
+                      className="border-red-600 text-red-400 hover:bg-red-900/20"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <Alert className="bg-blue-900/20 border-blue-500/30">
+        <Shield className="h-4 w-4 text-blue-400" />
+        <AlertDescription className="text-blue-300">
+          YouTube API keys are required for channel analysis, video processing, and content generation. 
+          Make sure to use valid API keys with sufficient quota.
+        </AlertDescription>
+      </Alert>
     </div>
   );
 };
-
-export default YouTubeAPIKeyManager;

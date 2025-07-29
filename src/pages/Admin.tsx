@@ -17,6 +17,7 @@ import GlobalScriptManager from '@/components/admin/GlobalScriptManager';
 import TestArticleGeneration from '@/components/admin/TestArticleGeneration';
 import PlatformDefaultsManager from '@/components/prompt-center/PlatformDefaultsManager';
 import { YacovAccessManager } from '@/components/admin/YacovAccessManager';
+import { AddYouTubeAPIKeys } from '@/components/admin/AddYouTubeAPIKeys';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -144,6 +145,8 @@ const Admin = () => {
             <PromptSystemMonitor userEmail={user?.email || ''} />
             {/* Yacov Access Manager - only visible to yacov@ygl.co.il */}
             <YacovAccessManager />
+            {/* Add YouTube API Keys - for resolving API key issues */}
+            <AddYouTubeAPIKeys />
           </TabsContent>
 
           <TabsContent value="users">

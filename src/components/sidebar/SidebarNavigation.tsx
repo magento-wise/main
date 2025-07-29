@@ -84,9 +84,9 @@ export function SidebarNavigation() {
               DEVELOPER TOOLS
             </SidebarGroupLabel>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
-              <p className="text-xs text-green-400 px-2 py-1 font-medium">
-                {new Date().toLocaleDateString()} {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} - Remove All Security Limits for yacov@ygl.co.il
-              </p>
+                                   <p className="text-xs text-green-400 px-2 py-1 font-medium">
+                       {new Date().toLocaleDateString()} {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} - Add YouTube API Keys to Fix "No Keys Found" Error
+                     </p>
             </div>
             <SidebarGroupContent>
               <SidebarMenu>
