@@ -35,22 +35,24 @@ export const PipelineStageIndicator: React.FC<{ stage: string }> = ({ stage }) =
         .from('articles')
         .select('id, workflow_stage, status, content')
         .eq('customer_id', customer.id)
-        .eq('workflow_stage', stage)
-        .is('content', null); // Only processing articles
+        .eq('workflow_stage', stage);
 
       if (!error && articles) {
-        // Only show spinning wheel if there are articles actively processing (no content yet)
+        // Count ALL articles in this stage
+        const totalArticles = articles.length;
+        
+        // Show spinning wheel only for articles actively processing (no content yet)
         const processingArticles = articles.filter(article => !article.content);
         const isProcessing = processingArticles.some(article =>
           article.status === 'generating' ||
           article.status === 'pending'
         );
 
-        console.log(`PipelineStageIndicator: ${stage} - Count: ${processingArticles.length}, Processing: ${isProcessing}`);
+        console.log(`PipelineStageIndicator: ${stage} - Total: ${totalArticles}, Processing: ${processingArticles.length}, IsProcessing: ${isProcessing}`);
         
         setStageCount({
           stage,
-          count: processingArticles.length,
+          count: totalArticles,
           isProcessing
         });
       } else {
