@@ -38,7 +38,7 @@ import { NewSuggestionsDiagnostic } from '@/components/debug/NewSuggestionsDiagn
 import { ArticlePipelineDiagnostic } from '@/components/debug/ArticlePipelineDiagnostic';
 import { ManualStuckArticleFix } from '@/components/debug/ManualStuckArticleFix';
 import CustomerArticleSummary from '@/components/debug/CustomerArticleSummary';
-import { useProcessingArticles } from '@/hooks/useProcessingArticles';
+import { PipelineDebug } from '@/components/debug/PipelineDebug';
 
 // Custom CSS for pipeline animations
 const pipelineStyles = `
@@ -1312,8 +1312,6 @@ const AuthorityDashboard = () => {
         {/* System Monitoring Strip */}
         <MonitoringStrip />
 
-
-
         {/* Section 2: Stage Navigation */}
         <div className="bg-white/10 backdrop-blur-md border-white/20 rounded-lg p-6">
           <h2 className="text-xl font-semibold text-white mb-4">Content Pipeline</h2>
@@ -1931,6 +1929,7 @@ const AuthorityDashboard = () => {
       {/* Debug Components - Only for yacov@ygl.co.il - At Bottom */}
                      {user?.email === 'yacov@ygl.co.il' && (
                  <div className="mt-8 space-y-4">
+                   <PipelineDebug />
                    <CustomerArticleSummary />
                    <BannerGenerationDebug />
                    <YouTubeKeyAccessDebugger />
