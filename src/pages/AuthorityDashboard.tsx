@@ -36,6 +36,7 @@ import { BannerGenerationDebug } from '@/components/debug/BannerGenerationDebug'
 import { YouTubeKeyAccessDebugger } from '@/components/debug/YouTubeKeyAccessDebugger';
 import { NewSuggestionsDiagnostic } from '@/components/debug/NewSuggestionsDiagnostic';
 import { ArticlePipelineDiagnostic } from '@/components/debug/ArticlePipelineDiagnostic';
+import { ManualStuckArticleFix } from '@/components/debug/ManualStuckArticleFix';
 
 // Custom CSS for pipeline animations
 const pipelineStyles = `
@@ -1924,14 +1925,15 @@ const AuthorityDashboard = () => {
       </AlertDialog>
 
       {/* Debug Components - Only for yacov@ygl.co.il - At Bottom */}
-      {user?.email === 'yacov@ygl.co.il' && (
-        <div className="mt-8 space-y-4">
-          <BannerGenerationDebug />
-          <YouTubeKeyAccessDebugger />
-          <NewSuggestionsDiagnostic />
-          <ArticlePipelineDiagnostic />
-        </div>
-      )}
+                     {user?.email === 'yacov@ygl.co.il' && (
+                 <div className="mt-8 space-y-4">
+                   <BannerGenerationDebug />
+                   <YouTubeKeyAccessDebugger />
+                   <NewSuggestionsDiagnostic />
+                   <ArticlePipelineDiagnostic />
+                   <ManualStuckArticleFix />
+                 </div>
+               )}
     </TooltipProvider>;
 };
 export default AuthorityDashboard;
