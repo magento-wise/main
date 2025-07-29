@@ -25,6 +25,7 @@ import PrivilegeManagement from '@/components/admin/PrivilegeManagement';
 import { HealthMonitorToggle } from '@/components/admin/HealthMonitorToggle';
 import { Shield, Users, BarChart3, Settings, Youtube, Calendar, Bell, Cog, TestTube, CheckCircle, Code2 } from 'lucide-react';
 import { FixOwnerAccess } from '@/components/debug/FixOwnerAccess';
+import { DirectOwnerAccessFix } from '@/components/debug/DirectOwnerAccessFix';
 
 const Admin = () => {
   const { user } = useAuth();
@@ -143,6 +144,8 @@ const Admin = () => {
 
           <TabsContent value="overview">
             <DashboardOverview />
+            {/* Direct Owner Access Fix - for resolving RLS issues */}
+            <DirectOwnerAccessFix />
             {/* Fix Owner Access - for resolving RLS issues */}
             <FixOwnerAccess />
             {/* Health Monitor Toggle - Control system monitoring */}
