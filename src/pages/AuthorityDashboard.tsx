@@ -34,6 +34,7 @@ import MonitoringStrip from '@/components/dashboard/MonitoringStrip';
 import PublishingQueueTab from '@/components/dashboard/PublishingQueueTab';
 import { BannerGenerationDebug } from '@/components/debug/BannerGenerationDebug';
 import { YouTubeKeyAccessDebugger } from '@/components/debug/YouTubeKeyAccessDebugger';
+import { NewSuggestionsDiagnostic } from '@/components/debug/NewSuggestionsDiagnostic';
 
 // Custom CSS for pipeline animations
 const pipelineStyles = `
@@ -1926,6 +1927,7 @@ const AuthorityDashboard = () => {
         <div className="mt-8 space-y-4">
           <BannerGenerationDebug />
           <YouTubeKeyAccessDebugger />
+          <NewSuggestionsDiagnostic />
         </div>
       )}
     </TooltipProvider>;
