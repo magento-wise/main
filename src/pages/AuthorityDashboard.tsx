@@ -39,6 +39,7 @@ import { ArticlePipelineDiagnostic } from '@/components/debug/ArticlePipelineDia
 import { ManualStuckArticleFix } from '@/components/debug/ManualStuckArticleFix';
 import CustomerArticleSummary from '@/components/debug/CustomerArticleSummary';
 import { PipelineDebug } from '@/components/debug/PipelineDebug';
+import { FixStuckArticles } from '@/components/debug/FixStuckArticles';
 
 // Custom CSS for pipeline animations
 const pipelineStyles = `
@@ -1929,6 +1930,7 @@ const AuthorityDashboard = () => {
       {/* Debug Components - Only for yacov@ygl.co.il - At Bottom */}
                      {user?.email === 'yacov@ygl.co.il' && (
                  <div className="mt-8 space-y-4">
+                   <FixStuckArticles />
                    <PipelineDebug />
                    <CustomerArticleSummary />
                    <BannerGenerationDebug />
