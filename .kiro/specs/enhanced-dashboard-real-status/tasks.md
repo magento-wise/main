@@ -45,14 +45,14 @@
   - Add manual scan trigger with proper loading states
   - _Requirements: 1.1, 1.4, 3.1, 3.2, 3.3, 3.4_
 
-- [ ] 5. Enhance AwaitingApprovalCard with job progress tracking
+- [x] 5. Enhance AwaitingApprovalCard with job progress tracking
   - Integrate `useRealProcessingStatus` hook for awaiting_approval stage
   - Display real job counts and current processing tasks
   - Show actual progress bars based on workflow stages and job age
   - Add job queue modal integration for detailed view
   - _Requirements: 1.1, 1.2, 1.3, 2.1, 2.2, 2.3_
 
-- [ ] 6. Improve PublishingQueueCard with scheduling information
+- [x] 6. Improve PublishingQueueCard with scheduling information
   - Integrate `useRealProcessingStatus` hook for publishing_queue stage
   - Display actual scheduled publishing times from database
   - Show real-time publishing progress to WordPress
