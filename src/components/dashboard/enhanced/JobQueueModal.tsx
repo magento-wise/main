@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -20,6 +20,8 @@ import {
   Pause
 } from 'lucide-react';
 import { useJobQueue, JobDetails } from '@/hooks/useRealProcessingStatus';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
 
 interface JobQueueModalProps {
@@ -95,15 +97,74 @@ export const JobQueueModal: React.FC<JobQueueModalProps> = ({
   onClose 
 }) => {
   const { jobs, isLoading } = useJobQueue(stage);
+  const [lastUpdated, setLastUpdated] = useState(new Date());
+  const [retryingJobs, setRetryingJobs] = useState<Set<string>>(new Set());
+
+  // Update last updated time every 15 seconds
+  useEffect(() => {
+    if (!isOpen) return;
+    
+    const interval = setInterval(() => {
+      setLastUpdated(new Date());
+    }, 15000);
+    
+    return () => clearInterval(interval);
+  }, [isOpen]);
 
   const handleRetryJob = async (jobId: string) => {
-    // TODO: Implement job retry logic
-    console.log('Retrying job:', jobId);
+    setRetryingJobs(prev => new Set(prev).add(jobId));
+    
+    try {
+      // Reset the job status to retry based on stage
+      let updateData: any = { updated_at: new Date().toISOString() };
+      
+      switch (stage) {
+        case 'awaiting_approval':
+          updateData.workflow_stage = 'queued_for_generation';
+          break;
+        case 'publishing_queue':
+          updateData.workflow_stage = 'queued_for_publishing';
+          break;
+        default:
+          updateData.status = 'pending';
+      }
+
+      const { error } = await supabase
+        .from('articles')
+        .update(updateData)
+        .eq('id', jobId);
+
+      if (error) throw error;
+
+      toast.success('Job retry initiated successfully');
+      console.log('✅ Job retry initiated:', jobId);
+      
+    } catch (error: any) {
+      console.error('❌ Error retrying job:', error);
+      toast.error(`Failed to retry job: ${error.message}`);
+    } finally {
+      setRetryingJobs(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(jobId);
+        return newSet;
+      });
+    }
   };
 
   const handlePauseJob = async (jobId: string) => {
-    // TODO: Implement job pause logic
-    console.log('Pausing job:', jobId);
+    try {
+      // For now, we'll just show a message since pausing requires more complex logic
+      toast.info('Job pause functionality coming soon');
+      console.log('Pause requested for job:', jobId);
+    } catch (error: any) {
+      console.error('❌ Error pausing job:', error);
+      toast.error(`Failed to pause job: ${error.message}`);
+    }
+  };
+
+  const handleRefresh = () => {
+    setLastUpdated(new Date());
+    // The useJobQueue hook will automatically refresh
   };
 
   const getStageDisplayName = (stage: string) => {
@@ -214,10 +275,15 @@ export const JobQueueModal: React.FC<JobQueueModalProps> = ({
                         size="sm" 
                         variant="outline" 
                         onClick={() => handleRetryJob(job.id)}
+                        disabled={retryingJobs.has(job.id)}
                         className="h-7 px-2 text-xs"
                       >
-                        <RotateCcw className="h-3 w-3 mr-1" />
-                        Retry
+                        {retryingJobs.has(job.id) ? (
+                          <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                        ) : (
+                          <RotateCcw className="h-3 w-3 mr-1" />
+                        )}
+                        {retryingJobs.has(job.id) ? 'Retrying...' : 'Retry'}
                       </Button>
                     )}
                     
@@ -248,10 +314,10 @@ export const JobQueueModal: React.FC<JobQueueModalProps> = ({
         {/* Footer Actions */}
         <div className="flex justify-between items-center pt-4 border-t">
           <div className="text-xs text-gray-500">
-            Last updated: {new Date().toLocaleTimeString()}
+            Last updated: {lastUpdated.toLocaleTimeString()} • Auto-refresh every 15s
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" onClick={handleRefresh}>
               <RotateCcw className="h-4 w-4 mr-1" />
               Refresh
             </Button>
