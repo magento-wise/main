@@ -11,7 +11,7 @@ interface ActionButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement
   children: React.ReactNode;
 }
 
-const ActionButton: React.FC<ActionButtonProps> = ({
+const ActionButton = React.forwardRef<HTMLButtonElement, ActionButtonProps>(({
   loading = false,
   loadingText,
   variant = 'default',
@@ -20,9 +20,10 @@ const ActionButton: React.FC<ActionButtonProps> = ({
   className,
   disabled,
   ...props
-}) => {
+}, ref) => {
   return (
     <Button
+      ref={ref}
       variant={variant}
       size={size}
       disabled={disabled || loading}
@@ -39,6 +40,8 @@ const ActionButton: React.FC<ActionButtonProps> = ({
       {loading ? (loadingText || 'Processing...') : children}
     </Button>
   );
-};
+});
+
+ActionButton.displayName = 'ActionButton';
 
 export default ActionButton;
