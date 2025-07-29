@@ -35,6 +35,7 @@ import PublishingQueueTab from '@/components/dashboard/PublishingQueueTab';
 import { BannerGenerationDebug } from '@/components/debug/BannerGenerationDebug';
 import { YouTubeKeyAccessDebugger } from '@/components/debug/YouTubeKeyAccessDebugger';
 import { NewSuggestionsDiagnostic } from '@/components/debug/NewSuggestionsDiagnostic';
+import { ArticlePipelineDiagnostic } from '@/components/debug/ArticlePipelineDiagnostic';
 
 // Custom CSS for pipeline animations
 const pipelineStyles = `
@@ -1928,6 +1929,7 @@ const AuthorityDashboard = () => {
           <BannerGenerationDebug />
           <YouTubeKeyAccessDebugger />
           <NewSuggestionsDiagnostic />
+          <ArticlePipelineDiagnostic />
         </div>
       )}
     </TooltipProvider>;
