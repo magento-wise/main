@@ -7,22 +7,26 @@ import { toast } from '@/hooks/use-toast';
 export interface SmartQueueItem {
   id: string;
   video_title: string;
-  channel: string;
+  channel?: string;
   status: string;
   priority: number;
   business_priority_score: number;
-  queue_position: number;
+  queue_position?: number;
   customer_plan: string;
   customer_lifetime_value: number;
   urgency_level: string;
   estimated_processing_time: number;
   created_at: string;
+  updated_at: string;
   scheduled_for: string;
   client_id: string;
-  customer_name?: string;
+  customer_name: string;
   customer_email?: string;
   estimated_wait_time?: number;
-  updated_at: string;
+  metadata?: {
+    featured_image_url?: string;
+    [key: string]: any;
+  };
 }
 
 export interface QueueMetrics {

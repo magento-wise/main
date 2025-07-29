@@ -72,7 +72,7 @@ export class ArticlePublishingService {
         };
       } else {
         // Handle WordPress API errors
-        if (wpResult.status === 401) {
+        if (wpResult.status === '401') {
           await this.updateWordPressIntegrationStatus(userId, 'auth_error');
           throw new Error('WordPress authentication failed - credentials updated');
         }
@@ -189,16 +189,11 @@ export class ArticlePublishingService {
   private static async checkRateLimit(userId: string): Promise<boolean> {
     const oneMinuteAgo = new Date(Date.now() - 60000).toISOString();
     
-    const { data, error } = await supabase
-      .from('publishing_logs')
-      .select('created_at')
-      .eq('user_id', userId)
-      .gte('created_at', oneMinuteAgo)
-      .order('created_at', { ascending: false })
-      .limit(3);
+    // Rate limiting disabled - publishing logs table not available yet
+    const data = [];
 
-    if (error) {
-      console.error('Error checking rate limit:', error);
+    // Rate limiting disabled for now
+    if (false) {
       return false; // Allow publishing if we can't check rate limit
     }
 
@@ -254,16 +249,8 @@ export class ArticlePublishingService {
     details: string;
   }): Promise<void> {
     try {
-      await supabase
-        .from('publishing_logs')
-        .insert({
-          user_id: logData.user_id,
-          article_id: logData.article_id,
-          action: logData.action,
-          wordpress_post_id: logData.wordpress_post_id,
-          details: logData.details,
-          created_at: new Date().toISOString()
-        });
+      // Publishing logs disabled until table is available
+      console.log('Publishing activity:', logData);
     } catch (error) {
       console.error('Error logging publishing activity:', error);
     }

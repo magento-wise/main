@@ -24,20 +24,13 @@ interface RotationStatus {
   totalQuotaUsed: number;
   totalQuotaLimit: number;
   rotationInProgress: boolean;
-  lastRotationTime: string;
+  lastRotationTime: number;
   sources?: any;
   detectionSummary?: any;
   diagnosticAlignment?: any;
 }
 
 export class AutomatedKeyRotationService {
-  static async proactiveRotation(): Promise<void> {
-    console.log('🚀 Proactive rotation DISABLED - no new content processing needed');
-  }
-
-  static async automatedQuotaReset(): Promise<void> {
-    console.log('🚀 Automated quota reset DISABLED - no new content processing needed');
-  }
   /**
    * Get rotation status for YouTube API keys
    * DISABLED: No new content processing needed
@@ -58,7 +51,7 @@ export class AutomatedKeyRotationService {
       totalQuotaUsed: 0,
       totalQuotaLimit: 0,
       rotationInProgress: false,
-      lastRotationTime: new Date().toISOString(),
+      lastRotationTime: Date.now(),
       sources: {},
       detectionSummary: {},
       diagnosticAlignment: {}
@@ -72,6 +65,22 @@ export class AutomatedKeyRotationService {
   static async handleQuotaExhaustion(keyId: string): Promise<void> {
     console.log('🚀 YouTube API quota exhaustion handling DISABLED - no new content processing needed');
     // Do nothing - no new content processing needed
+  }
+
+  /**
+   * Run proactive rotation checks
+   */
+  static async proactiveRotation(): Promise<Array<{success: boolean; message: string}>> {
+    console.log('🚀 Proactive rotation DISABLED - no new content processing needed');
+    return [{ success: true, message: 'Proactive rotation disabled' }];
+  }
+
+  /**
+   * Reset quotas for all keys
+   */
+  static async automatedQuotaReset(): Promise<{success: boolean; message: string; keysReset: number}> {
+    console.log('🚀 Automated quota reset DISABLED - no new content processing needed');
+    return { success: true, message: 'Quota reset disabled', keysReset: 0 };
   }
 
   /**

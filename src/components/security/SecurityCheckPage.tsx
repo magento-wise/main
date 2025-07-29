@@ -109,11 +109,11 @@ const SecurityCheckPage = () => {
     setIsRunning(false);
 
     // Log the security check
-    await logAuditAction('security_check_run', {
+    await logAuditAction('security_check_run', JSON.stringify({
       checks_count: newChecks.length,
       passed_checks: newChecks.filter(c => c.status === 'pass').length,
       failed_checks: newChecks.filter(c => c.status === 'fail').length
-    });
+    }));
 
     toast({
       title: "Security Checks Complete",
@@ -201,10 +201,10 @@ const SecurityCheckPage = () => {
 
       // Test audit logging
       try {
-        await logAuditAction('health_check_run', {
+        await logAuditAction('health_check_run', JSON.stringify({
           timestamp: new Date().toISOString(),
           checks_count: newHealthChecks.length
-        });
+        }));
 
         newHealthChecks.push({
           check_name: 'Audit Logging',
@@ -245,10 +245,10 @@ const SecurityCheckPage = () => {
       // This would typically trigger emergency protocols
       setEmergencyMode(!emergencyMode);
       
-      await logAuditAction('emergency_mode_toggle', {
+      await logAuditAction('emergency_mode_toggle', JSON.stringify({
         new_state: !emergencyMode,
         timestamp: new Date().toISOString()
-      });
+      }));
 
       toast({
         title: emergencyMode ? "Emergency Mode Disabled" : "Emergency Mode Enabled",

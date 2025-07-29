@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -9,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Shield, Plus, Trash2, CheckCircle, XCircle, AlertTriangle, Youtube } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from '@/hooks/use-toast';
 
 interface YouTubeAPIKey {
   id: string;
@@ -25,7 +24,6 @@ interface YouTubeAPIKey {
 
 export const YouTubeAPIKeyManager: React.FC = () => {
   const { user } = useAuth();
-  const { toast } = useToast();
   const [apiKeys, setApiKeys] = useState<YouTubeAPIKey[]>([]);
   const [loading, setLoading] = useState(false);
   const [newKey, setNewKey] = useState('');
@@ -47,26 +45,34 @@ export const YouTubeAPIKeyManager: React.FC = () => {
 
       if (error) throw error;
       setApiKeys(data || []);
-          } catch (error) {
-        console.error('Error loading API keys:', error);
-        toast({
-          title: "Error",
-          description: "Failed to load YouTube API keys",
-          variant: "destructive"
-        });
-      } finally {
+    } catch (error) {
+      console.error('Error loading API keys:', error);
+      toast({
+        title: "Error",
+        description: "Failed to load YouTube API keys",
+        variant: "destructive"
+      });
+    } finally {
       setLoading(false);
     }
   };
 
   const addAPIKey = async () => {
     if (!newKey.trim()) {
-      toast.error('Please enter a valid API key');
+      toast({
+        title: "Error",
+        description: "Please enter a valid API key",
+        variant: "destructive"
+      });
       return;
     }
 
     if (!newKey.startsWith('AIzaSy')) {
-      toast.error('Invalid YouTube API key format. Must start with "AIzaSy"');
+      toast({
+        title: "Error", 
+        description: "Invalid YouTube API key format. Must start with 'AIzaSy'",
+        variant: "destructive"
+      });
       return;
     }
 
@@ -88,13 +94,20 @@ export const YouTubeAPIKeyManager: React.FC = () => {
 
       if (error) throw error;
 
-      toast.success('YouTube API key added successfully');
+      toast({
+        title: "Success",
+        description: "API key added successfully"
+      });
       setNewKey('');
       setKeyName('');
       loadAPIKeys();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error adding API key:', error);
-      toast.error('Failed to add YouTube API key');
+      toast({
+        title: "Error",
+        description: `Failed to add API key: ${error.message}`,
+        variant: "destructive"
+      });
     } finally {
       setLoading(false);
     }
@@ -112,11 +125,18 @@ export const YouTubeAPIKeyManager: React.FC = () => {
 
       if (error) throw error;
 
-      toast.success('YouTube API key deleted successfully');
+      toast({
+        title: "Success",
+        description: "API key deleted successfully"
+      });
       loadAPIKeys();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error deleting API key:', error);
-      toast.error('Failed to delete YouTube API key');
+      toast({
+        title: "Error",
+        description: `Failed to delete API key: ${error.message}`,
+        variant: "destructive"
+      });
     } finally {
       setLoading(false);
     }
@@ -134,11 +154,18 @@ export const YouTubeAPIKeyManager: React.FC = () => {
 
       if (error) throw error;
 
-      toast.success(`API key ${newStatus === 'active' ? 'activated' : 'deactivated'} successfully`);
+      toast({
+        title: "Success",
+        description: "API key updated successfully"
+      });
       loadAPIKeys();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error updating API key status:', error);
-      toast.error('Failed to update API key status');
+      toast({
+        title: "Error",
+        description: `Failed to update API key: ${error.message}`,
+        variant: "destructive"
+      });
     } finally {
       setLoading(false);
     }

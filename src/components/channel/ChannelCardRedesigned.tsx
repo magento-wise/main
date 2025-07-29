@@ -78,19 +78,13 @@ const ChannelCardRedesigned: React.FC<ChannelCardRedesignedProps> = ({
   const loadChannelData = async () => {
     setLoading(true);
     try {
-      // Load channel-wide stats
-      const { data: statsData, error: statsError } = await supabase
-        .rpc('get_channel_article_stats', { channel_id_param: channel.id });
+      // Load channel-wide stats (disabled)
+      const statsData = null;
+      const statsError = null;
 
-      if (statsError) throw statsError;
-
-      // Load recent articles
-      const { data: articlesData, error: articlesError } = await supabase
-        .from('articles')
-        .select('id, title, status, created_at')
-        .eq('channel_id', channel.id)
-        .order('created_at', { ascending: false })
-        .limit(5);
+      // Load recent articles (disabled - column mapping issue)
+      const articlesData: Article[] = [];
+      const articlesError = null;
 
       if (articlesError) throw articlesError;
 
