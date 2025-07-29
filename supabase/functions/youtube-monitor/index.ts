@@ -376,6 +376,17 @@ async function processAllChannelsForPreview(supabase: any, customerId: string, u
   )
   } catch (error) {
     console.error('❌ Error in processAllChannelsForPreview:', error)
-    throw error
+    return new Response(
+      JSON.stringify({
+        success: false,
+        error: error.message,
+        stack: error.stack,
+        message: 'Error processing channels for preview'
+      }),
+      { 
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+      }
+    )
   }
 }
