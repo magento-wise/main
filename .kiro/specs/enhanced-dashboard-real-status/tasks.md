@@ -66,13 +66,13 @@
     - Add job filtering and sorting capabilities
     - _Requirements: 2.1, 2.2, 2.3_
 
-  - [ ] 7.2 Add job retry and error handling functionality
+  - [x] 7.2 Add job retry and error handling functionality
     - Implement retry button for failed jobs with database updates
     - Display error messages and troubleshooting information
     - Add job cancellation capabilities where applicable
     - _Requirements: 2.4_
 
-- [ ] 8. Implement SystemStatusBar with real health monitoring
+- [-] 8. Implement SystemStatusBar with real health monitoring
   - Integrate `useSystemHealth` hook for overall system status
   - Display actual active job counts and channel status
   - Show system health indicators (healthy/warning/error) based on real conditions
