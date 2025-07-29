@@ -85,7 +85,7 @@ export function SidebarNavigation() {
             </SidebarGroupLabel>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
                                    <p className="text-xs text-green-400 px-2 py-1 font-medium">
-                                               01/29 18:58 - Fix RLS Admin Access for yacov@ygl.co.il - Cursor
+                                               01/29 19:02 - Fix Background Job Queue Indicators & Article Status Debugger - Cursor
                      </p>
             </div>
             <SidebarGroupContent>
