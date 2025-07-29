@@ -1355,44 +1355,46 @@ const AuthorityDashboard = () => {
               </span>
             </h2>
             <div className="flex gap-2">
-              <Button onClick={async () => {
-                // Trigger data refetch
-                refetch();
+              {activeStage !== 'new_suggestions' && (
+                <Button onClick={async () => {
+                  // Trigger data refetch
+                  refetch();
 
-                // Force refresh missing YouTube thumbnails by trying different resolutions
-                const allItems = [...(articles || []).map(a => ({
-                  ...a,
-                  type: 'article'
-                })), ...(articlePreviews || []).map(p => ({
-                  ...p,
-                  type: 'preview'
-                }))];
+                  // Force refresh missing YouTube thumbnails by trying different resolutions
+                  const allItems = [...(articles || []).map(a => ({
+                    ...a,
+                    type: 'article'
+                  })), ...(articlePreviews || []).map(p => ({
+                    ...p,
+                    type: 'preview'
+                  }))];
 
-                // Find items with video_id but missing or broken thumbnails
-                const itemsWithMissingThumbnails = allItems.filter(item => item.video_id && (!item.featured_image_url || item.featured_image_url === null));
+                  // Find items with video_id but missing or broken thumbnails
+                  const itemsWithMissingThumbnails = allItems.filter(item => item.video_id && (!item.featured_image_url || item.featured_image_url === null));
 
-                // Force refresh images by updating src attributes to try different YouTube thumbnail qualities
-                setTimeout(() => {
-                  const images = document.querySelectorAll('img[src*="youtube.com"]');
-                  images.forEach((img: any) => {
-                    const videoId = img.src.match(/\/vi\/([^\/]+)\//)?.[1];
-                    if (videoId) {
-                      // Try different YouTube thumbnail qualities: maxresdefault, hqdefault, mqdefault, sddefault
-                      const qualities = ['maxresdefault', 'hqdefault', 'mqdefault', 'sddefault'];
-                      const currentQuality = img.src.match(/\/([^.]+)\.jpg/)?.[1];
-                      const currentIndex = qualities.indexOf(currentQuality);
-                      const nextQuality = qualities[currentIndex + 1] || qualities[0];
-                      img.src = `https://img.youtube.com/vi/${videoId}/${nextQuality}.jpg`;
-                    }
+                  // Force refresh images by updating src attributes to try different YouTube thumbnail qualities
+                  setTimeout(() => {
+                    const images = document.querySelectorAll('img[src*="youtube.com"]');
+                    images.forEach((img: any) => {
+                      const videoId = img.src.match(/\/vi\/([^\/]+)\//)?.[1];
+                      if (videoId) {
+                        // Try different YouTube thumbnail qualities: maxresdefault, hqdefault, mqdefault, sddefault
+                        const qualities = ['maxresdefault', 'hqdefault', 'mqdefault', 'sddefault'];
+                        const currentQuality = img.src.match(/\/([^.]+)\.jpg/)?.[1];
+                        const currentIndex = qualities.indexOf(currentQuality);
+                        const nextQuality = qualities[currentIndex + 1] || qualities[0];
+                        img.src = `https://img.youtube.com/vi/${videoId}/${nextQuality}.jpg`;
+                      }
+                    });
+                  }, 500);
+                  toast({
+                    title: "Refreshing Data",
+                    description: `Content dashboard refreshed. ${itemsWithMissingThumbnails.length > 0 ? `Attempting to fix ${itemsWithMissingThumbnails.length} missing thumbnails...` : 'All thumbnails look good!'}`
                   });
-                }, 500);
-                toast({
-                  title: "Refreshing Data",
-                  description: `Content dashboard refreshed. ${itemsWithMissingThumbnails.length > 0 ? `Attempting to fix ${itemsWithMissingThumbnails.length} missing thumbnails...` : 'All thumbnails look good!'}`
-                });
-              }} variant="outline" size="sm" className="border-white/30 text-white hover:bg-white/10">
-                <RefreshCw className="w-4 h-4" />
-              </Button>
+                }} variant="outline" size="sm" className="border-white/30 text-white hover:bg-white/10">
+                  <RefreshCw className="w-4 h-4" />
+                </Button>
+              )}
               <div className="flex bg-white/10 rounded-lg p-1">
                 <Button onClick={() => setViewMode('list')} variant={viewMode === 'list' ? 'default' : 'ghost'} size="sm" className={`
                     ${viewMode === 'list' ? 'bg-white/20 text-white' : 'text-white/70 hover:text-white hover:bg-white/10'}

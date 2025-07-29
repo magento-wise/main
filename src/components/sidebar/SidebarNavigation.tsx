@@ -85,7 +85,7 @@ export function SidebarNavigation() {
             </SidebarGroupLabel>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
                                    <p className="text-xs text-green-400 px-2 py-1 font-medium">
-                       07/29 13:09 - Remove Duplicate Refresh Button from New Suggestions Tab - Cursor
+                       07/29 13:11 - Hide Duplicate Refresh Button in New Suggestions Section - Cursor
                      </p>
             </div>
             <SidebarGroupContent>
