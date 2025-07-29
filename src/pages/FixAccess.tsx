@@ -26,21 +26,51 @@ const FixAccess = () => {
       console.log('🔧 Fixing owner access directly for user:', user.id, user.email);
 
       // Step 1: Add user to owner_config table
-      const { data: ownerData, error: ownerError } = await supabase
+      // First check if user already exists
+      const { data: existingOwner, error: checkError } = await supabase
         .from('owner_config')
-        .upsert({
-          owner_user_id: user.id,
-          system_status: 'active',
-          global_settings: {},
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        }, {
-          onConflict: 'owner_user_id'
-        });
+        .select('*')
+        .eq('owner_user_id', user.id)
+        .single();
 
-      if (ownerError) {
-        console.error('❌ Error adding user to owner_config:', ownerError);
-        throw new Error('Failed to add user to owner_config: ' + ownerError.message);
+      if (checkError && checkError.code !== 'PGRST116') {
+        console.error('❌ Error checking existing owner:', checkError);
+        throw new Error('Failed to check existing owner: ' + checkError.message);
+      }
+
+      let ownerData;
+      if (existingOwner) {
+        // Update existing record
+        const { data: updateData, error: updateError } = await supabase
+          .from('owner_config')
+          .update({
+            system_status: 'active',
+            updated_at: new Date().toISOString()
+          })
+          .eq('owner_user_id', user.id);
+
+        if (updateError) {
+          console.error('❌ Error updating owner_config:', updateError);
+          throw new Error('Failed to update owner_config: ' + updateError.message);
+        }
+        ownerData = updateData;
+      } else {
+        // Insert new record
+        const { data: insertData, error: insertError } = await supabase
+          .from('owner_config')
+          .insert({
+            owner_user_id: user.id,
+            system_status: 'active',
+            global_settings: {},
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          });
+
+        if (insertError) {
+          console.error('❌ Error inserting into owner_config:', insertError);
+          throw new Error('Failed to insert into owner_config: ' + insertError.message);
+        }
+        ownerData = insertData;
       }
 
       console.log('✅ Successfully added user to owner_config');
