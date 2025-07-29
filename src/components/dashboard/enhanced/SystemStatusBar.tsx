@@ -25,6 +25,7 @@ export const SystemStatusBar: React.FC<SystemStatusBarProps> = ({
   onMoreDetails 
 }) => {
   const systemHealth = useSystemHealth();
+  const { isOnline, isReconnecting, lastOnline } = useNetworkStatus();
 
   const getHealthIcon = () => {
     switch (systemHealth.status) {
@@ -118,10 +119,26 @@ export const SystemStatusBar: React.FC<SystemStatusBarProps> = ({
           <span className="text-sm text-green-600">DB Connected</span>
         </div>
         
-        {/* API Status */}
+        {/* Network Status */}
         <div className="flex items-center gap-2">
-          <Wifi className="h-4 w-4 text-green-500" />
-          <span className="text-sm text-green-600">APIs Online</span>
+          {isOnline ? (
+            <>
+              <Wifi className="h-4 w-4 text-green-500" />
+              <span className="text-sm text-green-600">
+                {isReconnecting ? 'Reconnecting...' : 'Online'}
+              </span>
+            </>
+          ) : (
+            <>
+              <WifiOff className="h-4 w-4 text-red-500" />
+              <span className="text-sm text-red-600">Offline</span>
+              {lastOnline && (
+                <span className="text-xs text-gray-500">
+                  Last: {lastOnline.toLocaleTimeString()}
+                </span>
+              )}
+            </>
+          )}
         </div>
         
         {/* Last Update */}

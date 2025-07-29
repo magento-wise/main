@@ -93,14 +93,14 @@
     - Display user-friendly error messages with retry options
     - _Requirements: 1.1, 1.2_
 
-  - [-] 10.2 Add network connectivity and offline state handling
+  - [x] 10.2 Add network connectivity and offline state handling
     - Detect network failures and display appropriate indicators
     - Implement exponential backoff for failed requests
     - Cache last known good state for offline scenarios
     - _Requirements: 6.4_
 
 - [ ] 11. Optimize performance and implement smart refresh management
-  - [ ] 11.1 Implement dynamic refresh intervals based on system activity
+  - [-] 11.1 Implement dynamic refresh intervals based on system activity
     - Create refresh interval manager that adjusts based on processing state
     - Optimize database queries with proper indexing considerations
     - Add query result caching to reduce database load
