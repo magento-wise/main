@@ -713,9 +713,11 @@ const AIToolAPIs = () => {
 
     return {
       ...group,
+      name: group.name,
       keys: filteredKeys,
       healthyCount,
-      totalCount: filteredKeys.length
+      totalCount: filteredKeys.length,
+      groupKey: key // Add unique key for React
     };
   }).filter(group => group.keys.length > 0 || searchQuery === '');
 
@@ -858,7 +860,7 @@ const AIToolAPIs = () => {
           <TabsContent value="api-keys" className="space-y-6">
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
               {processedGroups.map((group) => (
-                <Card key={group.name} className={`bg-zinc-800 border-zinc-700 ${group.colorTheme?.border}`}>
+                <Card key={group.groupKey} className={`bg-zinc-800 border-zinc-700 ${group.colorTheme?.border}`}>
                   <CardHeader className="pb-4">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">

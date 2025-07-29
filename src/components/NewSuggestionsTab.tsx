@@ -58,6 +58,9 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
     queryKey: ['new-suggestions'],
     queryFn: async () => {
       // Get article previews with YouTube metadata
+      const currentUser = (await supabase.auth.getUser()).data.user;
+      console.log('🔍 NewSuggestionsTab: Current user ID:', currentUser?.id);
+      
       const { data, error } = await supabase
         .from('article_previews')
         .select(`
@@ -82,9 +85,11 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
           youtube_view_count,
           youtube_data_fetched_at
         `)
-        .eq('user_id', (await supabase.auth.getUser()).data.user?.id)
+        .eq('user_id', currentUser?.id)
         .eq('status', 'pending')
         .order('created_at', { ascending: false });
+
+      console.log('🔍 NewSuggestionsTab: Query result - data:', data?.length, 'error:', error);
 
       if (error) throw error;
 
