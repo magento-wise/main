@@ -1799,6 +1799,22 @@ const AuthorityDashboard = () => {
       </div>
       </div>
 
+      {/* Debug Components - Only for yacov@ygl.co.il - At Bottom */}
+      {user?.email === 'yacov@ygl.co.il' && (
+        <div className="mt-8 space-y-4">
+          <ArticleStatusDebugger />
+          <LiveProcessingIndicator />
+          <FixStuckArticles />
+          <PipelineDebug />
+          <CustomerArticleSummary />
+          <BannerGenerationDebug />
+          <YouTubeKeyAccessDebugger />
+          <NewSuggestionsDiagnostic />
+          <ArticlePipelineDiagnostic />
+          <ManualStuckArticleFix />
+        </div>
+      )}
+
       {/* Article Review Modal */}
       <Dialog open={!!reviewArticle} onOpenChange={() => setReviewArticle(null)}>
         <DialogContent className="max-w-4xl max-h-[80vh] bg-slate-800 border-slate-700">
@@ -1936,22 +1952,9 @@ const AuthorityDashboard = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      {/* Debug Components - Only for yacov@ygl.co.il - At Bottom */}
-                     {user?.email === 'yacov@ygl.co.il' && (
-                 <div className="mt-8 space-y-4">
-                   <ArticleStatusDebugger />
-                   <LiveProcessingIndicator />
-                   <FixStuckArticles />
-                   <PipelineDebug />
-                   <CustomerArticleSummary />
-                   <BannerGenerationDebug />
-                   <YouTubeKeyAccessDebugger />
-                   <NewSuggestionsDiagnostic />
-                   <ArticlePipelineDiagnostic />
-                   <ManualStuckArticleFix />
-                 </div>
-               )}
-    </TooltipProvider>;
+    </div>
+  </TooltipProvider>
+  );
 };
+
 export default AuthorityDashboard;
