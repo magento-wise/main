@@ -41,6 +41,15 @@ const Channels = () => {
         userEmail: user?.email
       });
       
+      // First, let's test with a minimal request
+      console.log('🧪 Testing minimal function call...');
+      const testResponse = await supabase.functions.invoke('youtube-monitor', {
+        body: { 
+          test: true
+        }
+      });
+      console.log('🧪 Test response:', testResponse);
+      
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
         body: { 
           customerId: customer.id,
@@ -52,6 +61,14 @@ const Channels = () => {
       });
 
       if (error) {
+        console.error('🔍 Channels: Detailed error response:', error);
+        // Try to get more detailed error information
+        if (error.message) {
+          console.error('🔍 Channels: Error message:', error.message);
+        }
+        if (error.context) {
+          console.error('🔍 Channels: Error context:', error.context);
+        }
         throw error;
       }
 
