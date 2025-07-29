@@ -17,16 +17,16 @@ export const ManualStuckArticleFix = () => {
     setResult(null);
 
     try {
-      console.log('🚨 Triggering manual auto-fix for stuck articles...');
+      console.log('🚨 Triggering emergency fix for stuck articles...');
       
-      const response = await fetch('/functions/v1/auto-fix-stuck-articles', {
+      const response = await fetch('/functions/v1/emergency-fix-stuck-articles', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY}`
         },
         body: JSON.stringify({
-          trigger: 'manual',
+          trigger: 'emergency',
           timestamp: new Date().toISOString()
         })
       });
@@ -37,9 +37,9 @@ export const ManualStuckArticleFix = () => {
 
       const data = await response.json();
       setResult(data);
-      console.log('✅ Auto-fix completed:', data);
+      console.log('✅ Emergency fix completed:', data);
     } catch (err) {
-      console.error('❌ Auto-fix failed:', err);
+      console.error('❌ Emergency fix failed:', err);
       setError(err instanceof Error ? err.message : 'Unknown error occurred');
     } finally {
       setIsRunning(false);
@@ -85,11 +85,11 @@ export const ManualStuckArticleFix = () => {
     <Card className="w-full">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <AlertTriangle className="h-5 w-5 text-orange-500" />
-          Manual Stuck Article Fix
+          <AlertTriangle className="h-5 w-5 text-red-500" />
+          Emergency Stuck Article Fix
         </CardTitle>
         <CardDescription>
-          Immediately fix all stuck articles. This will restart generation, banner creation, and publishing processes.
+          EMERGENCY: Fix all articles stuck for over 24 hours. This will aggressively restart all processes and move articles to appropriate stages.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -104,7 +104,7 @@ export const ManualStuckArticleFix = () => {
             ) : (
               <RefreshCw className="h-4 w-4" />
             )}
-            Fix All Stuck Articles
+            Emergency Fix All Stuck Articles
           </Button>
           
           <Button 
