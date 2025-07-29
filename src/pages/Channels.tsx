@@ -35,6 +35,12 @@ const Channels = () => {
       });
 
       // Trigger YouTube monitor with preview mode to sync all channels
+      console.log('🔍 Channels: Calling youtube-monitor with:', {
+        customerId: customer.id,
+        userId: user?.id,
+        userEmail: user?.email
+      });
+      
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
         body: { 
           customerId: customer.id,

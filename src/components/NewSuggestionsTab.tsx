@@ -62,6 +62,16 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       const currentUser = (await supabase.auth.getUser()).data.user;
       console.log('🔍 NewSuggestionsTab: Current user ID:', currentUser?.id);
       
+      // First, let's check what previews exist in the database
+      const { data: allPreviews, error: allPreviewsError } = await supabase
+        .from('article_previews')
+        .select('id, user_id, customer_id, status, created_at, video_title')
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      console.log('🔍 NewSuggestionsTab: All previews in DB:', allPreviews?.length, 'error:', allPreviewsError);
+      console.log('🔍 NewSuggestionsTab: Sample previews:', allPreviews?.slice(0, 3));
+
       const { data, error } = await supabase
         .from('article_previews')
         .select(`
