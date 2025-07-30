@@ -85,7 +85,7 @@ export function SidebarNavigation() {
             </SidebarGroupLabel>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
                                    <p className="text-xs text-green-400 px-2 py-1 font-medium">
-                                                                                               01/30 17:52 - Fix New Videos Queue: Display channel-specific data instead of duplicate mock data - Cursor
+                                                                                               01/30 17:55 - Fix Approve button: Only show buttons for pending previews, prevent approval of already approved previews - Cursor
                      </p>
             </div>
             <SidebarGroupContent>
