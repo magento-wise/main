@@ -3,6 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { UnifiedYouTubeKeyDetector } from '@/services/UnifiedYouTubeKeyDetector';
+import { AutomatedKeyRotationService } from '@/services/AutomatedKeyRotationService';
 import { 
   CheckCircle, 
   XCircle, 
@@ -50,7 +52,6 @@ export default function YouTubeRotationFixTest() {
       addResult('UnifiedYouTubeKeyDetector', 'loading', 'Testing key detection...');
       
       try {
-        const { UnifiedYouTubeKeyDetector } = await import('../services/UnifiedYouTubeKeyDetector');
         const detectionResult = await UnifiedYouTubeKeyDetector.getAllWorkingKeys();
         
         addResult(
@@ -81,7 +82,6 @@ export default function YouTubeRotationFixTest() {
       addResult('AutomatedKeyRotationService', 'loading', 'Testing rotation service...');
       
       try {
-        const { AutomatedKeyRotationService } = await import('../services/AutomatedKeyRotationService');
         const rotationStatus = await AutomatedKeyRotationService.getRotationStatus();
         
         const hasEnhancedFields = !!(rotationStatus.sources && rotationStatus.detectionSummary);

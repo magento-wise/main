@@ -27,6 +27,8 @@ import { toast } from 'sonner';
 import { DeepYouTubeAPIDiagnostic } from '@/components/deep-diagnostics/DeepYouTubeAPIDiagnostic';
 import { resetFailedYouTubeKeys } from '@/utils/resetFailedYouTubeKeys';
 import { fixYouTubeApiTestFailures } from '@/utils/fixYouTubeApiTestFailures';
+import { UnifiedYouTubeKeyDetector } from '@/services/UnifiedYouTubeKeyDetector';
+import { AutomatedKeyRotationService } from '@/services/AutomatedKeyRotationService';
 
 interface APIKeyDiagnostic {
   id: string;
@@ -898,7 +900,6 @@ export default function YouTubeDiagnostics() {
                   console.log('🧪 Testing YouTube Rotation Fix...');
                   
                   // Test UnifiedYouTubeKeyDetector
-                  const { UnifiedYouTubeKeyDetector } = await import('../services/UnifiedYouTubeKeyDetector');
                   const detectionResult = await UnifiedYouTubeKeyDetector.getAllWorkingKeys();
                   
                   console.log('📊 UnifiedYouTubeKeyDetector Results:', {
@@ -911,7 +912,6 @@ export default function YouTubeDiagnostics() {
                   });
                   
                   // Test AutomatedKeyRotationService
-                  const { AutomatedKeyRotationService } = await import('../services/AutomatedKeyRotationService');
                   const rotationStatus = await AutomatedKeyRotationService.getRotationStatus();
                   
                   console.log('🔄 AutomatedKeyRotationService Results:', {

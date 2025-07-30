@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { UnifiedYouTubeKeyDetector } from './UnifiedYouTubeKeyDetector';
 
 interface ApiKeyStatus {
   id: string;
@@ -40,7 +41,6 @@ export class AutomatedKeyRotationService {
     
     try {
       // Even when disabled, we should still detect keys to prevent false alerts
-      const { UnifiedYouTubeKeyDetector } = await import('./UnifiedYouTubeKeyDetector');
       const detectionResult = await UnifiedYouTubeKeyDetector.getAllWorkingKeys();
       
       const sources = {
