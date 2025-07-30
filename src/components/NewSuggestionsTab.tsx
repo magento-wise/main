@@ -38,6 +38,8 @@ interface ArticlePreview {
   client_feedback?: string;
   video_uuid?: string;
   status: string;
+  generation_article_id?: string;
+  moved_to_generation_at?: string;
 }
 
 interface NewSuggestionsContentProps {
@@ -72,6 +74,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       console.log('🔍 NewSuggestionsTab: All previews in DB:', allPreviews?.length, 'error:', allPreviewsError);
       console.log('🔍 NewSuggestionsTab: Sample previews:', allPreviews?.slice(0, 3));
 
+      // Updated query to include both pending previews and approved previews waiting for generation
       const { data, error } = await supabase
         .from('article_previews')
         .select(`
@@ -94,15 +97,34 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
           youtube_upload_date,
           youtube_thumbnail_url,
           youtube_view_count,
-          youtube_data_fetched_at
+          youtube_data_fetched_at,
+          generation_article_id,
+          moved_to_generation_at
         `)
         .eq('user_id', currentUser?.id)
-        .eq('status', 'pending')
+        .or('status.eq.pending,status.eq.approved')
         .order('created_at', { ascending: false });
 
       console.log('🔍 NewSuggestionsTab: Query result - data:', data?.length, 'error:', error);
 
       if (error) throw error;
+
+      // Filter out approved previews that already have generated articles
+      const filteredData = (data as ArticlePreview[]).filter(preview => {
+        // Include all pending previews
+        if (preview.status === 'pending') {
+          return true;
+        }
+        
+        // For approved previews, only include those that don't have a generated article yet
+        if (preview.status === 'approved') {
+          return !preview.generation_article_id;
+        }
+        
+        return false;
+      });
+
+      console.log('🔍 NewSuggestionsTab: Filtered data:', filteredData.length);
 
       // NOTE: Removed YouTube API calls to avoid dependency on invalid API keys
       // The system will work with existing YouTube data or use fallback thumbnails
@@ -134,14 +156,14 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
             });
             
             // Filter out completed articles after the 1-second delay
-            return (data as ArticlePreview[]).filter(preview => 
+            return filteredData.filter(preview => 
               !newlyCompletedIds.includes(preview.id)
             );
           }, 1000);
         }
       }
       
-      return (data as ArticlePreview[]).filter(preview => 
+      return filteredData.filter(preview => 
         !completedIds.has(preview.id)
       );
     },
@@ -291,7 +313,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="secondary" className="bg-accent/20 text-accent-foreground border-accent/30">
-            {previews.length} pending
+            {previews.length} suggestions
           </Badge>
         </div>
       </div>
@@ -304,7 +326,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
               <div>
                 <h4 className="text-lg font-medium text-foreground">No new suggestions</h4>
                 <p className="text-sm text-muted-foreground">
-                  Article previews from your connected YouTube channels will appear here
+                  Article previews and approved suggestions waiting for generation will appear here
                 </p>
               </div>
             </div>
@@ -385,9 +407,29 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                           variant="list"
                           className="flex-shrink-0 mt-1"
                         />
-                        <CardTitle className="text-base font-medium text-[#F2F2F2] line-clamp-2 flex-1">
-                          {preview.video_title}
-                        </CardTitle>
+                        <div className="flex-1">
+                          <CardTitle className="text-base font-medium text-[#F2F2F2] line-clamp-2">
+                            {preview.video_title}
+                          </CardTitle>
+                          {/* Status Badge */}
+                          <div className="flex items-center gap-2 mt-1">
+                            {preview.status === 'pending' && (
+                              <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 text-xs">
+                                Pending Review
+                              </Badge>
+                            )}
+                            {preview.status === 'approved' && !preview.generation_article_id && (
+                              <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-xs">
+                                Approved - Waiting for Generation
+                              </Badge>
+                            )}
+                            {preview.status === 'approved' && preview.generation_article_id && (
+                              <Badge variant="secondary" className="bg-green-100 text-green-800 text-xs">
+                                Article Generated
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
                       </div>
                       
                        <div className="flex items-center space-x-4 text-sm text-[#A5A5A5]">
@@ -480,8 +522,14 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                         <Check className="w-4 h-4" />
                         <span className="text-sm font-medium">Article Complete - Moving to next stage...</span>
                       </div>
+                    ) : preview.status === 'approved' && !preview.generation_article_id ? (
+                      // Show approved but waiting for generation state
+                      <div className="flex items-center justify-center gap-2 text-blue-400 py-2">
+                        <Clock className="w-4 h-4" />
+                        <span className="text-sm font-medium">Approved - Waiting for Article Generation</span>
+                      </div>
                     ) : (
-                      // Show normal action buttons
+                      // Show normal action buttons for pending previews
                       <>
                         <Button
                           onClick={() => approveMutation.mutate(preview.id)}
