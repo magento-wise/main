@@ -1470,7 +1470,7 @@ const AuthorityDashboard = () => {
           
           {/* Articles Block Area - Only this section changes color */}
           <div className={`backdrop-blur-md border-white/20 rounded-lg p-4 mt-4 ${activeStage === 'new_suggestions' ? 'bg-white/10' : stageColors[activeStage]?.mainBg || 'bg-white/10'} transition-all duration-300`}>
-          {activeStage === 'new_suggestions' ? <NewSuggestionsTab viewMode={viewMode} /> : activeStage === 'publishing' ? <PublishingQueueTab viewMode={viewMode} /> : <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
+          {activeStage === 'new_suggestions' ? <NewSuggestionsTab viewMode={viewMode} /> : activeStage === 'publishing' ? <PublishingQueueTab viewMode={viewMode} /> : <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7 5xl:grid-cols-8 gap-4' : 'space-y-4'}`}>
               {getArticlesByStage(activeStage).length === 0 ? <div className="col-span-full">
                 <div className="text-center py-12">
                   <Search className="mx-auto h-12 w-12 text-slate-400 mb-4" />
