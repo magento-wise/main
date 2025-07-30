@@ -20,8 +20,10 @@ export class YouTubeProxy {
     apiKey: string
   ): Promise<YouTubeApiResponse<T>> {
     const queryString = new URLSearchParams(params).toString();
-    const proxyUrl = `${this.PROXY_BASE_URL}${endpoint}?${queryString}`;
-    const directUrl = `${this.DIRECT_BASE_URL}${endpoint}?${queryString}`;
+    // Fix: Remove the duplicate /youtube/v3 from endpoint since PROXY_BASE_URL already includes /api/youtube
+    const cleanEndpoint = endpoint.startsWith('/youtube/v3') ? endpoint : `/youtube/v3${endpoint}`;
+    const proxyUrl = `${this.PROXY_BASE_URL}${cleanEndpoint}?${queryString}`;
+    const directUrl = `${this.DIRECT_BASE_URL}${cleanEndpoint}?${queryString}`;
 
     try {
       // Try proxy first
@@ -74,7 +76,7 @@ export class YouTubeProxy {
    * Search for YouTube channels
    */
   static async searchChannels(query: string, apiKey: string) {
-    return this.makeRequest('/youtube/v3/search', {
+    return this.makeRequest('/search', {
       part: 'snippet',
       q: query,
       type: 'channel',
@@ -87,7 +89,7 @@ export class YouTubeProxy {
    * Get channel information
    */
   static async getChannelInfo(channelId: string, apiKey: string) {
-    return this.makeRequest('/youtube/v3/channels', {
+    return this.makeRequest('/channels', {
       part: 'snippet,statistics',
       id: channelId,
       key: apiKey,
@@ -102,7 +104,7 @@ export class YouTubeProxy {
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
     const publishedAfter = thirtyDaysAgo.toISOString();
 
-    return this.makeRequest('/youtube/v3/search', {
+    return this.makeRequest('/search', {
       part: 'snippet',
       channelId,
       publishedAfter,
@@ -117,7 +119,7 @@ export class YouTubeProxy {
    * Get video details
    */
   static async getVideoInfo(videoId: string, apiKey: string) {
-    return this.makeRequest('/youtube/v3/videos', {
+    return this.makeRequest('/videos', {
       part: 'snippet,statistics',
       id: videoId,
       key: apiKey,

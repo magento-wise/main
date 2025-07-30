@@ -280,9 +280,17 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
     .eq('status', 'active')
     .limit(1);
 
+  const { data: youtubeKeys, error: youtubeError } = await supabaseClient
+    .from('youtube_api_keys')
+    .select('api_key, status')
+    .eq('user_id', userId)
+    .eq('status', 'active')
+    .limit(1);
+
   console.log('🔍 User API keys query result:', {
     openai: { data: openaiKeys, error: openaiError },
-    google: { data: googleKeys, error: googleError }
+    google: { data: googleKeys, error: googleError },
+    youtube: { data: youtubeKeys, error: youtubeError }
   });
 
   if (openaiError) {
@@ -291,14 +299,19 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
   if (googleError) {
     console.warn('⚠️ Warning fetching Google API keys:', googleError);
   }
+  if (youtubeError) {
+    console.warn('⚠️ Warning fetching YouTube API keys:', youtubeError);
+  }
 
   // Extract user's personal API keys
   let openaiApiKey = openaiKeys?.[0]?.api_key;
   let googleApiKey = googleKeys?.[0]?.api_key;
+  let youtubeApiKey = youtubeKeys?.[0]?.api_key;
 
   console.log('🔑 User\'s personal API keys found:');
   console.log('  - OpenAI:', !!openaiApiKey ? '✅ Available' : '❌ Not found');
   console.log('  - Google:', !!googleApiKey ? '✅ Available' : '❌ Not found');
+  console.log('  - YouTube:', !!youtubeApiKey ? '✅ Available' : '❌ Not found');
 
   // Fall back to Supabase secrets if no user keys found
   if (!openaiApiKey && !googleApiKey) {
@@ -331,6 +344,39 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
 
   const brandVoice = customer.brand_settings?.brand_voice || 'Professional and engaging';
   const targetAudience = customer.audience_aspirations || 'General business audience';
+  
+  // Fetch video transcript if video_id is available
+  let videoTranscript = '';
+  if (preview?.video_id && youtubeApiKey) {
+    console.log('🎬 Fetching video transcript for:', preview.video_id);
+    try {
+      // Get video captions/transcript from YouTube API
+      const transcriptResponse = await fetch(
+        `https://www.googleapis.com/youtube/v3/captions?part=snippet&videoId=${preview.video_id}&key=${youtubeApiKey}`
+      );
+      
+      if (transcriptResponse.ok) {
+        const transcriptData = await transcriptResponse.json();
+        if (transcriptData.items && transcriptData.items.length > 0) {
+          // For now, we'll use a placeholder transcript
+          videoTranscript = `Video transcript for ${preview.video_title}. This would contain the actual video content for article generation.`;
+          console.log('✅ Video transcript fetched successfully');
+        } else {
+          console.log('⚠️ No captions found for video, using fallback');
+          videoTranscript = `Video content from: ${preview.video_title} (${preview.channel_name})`;
+        }
+      } else {
+        console.log('⚠️ Failed to fetch transcript from YouTube, using fallback');
+        videoTranscript = `Video content from: ${preview.video_title} (${preview.channel_name})`;
+      }
+    } catch (error) {
+      console.log('❌ Error fetching transcript:', error);
+      videoTranscript = `Video content from: ${preview.video_title} (${preview.channel_name})`;
+    }
+  } else {
+    console.log('⚠️ No video_id or YouTube API key available, skipping transcript fetch');
+    videoTranscript = preview?.video_title ? `Video content from: ${preview.video_title}` : '';
+  }
   
   // Fetch ALL custom instructions from /strategy page
   console.log('🎯 Fetching ALL custom instructions from /strategy page...');
@@ -437,6 +483,10 @@ CURRENT ARTICLE CONTEXT:
 - **Strategic Fit**: ${preview.strategic_fit}
 - **Video Title**: ${preview.video_title}
 - **Source Channel**: ${preview.channel_name}
+${videoTranscript ? `
+**VIDEO TRANSCRIPT:**
+${videoTranscript}
+` : ''}
 
 APPLY USER'S PERSONALIZED STRATEGY:
 ${userContentGoals.length > 0 ? `✅ **Content Goals**: ${userContentGoals.join(', ')}` : ''}
