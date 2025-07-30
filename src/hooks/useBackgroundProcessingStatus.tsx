@@ -35,7 +35,7 @@ export const useBackgroundProcessingStatus = () => {
         .from('articles')
         .select('workflow_stage, status')
         .in('workflow_stage', ['queued_for_generation', 'generating_banner'])
-        .eq('status', 'pending');
+        .in('status', ['pending', 'generating']);
 
       // Check for articles in publishing queue
       const { data: publishingArticles } = await supabase
