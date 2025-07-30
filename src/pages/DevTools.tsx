@@ -17,6 +17,7 @@ import DeveloperOnlyFeature from '@/components/social/DeveloperOnlyFeature';
 import { ProcessingDiagnostics } from '@/components/dev-tools/ProcessingDiagnostics';
 import { ThumbnailManager } from '@/components/thumbnail/ThumbnailManager';
 import { SupabaseStatus } from '@/components/dev-tools/SupabaseStatus';
+import { ManualArticleGenerator } from '@/components/dev-tools/ManualArticleGenerator';
 
 interface ConnectionResult {
   success: boolean;
@@ -200,6 +201,8 @@ const DevTools = () => {
 
           {/* Supabase Status Checker */}
           <SupabaseStatus />
+          {/* Manual Article Generator */}
+          <ManualArticleGenerator />
           {/* Video Processing Diagnostics */}
           <ProcessingDiagnostics />
 
