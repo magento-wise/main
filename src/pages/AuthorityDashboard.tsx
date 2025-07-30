@@ -425,11 +425,20 @@ const AuthorityDashboard = () => {
 
   // Helper function to get articles by stage
   const getArticlesByStage = (stage: StageType) => {
-    console.log(`Getting articles for stage: ${stage}`);
-    console.log('Available data:', {
+    console.log(`🔍 Getting articles for stage: ${stage}`);
+    console.log('🔍 Available data:', {
       articlePreviews: articlePreviews?.length || 0,
       articles: articles?.length || 0
     });
+    
+    // Debug: Log all preview statuses
+    if (articlePreviews && articlePreviews.length > 0) {
+      const statusCounts = articlePreviews.reduce((acc, preview) => {
+        acc[preview.status] = (acc[preview.status] || 0) + 1;
+        return acc;
+      }, {} as Record<string, number>);
+      console.log('🔍 Preview status counts:', statusCounts);
+    }
 
     // Pipeline stages show stage-specific data only (search functionality removed)
 
@@ -438,7 +447,10 @@ const AuthorityDashboard = () => {
     switch (stage) {
       case 'new_suggestions':
         // New Suggestions - pending article previews
-        stageItems = articlePreviews?.filter(item => item.status === 'pending') || [];
+        const pendingPreviews = articlePreviews?.filter(item => item.status === 'pending') || [];
+        console.log('🔍 New Suggestions - pending previews found:', pendingPreviews.length);
+        console.log('🔍 Pending previews:', pendingPreviews.map(p => ({ id: p.id, title: p.video_title, status: p.status })));
+        stageItems = pendingPreviews;
         break;
       case 'processing':
         // Stage 1: Processing & Generation - includes previews awaiting approval only
