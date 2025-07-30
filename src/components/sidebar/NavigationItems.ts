@@ -266,6 +266,12 @@ export const developerItems = [
     icon: Youtube,
     description: 'Enhanced AI-powered YouTube channel discovery with advanced filtering'
   },
+  {
+    title: 'Manual Article Generator',
+    url: '/manual-article-generator',
+    icon: FileText,
+    description: 'Generate articles manually when Edge Functions are down'
+  },
 ];
 
 export const promptsCenterItems = [

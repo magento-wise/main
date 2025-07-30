@@ -8,6 +8,169 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+// Duration filtering helper functions
+function parseDuration(duration: string): number {
+  const matches = duration.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!matches) return 0;
+  
+  const hours = parseInt(matches[1] || '0', 10);
+  const minutes = parseInt(matches[2] || '0', 10);
+  const seconds = parseInt(matches[3] || '0', 10);
+  
+  return hours * 3600 + minutes * 60 + seconds;
+}
+
+async function getDurationSettings(supabase: any) {
+  try {
+    // First try to get from youtube_duration_settings table
+    const { data: durationSettings, error: durationError } = await supabase
+      .from('youtube_duration_settings')
+      .select('*')
+      .limit(1)
+      .single();
+
+    if (durationSettings && !durationError) {
+      return {
+        minDuration: durationSettings.min_duration_seconds,
+        maxDuration: durationSettings.max_duration_seconds,
+        excludeShorts: durationSettings.exclude_shorts,
+        shortsMaxDuration: durationSettings.shorts_max_duration_seconds
+      };
+    }
+
+    // Fallback to system_controls table
+    const { data: systemControls, error: controlsError } = await supabase
+      .from('system_controls')
+      .select('setting_key, setting_value')
+      .in('setting_key', [
+        'youtube_min_duration_seconds',
+        'youtube_shorts_max_duration_seconds',
+        'youtube_max_duration_seconds',
+        'youtube_exclude_shorts'
+      ]);
+
+    if (systemControls && !controlsError) {
+      const settingsMap: any = {};
+      systemControls.forEach(item => {
+        if (item.setting_key === 'youtube_exclude_shorts') {
+          settingsMap[item.setting_key] = String(item.setting_value) === 'true';
+        } else {
+          settingsMap[item.setting_key] = parseInt(String(item.setting_value));
+        }
+      });
+
+      return {
+        minDuration: settingsMap.youtube_min_duration_seconds || 480,
+        maxDuration: settingsMap.youtube_max_duration_seconds || 7200,
+        excludeShorts: settingsMap.youtube_exclude_shorts || false,
+        shortsMaxDuration: settingsMap.youtube_shorts_max_duration_seconds || 60
+      };
+    }
+
+    // Default fallback
+    return {
+      minDuration: 480, // 8 minutes
+      maxDuration: 7200, // 2 hours
+      excludeShorts: false,
+      shortsMaxDuration: 60
+    };
+  } catch (error) {
+    console.error('Error loading duration settings:', error);
+    // Default fallback
+    return {
+      minDuration: 480, // 8 minutes
+      maxDuration: 7200, // 2 hours
+      excludeShorts: false,
+      shortsMaxDuration: 60
+    };
+  }
+}
+
+async function filterVideosByDuration(videos: any[], durationSettings: any, supabase: any) {
+  const filteredVideos = [];
+  const rejectedVideos = [];
+
+  for (const video of videos) {
+    try {
+      // Get video details to check duration
+      const videoId = video.video_id;
+      
+      // Use the duration from the video object if available
+      let durationInSeconds = 0;
+      let durationDisplay = 'Unknown';
+
+      if (video.duration) {
+        durationInSeconds = parseDuration(video.duration);
+        const durationMinutes = Math.floor(durationInSeconds / 60);
+        const durationSeconds = durationInSeconds % 60;
+        durationDisplay = `${durationMinutes}:${durationSeconds.toString().padStart(2, '0')}`;
+      } else {
+        // If no duration available, skip the video
+        rejectedVideos.push({
+          title: video.title,
+          duration: 'Unknown',
+          reason: 'Could not retrieve video duration'
+        });
+        console.log(`🚫 REJECTED: "${video.title}" - No duration information available`);
+        continue;
+      }
+
+      // Apply duration filtering logic
+      if (durationSettings.excludeShorts && durationInSeconds < durationSettings.shortsMaxDuration) {
+        // Exclude YouTube Shorts entirely if the setting is enabled
+        rejectedVideos.push({
+          title: video.title,
+          duration: durationDisplay,
+          reason: `YouTube Shorts are excluded from processing (exclude shorts setting enabled)`
+        });
+        console.log(`🚫 REJECTED: YouTube Short "${video.title}" (${durationDisplay}) - Shorts excluded from processing`);
+      } else if (durationInSeconds >= durationSettings.minDuration) {
+        // Check maximum duration limit (if configured)
+        if (durationSettings.maxDuration > 0 && durationInSeconds > durationSettings.maxDuration) {
+          rejectedVideos.push({
+            title: video.title,
+            duration: durationDisplay,
+            reason: `Video exceeds maximum duration limit of ${Math.floor(durationSettings.maxDuration / 60)} minutes`
+          });
+          console.log(`🚫 REJECTED: "${video.title}" (${durationDisplay}) - Exceeds maximum duration limit`);
+        } else {
+          filteredVideos.push(video);
+          console.log(`✅ APPROVED: "${video.title}" (${durationDisplay}) - Meets duration requirements`);
+        }
+      } else if (!durationSettings.excludeShorts && durationInSeconds < durationSettings.shortsMaxDuration) {
+        rejectedVideos.push({
+          title: video.title,
+          duration: durationDisplay,
+          reason: `YouTube Shorts cannot be converted to articles - please select a regular video (under ${durationSettings.shortsMaxDuration}s detected)`
+        });
+        console.log(`🚫 REJECTED: YouTube Short "${video.title}" (${durationDisplay}) - Shorts cannot be converted to articles`);
+      } else {
+        rejectedVideos.push({
+          title: video.title,
+          duration: durationDisplay,
+          reason: `Video too short - minimum duration is ${Math.floor(durationSettings.minDuration / 60)} minutes`
+        });
+        console.log(`🚫 REJECTED: "${video.title}" (${durationDisplay}) - Below minimum duration`);
+      }
+    } catch (error) {
+      console.error(`Error processing video ${video.video_id}:`, error);
+      rejectedVideos.push({
+        title: video.title,
+        duration: 'Unknown',
+        reason: 'Error processing video duration'
+      });
+    }
+  }
+
+  console.log(`📊 Duration filtering results: ${filteredVideos.length} approved, ${rejectedVideos.length} rejected`);
+  
+  if (rejectedVideos.length > 0) {
+    console.log(`🚫 Rejected videos:`, rejectedVideos);
+  }
+
+  return { filteredVideos, rejectedVideos };
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
@@ -154,6 +317,29 @@ serve(async (req) => {
     if (recentVideos.length > 0) {
       console.log(`🆕 Found ${recentVideos.length} new videos for processing`)
       
+      // Get duration settings for filtering
+      const durationSettings = await getDurationSettings(supabase)
+      console.log(`⏱️ Duration settings loaded: min=${durationSettings.minDuration}s, max=${durationSettings.maxDuration}s, excludeShorts=${durationSettings.excludeShorts}`)
+      
+      // Apply duration filtering
+      const { filteredVideos, rejectedVideos } = await filterVideosByDuration(recentVideos, durationSettings, supabase)
+      
+      if (filteredVideos.length === 0) {
+        console.log(`🚫 No videos passed duration filtering criteria`)
+        return new Response(
+          JSON.stringify({
+            success: true,
+            message: 'No videos passed duration filtering criteria',
+            total_videos_found: recentVideos.length,
+            filtered_out: rejectedVideos.length,
+            rejected_videos: rejectedVideos
+          }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        )
+      }
+      
+      console.log(`✅ ${filteredVideos.length} videos passed duration filtering, proceeding with processing`)
+      
       // Get customer data for preview generation
       const { data: customer, error: customerError } = await supabase
         .from('customers')
@@ -166,8 +352,8 @@ serve(async (req) => {
         throw new Error('Failed to fetch customer data')
       }
 
-      // Process each video
-      for (const video of recentVideos) {
+      // Process each filtered video
+      for (const video of filteredVideos) {
         try {
           // Generate article preview
           const previewData = await generateArticlePreview(video, customer, supabase)
@@ -221,9 +407,12 @@ serve(async (req) => {
         new_values: {
           channel_id: channelId,
           new_videos_count: recentVideos.length,
+          filtered_videos_count: filteredVideos.length,
+          rejected_videos_count: rejectedVideos.length,
           previews_created: previewsCreated,
           trigger: trigger,
-          real_mode: true
+          real_mode: true,
+          duration_filtering_applied: true
         }
       })
     }
@@ -244,6 +433,8 @@ serve(async (req) => {
         scheduledRun,
         realMode: true,
         videosProcessed: recentVideos.length,
+        filteredVideosCount: filteredVideos.length,
+        rejectedVideosCount: rejectedVideos.length,
         previewsCreated,
         articlesCreated,
         monitoredAt: new Date().toISOString()
@@ -318,6 +509,10 @@ async function processAllChannelsForPreview(supabase: any, customerId: string, u
   let totalArticlesCreated = 0
   let totalVideosProcessed = 0
 
+  // Get duration settings for filtering
+  const durationSettings = await getDurationSettings(supabase)
+  console.log(`⏱️ Duration settings loaded: min=${durationSettings.minDuration}s, max=${durationSettings.maxDuration}s, excludeShorts=${durationSettings.excludeShorts}`)
+
   // Process each channel
   for (const channel of channels) {
     try {
@@ -334,8 +529,18 @@ async function processAllChannelsForPreview(supabase: any, customerId: string, u
 
       console.log(`📹 Found ${recentVideos.length} videos for channel ${channel.channel_name}`)
 
-      // Process each video
-      for (const video of recentVideos) {
+      // Apply duration filtering
+      const { filteredVideos, rejectedVideos } = await filterVideosByDuration(recentVideos, durationSettings, supabase)
+      
+      if (filteredVideos.length === 0) {
+        console.log(`🚫 No videos passed duration filtering for channel ${channel.channel_name}`)
+        continue
+      }
+      
+      console.log(`✅ ${filteredVideos.length} videos passed duration filtering for channel ${channel.channel_name}`)
+
+      // Process each filtered video
+      for (const video of filteredVideos) {
         try {
           // Generate article preview
           const previewData = await generateArticlePreview(video, customer, supabase)

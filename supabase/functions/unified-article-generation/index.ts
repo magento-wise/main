@@ -99,7 +99,9 @@ serve(async (req) => {
           excerpt: generatedContent.excerpt,
           workflow_stage: 'awaiting_final_approval',
           full_article_generated_at: new Date().toISOString(),
-          status: 'pending'
+          status: 'pending',
+          enhanced_by: 'Claude', // Mark as enhanced by Claude
+          enhanced_at: new Date().toISOString()
         })
         .eq('id', article_id);
 
@@ -182,7 +184,9 @@ serve(async (req) => {
               workflow_stage: 'awaiting_final_approval',
               channel_name: preview.channel_name,
               video_id: preview.video_id,
-              full_article_generated_at: new Date().toISOString()
+              full_article_generated_at: new Date().toISOString(),
+              enhanced_by: 'Claude', // Mark as enhanced by Claude
+              enhanced_at: new Date().toISOString()
             })
             .select()
             .single();
@@ -491,7 +495,114 @@ Provide the complete article content now.`;
   }
 
   const aiResponse = await response.json();
-  const generatedContent = aiResponse.choices[0].message.content;
+  let generatedContent = aiResponse.choices[0].message.content;
+
+  // 🎨 CLAUDE AI ENHANCEMENT STEP
+  console.log('🎨 Starting Claude AI enhancement process...');
+  
+  try {
+    // Get Claude API key
+    const anthropicApiKey = Deno.env.get('ANTHROPIC_API_KEY');
+    
+    if (anthropicApiKey) {
+      console.log('🔑 Claude API key found, proceeding with enhancement');
+      
+      // Get customer data for enhancement context
+      const { data: customer, error: customerError } = await supabaseClient
+        .from('customers')
+        .select('*')
+        .eq('id', customer_id)
+        .single();
+
+      if (customerError) {
+        console.warn('⚠️ Could not fetch customer data for Claude enhancement:', customerError);
+      } else {
+        // Get Claude Enhancement Prompt from Prompt Center
+        let enhancementPrompt = '';
+        try {
+          const { data: ownerConfigs, error: configError } = await supabaseClient
+            .from('owner_config')
+            .select('global_settings')
+            .order('created_at', { ascending: false })
+            .limit(1);
+
+          if (configError) {
+            console.warn('⚠️ Could not fetch Claude Enhancement Prompt, using default');
+          }
+
+          const globalSettings = ownerConfigs?.[0]?.global_settings as Record<string, any>;
+          const customPrompt = globalSettings?.claude_enhancement_prompt;
+          
+          if (customPrompt && typeof customPrompt === 'string') {
+            console.log('📋 Using configurable Claude Enhancement Prompt from Prompt Center');
+            enhancementPrompt = customPrompt;
+          } else {
+            console.log('📋 Using default Claude Enhancement Prompt');
+            enhancementPrompt = getDefaultClaudePrompt();
+          }
+        } catch (error) {
+          console.warn('⚠️ Error fetching Claude Enhancement Prompt:', error);
+          enhancementPrompt = getDefaultClaudePrompt();
+        }
+
+        // Process template variables in the prompt
+        enhancementPrompt = processClaudePromptTemplate(enhancementPrompt, {
+          customer,
+          article: { title: preview.suggested_title, content: generatedContent },
+          language: customer.strategy_settings?.language || 'English'
+        });
+
+        console.log(`📡 Sending enhancement request to Claude...`);
+
+        // Call Claude API
+        const claudeResponse = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${anthropicApiKey}`,
+            'Content-Type': 'application/json',
+            'anthropic-version': '2023-06-01'
+          },
+          body: JSON.stringify({
+            model: 'claude-3-5-sonnet-20241022',
+            max_tokens: 3000,
+            temperature: 0.3,
+            messages: [
+              { role: 'user', content: enhancementPrompt }
+            ]
+          }),
+        });
+
+        if (claudeResponse.ok) {
+          const claudeData = await claudeResponse.json();
+          const claudeContent = claudeData.content[0].text;
+          
+          console.log(`📝 Claude response received (${claudeContent.length} chars)`);
+
+          // Parse enhanced content
+          const titleMatch = claudeContent.match(/ENHANCED_TITLE:\s*(.+?)(?=ENHANCED_CONTENT:|$)/s);
+          const contentMatch = claudeContent.match(/ENHANCED_CONTENT:\s*(.+)$/s);
+
+          const enhancedTitle = titleMatch ? titleMatch[1].trim() : preview.suggested_title;
+          const enhancedContent = contentMatch ? contentMatch[1].trim() : generatedContent;
+
+          // Validate enhanced content quality
+          if (enhancedContent && enhancedContent.length > 100) {
+            console.log('✅ Claude enhancement successful, using enhanced content');
+            generatedContent = enhancedContent;
+          } else {
+            console.warn('⚠️ Enhanced content appears invalid, using original GPT content');
+          }
+        } else {
+          console.warn('⚠️ Claude API error, using original GPT content');
+        }
+      }
+    } else {
+      console.log('⚠️ No Claude API key found, skipping enhancement');
+    }
+  } catch (error) {
+    console.error('❌ Claude enhancement error:', error);
+    console.log('⚠️ Continuing with original GPT content');
+  }
 
   // Create excerpt from first 200 characters
   const excerpt = generatedContent.substring(0, 200).trim() + '...';
@@ -500,4 +611,68 @@ Provide the complete article content now.`;
     content: generatedContent,
     excerpt: excerpt
   };
+}
+
+// Default Claude Enhancement Prompt (fallback)
+function getDefaultClaudePrompt(): string {
+  return `You are a master content enhancement specialist who transforms articles using comprehensive business context and advanced content strategies.
+
+## CRITICAL ENHANCEMENT RULES:
+1. **PRESERVE CORE MESSAGE**: Maintain the original article's key insights and intent
+2. **ENHANCE WITH CONTEXT**: Use the provided customer context to personalize and improve content
+3. **STRATEGIC ALIGNMENT**: Ensure all enhancements align with the customer's brand, audience, and content goals
+4. **QUALITY ELEVATION**: Transform content to meet the specified quality standards
+
+## Customer Business Context:
+- **Company**: {{customer.company || 'the company'}}
+- **Language**: {{language}}
+
+## Original Article to Enhance:
+**Title**: {{article.title}}
+**Content**: {{article.content}}
+
+## Enhancement Instructions:
+
+### 1. Content Quality Enhancement
+- Include 3-4 actionable takeaways
+- Add practical examples
+- Include relevant data points
+- Provide clear implementation steps
+
+### 2. Brand & Voice Alignment
+- Write for target audience
+- Include 2-3 natural brand mentions for "{{customer.company || 'the company'}}"
+
+### 3. Structure & Format Enhancement
+- Use proper H2 and H3 headings for SEO
+- Create engaging introduction and conclusion
+- Ensure smooth transitions between sections
+- Add bullet points and numbered lists for readability
+- Include specific examples and implementation steps
+- **Language**: Write the entire response in {{language}}
+
+**CRITICAL**: The enhanced content must feel uniquely crafted for {{customer.company || 'the company'}}.
+
+Format response as:
+ENHANCED_TITLE: [Improved SEO-optimized title aligned with brand voice]
+ENHANCED_CONTENT: [Complete enhanced content following all guidelines above]`;
+}
+
+// Process template variables in the Claude Enhancement Prompt
+function processClaudePromptTemplate(template: string, context: {
+  customer: any;
+  article: { title: string; content: string };
+  language: string;
+}): string {
+  let processedTemplate = template;
+  
+  // Replace customer variables
+  processedTemplate = processedTemplate.replace(/\{\{customer\.company\s*\|\|\s*['"`].*?['"`]\}\}/g, context.customer.company || 'the company');
+  processedTemplate = processedTemplate.replace(/\{\{language\}\}/g, context.language);
+  
+  // Replace article variables
+  processedTemplate = processedTemplate.replace(/\{\{article\.title\}\}/g, context.article.title);
+  processedTemplate = processedTemplate.replace(/\{\{article\.content\}\}/g, context.article.content);
+  
+  return processedTemplate;
 }

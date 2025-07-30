@@ -44,6 +44,7 @@ import { NewSuggestionsDiagnostic } from '@/components/debug/NewSuggestionsDiagn
 import { YouTubeKeyManager } from '@/components/debug/YouTubeKeyManager';
 import { FixOwnerAccess } from '@/components/debug/FixOwnerAccess';
 import { DirectOwnerAccessFix } from '@/components/debug/DirectOwnerAccessFix';
+import { ManualArticleGenerator } from '@/components/debug/ManualArticleGenerator';
 
 interface DashboardStats {
   totalArticles: number;
@@ -581,7 +582,7 @@ const Dashboard = () => {
         </Card>
 
         {/* Quick Action Buttons */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <Button 
             onClick={() => navigate('/strategy')}
             className="bg-blue-600 hover:bg-blue-700 text-white py-6"
@@ -603,6 +604,13 @@ const Dashboard = () => {
             <Settings className="w-5 h-5 mr-2" />
             Account Settings
           </Button>
+          <Button 
+            onClick={() => navigate('/manual-article-generator')}
+            className="bg-orange-600 hover:bg-orange-700 text-white py-6"
+          >
+            <FileText className="w-5 h-5 mr-2" />
+            Manual Article Generator
+          </Button>
         </div>
 
         {/* Publishing Test Component */}
@@ -622,6 +630,9 @@ const Dashboard = () => {
         
         {/* Direct Owner Access Fix */}
         <DirectOwnerAccessFix />
+        
+        {/* Manual Article Generator */}
+        <ManualArticleGenerator />
       </div>
     </div>
   );

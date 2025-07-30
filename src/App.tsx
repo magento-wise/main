@@ -80,6 +80,7 @@ import YouTubeRotationFixTest from "./pages/YouTubeRotationFixTest";
 import ArticleCountInvestigation from "./pages/ArticleCountInvestigation";
 import UserArticlesOverview from "./pages/UserArticlesOverview";
 import FixAccess from "./pages/FixAccess";
+import { ManualArticleGenerator } from "./components/debug/ManualArticleGenerator";
 
 const queryClient = new QueryClient(); // Build restart
 
@@ -241,8 +242,9 @@ const AppContent = () => {
                <Route path="/user-panel-demo" element={<UserPanelDemo />} />
                
                <Route path="/abuse-protection" element={<AbuseProtection />} />
-                             <Route path="/docs/database" element={<DatabaseDocumentation />} />
+              <Route path="/docs/database" element={<DatabaseDocumentation />} />
               <Route path="/fix-access" element={<FixAccess />} />
+              <Route path="/manual-article-generator" element={<ManualArticleGenerator />} />
               <Route path="*" element={<NotFound />} />
              </Routes>
           </div>

@@ -718,7 +718,7 @@ const AIToolAPIs = () => {
       keys: filteredKeys,
       healthyCount,
       totalCount: filteredKeys.length,
-      groupKey: group.name // Add unique key for React
+      groupKey: key // Use the object key instead of group.name for unique React keys
     };
   }).filter(group => group.keys.length > 0 || searchQuery === '');
 

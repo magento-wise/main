@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ChevronDown, ChevronUp, Play, Clock, Calendar, Check, X, Zap, Upload, RotateCcw, Copy, Clipboard } from 'lucide-react';
+import { ChevronDown, ChevronUp, Play, Clock, Calendar, Check, X, Zap, Upload, RotateCcw, Copy, Clipboard, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatVideoDuration } from '@/utils/timeFormat';
 import { BulkSelectionProvider } from '@/contexts/BulkSelectionContext';
@@ -125,6 +125,8 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       });
 
       console.log('🔍 NewSuggestionsTab: Filtered data:', filteredData.length);
+      console.log('🔍 NewSuggestionsTab: Sample statuses:', filteredData.slice(0, 3).map(p => ({ id: p.id, status: p.status, generation_article_id: p.generation_article_id })));
+      console.log('🔍 NewSuggestionsTab: All statuses:', filteredData.map(p => ({ id: p.id, status: p.status, generation_article_id: p.generation_article_id })));
 
       // NOTE: Removed YouTube API calls to avoid dependency on invalid API keys
       // The system will work with existing YouTube data or use fallback thumbnails
@@ -344,269 +346,283 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
             </div>
           </CardContent>
         </Card>
-      ) : (
-        <div className={`${viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4' : 'space-y-4'}`}>
-          {previews.map((preview) => {
-            const isExpanded = expandedCards.has(preview.id);
-            const isProcessing = processingIds.has(preview.id);
-            const isCompleted = completedIds.has(preview.id);
-            
-            return (
-              <Card 
-                key={preview.id} 
-                className={`relative border border-[#60A5FA] bg-[#1B1F2A] shadow-lg transition-all duration-1000 ${
-                  isProcessing && !isCompleted 
-                    ? 'ring-2 ring-orange-400/50 shadow-orange-400/20 shadow-lg animate-pulse' 
-                    : isCompleted 
-                    ? 'opacity-50 scale-95 transform' 
-                    : ''
-                }`}
-              >
-                <CardHeader>
-                  {/* Processing indicator overlay */}
-                  {isProcessing && !isCompleted && (
-                    <div className="absolute inset-0 bg-gradient-to-r from-orange-500/20 to-yellow-500/20 backdrop-blur-sm rounded-lg border border-orange-400/50 z-10 flex items-center justify-center">
-                      <div className="text-center">
-                        <div className="flex items-center justify-center mb-2 space-x-1">
-                          <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce"></div>
-                          <div className="w-2 h-2 bg-yellow-400 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
-                          <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
-                        </div>
-                        <p className="text-orange-200 text-sm font-medium">🚀 Generating Full Article...</p>
-                        <p className="text-orange-300 text-xs mt-1">This may take a few minutes</p>
-                      </div>
-                    </div>
-                  )}
-                  
-                  {isCompleted && (
-                    <div className="absolute inset-0 bg-gradient-to-r from-green-500/20 to-blue-500/20 backdrop-blur-sm rounded-lg border border-green-400/50 z-10 flex items-center justify-center">
-                      <div className="text-center">
-                        <div className="flex items-center justify-center mb-2">
-                          <div className="w-4 h-4 bg-green-400 rounded-full flex items-center justify-center">
-                            <Check className="w-2 h-2 text-green-900" />
+              ) : (
+          <div className="w-full">
+           {/* Content Grid */}
+           {!isLoading && previews.length > 0 && (
+             <div className="w-full">
+               <div className="grid gap-x-6 gap-y-8 auto-rows-fr" 
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill, 320px)',
+                      justifyContent: 'center',
+                      width: '100%',
+                      maxWidth: 'none'
+                    }}>
+              {previews.map((preview) => {
+                const isProcessing = processingIds.has(preview.id);
+                const isCompleted = completedIds.has(preview.id);
+                const isExpanded = expandedCards.has(preview.id);
+
+                return (
+                                     <Card 
+                     key={preview.id} 
+                     className="w-full h-fit border border-[#2C2F38] bg-[#1A1D26] hover:border-[#3B82F6] transition-all duration-300 shadow-lg hover:shadow-xl"
+                     style={{
+                       width: '320px',
+                       maxWidth: '320px',
+                       minWidth: '320px'
+                     }}
+                   >
+                    <CardHeader>
+                      {/* Processing indicator overlay */}
+                      {isProcessing && !isCompleted && (
+                        <div className="absolute inset-0 bg-gradient-to-r from-orange-500/20 to-yellow-500/20 backdrop-blur-sm rounded-lg border border-orange-400/50 z-10 flex items-center justify-center">
+                          <div className="text-center">
+                            <div className="flex items-center justify-center mb-2 space-x-1">
+                              <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce"></div>
+                              <div className="w-2 h-2 bg-yellow-400 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
+                              <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
+                            </div>
+                            <p className="text-orange-200 text-sm font-medium">🚀 Generating Full Article...</p>
+                            <p className="text-orange-300 text-xs mt-1">This may take a few minutes</p>
                           </div>
-                        </div>
-                        <p className="text-green-200 text-sm font-medium">✅ Article Ready!</p>
-                        <p className="text-green-300 text-xs mt-1">Moving to next stage...</p>
-                      </div>
-                    </div>
-                  )}
-                  
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1 space-y-3">
-                      {/* YouTube Thumbnail */}
-                      {preview.video_id && (
-                        <div className="relative w-full">
-                          <img 
-                            src={`https://img.youtube.com/vi/${preview.video_id}/maxresdefault.jpg`}
-                            alt="YouTube thumbnail"
-                            className="w-full h-32 object-cover rounded-lg"
-                            onError={(e) => {
-                              // Fallback to lower resolution if maxresdefault fails
-                              e.currentTarget.src = `https://img.youtube.com/vi/${preview.video_id}/hqdefault.jpg`;
-                            }}
-                          />
-                          <button
-                            onClick={() => window.open(`https://www.youtube.com/watch?v=${preview.video_id}`, '_blank')}
-                            className="absolute top-2 right-2 bg-blue-500 hover:bg-blue-600 text-white text-xs px-2 py-1 rounded-full transition-colors duration-200 cursor-pointer flex items-center gap-1"
-                            title="Click to open YouTube video"
-                          >
-                            <Play className="h-3 w-3" />
-                            YouTube
-                          </button>
                         </div>
                       )}
                       
-                      {/* Title with Checkbox */}
-                      <div className="flex items-start gap-3">
-                        <BulkSelectionCheckbox 
-                          itemId={preview.id} 
-                          variant="list"
-                          className="flex-shrink-0 mt-1"
-                        />
-                        <div className="flex-1">
-                          <CardTitle className="text-base font-medium text-[#F2F2F2] line-clamp-2">
-                            {preview.video_title}
-                          </CardTitle>
-                          {/* Status Badge */}
-                          <div className="flex items-center gap-2 mt-1">
-                            {preview.status === 'pending' && (
-                              <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 text-xs">
-                                Pending Review
-                              </Badge>
-                            )}
-                            {preview.status === 'approved' && !preview.generation_article_id && (
-                              <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-xs animate-pulse">
-                                Approved - Waiting for Generation
-                              </Badge>
-                            )}
-                            {preview.status === 'approved' && preview.generation_article_id && (
-                              <Badge variant="secondary" className="bg-green-100 text-green-800 text-xs">
-                                Article Generated
-                              </Badge>
-                            )}
+                      {isCompleted && (
+                        <div className="absolute inset-0 bg-gradient-to-r from-green-500/20 to-blue-500/20 backdrop-blur-sm rounded-lg border border-green-400/50 z-10 flex items-center justify-center">
+                          <div className="text-center">
+                            <div className="flex items-center justify-center mb-2">
+                              <div className="w-4 h-4 bg-green-400 rounded-full flex items-center justify-center">
+                                <Check className="w-2 h-2 text-green-900" />
+                              </div>
+                            </div>
+                            <p className="text-green-200 text-sm font-medium">✅ Article Ready!</p>
+                            <p className="text-green-300 text-xs mt-1">Moving to next stage...</p>
                           </div>
                         </div>
-                      </div>
-                      
-                       <div className="flex items-center space-x-4 text-sm text-[#A5A5A5]">
-                          <div className="flex items-center space-x-1">
-                            <Play className="h-3 w-3" />
-                            <span>{preview.channel_name}</span>
-                          </div>
-                          <div className="flex items-center space-x-1">
-                            <Clock className="h-3 w-3" />
-                            <span>{formatDuration(preview.video_duration)}</span>
-                          </div>
-                        </div>
-                        
-                        {/* Date Information - Two dates */}
-                        <div className="flex flex-col gap-1 text-xs text-[#A5A5A5]">
-                          <div className="flex items-center space-x-1">
-                            <Upload className="h-3 w-3" />
-                            <span>YouTube: {
-                              preview.youtube_upload_date 
-                                ? formatDate(preview.youtube_upload_date)
-                                : 'Not available'
-                            }</span>
-                          </div>
-                          <div className="flex items-center space-x-1">
-                            <Calendar className="h-3 w-3" />
-                            <span>Preview: {formatDate(preview.created_at)}</span>
-                          </div>
-                        </div>
-                    </div>
-                  </div>
-                </CardHeader>
-
-                <CardContent className="space-y-4 p-5">
-                  {/* Summary */}
-                  <div>
-                    <h5 className="text-sm font-medium text-[#F2F2F2] mb-1">Summary</h5>
-                    <p className="text-sm text-[#DADADA] line-clamp-3">
-                      {preview.summary}
-                    </p>
-                  </div>
-
-                  {/* Strategic Fit & Value */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <h5 className="text-sm font-semibold text-[#3B82F6] mb-1">Strategic Fit</h5>
-                      <p className="text-sm text-[#DADADA]">
-                        {preview.strategic_fit}
-                      </p>
-                    </div>
-                    <div>
-                      <h5 className="text-sm font-semibold text-[#22C55E] mb-1">Strategic Value</h5>
-                      <p className="text-sm text-[#DADADA]">
-                        {preview.strategic_value}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Script Summary (Collapsible) */}
-                  <Collapsible open={isExpanded} onOpenChange={() => toggleExpanded(preview.id)}>
-                    <CollapsibleTrigger className="flex items-center justify-between w-full text-left text-[#56CCF2] hover:underline">
-                      <h5 className="text-sm font-medium">Script Summary</h5>
-                      {isExpanded ? (
-                        <ChevronUp className="h-4 w-4 text-[#56CCF2]" />
-                      ) : (
-                        <ChevronDown className="h-4 w-4 text-[#56CCF2]" />
                       )}
-                    </CollapsibleTrigger>
-                    <CollapsibleContent className="mt-2">
-                      <p className="text-sm text-[#DADADA]">
-                        {preview.summary} {/* Using summary as script summary for now */}
-                      </p>
-                    </CollapsibleContent>
-                  </Collapsible>
-
-                  {/* Action Buttons */}
-                  <div className="flex items-center justify-center gap-3 pt-4 border-t border-[#2C2F38]">
-                    {isProcessing && !isCompleted ? (
-                      // Show processing state instead of action buttons
-                      <div className="flex items-center justify-center gap-2 text-orange-400 py-2">
-                        <div className="flex space-x-1">
-                          <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce"></div>
-                          <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
-                          <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
-                        </div>
-                        <span className="text-sm font-medium">Article Generation in Progress...</span>
-                      </div>
-                    ) : isCompleted ? (
-                      // Show completion state
-                      <div className="flex items-center justify-center gap-2 text-green-400 py-2">
-                        <Check className="w-4 h-4" />
-                        <span className="text-sm font-medium">Article Complete - Moving to next stage...</span>
-                      </div>
-                    ) : preview.status === 'approved' && !preview.generation_article_id ? (
-                      // Show approved but waiting for generation state
-                      <div className="flex items-center justify-center gap-2 text-blue-400 py-2">
-                        <Clock className="w-4 h-4" />
-                        <span className="text-sm font-medium">Approved - Waiting for Article Generation</span>
-                      </div>
-                    ) : (
-                      // Show normal action buttons for pending previews
-                      <>
-                        <Button
-                          onClick={() => approveMutation.mutate(preview.id)}
-                          disabled={approvingId === preview.id}
-                          size="sm"
-                          className="h-9 bg-[#2ED573] hover:bg-[#26C767] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center"
-                        >
-                          {approvingId === preview.id ? (
-                            <>
-                              <Zap className="h-4 w-4 mr-2 animate-spin" />
-                              Approving...
-                            </>
-                          ) : (
-                            <>
-                              <Check className="h-4 w-4 mr-2" />
-                              Approve
-                            </>
+                      
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1 space-y-3">
+                          {/* YouTube Thumbnail */}
+                          {preview.video_id && (
+                            <div className="relative w-full">
+                              <img 
+                                src={`https://img.youtube.com/vi/${preview.video_id}/maxresdefault.jpg`}
+                                alt="YouTube thumbnail"
+                                className="w-full h-32 object-cover rounded-lg"
+                                onError={(e) => {
+                                  // Fallback to lower resolution if maxresdefault fails
+                                  e.currentTarget.src = `https://img.youtube.com/vi/${preview.video_id}/hqdefault.jpg`;
+                                }}
+                              />
+                              <button
+                                onClick={() => window.open(`https://www.youtube.com/watch?v=${preview.video_id}`, '_blank')}
+                                className="absolute top-2 right-2 bg-blue-500 hover:bg-blue-600 text-white text-xs px-2 py-1 rounded-full transition-colors duration-200 cursor-pointer flex items-center gap-1"
+                                title="Click to open YouTube video"
+                              >
+                                <Play className="h-3 w-3" />
+                                YouTube
+                              </button>
+                            </div>
                           )}
-                        </Button>
+                          
+                          {/* Title with Checkbox */}
+                          <div className="flex items-start gap-3">
+                            <BulkSelectionCheckbox 
+                              itemId={preview.id} 
+                              variant="list"
+                              className="flex-shrink-0 mt-1"
+                            />
+                            <div className="flex-1">
+                              <CardTitle className="text-base font-medium text-[#F2F2F2] line-clamp-2">
+                                {preview.video_title}
+                              </CardTitle>
+                              {/* Status Badge */}
+                              <div className="flex items-center gap-2 mt-1">
+                                {preview.status === 'pending' && (
+                                  <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 text-xs">
+                                    Pending Review
+                                  </Badge>
+                                )}
+                                {preview.status === 'approved' && !preview.generation_article_id && (
+                                  <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-xs animate-pulse">
+                                    Approved - Waiting for Generation
+                                  </Badge>
+                                )}
+                                {preview.status === 'approved' && preview.generation_article_id && (
+                                  <Badge variant="secondary" className="bg-green-100 text-green-800 text-xs">
+                                    Article Generated
+                                  </Badge>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          
+                           <div className="flex items-center space-x-4 text-sm text-[#A5A5A5]">
+                              <div className="flex items-center space-x-1">
+                                <Play className="h-3 w-3" />
+                                <span>{preview.channel_name}</span>
+                              </div>
+                              <div className="flex items-center space-x-1">
+                                <Clock className="h-3 w-3" />
+                                <span>{formatDuration(preview.video_duration)}</span>
+                              </div>
+                            </div>
+                            
+                            {/* Date Information - Two dates */}
+                            <div className="flex flex-col gap-1 text-xs text-[#A5A5A5]">
+                              <div className="flex items-center space-x-1">
+                                <Upload className="h-3 w-3" />
+                                <span>YouTube: {
+                                  preview.youtube_upload_date 
+                                    ? formatDate(preview.youtube_upload_date)
+                                    : 'Not available'
+                                }</span>
+                              </div>
+                              <div className="flex items-center space-x-1">
+                                <Calendar className="h-3 w-3" />
+                                <span>Preview: {formatDate(preview.created_at)}</span>
+                              </div>
+                            </div>
+                        </div>
+                      </div>
+                    </CardHeader>
+
+                    <CardContent className="space-y-4 p-5">
+                      {/* Summary */}
+                      <div>
+                        <h5 className="text-sm font-medium text-[#F2F2F2] mb-1">Summary</h5>
+                        <p className="text-sm text-[#DADADA] line-clamp-3">
+                          {preview.summary}
+                        </p>
+                      </div>
+
+                      {/* Strategic Fit & Value */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <h5 className="text-sm font-semibold text-[#3B82F6] mb-1">Strategic Fit</h5>
+                          <p className="text-sm text-[#DADADA]">
+                            {preview.strategic_fit}
+                          </p>
+                        </div>
+                        <div>
+                          <h5 className="text-sm font-semibold text-[#22C55E] mb-1">Strategic Value</h5>
+                          <p className="text-sm text-[#DADADA]">
+                            {preview.strategic_value}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Script Summary (Collapsible) */}
+                      <Collapsible open={isExpanded} onOpenChange={() => toggleExpanded(preview.id)}>
+                        <CollapsibleTrigger className="flex items-center justify-between w-full text-left text-[#56CCF2] hover:underline">
+                          <h5 className="text-sm font-medium">Script Summary</h5>
+                          {isExpanded ? (
+                            <ChevronUp className="h-4 w-4 text-[#56CCF2]" />
+                          ) : (
+                            <ChevronDown className="h-4 w-4 text-[#56CCF2]" />
+                          )}
+                        </CollapsibleTrigger>
+                        <CollapsibleContent className="mt-2">
+                          <p className="text-sm text-[#DADADA]">
+                            {preview.summary} {/* Using summary as script summary for now */}
+                          </p>
+                        </CollapsibleContent>
+                      </Collapsible>
+
+                      {/* Action Buttons */}
+                      <div className="flex items-center justify-center gap-3 pt-4 border-t border-[#2C2F38]">
+                        {/* Debug info - show preview status */}
+                        <div className="text-xs text-gray-400 mb-2 w-full text-center">
+                          Status: {preview.status} | Processing: {isProcessing ? 'Yes' : 'No'} | Completed: {isCompleted ? 'Yes' : 'No'} | Is Pending: {preview.status === 'pending' ? 'Yes' : 'No'} | Has Generation: {preview.generation_article_id ? 'Yes' : 'No'}
+                        </div>
                         
-                        <Button
-                          onClick={() => rejectMutation.mutate(preview.id)}
-                          disabled={rejectMutation.isPending}
-                          size="sm"
-                          className="h-9 bg-[#FF6B6B] hover:bg-[#FF5252] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center"
-                        >
-                          <X className="h-4 w-4 mr-2" />
-                          Reject
-                        </Button>
+                        {isProcessing && !isCompleted ? (
+                          // Show processing state instead of action buttons
+                          <div className="flex items-center justify-center gap-2 text-orange-400 py-2">
+                            <div className="flex space-x-1">
+                              <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce"></div>
+                              <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
+                              <div className="w-2 h-2 bg-orange-400 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
+                            </div>
+                            <span className="text-sm font-medium">Article Generation in Progress...</span>
+                          </div>
+                        ) : isCompleted ? (
+                          // Show completion state
+                          <div className="flex items-center justify-center gap-2 text-green-400 py-2">
+                            <Check className="w-4 h-4" />
+                            <span className="text-sm font-medium">Article Complete - Moving to next stage...</span>
+                          </div>
+                        ) : (preview.status === 'pending' || (preview.status === 'approved' && !preview.generation_article_id)) ? (
+                          // Show normal action buttons for pending previews or approved without generation
+                          <>
+                            {/* Debug: Show that we're in the pending section */}
+                            <div className="text-xs text-green-400 mb-2 w-full text-center">
+                              DEBUG: Showing buttons for {preview.status} status
+                            </div>
+                            <Button
+                              onClick={() => approveMutation.mutate(preview.id)}
+                              disabled={approvingId === preview.id}
+                              size="default"
+                              className="h-10 bg-[#2ED573] hover:bg-[#26C767] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center font-medium"
+                            >
+                              {approvingId === preview.id ? (
+                                <>
+                                  <Zap className="h-4 w-4 mr-2 animate-spin" />
+                                  Approving...
+                                </>
+                              ) : (
+                                <>
+                                  <Check className="h-4 w-4 mr-2" />
+                                  Approve
+                                </>
+                              )}
+                            </Button>
+                            
+                            <Button
+                              onClick={() => rejectMutation.mutate(preview.id)}
+                              disabled={rejectMutation.isPending}
+                              size="default"
+                              className="h-10 bg-[#FF6B6B] hover:bg-[#FF5252] text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center font-medium"
+                              title="Reject and move to trash"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Reject
+                            </Button>
 
-                        <Button
-                          onClick={() => copyPreviewId(preview.id)}
-                          size="sm"
-                          variant="outline"
-                          className="h-9 border-gray-400 text-gray-300 hover:bg-gray-700 hover:text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center"
-                          title="Copy Preview ID for Manual Article Generator"
-                        >
-                          <Copy className="h-4 w-4 mr-2" />
-                          Copy ID
-                        </Button>
-
-                        <Button
-                          onClick={() => copyPreviewId(preview.id)}
-                          size="sm"
-                          variant="outline"
-                          className="h-9 border-gray-400 text-gray-300 hover:bg-gray-700 hover:text-white transition-all duration-200 flex items-center"
-                          title="Copy Preview ID for Manual Article Generator"
-                        >
-                          <Copy className="h-4 w-4 mr-2" />
-                          Copy ID
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+                            <Button
+                              onClick={() => copyPreviewId(preview.id)}
+                              size="sm"
+                              variant="outline"
+                              className="h-9 border-gray-400 text-gray-300 hover:bg-gray-700 hover:text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center"
+                              title="Copy Preview ID for Manual Article Generator"
+                            >
+                              <Copy className="h-4 w-4 mr-2" />
+                              Copy ID
+                            </Button>
+                          </>
+                        ) : (
+                          // Show fallback for other statuses
+                          <div className="text-center text-gray-400 py-2">
+                            <span className="text-sm">Status: {preview.status}</span>
+                            <div className="text-xs text-red-400 mt-1">
+                              DEBUG: Not showing buttons - status: {preview.status}, has generation: {preview.generation_article_id ? 'Yes' : 'No'}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                                         </CardContent>
+                   </Card>
+                 );
+               })}
+               </div>
+             </div>
+           )}
+          </div>
+        )}
       
       {/* Bulk Action Bar */}
       <BulkActionBar
