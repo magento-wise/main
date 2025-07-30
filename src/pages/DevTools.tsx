@@ -16,6 +16,7 @@ import SecurityCheckPage from '@/components/security/SecurityCheckPage';
 import DeveloperOnlyFeature from '@/components/social/DeveloperOnlyFeature';
 import { ProcessingDiagnostics } from '@/components/dev-tools/ProcessingDiagnostics';
 import { ThumbnailManager } from '@/components/thumbnail/ThumbnailManager';
+import { SupabaseStatus } from '@/components/dev-tools/SupabaseStatus';
 
 interface ConnectionResult {
   success: boolean;
@@ -197,6 +198,8 @@ const DevTools = () => {
             </Link>
           </div>
 
+          {/* Supabase Status Checker */}
+          <SupabaseStatus />
           {/* Video Processing Diagnostics */}
           <ProcessingDiagnostics />
 
