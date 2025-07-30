@@ -419,7 +419,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                               </Badge>
                             )}
                             {preview.status === 'approved' && !preview.generation_article_id && (
-                              <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-xs">
+                              <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-xs animate-pulse">
                                 Approved - Waiting for Generation
                               </Badge>
                             )}
