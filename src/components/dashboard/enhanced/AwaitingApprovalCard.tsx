@@ -58,20 +58,11 @@ export const AwaitingApprovalCard: React.FC<AwaitingApprovalCardProps> = ({
               </Badge>
             </div>
             
-            {/* ONLY show spinner when ACTUALLY processing */}
-            {processingStatus.isProcessing ? (
-              <div className="flex items-center gap-2 text-blue-600">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span className="text-xs font-medium">
-                  {processingStatus.currentTask || 'Generating content...'}
-                </span>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2 text-green-600">
-                <CheckCircle2 className="h-4 w-4" />
-                <span className="text-xs font-medium">Ready for review</span>
-              </div>
-            )}
+            {/* Processing status removed - always show ready for review */}
+            <div className="flex items-center gap-2 text-green-600">
+              <CheckCircle2 className="h-4 w-4" />
+              <span className="text-xs font-medium">Ready for review</span>
+            </div>
           </div>
           
           <p className="text-sm text-muted-foreground">
@@ -80,31 +71,7 @@ export const AwaitingApprovalCard: React.FC<AwaitingApprovalCardProps> = ({
         </CardHeader>
 
         <CardContent className="space-y-4">
-          {/* Real-time Job Status */}
-          {processingStatus.isProcessing && (
-            <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-medium text-blue-800">Active Jobs</span>
-                <span className="text-xs text-blue-600">
-                  {processingStatus.activeJobs} running
-                </span>
-              </div>
-              
-              {/* Current job progress */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-sm">
-                  <Loader2 className="h-3 w-3 animate-spin text-blue-500" />
-                  <span className="truncate">
-                    {processingStatus.currentTask || 'Generating: "AI Marketing Trends 2024"'}
-                  </span>
-                </div>
-                <Progress value={processingStatus.progress || 65} className="h-1.5" />
-                <div className="text-xs text-blue-600">
-                  Est. completion: {processingStatus.estimatedTime || '8 minutes'}
-                </div>
-              </div>
-            </div>
-          )}
+          {/* Real-time Job Status - Removed blue spinning wheel */}
 
           {/* Queue Summary */}
           <div className="space-y-3">
@@ -160,20 +127,7 @@ export const AwaitingApprovalCard: React.FC<AwaitingApprovalCardProps> = ({
                 </div>
               )}
 
-              {/* Processing Status */}
-              {processingStatus.isProcessing && (
-                <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Zap className="h-4 w-4 text-blue-600" />
-                    <span className="text-sm font-medium text-blue-800">
-                      AI Generation in Progress
-                    </span>
-                  </div>
-                  <p className="text-xs text-blue-700">
-                    {processingStatus.activeJobs} articles are being generated and will be ready soon.
-                  </p>
-                </div>
-              )}
+              {/* Processing Status - Removed blue spinning wheel */}
 
               {/* Last Activity */}
               {processingStatus.lastActivity && (
