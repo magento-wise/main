@@ -265,34 +265,34 @@ async function generateArticleContent(preview: any, customer: any, supabaseClien
   // Try user's personal API keys first, then fall back to Supabase secrets
   console.log('🔑 Starting API key fetch - trying user keys first, then backup secrets...');
   
-  const { data: userApiKeys, error: apiKeysError } = await supabaseClient
-    .from('user_api_keys')
-    .select('api_provider, api_key, is_active, user_id')
+  // Get API keys from separate tables
+  const { data: anthropicKeys, error: anthropicError } = await supabaseClient
+    .from('anthropic_api_keys')
+    .select('api_key, is_active, model_preference')
+    .eq('user_id', userId)
+    .eq('is_active', true);
+
+  const { data: openaiKeys, error: openaiError } = await supabaseClient
+    .from('openai_api_keys')
+    .select('api_key, is_active, model_preference')
     .eq('user_id', userId)
     .eq('is_active', true);
 
   console.log('🔍 User API keys query result:', {
-    data: userApiKeys,
-    error: apiKeysError,
-    dataLength: userApiKeys?.length || 0
+    anthropic: { data: anthropicKeys, error: anthropicError },
+    openai: { data: openaiKeys, error: openaiError }
   });
 
-  if (apiKeysError) {
-    console.warn('⚠️ Warning fetching user API keys:', apiKeysError);
+  if (anthropicError) {
+    console.warn('⚠️ Warning fetching Anthropic API keys:', anthropicError);
+  }
+  if (openaiError) {
+    console.warn('⚠️ Warning fetching OpenAI API keys:', openaiError);
   }
 
   // Extract user's personal API keys
-  let openaiApiKey = userApiKeys?.find(key => {
-    const provider = key.api_provider.toLowerCase();
-    return provider === 'openai' || provider.includes('openai');
-  })?.api_key;
-
-  let anthropicApiKey = userApiKeys?.find(key => {
-    const provider = key.api_provider.toLowerCase();
-    const matchClaude = provider === 'claude' || provider.includes('claude');
-    const matchAnthropic = provider === 'anthropic' || provider.includes('anthropic');
-    return matchClaude || matchAnthropic;
-  })?.api_key;
+  let anthropicApiKey = anthropicKeys?.[0]?.api_key;
+  let openaiApiKey = openaiKeys?.[0]?.api_key;
 
   console.log('🔑 User\'s personal API keys found:');
   console.log('  - OpenAI:', !!openaiApiKey ? '✅ Available' : '❌ Not found');
@@ -545,17 +545,22 @@ Generate the complete article now, ensuring it perfectly aligns with the user's 
 async function testApiKeyAccess(supabaseClient: any, userId: string) {
   console.log('🧪 Testing API key access for user:', userId);
   
-  // Check user API keys
-  const { data: userApiKeys, error: apiKeysError } = await supabaseClient
-    .from('user_api_keys')
-    .select('api_provider, LEFT(api_key, 10) || \'...\' as key_preview, is_active')
+  // Check user API keys from separate tables
+  const { data: anthropicKeys, error: anthropicError } = await supabaseClient
+    .from('anthropic_api_keys')
+    .select('LEFT(api_key, 10) || \'...\' as key_preview, is_active, model_preference')
     .eq('user_id', userId)
     .eq('is_active', true);
 
-  console.log('🔍 Test mode - User API keys query result:', {
-    data: userApiKeys,
-    error: apiKeysError,
-    dataLength: userApiKeys?.length || 0
+  const { data: openaiKeys, error: openaiError } = await supabaseClient
+    .from('openai_api_keys')
+    .select('LEFT(api_key, 10) || \'...\' as key_preview, is_active, model_preference')
+    .eq('user_id', userId)
+    .eq('is_active', true);
+
+  console.log('🔍 Test mode - API keys query result:', {
+    anthropic: { data: anthropicKeys, error: anthropicError },
+    openai: { data: openaiKeys, error: openaiError }
   });
 
   // Check backup keys (environment variables)
@@ -563,17 +568,8 @@ async function testApiKeyAccess(supabaseClient: any, userId: string) {
   const backupAnthropicKey = Deno.env.get('ANTHROPIC_API_KEY');
 
   // Extract user's personal API keys
-  let userOpenaiKey = userApiKeys?.find(key => {
-    const provider = key.api_provider.toLowerCase();
-    return provider === 'openai' || provider.includes('openai');
-  });
-
-  let userAnthropicKey = userApiKeys?.find(key => {
-    const provider = key.api_provider.toLowerCase();
-    const matchClaude = provider === 'claude' || provider.includes('claude');
-    const matchAnthropic = provider === 'anthropic' || provider.includes('anthropic');
-    return matchClaude || matchAnthropic;
-  });
+  const userAnthropicKey = anthropicKeys?.[0];
+  const userOpenaiKey = openaiKeys?.[0];
 
   console.log('🔑 Test results:');
   console.log('  - User OpenAI key:', !!userOpenaiKey ? '✅ Found' : '❌ Not found');
@@ -588,17 +584,26 @@ async function testApiKeyAccess(supabaseClient: any, userId: string) {
   if (backupAnthropicKey && !userAnthropicKey) providers.push('Anthropic (backup)');
 
   return {
-    apiKeysFound: userApiKeys?.length || 0,
+    apiKeysFound: (anthropicKeys?.length || 0) + (openaiKeys?.length || 0),
     backupKeysAvailable: (!!backupOpenaiKey ? 1 : 0) + (!!backupAnthropicKey ? 1 : 0),
     providersAvailable: providers,
-    userKeys: userApiKeys?.map(key => ({
-      provider: key.api_provider,
-      preview: key.key_preview,
-      active: key.is_active
-    })) || [],
+    userKeys: [
+      ...(anthropicKeys?.map(key => ({
+        provider: 'anthropic',
+        preview: key.key_preview,
+        active: key.is_active,
+        model: key.model_preference
+      })) || []),
+      ...(openaiKeys?.map(key => ({
+        provider: 'openai',
+        preview: key.key_preview,
+        active: key.is_active,
+        model: key.model_preference
+      })) || [])
+    ],
     hasUsableKeys: providers.length > 0,
     primaryProvider: providers[0] || 'None',
-    integration_working: !apiKeysError && providers.length > 0
+    integration_working: !anthropicError && !openaiError && providers.length > 0
   };
 }
 

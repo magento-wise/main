@@ -46,12 +46,11 @@ export const useYouTubeProxy = () => {
       .from('youtube_api_keys')
       .select('api_key')
       .eq('is_active', true)
-      .ilike('api_key', 'AIza%')
       .limit(1)
       .single();
 
     if (apiKeyError || !apiKeys) {
-      throw new Error('No active YouTube API key found');
+      throw new Error('No active YouTube API key found. Please add a YouTube API key in AI Tools settings.');
     }
 
     return apiKeys.api_key;

@@ -33,7 +33,7 @@ serve(async (req) => {
         video_id
       `)
       .eq('workflow_stage', 'queued_for_generation')
-      .eq('status', 'queued')
+      .eq('status', 'pending')
       .order('created_at', { ascending: true })
       .limit(10); // Process 10 articles at a time
 
@@ -113,6 +113,52 @@ serve(async (req) => {
           errorCount++;
         } else {
           console.log(`✅ Successfully generated article ${article.id}`);
+          
+          // Get the generated article content for Claude enhancement
+          const { data: generatedArticle, error: articleError } = await supabase
+            .from('articles')
+            .select('title, content, customer_id')
+            .eq('id', article.id)
+            .single();
+
+          if (articleError || !generatedArticle) {
+            console.error(`❌ Error fetching generated article ${article.id}:`, articleError);
+          } else if (generatedArticle.content) {
+            console.log(`🎨 Starting Claude enhancement for article ${article.id}`);
+            
+            // Get customer data for enhancement
+            const { data: customer, error: customerError } = await supabase
+              .from('customers')
+              .select('*')
+              .eq('id', generatedArticle.customer_id)
+              .single();
+
+            if (customerError || !customer) {
+              console.error(`❌ Error fetching customer data for article ${article.id}:`, customerError);
+            } else {
+              try {
+                // Import and call Claude enhancement
+                const { enhanceArticleWithClaude } = await import('./claude-enhancer.ts');
+                
+                const enhancedResult = await enhanceArticleWithClaude(
+                  article.id,
+                  generatedArticle.title,
+                  generatedArticle.content,
+                  customer,
+                  supabase
+                );
+
+                if (enhancedResult) {
+                  console.log(`✅ Claude enhancement completed for article ${article.id}`);
+                } else {
+                  console.log(`⚠️ Claude enhancement failed for article ${article.id}, using original content`);
+                }
+              } catch (enhancementError) {
+                console.error(`❌ Error during Claude enhancement for article ${article.id}:`, enhancementError);
+              }
+            }
+          }
+
           results.push({
             article_id: article.id,
             title: article.title,

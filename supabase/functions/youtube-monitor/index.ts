@@ -189,7 +189,13 @@ serve(async (req) => {
               strategic_value: previewData.strategic_value,
               strategic_fit: previewData.strategic_fit,
               status: 'pending',
-              created_at: new Date().toISOString()
+              created_at: new Date().toISOString(),
+              // Add YouTube metadata
+              youtube_upload_date: video.published_at,
+              youtube_thumbnail_url: video.snippet?.thumbnails?.medium?.url || video.snippet?.thumbnails?.default?.url,
+              youtube_view_count: video.views,
+              youtube_data_fetched_at: new Date().toISOString(),
+              video_duration: video.duration
             })
             .select()
             .single()
@@ -349,7 +355,13 @@ async function processAllChannelsForPreview(supabase: any, customerId: string, u
               strategic_value: previewData.strategic_value,
               strategic_fit: previewData.strategic_fit,
               status: 'pending',
-              created_at: new Date().toISOString()
+              created_at: new Date().toISOString(),
+              // Add YouTube metadata
+              youtube_upload_date: video.published_at,
+              youtube_thumbnail_url: video.snippet?.thumbnails?.medium?.url || video.snippet?.thumbnails?.default?.url,
+              youtube_view_count: video.views,
+              youtube_data_fetched_at: new Date().toISOString(),
+              video_duration: video.duration
             })
             .select()
             .single()

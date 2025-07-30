@@ -5,7 +5,8 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const queryString = searchParams.toString();
     
-    const response = await fetch(`/api/youtube/youtube/v3/search?${queryString}`, {
+    // Forward to actual YouTube API
+    const response = await fetch(`https://www.googleapis.com/youtube/v3/search?${queryString}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -38,7 +39,8 @@ export async function POST(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const queryString = searchParams.toString();
     
-    const response = await fetch(`/api/youtube/youtube/v3/search?${queryString}`, {
+    // Forward to actual YouTube API
+    const response = await fetch(`https://www.googleapis.com/youtube/v3/search?${queryString}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
