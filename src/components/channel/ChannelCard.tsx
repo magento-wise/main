@@ -514,58 +514,87 @@ const ChannelCard = ({
       customer_id: channel.customer_id,
       time_range_days: days,
       channel_name: channel.channel_name,
-      estimatedVideos: estimatedVideos
+      estimatedVideos: estimatedVideos,
+      user_id: user?.id
     });
 
-    const { data, error } = await supabase.functions.invoke('process-historical-videos', {
-      body: {
-        channel_id: channel.channel_id,
-        customer_id: channel.customer_id,
-        time_range_days: days,
-        channel_name: channel.channel_name,
-        batch_mode: true,
-        max_videos_per_batch: 10,
-        user_id: user?.id // Add user_id parameter
+    try {
+      const { data, error } = await supabase.functions.invoke('process-historical-videos', {
+        body: {
+          channel_id: channel.channel_id,
+          customer_id: channel.customer_id,
+          time_range_days: days,
+          channel_name: channel.channel_name,
+          batch_mode: true,
+          max_videos_per_batch: 10,
+          user_id: user?.id // Add user_id parameter
+        }
+      });
+
+      console.log('📊 Process response:', { data, error });
+
+      if (error) {
+        console.error('Historical processing error:', error);
+        console.error('Error details:', {
+          message: error.message,
+          status: error.status,
+          details: error.details
+        });
+        
+        // Update processing status with error
+        setProcessingStatus({
+          lastRange: timeRangeLabel,
+          lastProcessedAt: new Date().toISOString(),
+          videosProcessed: 0,
+          status: 'failed',
+          errorMessage: error.message || 'Unknown error occurred'
+        });
+        
+        // Show detailed error toast
+        toast({
+          title: "Processing Error",
+          description: `Error: ${error.message || 'Unknown error'}. Please check the console for details.`,
+          variant: "destructive",
+          duration: 10000
+        });
+        
+        throw new Error(error.message || "Failed to process historical videos. Please try again.");
       }
-    });
 
-    console.log('📊 Process response:', { data, error });
-
-    if (error) {
-      console.error('Historical processing error:', error);
-      // Update processing status with error
-      setProcessingStatus({
+      // Update processing status with success
+      const newStatus: ProcessingStatus = {
         lastRange: timeRangeLabel,
         lastProcessedAt: new Date().toISOString(),
-        videosProcessed: 0,
-        status: 'failed',
-        errorMessage: error.message
-      });
-      throw new Error(error.message || "Failed to process historical videos. Please try again.");
-    }
+        videosProcessed: data.processed_count || 0,
+        status: 'completed'
+      };
+      setProcessingStatus(newStatus);
 
-    // Update processing status with success
-    const newStatus: ProcessingStatus = {
-      lastRange: timeRangeLabel,
-      lastProcessedAt: new Date().toISOString(),
-      videosProcessed: data.processed_count || 0,
-      status: 'completed'
-    };
-    setProcessingStatus(newStatus);
+      console.log('✅ Processing completed:', data);
+      
+      if (data.processed_count === 0) {
+        toast({
+          title: "No Videos Processed",
+          description: data.message || "No videos met the processing criteria.",
+          variant: "default"
+        });
+      } else {
+        toast({
+          title: "Processing Complete",
+          description: `Successfully processed ${data.processed_count} videos from ${channel.channel_name}`,
+          variant: "default"
+        });
+      }
 
-    console.log('✅ Processing completed:', data);
-    
-    if (data.processed_count === 0) {
+    } catch (error: any) {
+      console.error('❌ Processing failed with exception:', error);
       toast({
-        title: "No Videos Found",
-        description: `No new videos found in ${timeRangeLabel} for ${channel.channel_name}. Videos may already be processed or channel may not have videos in this timeframe.`,
-        variant: "destructive"
+        title: "Processing Failed",
+        description: `Exception: ${error.message || 'Unknown error occurred'}`,
+        variant: "destructive",
+        duration: 10000
       });
-    } else {
-      toast({
-        title: "Processing Complete!",
-        description: `Successfully created ${data.processed_count} article previews from ${channel.channel_name}`,
-      });
+      throw error;
     }
   };
 
