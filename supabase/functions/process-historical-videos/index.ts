@@ -136,64 +136,48 @@ serve(async (req) => {
     // Filter out already processed videos
     const newVideos = videoItems.filter((video: any) => !existingVideoIds.has(video.id.videoId));
 
-    console.log(`📊 Video filtering results: ${videoItems.length} total found, ${existingVideoIds.size} already processed, ${newVideos.length} new videos`);
-    
+    console.log(`📊 Video filtering results: ${videoItems.length} total, ${newVideos.length} new videos`);
+
     if (newVideos.length === 0) {
       return new Response(
         JSON.stringify({ 
           success: true, 
           processed_count: 0,
-          total_videos_found: videoItems.length,
-          already_processed: existingVideoIds.size,
-          message: videoItems.length === 0 
-            ? `No videos found for ${channel_name} in the selected time range. The channel may have no recent videos or the API may have restrictions.`
-            : `All ${videoItems.length} videos from ${channel_name} have already been processed.`
+          total_videos_found: 0,
+          message: 'No new videos found to process'
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // Get YouTube duration settings from database for filtering
-    const { data: settingsData, error: settingsError } = await supabaseClient
-      .from('system_controls')
-      .select('setting_key, setting_value')
-      .in('setting_key', [
-        'youtube_min_duration_seconds',
-        'youtube_shorts_max_duration_seconds', 
-        'youtube_max_duration_seconds',
-        'youtube_exclude_shorts'
-      ]);
+    // Get customer strategy settings and user_id - FIXED: Handle null user_id
+    const { data: customer } = await supabaseClient
+      .from('customers')
+      .select('strategy_settings, brand_settings, user_id')
+      .eq('id', customer_id)
+      .single();
 
-    // Set up duration filtering settings
-    const durationSettings = {
-      minDuration: 240, // 4 minutes default
-      shortsMaxDuration: 60, // 60 seconds default  
-      maxDuration: 7200, // 2 hours default
-      excludeShorts: false
-    };
-
-    if (settingsData && !settingsError) {
-      settingsData.forEach((setting: any) => {
-        switch (setting.setting_key) {
-          case 'youtube_min_duration_seconds':
-            durationSettings.minDuration = parseInt(String(setting.setting_value));
-            break;
-          case 'youtube_shorts_max_duration_seconds':
-            durationSettings.shortsMaxDuration = parseInt(String(setting.setting_value));
-            break;
-          case 'youtube_max_duration_seconds':
-            durationSettings.maxDuration = parseInt(String(setting.setting_value));
-            break;
-          case 'youtube_exclude_shorts':
-            durationSettings.excludeShorts = String(setting.setting_value) === 'true';
-            break;
-        }
-      });
+    if (!customer) {
+      throw new Error(`Customer not found with ID: ${customer_id}`);
     }
 
-    console.log(`📋 Duration filtering settings:`, durationSettings);
+    // FIXED: Ensure we have a valid user_id
+    const actualUserId = customer?.user_id || user_id;
+    if (!actualUserId) {
+      throw new Error('No valid user_id found. Please ensure the customer has a user_id or provide user_id in the request.');
+    }
 
-    // Parse ISO 8601 duration format (PT1M30S = 1 minute 30 seconds)
+    console.log(`👤 Using user_id: ${actualUserId} for processing`);
+
+    // Duration filtering settings
+    const durationSettings = {
+      minDuration: 8 * 60, // 8 minutes in seconds
+      maxDuration: 0, // 0 means no maximum
+      excludeShorts: true,
+      shortsMaxDuration: 60 // 1 minute for shorts
+    };
+
+    // Parse duration from YouTube format (PT4M13S)
     function parseDuration(duration: string): number {
       const matches = duration.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
       if (!matches) return 0;
@@ -322,13 +306,6 @@ serve(async (req) => {
     const detailsData = await detailsResponse.json();
     const videoDetails = detailsData.items || [];
 
-    // Get customer strategy settings and user_id
-    const { data: customer } = await supabaseClient
-      .from('customers')
-      .select('strategy_settings, brand_settings, user_id')
-      .eq('id', customer_id)
-      .single();
-
     const strategyContext = customer?.strategy_settings 
       ? JSON.stringify(customer.strategy_settings) 
       : 'Focus on creating valuable, authoritative content';
@@ -351,53 +328,101 @@ serve(async (req) => {
         'japanese': 'Japanese',
         'korean': 'Korean',
         'arabic': 'Arabic',
-        'עברית': 'Hebrew' // Native Hebrew name
+        'hindi': 'Hindi',
+        'dutch': 'Dutch',
+        'swedish': 'Swedish',
+        'norwegian': 'Norwegian',
+        'danish': 'Danish',
+        'finnish': 'Finnish',
+        'polish': 'Polish',
+        'czech': 'Czech',
+        'hungarian': 'Hungarian',
+        'romanian': 'Romanian',
+        'bulgarian': 'Bulgarian',
+        'croatian': 'Croatian',
+        'serbian': 'Serbian',
+        'slovak': 'Slovak',
+        'slovenian': 'Slovenian',
+        'estonian': 'Estonian',
+        'latvian': 'Latvian',
+        'lithuanian': 'Lithuanian',
+        'greek': 'Greek',
+        'turkish': 'Turkish',
+        'ukrainian': 'Ukrainian',
+        'belarusian': 'Belarusian',
+        'moldovan': 'Moldovan',
+        'georgian': 'Georgian',
+        'armenian': 'Armenian',
+        'azerbaijani': 'Azerbaijani',
+        'kazakh': 'Kazakh',
+        'uzbek': 'Uzbek',
+        'kyrgyz': 'Kyrgyz',
+        'tajik': 'Tajik',
+        'turkmen': 'Turkmen',
+        'mongolian': 'Mongolian',
+        'vietnamese': 'Vietnamese',
+        'thai': 'Thai',
+        'lao': 'Lao',
+        'cambodian': 'Cambodian',
+        'burmese': 'Burmese',
+        'malay': 'Malay',
+        'indonesian': 'Indonesian',
+        'filipino': 'Filipino',
+        'tamil': 'Tamil',
+        'telugu': 'Telugu',
+        'kannada': 'Kannada',
+        'malayalam': 'Malayalam',
+        'bengali': 'Bengali',
+        'urdu': 'Urdu',
+        'punjabi': 'Punjabi',
+        'gujarati': 'Gujarati',
+        'marathi': 'Marathi',
+        'odia': 'Odia',
+        'assamese': 'Assamese',
+        'manipuri': 'Manipuri',
+        'konkani': 'Konkani',
+        'sanskrit': 'Sanskrit',
+        'sinhala': 'Sinhala',
+        'nepali': 'Nepali',
+        'dzongkha': 'Dzongkha',
+        'tibetan': 'Tibetan',
+        'myanmar': 'Myanmar',
+        'khmer': 'Khmer'
       };
       return langMap[lang.toLowerCase()] || lang;
     };
-    
-    const normalizedLanguage = normalizeLanguage(language);
-    console.log(`🌐 Language setting: ${language} → ${normalizedLanguage}`);
-    
-    const actualUserId = customer?.user_id;
 
+    const normalizedLanguage = normalizeLanguage(language);
+
+    // Process each video
     const processedPreviews = [];
 
-    // Process each video (limited by batch size)
     for (const video of videoDetails) {
       try {
-        console.log(`Generating preview for: ${video.snippet.title}`);
+        console.log(`Processing video: ${video.snippet.title}`);
 
-        // Create AI prompt for preview generation
-        const previewPrompt = `
-You are an expert content strategist. Create a compelling article preview based on this YouTube video:
+        // Create preview prompt
+        const previewPrompt = `Analyze this YouTube video and create an article preview in ${normalizedLanguage}.
 
-Video Title: ${video.snippet.title}
-Channel: ${channel_name}
-Description: ${video.snippet.description?.substring(0, 500)}...
-Views: ${video.statistics?.viewCount || 'N/A'}
-Duration: ${video.contentDetails?.duration || 'N/A'}
+Video Information:
+- Title: ${video.snippet.title}
+- Description: ${video.snippet.description?.substring(0, 500) || 'No description available'}
+- Channel: ${channel_name}
+- Duration: ${video.contentDetails?.duration || 'Unknown'}
+- Views: ${video.statistics?.viewCount || 'Unknown'}
+- Likes: ${video.statistics?.likeCount || 'Unknown'}
 
-Create a strategic article preview with:
-1. A compelling suggested title (different from video title)
-2. A 2-3 sentence summary of the key insights
-3. Strategic value explanation (why this matters for the audience)
-4. Strategic fit assessment (how this aligns with content goals)
+Strategy Context: ${strategyContext}
 
-Content Strategy Context: ${strategyContext}
-
-IMPORTANT: Write the entire response in ${normalizedLanguage}. All text fields should be in ${normalizedLanguage}.
-
-Respond in this exact JSON format:
+Please provide a JSON response with the following structure:
 {
-  "suggested_title": "Your compelling article title here in ${normalizedLanguage}",
-  "summary": "2-3 sentence summary of key insights in ${normalizedLanguage}",
-  "strategic_value": "Why this content matters for the audience in ${normalizedLanguage}",
-  "strategic_fit": "How this aligns with content strategy goals in ${normalizedLanguage}"
+  "suggested_title": "SEO-optimized article title",
+  "summary": "2-3 sentence summary of the video content",
+  "strategic_value": "How this content provides value to the target audience",
+  "strategic_fit": "How this content aligns with the overall content strategy"
 }
 
-Generate only the JSON response, no other text.
-`;
+Write all content in ${normalizedLanguage}.`;
 
         // Generate preview using OpenAI
         const response = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -446,13 +471,13 @@ Generate only the JSON response, no other text.
           };
         }
 
-        // Insert article preview
+        // Insert article preview - FIXED: Use actualUserId which is now guaranteed to be valid
         const { data: preview, error: previewError } = await supabaseClient
           .from('article_previews')
           .insert({
-            user_id: actualUserId,
-            customer_id: customer_id, // Add the missing customer_id
-            video_id: video.id, // This is the YouTube video ID from the details API
+            user_id: actualUserId, // This is now guaranteed to be valid
+            customer_id: customer_id,
+            video_id: video.id,
             channel_name: channel_name,
             video_title: video.snippet.title,
             video_url: `https://www.youtube.com/watch?v=${video.id}`,
