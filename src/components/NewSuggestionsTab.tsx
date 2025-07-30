@@ -74,7 +74,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
       console.log('🔍 NewSuggestionsTab: All previews in DB:', allPreviews?.length, 'error:', allPreviewsError);
       console.log('🔍 NewSuggestionsTab: Sample previews:', allPreviews?.slice(0, 3));
 
-      // Updated query to include both pending previews and approved previews waiting for generation
+      // Query only pending previews - approved previews should not be shown here
       const { data, error } = await supabase
         .from('article_previews')
         .select(`
@@ -102,31 +102,20 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
           moved_to_generation_at
         `)
         .eq('user_id', currentUser?.id)
-        .or('status.eq.pending,status.eq.approved')
+        .eq('status', 'pending')
         .order('created_at', { ascending: false });
 
       console.log('🔍 NewSuggestionsTab: Query result - data:', data?.length, 'error:', error);
 
       if (error) throw error;
 
-      // Filter out approved previews that already have generated articles
+      // Only show pending previews - approved previews should not be shown here
       const filteredData = (data as ArticlePreview[]).filter(preview => {
-        // Include all pending previews
-        if (preview.status === 'pending') {
-          return true;
-        }
-        
-        // For approved previews, only include those that don't have a generated article yet
-        if (preview.status === 'approved') {
-          return !preview.generation_article_id;
-        }
-        
-        return false;
+        // Only include pending previews
+        return preview.status === 'pending';
       });
 
       console.log('🔍 NewSuggestionsTab: Filtered data:', filteredData.length);
-      console.log('🔍 NewSuggestionsTab: Sample statuses:', filteredData.slice(0, 3).map(p => ({ id: p.id, status: p.status, generation_article_id: p.generation_article_id })));
-      console.log('🔍 NewSuggestionsTab: All statuses:', filteredData.map(p => ({ id: p.id, status: p.status, generation_article_id: p.generation_article_id })));
 
       // NOTE: Removed YouTube API calls to avoid dependency on invalid API keys
       // The system will work with existing YouTube data or use fallback thumbnails
@@ -556,13 +545,9 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                             <Check className="w-4 h-4" />
                             <span className="text-sm font-medium">Article Complete - Moving to next stage...</span>
                           </div>
-                        ) : (preview.status === 'pending' || (preview.status === 'approved' && !preview.generation_article_id)) ? (
-                          // Show normal action buttons for pending previews or approved without generation
-                          <>
-                            {/* Debug: Show that we're in the pending section */}
-                            <div className="text-xs text-green-400 mb-2 w-full text-center">
-                              DEBUG: Showing buttons for {preview.status} status
-                            </div>
+                                ) : preview.status === 'pending' ? (
+          // Show normal action buttons for pending previews only
+          <>
                             <Button
                               onClick={() => approveMutation.mutate(preview.id)}
                               disabled={approvingId === preview.id}
@@ -608,9 +593,6 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                           // Show fallback for other statuses
                           <div className="text-center text-gray-400 py-2">
                             <span className="text-sm">Status: {preview.status}</span>
-                            <div className="text-xs text-red-400 mt-1">
-                              DEBUG: Not showing buttons - status: {preview.status}, has generation: {preview.generation_article_id ? 'Yes' : 'No'}
-                            </div>
                           </div>
                         )}
                       </div>
