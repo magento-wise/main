@@ -1384,25 +1384,58 @@ const AuthorityDashboard = () => {
                 // Find items with video_id but missing or broken thumbnails
                 const itemsWithMissingThumbnails = allItems.filter(item => item.video_id && (!item.featured_image_url || item.featured_image_url === null));
 
-                // Force refresh images by updating src attributes to try different YouTube thumbnail qualities
-                setTimeout(() => {
-                  const images = document.querySelectorAll('img[src*="youtube.com"]');
-                  images.forEach((img: any) => {
-                    const videoId = img.src.match(/\/vi\/([^\/]+)\//)?.[1];
-                    if (videoId) {
-                      // Try different YouTube thumbnail qualities: maxresdefault, hqdefault, mqdefault, sddefault
-                      const qualities = ['maxresdefault', 'hqdefault', 'mqdefault', 'sddefault'];
-                      const currentQuality = img.src.match(/\/([^.]+)\.jpg/)?.[1];
-                      const currentIndex = qualities.indexOf(currentQuality);
-                      const nextQuality = qualities[currentIndex + 1] || qualities[0];
-                      img.src = `https://img.youtube.com/vi/${videoId}/${nextQuality}.jpg`;
-                    }
+                // Enhanced thumbnail refresh with better feedback
+                if (itemsWithMissingThumbnails.length > 0) {
+                  toast({
+                    title: "Refreshing Data",
+                    description: `Content dashboard refreshed. Found ${itemsWithMissingThumbnails.length} items with missing thumbnails. Attempting to fix...`,
                   });
-                }, 500);
-                toast({
-                  title: "Refreshing Data",
-                  description: `Content dashboard refreshed. ${itemsWithMissingThumbnails.length > 0 ? `Attempting to fix ${itemsWithMissingThumbnails.length} missing thumbnails...` : 'All thumbnails look good!'}`
-                });
+
+                  // Improved thumbnail refresh logic
+                  setTimeout(() => {
+                    const images = document.querySelectorAll('img[src*="youtube.com"]');
+                    let fixedCount = 0;
+                    
+                    images.forEach((img: any) => {
+                      const videoId = img.src.match(/\/vi\/([^\/]+)\//)?.[1];
+                      if (videoId) {
+                        // Try different YouTube thumbnail qualities: maxresdefault, hqdefault, mqdefault, sddefault
+                        const qualities = ['maxresdefault', 'hqdefault', 'mqdefault', 'sddefault'];
+                        const currentQuality = img.src.match(/\/([^.]+)\.jpg/)?.[1];
+                        const currentIndex = qualities.indexOf(currentQuality);
+                        const nextQuality = qualities[currentIndex + 1] || qualities[0];
+                        
+                        // Test if the new quality works before updating
+                        const newUrl = `https://img.youtube.com/vi/${videoId}/${nextQuality}.jpg`;
+                        const testImg = new Image();
+                        testImg.onload = () => {
+                          img.src = newUrl;
+                          fixedCount++;
+                        };
+                        testImg.onerror = () => {
+                          // Try next quality if this one fails
+                          const nextIndex = (currentIndex + 2) % qualities.length;
+                          const fallbackUrl = `https://img.youtube.com/vi/${videoId}/${qualities[nextIndex]}.jpg`;
+                          img.src = fallbackUrl;
+                        };
+                        testImg.src = newUrl;
+                      }
+                    });
+
+                    // Show final results after a delay
+                    setTimeout(() => {
+                      toast({
+                        title: "Thumbnail Refresh Complete",
+                        description: `Attempted to fix ${itemsWithMissingThumbnails.length} missing thumbnails. Check the Thumbnail Manager in DevTools for detailed results.`,
+                      });
+                    }, 2000);
+                  }, 500);
+                } else {
+                  toast({
+                    title: "Refreshing Data",
+                    description: "Content dashboard refreshed. All thumbnails look good!"
+                  });
+                }
               }} variant="outline" size="sm" className="border-white/30 text-white hover:bg-white/10">
                 <RefreshCw className="w-4 h-4" />
               </Button>

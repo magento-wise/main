@@ -15,6 +15,7 @@ import WordPressPostTester from '@/components/dev-tools/WordPressPostTester';
 import SecurityCheckPage from '@/components/security/SecurityCheckPage';
 import DeveloperOnlyFeature from '@/components/social/DeveloperOnlyFeature';
 import { ProcessingDiagnostics } from '@/components/dev-tools/ProcessingDiagnostics';
+import { ThumbnailManager } from '@/components/thumbnail/ThumbnailManager';
 
 interface ConnectionResult {
   success: boolean;
@@ -220,6 +221,9 @@ const DevTools = () => {
 
           {/* NEW: WordPress POST Tester */}
           <WordPressPostTester />
+
+          {/* Thumbnail Manager */}
+          <ThumbnailManager />
 
           {/* WordPress Simple Connection Test */}
           <Card className="bg-gray-800/50 backdrop-blur-md border-gray-700">
