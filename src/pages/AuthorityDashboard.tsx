@@ -1290,7 +1290,7 @@ const AuthorityDashboard = () => {
   return (
     <TooltipProvider>
       <div className="min-h-screen transition-all duration-300 p-6 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900">
-      <div className="max-w-[1440px] mx-auto space-y-6">
+      <div className="w-full space-y-6">
         
         {/* Header */}
         <div className="flex items-center justify-between">

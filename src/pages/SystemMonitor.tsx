@@ -241,7 +241,7 @@ const SystemMonitor = () => {
       />
 
       <main className="flex-1 p-6">
-        <div className="max-w-7xl mx-auto space-y-6">
+        <div className="w-full space-y-6">
           {/* Owner-only WordPress Reset Section */}
           <OwnerControls isOwner={isOwner} />
 

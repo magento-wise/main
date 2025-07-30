@@ -141,7 +141,7 @@ const Channels = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 px-4 py-6 lg:px-6 xl:px-8">
-      <div className="max-w-[1440px] mx-auto w-full">
+      <div className="w-full">
         <div className="mb-8 lg:mb-10">
           <div className="flex items-center gap-4 mb-3">
             <h1 className="text-2xl lg:text-3xl font-bold text-white">Channel Manager</h1>
