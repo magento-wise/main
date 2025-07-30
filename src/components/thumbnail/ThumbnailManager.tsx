@@ -74,18 +74,18 @@ export const ThumbnailManager = () => {
       }
 
       // Fetch articles and previews with video data
+      // Note: articles table doesn't have youtube_thumbnail_url, so we'll get video info through previews
       const [articlesResult, previewsResult] = await Promise.all([
         supabase
           .from('articles')
           .select(`
             id,
-            video_id,
             title,
             featured_image_url,
-            youtube_thumbnail_url
+            preview_id
           `)
           .eq('customer_id', customer.id)
-          .not('video_id', 'is', null),
+          .not('preview_id', 'is', null),
         supabase
           .from('article_previews')
           .select(`
@@ -102,12 +102,25 @@ export const ThumbnailManager = () => {
       if (articlesResult.error) throw articlesResult.error;
       if (previewsResult.error) throw previewsResult.error;
 
+      // Create a map of preview data for articles
+      const previewMap = new Map(
+        (previewsResult.data || []).map(preview => [preview.id, preview])
+      );
+
       const allItems: ThumbnailItem[] = [
-        ...(articlesResult.data || []).map(item => ({
-          ...item,
-          title: item.title,
-          type: 'article' as const
-        })),
+        // Articles with their linked preview data
+        ...(articlesResult.data || []).map(article => {
+          const linkedPreview = previewMap.get(article.preview_id);
+          return {
+            id: article.id,
+            video_id: linkedPreview?.video_id || '',
+            title: article.title,
+            featured_image_url: article.featured_image_url,
+            youtube_thumbnail_url: linkedPreview?.youtube_thumbnail_url,
+            type: 'article' as const
+          };
+        }).filter(item => item.video_id), // Only include articles with video data
+        // Direct previews
         ...(previewsResult.data || []).map(item => ({
           ...item,
           title: item.suggested_title,
@@ -190,15 +203,25 @@ export const ThumbnailManager = () => {
         if (thumbnailUrl) {
           // Update database with new thumbnail URL
           if (item.type === 'article') {
-            const { error } = await supabase
+            // For articles, we need to update the linked preview's thumbnail
+            // First get the article's preview_id
+            const { data: article } = await supabase
               .from('articles')
-              .update({ 
-                youtube_thumbnail_url: thumbnailUrl,
-                updated_at: new Date().toISOString()
-              })
-              .eq('id', item.id);
+              .select('preview_id')
+              .eq('id', item.id)
+              .single();
 
-            if (error) throw error;
+            if (article?.preview_id) {
+              const { error } = await supabase
+                .from('article_previews')
+                .update({ 
+                  youtube_thumbnail_url: thumbnailUrl,
+                  updated_at: new Date().toISOString()
+                })
+                .eq('id', article.preview_id);
+
+              if (error) throw error;
+            }
           } else {
             const { error } = await supabase
               .from('article_previews')
