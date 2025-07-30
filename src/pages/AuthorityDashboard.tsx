@@ -1351,7 +1351,7 @@ const AuthorityDashboard = () => {
                   <ProcessingIndicator isProcessing={processingStatus[stage.id]} size="sm" className="absolute top-2 right-2" />
                   {/* Pipeline Stage Indicator - Only for owner */}
                   <PipelineStageIndicator stage={stage.id} />
-                </div>
+                </div>;
             })}
           </div>
         </div>
@@ -1835,15 +1835,11 @@ const AuthorityDashboard = () => {
           
           <ScrollArea className="h-[60vh] mt-4">
             <div className="prose prose-slate prose-invert max-w-none">
-              {reviewArticle?.content ? (
-                <div className="text-slate-300 leading-relaxed whitespace-pre-line" dangerouslySetInnerHTML={createSafeHTML(reviewArticle.content?.replace(/\n\n/g, '</p><p>')?.replace(/^/, '<p>')?.replace(/$/, '</p>') || '')} />
-              ) : (
-                <div className="text-center py-12 text-slate-400">
+              {reviewArticle?.content ? <div className="text-slate-300 leading-relaxed whitespace-pre-line" dangerouslySetInnerHTML={createSafeHTML(reviewArticle.content?.replace(/\n\n/g, '</p><p>')?.replace(/^/, '<p>')?.replace(/$/, '</p>') || '')} /> : <div className="text-center py-12 text-slate-400">
                   <FileText className="w-12 h-12 mx-auto mb-4 opacity-50" />
                   <p>No content available yet.</p>
                   <p className="text-sm mt-2">The article is still being generated.</p>
-                </div>
-              )}
+                </div>}
             </div>
           </ScrollArea>
 
@@ -1917,43 +1913,26 @@ const AuthorityDashboard = () => {
             </DialogTitle>
           </DialogHeader>
           
-          {bannerViewModal.article && (
-            <div className="space-y-4">
-              {bannerViewModal.article.featured_image_url ? (
-                <div className="relative">
-                  <img 
-                    src={bannerViewModal.article.featured_image_url} 
-                    alt={`Banner for ${bannerViewModal.article.title}`} 
-                    className="w-full h-auto rounded-lg border border-white/10" 
-                    onError={e => {
-                      e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDQwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjQwMCIgaGVpZ2h0PSIyMDAiIGZpbGw9IiMzNzM3MzciLz48dGV4dCB4PSIyMDAiIHk9IjEwMCIgZmlsbD0iIzk5OTk5OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZG9taW5hbnQtYmFzZWxpbmU9Im1pZGRsZSI+Tm8gSW1hZ2UgQXZhaWxhYmxlPC90ZXh0Pjwvc3ZnPgo=';
-                    }} 
-                  />
-                </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center p-12 border-2 border-dashed border-white/20 rounded-lg">
+          {bannerViewModal.article && <div className="space-y-4">
+              {bannerViewModal.article.featured_image_url ? <div className="relative">
+                  <img src={bannerViewModal.article.featured_image_url} alt={`Banner for ${bannerViewModal.article.title}`} className="w-full h-auto rounded-lg border border-white/10" onError={e => {
+              e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDQwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjQwMCIgaGVpZ2h0PSIyMDAiIGZpbGw9IiMzNzM3MzciLz48dGV4dCB4PSIyMDAiIHk9IjEwMCIgZmlsbD0iIzk5OTk5OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZG9taW5hbnQtYmFzZWxpbmU9Im1pZGRsZSI+Tm8gSW1hZ2UgQXZhaWxhYmxlPC90ZXh0Pjwvc3ZnPgo=';
+            }} />
+                </div> : <div className="flex flex-col items-center justify-center p-12 border-2 border-dashed border-white/20 rounded-lg">
                   <Image className="w-12 h-12 text-gray-400 mb-4" />
                   <p className="text-white text-lg font-medium mb-2">No Banner Generated</p>
                   <p className="text-gray-400 text-center mb-4">
                     This article doesn't have a banner yet. Generate one to see it here.
                   </p>
-                  <ArticleBannerPreview 
-                    articleId={bannerViewModal.article.id} 
-                    articleTitle={bannerViewModal.article.title} 
-                    articleSummary={bannerViewModal.article.excerpt || ''} 
-                    channelName={bannerViewModal.article.channel_name} 
-                    onBannerGenerated={() => {
-                      // Real-time subscriptions will handle data updates automatically
-                      setBannerViewModal({
-                        isOpen: false,
-                        article: null
-                      });
-                    }} 
-                  />
-                </div>
-              )}
-            </div>
-          )}
+                  <ArticleBannerPreview articleId={bannerViewModal.article.id} articleTitle={bannerViewModal.article.title} articleSummary={bannerViewModal.article.excerpt || ''} channelName={bannerViewModal.article.channel_name} onBannerGenerated={() => {
+              // Real-time subscriptions will handle data updates automatically
+              setBannerViewModal({
+                isOpen: false,
+                article: null
+              });
+            }} />
+                </div>}
+            </div>}
         </DialogContent>
       </Dialog>
 
