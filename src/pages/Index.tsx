@@ -4,12 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import HeroSection from '@/components/sections/HeroSection';
-import FeaturesSection from '@/components/sections/FeaturesSection';
-import TestimonialsSection from '@/components/sections/TestimonialsSection';
-import ExamplesSection from '@/components/sections/ExamplesSection';
-import FAQSection from '@/components/sections/FAQSection';
-import Footer from '@/components/sections/Footer';
+import MinimalHeroSection from '@/components/sections/MinimalHeroSection';
 import CustomerDataDiagnostic from '@/components/CustomerDataDiagnostic';
 
 const Index = () => {
@@ -160,16 +155,7 @@ const Index = () => {
   // Only show the homepage content if user is not authenticated
   if (!user) {
     console.log('Showing homepage for non-authenticated user');
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-        <HeroSection />
-        <FeaturesSection />
-        <TestimonialsSection />
-        <ExamplesSection />
-        <FAQSection />
-        <Footer />
-      </div>
-    );
+    return <MinimalHeroSection />;
   }
 
   // Return loading while redirecting (this shouldn't be visible for long)

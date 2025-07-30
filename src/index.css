@@ -284,6 +284,22 @@
     --admin-accent-blue: 207 100% 56%; /* #2979FF blue */
     --admin-border: 0 0% 20%; /* #333333 */
     --admin-hover: 0 0% 15%; /* #262626 */
+
+    /* Homepage Design Tokens - Elegant & Minimal */
+    --hero-bg-start: 220 45% 6%; /* Deep navy blue */
+    --hero-bg-middle: 260 35% 15%; /* Deep purple */
+    --hero-bg-end: 220 45% 8%; /* Darker navy */
+    --hero-text-primary: 0 0% 98%; /* Pure white */
+    --hero-text-secondary: 220 15% 75%; /* Light blue-gray */
+    --hero-text-muted: 220 10% 55%; /* Muted blue-gray */
+    --hero-accent-blue: 217 91% 60%; /* Bright blue */
+    --hero-accent-purple: 263 67% 65%; /* Bright purple */
+    --hero-accent-green: 158 67% 55%; /* Bright green */
+    
+    /* Hero gradient stops */
+    --gradient-hero: linear-gradient(135deg, hsl(var(--hero-bg-start)) 0%, hsl(var(--hero-bg-middle)) 50%, hsl(var(--hero-bg-end)) 100%);
+    --gradient-text: linear-gradient(135deg, hsl(var(--hero-accent-green)) 0%, hsl(var(--hero-accent-blue)) 50%, hsl(var(--hero-accent-purple)) 100%);
+    --gradient-button: linear-gradient(135deg, hsl(var(--hero-accent-green)) 0%, hsl(var(--hero-accent-blue)) 100%);
   }
 }
 
@@ -493,6 +509,69 @@
   100% {
     transform: translateX(0);
     opacity: 1;
+  }
+}
+
+/* Hero section animations */
+@keyframes hero-fade-in {
+  0% {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-title-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(50px) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hero-subtitle-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-button-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes floating {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes gradient-shift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
   }
 }
 
