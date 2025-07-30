@@ -1,32 +1,29 @@
--- Check for pending article previews
+-- Check if there are any pending previews in the database
 SELECT 
   id,
-  video_id,
-  suggested_title,
+  video_title,
   status,
   created_at,
-  user_id,
-  customer_id
+  customer_id,
+  user_id
 FROM article_previews 
 WHERE status = 'pending'
-ORDER BY created_at DESC
-LIMIT 10;
+ORDER BY created_at DESC;
 
 -- Check all preview statuses
 SELECT 
-  status,
-  COUNT(*) as count
+  status, 
+  COUNT(*) as count 
 FROM article_previews 
-GROUP BY status
+GROUP BY status 
 ORDER BY count DESC;
 
--- Check recent previews with their status
+-- Check if there are any previews at all
 SELECT 
-  id,
-  video_id,
-  suggested_title,
-  status,
-  created_at
-FROM article_previews 
-ORDER BY created_at DESC
-LIMIT 20; 
+  COUNT(*) as total_previews
+FROM article_previews;
+
+-- Check if there are any articles
+SELECT 
+  COUNT(*) as total_articles
+FROM articles; 
