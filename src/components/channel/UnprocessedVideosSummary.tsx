@@ -27,36 +27,106 @@ const UnprocessedVideosSummary: React.FC<UnprocessedVideosSummaryProps> = ({
   const loadStats = async () => {
     setLoading(true);
     try {
+      // Get customer data to ensure we're working with the correct user
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('id, user_id')
+        .eq('id', customerId)
+        .single();
+
+      if (customerError) {
+        throw customerError;
+      }
+
       // Get all processed video IDs for this customer
-      const { data: processedVideos, error } = await supabase
+      const { data: processedVideos, error: processedError } = await supabase
         .from('article_previews')
         .select('video_id')
         .eq('customer_id', customerId)
         .not('video_id', 'is', null);
 
-      if (error) {
-        throw error;
+      if (processedError) {
+        throw processedError;
       }
 
       const processedVideoIds = new Set(processedVideos?.map(v => v.video_id) || []);
 
-      // For now, we'll simulate some stats since we don't have a direct videos table
-      // In a real implementation, you would get this from YouTube API or a videos table
-      const mockTotalVideos = 150; // Simulated total videos across all channels
-      const mockUnprocessedVideos = 37; // Simulated unprocessed videos
-      const mockPendingProcessing = 18; // Simulated videos pending processing
+      // Get user's YouTube channels to calculate real stats
+      const { data: userChannels, error: channelsError } = await supabase
+        .from('youtube_channels')
+        .select('channel_id, channel_name, video_count')
+        .eq('customer_id', customerId);
+
+      if (channelsError) {
+        throw channelsError;
+      }
+
+      // Calculate real stats based on user's channels
+      let totalVideos = 0;
+      let unprocessedVideos = 0;
+      let pendingProcessing = 0;
+
+      if (userChannels && userChannels.length > 0) {
+        // Calculate total videos across all user's channels
+        totalVideos = userChannels.reduce((sum, channel) => {
+          return sum + (channel.video_count || 0);
+        }, 0);
+
+        // Calculate processed videos from article_previews table
+        const { data: processedPreviews, error: processedError } = await supabase
+          .from('article_previews')
+          .select('video_id')
+          .eq('customer_id', customerId)
+          .not('video_id', 'is', null);
+
+        if (processedError) {
+          throw processedError;
+        }
+
+        const totalProcessed = processedPreviews?.length || 0;
+
+        // Calculate unprocessed videos (total - processed)
+        unprocessedVideos = Math.max(0, totalVideos - totalProcessed);
+
+        // Get pending previews for this user
+        const { data: pendingPreviews, error: previewsError } = await supabase
+          .from('article_previews')
+          .select('id, status')
+          .eq('customer_id', customerId)
+          .eq('status', 'pending');
+
+        if (!previewsError && pendingPreviews) {
+          pendingProcessing = pendingPreviews.length;
+        }
+      }
 
       setStats({
-        totalVideos: mockTotalVideos,
-        unprocessedVideos: mockUnprocessedVideos,
-        pendingProcessing: mockPendingProcessing
+        totalVideos,
+        unprocessedVideos,
+        pendingProcessing
       });
+
+      console.log('📊 UnprocessedVideosSummary - Real stats loaded:', {
+        customerId,
+        totalVideos,
+        unprocessedVideos,
+        pendingProcessing,
+        userChannelsCount: userChannels?.length || 0
+      });
+
     } catch (error: any) {
       console.error('Error loading unprocessed videos stats:', error);
       toast({
         title: "Error loading stats",
         description: error.message,
         variant: "destructive"
+      });
+      
+      // Set safe fallback values
+      setStats({
+        totalVideos: 0,
+        unprocessedVideos: 0,
+        pendingProcessing: 0
       });
     } finally {
       setLoading(false);
@@ -113,8 +183,8 @@ const UnprocessedVideosSummary: React.FC<UnprocessedVideosSummaryProps> = ({
     }
   };
 
-  if (stats.unprocessedVideos === 0 && stats.pendingProcessing === 0) {
-    return null; // Don't show anything if no unprocessed videos
+  if (stats.totalVideos === 0) {
+    return null; // Don't show anything if user has no channels/videos
   }
 
   return (
