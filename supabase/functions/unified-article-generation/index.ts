@@ -433,16 +433,40 @@ Provide the complete article content now.`;
   console.log(`✅ Using simplified prompt system`);
   console.log(`🔧 Applied user settings: ${Object.keys(userStrategySettings).length} settings found`);
 
-  const openaiApiKey = Deno.env.get('OPENAI_API_KEY');
-  if (!openaiApiKey) {
-    throw new Error('OpenAI API key not configured');
+  // Fetch API keys from database tables
+  const { data: openaiKeys, error: openaiError } = await supabaseClient
+    .from('openai_api_keys')
+    .select('api_key, status, model_preference')
+    .eq('user_id', user_id)
+    .eq('status', 'active')
+    .limit(1);
+
+  const { data: googleKeys, error: googleError } = await supabaseClient
+    .from('google_api_keys')
+    .select('api_key, status, model_preference')
+    .eq('user_id', user_id)
+    .eq('status', 'active')
+    .limit(1);
+
+  console.log('🔍 API keys query result:', {
+    openai: { data: openaiKeys, error: openaiError },
+    google: { data: googleKeys, error: googleError }
+  });
+
+  // Use OpenAI key first, fallback to Google, then to environment variable
+  let apiKey = openaiKeys?.[0]?.api_key || googleKeys?.[0]?.api_key || Deno.env.get('OPENAI_API_KEY');
+  
+  if (!apiKey) {
+    throw new Error('No API key found in database or environment');
   }
+
+  console.log('🔑 Using API key:', apiKey.substring(0, 10) + '...');
 
   // Generate article content using OpenAI with the hierarchical prompt
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${openaiApiKey}`,
+      'Authorization': `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
