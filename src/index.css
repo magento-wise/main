@@ -746,3 +746,55 @@
   background: #1A1A1A !important;
   border: 2px solid #3B82F6 !important;
 }
+
+/* Responsive Grid Classes for Wide Screens */
+.grid-cols-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.grid-cols-6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+/* Extra Large Screen Breakpoints */
+@media (min-width: 1600px) {
+  .grid-cols-3xl-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  
+  .grid-cols-3xl-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  
+  .grid-cols-3xl-6 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1920px) {
+  .grid-cols-4xl-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  
+  .grid-cols-4xl-6 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  
+  .grid-cols-4xl-7 {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 2560px) {
+  .grid-cols-5xl-6 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  
+  .grid-cols-5xl-7 {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  
+  .grid-cols-5xl-8 {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}

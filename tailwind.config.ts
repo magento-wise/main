@@ -8,6 +8,8 @@ export default {
 		"./components/**/*.{ts,tsx}",
 		"./app/**/*.{ts,tsx}",
 		"./src/**/*.{ts,tsx}",
+		"./index.html",
+		"./src/**/*.{js,ts,jsx,tsx}",
 	],
 	prefix: "",
 	theme: {
@@ -200,6 +202,12 @@ export default {
 			animationDelay: {
 				'300': '300ms',
 				'600': '600ms'
+			},
+			screens: {
+				'xs': '475px',
+				'3xl': '1600px',
+				'4xl': '1920px',
+				'5xl': '2560px',
 			}
 		}
 	},
