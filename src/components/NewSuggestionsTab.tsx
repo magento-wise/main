@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ChevronDown, ChevronUp, Play, Clock, Calendar, Check, X, Zap, Upload, RotateCcw } from 'lucide-react';
+import { ChevronDown, ChevronUp, Play, Clock, Calendar, Check, X, Zap, Upload, RotateCcw, Copy, Clipboard } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatVideoDuration } from '@/utils/timeFormat';
 import { BulkSelectionProvider } from '@/contexts/BulkSelectionContext';
@@ -265,6 +265,18 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
     setExpandedCards(newExpanded);
   };
 
+  const copyPreviewId = async (previewId: string) => {
+    try {
+      await navigator.clipboard.writeText(previewId);
+      toast.success('Preview ID copied to clipboard!', {
+        description: 'You can now use this ID in the Manual Article Generator'
+      });
+    } catch (error) {
+      console.error('Failed to copy preview ID:', error);
+      toast.error('Failed to copy Preview ID');
+    }
+  };
+
   const formatDuration = (duration: string) => {
     return formatVideoDuration(duration);
   };
@@ -394,9 +406,14 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                               e.currentTarget.src = `https://img.youtube.com/vi/${preview.video_id}/hqdefault.jpg`;
                             }}
                           />
-                          <div className="absolute top-2 right-2 bg-blue-500 text-white text-xs px-2 py-1 rounded-full">
+                          <button
+                            onClick={() => window.open(`https://www.youtube.com/watch?v=${preview.video_id}`, '_blank')}
+                            className="absolute top-2 right-2 bg-blue-500 hover:bg-blue-600 text-white text-xs px-2 py-1 rounded-full transition-colors duration-200 cursor-pointer flex items-center gap-1"
+                            title="Click to open YouTube video"
+                          >
+                            <Play className="h-3 w-3" />
                             YouTube
-                          </div>
+                          </button>
                         </div>
                       )}
                       
@@ -558,6 +575,28 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                         >
                           <X className="h-4 w-4 mr-2" />
                           Reject
+                        </Button>
+
+                        <Button
+                          onClick={() => copyPreviewId(preview.id)}
+                          size="sm"
+                          variant="outline"
+                          className="h-9 border-gray-400 text-gray-300 hover:bg-gray-700 hover:text-white shadow-md hover:shadow-lg transition-all duration-200 flex items-center"
+                          title="Copy Preview ID for Manual Article Generator"
+                        >
+                          <Copy className="h-4 w-4 mr-2" />
+                          Copy ID
+                        </Button>
+
+                        <Button
+                          onClick={() => copyPreviewId(preview.id)}
+                          size="sm"
+                          variant="outline"
+                          className="h-9 border-gray-400 text-gray-300 hover:bg-gray-700 hover:text-white transition-all duration-200 flex items-center"
+                          title="Copy Preview ID for Manual Article Generator"
+                        >
+                          <Copy className="h-4 w-4 mr-2" />
+                          Copy ID
                         </Button>
                       </>
                     )}
