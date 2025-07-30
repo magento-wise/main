@@ -45,7 +45,7 @@ export const useYouTubeProxy = () => {
     const { data: apiKeys, error: apiKeyError } = await supabase
       .from('youtube_api_keys')
       .select('api_key')
-      .eq('is_active', true)
+      .eq('status', 'active')
       .limit(1)
       .single();
 

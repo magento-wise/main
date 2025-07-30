@@ -58,72 +58,72 @@ export const UserApiKeysManager = () => {
 
   const loadApiKeys = async () => {
     try {
-      // Load API keys from separate tables
-      const [anthropicResult, openaiResult, youtubeResult] = await Promise.all([
-        supabase
-          .from('anthropic_api_keys')
-          .select('*')
-          .eq('user_id', user?.id)
-          .eq('is_active', true)
-          .order('created_at', { ascending: false }),
+      // Load API keys from new separate tables
+      const [openaiResult, googleResult, youtubeResult] = await Promise.all([
         supabase
           .from('openai_api_keys')
           .select('*')
           .eq('user_id', user?.id)
-          .eq('is_active', true)
+          .eq('status', 'active')
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('google_api_keys')
+          .select('*')
+          .eq('user_id', user?.id)
+          .eq('status', 'active')
           .order('created_at', { ascending: false }),
         supabase
           .from('youtube_api_keys')
           .select('*')
           .eq('user_id', user?.id)
-          .eq('is_active', true)
+          .eq('status', 'active')
           .order('created_at', { ascending: false })
       ]);
 
-      if (anthropicResult.error) throw anthropicResult.error;
       if (openaiResult.error) throw openaiResult.error;
+      if (googleResult.error) throw googleResult.error;
       if (youtubeResult.error) throw youtubeResult.error;
       
       // Transform data to match the expected interface
       const transformedData = [
-        ...(anthropicResult.data?.map(key => ({
-          id: key.id,
-          api_provider: 'anthropic',
-          api_key: key.api_key,
-          api_name: 'Anthropic Claude',
-          is_active: key.is_active,
-          created_at: key.created_at,
-          updated_at: key.last_used_at || key.created_at,
-          last_used_at: key.last_used_at,
-          usage_count: key.usage_count,
-          model_preference: key.model_preference,
-          max_tokens: key.max_tokens,
-          temperature: key.temperature
-        })) || []),
         ...(openaiResult.data?.map(key => ({
           id: key.id,
           api_provider: 'openai',
           api_key: key.api_key,
           api_name: 'OpenAI GPT',
-          is_active: key.is_active,
+          is_active: key.status === 'active',
           created_at: key.created_at,
           updated_at: key.last_used_at || key.created_at,
           last_used_at: key.last_used_at,
-          usage_count: key.usage_count,
+          usage_count: key.daily_quota_used,
           model_preference: key.model_preference,
-          max_tokens: key.max_tokens,
-          temperature: key.temperature
+          max_tokens: 4000,
+          temperature: 0.7
+        })) || []),
+        ...(googleResult.data?.map(key => ({
+          id: key.id,
+          api_provider: 'google',
+          api_key: key.api_key,
+          api_name: 'Google Gemini',
+          is_active: key.status === 'active',
+          created_at: key.created_at,
+          updated_at: key.last_used_at || key.created_at,
+          last_used_at: key.last_used_at,
+          usage_count: key.daily_quota_used,
+          model_preference: key.model_preference,
+          max_tokens: 4000,
+          temperature: 0.7
         })) || []),
         ...(youtubeResult.data?.map(key => ({
           id: key.id,
           api_provider: 'youtube',
           api_key: key.api_key,
           api_name: 'YouTube Data API',
-          is_active: key.is_active,
+          is_active: key.status === 'active',
           created_at: key.created_at,
           updated_at: key.last_used_at || key.created_at,
           last_used_at: key.last_used_at,
-          usage_count: key.usage_count
+          usage_count: key.daily_quota_used
         })) || [])
       ];
       
@@ -149,28 +149,28 @@ export const UserApiKeysManager = () => {
       let insertData: any = {
         user_id: user?.id,
         api_key: newApiKey,
-        is_active: true
+        status: 'active'
       };
 
       // Determine which table to use based on provider
       switch (newProvider) {
-        case 'anthropic':
-        case 'claude':
-          tableName = 'anthropic_api_keys';
-          insertData.model_preference = 'claude-3-5-sonnet-20241022';
-          insertData.max_tokens = 4000;
-          insertData.temperature = 0.7;
-          break;
         case 'openai':
           tableName = 'openai_api_keys';
-          insertData.model_preference = 'gpt-4o';
-          insertData.max_tokens = 4000;
-          insertData.temperature = 0.7;
+          insertData.model_preference = 'gpt-4o-mini';
+          insertData.daily_quota_limit = 10000;
+          insertData.daily_quota_used = 0;
+          break;
+        case 'google':
+        case 'gemini':
+          tableName = 'google_api_keys';
+          insertData.model_preference = 'gemini-pro';
+          insertData.daily_quota_limit = 10000;
+          insertData.daily_quota_used = 0;
           break;
         case 'youtube':
           tableName = 'youtube_api_keys';
-          insertData.quota_limit = 10000;
-          insertData.quota_used = 0;
+          insertData.daily_quota_limit = 10000;
+          insertData.daily_quota_used = 0;
           break;
         default:
           throw new Error(`Unsupported provider: ${newProvider}`);
@@ -216,11 +216,11 @@ export const UserApiKeysManager = () => {
 
       let tableName = '';
       switch (keyToDelete.api_provider) {
-        case 'anthropic':
-          tableName = 'anthropic_api_keys';
-          break;
         case 'openai':
           tableName = 'openai_api_keys';
+          break;
+        case 'google':
+          tableName = 'google_api_keys';
           break;
         case 'youtube':
           tableName = 'youtube_api_keys';
@@ -231,7 +231,7 @@ export const UserApiKeysManager = () => {
 
       const { error } = await supabase
         .from(tableName)
-        .update({ is_active: false })
+        .update({ status: 'disabled' })
         .eq('id', id);
 
       if (error) throw error;
