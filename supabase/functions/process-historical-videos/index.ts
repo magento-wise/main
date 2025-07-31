@@ -496,6 +496,13 @@ Write all content in ${normalizedLanguage}.`;
 
         if (previewError) {
           console.error(`Error inserting preview for video ${video.id}:`, previewError);
+          console.error('Preview data that failed:', {
+            user_id: actualUserId,
+            customer_id: customer_id,
+            video_id: video.id,
+            channel_name: channel_name,
+            status: 'pending'
+          });
           continue;
         }
 
