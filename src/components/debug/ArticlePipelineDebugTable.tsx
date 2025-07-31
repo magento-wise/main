@@ -273,7 +273,13 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             'Monitoring is enabled (monitoring_enabled=true)',
             'New video with views >= min_views_threshold',
             'No existing article for the same video'
-          ]
+          ],
+          displayCondition: {
+            field: 'status',
+            value: 'pending',
+            table: 'article_previews',
+            description: 'Articles with status = pending'
+          }
         };
       case 'Queued for Generation':
         return {
@@ -294,7 +300,13 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             'Preview status = approved',
             'No existing article for this preview',
             'Generation queue not full'
-          ]
+          ],
+          displayCondition: {
+            field: 'workflow_stage',
+            value: 'queued_for_generation',
+            table: 'articles',
+            description: 'Articles with workflow_stage = queued_for_generation'
+          }
         };
       case 'Generating Full Article':
         return {
@@ -315,7 +327,13 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             'Article in queued_for_generation stage',
             'AI service available',
             'Sufficient API credits'
-          ]
+          ],
+          displayCondition: {
+            field: 'workflow_stage',
+            value: 'generating_full_article',
+            table: 'articles',
+            description: 'Articles with workflow_stage = generating_full_article'
+          }
         };
       case 'Awaiting Final Approval':
         return {
@@ -336,7 +354,13 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             'Article content exists',
             'Generation completed successfully',
             'User review required'
-          ]
+          ],
+          displayCondition: {
+            field: 'workflow_stage',
+            value: 'awaiting_final_approval',
+            table: 'articles',
+            description: 'Articles with workflow_stage = awaiting_final_approval'
+          }
         };
       case 'Generating Banner':
         return {
@@ -357,7 +381,13 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             'Article status = approved',
             'Banner generation enabled',
             'AI image service available'
-          ]
+          ],
+          displayCondition: {
+            field: 'workflow_stage',
+            value: 'generating_banner',
+            table: 'articles',
+            description: 'Articles with workflow_stage = generating_banner'
+          }
         };
       case 'Queued for Publishing':
         return {
@@ -378,7 +408,13 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             'Article has banner',
             'All approvals completed',
             'Publishing queue available'
-          ]
+          ],
+          displayCondition: {
+            field: 'workflow_stage',
+            value: 'queued_for_publishing',
+            table: 'articles',
+            description: 'Articles with workflow_stage = queued_for_publishing'
+          }
         };
       case 'Published':
         return {
@@ -399,7 +435,13 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             'Article ready for publishing',
             'Publishing platform available',
             'All content approved'
-          ]
+          ],
+          displayCondition: {
+            field: 'status',
+            value: 'published',
+            table: 'articles',
+            description: 'Articles with status = published'
+          }
         };
       default:
         return null;
@@ -555,6 +597,38 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               </tr>
             </thead>
             <tbody>
+              {/* Display Conditions Row */}
+              <tr className="border-b border-slate-600">
+                {stages.map((stage) => {
+                  const processInfo = getStageProcessInfo(stage.name);
+                  
+                  return (
+                    <td key={stage.name} className={`p-2 border ${recentChanges[stage.name] ? 'border-red-500 bg-red-500/10' : 'border-slate-700/50'}`}>
+                      {processInfo?.displayCondition ? (
+                        <div className="text-xs text-center">
+                          <div className="text-slate-400 font-medium mb-1">
+                            Display Condition
+                          </div>
+                          <div className="text-slate-300 font-medium">
+                            {processInfo.displayCondition.description}
+                          </div>
+                          <div className="text-purple-400 font-mono text-xs mt-1">
+                            Field: {processInfo.displayCondition.field} = {processInfo.displayCondition.value}
+                          </div>
+                          <div className="text-purple-400 font-mono text-xs">
+                            Table: {processInfo.displayCondition.table}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-slate-500 text-xs italic text-center">
+                          No display condition
+                        </div>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+              
               {/* Process Information Row */}
               <tr className="border-b border-slate-600">
                 {stages.map((stage) => {
