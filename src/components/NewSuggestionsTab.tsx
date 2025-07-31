@@ -603,29 +603,20 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
                   </span>
                 </div>
                 <CardTitle className="text-base font-semibold text-gray-900 line-clamp-2 leading-tight">
-                  {preview.video_title}
+                  {preview.suggested_title || preview.video_title}
                 </CardTitle>
               </div>
 
               {/* Card Content */}
               <CardContent className="p-4">
-                {/* Video Details */}
-                <div className="mb-4">
-                  <div className="text-xs font-medium text-gray-600 mb-1">ORIGINAL VIDEO</div>
-                  <div className="text-sm text-gray-800 mb-1">{preview.video_title}</div>
-                  <div className="text-xs text-gray-600 mb-1">by {preview.channel_name}</div>
-                  <div className="text-xs text-gray-500">Duration: {preview.video_duration || 'N/A'}</div>
-                </div>
-
-                {/* Thumbnail */}
+                {/* Video Thumbnail with Duration */}
                 <div className="relative mb-4 rounded-lg overflow-hidden bg-gray-100">
                   {preview.youtube_thumbnail_url ? (
                     <img
                       src={preview.youtube_thumbnail_url}
                       alt={preview.video_title}
-                      className="w-full h-32 object-cover"
+                      className="w-full h-40 object-cover"
                       onError={(e) => {
-                        // If the stored thumbnail fails, try to generate from video URL
                         const videoId = extractVideoId(preview.video_url);
                         if (videoId) {
                           e.currentTarget.src = `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
@@ -638,25 +629,41 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
                     <img
                       src={`https://img.youtube.com/vi/${extractVideoId(preview.video_url)}/mqdefault.jpg`}
                       alt={preview.video_title}
-                      className="w-full h-32 object-cover"
+                      className="w-full h-40 object-cover"
                       onError={(e) => {
                         e.currentTarget.src = '/placeholder.svg';
                       }}
                     />
                   ) : (
-                    <div className="w-full h-32 bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
+                    <div className="w-full h-40 bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
                       <PlayCircle className="h-12 w-12 text-gray-400" />
                     </div>
                   )}
+                  
+                  {/* YouTube Play Button Overlay */}
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="w-12 h-12 bg-white/90 rounded-full flex items-center justify-center shadow-lg">
-                      <PlayCircle className="h-6 w-6 text-gray-700" />
+                    <div className="w-16 h-16 bg-red-600 rounded-full flex items-center justify-center shadow-lg">
+                      <PlayCircle className="h-8 w-8 text-white fill-current" />
                     </div>
                   </div>
+                  
+                  {/* Duration Badge */}
+                  {preview.video_duration && (
+                    <div className="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded">
+                      {preview.video_duration}
+                    </div>
+                  )}
                 </div>
 
-                {/* Description */}
+                {/* Original Video Details */}
                 <div className="mb-4">
+                  <div className="text-xs font-medium text-gray-500 mb-1">Original Video</div>
+                  <div className="text-sm text-gray-800 font-medium">{preview.video_title}</div>
+                </div>
+
+                {/* Summary Section */}
+                <div className="mb-4">
+                  <div className="text-xs font-medium text-gray-500 mb-1">Summary</div>
                   <p className="text-sm text-gray-700 leading-relaxed line-clamp-3">
                     {preview.summary}
                   </p>
@@ -665,61 +672,30 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
                   </button>
                 </div>
 
-                {/* Strategic Information */}
-                <div className="space-y-3 mb-4">
-                  {preview.strategic_fit && (
-                    <div className="bg-blue-50 p-3 rounded border-l-3 border-blue-400">
-                      <div className="text-xs font-semibold text-blue-800 uppercase tracking-wide mb-1">Strategic Fit</div>
-                      <div className="text-xs text-blue-700 leading-relaxed">{preview.strategic_fit}</div>
-                    </div>
-                  )}
-                  
-                  {preview.strategic_value && (
-                    <div className="bg-green-50 p-3 rounded border-l-3 border-green-400">
-                      <div className="text-xs font-semibold text-green-800 uppercase tracking-wide mb-1">Strategic Value</div>
-                      <div className="text-xs text-green-700 leading-relaxed">{preview.strategic_value}</div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Video Info Grid */}
-                <div className="grid grid-cols-2 gap-3 mb-4 text-xs">
-                  <div className="flex items-center gap-2 text-gray-600">
-                    <Calendar className="h-3 w-3" />
-                    <span>{preview.youtube_upload_date ? new Date(preview.youtube_upload_date).toLocaleDateString() : 'N/A'}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-gray-600">
-                    <Eye className="h-3 w-3" />
-                    <span>{preview.youtube_view_count?.toLocaleString() || 'N/A'}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-gray-600">
-                    <Clock className="h-3 w-3" />
-                    <span>{preview.video_duration || 'N/A'}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-gray-600">
-                    <User className="h-3 w-3" />
-                    <span className="truncate">{preview.channel_name}</span>
-                  </div>
-                </div>
-
-                {/* SEO Keywords */}
-                {preview.seo_keywords && preview.seo_keywords.length > 0 && (
-                  <div className="flex flex-wrap gap-1 mb-4">
-                    {preview.seo_keywords.slice(0, 3).map((keyword, index) => (
-                      <Badge key={index} variant="secondary" className="text-xs bg-gray-100 text-gray-700">
-                        {keyword}
+                {/* Strategic Fit Section */}
+                {preview.strategic_fit && (
+                  <div className="mb-4">
+                    <div className="text-xs font-medium text-gray-500 mb-2">Strategic Fit</div>
+                    <div className="flex flex-wrap gap-2">
+                      <Badge className="bg-blue-600 text-white text-xs px-3 py-1">
+                        {preview.strategic_fit}
                       </Badge>
-                    ))}
-                    {preview.seo_keywords.length > 3 && (
-                      <Badge variant="outline" className="text-xs">
-                        +{preview.seo_keywords.length - 3} more
-                      </Badge>
-                    )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Strategic Value Section */}
+                {preview.strategic_value && (
+                  <div className="mb-4">
+                    <div className="text-xs font-medium text-gray-500 mb-1">Strategic Value</div>
+                    <p className="text-sm text-gray-700 leading-relaxed">
+                      {preview.strategic_value}
+                    </p>
                   </div>
                 )}
 
                 {/* Action Buttons */}
-                <div className="flex gap-2">
+                <div className="flex gap-2 mb-3">
                   <Button
                     size="sm"
                     onClick={() => handleApprove(preview.id)}
@@ -732,23 +708,21 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
                     size="sm"
                     variant="outline"
                     onClick={() => handleReject(preview.id)}
-                    className="flex-1 border-red-200 text-red-600 hover:bg-red-50"
+                    className="flex-1 border-gray-300 text-gray-700 hover:bg-gray-50"
                   >
                     <XCircle className="h-4 w-4 mr-2" />
                     דחה
                   </Button>
                 </div>
 
-                {/* Timestamp */}
-                <div className="flex items-center gap-2 text-xs text-gray-500 mt-3 pt-3 border-t border-gray-100">
-                  <Clock className="h-3 w-3" />
-                  <span>
-                    {formatDistanceToNow(new Date(preview.created_at), { 
-                      addSuffix: true, 
-                      locale: enUS 
-                    })}
-                  </span>
-                </div>
+                {/* Article Generated Button */}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="w-full text-xs text-gray-600 hover:text-gray-800"
+                >
+                  Article Generated
+                </Button>
               </CardContent>
             </Card>
                      ))}
