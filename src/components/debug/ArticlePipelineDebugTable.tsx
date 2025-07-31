@@ -1224,9 +1224,15 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       
       // Call the appropriate cron reset function
       let resetFunction = '';
+      let bodyParams: any = {
+        trigger: 'manual_cron_reset',
+        user_id: user?.id
+      };
+
       switch (cronJobName) {
         case 'process-queued-articles-schedule':
           resetFunction = 'process-queued-articles';
+          bodyParams = { ...bodyParams, scheduled: false };
           break;
         case 'auto-fix-stuck-articles':
           resetFunction = 'auto-fix-stuck-articles';
@@ -1236,6 +1242,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           break;
         case 'youtube-monitoring-schedule':
           resetFunction = 'schedule-youtube-monitor';
+          bodyParams = { ...bodyParams, scheduled: false, trigger: 'manual_reset' };
           break;
         case 'auto-banner-generation':
           resetFunction = 'auto-banner-generation';
@@ -1247,19 +1254,16 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           resetFunction = 'auto-fix-stuck-articles';
       }
 
+      console.log(`📞 Calling function: ${resetFunction} with params:`, bodyParams);
+
       // Call the Supabase function
       const { data, error } = await supabase.functions.invoke(resetFunction, {
-        body: {
-          cron_job: cronJobName,
-          stage: stageName,
-          trigger: 'manual_cron_reset',
-          user_id: user?.id
-        }
+        body: bodyParams
       });
 
       if (error) {
         console.error(`❌ Error resetting cron job ${cronJobName}:`, error);
-        return;
+        throw new Error(`Function ${resetFunction} failed: ${error.message}`);
       }
 
       console.log(`✅ Successfully reset cron job ${cronJobName}:`, data);
@@ -1272,6 +1276,8 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       
     } catch (error) {
       console.error(`❌ Failed to reset cron job ${cronJobName}:`, error);
+      // Show error to user
+      alert(`Failed to reset cron job ${cronJobName}: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   };
 
