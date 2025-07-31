@@ -476,6 +476,27 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
     return planBonus + ltvBonus + urgencyBonus + timeBonus + retentionBonus;
   };
 
+  // Extract YouTube video ID from URL
+  const extractVideoId = (url: string): string | null => {
+    if (!url) return null;
+    
+    // Handle different YouTube URL formats
+    const patterns = [
+      /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,
+      /youtube\.com\/v\/([^&\n?#]+)/,
+      /youtube\.com\/watch\?.*v=([^&\n?#]+)/
+    ];
+    
+    for (const pattern of patterns) {
+      const match = url.match(pattern);
+      if (match && match[1]) {
+        return match[1];
+      }
+    }
+    
+    return null;
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -556,7 +577,7 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
         </div>
       </div>
 
-             {/* Content Cards */}
+                 {/* Content Cards */}
        <div className="w-full overflow-hidden">
          {filteredAndSortedPreviews.length === 0 ? (
         <div className="text-center py-12">
@@ -567,261 +588,166 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
           <p className="text-gray-600">לא נמצאו הצעות חדשות לבדיקה כרגע</p>
         </div>
       ) : (
-                 <div className="suggestions-grid">
+                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
            {filteredAndSortedPreviews.map((preview) => (
-             <Card key={preview.id} className="suggestion-card">
-              {/* Card Header */}
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                                         <CardTitle className="suggestion-title text-lg font-semibold text-gray-900 mb-2">
-                       {preview.video_title}
-                     </CardTitle>
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <User className="h-4 w-4" />
-                      <span>{preview.channel_name}</span>
-                    </div>
+             <Card key={preview.id} className="group hover:shadow-lg transition-all duration-300 border border-gray-200 bg-white overflow-hidden">
+              {/* Card Header with Status */}
+              <div className="p-4 border-b border-gray-100 bg-gray-50">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                    <span className="text-sm font-medium text-gray-700">Ready for Review</span>
                   </div>
-                                     <Badge className={getPriorityColor(preview.priority || 5)}>
-                     עדיפות {preview.priority || 5}
-                   </Badge>
+                  <span className="text-xs text-gray-500">
+                    {new Date(preview.created_at).toLocaleDateString()}
+                  </span>
                 </div>
-              </CardHeader>
+                <CardTitle className="text-base font-semibold text-gray-900 line-clamp-2 leading-tight">
+                  {preview.video_title}
+                </CardTitle>
+              </div>
 
-                                                           {/* Card Content */}
-               <CardContent className="suggestion-card-content">
-                 {/* Thumbnail */}
-                 {preview.youtube_thumbnail_url && (
-                   <div className="relative bg-gray-100 rounded-lg overflow-hidden mb-4">
-                     <img
-                       src={preview.youtube_thumbnail_url}
-                       alt={preview.video_title}
-                       className="suggestion-thumbnail"
-                       onError={(e) => {
-                         e.currentTarget.src = '/placeholder.svg';
-                       }}
-                     />
-                   </div>
-                 )}
+              {/* Card Content */}
+              <CardContent className="p-4">
+                {/* Video Details */}
+                <div className="mb-4">
+                  <div className="text-xs font-medium text-gray-600 mb-1">ORIGINAL VIDEO</div>
+                  <div className="text-sm text-gray-800 mb-1">{preview.video_title}</div>
+                  <div className="text-xs text-gray-600 mb-1">by {preview.channel_name}</div>
+                  <div className="text-xs text-gray-500">Duration: {preview.video_duration || 'N/A'}</div>
+                </div>
 
-                 {/* Summary */}
-                 <p className="suggestion-summary text-gray-700 text-sm leading-relaxed mb-4">
-                   {preview.summary}
-                 </p>
-
-                 {/* Channel Information */}
-                 <div className="mb-4 space-y-2">
-                   <div className="flex items-center justify-between text-xs text-gray-600">
-                     <span className="font-medium">Channel:</span>
-                     <span>{preview.channel_name}</span>
-                   </div>
-                   
-                   <div className="flex items-center justify-between text-xs text-gray-600">
-                     <span className="font-medium">Video Duration:</span>
-                     <span>{preview.video_duration || 'N/A'}</span>
-                   </div>
-                   
-                   <div className="flex items-center justify-between text-xs text-gray-600">
-                     <span className="font-medium">Upload Date:</span>
-                     <span>{preview.youtube_upload_date ? new Date(preview.youtube_upload_date).toLocaleDateString() : 'N/A'}</span>
-                   </div>
-                   
-                   <div className="flex items-center justify-between text-xs text-gray-600">
-                     <span className="font-medium">Review Date:</span>
-                     <span>{new Date(preview.created_at).toLocaleDateString()}</span>
-                   </div>
-                   
-                   <div className="flex items-center justify-between text-xs text-gray-600">
-                     <span className="font-medium">Views:</span>
-                     <span>{preview.youtube_view_count?.toLocaleString() || 'N/A'}</span>
-                   </div>
-                 </div>
-
-                                   {/* Strategic Information */}
-                  <div className="mb-4 space-y-2">
-                    {preview.strategic_fit && (
-                      <div className="bg-blue-50 p-2 rounded border-l-2 border-blue-400">
-                        <div className="text-xs font-semibold text-blue-700 uppercase tracking-wide">Strategic Fit</div>
-                        <div className="text-xs text-blue-600 mt-1">{preview.strategic_fit}</div>
-                      </div>
-                    )}
-                    
-                    {preview.strategic_value && (
-                      <div className="bg-green-50 p-2 rounded border-l-2 border-green-400">
-                        <div className="text-xs font-semibold text-green-700 uppercase tracking-wide">Strategic Value</div>
-                        <div className="text-xs text-green-600 mt-1">{preview.strategic_value}</div>
-                      </div>
-                    )}
-                    
-                    <div className="bg-purple-50 p-2 rounded border-l-2 border-purple-400">
-                      <div className="text-xs font-semibold text-purple-700 uppercase tracking-wide">Script Summary</div>
-                      <div className="text-xs text-purple-600 mt-1">{preview.summary}</div>
+                {/* Thumbnail */}
+                <div className="relative mb-4 rounded-lg overflow-hidden bg-gray-100">
+                  {preview.youtube_thumbnail_url ? (
+                    <img
+                      src={preview.youtube_thumbnail_url}
+                      alt={preview.video_title}
+                      className="w-full h-32 object-cover"
+                      onError={(e) => {
+                        // If the stored thumbnail fails, try to generate from video URL
+                        const videoId = extractVideoId(preview.video_url);
+                        if (videoId) {
+                          e.currentTarget.src = `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
+                        } else {
+                          e.currentTarget.src = '/placeholder.svg';
+                        }
+                      }}
+                    />
+                  ) : preview.video_url ? (
+                    <img
+                      src={`https://img.youtube.com/vi/${extractVideoId(preview.video_url)}/mqdefault.jpg`}
+                      alt={preview.video_title}
+                      className="w-full h-32 object-cover"
+                      onError={(e) => {
+                        e.currentTarget.src = '/placeholder.svg';
+                      }}
+                    />
+                  ) : (
+                    <div className="w-full h-32 bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
+                      <PlayCircle className="h-12 w-12 text-gray-400" />
+                    </div>
+                  )}
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="w-12 h-12 bg-white/90 rounded-full flex items-center justify-center shadow-lg">
+                      <PlayCircle className="h-6 w-6 text-gray-700" />
                     </div>
                   </div>
+                </div>
 
-                  {/* Calculation Details */}
-                  <div className="calculation-factors">
-                    <div className="text-xs font-semibold text-gray-700 mb-2">Calculation Factors:</div>
-                    <div className="space-y-1">
-                      <div className="calculation-factor">
-                        <div className="calculation-factor-icon calculation-factor-positive"></div>
-                        <span>Quality: Based on summary length, strategic info, SEO keywords, views, channel reputation</span>
-                      </div>
-                      <div className="calculation-factor">
-                        <div className="calculation-factor-icon calculation-factor-positive"></div>
-                        <span>Engagement: Based on video views, duration, strategic value, summary quality</span>
-                      </div>
-                      <div className="calculation-factor">
-                        <div className="calculation-factor-icon calculation-factor-neutral"></div>
-                        <span>Read Time: Based on word count and video duration (200 words/minute average)</span>
-                      </div>
-                      <div className="calculation-factor">
-                        <div className="calculation-factor-icon calculation-factor-positive"></div>
-                        <span>Business Priority: Based on customer plan, LTV, urgency, time in queue, retention risk</span>
-                      </div>
-                    </div>
-                  </div>
+                {/* Description */}
+                <div className="mb-4">
+                  <p className="text-sm text-gray-700 leading-relaxed line-clamp-3">
+                    {preview.summary}
+                  </p>
+                  <button className="text-xs text-blue-600 hover:text-blue-800 font-medium mt-1">
+                    Show More
+                  </button>
+                </div>
 
-                                   {/* Metrics */}
-                  <div className="suggestion-metrics mb-4">
-                    <div className="text-center">
-                      <div className={`font-semibold score-indicator ${getQualityColor(calculateQualityScore(preview))} ${
-                        calculateQualityScore(preview) >= 8 ? 'score-indicator-high' : 
-                        calculateQualityScore(preview) >= 6 ? 'score-indicator-medium' : 'score-indicator-low'
-                      }`}>
-                        {calculateQualityScore(preview)}/10
-                      </div>
-                      <div className="text-gray-500 text-xs">Quality Score</div>
+                {/* Strategic Information */}
+                <div className="space-y-3 mb-4">
+                  {preview.strategic_fit && (
+                    <div className="bg-blue-50 p-3 rounded border-l-3 border-blue-400">
+                      <div className="text-xs font-semibold text-blue-800 uppercase tracking-wide mb-1">Strategic Fit</div>
+                      <div className="text-xs text-blue-700 leading-relaxed">{preview.strategic_fit}</div>
                     </div>
-                    <div className="text-center">
-                      <div className={`font-semibold score-indicator ${getEngagementColor(calculateEngagementPotential(preview))} ${
-                        calculateEngagementPotential(preview) >= 8 ? 'score-indicator-high' : 
-                        calculateEngagementPotential(preview) >= 6 ? 'score-indicator-medium' : 'score-indicator-low'
-                      }`}>
-                        {calculateEngagementPotential(preview)}/10
-                      </div>
-                      <div className="text-gray-500 text-xs">Engagement Potential</div>
+                  )}
+                  
+                  {preview.strategic_value && (
+                    <div className="bg-green-50 p-3 rounded border-l-3 border-green-400">
+                      <div className="text-xs font-semibold text-green-800 uppercase tracking-wide mb-1">Strategic Value</div>
+                      <div className="text-xs text-green-700 leading-relaxed">{preview.strategic_value}</div>
                     </div>
-                    <div className="text-center">
-                      <div className="font-semibold text-blue-600 score-indicator">
-                        {calculateReadTime(preview.summary, preview.video_duration)} min
-                      </div>
-                      <div className="text-gray-500 text-xs">Estimated Read Time</div>
-                    </div>
-                  </div>
+                  )}
+                </div>
 
-                  {/* Business Priority Score */}
-                  <div className="mb-4 p-3 bg-gradient-to-r from-purple-50 to-blue-50 rounded border border-purple-200">
-                    <div className="text-center">
-                      <div className={`font-bold text-lg ${getBusinessPriorityColor(calculateBusinessPriorityScore(preview))}`}>
-                        {calculateBusinessPriorityScore(preview)}
-                      </div>
-                      <div className="text-gray-600 text-xs font-medium">Business Priority Score</div>
-                      <div className="text-gray-500 text-xs mt-1">
-                        {calculateBusinessPriorityScore(preview) >= 150 ? 'Very High Priority' :
-                         calculateBusinessPriorityScore(preview) >= 100 ? 'High Priority' :
-                         calculateBusinessPriorityScore(preview) >= 75 ? 'Medium Priority' :
-                         calculateBusinessPriorityScore(preview) >= 50 ? 'Normal Priority' : 'Low Priority'}
-                      </div>
-                    </div>
-                    <div className="mt-2 text-xs text-gray-600">
-                      <div className="grid grid-cols-2 gap-1">
-                        <div>Plan Bonus: {preview.strategic_value?.includes('enterprise') ? '100' : preview.strategic_value?.includes('pro') ? '75' : '25'}</div>
-                        <div>LTV Bonus: {preview.youtube_view_count && preview.youtube_view_count > 100000 ? '20' : preview.youtube_view_count && preview.youtube_view_count > 10000 ? '10' : '0'}</div>
-                        <div>Urgency: {preview.strategic_fit?.includes('urgent') ? '30' : preview.strategic_fit?.includes('high') ? '15' : '0'}</div>
-                        <div>Time Bonus: {Math.min(Math.floor((Date.now() - new Date(preview.created_at).getTime()) / (1000 * 60 * 60)), 48)}</div>
-                      </div>
-                    </div>
-                  </div>
-
-                 {/* SEO Keywords */}
-                 {preview.seo_keywords && preview.seo_keywords.length > 0 && (
-                   <div className="suggestion-keywords flex flex-wrap gap-1 mb-4">
-                     {preview.seo_keywords.slice(0, 3).map((keyword, index) => (
-                       <Badge key={index} variant="secondary" className="text-xs">
-                         {keyword}
-                       </Badge>
-                     ))}
-                     {preview.seo_keywords.length > 3 && (
-                       <Badge variant="outline" className="text-xs">
-                         +{preview.seo_keywords.length - 3} more
-                       </Badge>
-                     )}
-                   </div>
-                 )}
-
-                 {/* YouTube Link */}
-                 {preview.video_url && (
-                   <div className="mb-4">
-                     <a 
-                       href={preview.video_url} 
-                       target="_blank" 
-                       rel="noopener noreferrer"
-                       className="flex items-center gap-2 text-blue-600 hover:text-blue-800 text-xs font-medium"
-                     >
-                       <PlayCircle className="h-4 w-4" />
-                       Watch on YouTube
-                     </a>
-                   </div>
-                 )}
-
-                                   {/* Timestamp */}
-                  <div className="suggestion-timestamp flex items-center gap-2 text-xs text-gray-500">
+                {/* Video Info Grid */}
+                <div className="grid grid-cols-2 gap-3 mb-4 text-xs">
+                  <div className="flex items-center gap-2 text-gray-600">
                     <Calendar className="h-3 w-3" />
-                    <span>
-                      {formatDistanceToNow(new Date(preview.created_at), { 
-                        addSuffix: true, 
-                        locale: enUS 
-                      })}
-                    </span>
+                    <span>{preview.youtube_upload_date ? new Date(preview.youtube_upload_date).toLocaleDateString() : 'N/A'}</span>
                   </div>
+                  <div className="flex items-center gap-2 text-gray-600">
+                    <Eye className="h-3 w-3" />
+                    <span>{preview.youtube_view_count?.toLocaleString() || 'N/A'}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-gray-600">
+                    <Clock className="h-3 w-3" />
+                    <span>{preview.video_duration || 'N/A'}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-gray-600">
+                    <User className="h-3 w-3" />
+                    <span className="truncate">{preview.channel_name}</span>
+                  </div>
+                </div>
 
-                  {/* Days in Current Stage */}
-                  {(() => {
-                    const daysInStage = Math.floor((Date.now() - new Date(preview.created_at).getTime()) / (1000 * 60 * 60 * 24));
-                    const getDaysColor = (days: number) => {
-                      if (days <= 1) return 'text-green-600';
-                      if (days <= 3) return 'text-yellow-600';
-                      if (days <= 7) return 'text-orange-600';
-                      return 'text-red-600';
-                    };
-                    
-                    return (
-                      <div className="flex items-center gap-2 text-xs mt-2">
-                        <Calendar className="h-3 w-3 text-gray-500" />
-                        <span className={getDaysColor(daysInStage)}>
-                          {daysInStage} day{daysInStage !== 1 ? 's' : ''} in current stage
-                        </span>
-                      </div>
-                    );
-                  })()}
+                {/* SEO Keywords */}
+                {preview.seo_keywords && preview.seo_keywords.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mb-4">
+                    {preview.seo_keywords.slice(0, 3).map((keyword, index) => (
+                      <Badge key={index} variant="secondary" className="text-xs bg-gray-100 text-gray-700">
+                        {keyword}
+                      </Badge>
+                    ))}
+                    {preview.seo_keywords.length > 3 && (
+                      <Badge variant="outline" className="text-xs">
+                        +{preview.seo_keywords.length - 3} more
+                      </Badge>
+                    )}
+                  </div>
+                )}
 
-                                 {/* Action Buttons */}
-                 <div className="suggestion-actions flex gap-2">
+                {/* Action Buttons */}
+                <div className="flex gap-2">
                   <Button
                     size="sm"
                     onClick={() => handleApprove(preview.id)}
-                    className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+                    className="flex-1 bg-green-600 hover:bg-green-700 text-white font-medium"
                   >
-                    <CheckCircle className="h-4 w-4 mr-1" />
+                    <CheckCircle className="h-4 w-4 mr-2" />
                     אשר
                   </Button>
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => handleReject(preview.id)}
-                    className="flex-1"
+                    className="flex-1 border-red-200 text-red-600 hover:bg-red-50"
                   >
-                    <XCircle className="h-4 w-4 mr-1" />
+                    <XCircle className="h-4 w-4 mr-2" />
                     דחה
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => window.open(preview.video_url, '_blank')}
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                  </Button>
+                </div>
+
+                {/* Timestamp */}
+                <div className="flex items-center gap-2 text-xs text-gray-500 mt-3 pt-3 border-t border-gray-100">
+                  <Clock className="h-3 w-3" />
+                  <span>
+                    {formatDistanceToNow(new Date(preview.created_at), { 
+                      addSuffix: true, 
+                      locale: enUS 
+                    })}
+                  </span>
                 </div>
               </CardContent>
             </Card>
