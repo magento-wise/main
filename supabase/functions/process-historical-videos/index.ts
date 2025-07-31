@@ -66,7 +66,10 @@ serve(async (req) => {
         .from('youtube_api_keys')
         .select('api_key')
         .eq('user_id', user_id)
-        .eq('status', 'active')
+        .eq('is_active', true)
+        .order('priority', { ascending: true })
+        .order('daily_quota_used', { ascending: true })
+        .limit(1)
         .maybeSingle();
 
       if (keyError) {
