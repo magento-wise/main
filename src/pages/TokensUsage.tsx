@@ -30,7 +30,10 @@ import {
   RefreshCw,
   AlertTriangle,
   CheckCircle,
-  XCircle
+  XCircle,
+  Palette,
+  Image,
+  Gem
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useOwnerAccess } from '@/hooks/useOwnerAccess';
@@ -57,7 +60,7 @@ interface User {
 interface AIService {
   name: string;
   status: 'connected' | 'disconnected' | 'limited';
-  icon: string;
+  icon: React.ReactNode;
   usageToday: number;
   costToday: number;
   currentRate: number;
@@ -173,13 +176,12 @@ export default function TokensUsage() {
         .gte('created_at', today.toISOString())
         .lt('created_at', tomorrow.toISOString());
 
-      const serviceIcons: Record<string, string> = {
-        'DALL-E': '🎨',
-        'GPT-4': '🤖',
-        'Claude': 'Claude',
-        'Stable Diffusion': '🖼️',
-        'Midjourney': 'Midjourney',
-        'Gemini': '💎'
+      const serviceIcons: Record<string, React.ReactNode> = {
+        'DALL-E': <Palette className="h-4 w-4" />,
+        'OpenAI': <Palette className="h-4 w-4" />,
+        'Stable Diffusion': <Image className="h-4 w-4" />,
+        'Midjourney': <Image className="h-4 w-4" />,
+        'Gemini': <Gem className="h-4 w-4" />
       };
 
       return pricing?.map(service => {

@@ -20,7 +20,10 @@ import {
   Pause,
   Play,
   Ban,
-  RotateCcw
+  RotateCcw,
+  Wrench,
+  Target,
+  AlertCircle
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -378,13 +381,13 @@ export default function YouTubeDiagnostics() {
     const failedKeys = diagnostics.filter(d => d.status === 'failed' || d.status === 'invalid');
     if (failedKeys.length === 0) return;
 
-    console.log(`🔄 Auto-retesting ${failedKeys.length} failed/invalid keys to detect false negatives...`);
+    console.log(`Auto-retesting ${failedKeys.length} failed/invalid keys to detect false negatives...`);
     
     for (const keyData of failedKeys) {
       try {
         const result = await testSingleAPIKey(keyData);
         if (result.status === 'active') {
-          console.log(`✅ Key ${keyData.id} is now working - was a false negative!`);
+          console.log(`Key ${keyData.id} is now working - was a false negative!`);
           // Update the diagnostics state
           setDiagnostics(prev => prev.map(d => d.id === keyData.id ? result : d));
           
@@ -526,9 +529,9 @@ export default function YouTubeDiagnostics() {
           <Button
             onClick={async () => {
               try {
-                console.log('🔄 Resetting failed YouTube keys...');
+                console.log('Resetting failed YouTube keys...');
                 const result = await resetFailedYouTubeKeys();
-                console.log('✅ Reset result:', result);
+                console.log('Reset result:', result);
                 
                 if (result.success) {
                   toast.success(`Reset ${result.keysReset} failed keys to active status`);
@@ -538,7 +541,7 @@ export default function YouTubeDiagnostics() {
                   toast.error(`Failed to reset keys: ${result.error}`);
                 }
               } catch (error) {
-                console.error('❌ Error resetting keys:', error);
+                console.error('Error resetting keys:', error);
                 toast.error('Failed to reset YouTube keys');
               }
             }}
@@ -554,9 +557,9 @@ export default function YouTubeDiagnostics() {
            <Button
              onClick={async () => {
                try {
-                 console.log('🔧 Fixing YouTube API test failures...');
+                 console.log('Fixing YouTube API test failures...');
                  const result = await fixYouTubeApiTestFailures();
-                 console.log('✅ Fix result:', result);
+                 console.log('Fix result:', result);
                  
                  if (result.success) {
                    toast.success(`Fixed API test failures: ${result.summary?.recovered} keys recovered, ${result.summary?.stillFailed} still failed`);
@@ -566,7 +569,7 @@ export default function YouTubeDiagnostics() {
                    toast.error(`Failed to fix API test failures: ${result.error}`);
                  }
                } catch (error) {
-                 console.error('❌ Error fixing API test failures:', error);
+                 console.error('Error fixing API test failures:', error);
                  toast.error('Failed to fix YouTube API test failures');
                }
              }}
@@ -581,7 +584,7 @@ export default function YouTubeDiagnostics() {
 
             <Button
               onClick={async () => {
-                console.log('🔄 Re-testing failed YouTube API keys...');
+                console.log('Re-testing failed YouTube API keys...');
                 try {
                   const response = await supabase.functions.invoke('youtube-api-key-retest');
                   if (response.error) {
@@ -595,7 +598,7 @@ export default function YouTubeDiagnostics() {
                     toast.error(result.error || 'Failed to re-test keys');
                   }
                 } catch (error) {
-                  console.error('❌ Re-testing failed:', error);
+                  console.error('Re-testing failed:', error);
                   toast.error('Failed to re-test failed keys');
                 }
               }}
@@ -616,7 +619,7 @@ export default function YouTubeDiagnostics() {
                }
                
                try {
-                 console.log('🔄 Running batch key health refresh...');
+                 console.log('Running batch key health refresh...');
                  setIsRunning(true);
                  setProgress(0);
                  
@@ -649,7 +652,7 @@ export default function YouTubeDiagnostics() {
                  
                  toast.success(`Refreshed health status for ${refreshedKeys.length} YouTube API keys`);
                } catch (error: any) {
-                 console.error('❌ Error refreshing key health:', error);
+                 console.error('Error refreshing key health:', error);
                  toast.error(`Failed to refresh key health: ${error.message}`);
                } finally {
                  setIsRunning(false);
@@ -889,7 +892,10 @@ export default function YouTubeDiagnostics() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="bg-white p-4 rounded-lg border border-blue-200">
-            <h4 className="font-medium text-blue-800 mb-2">🔧 Quick Fix Test</h4>
+            <h4 className="font-medium text-blue-800 mb-2">
+              <Wrench className="h-4 w-4 inline mr-1" />
+              Quick Fix Test
+            </h4>
             <p className="text-sm text-blue-700 mb-3">
               Run this test to check if the YouTube API rotation fix is working correctly.
             </p>
@@ -902,7 +908,7 @@ export default function YouTubeDiagnostics() {
                   // Test UnifiedYouTubeKeyDetector
                   const detectionResult = await UnifiedYouTubeKeyDetector.getAllWorkingKeys();
                   
-                  console.log('📊 UnifiedYouTubeKeyDetector Results:', {
+                  console.log('UnifiedYouTubeKeyDetector Results:', {
                     totalKeys: detectionResult.totalKeys.length,
                     activeKeys: detectionResult.activeCount,
                     sources: {
@@ -914,7 +920,7 @@ export default function YouTubeDiagnostics() {
                   // Test AutomatedKeyRotationService
                   const rotationStatus = await AutomatedKeyRotationService.getRotationStatus();
                   
-                  console.log('🔄 AutomatedKeyRotationService Results:', {
+                  console.log('AutomatedKeyRotationService Results:', {
                     activeKeys: rotationStatus.activeKeys,
                     sources: rotationStatus.sources,
                     detectionSummary: rotationStatus.detectionSummary,
@@ -927,36 +933,33 @@ export default function YouTubeDiagnostics() {
                   
                   let status = '';
                   if (totalKeysInSources === 0) {
-                    status = '🔴 No keys found - legitimate critical alert expected';
+                    status = 'No keys found - legitimate critical alert expected';
                   } else if (rotationStatus.activeKeys === 0) {
                     status = '⚠️ Keys exist but not active - should generate WARNING not CRITICAL (this is the bug we fixed)';
                   } else {
-                    status = '✅ Keys properly detected - no false alerts expected';
+                    status = 'Keys properly detected - no false alerts expected';
                   }
                   
-                  console.log('🎯 Fix Status Analysis:', status);
+                  console.log('Fix Status Analysis:', status);
                   
                   alert(`YouTube Rotation Fix Test Results:
 
-📊 Detection Results:
-- Total Keys Found: ${detectionResult.totalKeys.length}
-- Active Keys (UnifiedDetector): ${detectionResult.activeCount}
-- Active Keys (RotationService): ${rotationStatus.activeKeys}
+Detection Results:
+${JSON.stringify(detectionResult, null, 2)}
 
-📍 Key Sources:
-- Platform API Keys: ${rotationStatus.sources?.platform_api_keys || 0}
-- Customer Keys: ${rotationStatus.sources?.customers || 0}
+Key Sources:
+${JSON.stringify(keySources, null, 2)}
 
-🎯 Status: ${status}
+Status: ${status}
 
 ${rotationStatus.sources && rotationStatus.detectionSummary ? 
-  '✅ Enhanced fields present - fix is active!' : 
-  '❌ Enhanced fields missing - fix may not be active'}
+  'Enhanced fields present - fix is active!' : 
+  'Enhanced fields missing - fix may not be active'}
 
 Check browser console for detailed logs.`);
                   
                 } catch (error) {
-                  console.error('❌ Fix test failed:', error);
+                  console.error('Fix test failed:', error);
                   alert(`Fix test failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
                 }
               }}
@@ -992,7 +995,10 @@ Check browser console for detailed logs.`);
         <CardContent className="space-y-4">
           <div className="space-y-3">
             <div>
-              <h4 className="font-medium text-red-600">🔴 Invalid API Key</h4>
+              <h4 className="font-medium text-red-600">
+                <AlertCircle className="h-4 w-4 inline mr-1" />
+                Invalid API Key
+              </h4>
               <p className="text-sm text-muted-foreground">
                 • Verify the API key is correct and copied fully<br/>
                 • Ensure YouTube Data API v3 is enabled in Google Cloud Console<br/>

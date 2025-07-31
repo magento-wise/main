@@ -32,7 +32,8 @@ import {
   Sparkles,
   Heart,
   ThumbsUp,
-  Rocket
+  Rocket,
+  Lightbulb
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -347,7 +348,10 @@ const Dashboard = () => {
                   <div className="flex justify-between text-sm">
                     {authorityLevel > 0 ? (
                       <>
-                        <span className="text-foreground/90">📈 Based on {stats.totalArticles} published articles</span>
+                        <span className="text-foreground/90">
+                          <TrendingUp className="h-4 w-4 inline mr-1" />
+                          Based on {stats.totalArticles} published articles
+                        </span>
                         <span className="text-foreground/90">Next Goal: {100 - authorityLevel} points to go!</span>
                       </>
                     ) : (
@@ -371,8 +375,9 @@ const Dashboard = () => {
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium text-foreground">Articles Published</CardTitle>
                   <div className="flex items-center gap-2">
-                    <span className="text-2xl">📄</span>
-                    <FileText className="h-6 w-6 text-green-400" />
+                    <span className="text-2xl">
+                      <FileText className="h-8 w-8 text-blue-500" />
+                    </span>
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -390,8 +395,9 @@ const Dashboard = () => {
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium text-foreground">Money Saved</CardTitle>
                   <div className="flex items-center gap-2">
-                    <span className="text-2xl">💰</span>
-                    <DollarSign className="h-6 w-6 text-blue-400" />
+                    <span className="text-2xl">
+                      <DollarSign className="h-8 w-8 text-green-500" />
+                    </span>
                   </div>
                 </CardHeader>
                 <CardContent>
@@ -489,7 +495,10 @@ const Dashboard = () => {
                     <span className="text-2xl font-bold text-green-400">{stats.timeSaved}h</span>
                   </div>
                   <div className="bg-green-500/20 p-4 rounded-lg">
-                    <p className="text-green-200 text-sm">💡 Based on ${stats.totalArticles} articles published</p>
+                    <p className="text-green-200 text-sm">
+                      <Lightbulb className="h-4 w-4 inline mr-1" />
+                      Based on ${stats.totalArticles} articles published
+                    </p>
                     <p className="text-green-300 font-bold">$25 per article vs. hiring writers</p>
                   </div>
                 </div>
@@ -515,7 +524,8 @@ const Dashboard = () => {
                   </div>
                   <div className="bg-blue-500/20 p-3 rounded-lg">
                     <p className="text-blue-200 text-sm">
-                      📈 {stats.articlesThisMonth} articles published this month
+                      <TrendingUp className="h-4 w-4 inline mr-1" />
+                      {stats.articlesThisMonth} articles published this month
                     </p>
                   </div>
                 </div>

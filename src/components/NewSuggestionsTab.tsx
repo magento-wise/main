@@ -83,7 +83,7 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
 
     try {
       setLoading(true);
-      console.log('🔄 NewSuggestionsTab: Refetching data...')
+      console.log('NewSuggestionsTab: Refetching data...')
 
       // Get customer ID for current user
       const { data: customerData, error: customerError } = await supabase
@@ -93,12 +93,12 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
         .single();
 
       if (customerError) {
-        console.error('❌ Error fetching customer:', customerError);
+        console.error('Error fetching customer:', customerError);
         return;
       }
 
-      console.log('🔍 NewSuggestionsTab: Current user ID:', currentUser?.id);
-      console.log('🔍 NewSuggestionsTab: Customer ID:', customerData?.id);
+      console.log('NewSuggestionsTab: Current user ID:', currentUser?.id);
+      console.log('NewSuggestionsTab: Customer ID:', customerData?.id);
 
       // Fetch all previews for this customer
       const { data: allPreviews, error: allPreviewsError } = await supabase
@@ -106,11 +106,11 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
         .select('*')
         .eq('customer_id', customerData.id);
 
-      console.log('🔍 NewSuggestionsTab: All previews in DB:', allPreviews?.length, 'error:', allPreviewsError);
-      console.log('🔍 NewSuggestionsTab: Sample previews:', allPreviews?.slice(0, 3));
+      console.log('NewSuggestionsTab: All previews in DB:', allPreviews?.length, 'error:', allPreviewsError);
+      console.log('NewSuggestionsTab: Sample previews:', allPreviews?.slice(0, 3));
 
       if (allPreviewsError) {
-        console.error('❌ Error fetching all previews:', allPreviewsError);
+        console.error('Error fetching all previews:', allPreviewsError);
         return;
       }
 
@@ -123,10 +123,10 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
         .eq('status', 'pending')
         .order('created_at', { ascending: false });
 
-      console.log('🔍 NewSuggestionsTab: Query result - data:', data?.length, 'error:', error);
+      console.log('NewSuggestionsTab: Query result - data:', data?.length, 'error:', error);
 
       if (error) {
-        console.error('❌ Error fetching previews:', error);
+        console.error('Error fetching previews:', error);
         toast({
           title: "Error",
           description: "Failed to load new suggestions",
@@ -136,11 +136,11 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
       }
 
       const filteredData = data || [];
-      console.log('🔍 NewSuggestionsTab: Filtered data:', filteredData.length);
+      console.log('NewSuggestionsTab: Filtered data:', filteredData.length);
 
       setPreviews(filteredData);
     } catch (error) {
-      console.error('❌ Error in fetchPreviews:', error);
+      console.error('Error in fetchPreviews:', error);
       toast({
         title: "Error",
         description: "Failed to load new suggestions",
@@ -182,7 +182,7 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
       }
 
       // Trigger the manual pipeline trigger to process the preview
-      console.log('🔄 Invoking manual-pipeline-trigger function...');
+      console.log('Invoking manual-pipeline-trigger function...');
       
       const { data: processResult, error: processError } = await supabase.functions.invoke('manual-pipeline-trigger', {
         body: {
@@ -199,7 +199,7 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
         
         // Check if it's a network/timeout error
         if (processError.name === 'FunctionsHttpError') {
-          console.log('🔄 FunctionsHttpError detected - this might be a network issue');
+          console.log('FunctionsHttpError detected - this might be a network issue');
           
           // Fallback: just update the status manually
           const { error: updateError } = await supabase
