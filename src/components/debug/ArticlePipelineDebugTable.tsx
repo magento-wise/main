@@ -52,6 +52,7 @@ interface ValidationResult {
 }
 
 export const ArticlePipelineDebugTable: React.FC = () => {
+  console.log('🔧 ArticlePipelineDebugTable component loaded');
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [isValidating, setIsValidating] = useState(false);
@@ -1219,6 +1220,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
 
   // Function to handle cron job reset
   const handleCronReset = async (cronJobName: string, stageName: string) => {
+    console.log(`🚀 handleCronReset called with: ${cronJobName}, ${stageName}`);
     try {
       console.log(`🔄 Resetting cron job: ${cronJobName} for stage: ${stageName}`);
       
@@ -1722,14 +1724,17 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                                   <div className="text-xs opacity-75">Next: {job.nextRun}</div>
                                   
                                   {/* Reset Cron Job Button */}
-                                  <Button
-                                    onClick={() => handleCronReset(job.name, stage.name)}
-                                    variant="outline"
-                                    size="sm"
-                                    className="mt-1 w-full text-xs border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
-                                  >
-                                    🔄 Reset Cron
-                                  </Button>
+                                                                  <Button
+                                  onClick={() => {
+                                    console.log(`🖱️ Reset Cron button clicked for: ${job.name}, ${stage.name}`);
+                                    handleCronReset(job.name, stage.name);
+                                  }}
+                                  variant="outline"
+                                  size="sm"
+                                  className="mt-1 w-full text-xs border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
+                                >
+                                  🔄 Reset Cron
+                                </Button>
                                 </div>
                               )) || (
                                 <div className="text-slate-500 text-xs italic text-center">No cron jobs</div>
