@@ -29,14 +29,24 @@ export const YacovAccessManager: React.FC = () => {
   const checkAccessStatus = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase.rpc('verify_yacov_access' as any);
+      // Use the correct function name that exists in the database
+      const { data, error } = await supabase.rpc('validate_owner_access' as any);
       
       if (error) {
         console.error('Error checking access status:', error);
         return;
       }
       
-      setAccessStatus((data as AccessStatus[]) || []);
+      // Since validate_owner_access returns a boolean, we need to adapt the response
+      const accessStatus: AccessStatus[] = [
+        {
+          check_type: 'OWNER_ACCESS',
+          status: data ? 'GRANTED' : 'DENIED',
+          details: { has_access: data }
+        }
+      ];
+      
+      setAccessStatus(accessStatus);
     } catch (error) {
       console.error('Error checking access status:', error);
     } finally {

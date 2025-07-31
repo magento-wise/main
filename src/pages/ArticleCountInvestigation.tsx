@@ -104,7 +104,7 @@ export default function ArticleCountInvestigation() {
       }
 
       if (!customer) {
-        console.error('❌ No customer found for user_id:', user.id);
+        console.error('No customer found for user_id:', user.id);
         throw new Error('Customer not found');
       }
 
