@@ -99,6 +99,57 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     successRate: 0,
     averageTime: 0
   });
+
+  // Background Processing Indicators State
+  const [processingItems, setProcessingItems] = useState<{
+    queued_for_generation: number;
+    generating_full_article: number;
+    generating_banner: number;
+    queued_for_publishing: number;
+  }>({
+    queued_for_generation: 0,
+    generating_full_article: 0,
+    generating_banner: 0,
+    queued_for_publishing: 0
+  });
+
+  const [processingEstimates, setProcessingEstimates] = useState<{
+    queued_for_generation: number; // minutes
+    generating_full_article: number;
+    generating_banner: number;
+    queued_for_publishing: number;
+  }>({
+    queued_for_generation: 2,
+    generating_full_article: 3,
+    generating_banner: 1,
+    queued_for_publishing: 1
+  });
+
+  const [lastProcessingUpdate, setLastProcessingUpdate] = useState<Date>(new Date());
+
+  // Handle processing completion
+  const handleProcessingCompletion = (stageKey: string) => {
+    setProcessingItems(prev => ({
+      ...prev,
+      [stageKey]: Math.max(0, prev[stageKey as keyof typeof prev] - 1)
+    }));
+
+    // Show completion toast
+    const stageNames = {
+      queued_for_generation: 'Article Generation',
+      generating_full_article: 'Full Content Creation',
+      generating_banner: 'Banner Creation',
+      queued_for_publishing: 'Publishing Preparation'
+    };
+
+    const stageName = stageNames[stageKey as keyof typeof stageNames] || 'Processing';
+    
+    toast({
+      title: "✅ Processing Complete!",
+      description: `${stageName} completed successfully.`,
+      variant: "default"
+    });
+  };
   
   // Real-time WebSocket connection
   const [wsConnected, setWsConnected] = useState(false);
@@ -356,6 +407,68 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       supabase.removeChannel(channel);
     };
   }, []);
+
+  // Fetch processing items count
+  const fetchProcessingItems = async () => {
+    if (!user?.id) return;
+
+    try {
+      // Get customer_id for the current user
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (customerError) {
+        console.error('Error fetching customer:', customerError);
+        return;
+      }
+
+      // Fetch articles in processing stages
+      const { data: processingArticles, error: articlesError } = await supabase
+        .from('articles')
+        .select('id, workflow_stage, created_at')
+        .eq('customer_id', customer.id)
+        .in('workflow_stage', ['queued_for_generation', 'generating_full_article', 'generating_banner', 'queued_for_publishing']);
+
+      if (articlesError) {
+        console.error('Error fetching processing articles:', articlesError);
+        return;
+      }
+
+      // Count items by stage
+      const counts = {
+        queued_for_generation: 0,
+        generating_full_article: 0,
+        generating_banner: 0,
+        queued_for_publishing: 0
+      };
+
+      processingArticles?.forEach(article => {
+        if (article.workflow_stage && counts.hasOwnProperty(article.workflow_stage as keyof typeof counts)) {
+          counts[article.workflow_stage as keyof typeof counts]++;
+        }
+      });
+
+      setProcessingItems(counts);
+      setLastProcessingUpdate(new Date());
+
+      console.log('🔄 Processing items updated:', counts);
+    } catch (error) {
+      console.error('Error fetching processing items:', error);
+    }
+  };
+
+  // Fetch processing items on mount and set up polling
+  useEffect(() => {
+    fetchProcessingItems();
+    
+    // Set up polling every 10 seconds
+    const interval = setInterval(fetchProcessingItems, 10000);
+    
+    return () => clearInterval(interval);
+  }, [user?.id]);
 
   // Accessibility functions
   const announceToScreenReader = (message: string) => {
@@ -672,6 +785,19 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
       if (error) throw error;
 
+      // Show toast notification for approval
+      toast({
+        title: "✅ Article Approved!",
+        description: `"${item.suggested_title}" is now generating...`,
+        variant: "default"
+      });
+
+      // Update processing count immediately
+      setProcessingItems(prev => ({
+        ...prev,
+        queued_for_generation: prev.queued_for_generation + 1
+      }));
+
       // 3. Remove from "Awaiting Review" array immediately (optimistic update)
       setLocalArticlePreviews(prev => 
         prev.map(preview => 
@@ -720,6 +846,13 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
         
         // Success toast will be shown by the real-time subscription when complete
         announceToScreenReader(`Article "${item.suggested_title}" approved and generation started`);
+        
+        // Show processing started toast
+        toast({
+          title: "🔄 Generation Started",
+          description: `"${item.suggested_title}" is now being processed...`,
+          variant: "default"
+        });
         
       } catch (error) {
         console.error('Generation process error:', error);
@@ -963,16 +1096,46 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
   // Professional Loading Skeleton
   const renderLoadingSkeleton = () => (
-    <Card className="bg-white/10 backdrop-blur-sm border-white/20 animate-pulse">
+    <Card className="bg-white/5 backdrop-blur-sm border-white/20 hc-mode:border-hc-border hc-mode:bg-hc-background animate-pulse">
       <CardContent className="p-4">
-        <div className="space-y-3">
-          <div className="h-4 bg-white/20 rounded-lg"></div>
-          <div className="h-3 bg-white/15 rounded-lg w-3/4"></div>
-          <div className="h-2 bg-white/10 rounded-lg w-1/2"></div>
-        </div>
+        <div className="h-4 bg-white/20 rounded mb-2"></div>
+        <div className="h-3 bg-white/15 rounded w-3/4"></div>
       </CardContent>
     </Card>
   );
+
+  // Render processing indicator
+  const renderProcessingIndicator = (stageKey: string, count: number) => {
+    if (count === 0) return null;
+
+    const stageNames = {
+      queued_for_generation: 'Generating Articles',
+      generating_full_article: 'Creating Full Content',
+      generating_banner: 'Creating Banner',
+      queued_for_publishing: 'Preparing for Publishing'
+    };
+
+    const stageName = stageNames[stageKey as keyof typeof stageNames] || 'Processing';
+    const estimate = processingEstimates[stageKey as keyof typeof processingEstimates] || 2;
+
+    return (
+      <div className="flex items-center justify-center p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg mb-3">
+        <div className="flex items-center gap-2">
+          <div className="flex space-x-1">
+            <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce"></div>
+            <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
+            <div className="w-2 h-2 bg-blue-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+          </div>
+          <span className="text-blue-300 text-sm font-medium">
+            {count} {count === 1 ? 'article' : 'articles'} {stageName.toLowerCase()}
+          </span>
+          <span className="text-blue-400 text-xs">
+            (~{estimate} min)
+          </span>
+        </div>
+      </div>
+    );
+  };
 
   const renderPipelineCard = (item: any, stage: string, index: number) => {
     const isPreview = 'suggested_title' in item;
@@ -1341,6 +1504,12 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                 <Badge className="bg-blue-500/20 text-blue-300 text-lg px-4 py-2 hc-mode:bg-hc-primary hc-mode:text-hc-primary-foreground">
                   Real-time {wsConnected && <div className="w-2 h-2 bg-green-400 rounded-full ml-2 animate-pulse"></div>}
                 </Badge>
+                {/* General Processing Status */}
+                {Object.values(processingItems).some(count => count > 0) && (
+                  <Badge className="bg-purple-500/20 text-purple-300 text-lg px-4 py-2 animate-pulse">
+                    🔄 {Object.values(processingItems).reduce((sum, count) => sum + count, 0)} articles processing
+                  </Badge>
+                )}
               </h2>
               
               <div className="flex items-center gap-4">
@@ -1502,10 +1671,19 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                               ).length} selected
                             </Badge>
                           )}
+                          {/* Processing Status Badge */}
+                          {processingItems[stageKey as keyof typeof processingItems] > 0 && (
+                            <Badge className="bg-blue-500/20 text-blue-300 text-xs px-2 py-1 animate-pulse">
+                              🔄 {processingItems[stageKey as keyof typeof processingItems]} processing
+                            </Badge>
+                          )}
                         </div>
                       </CardTitle>
                     </CardHeader>
                   </Card>
+
+                  {/* Processing Indicator */}
+                  {renderProcessingIndicator(stageKey, processingItems[stageKey as keyof typeof processingItems] || 0)}
 
                    {/* Stage Items */}
                    <div 

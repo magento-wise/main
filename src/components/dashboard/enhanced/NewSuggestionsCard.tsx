@@ -83,9 +83,9 @@ export const NewSuggestionsCard: React.FC<NewSuggestionsCardProps> = ({
             
             {/* Last Activity Info */}
             {scanStatus.lastActivity && (
-              <div className="text-xs text-gray-500 bg-gray-50 p-2 rounded border">
+              <div className="text-xs text-green-400 bg-green-50 p-2 rounded border border-green-200">
                 <div className="flex items-center justify-between">
-                  <span>
+                  <span className="text-green-400">
                     <strong>Last scan:</strong> {new Date(scanStatus.lastActivity).toLocaleString()}
                   </span>
                   <span className="text-green-600 font-medium">

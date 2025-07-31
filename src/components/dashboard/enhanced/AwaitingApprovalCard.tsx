@@ -131,8 +131,8 @@ export const AwaitingApprovalCard: React.FC<AwaitingApprovalCardProps> = ({
 
               {/* Last Activity */}
               {processingStatus.lastActivity && (
-                <div className="text-xs text-gray-500 bg-gray-50 p-2 rounded border">
-                  <Clock className="h-3 w-3 inline mr-1" />
+                <div className="text-xs text-green-400 bg-green-50 p-2 rounded border border-green-200">
+                  <Clock className="h-3 w-3 inline mr-1 text-green-400" />
                   Last activity: {processingStatus.lastActivity}
                 </div>
               )}

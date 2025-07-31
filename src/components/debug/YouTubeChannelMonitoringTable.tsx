@@ -194,7 +194,7 @@ export const YouTubeChannelMonitoringTable: React.FC = () => {
                   <div className="text-white font-medium">Status</div>
                 </th>
                 <th className="p-2 text-center border border-slate-600">
-                  <div className="text-white font-medium">Last Scan</div>
+                  <div className="text-green-400 font-medium">Last Scan</div>
                 </th>
                 <th className="p-2 text-center border border-slate-600">
                   <div className="text-white font-medium">Last Video</div>

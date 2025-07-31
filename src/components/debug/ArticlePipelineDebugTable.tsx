@@ -599,16 +599,16 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                             </div>
                           ))}
                         </div>
-                        <div className="text-slate-600 text-xs text-center">
+                        <div className="text-green-400 text-xs text-center">
                           {articles.length > 0 ? (
                             <div>
-                              <div>Last Activity:</div>
-                              <div className={`${recentChanges[stage.name] ? 'text-green-400 font-bold' : 'text-slate-400'}`}>
+                              <div className="text-green-400 font-medium">Last Activity:</div>
+                              <div className={`${recentChanges[stage.name] ? 'text-green-400 font-bold' : 'text-green-400'}`}>
                                 {formatDateTime(articles[0].created_at)}
                               </div>
                             </div>
                           ) : (
-                            <div className="text-slate-500 italic">
+                            <div className="text-green-400 italic">
                               No activity
                             </div>
                           )}
@@ -620,6 +620,12 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               </tr>
             </thead>
             <tbody>
+              {/* Pipeline Display Condition Section Header */}
+              <tr>
+                <td colSpan={stages.length} className="bg-slate-800 text-cyan-200 text-center font-bold text-xs py-2 border-b border-slate-600">
+                  Pipeline Display Condition
+                </td>
+              </tr>
               {/* Display Conditions Row */}
               <tr className="border-b border-slate-600">
                 {stages.map((stage) => {
@@ -636,9 +642,9 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                             {processInfo.displayCondition.description}
                           </div>
                           <div className="text-purple-400 font-mono text-xs mt-1">
-                            Field: {processInfo.displayCondition.field} = {processInfo.displayCondition.value}
+                            Field: {processInfo.displayCondition.field} = <span className="text-purple-300">{processInfo.displayCondition.value}</span>
                           </div>
-                          <div className="text-purple-400 font-mono text-xs">
+                          <div className="text-cyan-300 font-mono text-xs">
                             Table: {processInfo.displayCondition.table}
                           </div>
                         </div>
