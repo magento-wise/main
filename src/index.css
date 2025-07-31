@@ -798,3 +798,47 @@
     grid-template-columns: repeat(8, minmax(0, 1fr));
   }
 }
+
+/* הגבלת גודל הבלוקים של ה-Pipeline */
+.pipeline-grid {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.pipeline-card {
+  max-width: 350px;
+  min-width: 280px;
+}
+
+/* הגבלת גודל הבלוקים של ה-Content Dashboard */
+.content-dashboard-grid {
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+.content-dashboard-card {
+  max-width: 400px;
+  min-width: 300px;
+}
+
+/* הגבלת גודל הבלוקים של ה-Article Preview */
+.article-preview-grid {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.article-preview-card {
+  max-width: 350px;
+  min-width: 280px;
+}
+
+/* הגבלת גודל הבלוקים של ה-Channel List */
+.channel-list-grid {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.channel-list-card {
+  max-width: 350px;
+  min-width: 280px;
+}

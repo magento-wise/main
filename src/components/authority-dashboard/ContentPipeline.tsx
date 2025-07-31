@@ -1862,7 +1862,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
           {/* Pipeline Grid */}
           <div 
-            className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7 5xl:grid-cols-8 gap-4 p-6 rounded-lg transition-all duration-500 ${
+            className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 pipeline-grid gap-4 p-6 rounded-lg transition-all duration-500 ${
               focusedStage === 'review' ? 'bg-orange-500/10 border border-orange-500/20' :
               focusedStage === 'final_approval' ? 'bg-yellow-500/10 border border-yellow-500/20' :
               focusedStage === 'banner_approval' ? 'bg-purple-500/10 border border-purple-500/20' :
@@ -1884,7 +1884,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                   aria-label={`${stage.name} stage with ${stage.items.length} items`}
                 >
                   {/* Stage Header */}
-                  <Card className={`${stage.color} border transition-all duration-300 hover:shadow-lg hover:scale-[1.02] transform-gpu hc-mode:border-hc-border ${stageKey === focusedStage ? 'border-[3px] border-white shadow-glow' : ''}`}>
+                  <Card className={`${stage.color} border pipeline-card transition-all duration-300 hover:shadow-lg hover:scale-[1.02] transform-gpu hc-mode:border-hc-border ${stageKey === focusedStage ? 'border-[3px] border-white shadow-glow' : ''}`}>
                     <CardHeader className="p-5">
                       <CardTitle className="text-base font-bold text-white flex items-center justify-between hc-mode:text-hc-text">
                         <div className="flex items-center gap-3">
