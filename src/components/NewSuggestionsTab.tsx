@@ -553,16 +553,57 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
                    </div>
                  )}
 
-                 {/* Timestamp */}
-                 <div className="suggestion-timestamp flex items-center gap-2 text-xs text-gray-500">
-                   <Calendar className="h-3 w-3" />
-                   <span>
-                     {formatDistanceToNow(new Date(preview.created_at), { 
-                       addSuffix: true, 
-                       locale: enUS 
-                     })}
-                   </span>
-                 </div>
+                                   {/* Timestamp */}
+                  <div className="suggestion-timestamp flex items-center gap-2 text-xs text-gray-500">
+                    <Calendar className="h-3 w-3" />
+                    <span>
+                      {formatDistanceToNow(new Date(preview.created_at), { 
+                        addSuffix: true, 
+                        locale: enUS 
+                      })}
+                    </span>
+                  </div>
+
+                  {/* Waiting for Approval */}
+                  {(() => {
+                    const daysWaiting = Math.floor((Date.now() - new Date(preview.created_at).getTime()) / (1000 * 60 * 60 * 24));
+                    const getWaitingColor = (days: number) => {
+                      if (days <= 1) return 'text-green-600';
+                      if (days <= 3) return 'text-yellow-600';
+                      if (days <= 7) return 'text-orange-600';
+                      return 'text-red-600';
+                    };
+                    const getWaitingIcon = (days: number) => {
+                      if (days <= 1) return '🟢';
+                      if (days <= 3) return '🟡';
+                      if (days <= 7) return '🟠';
+                      return '🔴';
+                    };
+                    
+                    const getWaitingClass = (days: number) => {
+                      if (days <= 1) return 'waiting-approval-green';
+                      if (days <= 3) return 'waiting-approval-yellow';
+                      if (days <= 7) return 'waiting-approval-orange';
+                      return 'waiting-approval-red';
+                    };
+                    
+                    return (
+                      <div className={`waiting-approval ${getWaitingClass(daysWaiting)} mt-2`}>
+                        <Clock className="h-3 w-3" />
+                        <span className="waiting-approval-icon mr-1">{getWaitingIcon(daysWaiting)}</span>
+                        <span>
+                          Waiting {formatDistanceToNow(new Date(preview.created_at), { 
+                            locale: enUS 
+                          })} for approval
+                          {daysWaiting > 0 && (
+                            <span className="ml-1 font-semibold">
+                              ({daysWaiting} day{daysWaiting !== 1 ? 's' : ''})
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                    );
+                  })()}
 
                                  {/* Action Buttons */}
                  <div className="suggestion-actions flex gap-2">
