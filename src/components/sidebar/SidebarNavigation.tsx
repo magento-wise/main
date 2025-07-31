@@ -85,7 +85,7 @@ export function SidebarNavigation() {
             </SidebarGroupLabel>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
               <p className="text-xs text-green-400 px-2 py-1 font-medium">
-                01/30 19:15 - Fix responsive grid layout for Content Dashboard pipeline - update NewSuggestionsTab and ContentPipeline components - Cursor
+                01/30 19:25 - Fix enum error: Replace 'awaiting_review' with valid content_status enum values - Cursor
               </p>
             </div>
             <SidebarGroupContent>
