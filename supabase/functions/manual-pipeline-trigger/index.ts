@@ -268,15 +268,62 @@ async function triggerStageProcessing(supabaseClient: any, stage: string, items:
 async function processPendingPreviews(supabaseClient: any, item: any, user_id: string, customer_id: string) {
   console.log(`Processing pending preview: ${item.id}`);
   
-  // Move to next stage (queued for generation)
-  const { error } = await supabaseClient
+  // First, update the preview status to approved
+  const { error: updateError } = await supabaseClient
     .from('article_previews')
     .update({ status: 'approved' })
     .eq('id', item.id);
     
-  if (error) throw error;
+  if (updateError) throw updateError;
   
-  return { status: 'approved', message: 'Preview approved for generation' };
+  // Create article in queued_for_generation stage
+  const { data: article, error: articleError } = await supabaseClient
+    .from('articles')
+    .insert({
+      customer_id: customer_id,
+      user_id: user_id,
+      title: item.suggested_title,
+      content: `Article content will be generated for: ${item.suggested_title}\n\nSummary: ${item.summary}\n\nStrategic Value: ${item.strategic_value || 'Not specified'}\n\nChannel: ${item.channel_name}\n\nVideo: ${item.video_title}`,
+      excerpt: item.summary?.substring(0, 200) || 'Article excerpt will be generated',
+      status: 'pending',
+      workflow_stage: 'queued_for_generation',
+      channel_name: item.channel_name,
+      video_id: item.video_id,
+      video_url: item.video_url,
+      youtube_thumbnail_url: item.youtube_thumbnail_url,
+      seo_keywords: item.seo_keywords,
+      content_quality_score: item.content_quality_score,
+      engagement_potential: item.engagement_potential,
+      estimated_read_time: item.estimated_read_time,
+      priority: item.priority,
+      preview_id: item.id, // Link back to the preview
+      created_at: item.created_at
+    })
+    .select()
+    .single();
+
+  if (articleError) {
+    console.error(`❌ Error creating article for preview ${item.id}:`, articleError);
+    throw new Error(`Failed to create article: ${articleError.message}`);
+  }
+
+  // Update the preview to link to the created article
+  const { error: linkError } = await supabaseClient
+    .from('article_previews')
+    .update({ 
+      article_id: article.id,
+      moved_to_generation_at: new Date().toISOString()
+    })
+    .eq('id', item.id);
+
+  if (linkError) {
+    console.error(`❌ Error linking preview ${item.id} to article:`, linkError);
+    // Don't throw here, the article was created successfully
+  }
+
+  console.log(`✅ Successfully created article ${article.id} for preview ${item.id}`);
+  
+  return { status: 'approved', message: `Preview approved and article created (ID: ${article.id})` };
 }
 
 async function processGenerationQueue(supabaseClient: any, item: any, user_id: string, customer_id: string) {

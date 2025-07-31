@@ -155,17 +155,61 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
 
   const handleApprove = async (previewId: string) => {
     try {
-      const { error } = await supabase
+      // Get customer ID for the current user
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', currentUser?.id)
+        .single();
+
+      if (customerError) {
+        console.error('Error fetching customer:', customerError);
+        throw new Error('Customer not found');
+      }
+
+      // Get the preview data
+      const { data: preview, error: previewError } = await supabase
         .from('article_previews')
-        .update({ status: 'approved' })
-        .eq('id', previewId);
+        .select('*')
+        .eq('id', previewId)
+        .single();
 
-      if (error) throw error;
+      if (previewError) {
+        console.error('Error fetching preview:', previewError);
+        throw new Error('Preview not found');
+      }
 
-      toast({
-        title: "Success",
-        description: "Article preview approved successfully",
+      // Trigger the manual pipeline trigger to process the preview
+      const { data: processResult, error: processError } = await supabase.functions.invoke('manual-pipeline-trigger', {
+        body: {
+          stage: 'new_suggestions',
+          user_id: currentUser?.id,
+          customer_id: customer.id,
+          items: [preview]
+        }
       });
+
+      if (processError) {
+        console.error('Error processing preview:', processError);
+        // Fallback: just update the status manually
+        const { error: updateError } = await supabase
+          .from('article_previews')
+          .update({ status: 'approved' })
+          .eq('id', previewId);
+
+        if (updateError) throw updateError;
+
+        toast({
+          title: "Success",
+          description: "Article preview approved successfully (manual processing)",
+        });
+      } else {
+        console.log('Processing result:', processResult);
+        toast({
+          title: "Success",
+          description: `Article preview approved and processed successfully.`,
+        });
+      }
 
       fetchPreviews();
     } catch (error) {

@@ -72,6 +72,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
   const [showDebugSummaryWindow, setShowDebugSummaryWindow] = useState(false); // New state for debug summary window
   const [currentTime, setCurrentTime] = useState(new Date()); // For live timer updates
   const [isTriggeringYouTube, setIsTriggeringYouTube] = useState(false); // For YouTube monitoring trigger
+  const [isTriggeringGeneration, setIsTriggeringGeneration] = useState(false); // For Queued for Generation trigger
   
   // Check if there are any issues that require showing the triggers row
   const hasPipelineIssues = () => {
@@ -1367,6 +1368,89 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     }
   };
 
+  const triggerQueuedForGeneration = async () => {
+    if (isTriggeringGeneration) return;
+    
+    setIsTriggeringGeneration(true);
+    
+    try {
+      console.log('🔄 Triggering Queued for Generation stage...');
+      
+      // Get customer ID for the current user
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', user?.id)
+        .single();
+
+      if (customerError || !customer) {
+        throw new Error('Customer not found. Please ensure you have a valid customer account.');
+      }
+
+      // Get approved previews that don't have corresponding articles yet
+      const { data: approvedPreviews, error: previewsError } = await supabase
+        .from('article_previews')
+        .select('*')
+        .eq('user_id', user?.id)
+        .eq('status', 'approved')
+        .is('article_id', null);
+
+      if (previewsError) {
+        throw new Error(`Error fetching approved previews: ${previewsError.message}`);
+      }
+
+      if (!approvedPreviews || approvedPreviews.length === 0) {
+        alert('No approved previews found to process for generation.');
+        return;
+      }
+
+      console.log(`Found ${approvedPreviews.length} approved previews to process`);
+
+      // Create articles for each approved preview
+      const createdArticles = [];
+      for (const preview of approvedPreviews) {
+        const { data: article, error: articleError } = await supabase
+          .from('articles')
+          .insert({
+            user_id: user?.id,
+            customer_id: customer.id,
+            title: preview.suggested_title || preview.title || 'Generated Article',
+            content: preview.content || '',
+            workflow_stage: 'queued_for_generation',
+            status: 'pending',
+            article_preview_id: preview.id,
+            created_at: new Date().toISOString()
+          })
+          .select()
+          .single();
+
+        if (articleError) {
+          console.error(`Error creating article for preview ${preview.id}:`, articleError);
+          continue;
+        }
+
+        // Update the preview to link it to the created article
+        await supabase
+          .from('article_previews')
+          .update({ article_id: article.id })
+          .eq('id', preview.id);
+
+        createdArticles.push(article);
+      }
+
+      console.log(`Successfully created ${createdArticles.length} articles in queued_for_generation stage`);
+      alert(`Successfully processed ${createdArticles.length} approved previews!\n\nArticles moved to "Queued for Generation" stage.`);
+      
+      // Refresh the data to show new items
+      fetchAllArticles();
+    } catch (error: any) {
+      console.error('Failed to trigger Queued for Generation:', error);
+      alert(`Failed to trigger Queued for Generation:\n\n${error.message || 'Unknown error'}`);
+    } finally {
+      setIsTriggeringGeneration(false);
+    }
+  };
+
   const exportTableData = () => {
     const exportData = {
       exportTimestamp: new Date().toISOString(),
@@ -1484,6 +1568,85 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             >
               <FileText className="w-4 h-4" />
               <span className="ml-1 text-xs">Open Window</span>
+            </Button>
+            <Button 
+              onClick={async () => {
+                try {
+                  console.log('🔄 Triggering manual pipeline trigger for new suggestions...');
+                  
+                  // Get customer ID for the current user
+                  const { data: customer, error: customerError } = await supabase
+                    .from('customers')
+                    .select('id')
+                    .eq('user_id', user?.id)
+                    .single();
+
+                  if (customerError || !customer) {
+                    throw new Error('Customer not found. Please ensure you have a valid customer account.');
+                  }
+
+                  // Get pending previews
+                  const { data: pendingPreviews, error: previewsError } = await supabase
+                    .from('article_previews')
+                    .select('*')
+                    .eq('user_id', user?.id)
+                    .eq('status', 'pending');
+
+                  if (previewsError) {
+                    throw new Error(`Error fetching pending previews: ${previewsError.message}`);
+                  }
+
+                  if (!pendingPreviews || pendingPreviews.length === 0) {
+                    alert('No pending previews found to process.');
+                    return;
+                  }
+
+                  const { data, error } = await supabase.functions.invoke('manual-pipeline-trigger', {
+                    body: { 
+                      stage: 'new_suggestions',
+                      user_id: user?.id,
+                      customer_id: customer.id,
+                      items: pendingPreviews
+                    }
+                  });
+
+                  if (error) {
+                    console.error('Manual pipeline trigger error:', error);
+                    throw error;
+                  }
+
+                  console.log('Manual pipeline trigger response:', data);
+                  alert(`Manual pipeline trigger executed successfully!\n\nResponse: ${JSON.stringify(data, null, 2)}`);
+                  
+                  // Refresh the data to show new items
+                  fetchAllArticles();
+                } catch (error: any) {
+                  console.error('Failed to trigger manual pipeline:', error);
+                  alert(`Failed to trigger manual pipeline:\n\n${error.message || 'Unknown error'}`);
+                }
+              }} 
+              variant="outline" 
+              size="sm" 
+              className="border-purple-500/30 text-purple-400 hover:bg-purple-500/10"
+              title="Trigger manual pipeline for new suggestions"
+            >
+              <Play className="w-4 h-4" />
+              <span className="ml-1 text-xs">Trigger Pipeline</span>
+            </Button>
+            <Button 
+              onClick={triggerQueuedForGeneration}
+              variant="outline" 
+              size="sm" 
+              className="border-orange-500/30 text-orange-400 hover:bg-orange-500/10"
+              title="Trigger Queued for Generation stage - Move approved previews to articles"
+              disabled={isTriggeringGeneration}
+            >
+              {isTriggeringGeneration ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Send className="w-4 h-4" />
+              )}
+              <span className="ml-1 text-xs">Trigger Generation</span>
             </Button>
             <span className="text-xs text-slate-400">
               {lastChecked.toLocaleTimeString()}
