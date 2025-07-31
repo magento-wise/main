@@ -44,7 +44,7 @@ import { LiveProcessingIndicator } from '@/components/debug/ProcessingIndicator'
 import { PipelineStageIndicator } from '@/components/debug/PipelineStageIndicator';
 import { ArticleStatusDebugger } from '@/components/debug/ArticleStatusDebugger';
 // ArticlePipelineDebugTable moved to dedicated page
-import { YouTubeChannelMonitoringTable } from '@/components/debug/YouTubeChannelMonitoringTable';
+// YouTubeChannelMonitoringTable moved to ArticlePipelineDebug page
 
 // Custom CSS for pipeline animations
 const pipelineStyles = `
@@ -1848,7 +1848,6 @@ const AuthorityDashboard = () => {
       {/* Debug Components - Only for yacov@ygl.co.il - At Bottom */}
       {user?.email === 'yacov@ygl.co.il' && (
         <div className="mt-8 space-y-4">
-          <YouTubeChannelMonitoringTable />
           <ArticleStatusDebugger />
           <LiveProcessingIndicator />
           <FixStuckArticles />

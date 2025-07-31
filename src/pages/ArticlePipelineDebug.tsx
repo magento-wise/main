@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArticlePipelineDebugTable } from '@/components/debug/ArticlePipelineDebugTable';
+import { YouTubeChannelMonitoringTable } from '@/components/debug/YouTubeChannelMonitoringTable';
 
 const ArticlePipelineDebug = () => {
   return (
@@ -13,7 +14,10 @@ const ArticlePipelineDebug = () => {
         </p>
       </div>
       
-      <ArticlePipelineDebugTable />
+      <div className="space-y-8">
+        <ArticlePipelineDebugTable />
+        <YouTubeChannelMonitoringTable />
+      </div>
     </div>
   );
 };
