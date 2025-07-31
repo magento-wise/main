@@ -85,7 +85,7 @@ export function SidebarNavigation() {
             </SidebarGroupLabel>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
               <p className="text-xs text-green-400 px-2 py-1 font-medium">
-                01/30 20:35 - Fix Queued for Generation stage categorization and add debug logging - Cursor
+                01/30 20:45 - Add Visual Indicators for Background Processing - Progress indicators, status badges, toast notifications - Cursor
               </p>
             </div>
             <SidebarGroupContent>
