@@ -462,6 +462,7 @@ export type Database = {
           client_feedback: string | null
           created_at: string
           customer_id: string
+          featured_image_url: string | null
           generation_article_id: string | null
           id: string
           moved_to_generation_at: string | null
@@ -493,6 +494,7 @@ export type Database = {
           client_feedback?: string | null
           created_at?: string
           customer_id: string
+          featured_image_url?: string | null
           generation_article_id?: string | null
           id?: string
           moved_to_generation_at?: string | null
@@ -524,6 +526,7 @@ export type Database = {
           client_feedback?: string | null
           created_at?: string
           customer_id?: string
+          featured_image_url?: string | null
           generation_article_id?: string | null
           id?: string
           moved_to_generation_at?: string | null

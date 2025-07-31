@@ -36,7 +36,7 @@ serve(async (req) => {
         retry_attempts,
         customers!inner(user_id, automation_status)
       `)
-      .eq('is_active', true)
+      .eq('active_status', true)
       .in('monitoring_status', ['active', 'error'])
       .neq('customers.automation_status', 'paused')
 

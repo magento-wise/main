@@ -92,7 +92,6 @@ export const ThumbnailManager = () => {
             id,
             video_id,
             suggested_title,
-            featured_image_url,
             youtube_thumbnail_url
           `)
           .eq('user_id', user.id)
@@ -124,6 +123,7 @@ export const ThumbnailManager = () => {
         ...(previewsResult.data || []).map(item => ({
           ...item,
           title: item.suggested_title,
+          featured_image_url: null, // article_previews doesn't have featured_image_url
           type: 'preview' as const
         }))
       ];
