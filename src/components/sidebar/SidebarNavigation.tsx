@@ -87,7 +87,7 @@ export function SidebarNavigation() {
             </SidebarGroupLabel>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
               <p className="text-xs text-green-400 px-2 py-1 font-medium">
-                01/31 17:35 - Add Foldable OPEN YOUTUBE Section - Kiro
+                01/31 17:40 - System Monitor Already in OPEN YOUTUBE Section - Kiro
               </p>
             </div>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
