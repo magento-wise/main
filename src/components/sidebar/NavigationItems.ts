@@ -149,19 +149,6 @@ export const developerItems = [
     description: 'Manage AI service API keys for content generation'
   },
   {
-    title: 'Youtube Diagnostics',
-    url: '/dev-tools/youtube-diagnostics',
-    icon: Youtube,
-    description: 'YouTube API diagnostics and health monitoring'
-  },
-  {
-    title: 'YouTube Rotation Fix Test',
-    url: '/dev-tools/youtube-rotation-fix-test',
-    icon: Bug,
-    description: 'Test the YouTube API rotation fix implementation',
-    badge: 'FIX'
-  },
-  {
     title: 'Article Count Investigation',
     url: '/dev-tools/article-count-investigation',
     icon: Database,
@@ -199,78 +186,21 @@ export const developerItems = [
     icon: TrendingUp,
     description: 'Demo of website analysis progress visualization'
   },
+];
+
+export const openYouTubeItems = [
   {
-    title: 'Channel Recommendations',
-    url: '/channel-recommendations-new',
+    title: 'Youtube Diagnostics',
+    url: '/dev-tools/youtube-diagnostics',
     icon: Youtube,
-    description: 'New AI-powered channel recommendations without fallback data',
-    badge: 'NEW'
+    description: 'YouTube API diagnostics and health monitoring'
   },
   {
-    title: 'Users',
-    url: '/admin/users',
-    icon: Users,
-    description: 'User management and workflow monitoring'
-  },
-  {
-    title: 'Tokens Usage',
-    url: '/admin/tokens-usage',
-    icon: BarChart3,
-    description: 'Monitor API token usage and limits'
-  },
-  {
-    title: 'Preview Limits',
-    url: '/admin/preview-limits',
-    icon: Zap,
-    description: 'Real-time content generation limits control'
-  },
-  {
-    title: 'Admin',
-    url: '/admin',
-    icon: Settings,
-    description: 'Admin dashboard'
-  },
-  {
-    title: 'Abuse Protection',
-    url: '/abuse-protection',
-    icon: Shield,
-    description: 'System protection and abuse monitoring'
-  },
-  {
-    title: 'Database Docs',
-    url: '/docs/database',
-    icon: Database,
-    description: 'Complete database schema and workflow documentation'
-  },
-  {
-    title: 'System Backup',
-    url: '/backup',
-    icon: Archive,
-    description: 'System backup and restore'
-  },
-  {
-    title: '🔄 Backup System',
-    url: '/developer/backup',
-    icon: Archive,
-    description: 'Full system backup with one-click generation'
-  },
-  {
-    title: 'Strategy Backup',
-    url: '/strategy-backup',
-    icon: Database,
-    description: 'Content strategy backup version'
-  },
-  {
-    title: 'Channel Recommendations_Bak',
-    url: '/channel-recommendations',
-    icon: Youtube,
-    description: 'Enhanced AI-powered YouTube channel discovery with advanced filtering'
-  },
-  {
-    title: 'Manual Article Generator',
-    url: '/manual-article-generator',
-    icon: FileText,
-    description: 'Generate articles manually when Edge Functions are down'
+    title: 'YouTube Rotation Fix Test',
+    url: '/dev-tools/youtube-rotation-fix-test',
+    icon: Bug,
+    description: 'Test the YouTube API rotation fix implementation',
+    badge: 'FIX'
   },
 ];
 
