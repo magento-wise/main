@@ -115,7 +115,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         .from('article_previews')
         .select('id, suggested_title, status, created_at')
         .eq('user_id', user.id)
-        .in('status', ['pending', 'awaiting_review', 'processing']);
+        .in('status', ['pending', 'approved', 'generating']);
 
       if (previewsError) {
         console.error('Error fetching previews:', previewsError);
@@ -147,7 +147,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           });
           
           const stage = preview.status === 'pending' ? 'New Suggestions' : 
-                       preview.status === 'awaiting_review' ? 'Awaiting Final Approval' : 'Queued for Generation';
+                       preview.status === 'approved' ? 'Awaiting Final Approval' : 'Queued for Generation';
           
           console.log('🎯 Categorized to stage:', stage);
           
