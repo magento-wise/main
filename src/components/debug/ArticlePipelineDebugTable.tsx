@@ -1648,6 +1648,53 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               )}
               <span className="ml-1 text-xs">Trigger Generation</span>
             </Button>
+            <Button 
+              onClick={async () => {
+                try {
+                  console.log('🔄 Triggering process-queued-articles function...');
+                  
+                  // Get customer ID for the current user
+                  const { data: customer, error: customerError } = await supabase
+                    .from('customers')
+                    .select('id')
+                    .eq('user_id', user?.id)
+                    .single();
+
+                  if (customerError || !customer) {
+                    throw new Error('Customer not found. Please ensure you have a valid customer account.');
+                  }
+
+                  const { data, error } = await supabase.functions.invoke('process-queued-articles', {
+                    body: { 
+                      user_id: user?.id,
+                      customer_id: customer.id,
+                      trigger: 'manual'
+                    }
+                  });
+
+                  if (error) {
+                    console.error('Process queued articles error:', error);
+                    throw error;
+                  }
+
+                  console.log('Process queued articles response:', data);
+                  alert(`Process queued articles completed!\n\nResponse: ${JSON.stringify(data, null, 2)}`);
+                  
+                  // Refresh the data to show new items
+                  fetchAllArticles();
+                } catch (error: any) {
+                  console.error('Failed to trigger process queued articles:', error);
+                  alert(`Failed to trigger process queued articles:\n\n${error.message || 'Unknown error'}`);
+                }
+              }}
+              variant="outline" 
+              size="sm" 
+              className="border-green-500/30 text-green-400 hover:bg-green-500/10"
+              title="Trigger process-queued-articles function to process articles in queued_for_generation stage"
+            >
+              <Play className="w-4 h-4" />
+              <span className="ml-1 text-xs">Process Queue</span>
+            </Button>
             <span className="text-xs text-slate-400">
               {lastChecked.toLocaleTimeString()}
             </span>
