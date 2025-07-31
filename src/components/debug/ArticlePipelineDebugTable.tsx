@@ -211,6 +211,21 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     });
   };
 
+  const formatDateTime = (dateString: string) => {
+    const date = new Date(dateString);
+    const time = date.toLocaleTimeString('he-IL', { 
+      hour: '2-digit', 
+      minute: '2-digit',
+      hour12: false 
+    });
+    const dateStr = date.toLocaleDateString('he-IL', { 
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    });
+    return `${dateStr} ${time}`;
+  };
+
   const getTotalArticles = () => {
     return Object.values(articlesByStage).reduce((total, articles) => total + articles.length, 0);
   };
@@ -274,6 +289,20 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                               {part}
                             </div>
                           ))}
+                        </div>
+                        <div className="text-slate-600 text-xs text-center">
+                          {articles.length > 0 ? (
+                            <div>
+                              <div>Last Activity:</div>
+                              <div className="text-slate-400">
+                                {formatDateTime(articles[0].created_at)}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="text-slate-500 italic">
+                              No activity
+                            </div>
+                          )}
                         </div>
                       </div>
                     </th>
