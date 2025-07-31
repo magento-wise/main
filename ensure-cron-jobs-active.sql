@@ -7,9 +7,7 @@ SELECT
     jobid,
     jobname,
     schedule,
-    active,
-    last_run,
-    next_run
+    active
 FROM cron.job 
 WHERE jobname LIKE '%article%' 
    OR jobname LIKE '%process%'
@@ -70,9 +68,7 @@ SELECT
     jobid,
     jobname,
     schedule,
-    active,
-    last_run,
-    next_run
+    active
 FROM cron.job 
 WHERE jobname IN (
     'process-queued-articles-schedule',

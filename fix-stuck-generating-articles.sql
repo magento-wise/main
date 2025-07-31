@@ -59,14 +59,12 @@ SELECT
     'Failed articles reset to queued_for_generation' as action_3,
     'Next: Monitor the process-queued-articles cron job' as next_step;
 
--- 7. Check if the cron job is running
+-- 7. Check if the cron job is running (using correct column names)
 SELECT 
     'CRON JOB STATUS' as info,
     jobname,
     schedule,
-    active,
-    last_run,
-    next_run
+    active
 FROM cron.job 
 WHERE jobname LIKE '%process-queued-articles%'
    OR jobname LIKE '%auto-fix-stuck%'; 
