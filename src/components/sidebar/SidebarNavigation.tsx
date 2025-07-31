@@ -85,7 +85,7 @@ export function SidebarNavigation() {
             </SidebarGroupLabel>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
               <p className="text-xs text-green-400 px-2 py-1 font-medium">
-                01/30 20:25 - Add timestamp in green parentheses next to each Process step when recent activity detected - Cursor
+                01/30 20:35 - Fix Queued for Generation stage categorization and add debug logging - Cursor
               </p>
             </div>
             <SidebarGroupContent>
