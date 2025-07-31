@@ -113,11 +113,12 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
         return;
       }
 
-      // Filter for pending previews (New Suggestions)
+      // Filter for pending previews (New Suggestions) - Only show user's own articles
       const { data, error } = await supabase
         .from('article_previews')
         .select('*')
         .eq('customer_id', customerData.id)
+        .eq('user_id', currentUser?.id) // Ensure user only sees their own articles
         .eq('status', 'pending')
         .order('created_at', { ascending: false });
 

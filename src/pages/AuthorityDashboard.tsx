@@ -377,7 +377,7 @@ const AuthorityDashboard = () => {
     articlePreviews,
     loading: realtimeLoading,
     refetch
-  } = useRealtimeData(customerId);
+  } = useRealtimeData(customerId, user?.id);
 
   // Calculate user stats from real data
   const calculateUserStats = (articles: any[], previews: any[]) => {
