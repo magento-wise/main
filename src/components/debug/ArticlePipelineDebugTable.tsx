@@ -1364,6 +1364,15 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             >
               <Search className="w-4 h-4" />
             </Button>
+            <Button 
+              onClick={() => setShowDebugSummary(v => !v)} 
+              variant="outline" 
+              size="sm" 
+              className="border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
+              title="Toggle DATA DEBUG SUMMARY"
+            >
+              <Database className="w-4 h-4" />
+            </Button>
             <span className="text-xs text-slate-400">
               {lastChecked.toLocaleTimeString()}
             </span>
@@ -1378,25 +1387,14 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         {(() => {
           const totalErrors = Object.values(articlesByStage).flat().filter(article => article.has_errors).length;
           const totalMissingFields = Object.values(articlesByStage).flat().filter(article => article.missing_fields && article.missing_fields.length > 0).length;
-          if (debugMode) {
+          if (debugMode && showDebugSummary) {
             return (
               <div className="mb-4 border border-green-500/30 bg-green-500/10 rounded-lg">
-                <div className="flex items-center justify-between p-3">
-                  <div className="flex items-center gap-2 cursor-pointer select-none" onClick={() => setShowDebugSummary(v => !v)}>
-                    {showDebugSummary ? <ChevronDown className="w-5 h-5 text-green-400" /> : <ChevronRight className="w-5 h-5 text-green-400" />}
-                    <span className="text-green-400 font-bold">DATA DEBUG SUMMARY</span>
-                  </div>
-                  <div className="text-green-300 text-xs">
-                    Total Articles: {getTotalArticles()} • Updates every 1 minute • {new Date().toLocaleTimeString()}
-                  </div>
+                <div className="text-green-300 text-sm px-4 pb-3">
+                  <div>• Validation disabled - showing all data without error checking</div>
+                  <div>• Total articles: {getTotalArticles()}</div>
+                  <div className="text-green-400 font-medium mt-1">🔍 Use this mode to view data without validation restrictions</div>
                 </div>
-                {showDebugSummary && (
-                  <div className="text-green-300 text-sm px-4 pb-3">
-                    <div>• Validation disabled - showing all data without error checking</div>
-                    <div>• Total articles: {getTotalArticles()}</div>
-                    <div className="text-green-400 font-medium mt-1">🔍 Use this mode to view data without validation restrictions</div>
-                  </div>
-                )}
               </div>
             );
           } else if (totalErrors > 0 || totalMissingFields > 0) {
@@ -1420,12 +1418,8 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         })()}
 
         {/* Data Debug Summary */}
-        {debugMode && (
+        {debugMode && showDebugSummary && (
           <div className="mb-4 p-3 border border-blue-500/30 bg-blue-500/10 rounded-lg">
-            <div className="flex items-center gap-2 mb-2">
-              <Database className="w-5 h-5 text-blue-400" />
-              <span className="text-blue-400 font-bold">DATA DEBUG SUMMARY</span>
-            </div>
             <div className="text-blue-300 text-sm">
               {Object.entries(articlesByStage).map(([stageName, articles]) => {
                 if (articles.length === 0) return null;
