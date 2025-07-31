@@ -180,6 +180,8 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
       }
 
       // Trigger the manual pipeline trigger to process the preview
+      console.log('🔄 Invoking manual-pipeline-trigger function...');
+      
       const { data: processResult, error: processError } = await supabase.functions.invoke('manual-pipeline-trigger', {
         body: {
           stage: 'new_suggestions',
@@ -191,18 +193,27 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
 
       if (processError) {
         console.error('Error processing preview:', processError);
-        // Fallback: just update the status manually
-        const { error: updateError } = await supabase
-          .from('article_previews')
-          .update({ status: 'approved' })
-          .eq('id', previewId);
+        console.error('Error details:', JSON.stringify(processError, null, 2));
+        
+        // Check if it's a network/timeout error
+        if (processError.name === 'FunctionsHttpError') {
+          console.log('🔄 FunctionsHttpError detected - this might be a network issue');
+          
+          // Fallback: just update the status manually
+          const { error: updateError } = await supabase
+            .from('article_previews')
+            .update({ status: 'approved' })
+            .eq('id', previewId);
 
-        if (updateError) throw updateError;
+          if (updateError) throw updateError;
 
-        toast({
-          title: "Success",
-          description: "Article preview approved successfully (manual processing)",
-        });
+          toast({
+            title: "Success",
+            description: "Article preview approved successfully (manual processing - function call failed)",
+          });
+        } else {
+          throw processError;
+        }
       } else {
         console.log('Processing result:', processResult);
         toast({
