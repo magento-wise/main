@@ -1857,6 +1857,57 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                             </Button>
                           </div>
                         )}
+                        {/* Process Queue Trigger Button - Only for Queued for Generation */}
+                        {stage.name === 'Queued for Generation' && (
+                          <div className="mt-2">
+                            <Button
+                              onClick={async () => {
+                                try {
+                                  console.log('🔄 Triggering process-queued-articles function...');
+                                  
+                                  // Get customer ID for the current user
+                                  const { data: customer, error: customerError } = await supabase
+                                    .from('customers')
+                                    .select('id')
+                                    .eq('user_id', user?.id)
+                                    .single();
+
+                                  if (customerError || !customer) {
+                                    throw new Error('Customer not found. Please ensure you have a valid customer account.');
+                                  }
+
+                                  const { data, error } = await supabase.functions.invoke('process-queued-articles', {
+                                    body: { 
+                                      user_id: user?.id,
+                                      customer_id: customer.id,
+                                      trigger: 'manual'
+                                    }
+                                  });
+
+                                  if (error) {
+                                    console.error('Process queued articles error:', error);
+                                    throw error;
+                                  }
+
+                                  console.log('Process queued articles response:', data);
+                                  alert(`Process queued articles completed!\n\nResponse: ${JSON.stringify(data, null, 2)}`);
+                                  
+                                  // Refresh the data to show new items
+                                  fetchAllArticles();
+                                } catch (error: any) {
+                                  console.error('Failed to trigger process queued articles:', error);
+                                  alert(`Failed to trigger process queued articles:\n\n${error.message || 'Unknown error'}`);
+                                }
+                              }}
+                              size="sm"
+                              className="bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white text-xs px-2 py-1"
+                              title="Trigger process-queued-articles function to process articles in queued_for_generation stage"
+                            >
+                              <Play className="w-3 h-3 mr-1" />
+                              Process Queue
+                            </Button>
+                          </div>
+                        )}
                       </div>
                     </th>
                   );
