@@ -67,7 +67,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
   const [showDebugSummary, setShowDebugSummary] = useState(true);
   const [showValidationSummary, setShowValidationSummary] = useState(true);
   const [showTriggersTable, setShowTriggersTable] = useState(true);
-  const [showTriggersRow, setShowTriggersRow] = useState(false); // New state for fold/unfold
+  const [showTriggersRow, setShowTriggersRow] = useState(true); // New state for fold/unfold - default to open
   
   // Check if there are any issues that require showing the triggers row
   const hasPipelineIssues = () => {
@@ -1672,16 +1672,14 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               </tr>
 
               {/* Pipeline Triggers & Cron Jobs Row */}
-              {hasPipelineIssues() && (
-                <tr className="border-b border-slate-600">
-                  <td colSpan={stages.length} className="bg-red-500/20 border-red-500/30 text-red-200 text-center font-bold text-xs py-2 border-b border-slate-600">
-                    <div className="flex items-center justify-center gap-2 cursor-pointer" onClick={() => setShowTriggersRow(v => !v)}>
-                      {showTriggersRow ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                      ⚠️ PIPELINE ISSUES DETECTED - CLICK TO VIEW TRIGGERS & CRON JOBS
-                    </div>
-                  </td>
-                </tr>
-              )}
+              <tr className="border-b border-slate-600">
+                <td colSpan={stages.length} className={`text-center font-bold text-xs py-2 border-b border-slate-600 ${hasPipelineIssues() ? 'bg-red-500/20 border-red-500/30 text-red-200' : 'bg-green-500/20 border-green-500/30 text-green-200'}`}>
+                  <div className="flex items-center justify-center gap-2 cursor-pointer" onClick={() => setShowTriggersRow(v => !v)}>
+                    {showTriggersRow ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                    {hasPipelineIssues() ? '⚠️ PIPELINE ISSUES DETECTED - CLICK TO VIEW TRIGGERS & CRON JOBS' : '🔧 PIPELINE TRIGGERS & CRON JOBS STATUS - CLICK TO VIEW'}
+                  </div>
+                </td>
+              </tr>
               {showTriggersRow && (
                 <tr className="border-b border-slate-600">
                   {stages.map((stage) => {
