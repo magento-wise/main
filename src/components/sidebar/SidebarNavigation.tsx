@@ -88,6 +88,11 @@ export function SidebarNavigation() {
                 01/30 20:45 - Add Visual Indicators for Background Processing - Progress indicators, status badges, toast notifications - Cursor
               </p>
             </div>
+            <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
+              <p className="text-xs text-blue-400 px-2 py-1 font-medium">
+                Open YouTube
+              </p>
+            </div>
             <SidebarGroupContent>
               <SidebarMenu>
 
