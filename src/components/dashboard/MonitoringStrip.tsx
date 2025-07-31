@@ -163,7 +163,7 @@ const MonitoringStrip: React.FC = () => {
       const { data: articles } = await supabase
         .from('articles')
         .select('workflow_stage, status, created_at')
-        .eq('user_id', user?.id);
+        .eq('customer_id', customer.id);
 
       // Fetch article previews
       const { data: previews } = await supabase

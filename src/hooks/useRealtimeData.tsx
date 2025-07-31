@@ -21,12 +21,11 @@ export const useRealtimeData = (customerId: string, userId?: string): RealtimeDa
     try {
       setLoading(true);
       
-      // Fetch articles - filter by customer_id and user_id
+      // Fetch articles - filter by customer_id only (articles table doesn't have user_id)
       const { data: articlesData, error: articlesError } = await supabase
         .from('articles')
         .select('*')
         .eq('customer_id', customerId)
-        .eq('user_id', userId) // Ensure user only sees their own articles
         .order('created_at', { ascending: false });
 
       if (articlesError) throw articlesError;
@@ -78,7 +77,7 @@ export const useRealtimeData = (customerId: string, userId?: string): RealtimeDa
           event: '*',
           schema: 'public',
           table: 'articles',
-          filter: `customer_id=eq.${customerId} AND user_id=eq.${userId}`
+          filter: `customer_id=eq.${customerId}`
         },
         (payload) => {
           console.log('Articles change:', payload);
