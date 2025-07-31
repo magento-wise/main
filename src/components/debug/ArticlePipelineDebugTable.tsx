@@ -109,6 +109,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       }
 
       // Fetch from article_previews table
+      console.log('🔍 Fetching previews for user:', user.id);
       const { data: previews, error: previewsError } = await supabase
         .from('article_previews')
         .select('id, suggested_title, status as workflow_stage, status, created_at')
@@ -117,6 +118,8 @@ export const ArticlePipelineDebugTable: React.FC = () => {
 
       if (previewsError) {
         console.error('Error fetching previews:', previewsError);
+      } else {
+        console.log('✅ Preview query successful, found:', previews?.length || 0, 'previews');
       }
 
       // Fetch from articles table using customer_id
@@ -134,9 +137,19 @@ export const ArticlePipelineDebugTable: React.FC = () => {
 
       // Add previews
       if (previews) {
+        console.log('🔍 Found previews:', previews.length);
         previews.forEach(preview => {
+          console.log('📝 Preview:', {
+            id: preview.id,
+            suggested_title: preview.suggested_title,
+            status: preview.status,
+            workflow_stage: preview.workflow_stage
+          });
+          
           const stage = preview.workflow_stage === 'pending' ? 'New Suggestions' : 
                        preview.workflow_stage === 'awaiting_review' ? 'Awaiting Final Approval' : 'Queued for Generation';
+          
+          console.log('🎯 Categorized to stage:', stage);
           
           if (!categorized[stage]) categorized[stage] = [];
           
@@ -148,6 +161,8 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             has_content: false
           });
         });
+      } else {
+        console.log('⚠️ No previews found');
       }
 
       // Add articles
