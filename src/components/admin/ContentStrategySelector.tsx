@@ -2,6 +2,7 @@
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Target } from 'lucide-react';
 
 interface ContentStrategy {
   id: string;
@@ -26,7 +27,7 @@ const ContentStrategySelector: React.FC<ContentStrategySelectorProps> = ({
       id: 'brand_building', 
       title: 'Brand Building', 
       description: 'Focus on storytelling & authority',
-      icon: '🎯'
+      icon: <Target className="h-4 w-4" />
     },
     { 
       id: 'lead_generation', 

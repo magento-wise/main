@@ -252,7 +252,7 @@ const EnhancedPublishingWorkflow: React.FC<EnhancedPublishingWorkflowProps> = ({
         .eq('id', item.id);
 
       toast({
-        title: "Article Published Successfully! 🚀",
+        title: "Article Published Successfully!",
         description: `"${item.article.title}" has been published to WordPress.`,
       });
 

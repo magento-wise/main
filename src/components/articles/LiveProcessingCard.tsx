@@ -35,7 +35,7 @@ const PROCESSING_STEPS = [
   { key: 'extracting', message: '🧲 Extracting keywords...', icon: Magnet, progress: 30 },
   { key: 'outlining', message: '🗂 Outlining sections...', icon: FileText, progress: 45 },
   { key: 'writing', message: '✍️ Writing draft...', icon: PenTool, progress: 70 },
-  { key: 'formatting', message: '🎨 Formatting content...', icon: Palette, progress: 85 },
+  { key: 'formatting', message: 'Formatting content...', icon: Palette, progress: 85 },
   { key: 'finalizing', message: '✅ Finalizing article...', icon: CheckCircle, progress: 100 }
 ];
 

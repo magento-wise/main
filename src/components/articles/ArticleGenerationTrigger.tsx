@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Wand2, Youtube, Loader2, CheckCircle, AlertCircle, Play, Clock, Eye } from 'lucide-react';
+import { Wand2, Youtube, Loader2, CheckCircle, AlertCircle, Play, Clock, Eye, Rocket } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import EdgeFunctionErrorHandler from '@/components/settings/EdgeFunctionErrorHandler';
@@ -74,7 +74,7 @@ const ArticleGenerationTrigger: React.FC<ArticleGenerationTriggerProps> = ({
 
       // Show which channels we're processing
       toast({
-        title: "Processing Started 🚀",
+        title: "Processing Started",
         description: `Generating articles from ${channels.length} REAL YouTube channels: ${channels.map(c => c.channel_name).join(', ')}`,
       });
 

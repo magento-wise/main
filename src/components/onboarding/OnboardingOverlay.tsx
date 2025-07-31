@@ -12,6 +12,11 @@ import OnboardingHeader from './OnboardingHeader';
 import OnboardingStepCard from './OnboardingStepCard';
 import OnboardingCurrentStep from './OnboardingCurrentStep';
 import OnboardingActions from './OnboardingActions';
+import { 
+  Rocket,
+  Search,
+  ClipboardList
+} from 'lucide-react';
 
 const OnboardingOverlay = () => {
   const navigate = useNavigate();
@@ -186,7 +191,7 @@ const OnboardingOverlay = () => {
                 <div className="space-y-6">
                   <div className="mx-auto w-20 h-20 bg-gradient-to-br from-blue-500 to-purple-500 rounded-full flex items-center justify-center mb-6">
                     <span className="text-2xl">
-                      {currentStep === 2 ? '🔍' : currentStep === 3 ? '📋' : '🚀'}
+                      {currentStep === 2 ? <Search className="h-6 w-6" /> : currentStep === 3 ? <ClipboardList className="h-6 w-6" /> : <Rocket className="h-6 w-6" />}
                     </span>
                   </div>
                   <div className="max-w-2xl mx-auto">

@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle, XCircle, AlertTriangle, Loader2, Globe, Key, Database } from 'lucide-react';
+import { CheckCircle, XCircle, AlertTriangle, Loader2, Globe, Key, Database, Lightbulb } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
 interface ConnectionTest {
@@ -312,7 +312,8 @@ export const WordPressConnectionTester: React.FC<WordPressConnectionTesterProps>
                     <li>Contact your hosting provider about CORS settings</li>
                   </ul>
                   <div className="mt-2 text-xs text-orange-200">
-                    💡 Your form data has been preserved. Fix the issue and try again.
+                    <Lightbulb className="h-4 w-4 inline mr-1" />
+                    Your form data has been preserved. Fix the issue and try again.
                   </div>
                 </AlertDescription>
               </Alert>

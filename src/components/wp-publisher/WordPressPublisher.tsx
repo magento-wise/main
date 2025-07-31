@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from '@/hooks/use-toast';
-import { Globe, Loader2, CheckCircle, AlertTriangle, Edit } from 'lucide-react';
+import { Globe, Loader2, CheckCircle, AlertTriangle, Edit, Rocket } from 'lucide-react';
 
 interface WordPressCredentials {
   url: string;
@@ -159,7 +159,7 @@ const WordPressPublisher = () => {
       const result = await response.json();
 
       toast({
-        title: "Article Published! 🚀",
+        title: "Article Published!",
         description: `Your article has been published to ${credentials.url}`,
       });
 

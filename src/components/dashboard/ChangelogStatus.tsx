@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle, Calendar, BarChart3, AlertCircle, Search, Grid3X3, Upload, Settings } from 'lucide-react';
+import { CheckCircle, Calendar, BarChart3, AlertCircle, Search, Grid3X3, Upload, Settings, Target } from 'lucide-react';
 
 interface Change {
   id: string;
@@ -244,7 +244,10 @@ const ChangelogStatus: React.FC = () => {
 
           {/* Key Features Summary */}
           <div className="mt-6 p-4 bg-gradient-to-r from-blue-500/10 to-purple-500/10 rounded-lg border border-white/20">
-            <h3 className="text-white font-medium mb-3">🎯 Key Features Implemented:</h3>
+            <h3 className="text-white font-medium mb-3">
+              <Target className="h-4 w-4 inline mr-1" />
+              Key Features Implemented:
+            </h3>
             <div className="grid grid-cols-2 gap-3 text-sm text-white/80">
               <div>✅ Bulk article selection and actions</div>
               <div>✅ Real-time search and filtering</div>

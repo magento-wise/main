@@ -317,7 +317,8 @@ const Dashboard = () => {
                 <div className="flex flex-col items-end gap-3">
                   <div className="text-right">
                     <Badge className="bg-yellow-500/20 text-yellow-300 text-lg px-4 py-2 mb-2 border border-yellow-500/30">
-                      🏆 {getAuthorityLevelName(authorityLevel)}
+                      <Trophy className="h-4 w-4 inline mr-1" />
+                      {getAuthorityLevelName(authorityLevel)}
                     </Badge>
                     <p className="text-yellow-200">Level {authorityLevel}/100</p>
                   </div>

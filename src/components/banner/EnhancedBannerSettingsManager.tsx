@@ -82,7 +82,7 @@ const EnhancedBannerSettingsManager: React.FC = () => {
           setHasAutoPopulated(true);
           
           toast({
-            title: "Settings Auto-Populated! 🎨",
+            title: "Settings Auto-Populated!",
             description: "We've filled your banner settings based on your website analysis.",
           });
         } else if (bannerSettings && data?.website_analysis_data) {

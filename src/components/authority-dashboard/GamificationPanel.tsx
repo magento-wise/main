@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { 
   Trophy, Crown, Zap, Target, Timer, DollarSign, FileText,
-  TrendingUp, Award, Sparkles, Rocket, Star
+  TrendingUp, Award, Sparkles, Rocket, Star, PartyPopper
 } from 'lucide-react';
 
 interface UserStats {
@@ -82,7 +82,7 @@ export const GamificationPanel: React.FC<GamificationPanelProps> = ({
           <div className="lg:col-span-2 space-y-6">
             <div>
               <h1 className="text-4xl lg:text-5xl font-bold text-white mb-4 flex items-center gap-3">
-                {stats.totalArticles > 0 ? '🎉' : '🚀'} {getMotivationalMessage().split(',')[0]}
+                {stats.totalArticles > 0 ? <PartyPopper className="h-4 w-4 inline mr-1" /> : <Rocket className="h-4 w-4 inline mr-1" />} {getMotivationalMessage().split(',')[0]}
                 <Trophy className="w-12 h-12 text-blue-400 animate-bounce" />
               </h1>
               <p className="text-xl lg:text-2xl text-blue-100 mb-6 leading-relaxed">
@@ -110,7 +110,7 @@ export const GamificationPanel: React.FC<GamificationPanelProps> = ({
                       📈 Based on {stats.approvedArticles} published articles
                     </span>
                     <span className="text-blue-300 font-semibold">
-                      🎯 {articlesToNextLevel} articles to next level • ~{timeToNextLevel} weeks
+                                             <Target className="h-4 w-4 inline mr-1" /> {articlesToNextLevel} articles to next level • ~{timeToNextLevel} weeks
                     </span>
                   </div>
                   
@@ -145,7 +145,7 @@ export const GamificationPanel: React.FC<GamificationPanelProps> = ({
                       key={index}
                       className="bg-gradient-to-r from-blue-500/20 to-purple-500/20 text-blue-200 border border-blue-500/30 px-4 py-2 text-base font-medium"
                     >
-                      🏆 {achievement}
+                                             <Trophy className="h-4 w-4 inline mr-1" /> {achievement}
                     </Badge>
                   ))}
                 </div>

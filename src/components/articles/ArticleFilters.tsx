@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Filter } from 'lucide-react';
+import { Filter, FileText, Palette } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
@@ -100,7 +100,10 @@ export const ArticleFilters = ({
                     {/* Workflow Stages */}
                     <SelectItem value="processing">🔄 Processing (New Suggestions)</SelectItem>
                     <SelectItem value="queued_for_generation">⚡ Queued for Generation</SelectItem>
-                    <SelectItem value="awaiting_final_approval">📄 Awaiting Final Approval</SelectItem>
+                    <SelectItem value="awaiting_final_approval">
+                      <FileText className="h-4 w-4 inline mr-1" />
+                      Awaiting Final Approval
+                    </SelectItem>
                     <SelectItem value="publishing_queue">📅 Publishing Queue</SelectItem>
                     <SelectItem value="published">✅ Published</SelectItem>
                     
@@ -108,7 +111,10 @@ export const ArticleFilters = ({
                     <SelectItem value="pending">🟡 Pending</SelectItem>
                     <SelectItem value="approved">🟢 Approved</SelectItem>
                     <SelectItem value="rejected">🔴 Rejected</SelectItem>
-                    <SelectItem value="generating_banner">🎨 Generating Banner</SelectItem>
+                    <SelectItem value="generating_banner">
+                      <Palette className="h-4 w-4 inline mr-1" />
+                      Generating Banner
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>

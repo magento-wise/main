@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { ChevronDown, ChevronUp, HelpCircle, X, Plus } from 'lucide-react';
+import { ChevronDown, ChevronUp, HelpCircle, X, Plus, Lightbulb } from 'lucide-react';
 import { Customer } from '@/types/customer';
 
 interface ContentAdvancedSettingsProps {
@@ -183,7 +183,10 @@ const ContentAdvancedSettings: React.FC<ContentAdvancedSettingsProps> = ({
             {/* Suggested Challenges */}
             {getSuggestedChallenges().length > 0 && (
               <div className="space-y-2">
-                <p className="text-sm text-blue-300">💡 Suggested based on your website:</p>
+                <p className="text-sm text-blue-300">
+                  <Lightbulb className="h-4 w-4 inline mr-1" />
+                  Suggested based on your website:
+                </p>
                 <div className="flex flex-wrap gap-2">
                   {getSuggestedChallenges().map((challenge) => (
                     <Button
@@ -304,7 +307,8 @@ const ContentAdvancedSettings: React.FC<ContentAdvancedSettingsProps> = ({
           </div>
 
           <div className="text-xs text-gray-400 bg-white/5 rounded-lg p-3">
-            💡 <strong>Pro tip:</strong> These settings help AI create more targeted, emotionally resonant content that speaks directly to your audience's specific situation and goals.
+            <Lightbulb className="h-4 w-4 inline mr-1" />
+            <strong>Pro tip:</strong> These settings help AI create more targeted, emotionally resonant content that speaks directly to your audience's specific situation and goals.
           </div>
         </CardContent>
       )}

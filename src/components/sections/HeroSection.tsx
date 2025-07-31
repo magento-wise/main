@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Youtube, Brain, FileText, Globe, TrendingUp, Check, Clock, Search, BarChart3, DollarSign, Target, Zap, Crown } from 'lucide-react';
+import { Youtube, Brain, FileText, Globe, TrendingUp, Check, Clock, Search, BarChart3, DollarSign, Target, Zap, Crown, Trophy, Rocket, Lightbulb } from 'lucide-react';
 import AuthButton from '@/components/AuthButton';
 const HeroSection = () => {
   const benefits = ["Zero manual work - fully automated content pipeline", "Latest industry insights from leading YouTube channels", "Published directly to your website's blog section", "Boost SEO rankings & ChatGPT/AI search visibility"];
@@ -24,7 +24,7 @@ const HeroSection = () => {
     description: "Paying $3,000-$8,000/month for content agencies that produce generic content that doesn't position you as the industry expert"
   }, {
     icon: Target,
-    title: "🎯 Relevance Pain",
+            title: "Relevance Pain",
     description: "Publishing content that doesn't resonate with your audience because you're guessing what topics matter instead of knowing what actually works"
   }, {
     icon: Zap,
@@ -32,7 +32,7 @@ const HeroSection = () => {
     description: "By the time you research, write, and publish content about a trending topic, the opportunity has already passed and competitors have captured the attention"
   }, {
     icon: Crown,
-    title: "🏆 Authority Pain",
+            title: "Authority Pain",
     description: "Watching less knowledgeable competitors build authority faster because they consistently publish more relevant, timely content"
   }];
   const processSteps = [
@@ -123,7 +123,10 @@ const HeroSection = () => {
             </h2>
             <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
               <div className="bg-white/5 backdrop-blur-md rounded-lg p-6 border border-white/10 text-left">
-                <h3 className="text-xl font-semibold text-white mb-4">🎯 Instant Trend Ownership</h3>
+                <h3 className="text-xl font-semibold text-white mb-4">
+                  <Target className="h-4 w-4 inline mr-1" />
+                  Instant Trend Ownership
+                </h3>
                 <p className="text-gray-300 leading-relaxed">
                   While competitors research topics, you're already publishing expert content on viral trends - the moment they peak.
                 </p>
@@ -135,7 +138,10 @@ const HeroSection = () => {
                 </p>
               </div>
               <div className="bg-white/5 backdrop-blur-md rounded-lg p-6 border border-white/10 text-left">
-                <h3 className="text-xl font-semibold text-white mb-4">🚀 Validated Content Strategy</h3>
+                <h3 className="text-xl font-semibold text-white mb-4">
+                  <Rocket className="h-4 w-4 inline mr-1" />
+                  Validated Content Strategy
+                </h3>
                 <p className="text-gray-300 leading-relaxed">
                   Every piece is based on proven audience demand - no guesswork, guaranteed engagement.
                 </p>
@@ -204,7 +210,10 @@ const HeroSection = () => {
               </div>
             </div>
 
-            <p className="text-lg text-green-400 font-semibold mt-8">💡 100% Automated - Your Blog Updates Itself</p>
+            <p className="text-lg text-green-400 font-semibold mt-8">
+              <Lightbulb className="h-4 w-4 inline mr-1" />
+              100% Automated - Your Blog Updates Itself
+            </p>
           </div>
 
           {/* Key Benefits */}

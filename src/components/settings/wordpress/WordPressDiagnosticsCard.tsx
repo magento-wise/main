@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { AlertTriangle, CheckCircle, XCircle, Loader2, Wifi, Clock } from 'lucide-react';
+import { AlertTriangle, CheckCircle, XCircle, Loader2, Wifi, Clock, Lightbulb } from 'lucide-react';
 
 interface WordPressDiagnosticsCardProps {
   wordpress_url: string;
@@ -289,7 +289,10 @@ const WordPressDiagnosticsCard: React.FC<WordPressDiagnosticsCardProps> = ({
             {/* Troubleshooting Tips */}
             {(!testResults.authenticationValid || !testResults.restApiAvailable) && (
               <div className="bg-orange-500/10 border border-orange-500/20 rounded-lg p-3 mt-4">
-                <div className="text-orange-400 font-semibold mb-2">💡 Troubleshooting Tips:</div>
+                <div className="text-orange-400 font-semibold mb-2">
+                  <Lightbulb className="h-4 w-4 inline mr-1" />
+                  Troubleshooting Tips:
+                </div>
                 <ul className="text-sm text-orange-300 space-y-1">
                   <li>• Install the "Basic Authentication" plugin for WordPress</li>
                   <li>• Verify your WordPress admin username and password</li>

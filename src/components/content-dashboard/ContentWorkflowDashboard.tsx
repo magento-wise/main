@@ -5,7 +5,7 @@ import { useArticlePipeline } from '@/hooks/useArticlePipeline';
 import { WorkflowStageCard } from './WorkflowStageCard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { RefreshCw, TrendingUp, Clock, CheckCircle } from 'lucide-react';
+import { RefreshCw, TrendingUp, Clock, CheckCircle, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -195,8 +195,6 @@ const ContentWorkflowDashboard = () => {
       
       console.log('🔧 Found preview item:', previewItem);
       
-      // 🚀 INSTANT FRONTEND RESPONSE - No waiting for backend
-      
       // 1. Immediately mark as disappearing with animation
       setDisappearingIds(prev => new Set([...prev, previewId]));
       
@@ -223,7 +221,7 @@ const ContentWorkflowDashboard = () => {
       
       console.log('🔧 Making database request to approve preview...');
       
-      // 🚀 HIERARCHICAL PROMPT ENFORCEMENT
+              // HIERARCHICAL PROMPT ENFORCEMENT
       try {
         const userSettings = previewItem; // Use preview data as user settings
         const enforcedPrompt = await enforcePromptInApprovalFlow(
@@ -914,7 +912,7 @@ const ContentWorkflowDashboard = () => {
         />
         
         <WorkflowStageCard
-          title="📄 Final Approval"
+                          title="Final Approval"
           stage="final"
           items={stageGroups.final}
           onAction={handleAction}

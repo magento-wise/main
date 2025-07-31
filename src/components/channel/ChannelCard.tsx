@@ -912,7 +912,10 @@ const ChannelCard = ({
                       <div className="p-2 mx-1 mt-1 bg-purple-500/10 border border-purple-500/20 rounded">
                         <div className="flex items-center gap-2 text-xs text-purple-300">
                           <Lightbulb className="w-3 h-3" />
-                          <span>💡 Suggested: {suggested.label}</span>
+                          <span>
+                            <Lightbulb className="h-4 w-4 inline mr-1" />
+                            Suggested: {suggested.label}
+                          </span>
                           <span className="text-gray-400">
                             (~{Math.round(estimatedVideos)} videos)
                           </span>

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Loader2, RefreshCw, AlertTriangle, CheckCircle, Clock, FileText, Send, Play, Edit, Eye, ChevronDown, ChevronRight, AlertCircle, Image, Upload, Download, XCircle, Database, Search, Youtube } from 'lucide-react';
+import { Loader2, RefreshCw, AlertTriangle, CheckCircle, Clock, FileText, Send, Play, Edit, Eye, ChevronDown, ChevronRight, AlertCircle, Image, Upload, Download, XCircle, Database, Search, Youtube, Target, Rocket } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { ActiveCountdownTimer } from '@/components/ui/ActiveCountdownTimer';
@@ -670,7 +670,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                        preview.status === 'approved' ? 'Queued for Generation' : 
                        preview.status === 'generating' ? 'Generating Full Article' : 'New Suggestions';
           
-          console.log('🎯 Categorized to stage:', stage);
+          console.log('Categorized to stage:', stage);
           
           if (!categorized[stage]) categorized[stage] = [];
           
@@ -722,7 +722,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           else if (article.status === 'published') stage = 'Published';
           else if (article.workflow_stage) stage = 'Unknown Stage'; // Add fallback for unknown stages
 
-          console.log('🎯 Article categorized to stage:', stage);
+          console.log('Article categorized to stage:', stage);
           
           if (!categorized[stage]) categorized[stage] = [];
           

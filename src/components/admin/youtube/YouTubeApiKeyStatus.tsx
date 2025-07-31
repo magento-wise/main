@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Trash2, Plus, Loader2, CheckCircle, XCircle } from 'lucide-react';
+import { Trash2, Plus, Loader2, CheckCircle, XCircle, Lightbulb } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import QuotaResetButton from './QuotaResetButton';
@@ -280,7 +280,10 @@ const YouTubeApiKeyStatus = () => {
               </div>
             ))}
             <div className="mt-4 p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
-              <p className="text-blue-400 text-sm font-medium mb-1">💡 Quota Management Tips:</p>
+              <p className="text-blue-400 text-sm font-medium mb-1">
+                <Lightbulb className="h-4 w-4 inline mr-1" />
+                Quota Management Tips:
+              </p>
               <ul className="text-blue-300 text-xs space-y-1">
                 <li>• YouTube API quotas reset daily at midnight Pacific Time</li>
                 <li>• Each API key has a default quota of 10,000 units per day</li>

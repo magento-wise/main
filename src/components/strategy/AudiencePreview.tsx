@@ -2,6 +2,15 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { AudienceProfile } from '@/hooks/strategy/types';
+import { 
+  Lightbulb,
+  Rocket,
+  Code,
+  Link,
+  Flame,
+  FileText,
+  Palette
+} from 'lucide-react';
 
 interface AudiencePreviewProps {
   audienceProfile: AudienceProfile;
@@ -14,10 +23,10 @@ const AudiencePreview: React.FC<AudiencePreviewProps> = ({ audienceProfile }) =>
     // Gen Z + Budget + Tech Expert example
     if (ageGroup === 'gen-z' && incomeLevel === 'budget' && techSavviness === 'expert') {
       return {
-        title: "💡 Hack Alert: Free AI Tools That'll 10x Your Startup",
-        intro: "Yo entrepreneurs! 🚀 Tired of bleeding cash on tools? Here's the tea - 5 game-changing AI tools that cost $0 but deliver unicorn-level results...",
-        content: "Code examples included 👨‍💻\nGitHub repos linked 🔗",
-        cta: "Drop a 🔥 if you want the full repo list!"
+        title: "Hack Alert: Free AI Tools That'll 10x Your Startup",
+        intro: "Yo entrepreneurs! Tired of bleeding cash on tools? Here's the tea - 5 game-changing AI tools that cost $0 but deliver unicorn-level results...",
+        content: "Code examples included\nGitHub repos linked",
+        cta: "Drop a flame if you want the full repo list!"
       };
     }
     
@@ -64,7 +73,7 @@ const AudiencePreview: React.FC<AudiencePreviewProps> = ({ audienceProfile }) =>
     const { ageGroup, professionalLevel, techSavviness } = audienceProfile;
     
     if (ageGroup === 'gen-z' && techSavviness === 'expert') {
-      return "💡 Hack Alert: Code That'll Break the Internet";
+      return "Hack Alert: Code That'll Break the Internet";
     }
     
     if (ageGroup === 'millennials' && audienceProfile.lifestyle === 'balanced') {
@@ -115,7 +124,10 @@ const AudiencePreview: React.FC<AudiencePreviewProps> = ({ audienceProfile }) =>
       </CardHeader>
       <CardContent className="space-y-6">
         <div>
-          <h4 className="text-white font-medium mb-3">📄 Sample Article Preview</h4>
+          <h4 className="text-white font-medium mb-3">
+            <FileText className="h-4 w-4 inline mr-1" />
+            Sample Article Preview
+          </h4>
           <p className="text-blue-300 text-sm mb-3">
             Current Selection: {audienceProfile.ageGroup.replace('-', ' ')} + {audienceProfile.incomeLevel} + {audienceProfile.techSavviness}
           </p>
@@ -129,7 +141,10 @@ const AudiencePreview: React.FC<AudiencePreviewProps> = ({ audienceProfile }) =>
         </div>
 
         <div>
-          <h4 className="text-white font-medium mb-3">🎨 Content Variations by Audience</h4>
+          <h4 className="text-white font-medium mb-3">
+            <Palette className="h-4 w-4 inline mr-1" />
+            Content Variations by Audience
+          </h4>
           <div className="space-y-3">
             <div className="bg-gray-800/50 p-3 rounded-lg">
               <p className="text-blue-300 text-sm">Headline Variation:</p>

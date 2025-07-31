@@ -15,7 +15,8 @@ import {
   Star, Trophy, Flame, Timer, Target, ArrowRight,
   Clock, TrendingUp, PlayCircle, Check, X, CheckSquare,
   Square, ChevronDown, History, BarChart3, Loader2,
-  Shuffle, FastForward, Activity, Settings, Image as ImageIcon
+  Shuffle, FastForward, Activity, Settings, Image as ImageIcon,
+  Palette
 } from 'lucide-react';
 
 interface Article {
@@ -177,7 +178,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
     if (bannerDiff > 0) {
       toast({
-        title: "🎨 Banner Creation Started",
+        title: "Banner Creation Started",
         description: `${bannerDiff} articles started banner generation.`,
         variant: "default"
       });
@@ -1130,13 +1131,13 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       )
     },
     'banner_approval': {
-      name: '🎨 Awaiting Banner Approval',
+              name: 'Awaiting Banner Approval',
       color: 'border-purple-500/30 bg-purple-500/5',
       icon: ImageIcon,
       items: localArticles.filter(article => article.workflow_stage === 'banner_approval')
     },
     'enhancement': {
-      name: '🎨 Enhancement',
+              name: 'Enhancement',
       color: 'border-pink-500/30 bg-pink-500/5',
       icon: Sparkles,
       items: localArticles.filter(article => article.status === 'draft')
@@ -1559,8 +1560,8 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                   )}
                   {currentStreak >= 7 && (
                     <p className="text-sm text-red-300 flex items-center gap-2 font-medium">
-                      <Flame className="w-4 h-4" />
-                      🔥 Streak bonus: +20 XP
+                      <Flame className="h-4 w-4 inline mr-1" />
+                      Streak bonus: +20 XP
                     </p>
                   )}
                   
