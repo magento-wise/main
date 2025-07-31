@@ -246,14 +246,14 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     switch (stageName) {
       case 'New Suggestions':
         return {
-          description: 'שלב יצירת הצעות מאמרים חדשות',
+          description: 'Stage for creating new article suggestions',
           tables: ['youtube_channels', 'article_previews'],
           process: [
-            '1. סריקת ערוצי YouTube מופעלים',
-            '2. זיהוי סרטונים חדשים עם מינימום צפיות',
-            '3. יצירת הצעת כותרת למאמר',
-            '4. שמירה ב-article_previews עם status=pending',
-            '5. המתנה לאישור המשתמש'
+            '1. Scan enabled YouTube channels',
+            '2. Identify new videos with minimum views',
+            '3. Generate article title suggestion',
+            '4. Save to article_previews with status=pending',
+            '5. Wait for user approval'
           ],
           triggers: [
             'YouTube Monitor Function (schedule-youtube-monitor)',
@@ -261,10 +261,10 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             'New video detection'
           ],
           conditions: [
-            'ערוץ מופעל (active_status=true)',
-            'ניטור מופעל (monitoring_enabled=true)',
-            'סרטון חדש עם צפיות >= min_views_threshold',
-            'לא קיים מאמר קיים לאותו סרטון'
+            'Channel is active (active_status=true)',
+            'Monitoring is enabled (monitoring_enabled=true)',
+            'New video with views >= min_views_threshold',
+            'No existing article for the same video'
           ]
         };
       default:
@@ -429,14 +429,14 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                               </div>
                               
                               <div>
-                                <div className="text-slate-400 font-medium">טבלאות מעורבות:</div>
+                                <div className="text-slate-400 font-medium">Tables Involved:</div>
                                 <div className="text-slate-500 text-xs">
                                   {processInfo.tables.join(', ')}
                                 </div>
                               </div>
                               
                               <div>
-                                <div className="text-slate-400 font-medium">תהליך:</div>
+                                <div className="text-slate-400 font-medium">Process:</div>
                                 <div className="text-slate-500 text-xs space-y-1">
                                   {processInfo.process.map((step, idx) => (
                                     <div key={idx}>{step}</div>
@@ -445,7 +445,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                               </div>
                               
                               <div>
-                                <div className="text-slate-400 font-medium">טריגרים:</div>
+                                <div className="text-slate-400 font-medium">Triggers:</div>
                                 <div className="text-slate-500 text-xs space-y-1">
                                   {processInfo.triggers.map((trigger, idx) => (
                                     <div key={idx}>{trigger}</div>
@@ -454,7 +454,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                               </div>
                               
                               <div>
-                                <div className="text-slate-400 font-medium">תנאים:</div>
+                                <div className="text-slate-400 font-medium">Conditions:</div>
                                 <div className="text-slate-500 text-xs space-y-1">
                                   {processInfo.conditions.map((condition, idx) => (
                                     <div key={idx}>{condition}</div>
