@@ -437,19 +437,23 @@ Provide the complete article content now.`;
   console.log(`✅ Using simplified prompt system`);
   console.log(`🔧 Applied user settings: ${Object.keys(userStrategySettings).length} settings found`);
 
-  // Fetch API keys from database tables
+  // Fetch API keys from platform_api_keys table (where /integrations/ai-tools stores them)
   const { data: openaiKeys, error: openaiError } = await supabaseClient
-    .from('openai_api_keys')
-    .select('api_key, status, model_preference')
+    .from('platform_api_keys')
+    .select('api_key, status')
+    .eq('provider', 'openai')
     .eq('user_id', user_id)
     .eq('status', 'active')
+    .order('created_at', { ascending: false })
     .limit(1);
 
   const { data: googleKeys, error: googleError } = await supabaseClient
-    .from('google_api_keys')
-    .select('api_key, status, model_preference')
+    .from('platform_api_keys')
+    .select('api_key, status')
+    .eq('provider', 'gemini')
     .eq('user_id', user_id)
     .eq('status', 'active')
+    .order('created_at', { ascending: false })
     .limit(1);
 
   console.log('🔍 API keys query result:', {
@@ -501,11 +505,44 @@ Provide the complete article content now.`;
   console.log('🎨 Starting Claude AI enhancement process...');
   
   try {
-    // Get Claude API key
-    const anthropicApiKey = Deno.env.get('ANTHROPIC_API_KEY');
+    // Get Claude API key - check platform_api_keys first, then owner_config, then environment
+    let anthropicApiKey = null;
+    
+    // First, try to get from platform_api_keys table (where /integrations/ai-tools stores them)
+    const { data: platformKeys, error: platformError } = await supabaseClient
+      .from('platform_api_keys')
+      .select('api_key')
+      .eq('provider', 'anthropic')
+      .eq('status', 'active')
+      .eq('user_id', user_id)
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    if (!platformError && platformKeys?.[0]?.api_key) {
+      anthropicApiKey = platformKeys[0].api_key;
+      console.log('🔑 Claude API key found in platform_api_keys table');
+    } else {
+      // Fallback to owner_config table
+      const { data: ownerConfigs, error: configError } = await supabaseClient
+        .from('owner_config')
+        .select('claude_api_key')
+        .order('created_at', { ascending: false })
+        .limit(1);
+
+      if (!configError && ownerConfigs?.[0]?.claude_api_key) {
+        anthropicApiKey = ownerConfigs[0].claude_api_key;
+        console.log('🔑 Claude API key found in owner_config table');
+      } else {
+        // Final fallback to environment variable
+        anthropicApiKey = Deno.env.get('ANTHROPIC_API_KEY');
+        if (anthropicApiKey) {
+          console.log('🔑 Claude API key found in environment variable');
+        }
+      }
+    }
     
     if (anthropicApiKey) {
-      console.log('🔑 Claude API key found, proceeding with enhancement');
+      console.log('🔑 Proceeding with Claude enhancement');
       
       // Get customer data for enhancement context
       const { data: customer, error: customerError } = await supabaseClient
