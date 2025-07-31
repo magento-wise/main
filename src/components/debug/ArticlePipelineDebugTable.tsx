@@ -1724,11 +1724,29 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                         <div className="flex items-center gap-2">
                           <Icon className={`w-4 h-4 ${stage.color}`} />
                           <div className="text-white font-medium text-center">
-                            {stage.name.split(' ').map((word, index) => (
-                              <div key={index} className="leading-tight">
-                                {word}
-                              </div>
-                            ))}
+                            {(() => {
+                              const words = stage.name.split(' ');
+                              if (words.length <= 2) {
+                                // For short titles, keep as is
+                                return stage.name;
+                              } else if (words.length === 3) {
+                                // For 3-word titles, put first word on line 1, last 2 on line 2
+                                return (
+                                  <>
+                                    <div className="leading-tight">{words[0]}</div>
+                                    <div className="leading-tight">{words.slice(1).join(' ')}</div>
+                                  </>
+                                );
+                              } else {
+                                // For longer titles, put first 2 words on line 1, rest on line 2
+                                return (
+                                  <>
+                                    <div className="leading-tight">{words.slice(0, 2).join(' ')}</div>
+                                    <div className="leading-tight">{words.slice(2).join(' ')}</div>
+                                  </>
+                                );
+                              }
+                            })()}
                           </div>
                         </div>
                         <Badge className={`${stage.bgColor} ${stage.color} border-0`}>
