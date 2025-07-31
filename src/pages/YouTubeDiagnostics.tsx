@@ -222,7 +222,7 @@ export default function YouTubeDiagnostics() {
         return {
           ...keyData,
           status: 'active',
-          test_result: `✅ Success - API key is valid and working (${data.items?.length || 0} items)`,
+          test_result: `Success - API key is valid and working (${data.items?.length || 0} items)`,
           response_time_ms: responseTime,
           last_error: undefined,
           last_tested_at: timestamp,
@@ -295,7 +295,7 @@ export default function YouTubeDiagnostics() {
         return {
           ...keyData,
           status,
-          test_result: `❌ ${errorMessage}`,
+          test_result: `${errorMessage}`,
           response_time_ms: responseTime,
           last_error: errorMessage,
           error_details: errorData,
@@ -326,7 +326,7 @@ export default function YouTubeDiagnostics() {
       return {
         ...keyData,
         status: 'failed',
-        test_result: `❌ ${errorMessage}`,
+        test_result: `${errorMessage}`,
         response_time_ms: responseTime,
         last_error: errorMessage,
         error_details: error,

@@ -73,24 +73,24 @@ const SystemMonitor = () => {
         console.log('- data is array:', Array.isArray(data));
         
         if (error) {
-          console.error('❌ Content queue fetch error:', error);
+          console.error('Content queue fetch error:', error);
           throw error;
         }
         
         if (data) {
-          console.log('✅ Content queue data fetched successfully');
+          console.log('Content queue data fetched successfully');
           console.log('- Items count:', data.length);
           if (data.length > 0) {
             console.log('- First item:', data[0]);
             console.log('- First item columns:', Object.keys(data[0]));
           }
         } else {
-          console.log('⚠️ No data returned from content_queue');
+          console.log('No data returned from content_queue');
         }
         
         return data as QueueItem[];
       } catch (fetchError) {
-        console.error('❌ Exception during content queue fetch:', fetchError);
+        console.error('Exception during content queue fetch:', fetchError);
         throw fetchError;
       }
     },
@@ -197,7 +197,7 @@ const SystemMonitor = () => {
     setIsTriggering(prev => ({ ...prev, articles: true }));
     
     try {
-      console.log('📝 Triggering article generation...');
+              console.log('Triggering article generation...');
       
       const { data, error } = await supabase.functions.invoke('unified-article-generation', {
         body: { timestamp: new Date().toISOString() }

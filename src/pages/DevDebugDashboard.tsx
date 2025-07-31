@@ -250,7 +250,7 @@ const DevDebugDashboard = () => {
           <div>
             <h1 className="text-3xl font-bold text-white flex items-center gap-3">
               <Terminal className="w-8 h-8 text-purple-400" />
-              🔧 Advanced Developer Debug Dashboard
+              Advanced Developer Debug Dashboard
             </h1>
             <p className="text-gray-300 mt-2">
               Real-time visibility into the entire AuthorityRank article generation pipeline
@@ -304,7 +304,7 @@ const DevDebugDashboard = () => {
         <Tabs defaultValue="pipeline" className="space-y-6">
           <TabsList className="grid w-full grid-cols-7 bg-white/10">
             <TabsTrigger value="pipeline" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">
-              🔄 Pipeline
+              Pipeline
             </TabsTrigger>
             <TabsTrigger value="health" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">
               📊 System Health
@@ -316,10 +316,10 @@ const DevDebugDashboard = () => {
               🤖 AI APIs
             </TabsTrigger>
             <TabsTrigger value="articles" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">
-              🔍 Articles
+              Articles
             </TabsTrigger>
             <TabsTrigger value="errors" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">
-              ⚠️ Errors
+              Errors
             </TabsTrigger>
             <TabsTrigger value="actions" className="data-[state=active]:bg-purple-600 data-[state=active]:text-white">
               🛠️ Actions

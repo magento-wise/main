@@ -19,7 +19,7 @@ const SystemControls = () => {
   const handleEmergencyStop = () => {
     setSystemState(prev => ({ ...prev, automationsActive: false, emergencyMode: true }));
     toast({
-      title: "🔴 Emergency Stop Activated",
+      title: "Emergency Stop Activated",
       description: "All automations have been stopped immediately.",
       variant: "destructive"
     });
@@ -28,7 +28,7 @@ const SystemControls = () => {
   const handleMaintenanceToggle = () => {
     setSystemState(prev => ({ ...prev, maintenanceMode: !prev.maintenanceMode }));
     toast({
-      title: systemState.maintenanceMode ? "Maintenance Mode Disabled" : "🔧 Maintenance Mode Enabled",
+      title: systemState.maintenanceMode ? "Maintenance Mode Disabled" : "Maintenance Mode Enabled",
       description: systemState.maintenanceMode 
         ? "System is now available to clients" 
         : "System is now in maintenance mode"
@@ -38,7 +38,7 @@ const SystemControls = () => {
   const handleSignupToggle = () => {
     setSystemState(prev => ({ ...prev, newSignupsEnabled: !prev.newSignupsEnabled }));
     toast({
-      title: systemState.newSignupsEnabled ? "🚫 New Signups Disabled" : "✅ New Signups Enabled",
+      title: systemState.newSignupsEnabled ? "New Signups Disabled" : "New Signups Enabled",
       description: systemState.newSignupsEnabled 
         ? "New client registrations are now disabled" 
         : "New client registrations are now enabled"
@@ -48,7 +48,7 @@ const SystemControls = () => {
   const handleRestartAutomations = () => {
     setSystemState(prev => ({ ...prev, automationsActive: true, emergencyMode: false }));
     toast({
-      title: "🔄 Automations Restarted",
+      title: "Automations Restarted",
       description: "All client automations have been restarted successfully."
     });
   };
@@ -60,7 +60,7 @@ const SystemControls = () => {
         <CardHeader>
           <CardTitle className="text-red-400 flex items-center">
             <AlertTriangle className="w-5 h-5 mr-2" />
-            🚨 Emergency Controls
+            Emergency Controls
           </CardTitle>
           <CardDescription className="text-red-300">
             Critical system controls for immediate response
@@ -73,7 +73,7 @@ const SystemControls = () => {
               className="bg-red-600 hover:bg-red-700 text-white"
               size="lg"
             >
-              🔴 EMERGENCY STOP ALL
+              EMERGENCY STOP ALL
             </Button>
             
             <Button
@@ -82,7 +82,7 @@ const SystemControls = () => {
               className="bg-green-600 hover:bg-green-700 text-white"
               size="lg"
             >
-              🔄 RESTART AUTOMATIONS
+              RESTART AUTOMATIONS
             </Button>
             
             {systemState.emergencyMode && (

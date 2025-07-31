@@ -89,7 +89,7 @@ const DevTools = () => {
         }, null, 2));
 
         toast({
-          title: "חיבור מוצלח! ✅",
+          title: "חיבור מוצלח!",
           description: "WordPress Basic Auth פועל כראוי"
         });
 
@@ -144,7 +144,7 @@ const DevTools = () => {
       }, null, 2));
 
       toast({
-        title: "חיבור נכשל ❌",
+        title: "חיבור נכשל",
         description: errorMessage,
         variant: "destructive"
       });

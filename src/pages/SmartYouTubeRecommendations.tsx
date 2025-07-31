@@ -88,9 +88,9 @@ const SmartYouTubeRecommendations = () => {
       const passesFilter = hasMinSubscribers && hasMinVideos && hasGoodAuthority && hasQualityContent && isRecent;
       
       if (!passesFilter) {
-        console.log(`❌ Filtered out: ${channel.channel_name} - Subs: ${subscriberCount}, Videos: ${videoCount}, Authority: ${authorityScore}`);
+        console.log(`Filtered out: ${channel.channel_name} - Subs: ${subscriberCount}, Videos: ${videoCount}, Authority: ${authorityScore}`);
       } else {
-        console.log(`✅ Passed filter: ${channel.channel_name} - Subs: ${subscriberCount}, Videos: ${videoCount}, Authority: ${authorityScore}`);
+                  console.log(`Passed filter: ${channel.channel_name} - Subs: ${subscriberCount}, Videos: ${videoCount}, Authority: ${authorityScore}`);
       }
       
       return passesFilter;
@@ -244,7 +244,7 @@ const SmartYouTubeRecommendations = () => {
     setIsAnalyzing(true);
     
     try {
-      console.log('🚀 Starting enhanced website analysis for:', websiteUrl);
+              console.log('Starting enhanced website analysis for:', websiteUrl);
       
       // Prepare enhanced user context
       const userContext = {
@@ -261,7 +261,7 @@ const SmartYouTubeRecommendations = () => {
         website_url: websiteUrl
       };
       
-      console.log('🎯 Enhanced user context:', userContext);
+              console.log('Enhanced user context:', userContext);
       
       const { data, error } = await supabase.functions.invoke('analyze-website-enhanced', {
         body: { 
@@ -280,7 +280,7 @@ const SmartYouTubeRecommendations = () => {
         throw new Error(data?.error || 'Analysis failed');
       }
 
-      console.log('✅ Enhanced analysis complete:', data.channels);
+              console.log('Enhanced analysis complete:', data.channels);
       
       // Filter out low-quality channels that don't meet our standards
       const filteredChannels = filterLowQualityChannels(data.channels || []);
@@ -303,7 +303,7 @@ const SmartYouTubeRecommendations = () => {
       }
       
     } catch (error) {
-      console.error('❌ Enhanced analysis failed:', error);
+              console.error('Enhanced analysis failed:', error);
       toast({
         title: "Analysis Failed",
         description: error.message || "Failed to analyze website. Please try again.",

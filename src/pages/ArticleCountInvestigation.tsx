@@ -79,14 +79,14 @@ export default function ArticleCountInvestigation() {
 
   const investigateArticleCounts = async () => {
     if (!user) {
-      console.log('❌ No user found');
+              console.log('No user found');
       return;
     }
 
     setLoading(true);
 
     try {
-      console.log('🔍 Starting investigation for user:', user.id);
+              console.log('Starting investigation for user:', user.id);
 
       // Get customer ID with detailed logging
       console.log('📊 Querying customers table...');
@@ -99,7 +99,7 @@ export default function ArticleCountInvestigation() {
       console.log('📊 Customer query result:', { customer, customerError });
 
       if (customerError) {
-        console.error('❌ Customer error:', customerError);
+        console.error('Customer error:', customerError);
         throw new Error(`Customer query failed: ${customerError.message}`);
       }
 

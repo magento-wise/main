@@ -225,7 +225,7 @@ const Dashboard = () => {
                 </p>
                 <div className="space-y-4">
                   <p className="text-blue-200">
-                    🚀 Your authority journey starts here. Connect your YouTube channels and let's begin!
+                    Your authority journey starts here. Connect your YouTube channels and let's begin!
                   </p>
                    <div className="flex flex-col sm:flex-row gap-4 justify-center">
                      <HeaderRegenerateBanner onRegenerate={() => window.location.reload()} />
@@ -253,7 +253,7 @@ const Dashboard = () => {
           {/* Getting Started Steps */}
           <Card className="bg-slate-800/90 backdrop-blur-md border-slate-700/50">
             <CardHeader>
-              <CardTitle className="text-foreground text-2xl">🚀 Getting Started</CardTitle>
+              <CardTitle className="text-foreground text-2xl">Getting Started</CardTitle>
               <CardDescription className="text-slate-300">
                 Follow these steps to start generating authority-building content
               </CardDescription>
@@ -308,7 +308,7 @@ const Dashboard = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <h1 className="text-4xl font-bold text-foreground mb-2 flex items-center gap-3">
-                    {stats.totalArticles > 0 ? '🎉 Amazing Progress' : '🚀 Getting Started'}, {userName}!
+                    {stats.totalArticles > 0 ? 'Amazing Progress' : 'Getting Started'}, {userName}!
                     <Trophy className="w-8 h-8 text-yellow-400 animate-pulse" />
                   </h1>
                   <p className="text-xl text-yellow-100">{getMotivationalMessage()}</p>
@@ -348,10 +348,10 @@ const Dashboard = () => {
                     {authorityLevel > 0 ? (
                       <>
                         <span className="text-foreground/90">📈 Based on {stats.totalArticles} published articles</span>
-                        <span className="text-foreground/90">🎯 Next Goal: {100 - authorityLevel} points to go!</span>
+                        <span className="text-foreground/90">Next Goal: {100 - authorityLevel} points to go!</span>
                       </>
                     ) : (
-                      <span className="text-foreground/90">🚀 Publish your first article to start building authority!</span>
+                      <span className="text-foreground/90">Publish your first article to start building authority!</span>
                     )}
                   </div>
                 </div>
@@ -421,7 +421,7 @@ const Dashboard = () => {
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium text-foreground">Success Rate</CardTitle>
                 <div className="flex items-center gap-2">
-                  <span className="text-2xl">🎯</span>
+                  <span className="text-2xl">Target</span>
                   <Target className="h-6 w-6 text-yellow-400" />
                 </div>
               </CardHeader>
@@ -450,9 +450,9 @@ const Dashboard = () => {
                 </h2>
                 <div className="space-y-2">
                   <p className="text-xl text-foreground font-bold">
-                    📝 Keep building your authority with fresh articles
+                    Keep building your authority with fresh articles
                   </p>
-                  <p className="text-purple-200">🎯 Your audience is waiting for your insights!</p>
+                                      <p className="text-purple-200">Your audience is waiting for your insights!</p>
                 </div>
               </div>
               <div className="text-center">

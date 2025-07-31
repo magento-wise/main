@@ -176,9 +176,9 @@ export default function TokensUsage() {
       const serviceIcons: Record<string, string> = {
         'DALL-E': '🎨',
         'GPT-4': '🤖',
-        'Claude': '📝',
+        'Claude': 'Claude',
         'Stable Diffusion': '🖼️',
-        'Midjourney': '✨',
+        'Midjourney': 'Midjourney',
         'Gemini': '💎'
       };
 
@@ -190,7 +190,7 @@ export default function TokensUsage() {
         return {
           name: service.service_name,
           status: service.status === 'active' ? 'connected' : 'disconnected',
-          icon: serviceIcons[service.service_name] || '🔧',
+          icon: serviceIcons[service.service_name] || 'Service',
           usageToday: totalUsage,
           costToday: totalCost,
           currentRate: service.input_cost_per_token || service.output_cost_per_token || service.image_cost_per_generation || 0,

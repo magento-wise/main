@@ -289,9 +289,9 @@ export default function YouTubeRotationFixTest() {
             <div className="flex gap-2">
               {testResults.length > 0 && (
                 <div className="flex gap-2 text-sm">
-                  <span className="text-green-600">✅ {successCount}</span>
-                  <span className="text-yellow-600">⚠️ {warningCount}</span>
-                  <span className="text-red-600">❌ {errorCount}</span>
+                  <span className="text-green-600">{successCount}</span>
+                  <span className="text-yellow-600">{warningCount}</span>
+                  <span className="text-red-600">{errorCount}</span>
                 </div>
               )}
               <Button 
@@ -352,7 +352,7 @@ export default function YouTubeRotationFixTest() {
         <AlertTriangle className="h-4 w-4 text-yellow-600" />
         <AlertDescription className="text-yellow-800">
           <div className="space-y-2">
-            <strong>🎯 Expected Results After Fix:</strong>
+            <strong>Expected Results After Fix:</strong>
             <ul className="text-sm space-y-1 ml-4">
               <li>• <strong>UnifiedYouTubeKeyDetector:</strong> Should find keys from multiple sources</li>
               <li>• <strong>AutomatedKeyRotationService:</strong> Should show activeKeys {`>`} 0 if keys exist</li>
@@ -367,7 +367,7 @@ export default function YouTubeRotationFixTest() {
         <XCircle className="h-4 w-4 text-red-600" />
         <AlertDescription className="text-red-800">
           <div className="space-y-2">
-            <strong>🚨 If you're still getting false alerts:</strong>
+            <strong>If you're still getting false alerts:</strong>
             <ul className="text-sm space-y-1 ml-4">
               <li>• The old system might still be running (restart required)</li>
               <li>• Check browser console for errors</li>

@@ -23,7 +23,7 @@ const FixAccess = () => {
     setResult(null);
 
     try {
-      console.log('🔧 Fixing owner access directly for user:', user.id, user.email);
+              console.log('Fixing owner access directly for user:', user.id, user.email);
 
       // Step 1: Add user to owner_config table
       // First check if user already exists
@@ -34,7 +34,7 @@ const FixAccess = () => {
         .single();
 
       if (checkError && checkError.code !== 'PGRST116') {
-        console.error('❌ Error checking existing owner:', checkError);
+        console.error('Error checking existing owner:', checkError);
         throw new Error('Failed to check existing owner: ' + checkError.message);
       }
 
@@ -50,7 +50,7 @@ const FixAccess = () => {
           .eq('owner_user_id', user.id);
 
         if (updateError) {
-          console.error('❌ Error updating owner_config:', updateError);
+          console.error('Error updating owner_config:', updateError);
           throw new Error('Failed to update owner_config: ' + updateError.message);
         }
         ownerData = updateData;
@@ -67,13 +67,13 @@ const FixAccess = () => {
           });
 
         if (insertError) {
-          console.error('❌ Error inserting into owner_config:', insertError);
+          console.error('Error inserting into owner_config:', insertError);
           throw new Error('Failed to insert into owner_config: ' + insertError.message);
         }
         ownerData = insertData;
       }
 
-      console.log('✅ Successfully added user to owner_config');
+              console.log('Successfully added user to owner_config');
 
       // Step 2: Update platform_api_keys to be owned by this user
       const { data: apiKeysData, error: apiKeysError } = await supabase
@@ -82,11 +82,11 @@ const FixAccess = () => {
         .is('user_id', null);
 
       if (apiKeysError) {
-        console.error('❌ Error updating platform_api_keys:', apiKeysError);
+        console.error('Error updating platform_api_keys:', apiKeysError);
         throw new Error('Failed to update platform_api_keys: ' + apiKeysError.message);
       }
 
-      console.log('✅ Successfully updated platform_api_keys');
+              console.log('Successfully updated platform_api_keys');
 
       // Step 3: Verify the fix
       const { data: verifyData, error: verifyError } = await supabase
@@ -95,18 +95,18 @@ const FixAccess = () => {
         .eq('owner_user_id', user.id);
 
       if (verifyError) {
-        console.error('❌ Error verifying owner access:', verifyError);
+        console.error('Error verifying owner access:', verifyError);
         throw new Error('Failed to verify owner access: ' + verifyError.message);
       }
 
       if (!verifyData || verifyData.length === 0) {
-        console.error('❌ No owner_config record found for user');
+        console.error('No owner_config record found for user');
         throw new Error('Failed to verify owner access: No record found');
       }
 
       const ownerRecord = verifyData[0]; // Get the first record
 
-      console.log('✅ Owner access verified successfully');
+              console.log('Owner access verified successfully');
 
       const successResult = {
         success: true,
@@ -123,7 +123,7 @@ const FixAccess = () => {
       toast.success('Owner access fixed successfully!');
       
     } catch (error: any) {
-      console.error('❌ Error fixing owner access:', error);
+              console.error('Error fixing owner access:', error);
       setResult({ success: false, error: error.message });
       toast.error('Failed to fix owner access: ' + error.message);
     } finally {
@@ -141,17 +141,17 @@ const FixAccess = () => {
         .eq('owner_user_id', user.id);
 
       if (error) {
-        console.error('❌ Error checking owner status:', error);
+        console.error('Error checking owner status:', error);
         setResult({ success: false, error: error.message });
       } else if (!data || data.length === 0) {
-        console.log('❌ No owner_config record found for user');
+        console.log('No owner_config record found for user');
         setResult({ success: false, error: 'No owner_config record found' });
       } else {
-        console.log('✅ Owner status check:', data[0]);
+        console.log('Owner status check:', data[0]);
         setResult({ success: true, ownerConfig: data[0] });
       }
     } catch (error: any) {
-      console.error('❌ Error checking owner status:', error);
+              console.error('Error checking owner status:', error);
       setResult({ success: false, error: error.message });
     }
   };

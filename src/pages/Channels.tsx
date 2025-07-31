@@ -35,7 +35,7 @@ const Channels = () => {
       });
 
       // Trigger YouTube monitor with preview mode to sync all channels
-      console.log('🔍 Channels: Calling youtube-monitor with:', {
+              console.log('Channels: Calling youtube-monitor with:', {
         customerId: customer.id,
         userId: user?.id,
         userEmail: user?.email
@@ -61,13 +61,13 @@ const Channels = () => {
       });
 
       if (error) {
-        console.error('🔍 Channels: Detailed error response:', error);
+        console.error('Channels: Detailed error response:', error);
         // Try to get more detailed error information
         if (error.message) {
-          console.error('🔍 Channels: Error message:', error.message);
+          console.error('Channels: Error message:', error.message);
         }
         if (error.context) {
-          console.error('🔍 Channels: Error context:', error.context);
+          console.error('Channels: Error context:', error.context);
         }
         throw error;
       }
@@ -91,7 +91,7 @@ const Channels = () => {
     }
   };
 
-  console.log('🔍 Channels Page Debug:', {
+          console.log('Channels Page Debug:', {
     user: user?.id,
     userEmail: user?.email,
     authLoading: loading,

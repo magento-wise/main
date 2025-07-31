@@ -145,7 +145,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     const stageName = stageNames[stageKey as keyof typeof stageNames] || 'Processing';
     
     toast({
-      title: "✅ Processing Complete!",
+              title: "Processing Complete!",
       description: `${stageName} completed successfully.`,
       variant: "default"
     });
@@ -161,7 +161,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     // Show toast for significant changes
     if (queuedDiff > 0) {
       toast({
-        title: "🔄 Articles Added to Queue",
+        title: "Articles Added to Queue",
         description: `${queuedDiff} new articles added to generation queue. Total: ${newCounts.queued_for_generation}`,
         variant: "default"
       });
@@ -169,7 +169,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
     if (generatingDiff > 0) {
       toast({
-        title: "⚡ Generation Started",
+        title: "Generation Started",
         description: `${generatingDiff} articles started generating content.`,
         variant: "default"
       });
@@ -185,7 +185,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
     if (publishingDiff > 0) {
       toast({
-        title: "📅 Publishing Queue Updated",
+        title: "Publishing Queue Updated",
         description: `${publishingDiff} articles ready for publishing.`,
         variant: "default"
       });
@@ -194,7 +194,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     // Show completion toasts
     if (queuedDiff < 0) {
       toast({
-        title: "✅ Generation Complete",
+        title: "Generation Complete",
         description: `${Math.abs(queuedDiff)} articles finished generation.`,
         variant: "default"
       });
@@ -202,7 +202,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
     if (generatingDiff < 0) {
       toast({
-        title: "✅ Content Generation Complete",
+        title: "Content Generation Complete",
         description: `${Math.abs(generatingDiff)} articles finished content creation.`,
         variant: "default"
       });
@@ -210,7 +210,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
     if (bannerDiff < 0) {
       toast({
-        title: "✅ Banner Creation Complete",
+        title: "Banner Creation Complete",
         description: `${Math.abs(bannerDiff)} articles finished banner creation.`,
         variant: "default"
       });
@@ -218,7 +218,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
     if (publishingDiff < 0) {
       toast({
-        title: "✅ Publishing Complete",
+        title: "Publishing Complete",
         description: `${Math.abs(publishingDiff)} articles published successfully.`,
         variant: "default"
       });
@@ -356,7 +356,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
               
               // Show visual feedback for real-time updates
               toast({
-                title: "✅ Real-time Update",
+                title: "Real-time Update",
                 description: `Article "${payload.new.suggested_title}" approved and moved to generation stage`,
                 variant: "default"
               });
@@ -408,7 +408,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
               const newArticle = payload.new as Article;
               // Show feedback when new article is generated
               toast({
-                title: "🚀 Article Generated",
+                title: "Article Generated",
                 description: `New article "${newArticle.title}" created and ready for review`,
                 variant: "default"
               });
@@ -450,7 +450,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
             setGenerationProgress(100);
             
             toast({
-              title: "🎉 Generation Complete!",
+              title: "Generation Complete!",
               description: `Article generated with ${event.event_data?.word_count} words and ${event.event_data?.quality_score}% quality score`,
               variant: "default"
             });
@@ -542,7 +542,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
     const totalProcessing = Object.values(processingItems).reduce((sum, count) => sum + count, 0);
     if (totalProcessing > 0) {
       toast({
-        title: "🔄 Background Processing Active",
+        title: "Background Processing Active",
         description: `${totalProcessing} articles are being processed in the background. You'll see real-time updates here.`,
         variant: "default",
         duration: 5000
@@ -829,7 +829,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       await Promise.all(updates);
 
       toast({
-        title: "🎉 Bulk Approval Complete!",
+        title: "Bulk Approval Complete!",
         description: `Successfully approved ${reviewItems.length} articles!`,
         variant: "default"
       });
@@ -883,7 +883,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
       // Show immediate toast notification for approval
       toast({
-        title: "✅ Article Approved!",
+        title: "Article Approved!",
         description: `"${item.suggested_title}" is now generating...`,
         variant: "default"
       });
@@ -896,7 +896,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
       // Show processing started toast
       toast({
-        title: "🔄 Generation Started",
+        title: "Generation Started",
         description: `"${item.suggested_title}" is now being processed in the background.`,
         variant: "default"
       });
@@ -1104,7 +1104,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       items: contentQueue.filter(item => item.status === 'pending')
     },
     'analysis': {
-      name: '🔍 Analysis',
+                name: 'Analysis',
       color: 'border-purple-500/30 bg-purple-500/5',
       icon: Search,
       items: contentQueue.filter(item => item.status === 'processing')
@@ -1118,7 +1118,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       )
     },
     'final_approval': {
-      name: '✅ Awaiting Final Approval',
+                name: 'Awaiting Final Approval',
       color: 'border-yellow-500/30 bg-yellow-500/5',
       icon: CheckCircle2,
       items: localArticles.filter(article =>
@@ -1142,7 +1142,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       items: localArticles.filter(article => article.status === 'draft')
     },
     'publishing': {
-      name: '📅 Publishing Queue',
+                name: 'Publishing Queue',
       color: 'border-indigo-500/30 bg-indigo-500/5',
       icon: Clock,
       items: localArticles.filter(article => 
@@ -1153,7 +1153,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
       )
     },
     'complete': {
-      name: '✅ Recently Published',
+                name: 'Recently Published',
       color: 'border-green-500/30 bg-green-500/5',
       icon: CheckCircle2,
       items: localArticles.filter(article => article.status === 'published')
@@ -1219,7 +1219,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
               </div>
               <div>
                 <h3 className="text-xl font-bold text-blue-200">
-                  🔄 Background Processing Active
+                  Background Processing Active
                 </h3>
                 <p className="text-blue-300 text-sm">
                   {totalProcessing} articles being processed in the background
@@ -1348,7 +1348,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
               {processingCount} {processingCount === 1 ? 'article' : 'articles'} being processed
             </p>
             <p className="text-sm text-blue-400/70">
-              ⏳ Estimated time: {processingCount * 2} minutes
+              Estimated time: {processingCount * 2} minutes
             </p>
           </div>
           
@@ -1507,12 +1507,12 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                 {title || 'Processing...'}
                 {isInTransition && animationStep === 'stage5' && (
                   <span className="ml-2 text-green-300 animate-bounce font-bold">
-                    🎉✨ Moving to Generation!
+                    Moving to Generation!
                   </span>
                 )}
                 {isInTransition && animationStep === 'complete' && (
                   <span className="ml-2 text-purple-300 animate-pulse font-bold">
-                    ✅ Ready for AI Processing!
+                    Ready for AI Processing!
                   </span>
                 )}
               </h4>
@@ -1554,7 +1554,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                   {isHighQuality && (
                     <p className="text-sm text-purple-300 flex items-center gap-2 font-medium">
                       <Trophy className="w-4 h-4" />
-                      🎯 Quality Score: {qualityScore.toFixed(0)}% (Higher than your avg!)
+                      Quality Score: {qualityScore.toFixed(0)}% (Higher than your avg!)
                     </p>
                   )}
                   {currentStreak >= 7 && (
@@ -1645,10 +1645,10 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                 <div className="space-y-2">
                   <p className="text-sm text-cyan-300 flex items-center gap-2 font-medium">
                     <Zap className="w-4 h-4" />
-                    {isInTransition && animationStep === 'stage4' ? '🎉 Just approved! Starting generation...' : 
-                     isInTransition && animationStep === 'stage5' ? '✨ Cinematic transition complete!' :
-                     isInTransition && animationStep === 'complete' ? '🚀 AI processing started!' :
-                     '⚡ AI creating your content...'}
+                            {isInTransition && animationStep === 'stage4' ? 'Just approved! Starting generation...' :
+        isInTransition && animationStep === 'stage5' ? 'Cinematic transition complete!' :
+        isInTransition && animationStep === 'complete' ? 'AI processing started!' :
+        'AI creating your content...'}
                   </p>
                   <Progress 
                     value={
@@ -1735,20 +1735,20 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
           <div className="space-y-6">
             <div className="flex items-center justify-between flex-wrap gap-4">
               <h2 className="text-3xl font-bold text-white flex items-center gap-3 hc-mode:text-hc-text">
-                🚀 Gamified Content Pipeline
+                Gamified Content Pipeline
                 <Badge className="bg-blue-500/20 text-blue-300 text-lg px-4 py-2 hc-mode:bg-hc-primary hc-mode:text-hc-primary-foreground">
                   Real-time {wsConnected && <div className="w-2 h-2 bg-green-400 rounded-full ml-2 animate-pulse"></div>}
                 </Badge>
                 {/* General Processing Status */}
                 {Object.values(processingItems).some(count => count > 0) && (
                   <Badge className="bg-purple-500/20 text-purple-300 text-lg px-4 py-2 animate-pulse">
-                    🔄 {Object.values(processingItems).reduce((sum, count) => sum + count, 0)} articles processing
+                    {Object.values(processingItems).reduce((sum, count) => sum + count, 0)} articles processing
                   </Badge>
                 )}
                 {/* Header Processing Indicator */}
                 {(processingItems.queued_for_generation > 0 || processingItems.generating_full_article > 0) && (
                   <Badge className="bg-orange-500/20 text-orange-300 text-lg px-4 py-2 animate-pulse">
-                    ⚡ {(processingItems.queued_for_generation + processingItems.generating_full_article)} generating
+                    {(processingItems.queued_for_generation + processingItems.generating_full_article)} generating
                   </Badge>
                 )}
               </h2>
@@ -1928,19 +1928,19 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                           {/* Enhanced Processing Status Badge */}
                           {processingItems[stageKey as keyof typeof processingItems] > 0 && (
                             <Badge className="bg-blue-500/20 text-blue-300 text-xs px-2 py-1 animate-pulse">
-                              🔄 {processingItems[stageKey as keyof typeof processingItems]} processing
+                              {processingItems[stageKey as keyof typeof processingItems]} processing
                             </Badge>
                           )}
                           {/* Special badge for queued items in final_approval */}
                           {stageKey === 'final_approval' && processingItems.queued_for_generation > 0 && (
                             <Badge className="bg-orange-500/20 text-orange-300 text-xs px-2 py-1 animate-pulse">
-                              ⚡ {processingItems.queued_for_generation} queued
+                              {processingItems.queued_for_generation} queued
                             </Badge>
                           )}
                           {/* Processing Status Badge for Final Approval */}
                           {stageKey === 'final_approval' && (processingItems.queued_for_generation > 0 || processingItems.generating_full_article > 0) && (
                             <Badge className="bg-blue-500/20 text-blue-300 text-xs px-2 py-1 animate-pulse">
-                              🔄 {(processingItems.queued_for_generation + processingItems.generating_full_article)} processing
+                              {(processingItems.queued_for_generation + processingItems.generating_full_article)} processing
                             </Badge>
                           )}
                         </div>
@@ -2001,7 +2001,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                      <div className="mt-3 p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
                        <div className="flex items-center justify-between mb-2">
                          <span className="text-blue-300 text-sm font-medium">
-                           🔄 Processing in Background
+                           Processing in Background
                          </span>
                          <span className="text-blue-400 text-xs">
                            {(processingItems.queued_for_generation + processingItems.generating_full_article)} articles
@@ -2143,7 +2143,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
               {/* Enhanced Processing Status Section */}
               {Object.values(processingItems).some(count => count > 0) && (
                 <div className="mt-8 pt-6 border-t border-white/20">
-                  <h3 className="text-lg font-semibold text-white mb-4 text-center">🔄 Background Processing Status</h3>
+                  <h3 className="text-lg font-semibold text-white mb-4 text-center">Background Processing Status</h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
                     {processingItems.queued_for_generation > 0 && (
                       <div className="text-center p-4 bg-orange-500/10 rounded-lg border border-orange-500/20">

@@ -22,23 +22,11 @@ serve(async (req) => {
     console.log(`⚡ Trigger: ${trigger}`)
     console.log(`⏰ Scheduled: ${scheduled}`)
 
-    // Get all active channels that need monitoring
+    // Get all active channels that need monitoring - use the new table structure
     const { data: activeChannels, error: channelsError } = await supabase
       .from('youtube_channels')
-      .select(`
-        id,
-        channel_id,
-        channel_name,
-        customer_id,
-        monitoring_status,
-        last_checked_at,
-        next_retry_at,
-        retry_attempts,
-        customers!inner(user_id, automation_status)
-      `)
+      .select('*')
       .eq('active_status', true)
-      .in('monitoring_status', ['active', 'error'])
-      .neq('customers.automation_status', 'paused')
 
     if (channelsError) {
       throw new Error(`Failed to fetch channels: ${channelsError.message}`)
@@ -83,12 +71,41 @@ serve(async (req) => {
       // Process each channel in the current batch
       const batchPromises = batch.map(async (channel) => {
         try {
+          // Get customer data to get customer_id
+          const { data: customer, error: customerError } = await supabase
+            .from('customers')
+            .select('id, automation_status')
+            .eq('user_id', channel.user_id)
+            .single()
+
+          if (customerError || !customer) {
+            console.error(`❌ Failed to fetch customer data for channel ${channel.channel_name}:`, customerError)
+            return {
+              channelId: channel.channel_id,
+              channelName: channel.channel_name,
+              success: false,
+              error: 'Failed to fetch customer data'
+            }
+          }
+
+          // Skip if automation is paused
+          if (customer.automation_status === 'paused') {
+            console.log(`⏸️ Skipping channel ${channel.channel_name} - automation paused`)
+            return {
+              channelId: channel.channel_id,
+              channelName: channel.channel_name,
+              success: true,
+              skipped: true,
+              reason: 'Automation paused'
+            }
+          }
+
           // Call the youtube-monitor function for this specific channel
           const monitorResponse = await supabase.functions.invoke('youtube-monitor', {
             body: {
               channelId: channel.channel_id,
-              customerId: channel.customer_id,
-              userId: channel.customers.user_id,
+              customerId: customer.id,
+              userId: channel.user_id,
               scheduledRun: scheduled,
               trigger: `${trigger}_batch`
             }

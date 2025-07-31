@@ -1673,7 +1673,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                 <td colSpan={stages.length} className={`text-center font-bold text-xs py-2 border-b border-slate-600 ${hasPipelineIssues() ? 'bg-red-500/20 border-red-500/30 text-red-200' : 'bg-green-500/20 border-green-500/30 text-green-200'}`}>
                   <div className="flex items-center justify-center gap-2 cursor-pointer" onClick={() => setShowTriggersRow(v => !v)}>
                     {showTriggersRow ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                    {hasPipelineIssues() ? '⚠️ PIPELINE ISSUES DETECTED - CLICK TO VIEW TRIGGERS & CRON JOBS' : '🔧 PIPELINE TRIGGERS & CRON JOBS STATUS - CLICK TO VIEW'}
+                    {hasPipelineIssues() ? 'PIPELINE ISSUES DETECTED - CLICK TO VIEW TRIGGERS & CRON JOBS' : 'PIPELINE TRIGGERS & CRON JOBS STATUS - CLICK TO VIEW'}
                   </div>
                 </td>
               </tr>
@@ -1692,7 +1692,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                           {/* Triggers Section */}
                           <div className="mb-3">
                             <div className="text-green-400 font-medium text-center mb-1">
-                              🔄 Triggers
+                              Triggers
                             </div>
                             <div className="space-y-1">
                               {triggerInfo?.triggers?.map((trigger, index) => (
@@ -1708,7 +1708,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                           {/* Cron Jobs Section */}
                           <div className="mb-3">
                             <div className="text-blue-400 font-medium text-center mb-1">
-                              ⏰ Cron Jobs
+                              Cron Jobs
                             </div>
                             <div className="space-y-1">
                               {cronInfo?.jobs?.map((job, index) => (
@@ -1728,7 +1728,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                                   size="sm"
                                   className="mt-1 w-full text-xs border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
                                 >
-                                  🔄 Reset Cron
+                                  Reset Cron
                                 </Button>
                                 </div>
                               )) || (
@@ -1740,11 +1740,11 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                           {/* Status Section */}
                           <div>
                             <div className="text-purple-400 font-medium text-center mb-1">
-                              📊 Status
+                              Status
                             </div>
                             <div className="space-y-1">
                               <div className={`text-xs font-medium text-center ${hasRecentActivity ? 'text-green-400' : 'text-slate-400'}`}>
-                                {hasRecentActivity ? '🟢 Active' : '⚪ Inactive'}
+                                {hasRecentActivity ? 'Active' : 'Inactive'}
                               </div>
                               {hasRecentActivity && lastUpdateTimes[stage.name] && (
                                 <div className="text-green-300 text-xs text-center">
@@ -1765,7 +1765,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                                 size="sm"
                                 className="mt-1 w-full text-xs border-orange-500/30 text-orange-400 hover:bg-orange-500/10"
                               >
-                                🔄 Reset Stage
+                                Reset Stage
                               </Button>
                             </div>
                           </div>

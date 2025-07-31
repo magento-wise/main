@@ -398,7 +398,7 @@ Make the content valuable, engaging, actionable, and optimized for search engine
       if (error) throw error;
 
       toast({
-        title: "Article Published Successfully! 🚀",
+        title: "Article Published Successfully!",
         description: `"${article.title}" has been published to WordPress. Post ID: ${result.id}`,
       });
 
