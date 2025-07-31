@@ -1328,10 +1328,11 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           timestamp: new Date().toISOString(),
           trigger: 'manual_debug_table',
           customerId: customer.id,
-          userId: user?.id,
+          userId: user?.id || customer.user_id,
           previewMode: true,
           manual: true,
-          forceLatest: true
+          forceLatest: true,
+          test: false
         }
       });
 
@@ -1349,7 +1350,18 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       fetchAllArticles();
     } catch (error: any) {
       console.error('Failed to trigger YouTube monitoring:', error);
-      alert(`Failed to trigger YouTube monitoring: ${error.message || 'Unknown error'}`);
+      
+      // Show more detailed error message
+      let errorMessage = 'Unknown error';
+      if (error.message) {
+        errorMessage = error.message;
+      } else if (error.error) {
+        errorMessage = error.error;
+      } else if (typeof error === 'string') {
+        errorMessage = error;
+      }
+      
+      alert(`Failed to trigger YouTube monitoring:\n\n${errorMessage}\n\nPlease check:\n1. You have active YouTube channels\n2. Your API keys are valid\n3. Your customer account is set up correctly`);
     } finally {
       setIsTriggeringYouTube(false);
     }
