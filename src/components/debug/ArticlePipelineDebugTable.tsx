@@ -68,6 +68,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
   const [showValidationSummary, setShowValidationSummary] = useState(true);
   const [showTriggersTable, setShowTriggersTable] = useState(true);
   const [showTriggersRow, setShowTriggersRow] = useState(true); // New state for fold/unfold - default to open
+  const [showDebugSummaryWindow, setShowDebugSummaryWindow] = useState(false); // New state for debug summary window
   
   // Check if there are any issues that require showing the triggers row
   const hasPipelineIssues = () => {
@@ -1162,17 +1163,24 @@ export const ArticlePipelineDebugTable: React.FC = () => {
 
   // Function to handle stage reset
   const handleStageReset = async (stageName: string) => {
+    console.log(`🚀 handleStageReset called with: ${stageName}`);
     try {
       console.log(`🔄 Resetting stage: ${stageName}`);
       
       // Call the appropriate reset function based on stage
       let resetFunction = '';
+      let bodyParams: any = {
+        trigger: 'manual_reset',
+        user_id: user?.id
+      };
+
       switch (stageName) {
         case 'New Suggestions':
-          resetFunction = 'reset-new-suggestions';
+          resetFunction = 'fix-youtube-new-suggestions';
           break;
         case 'Queued for Generation':
-          resetFunction = 'reset-queued-generation';
+          resetFunction = 'fix-queued-articles';
+          bodyParams = { ...bodyParams, stage: stageName };
           break;
         case 'Generating Full Article':
           resetFunction = 'auto-fix-stuck-articles';
@@ -1184,25 +1192,22 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           resetFunction = 'fix-banner-generation';
           break;
         case 'Queued for Publishing':
-          resetFunction = 'reset-publishing-queue';
+          resetFunction = 'auto-fix-stuck-articles';
           break;
         default:
           resetFunction = 'auto-fix-stuck-articles';
       }
 
+      console.log(`📞 Calling function: ${resetFunction} with params:`, bodyParams);
+
       // Call the Supabase function
       const { data, error } = await supabase.functions.invoke(resetFunction, {
-        body: {
-          stage: stageName,
-          trigger: 'manual_reset',
-          user_id: user?.id
-        }
+        body: bodyParams
       });
 
       if (error) {
         console.error(`❌ Error resetting ${stageName}:`, error);
-        // Show error toast or notification
-        return;
+        throw new Error(`Function ${resetFunction} failed: ${error.message}`);
       }
 
       console.log(`✅ Successfully reset ${stageName}:`, data);
@@ -1215,6 +1220,8 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       
     } catch (error) {
       console.error(`❌ Failed to reset ${stageName}:`, error);
+      // Show error to user
+      alert(`Failed to reset stage ${stageName}: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   };
 
@@ -1372,6 +1379,15 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               title="Toggle DATA DEBUG SUMMARY"
             >
               <Database className="w-4 h-4" />
+            </Button>
+            <Button 
+              onClick={() => setShowDebugSummaryWindow(v => !v)} 
+              variant="outline" 
+              size="sm" 
+              className="border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10"
+              title="Open DATA DEBUG SUMMARY window"
+            >
+              <FileText className="w-4 h-4" />
             </Button>
             <span className="text-xs text-slate-400">
               {lastChecked.toLocaleTimeString()}
@@ -1754,7 +1770,10 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                               
                               {/* Reset Stage Button */}
                               <Button
-                                onClick={() => handleStageReset(stage.name)}
+                                onClick={() => {
+                                  console.log(`🖱️ Reset Stage button clicked for: ${stage.name}`);
+                                  handleStageReset(stage.name);
+                                }}
                                 variant="outline"
                                 size="sm"
                                 className="mt-1 w-full text-xs border-orange-500/30 text-orange-400 hover:bg-orange-500/10"
