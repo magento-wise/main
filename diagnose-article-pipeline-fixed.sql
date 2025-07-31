@@ -43,7 +43,7 @@ WHERE workflow_stage = 'generating_full_article'
     AND content IS NOT NULL 
     AND content != '' 
     AND content != 'null'
-    AND status IN ('generating', 'ready_for_review');
+    AND status IN ('generating', 'pending'); -- Fixed: removed invalid 'ready_for_review' status
 
 -- 5. Check cron job status for process-queued-articles (FIXED - removed non-existent columns)
 SELECT 

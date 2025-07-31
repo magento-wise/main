@@ -43,7 +43,7 @@ WHERE workflow_stage = 'generating_full_article'
     AND content IS NOT NULL 
     AND content != '' 
     AND content != 'null'
-    AND status IN ('generating', 'ready_for_review');
+    AND status IN ('generating', 'pending');
 
 -- 5. Check cron job status for process-queued-articles
 SELECT 
