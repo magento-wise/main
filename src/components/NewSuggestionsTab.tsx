@@ -317,6 +317,14 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
     return 'text-red-600';
   };
 
+  const getBusinessPriorityColor = (priority: number) => {
+    if (priority >= 150) return 'text-red-600'; // Very high priority
+    if (priority >= 100) return 'text-orange-600'; // High priority
+    if (priority >= 75) return 'text-yellow-600'; // Medium priority
+    if (priority >= 50) return 'text-blue-600'; // Normal priority
+    return 'text-gray-600'; // Low priority
+  };
+
   // Calculate Read Time based on content length and complexity
   const calculateReadTime = (summary: string, videoDuration?: string): number => {
     const wordCount = summary.split(' ').length;
@@ -407,6 +415,65 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
     if (summaryLength > 300) potential += 1;
     
     return Math.min(potential, 10); // Cap at 10
+  };
+
+  // Calculate Business Priority Score based on multiple factors
+  const calculateBusinessPriorityScore = (preview: ArticlePreview): number => {
+    let baseScore = 50; // Base score (same as database function)
+    let planBonus = 0;
+    let ltvBonus = 0;
+    let urgencyBonus = 0;
+    let timeBonus = 0;
+    let retentionBonus = 0;
+    
+    // Factor 1: Customer Plan (simulated based on strategic value)
+    if (preview.strategic_value) {
+      if (preview.strategic_value.includes('enterprise') || preview.strategic_value.includes('Enterprise')) {
+        planBonus = 100;
+      } else if (preview.strategic_value.includes('pro') || preview.strategic_value.includes('Pro')) {
+        planBonus = 75;
+      } else if (preview.strategic_value.includes('starter') || preview.strategic_value.includes('Starter')) {
+        planBonus = 50;
+      } else {
+        planBonus = 25;
+      }
+    } else {
+      planBonus = 25; // Default to basic plan
+    }
+    
+    // Factor 2: Customer LTV (simulated based on video views)
+    if (preview.youtube_view_count) {
+      if (preview.youtube_view_count > 100000) {
+        ltvBonus = 20; // High value customer
+      } else if (preview.youtube_view_count > 10000) {
+        ltvBonus = 10; // Medium value customer
+      } else {
+        ltvBonus = 0; // Standard customer
+      }
+    }
+    
+    // Factor 3: Urgency Level (based on strategic fit and value)
+    if (preview.strategic_fit && preview.strategic_value) {
+      if (preview.strategic_fit.includes('urgent') || preview.strategic_value.includes('urgent')) {
+        urgencyBonus = 30;
+      } else if (preview.strategic_fit.includes('high') || preview.strategic_value.includes('high')) {
+        urgencyBonus = 15;
+      } else if (preview.strategic_fit.includes('low') || preview.strategic_value.includes('low')) {
+        urgencyBonus = -10;
+      } else {
+        urgencyBonus = 0; // Normal
+      }
+    }
+    
+    // Factor 4: Time in Queue (1 point per hour, capped at 48 hours)
+    const hoursWaiting = Math.floor((Date.now() - new Date(preview.created_at).getTime()) / (1000 * 60 * 60));
+    timeBonus = Math.min(hoursWaiting, 48);
+    
+    // Factor 5: Customer Retention Risk (simplified)
+    // In real system, this would check support tickets
+    retentionBonus = 0; // Default to no risk
+    
+    return planBonus + ltvBonus + urgencyBonus + timeBonus + retentionBonus;
   };
 
   if (loading) {
@@ -608,6 +675,10 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
                         <div className="calculation-factor-icon calculation-factor-neutral"></div>
                         <span>Read Time: Based on word count and video duration (200 words/minute average)</span>
                       </div>
+                      <div className="calculation-factor">
+                        <div className="calculation-factor-icon calculation-factor-positive"></div>
+                        <span>Business Priority: Based on customer plan, LTV, urgency, time in queue, retention risk</span>
+                      </div>
                     </div>
                   </div>
 
@@ -636,6 +707,30 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
                         {calculateReadTime(preview.summary, preview.video_duration)} min
                       </div>
                       <div className="text-gray-500 text-xs">Estimated Read Time</div>
+                    </div>
+                  </div>
+
+                  {/* Business Priority Score */}
+                  <div className="mb-4 p-3 bg-gradient-to-r from-purple-50 to-blue-50 rounded border border-purple-200">
+                    <div className="text-center">
+                      <div className={`font-bold text-lg ${getBusinessPriorityColor(calculateBusinessPriorityScore(preview))}`}>
+                        {calculateBusinessPriorityScore(preview)}
+                      </div>
+                      <div className="text-gray-600 text-xs font-medium">Business Priority Score</div>
+                      <div className="text-gray-500 text-xs mt-1">
+                        {calculateBusinessPriorityScore(preview) >= 150 ? 'Very High Priority' :
+                         calculateBusinessPriorityScore(preview) >= 100 ? 'High Priority' :
+                         calculateBusinessPriorityScore(preview) >= 75 ? 'Medium Priority' :
+                         calculateBusinessPriorityScore(preview) >= 50 ? 'Normal Priority' : 'Low Priority'}
+                      </div>
+                    </div>
+                    <div className="mt-2 text-xs text-gray-600">
+                      <div className="grid grid-cols-2 gap-1">
+                        <div>Plan Bonus: {preview.strategic_value?.includes('enterprise') ? '100' : preview.strategic_value?.includes('pro') ? '75' : '25'}</div>
+                        <div>LTV Bonus: {preview.youtube_view_count && preview.youtube_view_count > 100000 ? '20' : preview.youtube_view_count && preview.youtube_view_count > 10000 ? '10' : '0'}</div>
+                        <div>Urgency: {preview.strategic_fit?.includes('urgent') ? '30' : preview.strategic_fit?.includes('high') ? '15' : '0'}</div>
+                        <div>Time Bonus: {Math.min(Math.floor((Date.now() - new Date(preview.created_at).getTime()) / (1000 * 60 * 60)), 48)}</div>
+                      </div>
                     </div>
                   </div>
 
