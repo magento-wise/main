@@ -31,9 +31,8 @@ export class ApiKeyService {
     
     try {
       const { data, error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('id, api_key, daily_quota_used, daily_quota_limit, priority, last_used_at, error_count')
-        .eq('provider', provider)
         .eq('status', 'active')
         .order('priority', { ascending: true }) // Lower priority number = higher priority
         .order('last_used_at', { ascending: true, nullsFirst: true }) // Null (never used) comes first;
@@ -88,7 +87,7 @@ export class ApiKeyService {
         
         // First get current usage
         const { data: currentKey } = await supabase
-          .from('platform_api_keys')
+          .from('youtube_api_keys')
           .select('daily_quota_used')
           .eq('id', keyId)
           .single();
@@ -97,7 +96,7 @@ export class ApiKeyService {
           const newUsage = (currentKey.daily_quota_used || 0) + unitsUsed;
           
           const { error } = await supabase
-            .from('platform_api_keys')
+            .from('youtube_api_keys')
             .update({
               daily_quota_used: newUsage,
               last_used_at: new Date().toISOString(),
@@ -144,7 +143,7 @@ export class ApiKeyService {
     try {
       // First get current error count
       const { data: currentKey } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('error_count')
         .eq('id', keyId)
         .single();
@@ -153,7 +152,7 @@ export class ApiKeyService {
         const newErrorCount = (currentKey.error_count || 0) + 1;
         
         const { error } = await supabase
-          .from('platform_api_keys')
+          .from('youtube_api_keys')
           .update({
             error_count: newErrorCount,
             last_error_at: new Date().toISOString(),
@@ -183,15 +182,13 @@ export class ApiKeyService {
     
     try {
       let query = supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .update({ 
           daily_quota_used: 0,
           updated_at: new Date().toISOString()
         });
 
-      if (provider) {
-        query = query.eq('provider', provider);
-      }
+      // Note: youtube_api_keys table doesn't have provider column, so we skip provider filtering
 
       const { error, count } = await query;
 
@@ -216,9 +213,8 @@ export class ApiKeyService {
     
     try {
       const { data, error } = await supabase
-        .from('platform_api_keys')
-        .select('id, provider, api_key, status, daily_quota_used, daily_quota_limit, priority, last_used_at, error_count')
-        .eq('provider', provider)
+        .from('youtube_api_keys')
+        .select('id, api_key, status, daily_quota_used, daily_quota_limit, priority, last_used_at, error_count')
         .order('priority', { ascending: true })
         .order('created_at', { ascending: false });
 
@@ -244,7 +240,7 @@ export class ApiKeyService {
     
     try {
       const { error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .update({
           status: 'active',
           error_count: 0,
@@ -274,38 +270,28 @@ export class ApiKeyService {
     
     try {
       const { data, error } = await supabase
-        .from('platform_api_keys')
-        .select('provider, status, daily_quota_used, daily_quota_limit, error_count')
-        .order('provider');
+        .from('youtube_api_keys')
+        .select('status, daily_quota_used, daily_quota_limit, error_count')
+        .order('created_at');
 
       if (error) {
         console.error(`❌ ApiKeyService: Failed to fetch usage stats:`, error);
         throw new Error(`Failed to fetch usage statistics: ${error.message}`);
       }
 
-      // Group by provider and calculate totals
-      const stats = data?.reduce((acc: any, key) => {
-        if (!acc[key.provider]) {
-          acc[key.provider] = {
-            provider: key.provider,
-            total_keys: 0,
-            active_keys: 0,
-            error_keys: 0,
-            total_usage: 0,
-            total_limit: 0
-          };
+      // Calculate totals for YouTube API keys (no provider grouping needed)
+      const stats = {
+        youtube: {
+          provider: 'youtube',
+          total_keys: data?.length || 0,
+          active_keys: data?.filter(key => key.status === 'active').length || 0,
+          error_keys: data?.filter(key => key.status === 'error').length || 0,
+          total_usage: data?.reduce((sum, key) => sum + (key.daily_quota_used || 0), 0) || 0,
+          total_limit: data?.reduce((sum, key) => sum + (key.daily_quota_limit || 0), 0) || 0
         }
-        
-        acc[key.provider].total_keys++;
-        if (key.status === 'active') acc[key.provider].active_keys++;
-        if (key.status === 'error') acc[key.provider].error_keys++;
-        acc[key.provider].total_usage += key.daily_quota_used || 0;
-        acc[key.provider].total_limit += key.daily_quota_limit || 0;
-        
-        return acc;
-      }, {});
+      };
 
-      const result = Object.values(stats || {});
+      const result = Object.values(stats);
       console.log(`✅ ApiKeyService: Retrieved usage stats for ${result.length} providers`);
       return result;
     } catch (error) {
