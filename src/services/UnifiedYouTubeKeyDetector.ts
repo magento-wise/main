@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 export interface YouTubeKeySource {
   id: string;
   api_key: string;
-  source: 'platform_api_keys' | 'customers';
+  source: 'youtube_api_keys' | 'customers';
   status: 'active' | 'disabled' | 'error' | 'quota_exceeded' | 'failed';
   daily_quota_used?: number;
   daily_quota_limit?: number;
@@ -58,13 +58,13 @@ export class UnifiedYouTubeKeyDetector {
    */
   static async getAllWorkingKeys(): Promise<KeyDetectionResult> {
     const startTime = Date.now();
-    console.log('🔍 UnifiedYouTubeKeyDetector: Starting YouTube key detection from platform_api_keys...');
+    console.log('🔍 UnifiedYouTubeKeyDetector: Starting YouTube key detection from youtube_api_keys...');
     
     try {
-      // Get keys from platform_api_keys table (single source of truth)
-      console.log('📊 Querying platform_api_keys table...');
+      // Get keys from youtube_api_keys table (single source of truth)
+      console.log('📊 Querying youtube_api_keys table...');
       const platformKeys = await this.getPlatformAPIKeys();
-      console.log(`✅ Found ${platformKeys.length} keys in platform_api_keys table`);
+      console.log(`✅ Found ${platformKeys.length} keys in youtube_api_keys table`);
       
       // Use only platform keys (consolidated approach)
       const allKeys = platformKeys;
@@ -136,7 +136,7 @@ export class UnifiedYouTubeKeyDetector {
         '📋 Total Keys': result.totalKeys.length,
         '⏱️ Detection Time': `${detectionTime}ms`,
         '📍 Sources': {
-          platform_api_keys: platformKeys.length
+          youtube_api_keys: platformKeys.length
         }
       });
       
@@ -158,26 +158,25 @@ export class UnifiedYouTubeKeyDetector {
   }
   
   /**
-   * Get YouTube keys from platform_api_keys table (single source of truth)
+   * Get YouTube keys from youtube_api_keys table (single source of truth)
    */
   private static async getPlatformAPIKeys(): Promise<YouTubeKeySource[]> {
-    console.log('🔍 Searching platform_api_keys for YouTube keys');
+    console.log('🔍 Searching youtube_api_keys for YouTube keys');
     
     try {
-      // Query only platform_api_keys table for YouTube keys
+      // Query only youtube_api_keys table for YouTube keys
       const { data, error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
-        .eq('provider', 'youtube')
         .order('priority', { ascending: true })
         .order('daily_quota_used', { ascending: true });
 
       if (error) {
-        console.error('❌ Error querying platform_api_keys:', error);
+        console.error('❌ Error querying youtube_api_keys:', error);
         throw error;
       }
       
-      console.log(`📊 platform_api_keys query returned ${data?.length || 0} YouTube keys`);
+      console.log(`📊 youtube_api_keys query returned ${data?.length || 0} YouTube keys`);
       
       if (data && data.length > 0) {
         console.log('📋 YouTube keys breakdown by status:');
@@ -197,7 +196,7 @@ export class UnifiedYouTubeKeyDetector {
         return {
           id: key.id,
           api_key: key.api_key,
-          source: 'platform_api_keys' as const,
+          source: 'youtube_api_keys' as const,
           status: normalizedStatus,
           daily_quota_used: key.daily_quota_used,
           daily_quota_limit: key.daily_quota_limit,
@@ -384,9 +383,9 @@ export class UnifiedYouTubeKeyDetector {
         return acc;
       }, {} as Record<string, number>);
       
-      const platformKeys = result.totalKeys.filter(k => k.source === 'platform_api_keys').length;
+      const platformKeys = result.totalKeys.filter(k => k.source === 'youtube_api_keys').length;
       
-      const summary = `Found ${result.activeCount} active YouTube keys out of ${result.totalKeys.length} total keys (${platformKeys} from platform_api_keys)`;
+      const summary = `Found ${result.activeCount} active YouTube keys out of ${result.totalKeys.length} total keys (${platformKeys} from youtube_api_keys)`;
       
       // Get diagnostic alignment info (optional, don't fail if it errors)
       let diagnosticAlignment;

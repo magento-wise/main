@@ -20,9 +20,9 @@ export const useYouTubeApiKeys = () => {
   const loadApiKeys = async () => {
     try {
       const { data, error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
-        .eq('provider', 'youtube')
+                  // No provider filter needed for youtube_api_keys table
         .order('created_at', { ascending: true });
 
       if (error) throw error;

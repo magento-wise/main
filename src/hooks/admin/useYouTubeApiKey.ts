@@ -16,9 +16,8 @@ export const useYouTubeApiKey = () => {
   const checkExistingKeys = async () => {
     try {
       const { data, error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('id')
-        .eq('provider', 'youtube')
         .eq('status', 'active')
         .limit(1);
 
@@ -83,11 +82,10 @@ export const useYouTubeApiKey = () => {
         return;
       }
 
-      // Check if this API key already exists in platform_api_keys
+      // Check if this API key already exists in youtube_api_keys
       const { data: existingKey } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('id')
-        .eq('provider', 'youtube')
         .eq('api_key', apiKey.trim())
         .single();
 
@@ -102,15 +100,14 @@ export const useYouTubeApiKey = () => {
 
       // Insert new API key
       const { error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .insert({
-          provider: 'youtube',
           api_key: apiKey.trim(),
           status: 'active',
           daily_quota_limit: 10000, // Default YouTube API quota
           daily_quota_used: 0,
           error_count: 0,
-          source_module: 'admin_manual',
+          priority: 1,
           notes: 'Manually added YouTube API key'
         });
 

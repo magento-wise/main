@@ -1,5 +1,5 @@
 // Enhanced YouTube API Rotation System - AuthorityRank Compatible
-// Adapted for platform_api_keys table schema
+// Adapted for youtube_api_keys table schema
 
 import { supabase } from '@/integrations/supabase/client';
 
@@ -154,9 +154,8 @@ export class EnhancedYouTubeRotation {
     
     try {
       const { data: keys } = await supabase
-        .from('platform_api_keys')
-        .select('*')
-        .eq('provider', 'youtube');
+        .from('youtube_api_keys')
+        .select('*');
 
       if (!keys) return;
       
@@ -170,7 +169,7 @@ export class EnhancedYouTubeRotation {
           if (response.ok) {
             // Reset error count on success
             await supabase
-              .from('platform_api_keys')
+              .from('youtube_api_keys')
               .update({
                 error_count: 0,
                 last_error_at: null,
@@ -188,7 +187,7 @@ export class EnhancedYouTubeRotation {
             // Handle specific error types
             if (response.status === 403) {
               await supabase
-                .from('platform_api_keys')
+                .from('youtube_api_keys')
                 .update({
                   status: errorData?.error?.message?.includes('quota') ? 'rate_limited' : 'failed',
                   error_count: (key.error_count || 0) + 1,
@@ -218,9 +217,8 @@ export class EnhancedYouTubeRotation {
   async getRotationStats(): Promise<any> {
     try {
       const { data: keys } = await supabase
-        .from('platform_api_keys')
-        .select('status, daily_quota_used, daily_quota_limit, error_count')
-        .eq('provider', 'youtube');
+        .from('youtube_api_keys')
+        .select('status, daily_quota_used, daily_quota_limit, error_count');
 
       if (!keys) return null;
 
