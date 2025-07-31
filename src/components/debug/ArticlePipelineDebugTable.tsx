@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Loader2, RefreshCw, AlertTriangle, CheckCircle, Clock, FileText, Send, Play, Edit, Eye, ChevronDown, ChevronRight, AlertCircle, Image, Upload } from 'lucide-react';
+import { Loader2, RefreshCw, AlertTriangle, CheckCircle, Clock, FileText, Send, Play, Edit, Eye, ChevronDown, ChevronRight, AlertCircle, Image, Upload, Download } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -272,6 +272,45 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     }
   };
 
+  const exportTableData = () => {
+    const exportData = {
+      exportTimestamp: new Date().toISOString(),
+      user: {
+        id: user?.id,
+        email: user?.email
+      },
+      pipelineData: {
+        stages: stages.map(stage => ({
+          name: stage.name,
+          table_name: stage.table_name,
+          field_name: stage.field_name,
+          articles_count: (articlesByStage[stage.name] || []).length,
+          articles: articlesByStage[stage.name] || []
+        })),
+        totalArticles: getTotalArticles(),
+        lastRefresh: lastChecked.toISOString()
+      },
+      processInfo: stages.map(stage => {
+        const processInfo = getStageProcessInfo(stage.name);
+        return {
+          stage: stage.name,
+          processInfo: processInfo
+        };
+      }).filter(item => item.processInfo !== null)
+    };
+
+    const dataStr = JSON.stringify(exportData, null, 2);
+    const dataBlob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `article-pipeline-debug-${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <Card className="bg-slate-800 border-slate-700">
       <CardHeader>
@@ -281,6 +320,15 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             {isLoading && <Loader2 className="w-4 h-4 animate-spin text-blue-400" />}
             <Button onClick={fetchAllArticles} variant="outline" size="sm" className="border-white/30 text-white hover:bg-white/10">
               <RefreshCw className="w-4 h-4" />
+            </Button>
+            <Button 
+              onClick={exportTableData} 
+              variant="outline" 
+              size="sm" 
+              className="border-green-500/30 text-green-400 hover:bg-green-500/10"
+              title="Export table data as JSON"
+            >
+              <Download className="w-4 h-4" />
             </Button>
             <span className="text-xs text-slate-400">
               {lastChecked.toLocaleTimeString()}
