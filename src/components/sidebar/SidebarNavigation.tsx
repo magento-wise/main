@@ -87,12 +87,12 @@ export function SidebarNavigation() {
             </SidebarGroupLabel>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
               <p className="text-xs text-green-400 px-2 py-1 font-medium">
-                01/31 17:40 - System Monitor Already in OPEN YOUTUBE Section - Kiro
+                01/31 17:45 - Change OPEN YOUTUBE to YOUTUBE - Kiro
               </p>
             </div>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
               <p className="text-xs text-blue-400 px-2 py-1 font-medium">
-                Open YouTube
+                YouTube
               </p>
             </div>
             <SidebarGroupContent>
@@ -125,7 +125,7 @@ export function SidebarNavigation() {
               onClick={() => setIsOpenYouTubeExpanded(!isOpenYouTubeExpanded)}
             >
               <div className="flex items-center justify-between">
-                <span>OPEN YOUTUBE</span>
+                <span>YOUTUBE</span>
                 <span className="group-data-[collapsible=icon]:group-hover/sidebar:inline group-data-[collapsible=icon]:hidden transition-all duration-300">
                   {isOpenYouTubeExpanded ? (
                     <ChevronDown className="w-4 h-4" />
