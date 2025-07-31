@@ -32,6 +32,8 @@ export const ArticlePipelineDebugTable: React.FC = () => {
   const [lastChecked, setLastChecked] = useState(new Date());
   const [articlesByStage, setArticlesByStage] = useState<Record<string, ArticleData[]>>({});
   const [expandedStages, setExpandedStages] = useState<Record<string, boolean>>({});
+  const [lastUpdateTimes, setLastUpdateTimes] = useState<Record<string, Date>>({});
+  const [recentChanges, setRecentChanges] = useState<Record<string, boolean>>({});
 
   const stages: StageInfo[] = [
     {
@@ -189,6 +191,12 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       }
 
       setArticlesByStage(categorized);
+      
+      // Check for recent changes in each stage
+      Object.entries(categorized).forEach(([stageName, articles]) => {
+        checkForRecentChanges(stageName, articles);
+      });
+      
       setLastChecked(new Date());
     } catch (error) {
       console.error('Error fetching articles:', error);
@@ -267,8 +275,156 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             'No existing article for the same video'
           ]
         };
+      case 'Queued for Generation':
+        return {
+          description: 'Stage for articles waiting to be generated',
+          tables: ['articles'],
+          process: [
+            '1. Article preview approved by user',
+            '2. Move to articles table with workflow_stage=queued_for_generation',
+            '3. Queue for AI content generation',
+            '4. Wait for generation slot availability'
+          ],
+          triggers: [
+            'User approval of article preview',
+            'Manual generation trigger',
+            'Bulk approval process'
+          ],
+          conditions: [
+            'Preview status = approved',
+            'No existing article for this preview',
+            'Generation queue not full'
+          ]
+        };
+      case 'Generating Full Article':
+        return {
+          description: 'Stage for AI content generation in progress',
+          tables: ['articles'],
+          process: [
+            '1. AI analyzes video content and transcript',
+            '2. Generate comprehensive article content',
+            '3. Apply SEO optimization',
+            '4. Save to articles table with workflow_stage=generating_full_article'
+          ],
+          triggers: [
+            'Generation queue processing',
+            'Manual generation trigger',
+            'Background job execution'
+          ],
+          conditions: [
+            'Article in queued_for_generation stage',
+            'AI service available',
+            'Sufficient API credits'
+          ]
+        };
+      case 'Awaiting Final Approval':
+        return {
+          description: 'Stage for user review of generated article',
+          tables: ['articles'],
+          process: [
+            '1. Article content generated successfully',
+            '2. Move to workflow_stage=awaiting_final_approval',
+            '3. Present to user for review',
+            '4. Wait for user approval or rejection'
+          ],
+          triggers: [
+            'Article generation completed',
+            'Manual approval process',
+            'Quality check passed'
+          ],
+          conditions: [
+            'Article content exists',
+            'Generation completed successfully',
+            'User review required'
+          ]
+        };
+      case 'Generating Banner':
+        return {
+          description: 'Stage for banner image generation',
+          tables: ['articles', 'article_banners'],
+          process: [
+            '1. Article approved by user',
+            '2. Generate banner image using AI',
+            '3. Save banner to article_banners table',
+            '4. Update article with banner reference'
+          ],
+          triggers: [
+            'Article approval',
+            'Manual banner generation',
+            'Banner generation queue'
+          ],
+          conditions: [
+            'Article status = approved',
+            'Banner generation enabled',
+            'AI image service available'
+          ]
+        };
+      case 'Queued for Publishing':
+        return {
+          description: 'Stage for articles ready to be published',
+          tables: ['articles'],
+          process: [
+            '1. Banner generation completed',
+            '2. Move to workflow_stage=queued_for_publishing',
+            '3. Queue for publishing process',
+            '4. Wait for publishing slot'
+          ],
+          triggers: [
+            'Banner generation completed',
+            'Manual publishing trigger',
+            'Publishing schedule'
+          ],
+          conditions: [
+            'Article has banner',
+            'All approvals completed',
+            'Publishing queue available'
+          ]
+        };
+      case 'Published':
+        return {
+          description: 'Stage for successfully published articles',
+          tables: ['articles'],
+          process: [
+            '1. Article published to target platform',
+            '2. Update status to published',
+            '3. Record publishing timestamp',
+            '4. Archive for analytics'
+          ],
+          triggers: [
+            'Publishing process completed',
+            'Manual publishing',
+            'Scheduled publishing'
+          ],
+          conditions: [
+            'Article ready for publishing',
+            'Publishing platform available',
+            'All content approved'
+          ]
+        };
       default:
         return null;
+    }
+  };
+
+  const checkForRecentChanges = (stageName: string, articles: ArticleData[]) => {
+    const now = new Date();
+    const fiveMinutesAgo = new Date(now.getTime() - 5 * 60 * 1000); // 5 minutes ago
+    
+    const hasRecentChanges = articles.some(article => {
+      const articleTime = new Date(article.created_at);
+      return articleTime > fiveMinutesAgo;
+    });
+    
+    setRecentChanges(prev => ({
+      ...prev,
+      [stageName]: hasRecentChanges
+    }));
+    
+    if (hasRecentChanges) {
+      setLastUpdateTimes(prev => ({
+        ...prev,
+        [stageName]: now
+      }));
     }
   };
 
@@ -351,7 +507,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                   const Icon = stage.icon;
                   
                   return (
-                    <th key={stage.name} className="p-2 text-center border border-slate-600">
+                    <th key={stage.name} className={`p-2 text-center border ${recentChanges[stage.name] ? 'border-red-500 bg-red-500/10' : 'border-slate-600'}`}>
                       <div className="flex flex-col items-center gap-2">
                         <div className="flex items-center gap-2">
                           <Icon className={`w-4 h-4 ${stage.color}`} />
@@ -380,7 +536,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                           {articles.length > 0 ? (
                             <div>
                               <div>Last Activity:</div>
-                              <div className="text-slate-400">
+                              <div className={`${recentChanges[stage.name] ? 'text-green-400 font-bold' : 'text-slate-400'}`}>
                                 {formatDateTime(articles[0].created_at)}
                               </div>
                             </div>
@@ -404,7 +560,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                   const isExpanded = expandedStages[stage.name] || false;
                   
                   return (
-                    <td key={stage.name} className="p-2 border border-slate-700/50">
+                    <td key={stage.name} className={`p-2 border ${recentChanges[stage.name] ? 'border-red-500 bg-red-500/10' : 'border-slate-700/50'}`}>
                       {processInfo ? (
                         <div className="text-xs">
                           <Button
@@ -482,7 +638,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                     const article = articles[index];
                     
                     return (
-                      <td key={stage.name} className="p-2 text-center border border-slate-700/50">
+                      <td key={stage.name} className={`p-2 text-center border ${recentChanges[stage.name] ? 'border-red-500 bg-red-500/10' : 'border-slate-700/50'}`}>
                         {article ? (
                           <div className="text-xs">
                             <div className="text-white font-medium">
