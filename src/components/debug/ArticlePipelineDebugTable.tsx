@@ -1372,11 +1372,24 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               <Search className="w-4 h-4" />
             </Button>
             <Button 
-              onClick={() => setShowDebugSummary(v => !v)} 
+              onClick={() => {
+                const debugInfo = {
+                  totalArticles: getTotalArticles(),
+                  stages: Object.entries(articlesByStage).map(([stageName, articles]) => ({
+                    stageName,
+                    count: articles.length,
+                    workflowStages: [...new Set(articles.map(a => a.workflow_stage))],
+                    statuses: [...new Set(articles.map(a => a.status))]
+                  })).filter(stage => stage.count > 0)
+                };
+                alert(`DATA DEBUG SUMMARY:\n\nTotal Articles: ${debugInfo.totalArticles}\n\n${debugInfo.stages.map(stage => 
+                  `${stage.stageName}:\n• Count: ${stage.count}\n• Workflow Stages: ${stage.workflowStages.join(', ') || 'none'}\n• Statuses: ${stage.statuses.join(', ') || 'none'}`
+                ).join('\n\n')}`);
+              }} 
               variant="outline" 
               size="sm" 
               className="border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
-              title="Toggle DATA DEBUG SUMMARY"
+              title="Show DATA DEBUG SUMMARY in popup"
             >
               <Database className="w-4 h-4" />
             </Button>
@@ -1399,21 +1412,11 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         <div className="text-sm text-slate-300 mb-4">
           Total Articles: {getTotalArticles()} • Updates every 1 minute
         </div>
-        {/* Validation Summary */}
+        {/* Validation Summary - Only show validation errors, not debug info */}
         {(() => {
           const totalErrors = Object.values(articlesByStage).flat().filter(article => article.has_errors).length;
           const totalMissingFields = Object.values(articlesByStage).flat().filter(article => article.missing_fields && article.missing_fields.length > 0).length;
-          if (debugMode && showDebugSummary) {
-            return (
-              <div className="mb-4 border border-green-500/30 bg-green-500/10 rounded-lg">
-                <div className="text-green-300 text-sm px-4 pb-3">
-                  <div>• Validation disabled - showing all data without error checking</div>
-                  <div>• Total articles: {getTotalArticles()}</div>
-                  <div className="text-green-400 font-medium mt-1">🔍 Use this mode to view data without validation restrictions</div>
-                </div>
-              </div>
-            );
-          } else if (totalErrors > 0 || totalMissingFields > 0) {
+          if (totalErrors > 0 || totalMissingFields > 0) {
             return (
               <div className="mb-4 border border-red-500/30 bg-red-500/10 rounded-lg">
                 <div className="flex items-center gap-2 mb-2 cursor-pointer select-none p-3" onClick={() => setShowValidationSummary(v => !v)}>
@@ -1433,28 +1436,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           return null;
         })()}
 
-        {/* Data Debug Summary */}
-        {debugMode && showDebugSummary && (
-          <div className="mb-4 p-3 border border-blue-500/30 bg-blue-500/10 rounded-lg">
-            <div className="text-blue-300 text-sm">
-              {Object.entries(articlesByStage).map(([stageName, articles]) => {
-                if (articles.length === 0) return null;
-                const workflowStages = [...new Set(articles.map(a => a.workflow_stage))];
-                const statuses = [...new Set(articles.map(a => a.status))];
-                return (
-                  <div key={stageName} className="mb-2">
-                    <div className="font-medium">{stageName}:</div>
-                    <div className="ml-2">
-                      <div>• Count: {articles.length}</div>
-                      <div>• Workflow Stages: {workflowStages.join(', ') || 'none'}</div>
-                      <div>• Statuses: {statuses.join(', ') || 'none'}</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
+
 
         {/* Relationship Validation Summary */}
         {(() => {
