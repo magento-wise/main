@@ -213,7 +213,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm border-collapse">
             <thead>
               <tr className="border-b border-slate-600">
                 {/* Header row with stage names */}
@@ -222,11 +222,17 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                   const Icon = stage.icon;
                   
                   return (
-                    <th key={stage.name} className="p-2 text-center">
+                    <th key={stage.name} className="p-2 text-center border border-slate-600">
                       <div className="flex flex-col items-center gap-2">
                         <div className="flex items-center gap-2">
                           <Icon className={`w-4 h-4 ${stage.color}`} />
-                          <span className="text-white font-medium">{stage.name}</span>
+                          <div className="text-white font-medium text-center">
+                            {stage.name.split(' ').map((word, index) => (
+                              <div key={index} className="leading-tight">
+                                {word}
+                              </div>
+                            ))}
+                          </div>
                         </div>
                         <Badge className={`${stage.bgColor} ${stage.color} border-0`}>
                           {articles.length}
@@ -234,8 +240,12 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                         <div className="text-slate-400 font-mono text-xs">
                           {stage.table_name}
                         </div>
-                        <div className="text-slate-500 font-mono text-xs">
-                          {stage.field_name}
+                        <div className="text-slate-500 font-mono text-xs text-center">
+                          {stage.field_name.split(' = ').map((part, index) => (
+                            <div key={index} className="leading-tight">
+                              {part}
+                            </div>
+                          ))}
                         </div>
                       </div>
                     </th>
@@ -252,7 +262,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                     const article = articles[index];
                     
                     return (
-                      <td key={stage.name} className="p-2 text-center">
+                      <td key={stage.name} className="p-2 text-center border border-slate-700/50">
                         {article ? (
                           <div className="text-xs">
                             <div className="text-white font-medium">
