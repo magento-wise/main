@@ -96,6 +96,18 @@ export const ArticlePipelineDebugTable: React.FC = () => {
 
     setIsLoading(true);
     try {
+      // Get customer_id for the current user
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (customerError) {
+        console.error('Error fetching customer:', customerError);
+        return;
+      }
+
       // Fetch from article_previews table
       const { data: previews, error: previewsError } = await supabase
         .from('article_previews')
@@ -107,11 +119,11 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         console.error('Error fetching previews:', previewsError);
       }
 
-      // Fetch from articles table
+      // Fetch from articles table using customer_id
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
         .select('id, title, workflow_stage, status, created_at, content')
-        .eq('user_id', user.id);
+        .eq('customer_id', customer.id);
 
       if (articlesError) {
         console.error('Error fetching articles:', articlesError);
