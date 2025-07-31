@@ -24,27 +24,60 @@
   flex: 1 1 auto;
 }
 
-/* תוכן הכרטיס */
+/* תוכן הכרטיס - חלוקה לשלושה אזורים */
 .suggestion-card-content {
   display: flex;
   flex-direction: column;
   flex: 1;
   height: 100%;
-  /* הבטחת גובה אחיד לתוכן */
+  /* חלוקה לשלושה אזורים קבועים */
   min-height: 0;
   justify-content: space-between;
 }
 
-/* סיכום עם גובה אחיד */
+/* אזור עליון - תצוגה מקדימה */
+.suggestion-header-section {
+  flex-shrink: 0;
+  min-height: 180px;
+  max-height: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* אזור אמצעי - תקציר */
+.suggestion-summary-section {
+  flex: 1;
+  min-height: 80px;
+  max-height: 100px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* אזור תחתון - מידע משלים */
+.suggestion-details-section {
+  flex-shrink: 0;
+  min-height: 120px;
+  max-height: 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* סיכום עם גובה אחיד - מוגבל ל-3-5 שורות */
 .suggestion-summary {
   flex: 1;
   min-height: 80px;
   max-height: 100px;
   overflow: hidden;
-  /* הבטחת גובה אחיד גם עם טקסט קצר */
-  display: flex;
-  align-items: flex-start;
-  line-height: 1.5;
+  /* הגבלה ל-4 שורות עם overflow מוסתר */
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  line-height: 1.4;
+  font-size: 0.875rem;
+  color: #374151;
 }
 
 /* כפתורי פעולה בתחתית */
@@ -93,6 +126,58 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
+}
+
+/* מידע משלים - Strategic Fit, Strategic Value, Script Summary */
+.suggestion-strategic-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  min-height: 60px;
+}
+
+.suggestion-strategic-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  background-color: #f9fafb;
+  border-radius: 0.375rem;
+  border-left: 3px solid #3b82f6;
+}
+
+.suggestion-strategic-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #374151;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.suggestion-strategic-value {
+  font-size: 0.875rem;
+  color: #6b7280;
+  line-height: 1.3;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* Strategic Fit - כחול */
+.suggestion-strategic-fit {
+  border-left-color: #3b82f6;
+}
+
+/* Strategic Value - ירוק */
+.suggestion-strategic-value-item {
+  border-left-color: #10b981;
+}
+
+/* Script Summary - סגול */
+.suggestion-script-summary {
+  border-left-color: #8b5cf6;
 }
 
 /* רספונסיביות */
