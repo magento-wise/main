@@ -410,20 +410,22 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     const now = new Date();
     const fiveMinutesAgo = new Date(now.getTime() - 5 * 60 * 1000); // 5 minutes ago
     
-    const hasRecentChanges = articles.some(article => {
+    const recentArticle = articles.find(article => {
       const articleTime = new Date(article.created_at);
       return articleTime > fiveMinutesAgo;
     });
+    
+    const hasRecentChanges = !!recentArticle;
     
     setRecentChanges(prev => ({
       ...prev,
       [stageName]: hasRecentChanges
     }));
     
-    if (hasRecentChanges) {
+    if (hasRecentChanges && recentArticle) {
       setLastUpdateTimes(prev => ({
         ...prev,
-        [stageName]: now
+        [stageName]: new Date(recentArticle.created_at)
       }));
     }
   };
@@ -607,6 +609,13 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                                     <div key={idx}>{trigger}</div>
                                   ))}
                                 </div>
+                                {recentChanges[stage.name] && lastUpdateTimes[stage.name] && (
+                                  <div className="mt-2">
+                                    <div className="text-green-400 font-bold text-xs">
+                                      Last Trigger: {formatDateTime(lastUpdateTimes[stage.name].toISOString())}
+                                    </div>
+                                  </div>
+                                )}
                               </div>
                               
                               <div>
