@@ -1,18 +1,45 @@
 /* NewSuggestionsTab.css - עיצוב מותאם לכרטיסי הצעות חדשות */
 
-/* גריד יציב עם גובה אחיד */
+/* גריד רספונסיבי עם התאמה מושלמת */
 .suggestions-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 1rem;
   width: 100%;
+  gap: 1.5rem;
   overflow: hidden;
   /* הבטחת גובה אחיד לכל השורות */
   grid-auto-rows: 1fr;
   align-items: stretch;
+  
+  /* רספונסיביות מלאה */
+  /* מסכים צרים - עמודה אחת */
+  grid-template-columns: 1fr;
+  
+  /* מסכים בינוניים - שתי עמודות */
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem;
+  }
+  
+  /* מסכים רחבים - שלוש עמודות */
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+  }
+  
+  /* מסכים רחבים מאוד - ארבע עמודות */
+  @media (min-width: 1400px) {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.75rem;
+  }
+  
+  /* מסכים רחבים במיוחד - חמש עמודות */
+  @media (min-width: 1800px) {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 2rem;
+  }
 }
 
-/* כרטיס עם גובה אחיד */
+/* כרטיס רספונסיבי עם גובה אחיד */
 .suggestion-card {
   display: flex;
   flex-direction: column;
@@ -22,6 +49,18 @@
   transition: all 0.2s ease-in-out;
   /* הבטחת גובה אחיד */
   flex: 1 1 auto;
+  
+  /* התאמה למסכים צרים */
+  @media (max-width: 767px) {
+    min-height: 400px;
+    max-height: 500px;
+  }
+  
+  /* התאמה למסכים רחבים */
+  @media (min-width: 1400px) {
+    min-height: 480px;
+    max-height: 580px;
+  }
 }
 
 /* תוכן הכרטיס - חלוקה לשלושה אזורים */
@@ -91,7 +130,7 @@
   align-items: center;
 }
 
-/* תמונה ממוזערת עם גובה קבוע */
+/* תמונה ממוזערת רספונסיבית */
 .suggestion-thumbnail {
   aspect-ratio: 16/9;
   object-fit: cover;
@@ -101,6 +140,18 @@
   flex-shrink: 0;
   min-height: 120px;
   max-height: 140px;
+  
+  /* התאמה למסכים צרים */
+  @media (max-width: 767px) {
+    min-height: 100px;
+    max-height: 120px;
+  }
+  
+  /* התאמה למסכים רחבים */
+  @media (min-width: 1400px) {
+    min-height: 140px;
+    max-height: 160px;
+  }
 }
 
 /* מדדים עם גובה קבוע */
@@ -280,4 +331,142 @@
   flex-shrink: 0;
   min-height: 24px;
   max-height: 24px;
+} 
+
+/* הבטחת סימטריה ויישור מושלם */
+.suggestions-grid {
+  /* הבטחת התפרסות סימטרית */
+  justify-items: center;
+  align-items: stretch;
+}
+
+.suggestion-card {
+  /* הבטחת רוחב מלא בכל עמודה */
+  width: 100%;
+  max-width: 100%;
+}
+
+/* רספונסיביות מתקדמת */
+@media (max-width: 767px) {
+  .suggestions-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding: 0 0.5rem;
+  }
+  
+  .suggestion-card {
+    min-height: 400px;
+    max-width: 100%;
+  }
+  
+  .suggestion-header-section {
+    min-height: 160px;
+    max-height: 180px;
+  }
+  
+  .suggestion-summary-section {
+    min-height: 70px;
+    max-height: 90px;
+  }
+  
+  .suggestion-details-section {
+    min-height: 100px;
+    max-height: 120px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .suggestions-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem;
+    padding: 0 1rem;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1399px) {
+  .suggestions-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    padding: 0 1.5rem;
+  }
+}
+
+@media (min-width: 1400px) and (max-width: 1799px) {
+  .suggestions-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.75rem;
+    padding: 0 2rem;
+  }
+}
+
+@media (min-width: 1800px) {
+  .suggestions-grid {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 2rem;
+    padding: 0 2.5rem;
+  }
+} 
+
+/* מניעת קפיצות ושבירת לייאאוט */
+.suggestions-grid {
+  /* מניעת קפיצות בגובה */
+  contain: layout style paint;
+  /* הבטחת יציבות */
+  will-change: auto;
+}
+
+.suggestion-card {
+  /* מניעת שבירת כרטיסים */
+  break-inside: avoid;
+  /* הבטחת יציבות */
+  contain: layout style;
+}
+
+/* הבטחת יישור מושלם */
+.suggestion-card-content {
+  /* מניעת קפיצות בתוכן */
+  contain: layout;
+  /* הבטחת יציבות */
+  will-change: auto;
+}
+
+/* התאמה למסכים קטנים מאוד */
+@media (max-width: 480px) {
+  .suggestions-grid {
+    gap: 0.75rem;
+    padding: 0 0.25rem;
+  }
+  
+  .suggestion-card {
+    min-height: 380px;
+  }
+  
+  .suggestion-header-section {
+    min-height: 140px;
+    max-height: 160px;
+  }
+  
+  .suggestion-summary-section {
+    min-height: 60px;
+    max-height: 80px;
+  }
+  
+  .suggestion-details-section {
+    min-height: 90px;
+    max-height: 110px;
+  }
+}
+
+/* התאמה למסכים גדולים מאוד */
+@media (min-width: 2000px) {
+  .suggestions-grid {
+    grid-template-columns: repeat(6, 1fr);
+    gap: 2.5rem;
+    padding: 0 3rem;
+  }
+  
+  .suggestion-card {
+    min-height: 520px;
+    max-height: 620px;
+  }
 } 
