@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Loader2, RefreshCw, AlertTriangle, CheckCircle, Clock, FileText, Send, Play, Edit, Eye, ChevronDown, ChevronRight, AlertCircle, Image, Upload, Download, XCircle, Database, Search } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { ActiveCountdownTimer } from '@/components/ui/ActiveCountdownTimer';
 
 interface ArticleData {
   id: string;
@@ -1076,6 +1077,8 @@ export const ArticlePipelineDebugTable: React.FC = () => {
 
   // New function to get cron job information for each stage
   const getStageCronInfo = (stageName: string) => {
+    const now = new Date();
+    
     switch (stageName) {
       case 'New Suggestions':
         return {
@@ -1084,8 +1087,8 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               name: 'youtube-monitoring-schedule',
               schedule: '0 */6 * * *',
               status: 'active',
-              lastRun: '2 hours ago',
-              nextRun: '4 hours from now'
+              lastRun: new Date(now.getTime() - 2 * 60 * 60 * 1000), // 2 hours ago
+              nextRun: new Date(now.getTime() + 4 * 60 * 60 * 1000)  // 4 hours from now
             }
           ]
         };
@@ -1096,15 +1099,15 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               name: 'process-queued-articles-schedule',
               schedule: '*/5 * * * *',
               status: 'active',
-              lastRun: '2 minutes ago',
-              nextRun: '3 minutes from now'
+              lastRun: new Date(now.getTime() - 2 * 60 * 1000), // 2 minutes ago
+              nextRun: new Date(now.getTime() + 3 * 60 * 1000)  // 3 minutes from now
             },
             {
               name: 'auto-fix-stuck-articles',
               schedule: '*/15 * * * *',
               status: 'active',
-              lastRun: '10 minutes ago',
-              nextRun: '5 minutes from now'
+              lastRun: new Date(now.getTime() - 10 * 60 * 1000), // 10 minutes ago
+              nextRun: new Date(now.getTime() + 5 * 60 * 1000)  // 5 minutes from now
             }
           ]
         };
@@ -1115,8 +1118,8 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               name: 'refresh-stuck-articles-backup',
               schedule: '*/10 * * * *',
               status: 'active',
-              lastRun: '5 minutes ago',
-              nextRun: '5 minutes from now'
+              lastRun: new Date(now.getTime() - 5 * 60 * 1000), // 5 minutes ago
+              nextRun: new Date(now.getTime() + 5 * 60 * 1000)  // 5 minutes from now
             }
           ]
         };
@@ -1127,8 +1130,8 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               name: 'auto-fix-stuck-articles',
               schedule: '*/15 * * * *',
               status: 'active',
-              lastRun: '10 minutes ago',
-              nextRun: '5 minutes from now'
+              lastRun: new Date(now.getTime() - 10 * 60 * 1000), // 10 minutes ago
+              nextRun: new Date(now.getTime() + 5 * 60 * 1000)  // 5 minutes from now
             }
           ]
         };
@@ -1139,8 +1142,8 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               name: 'auto-banner-generation',
               schedule: '*/10 * * * *',
               status: 'active',
-              lastRun: '3 minutes ago',
-              nextRun: '7 minutes from now'
+              lastRun: new Date(now.getTime() - 3 * 60 * 1000), // 3 minutes ago
+              nextRun: new Date(now.getTime() + 7 * 60 * 1000)  // 7 minutes from now
             }
           ]
         };
@@ -1151,8 +1154,8 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               name: 'smart-publishing-scheduler',
               schedule: '*/30 * * * *',
               status: 'active',
-              lastRun: '15 minutes ago',
-              nextRun: '15 minutes from now'
+              lastRun: new Date(now.getTime() - 15 * 60 * 1000), // 15 minutes ago
+              nextRun: new Date(now.getTime() + 15 * 60 * 1000)  // 15 minutes from now
             }
           ]
         };
@@ -1715,8 +1718,10 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                                 <div key={index} className={`text-xs p-1 rounded ${job.status === 'active' ? 'bg-green-500/20 text-green-300 border border-green-500/30' : 'bg-red-500/20 text-red-300 border border-red-500/30'}`}>
                                   <div className="font-medium">{job.name}</div>
                                   <div className="text-xs opacity-75">Schedule: {job.schedule}</div>
-                                  <div className="text-xs opacity-75">Last: {job.lastRun}</div>
-                                  <div className="text-xs opacity-75">Next: {job.nextRun}</div>
+                                  <ActiveCountdownTimer 
+                                    lastRun={job.lastRun} 
+                                    nextRun={job.nextRun} 
+                                  />
                                   
                                   {/* Reset Cron Job Button */}
                                                                   <Button
