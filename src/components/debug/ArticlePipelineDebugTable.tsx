@@ -1351,6 +1351,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             {isLoading && <Loader2 className="w-4 h-4 animate-spin text-blue-400" />}
             <Button onClick={fetchAllArticles} variant="outline" size="sm" className="border-white/30 text-white hover:bg-white/10">
               <RefreshCw className="w-4 h-4" />
+              <span className="ml-1 text-xs">Refresh Data</span>
             </Button>
             <Button 
               onClick={exportTableData} 
@@ -1360,6 +1361,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               title="Export table data as JSON"
             >
               <Download className="w-4 h-4" />
+              <span className="ml-1 text-xs">Export Data</span>
             </Button>
             <Button 
               onClick={performComprehensiveValidation} 
@@ -1374,6 +1376,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               ) : (
                 <Database className="w-4 h-4" />
               )}
+              <span className="ml-1 text-xs">Validate Data</span>
             </Button>
             <Button 
               onClick={() => setDebugMode(!debugMode)} 
@@ -1383,6 +1386,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               title="Toggle debug mode (disable validation)"
             >
               <Search className="w-4 h-4" />
+              <span className="ml-1 text-xs">Debug Mode</span>
             </Button>
             <Button 
               onClick={() => {
@@ -1405,6 +1409,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               title="Show DATA DEBUG SUMMARY in popup"
             >
               <Database className="w-4 h-4" />
+              <span className="ml-1 text-xs">Show Summary</span>
             </Button>
             <Button 
               onClick={() => setShowDebugSummaryWindow(v => !v)} 
@@ -1414,6 +1419,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               title="Open DATA DEBUG SUMMARY window"
             >
               <FileText className="w-4 h-4" />
+              <span className="ml-1 text-xs">Open Window</span>
             </Button>
             <span className="text-xs text-slate-400">
               {lastChecked.toLocaleTimeString()}

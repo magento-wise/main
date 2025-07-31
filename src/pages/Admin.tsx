@@ -23,9 +23,10 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import PrivilegeManagement from '@/components/admin/PrivilegeManagement';
 import { HealthMonitorToggle } from '@/components/admin/HealthMonitorToggle';
-import { Shield, Users, BarChart3, Settings, Youtube, Calendar, Bell, Cog, TestTube, CheckCircle, Code2 } from 'lucide-react';
+import { Shield, Users, BarChart3, Settings, Youtube, Calendar, Bell, Cog, TestTube, CheckCircle, Code2, Play } from 'lucide-react';
 import { FixOwnerAccess } from '@/components/debug/FixOwnerAccess';
 import { DirectOwnerAccessFix } from '@/components/debug/DirectOwnerAccessFix';
+import { PipelineTriggerManager } from '@/components/admin/PipelineTriggerManager';
 
 const Admin = () => {
   const { user } = useAuth();
@@ -140,10 +141,16 @@ const Admin = () => {
               <Shield className="w-4 h-4 mr-2" />
               Privileges
             </TabsTrigger>
+            <TabsTrigger value="pipeline" className="data-[state=active]:bg-white/20">
+              <Play className="w-4 h-4 mr-2" />
+              Pipeline
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview">
             <DashboardOverview />
+            {/* Pipeline Trigger Manager - Manual control of all pipeline stages */}
+            <PipelineTriggerManager />
             {/* Direct Owner Access Fix - for resolving RLS issues */}
             <DirectOwnerAccessFix />
             {/* Fix Owner Access - for resolving RLS issues */}
@@ -204,6 +211,10 @@ const Admin = () => {
           
           <TabsContent value="privileges">
             <PrivilegeManagement />
+          </TabsContent>
+          
+          <TabsContent value="pipeline">
+            <PipelineTriggerManager />
           </TabsContent>
         </Tabs>
       </div>
