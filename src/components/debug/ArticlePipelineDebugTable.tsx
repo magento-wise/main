@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Loader2, RefreshCw, AlertTriangle, CheckCircle, Clock, FileText, Send, Play, Edit, Eye, ChevronDown, ChevronRight, AlertCircle, Image, Upload, Download, XCircle, Database, Search } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { ActiveCountdownTimer } from '@/components/ui/ActiveCountdownTimer';
+
 
 interface ArticleData {
   id: string;
@@ -70,6 +70,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
   const [showTriggersTable, setShowTriggersTable] = useState(true);
   const [showTriggersRow, setShowTriggersRow] = useState(true); // New state for fold/unfold - default to open
   const [showDebugSummaryWindow, setShowDebugSummaryWindow] = useState(false); // New state for debug summary window
+  const [currentTime, setCurrentTime] = useState(new Date()); // For live timer updates
   
   // Check if there are any issues that require showing the triggers row
   const hasPipelineIssues = () => {
@@ -757,6 +758,15 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     const interval = setInterval(fetchAllArticles, 60000); // Update every 1 minute
     return () => clearInterval(interval);
   }, [user?.id]);
+
+  // Live timer effect for countdown updates
+  useEffect(() => {
+    const timerInterval = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+    
+    return () => clearInterval(timerInterval);
+  }, []);
 
   const formatTime = (dateString: string) => {
     const date = new Date(dateString);
@@ -1718,11 +1728,22 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                                 <div key={index} className={`text-xs p-1 rounded ${job.status === 'active' ? 'bg-green-500/20 text-green-300 border border-green-500/30' : 'bg-red-500/20 text-red-300 border border-red-500/30'}`}>
                                   <div className="font-medium">{job.name}</div>
                                   <div className="text-xs opacity-75">Schedule: {job.schedule}</div>
-                                  <ActiveCountdownTimer 
-                                    key={`${job.name}-${stage.name}`}
-                                    lastRun={job.lastRun} 
-                                    nextRun={job.nextRun} 
-                                  />
+                                  <div className="text-xs opacity-75">
+                                    <div>Last: {(() => {
+                                      const diffInSeconds = Math.floor((currentTime.getTime() - job.lastRun.getTime()) / 1000);
+                                      if (diffInSeconds < 60) return `${diffInSeconds} seconds ago`;
+                                      if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)} minutes ago`;
+                                      return `${Math.floor(diffInSeconds / 3600)} hours ago`;
+                                    })()}</div>
+                                    <div>Next: {(() => {
+                                      const diffInSeconds = Math.floor((job.nextRun.getTime() - currentTime.getTime()) / 1000);
+                                      if (diffInSeconds <= 0) return 'Now';
+                                      if (diffInSeconds < 60) return `in ${diffInSeconds} seconds`;
+                                      if (diffInSeconds < 3600) return `in ${Math.floor(diffInSeconds / 60)} minutes`;
+                                      return `in ${Math.floor(diffInSeconds / 3600)} hours`;
+                                    })()}</div>
+                                    <div className="text-green-400 text-xs">🕐 Live</div>
+                                  </div>
                                   
                                   {/* Reset Cron Job Button */}
                                                                   <Button

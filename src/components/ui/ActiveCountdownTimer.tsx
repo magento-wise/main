@@ -12,20 +12,23 @@ export const ActiveCountdownTimer: React.FC<ActiveCountdownTimerProps> = ({
   className = "" 
 }) => {
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [updateCount, setUpdateCount] = useState(0);
 
   useEffect(() => {
-    console.log('🕐 ActiveCountdownTimer: Setting up interval');
+    console.log('🕐 ActiveCountdownTimer: Component mounted with lastRun:', lastRun, 'nextRun:', nextRun);
+    
     const interval = setInterval(() => {
       const newTime = new Date();
-      console.log('🕐 ActiveCountdownTimer: Updating time to', newTime.toLocaleTimeString());
       setCurrentTime(newTime);
+      setUpdateCount(prev => prev + 1);
+      console.log('🕐 ActiveCountdownTimer: Update #', updateCount + 1, 'Time:', newTime.toLocaleTimeString());
     }, 1000);
 
     return () => {
-      console.log('🕐 ActiveCountdownTimer: Cleaning up interval');
+      console.log('🕐 ActiveCountdownTimer: Component unmounting, clearing interval');
       clearInterval(interval);
     };
-  }, []);
+  }, [lastRun, nextRun, updateCount]);
 
   const formatTimeAgo = (date: Date): string => {
     const diffInSeconds = Math.floor((currentTime.getTime() - date.getTime()) / 1000);
@@ -69,7 +72,7 @@ export const ActiveCountdownTimer: React.FC<ActiveCountdownTimerProps> = ({
     <div className={`text-xs opacity-75 ${className}`}>
       <div>Last: {formatTimeAgo(lastRun)}</div>
       <div>Next: {formatCountdown(nextRun)}</div>
-      <div className="text-green-400 text-xs">🕐 Live</div>
+      <div className="text-green-400 text-xs">🕐 Live (#{updateCount})</div>
     </div>
   );
 };
