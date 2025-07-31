@@ -131,6 +131,19 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         .select('id, title, workflow_stage, status, created_at, content')
         .eq('customer_id', customer.id);
 
+      // Also check specifically for queued_for_generation articles
+      const { data: queuedArticles, error: queuedError } = await supabase
+        .from('articles')
+        .select('id, title, workflow_stage, status, created_at, content')
+        .eq('customer_id', customer.id)
+        .eq('workflow_stage', 'queued_for_generation');
+
+      if (queuedError) {
+        console.error('Error fetching queued articles:', queuedError);
+      } else {
+        console.log('🔍 Found queued_for_generation articles:', queuedArticles?.length || 0);
+      }
+
       if (articlesError) {
         console.error('Error fetching articles:', articlesError);
       }
@@ -149,7 +162,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           });
           
           const stage = preview.status === 'pending' ? 'New Suggestions' : 
-                       preview.status === 'approved' ? 'Awaiting Final Approval' : 'Queued for Generation';
+                       preview.status === 'approved' ? 'Queued for Generation' : 'Awaiting Final Approval';
           
           console.log('🎯 Categorized to stage:', stage);
           
@@ -170,7 +183,15 @@ export const ArticlePipelineDebugTable: React.FC = () => {
 
       // Add articles
       if (articles) {
+        console.log('🔍 Found articles:', articles.length);
         articles.forEach(article => {
+          console.log('📝 Article:', {
+            id: article.id,
+            title: article.title,
+            workflow_stage: article.workflow_stage,
+            status: article.status
+          });
+          
           let stage = 'Published';
           if (article.workflow_stage === 'queued_for_generation') stage = 'Queued for Generation';
           else if (article.workflow_stage === 'generating_full_article') stage = 'Generating Full Article';
@@ -179,6 +200,8 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           else if (article.workflow_stage === 'queued_for_publishing') stage = 'Queued for Publishing';
           else if (article.status === 'published') stage = 'Published';
 
+          console.log('🎯 Article categorized to stage:', stage);
+          
           if (!categorized[stage]) categorized[stage] = [];
           
           categorized[stage].push({
