@@ -85,7 +85,7 @@ export function SidebarNavigation() {
             </SidebarGroupLabel>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
               <p className="text-xs text-green-400 px-2 py-1 font-medium">
-                01/30 18:45 - Add last activity date and time under column headers in Article Pipeline Debug Table - Cursor
+                01/30 18:52 - Fix SQL alias error in ArticlePipelineDebugTable: Remove problematic 'status as workflow_stage' alias - Cursor
               </p>
             </div>
             <SidebarGroupContent>
