@@ -197,9 +197,9 @@ const AIToolAPIs = () => {
     try {
       setLoading(true);
       
-      // Load API keys from platform_api_keys table
+      // Load API keys from youtube_api_keys table
       const { data: userKeysData, error: keysError } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
         .eq('status', 'active')
         .eq('user_id', user.id)
@@ -207,23 +207,22 @@ const AIToolAPIs = () => {
 
       if (keysError) throw keysError;
 
-      // Load YouTube API keys from platform_api_keys table
+      // Load YouTube API keys from youtube_api_keys table
       const { data: youtubeKeysData, error: youtubeError } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
-        .eq('provider', 'youtube')
         .eq('status', 'active')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false });
 
       if (youtubeError) throw youtubeError;
 
-      // Transform YouTube API keys to match the platform_api_keys format
+      // Transform YouTube API keys to match the youtube_api_keys format
       const transformedYouTubeKeys: ApiKeyWithValidation[] = youtubeKeysData?.map(key => ({
         id: key.id,
         user_id: user?.id || '',
         api_key: key.api_key,
-        api_provider: key.provider,
+        api_provider: 'youtube',
         api_name: key.notes || 'YouTube Data API v3',
         is_active: key.status === 'active',
         created_at: key.created_at,
@@ -364,10 +363,9 @@ const AIToolAPIs = () => {
       if (isYouTubeKey) {
         // For YouTube keys, update status to disabled instead of hard delete due to RLS policies
         const { data, error } = await supabase
-          .from('platform_api_keys')
+          .from('youtube_api_keys')
           .update({ status: 'disabled' })
           .eq('id', keyId)
-          .eq('provider', 'youtube')
           .select();
 
         if (error) {

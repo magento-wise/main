@@ -74,6 +74,7 @@ import ChannelRecommendationsNew from "./pages/ChannelRecommendationsNew";
 import AbuseProtection from "./pages/AbuseProtection";
 import UserWorkflowMonitor from "./pages/admin/UserWorkflowMonitor";
 import DevDebugDashboard from "./pages/DevDebugDashboard";
+import ArticlePipelineDebug from "./pages/ArticlePipelineDebug";
 import DatabaseDocumentation from "./pages/DatabaseDocumentation";
 import YouTubeDiagnostics from "./pages/YouTubeDiagnostics";
 import YouTubeRotationFixTest from "./pages/YouTubeRotationFixTest";
@@ -215,6 +216,7 @@ const AppContent = () => {
               <Route path="/dev-tools" element={<DevTools />} />
               <Route path="/dev-tools/*" element={<DeveloperTools />} />
               <Route path="/dev-debug-dashboard" element={<DevDebugDashboard />} />
+              <Route path="/article-pipeline-debug" element={<ArticlePipelineDebug />} />
               <Route path="/dev-tools/onboarding" element={<OnBoarding />} />
               <Route path="/dev-tools/youtube-diagnostics" element={<YouTubeDiagnostics />} />
               <Route path="/dev-tools/youtube-rotation-fix-test" element={<YouTubeRotationFixTest />} />

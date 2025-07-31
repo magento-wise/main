@@ -124,6 +124,13 @@ export const ownerOnlyItems = [
 
 export const developerItems = [
   {
+    title: 'Article Pipeline Debug',
+    url: '/article-pipeline-debug',
+    icon: Workflow,
+    description: 'Comprehensive debugging tools for the article generation pipeline',
+    badge: 'DEBUG'
+  },
+  {
     title: 'Debug Dashboard',
     url: '/dev-debug-dashboard',
     icon: Terminal,
