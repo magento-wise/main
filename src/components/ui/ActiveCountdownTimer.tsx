@@ -34,16 +34,18 @@ export const ActiveCountdownTimer: React.FC<ActiveCountdownTimerProps> = ({
     const diffInSeconds = Math.floor((currentTime.getTime() - date.getTime()) / 1000);
     
     if (diffInSeconds < 60) {
-      return `${diffInSeconds} seconds ago`;
+      return `${diffInSeconds}s ago`;
     } else if (diffInSeconds < 3600) {
       const minutes = Math.floor(diffInSeconds / 60);
-      return `${minutes} minute${minutes !== 1 ? 's' : ''} ago`;
+      const seconds = diffInSeconds % 60;
+      return `${minutes}:${seconds.toString().padStart(2, '0')} ago`;
     } else if (diffInSeconds < 86400) {
       const hours = Math.floor(diffInSeconds / 3600);
-      return `${hours} hour${hours !== 1 ? 's' : ''} ago`;
+      const minutes = Math.floor((diffInSeconds % 3600) / 60);
+      return `${hours}:${minutes.toString().padStart(2, '0')}:${(diffInSeconds % 60).toString().padStart(2, '0')} ago`;
     } else {
       const days = Math.floor(diffInSeconds / 86400);
-      return `${days} day${days !== 1 ? 's' : ''} ago`;
+      return `${days}d ago`;
     }
   };
 
@@ -55,16 +57,18 @@ export const ActiveCountdownTimer: React.FC<ActiveCountdownTimerProps> = ({
     }
     
     if (diffInSeconds < 60) {
-      return `in ${diffInSeconds} seconds`;
+      return `in ${diffInSeconds}s`;
     } else if (diffInSeconds < 3600) {
       const minutes = Math.floor(diffInSeconds / 60);
-      return `in ${minutes} minute${minutes !== 1 ? 's' : ''}`;
+      const seconds = diffInSeconds % 60;
+      return `in ${minutes}:${seconds.toString().padStart(2, '0')}`;
     } else if (diffInSeconds < 86400) {
       const hours = Math.floor(diffInSeconds / 3600);
-      return `in ${hours} hour${hours !== 1 ? 's' : ''}`;
+      const minutes = Math.floor((diffInSeconds % 3600) / 60);
+      return `in ${hours}:${minutes.toString().padStart(2, '0')}:${(diffInSeconds % 60).toString().padStart(2, '0')}`;
     } else {
       const days = Math.floor(diffInSeconds / 86400);
-      return `in ${days} day${days !== 1 ? 's' : ''}`;
+      return `in ${days}d`;
     }
   };
 
@@ -93,16 +97,18 @@ export const useActiveTimer = (lastRun: Date, nextRun: Date) => {
     const diffInSeconds = Math.floor((currentTime.getTime() - date.getTime()) / 1000);
     
     if (diffInSeconds < 60) {
-      return `${diffInSeconds} seconds ago`;
+      return `${diffInSeconds}s ago`;
     } else if (diffInSeconds < 3600) {
       const minutes = Math.floor(diffInSeconds / 60);
-      return `${minutes} minute${minutes !== 1 ? 's' : ''} ago`;
+      const seconds = diffInSeconds % 60;
+      return `${minutes}:${seconds.toString().padStart(2, '0')} ago`;
     } else if (diffInSeconds < 86400) {
       const hours = Math.floor(diffInSeconds / 3600);
-      return `${hours} hour${hours !== 1 ? 's' : ''} ago`;
+      const minutes = Math.floor((diffInSeconds % 3600) / 60);
+      return `${hours}:${minutes.toString().padStart(2, '0')}:${(diffInSeconds % 60).toString().padStart(2, '0')} ago`;
     } else {
       const days = Math.floor(diffInSeconds / 86400);
-      return `${days} day${days !== 1 ? 's' : ''} ago`;
+      return `${days}d ago`;
     }
   };
 
@@ -114,16 +120,18 @@ export const useActiveTimer = (lastRun: Date, nextRun: Date) => {
     }
     
     if (diffInSeconds < 60) {
-      return `in ${diffInSeconds} seconds`;
+      return `in ${diffInSeconds}s`;
     } else if (diffInSeconds < 3600) {
       const minutes = Math.floor(diffInSeconds / 60);
-      return `in ${minutes} minute${minutes !== 1 ? 's' : ''}`;
+      const seconds = diffInSeconds % 60;
+      return `in ${minutes}:${seconds.toString().padStart(2, '0')}`;
     } else if (diffInSeconds < 86400) {
       const hours = Math.floor(diffInSeconds / 3600);
-      return `in ${hours} hour${hours !== 1 ? 's' : ''}`;
+      const minutes = Math.floor((diffInSeconds % 3600) / 60);
+      return `in ${hours}:${minutes.toString().padStart(2, '0')}:${(diffInSeconds % 60).toString().padStart(2, '0')}`;
     } else {
       const days = Math.floor(diffInSeconds / 86400);
-      return `in ${days} day${days !== 1 ? 's' : ''}`;
+      return `in ${days}d`;
     }
   };
 

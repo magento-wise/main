@@ -1731,16 +1731,28 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                                   <div className="text-xs opacity-75">
                                     <div>Last: {(() => {
                                       const diffInSeconds = Math.floor((currentTime.getTime() - job.lastRun.getTime()) / 1000);
-                                      if (diffInSeconds < 60) return `${diffInSeconds} seconds ago`;
-                                      if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)} minutes ago`;
-                                      return `${Math.floor(diffInSeconds / 3600)} hours ago`;
+                                      if (diffInSeconds < 60) return `${diffInSeconds}s ago`;
+                                      if (diffInSeconds < 3600) {
+                                        const minutes = Math.floor(diffInSeconds / 60);
+                                        const seconds = diffInSeconds % 60;
+                                        return `${minutes}:${seconds.toString().padStart(2, '0')} ago`;
+                                      }
+                                      const hours = Math.floor(diffInSeconds / 3600);
+                                      const minutes = Math.floor((diffInSeconds % 3600) / 60);
+                                      return `${hours}:${minutes.toString().padStart(2, '0')}:${(diffInSeconds % 60).toString().padStart(2, '0')} ago`;
                                     })()}</div>
                                     <div>Next: {(() => {
                                       const diffInSeconds = Math.floor((job.nextRun.getTime() - currentTime.getTime()) / 1000);
                                       if (diffInSeconds <= 0) return 'Now';
-                                      if (diffInSeconds < 60) return `in ${diffInSeconds} seconds`;
-                                      if (diffInSeconds < 3600) return `in ${Math.floor(diffInSeconds / 60)} minutes`;
-                                      return `in ${Math.floor(diffInSeconds / 3600)} hours`;
+                                      if (diffInSeconds < 60) return `in ${diffInSeconds}s`;
+                                      if (diffInSeconds < 3600) {
+                                        const minutes = Math.floor(diffInSeconds / 60);
+                                        const seconds = diffInSeconds % 60;
+                                        return `in ${minutes}:${seconds.toString().padStart(2, '0')}`;
+                                      }
+                                      const hours = Math.floor(diffInSeconds / 3600);
+                                      const minutes = Math.floor((diffInSeconds % 3600) / 60);
+                                      return `in ${hours}:${minutes.toString().padStart(2, '0')}:${(diffInSeconds % 60).toString().padStart(2, '0')}`;
                                     })()}</div>
                                     <div className="text-green-400 text-xs">🕐 Live</div>
                                   </div>
