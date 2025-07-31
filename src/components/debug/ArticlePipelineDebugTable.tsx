@@ -1,0 +1,268 @@
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Loader2, RefreshCw, AlertTriangle, CheckCircle, Clock, FileText, Send, Play, Edit, Eye } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+
+interface ArticleData {
+  id: string;
+  title: string;
+  workflow_stage: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+  table_name: string;
+  content_length?: number;
+  has_content?: boolean;
+}
+
+interface StageInfo {
+  name: string;
+  table_name: string;
+  icon: React.ElementType;
+  color: string;
+  bgColor: string;
+}
+
+export const ArticlePipelineDebugTable: React.FC = () => {
+  const { user } = useAuth();
+  const [isLoading, setIsLoading] = useState(true);
+  const [lastChecked, setLastChecked] = useState(new Date());
+  const [articlesByStage, setArticlesByStage] = useState<Record<string, ArticleData[]>>({});
+
+  const stages: StageInfo[] = [
+    {
+      name: 'New Suggestions',
+      table_name: 'article_previews',
+      icon: FileText,
+      color: 'text-blue-400',
+      bgColor: 'bg-blue-500/10'
+    },
+    {
+      name: 'Queued for Generation',
+      table_name: 'articles',
+      icon: Clock,
+      color: 'text-yellow-400',
+      bgColor: 'bg-yellow-500/10'
+    },
+    {
+      name: 'Generating Full Article',
+      table_name: 'articles',
+      icon: Play,
+      color: 'text-purple-400',
+      bgColor: 'bg-purple-500/10'
+    },
+    {
+      name: 'Awaiting Final Approval',
+      table_name: 'articles',
+      icon: Edit,
+      color: 'text-orange-400',
+      bgColor: 'bg-orange-500/10'
+    },
+    {
+      name: 'Generating Banner',
+      table_name: 'articles',
+      icon: Eye,
+      color: 'text-pink-400',
+      bgColor: 'bg-pink-500/10'
+    },
+    {
+      name: 'Queued for Publishing',
+      table_name: 'articles',
+      icon: Send,
+      color: 'text-indigo-400',
+      bgColor: 'bg-indigo-500/10'
+    },
+    {
+      name: 'Published',
+      table_name: 'articles',
+      icon: CheckCircle,
+      color: 'text-green-400',
+      bgColor: 'bg-green-500/10'
+    }
+  ];
+
+  const fetchAllArticles = async () => {
+    if (!user?.id) return;
+
+    setIsLoading(true);
+    try {
+      // Fetch from article_previews table
+      const { data: previews, error: previewsError } = await supabase
+        .from('article_previews')
+        .select('id, suggested_title as title, status as workflow_stage, status, created_at, updated_at')
+        .eq('user_id', user.id)
+        .in('status', ['pending', 'awaiting_review', 'processing']);
+
+      if (previewsError) {
+        console.error('Error fetching previews:', previewsError);
+      }
+
+      // Fetch from articles table
+      const { data: articles, error: articlesError } = await supabase
+        .from('articles')
+        .select('id, title, workflow_stage, status, created_at, updated_at, content')
+        .eq('user_id', user.id);
+
+      if (articlesError) {
+        console.error('Error fetching articles:', articlesError);
+      }
+
+      // Process and categorize articles
+      const categorized: Record<string, ArticleData[]> = {};
+
+      // Add previews
+      if (previews) {
+        previews.forEach(preview => {
+          const stage = preview.workflow_stage === 'pending' ? 'New Suggestions' : 
+                       preview.workflow_stage === 'awaiting_review' ? 'Awaiting Final Approval' : 'Queued for Generation';
+          
+          if (!categorized[stage]) categorized[stage] = [];
+          
+          categorized[stage].push({
+            ...preview,
+            table_name: 'article_previews',
+            content_length: 0,
+            has_content: false
+          });
+        });
+      }
+
+      // Add articles
+      if (articles) {
+        articles.forEach(article => {
+          let stage = 'Published';
+          if (article.workflow_stage === 'queued_for_generation') stage = 'Queued for Generation';
+          else if (article.workflow_stage === 'generating_full_article') stage = 'Generating Full Article';
+          else if (article.workflow_stage === 'awaiting_final_approval') stage = 'Awaiting Final Approval';
+          else if (article.workflow_stage === 'generating_banner') stage = 'Generating Banner';
+          else if (article.workflow_stage === 'queued_for_publishing') stage = 'Queued for Publishing';
+          else if (article.status === 'published') stage = 'Published';
+
+          if (!categorized[stage]) categorized[stage] = [];
+          
+          categorized[stage].push({
+            ...article,
+            table_name: 'articles',
+            content_length: article.content?.length || 0,
+            has_content: !!article.content
+          });
+        });
+      }
+
+      setArticlesByStage(categorized);
+      setLastChecked(new Date());
+    } catch (error) {
+      console.error('Error fetching articles:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAllArticles();
+    const interval = setInterval(fetchAllArticles, 10000); // Update every 10 seconds
+    return () => clearInterval(interval);
+  }, [user?.id]);
+
+  const formatTime = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleTimeString('he-IL', { 
+      hour: '2-digit', 
+      minute: '2-digit',
+      hour12: false 
+    });
+  };
+
+  const getTotalArticles = () => {
+    return Object.values(articlesByStage).reduce((total, articles) => total + articles.length, 0);
+  };
+
+  return (
+    <Card className="bg-slate-800 border-slate-700">
+      <CardHeader>
+        <CardTitle className="text-white flex items-center justify-between">
+          <span>Article Pipeline Debug Table</span>
+          <div className="flex items-center gap-2">
+            {isLoading && <Loader2 className="w-4 h-4 animate-spin text-blue-400" />}
+            <Button onClick={fetchAllArticles} variant="outline" size="sm" className="border-white/30 text-white hover:bg-white/10">
+              <RefreshCw className="w-4 h-4" />
+            </Button>
+            <span className="text-xs text-slate-400">
+              {lastChecked.toLocaleTimeString()}
+            </span>
+          </div>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="text-sm text-slate-300 mb-4">
+          Total Articles: {getTotalArticles()} • Updates every 10 seconds
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-slate-600">
+                <th className="text-left p-2 text-slate-300 font-medium">Stage Name</th>
+                <th className="text-left p-2 text-slate-300 font-medium">Table Name</th>
+                <th className="text-left p-2 text-slate-300 font-medium">Articles</th>
+              </tr>
+            </thead>
+            <tbody>
+              {stages.map((stage) => {
+                const articles = articlesByStage[stage.name] || [];
+                const Icon = stage.icon;
+                
+                return (
+                  <tr key={stage.name} className="border-b border-slate-700/50">
+                    <td className="p-2">
+                      <div className="flex items-center gap-2">
+                        <Icon className={`w-4 h-4 ${stage.color}`} />
+                        <span className="text-white">{stage.name}</span>
+                        <Badge className={`${stage.bgColor} ${stage.color} border-0`}>
+                          {articles.length}
+                        </Badge>
+                      </div>
+                    </td>
+                    <td className="p-2 text-slate-400 font-mono text-xs">
+                      {stage.table_name}
+                    </td>
+                    <td className="p-2">
+                      <div className="space-y-1">
+                        {articles.length === 0 ? (
+                          <div className="text-slate-500 text-xs italic">No articles</div>
+                        ) : (
+                          articles.map((article, index) => (
+                            <div key={article.id} className="text-xs">
+                              <div className="text-white">
+                                {index + 1}. {article.title}
+                              </div>
+                              <div className="text-slate-400">
+                                ID: {article.id} • {formatTime(article.created_at)}
+                                {article.has_content && ` • ${article.content_length} chars`}
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {getTotalArticles() === 0 && (
+          <div className="text-center py-8 text-slate-400">
+            <AlertTriangle className="w-12 h-12 mx-auto mb-4 opacity-50" />
+            <p className="text-sm">No articles found in any stage</p>
+            <p className="text-xs mt-1">Check if articles were created or if there are database issues</p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}; 
