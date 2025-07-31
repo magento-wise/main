@@ -881,7 +881,7 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
 
       if (error) throw error;
 
-      // Show toast notification for approval
+      // Show immediate toast notification for approval
       toast({
         title: "✅ Article Approved!",
         description: `"${item.suggested_title}" is now generating...`,
@@ -893,6 +893,13 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
         ...prev,
         queued_for_generation: prev.queued_for_generation + 1
       }));
+
+      // Show processing started toast
+      toast({
+        title: "🔄 Generation Started",
+        description: `"${item.suggested_title}" is now being processed in the background.`,
+        variant: "default"
+      });
 
       // 3. Remove from "Awaiting Review" array immediately (optimistic update)
       setLocalArticlePreviews(prev => 
@@ -942,13 +949,6 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
         
         // Success toast will be shown by the real-time subscription when complete
         announceToScreenReader(`Article "${item.suggested_title}" approved and generation started`);
-        
-        // Show processing started toast
-        toast({
-          title: "🔄 Generation Started",
-          description: `"${item.suggested_title}" is now being processed...`,
-          variant: "default"
-        });
         
       } catch (error) {
         console.error('Generation process error:', error);
@@ -1745,6 +1745,12 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                     🔄 {Object.values(processingItems).reduce((sum, count) => sum + count, 0)} articles processing
                   </Badge>
                 )}
+                {/* Header Processing Indicator */}
+                {(processingItems.queued_for_generation > 0 || processingItems.generating_full_article > 0) && (
+                  <Badge className="bg-orange-500/20 text-orange-300 text-lg px-4 py-2 animate-pulse">
+                    ⚡ {(processingItems.queued_for_generation + processingItems.generating_full_article)} generating
+                  </Badge>
+                )}
               </h2>
               
               <div className="flex items-center gap-4">
@@ -1931,6 +1937,12 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                               ⚡ {processingItems.queued_for_generation} queued
                             </Badge>
                           )}
+                          {/* Processing Status Badge for Final Approval */}
+                          {stageKey === 'final_approval' && (processingItems.queued_for_generation > 0 || processingItems.generating_full_article > 0) && (
+                            <Badge className="bg-blue-500/20 text-blue-300 text-xs px-2 py-1 animate-pulse">
+                              🔄 {(processingItems.queued_for_generation + processingItems.generating_full_article)} processing
+                            </Badge>
+                          )}
                         </div>
                       </CardTitle>
                     </CardHeader>
@@ -1983,6 +1995,32 @@ export const ContentPipeline: React.FC<ContentPipelineProps> = ({
                       </Card>
                    )}
                    </div>
+
+                   {/* Processing Progress Bar for Review Stage */}
+                   {stageKey === 'review' && (processingItems.queued_for_generation > 0 || processingItems.generating_full_article > 0) && (
+                     <div className="mt-3 p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+                       <div className="flex items-center justify-between mb-2">
+                         <span className="text-blue-300 text-sm font-medium">
+                           🔄 Processing in Background
+                         </span>
+                         <span className="text-blue-400 text-xs">
+                           {(processingItems.queued_for_generation + processingItems.generating_full_article)} articles
+                         </span>
+                       </div>
+                       <div className="w-full bg-blue-900/30 rounded-full h-1.5 overflow-hidden">
+                         <div 
+                           className="h-full bg-gradient-to-r from-blue-400 to-purple-500 rounded-full transition-all duration-1000 ease-out"
+                           style={{ 
+                             width: `${Math.min(((processingItems.queued_for_generation + processingItems.generating_full_article) / 50) * 100, 100)}%` 
+                           }}
+                         ></div>
+                       </div>
+                       <div className="flex justify-between text-xs text-blue-400/70 mt-1">
+                         <span>Moving to Final Approval...</span>
+                         <span>~{(processingItems.queued_for_generation + processingItems.generating_full_article) * 2} min</span>
+                       </div>
+                     </div>
+                   )}
 
                    {/* Enhanced Real-Time Processing Indicator */}
                    {stageKey === 'review' && showProcessingIndicator && (
