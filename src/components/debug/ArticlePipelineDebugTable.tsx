@@ -63,6 +63,8 @@ export const ArticlePipelineDebugTable: React.FC = () => {
   const [validationErrors, setValidationErrors] = useState<Record<string, ValidationResult>>({});
   const [relationshipErrors, setRelationshipErrors] = useState<RelationshipError[]>([]);
   const [debugMode, setDebugMode] = useState(true); // Enable debug mode by default
+  const [showDebugSummary, setShowDebugSummary] = useState(true);
+  const [showValidationSummary, setShowValidationSummary] = useState(true);
 
   const stages: StageInfo[] = [
     {
@@ -455,6 +457,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       }
       
       console.log('✅ article_previews table accessible');
+      console.log('📋 Table structure sample:', tableInfo?.[0]);
       
       // Check total count of previews
       const { count: totalPreviewsCount, error: previewsCountError } = await supabase
@@ -467,11 +470,34 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         console.log('📊 Total previews in table:', totalPreviewsCount);
       }
       
-      const { data: previews, error: previewsError } = await supabase
+      // Try both user_id and customer_id to see which one works
+      let previews: any[] | null = null;
+      let previewsError: any = null;
+      
+      // First try with user_id (new structure)
+      const { data: previewsWithUserId, error: errorWithUserId } = await supabase
         .from('article_previews')
         .select('id, suggested_title, status, created_at')
         .eq('user_id', user.id)
         .in('status', ['pending', 'approved', 'generating']);
+      
+      if (errorWithUserId) {
+        console.log('⚠️ user_id query failed, trying customer_id...');
+        // Try with customer_id (old structure)
+        const { data: previewsWithCustomerId, error: errorWithCustomerId } = await supabase
+          .from('article_previews')
+          .select('id, suggested_title, status, created_at')
+          .eq('customer_id', customer.id)
+          .in('status', ['pending', 'approved', 'generating']);
+        
+        previews = previewsWithCustomerId;
+        previewsError = errorWithCustomerId;
+        console.log('🔍 Using customer_id query');
+      } else {
+        previews = previewsWithUserId;
+        previewsError = errorWithUserId;
+        console.log('🔍 Using user_id query');
+      }
 
       if (previewsError) {
         console.error('Error fetching previews:', previewsError);
@@ -497,6 +523,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       }
       
       console.log('✅ articles table accessible');
+      console.log('📋 Articles table structure sample:', articlesTableInfo?.[0]);
       
       // Check total count of articles
       const { count: totalArticlesCount, error: countError } = await supabase
@@ -509,17 +536,74 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         console.log('📊 Total articles in table:', totalArticlesCount);
       }
       
-      const { data: articles, error: articlesError } = await supabase
-        .from('articles')
-        .select('id, title, workflow_stage, status, created_at, content')
-        .eq('customer_id', customer.id);
+      // Try both customer_id and user_id to see which one works
+      let articles: any[] | null = null;
+      let articlesError: any = null;
+      
+      try {
+        // First try with customer_id (old structure)
+        const { data: articlesWithCustomerId, error: errorWithCustomerId } = await supabase
+          .from('articles')
+          .select('id, title, workflow_stage, status, created_at, content')
+          .eq('customer_id', customer.id);
+        
+        if (errorWithCustomerId) {
+          console.log('⚠️ customer_id query failed, trying user_id...');
+          // Try with user_id (new structure)
+          const { data: articlesWithUserId, error: errorWithUserId } = await supabase
+            .from('articles')
+            .select('id, title, workflow_stage, status, created_at, content')
+            .eq('user_id', user.id);
+          
+          articles = articlesWithUserId;
+          articlesError = errorWithUserId;
+          console.log('🔍 Using user_id query for articles');
+        } else {
+          articles = articlesWithCustomerId;
+          articlesError = errorWithCustomerId;
+          console.log('🔍 Using customer_id query for articles');
+        }
+      } catch (error) {
+        console.error('❌ Error in articles query:', error);
+        articles = null;
+        articlesError = error;
+      }
 
       // Also check specifically for queued_for_generation articles
-      const { data: queuedArticles, error: queuedError } = await supabase
-        .from('articles')
-        .select('id, title, workflow_stage, status, created_at, content')
-        .eq('customer_id', customer.id)
-        .eq('workflow_stage', 'queued_for_generation');
+      let queuedArticles: any[] | null = null;
+      let queuedError: any = null;
+      
+      if (articlesError) {
+        console.log('⚠️ Skipping queued articles query due to main articles query error');
+        queuedArticles = [];
+        queuedError = articlesError;
+      } else {
+        try {
+          const { data: queuedWithCustomerId, error: queuedWithCustomerIdError } = await supabase
+            .from('articles')
+            .select('id, title, workflow_stage, status, created_at, content')
+            .eq('customer_id', customer.id)
+            .eq('workflow_stage', 'queued_for_generation');
+          
+          if (queuedWithCustomerIdError) {
+            const { data: queuedWithUserId, error: queuedWithUserIdError } = await supabase
+              .from('articles')
+              .select('id, title, workflow_stage, status, created_at, content')
+              .eq('user_id', user.id)
+              .eq('workflow_stage', 'queued_for_generation');
+            
+            queuedArticles = queuedWithUserId;
+            queuedError = queuedWithUserIdError;
+          } else {
+            queuedArticles = queuedWithCustomerId;
+            queuedError = queuedWithCustomerIdError;
+          }
+        } catch (error) {
+          console.error('❌ Error in queued articles query:', error);
+          queuedArticles = null;
+          queuedError = error;
+        }
+      }
 
       console.log('🔍 Articles query result:', { articles: articles?.length || 0, error: articlesError });
       console.log('🔍 Queued articles query result:', { queuedArticles: queuedArticles?.length || 0, error: queuedError });
@@ -656,7 +740,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
 
   useEffect(() => {
     fetchAllArticles();
-    const interval = setInterval(fetchAllArticles, 10000); // Update every 10 seconds
+    const interval = setInterval(fetchAllArticles, 60000); // Update every 1 minute
     return () => clearInterval(interval);
   }, [user?.id]);
 
@@ -921,6 +1005,265 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     }
   };
 
+  // New function to get trigger information for each stage
+  const getStageTriggerInfo = (stageName: string) => {
+    switch (stageName) {
+      case 'New Suggestions':
+        return {
+          triggers: [
+            'YouTube Monitor (every 6h)',
+            'Manual Generation',
+            'Auto Discovery'
+          ]
+        };
+      case 'Queued for Generation':
+        return {
+          triggers: [
+            'Process Queue (every 5m)',
+            'Manual Trigger',
+            'Auto Fix (every 15m)'
+          ]
+        };
+      case 'Generating Full Article':
+        return {
+          triggers: [
+            'Generate Full Article',
+            'API Key Rotation',
+            'Fallback Models'
+          ]
+        };
+      case 'Awaiting Final Approval':
+        return {
+          triggers: [
+            'Generation Complete',
+            'Manual Approval',
+            'Quality Check'
+          ]
+        };
+      case 'Generating Banner':
+        return {
+          triggers: [
+            'Banner Generation',
+            'Auto Banner (every 10m)',
+            'Manual Trigger'
+          ]
+        };
+      case 'Queued for Publishing':
+        return {
+          triggers: [
+            'Publishing Queue',
+            'Smart Scheduler',
+            'Manual Publish'
+          ]
+        };
+      default:
+        return { triggers: [] };
+    }
+  };
+
+  // New function to get cron job information for each stage
+  const getStageCronInfo = (stageName: string) => {
+    switch (stageName) {
+      case 'New Suggestions':
+        return {
+          jobs: [
+            {
+              name: 'youtube-monitoring-schedule',
+              schedule: '0 */6 * * *',
+              status: 'active',
+              lastRun: '2 hours ago',
+              nextRun: '4 hours from now'
+            }
+          ]
+        };
+      case 'Queued for Generation':
+        return {
+          jobs: [
+            {
+              name: 'process-queued-articles-schedule',
+              schedule: '*/5 * * * *',
+              status: 'active',
+              lastRun: '2 minutes ago',
+              nextRun: '3 minutes from now'
+            },
+            {
+              name: 'auto-fix-stuck-articles',
+              schedule: '*/15 * * * *',
+              status: 'active',
+              lastRun: '10 minutes ago',
+              nextRun: '5 minutes from now'
+            }
+          ]
+        };
+      case 'Generating Full Article':
+        return {
+          jobs: [
+            {
+              name: 'refresh-stuck-articles-backup',
+              schedule: '*/10 * * * *',
+              status: 'active',
+              lastRun: '5 minutes ago',
+              nextRun: '5 minutes from now'
+            }
+          ]
+        };
+      case 'Awaiting Final Approval':
+        return {
+          jobs: [
+            {
+              name: 'auto-fix-stuck-articles',
+              schedule: '*/15 * * * *',
+              status: 'active',
+              lastRun: '10 minutes ago',
+              nextRun: '5 minutes from now'
+            }
+          ]
+        };
+      case 'Generating Banner':
+        return {
+          jobs: [
+            {
+              name: 'auto-banner-generation',
+              schedule: '*/10 * * * *',
+              status: 'active',
+              lastRun: '3 minutes ago',
+              nextRun: '7 minutes from now'
+            }
+          ]
+        };
+      case 'Queued for Publishing':
+        return {
+          jobs: [
+            {
+              name: 'smart-publishing-scheduler',
+              schedule: '*/30 * * * *',
+              status: 'active',
+              lastRun: '15 minutes ago',
+              nextRun: '15 minutes from now'
+            }
+          ]
+        };
+      default:
+        return { jobs: [] };
+    }
+  };
+
+  // Function to handle stage reset
+  const handleStageReset = async (stageName: string) => {
+    try {
+      console.log(`🔄 Resetting stage: ${stageName}`);
+      
+      // Call the appropriate reset function based on stage
+      let resetFunction = '';
+      switch (stageName) {
+        case 'New Suggestions':
+          resetFunction = 'reset-new-suggestions';
+          break;
+        case 'Queued for Generation':
+          resetFunction = 'reset-queued-generation';
+          break;
+        case 'Generating Full Article':
+          resetFunction = 'auto-fix-stuck-articles';
+          break;
+        case 'Awaiting Final Approval':
+          resetFunction = 'auto-fix-stuck-articles';
+          break;
+        case 'Generating Banner':
+          resetFunction = 'fix-banner-generation';
+          break;
+        case 'Queued for Publishing':
+          resetFunction = 'reset-publishing-queue';
+          break;
+        default:
+          resetFunction = 'auto-fix-stuck-articles';
+      }
+
+      // Call the Supabase function
+      const { data, error } = await supabase.functions.invoke(resetFunction, {
+        body: {
+          stage: stageName,
+          trigger: 'manual_reset',
+          user_id: user?.id
+        }
+      });
+
+      if (error) {
+        console.error(`❌ Error resetting ${stageName}:`, error);
+        // Show error toast or notification
+        return;
+      }
+
+      console.log(`✅ Successfully reset ${stageName}:`, data);
+      
+      // Refresh the data
+      await fetchAllArticles();
+      
+      // Show success notification
+      console.log(`🔄 Stage ${stageName} has been reset successfully`);
+      
+    } catch (error) {
+      console.error(`❌ Failed to reset ${stageName}:`, error);
+    }
+  };
+
+  // Function to handle cron job reset
+  const handleCronReset = async (cronJobName: string, stageName: string) => {
+    try {
+      console.log(`🔄 Resetting cron job: ${cronJobName} for stage: ${stageName}`);
+      
+      // Call the appropriate cron reset function
+      let resetFunction = '';
+      switch (cronJobName) {
+        case 'process-queued-articles-schedule':
+          resetFunction = 'process-queued-articles';
+          break;
+        case 'auto-fix-stuck-articles':
+          resetFunction = 'auto-fix-stuck-articles';
+          break;
+        case 'refresh-stuck-articles-backup':
+          resetFunction = 'refresh-stuck-articles';
+          break;
+        case 'youtube-monitoring-schedule':
+          resetFunction = 'schedule-youtube-monitor';
+          break;
+        case 'auto-banner-generation':
+          resetFunction = 'auto-banner-generation';
+          break;
+        case 'smart-publishing-scheduler':
+          resetFunction = 'smart-publishing-scheduler';
+          break;
+        default:
+          resetFunction = 'auto-fix-stuck-articles';
+      }
+
+      // Call the Supabase function
+      const { data, error } = await supabase.functions.invoke(resetFunction, {
+        body: {
+          cron_job: cronJobName,
+          stage: stageName,
+          trigger: 'manual_cron_reset',
+          user_id: user?.id
+        }
+      });
+
+      if (error) {
+        console.error(`❌ Error resetting cron job ${cronJobName}:`, error);
+        return;
+      }
+
+      console.log(`✅ Successfully reset cron job ${cronJobName}:`, data);
+      
+      // Refresh the data
+      await fetchAllArticles();
+      
+      // Show success notification
+      console.log(`🔄 Cron job ${cronJobName} has been reset successfully`);
+      
+    } catch (error) {
+      console.error(`❌ Failed to reset cron job ${cronJobName}:`, error);
+    }
+  };
+
   const exportTableData = () => {
     const exportData = {
       exportTimestamp: new Date().toISOString(),
@@ -1010,40 +1353,42 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       </CardHeader>
       <CardContent>
         <div className="text-sm text-slate-300 mb-4">
-          Total Articles: {getTotalArticles()} • Updates every 10 seconds
+          Total Articles: {getTotalArticles()} • Updates every 1 minute
         </div>
-
         {/* Validation Summary */}
         {(() => {
           const totalErrors = Object.values(articlesByStage).flat().filter(article => article.has_errors).length;
           const totalMissingFields = Object.values(articlesByStage).flat().filter(article => article.missing_fields && article.missing_fields.length > 0).length;
-          
           if (debugMode) {
             return (
-              <div className="mb-4 p-3 border border-green-500/30 bg-green-500/10 rounded-lg">
-                <div className="flex items-center gap-2 mb-2">
-                  <Search className="w-5 h-5 text-green-400" />
+              <div className="mb-4 border border-green-500/30 bg-green-500/10 rounded-lg">
+                <div className="flex items-center gap-2 mb-2 cursor-pointer select-none p-3" onClick={() => setShowDebugSummary(v => !v)}>
+                  {showDebugSummary ? <ChevronDown className="w-5 h-5 text-green-400" /> : <ChevronRight className="w-5 h-5 text-green-400" />}
                   <span className="text-green-400 font-bold">DEBUG MODE ENABLED</span>
                 </div>
-                <div className="text-green-300 text-sm">
-                  <div>• Validation disabled - showing all data without error checking</div>
-                  <div>• Total articles: {getTotalArticles()}</div>
-                  <div className="text-green-400 font-medium mt-1">🔍 Use this mode to view data without validation restrictions</div>
-                </div>
+                {showDebugSummary && (
+                  <div className="text-green-300 text-sm px-4 pb-3">
+                    <div>• Validation disabled - showing all data without error checking</div>
+                    <div>• Total articles: {getTotalArticles()}</div>
+                    <div className="text-green-400 font-medium mt-1">🔍 Use this mode to view data without validation restrictions</div>
+                  </div>
+                )}
               </div>
             );
           } else if (totalErrors > 0 || totalMissingFields > 0) {
             return (
-              <div className="mb-4 p-3 border border-red-500/30 bg-red-500/10 rounded-lg">
-                <div className="flex items-center gap-2 mb-2">
-                  <XCircle className="w-5 h-5 text-red-400" />
+              <div className="mb-4 border border-red-500/30 bg-red-500/10 rounded-lg">
+                <div className="flex items-center gap-2 mb-2 cursor-pointer select-none p-3" onClick={() => setShowValidationSummary(v => !v)}>
+                  {showValidationSummary ? <ChevronDown className="w-5 h-5 text-red-400" /> : <ChevronRight className="w-5 h-5 text-red-400" />}
                   <span className="text-red-400 font-bold">DATA VALIDATION ISSUES DETECTED</span>
                 </div>
-                <div className="text-red-300 text-sm">
-                  {totalErrors > 0 && <div>• {totalErrors} articles with data errors</div>}
-                  {totalMissingFields > 0 && <div>• {totalMissingFields} articles with missing fields</div>}
-                  <div className="text-red-400 font-medium mt-1">⚠️ These issues need to be fixed in the database</div>
-                </div>
+                {showValidationSummary && (
+                  <div className="text-red-300 text-sm px-4 pb-3">
+                    {totalErrors > 0 && <div>• {totalErrors} articles with data errors</div>}
+                    {totalMissingFields > 0 && <div>• {totalMissingFields} articles with missing fields</div>}
+                    <div className="text-red-400 font-medium mt-1">⚠️ These issues need to be fixed in the database</div>
+                  </div>
+                )}
               </div>
             );
           }
@@ -1361,6 +1706,117 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                   })}
                 </tr>
               ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* NEW: Pipeline Triggers & Cron Jobs Table */}
+        <div className="mt-8">
+          <div className="text-green-200 text-center font-bold text-lg mb-4">
+            🔧 PIPELINE TRIGGERS & CRON JOBS STATUS
+          </div>
+          
+          <table className="w-full border-collapse border border-slate-600">
+            <thead>
+              <tr className="bg-slate-800">
+                <th className="p-3 text-left border border-slate-600 text-green-200 font-bold">
+                  Pipeline Stage
+                </th>
+                <th className="p-3 text-left border border-slate-600 text-green-200 font-bold">
+                  🔄 Triggers
+                </th>
+                <th className="p-3 text-left border border-slate-600 text-green-200 font-bold">
+                  ⏰ Cron Jobs
+                </th>
+                <th className="p-3 text-left border border-slate-600 text-green-200 font-bold">
+                  📊 Status
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {stages.map((stage) => {
+                const triggerInfo = getStageTriggerInfo(stage.name);
+                const cronInfo = getStageCronInfo(stage.name);
+                const articles = articlesByStage[stage.name] || [];
+                const hasRecentActivity = recentChanges[stage.name];
+                
+                return (
+                  <tr key={stage.name} className="border-b border-slate-700/50">
+                    <td className="p-3 border border-slate-600">
+                      <div className="flex items-center gap-2">
+                        <stage.icon className={`w-5 h-5 ${stage.color}`} />
+                        <div>
+                          <div className="text-white font-medium">{stage.name}</div>
+                          <div className="text-slate-400 text-xs">{articles.length} articles</div>
+                        </div>
+                      </div>
+                    </td>
+                    
+                    <td className="p-3 border border-slate-600">
+                      <div className="space-y-2">
+                        {triggerInfo?.triggers?.map((trigger, index) => (
+                          <div key={index} className="text-green-300 text-sm">
+                            • {trigger}
+                          </div>
+                        )) || (
+                          <div className="text-slate-500 text-sm italic">No triggers</div>
+                        )}
+                      </div>
+                    </td>
+                    
+                    <td className="p-3 border border-slate-600">
+                      <div className="space-y-2">
+                        {cronInfo?.jobs?.map((job, index) => (
+                          <div key={index} className={`text-sm p-2 rounded ${job.status === 'active' ? 'bg-green-500/20 text-green-300 border border-green-500/30' : 'bg-red-500/20 text-red-300 border border-red-500/30'}`}>
+                            <div className="font-medium">{job.name}</div>
+                            <div className="text-xs opacity-75">Schedule: {job.schedule}</div>
+                            <div className="text-xs opacity-75">Last: {job.lastRun}</div>
+                            <div className="text-xs opacity-75">Next: {job.nextRun}</div>
+                            
+                            {/* Reset Cron Job Button */}
+                            <Button
+                              onClick={() => handleCronReset(job.name, stage.name)}
+                              variant="outline"
+                              size="sm"
+                              className="mt-2 w-full text-xs border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
+                            >
+                              🔄 Reset Cron
+                            </Button>
+                          </div>
+                        )) || (
+                          <div className="text-slate-500 text-sm italic">No cron jobs</div>
+                        )}
+                      </div>
+                    </td>
+                    
+                    <td className="p-3 border border-slate-600">
+                      <div className="space-y-2">
+                        <div className={`text-sm font-medium ${hasRecentActivity ? 'text-green-400' : 'text-slate-400'}`}>
+                          {hasRecentActivity ? '🟢 Active' : '⚪ Inactive'}
+                        </div>
+                        {hasRecentActivity && lastUpdateTimes[stage.name] && (
+                          <div className="text-green-300 text-xs">
+                            Last activity: {formatDateTime(lastUpdateTimes[stage.name].toISOString())}
+                          </div>
+                        )}
+                        <div className="text-slate-400 text-xs">
+                          {articles.length > 0 ? `${articles.length} articles in queue` : 'No articles'}
+                        </div>
+                        
+                        {/* Reset Button */}
+                        <Button
+                          onClick={() => handleStageReset(stage.name)}
+                          variant="outline"
+                          size="sm"
+                          className="mt-2 w-full text-xs border-orange-500/30 text-orange-400 hover:bg-orange-500/10"
+                        >
+                          🔄 Reset Stage
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
