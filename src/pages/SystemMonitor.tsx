@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { supabase } from '@/integrations/supabase/client';
@@ -242,9 +242,6 @@ const SystemMonitor = () => {
 
       <main className="flex-1 p-6">
         <div className="w-full space-y-6">
-          {/* Owner-only WordPress Reset Section */}
-          <OwnerControls isOwner={isOwner} />
-
           {/* Stats Overview */}
           <StatsOverview 
             queueData={queueData}

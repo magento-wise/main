@@ -62,6 +62,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
   const [recentChanges, setRecentChanges] = useState<Record<string, boolean>>({});
   const [validationErrors, setValidationErrors] = useState<Record<string, ValidationResult>>({});
   const [relationshipErrors, setRelationshipErrors] = useState<RelationshipError[]>([]);
+  const [debugMode, setDebugMode] = useState(true); // Enable debug mode by default
 
   const stages: StageInfo[] = [
     {
@@ -132,7 +133,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     if (!article.title && !article.suggested_title) missingFields.push('title');
     if (!article.created_at) missingFields.push('created_at');
 
-    // Stage-specific validations
+    // Stage-specific validations - Strict approach
     switch (stageName) {
       case 'New Suggestions':
         if (!article.status) missingFields.push('status');
@@ -193,13 +194,6 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     // Check for data type issues
     if (article.created_at && isNaN(new Date(article.created_at).getTime())) {
       errors.push('Invalid created_at date format');
-    }
-
-    // Check for empty or null content when it should exist
-    if (['Generating Full Article', 'Awaiting Final Approval'].includes(stageName)) {
-      if (!article.content || article.content.trim() === '') {
-        errors.push('Content is empty or missing');
-      }
     }
 
     return {
@@ -424,7 +418,11 @@ export const ArticlePipelineDebugTable: React.FC = () => {
   };
 
   const fetchAllArticles = async () => {
-    if (!user?.id) return;
+    if (!user?.id) {
+      console.log('❌ No user found');
+      return;
+    }
+    console.log('✅ User found:', user.id);
 
     setIsLoading(true);
     try {
@@ -438,10 +436,37 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       if (customerError) {
         console.error('Error fetching customer:', customerError);
         return;
+      } else {
+        console.log('✅ Customer found:', customer);
       }
 
       // Fetch from article_previews table
       console.log('🔍 Fetching previews for user:', user.id);
+      
+      // First, let's check if the table exists and what columns it has
+      const { data: tableInfo, error: tableError } = await supabase
+        .from('article_previews')
+        .select('*')
+        .limit(1);
+      
+      if (tableError) {
+        console.error('❌ Error accessing article_previews table:', tableError);
+        return;
+      }
+      
+      console.log('✅ article_previews table accessible');
+      
+      // Check total count of previews
+      const { count: totalPreviewsCount, error: previewsCountError } = await supabase
+        .from('article_previews')
+        .select('*', { count: 'exact', head: true });
+      
+      if (previewsCountError) {
+        console.error('❌ Error counting previews:', previewsCountError);
+      } else {
+        console.log('📊 Total previews in table:', totalPreviewsCount);
+      }
+      
       const { data: previews, error: previewsError } = await supabase
         .from('article_previews')
         .select('id, suggested_title, status, created_at')
@@ -452,9 +477,38 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         console.error('Error fetching previews:', previewsError);
       } else {
         console.log('✅ Preview query successful, found:', previews?.length || 0, 'previews');
+        if (previews && previews.length > 0) {
+          console.log('📋 Sample preview:', previews[0]);
+        }
       }
 
       // Fetch from articles table using customer_id
+      console.log('🔍 Fetching articles for customer:', customer.id);
+      
+      // First, let's check if the table exists and what columns it has
+      const { data: articlesTableInfo, error: articlesTableError } = await supabase
+        .from('articles')
+        .select('*')
+        .limit(1);
+      
+      if (articlesTableError) {
+        console.error('❌ Error accessing articles table:', articlesTableError);
+        return;
+      }
+      
+      console.log('✅ articles table accessible');
+      
+      // Check total count of articles
+      const { count: totalArticlesCount, error: countError } = await supabase
+        .from('articles')
+        .select('*', { count: 'exact', head: true });
+      
+      if (countError) {
+        console.error('❌ Error counting articles:', countError);
+      } else {
+        console.log('📊 Total articles in table:', totalArticlesCount);
+      }
+      
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
         .select('id, title, workflow_stage, status, created_at, content')
@@ -467,6 +521,9 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         .eq('customer_id', customer.id)
         .eq('workflow_stage', 'queued_for_generation');
 
+      console.log('🔍 Articles query result:', { articles: articles?.length || 0, error: articlesError });
+      console.log('🔍 Queued articles query result:', { queuedArticles: queuedArticles?.length || 0, error: queuedError });
+
       if (queuedError) {
         console.error('Error fetching queued articles:', queuedError);
       } else {
@@ -475,6 +532,11 @@ export const ArticlePipelineDebugTable: React.FC = () => {
 
       if (articlesError) {
         console.error('Error fetching articles:', articlesError);
+      } else {
+        console.log('✅ Articles query successful, found:', articles?.length || 0, 'articles');
+        if (articles && articles.length > 0) {
+          console.log('📋 Sample article:', articles[0]);
+        }
       }
 
       // Process and categorize articles with validation
@@ -482,17 +544,20 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       const validationResults: Record<string, ValidationResult> = {};
 
       // Add previews with validation
-      if (previews) {
+      if (previews && previews.length > 0) {
         console.log('🔍 Found previews:', previews.length);
         previews.forEach(preview => {
-          console.log('📝 Preview:', {
+          console.log('📝 Preview details:', {
             id: preview.id,
             suggested_title: preview.suggested_title,
-            status: preview.status
+            status: preview.status,
+            created_at: preview.created_at,
+            table_name: 'article_previews'
           });
           
           const stage = preview.status === 'pending' ? 'New Suggestions' : 
-                       preview.status === 'approved' ? 'Queued for Generation' : 'Awaiting Final Approval';
+                       preview.status === 'approved' ? 'Queued for Generation' : 
+                       preview.status === 'generating' ? 'Generating Full Article' : 'New Suggestions';
           
           console.log('🎯 Categorized to stage:', stage);
           
@@ -507,12 +572,14 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             has_content: false
           };
 
-          // Validate the data
-          const validation = validateArticleData(articleData, stage);
-          if (!validation.isValid) {
-            articleData.has_errors = true;
-            articleData.error_messages = validation.errors;
-            articleData.missing_fields = validation.missingFields;
+          // Validate the data (skip validation in debug mode)
+          if (!debugMode) {
+            const validation = validateArticleData(articleData, stage);
+            if (!validation.isValid) {
+              articleData.has_errors = true;
+              articleData.error_messages = validation.errors;
+              articleData.missing_fields = validation.missingFields;
+            }
           }
 
           categorized[stage].push(articleData);
@@ -522,14 +589,17 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       }
 
       // Add articles with validation
-      if (articles) {
+      if (articles && articles.length > 0) {
         console.log('🔍 Found articles:', articles.length);
         articles.forEach(article => {
-          console.log('📝 Article:', {
+          console.log('📝 Article details:', {
             id: article.id,
             title: article.title,
             workflow_stage: article.workflow_stage,
-            status: article.status
+            status: article.status,
+            created_at: article.created_at,
+            content_length: article.content?.length || 0,
+            has_content: !!article.content
           });
           
           let stage = 'Published';
@@ -539,6 +609,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           else if (article.workflow_stage === 'generating_banner') stage = 'Generating Banner';
           else if (article.workflow_stage === 'queued_for_publishing') stage = 'Queued for Publishing';
           else if (article.status === 'published') stage = 'Published';
+          else if (article.workflow_stage) stage = 'Unknown Stage'; // Add fallback for unknown stages
 
           console.log('🎯 Article categorized to stage:', stage);
           
@@ -551,18 +622,22 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             has_content: !!article.content
           };
 
-          // Validate the data
-          const validation = validateArticleData(articleData, stage);
-          if (!validation.isValid) {
-            articleData.has_errors = true;
-            articleData.error_messages = validation.errors;
-            articleData.missing_fields = validation.missingFields;
+          // Validate the data (skip validation in debug mode)
+          if (!debugMode) {
+            const validation = validateArticleData(articleData, stage);
+            if (!validation.isValid) {
+              articleData.has_errors = true;
+              articleData.error_messages = validation.errors;
+              articleData.missing_fields = validation.missingFields;
+            }
           }
 
           categorized[stage].push(articleData);
         });
       }
 
+      console.log('🎯 Final categorized data:', categorized);
+      console.log('🎯 Articles by stage count:', Object.entries(categorized).map(([stage, articles]) => `${stage}: ${articles.length}`));
       setArticlesByStage(categorized);
       setValidationErrors(validationResults);
       
@@ -918,6 +993,15 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                 <Database className="w-4 h-4" />
               )}
             </Button>
+            <Button 
+              onClick={() => setDebugMode(!debugMode)} 
+              variant="outline" 
+              size="sm" 
+              className={`${debugMode ? 'border-green-500/30 text-green-400 bg-green-500/10' : 'border-gray-500/30 text-gray-400 hover:bg-gray-500/10'}`}
+              title="Toggle debug mode (disable validation)"
+            >
+              <Search className="w-4 h-4" />
+            </Button>
             <span className="text-xs text-slate-400">
               {lastChecked.toLocaleTimeString()}
             </span>
@@ -934,7 +1018,21 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           const totalErrors = Object.values(articlesByStage).flat().filter(article => article.has_errors).length;
           const totalMissingFields = Object.values(articlesByStage).flat().filter(article => article.missing_fields && article.missing_fields.length > 0).length;
           
-          if (totalErrors > 0 || totalMissingFields > 0) {
+          if (debugMode) {
+            return (
+              <div className="mb-4 p-3 border border-green-500/30 bg-green-500/10 rounded-lg">
+                <div className="flex items-center gap-2 mb-2">
+                  <Search className="w-5 h-5 text-green-400" />
+                  <span className="text-green-400 font-bold">DEBUG MODE ENABLED</span>
+                </div>
+                <div className="text-green-300 text-sm">
+                  <div>• Validation disabled - showing all data without error checking</div>
+                  <div>• Total articles: {getTotalArticles()}</div>
+                  <div className="text-green-400 font-medium mt-1">🔍 Use this mode to view data without validation restrictions</div>
+                </div>
+              </div>
+            );
+          } else if (totalErrors > 0 || totalMissingFields > 0) {
             return (
               <div className="mb-4 p-3 border border-red-500/30 bg-red-500/10 rounded-lg">
                 <div className="flex items-center gap-2 mb-2">
@@ -951,6 +1049,33 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           }
           return null;
         })()}
+
+        {/* Data Debug Summary */}
+        {debugMode && (
+          <div className="mb-4 p-3 border border-blue-500/30 bg-blue-500/10 rounded-lg">
+            <div className="flex items-center gap-2 mb-2">
+              <Database className="w-5 h-5 text-blue-400" />
+              <span className="text-blue-400 font-bold">DATA DEBUG SUMMARY</span>
+            </div>
+            <div className="text-blue-300 text-sm">
+              {Object.entries(articlesByStage).map(([stageName, articles]) => {
+                if (articles.length === 0) return null;
+                const workflowStages = [...new Set(articles.map(a => a.workflow_stage))];
+                const statuses = [...new Set(articles.map(a => a.status))];
+                return (
+                  <div key={stageName} className="mb-2">
+                    <div className="font-medium">{stageName}:</div>
+                    <div className="ml-2">
+                      <div>• Count: {articles.length}</div>
+                      <div>• Workflow Stages: {workflowStages.join(', ') || 'none'}</div>
+                      <div>• Statuses: {statuses.join(', ') || 'none'}</div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Relationship Validation Summary */}
         {(() => {
@@ -1012,6 +1137,21 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                             </div>
                           ))}
                         </div>
+                        {/* Debug: Show actual workflow_stage values */}
+                        {stage.name === 'Queued for Generation' && (
+                          <div className="text-xs text-orange-400 mt-1">
+                            <div className="font-bold">DEBUG:</div>
+                            {(() => {
+                              const articles = articlesByStage[stage.name] || [];
+                              const actualStages = [...new Set(articles.map(a => a.workflow_stage))];
+                              return actualStages.length > 0 ? (
+                                <div>Actual stages: {actualStages.join(', ')}</div>
+                              ) : (
+                                <div>No articles found</div>
+                              );
+                            })()}
+                          </div>
+                        )}
                         <div className="text-green-400 text-xs text-center">
                           {articles.length > 0 ? (
                             <div>
