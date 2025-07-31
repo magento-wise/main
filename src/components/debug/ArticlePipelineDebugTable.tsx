@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Loader2, RefreshCw, AlertTriangle, CheckCircle, Clock, FileText, Send, Play, Edit, Eye } from 'lucide-react';
+import { Loader2, RefreshCw, AlertTriangle, CheckCircle, Clock, FileText, Send, Play, Edit, Eye, ChevronDown, ChevronRight, AlertCircle, Image, Upload } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -31,6 +31,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [lastChecked, setLastChecked] = useState(new Date());
   const [articlesByStage, setArticlesByStage] = useState<Record<string, ArticleData[]>>({});
+  const [expandedStages, setExpandedStages] = useState<Record<string, boolean>>({});
 
   const stages: StageInfo[] = [
     {
@@ -234,6 +235,43 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     return Math.max(...stages.map(stage => (articlesByStage[stage.name] || []).length), 1);
   };
 
+  const toggleStageExpansion = (stageName: string) => {
+    setExpandedStages(prev => ({
+      ...prev,
+      [stageName]: !prev[stageName]
+    }));
+  };
+
+  const getStageProcessInfo = (stageName: string) => {
+    switch (stageName) {
+      case 'New Suggestions':
+        return {
+          description: 'שלב יצירת הצעות מאמרים חדשות',
+          tables: ['youtube_channels', 'article_previews'],
+          process: [
+            '1. סריקת ערוצי YouTube מופעלים',
+            '2. זיהוי סרטונים חדשים עם מינימום צפיות',
+            '3. יצירת הצעת כותרת למאמר',
+            '4. שמירה ב-article_previews עם status=pending',
+            '5. המתנה לאישור המשתמש'
+          ],
+          triggers: [
+            'YouTube Monitor Function (schedule-youtube-monitor)',
+            'Manual channel scan',
+            'New video detection'
+          ],
+          conditions: [
+            'ערוץ מופעל (active_status=true)',
+            'ניטור מופעל (monitoring_enabled=true)',
+            'סרטון חדש עם צפיות >= min_views_threshold',
+            'לא קיים מאמר קיים לאותו סרטון'
+          ]
+        };
+      default:
+        return null;
+    }
+  };
+
   return (
     <Card className="bg-slate-800 border-slate-700">
       <CardHeader>
@@ -311,6 +349,83 @@ export const ArticlePipelineDebugTable: React.FC = () => {
               </tr>
             </thead>
             <tbody>
+              {/* Process Information Row */}
+              <tr className="border-b border-slate-600">
+                {stages.map((stage) => {
+                  const processInfo = getStageProcessInfo(stage.name);
+                  const isExpanded = expandedStages[stage.name] || false;
+                  
+                  return (
+                    <td key={stage.name} className="p-2 border border-slate-700/50">
+                      {processInfo ? (
+                        <div className="text-xs">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => toggleStageExpansion(stage.name)}
+                            className="p-1 h-auto text-slate-400 hover:text-white"
+                          >
+                            {isExpanded ? (
+                              <ChevronDown className="w-3 h-3" />
+                            ) : (
+                              <ChevronRight className="w-3 h-3" />
+                            )}
+                          </Button>
+                          <div className="text-slate-400 font-medium text-center">
+                            Process Info
+                          </div>
+                          {isExpanded && (
+                            <div className="mt-2 space-y-2 text-left">
+                              <div className="text-slate-300 font-medium">
+                                {processInfo.description}
+                              </div>
+                              
+                              <div>
+                                <div className="text-slate-400 font-medium">טבלאות מעורבות:</div>
+                                <div className="text-slate-500 text-xs">
+                                  {processInfo.tables.join(', ')}
+                                </div>
+                              </div>
+                              
+                              <div>
+                                <div className="text-slate-400 font-medium">תהליך:</div>
+                                <div className="text-slate-500 text-xs space-y-1">
+                                  {processInfo.process.map((step, idx) => (
+                                    <div key={idx}>{step}</div>
+                                  ))}
+                                </div>
+                              </div>
+                              
+                              <div>
+                                <div className="text-slate-400 font-medium">טריגרים:</div>
+                                <div className="text-slate-500 text-xs space-y-1">
+                                  {processInfo.triggers.map((trigger, idx) => (
+                                    <div key={idx}>{trigger}</div>
+                                  ))}
+                                </div>
+                              </div>
+                              
+                              <div>
+                                <div className="text-slate-400 font-medium">תנאים:</div>
+                                <div className="text-slate-500 text-xs space-y-1">
+                                  {processInfo.conditions.map((condition, idx) => (
+                                    <div key={idx}>{condition}</div>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="text-slate-500 text-xs italic text-center">
+                          No process info
+                        </div>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+              
               {/* Article rows - each row represents an article index */}
               {Array.from({ length: getMaxArticlesCount() }, (_, index) => (
                 <tr key={index} className="border-b border-slate-700/50">
