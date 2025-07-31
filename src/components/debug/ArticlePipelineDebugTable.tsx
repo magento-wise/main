@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Loader2, RefreshCw, AlertTriangle, CheckCircle, Clock, FileText, Send, Play, Edit, Eye, ChevronDown, ChevronRight, AlertCircle, Image, Upload, Download, XCircle, Database, Search } from 'lucide-react';
+import { Loader2, RefreshCw, AlertTriangle, CheckCircle, Clock, FileText, Send, Play, Edit, Eye, ChevronDown, ChevronRight, AlertCircle, Image, Upload, Download, XCircle, Database, Search, Youtube } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -71,6 +71,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
   const [showTriggersRow, setShowTriggersRow] = useState(true); // New state for fold/unfold - default to open
   const [showDebugSummaryWindow, setShowDebugSummaryWindow] = useState(false); // New state for debug summary window
   const [currentTime, setCurrentTime] = useState(new Date()); // For live timer updates
+  const [isTriggeringYouTube, setIsTriggeringYouTube] = useState(false); // For YouTube monitoring trigger
   
   // Check if there are any issues that require showing the triggers row
   const hasPipelineIssues = () => {
@@ -1303,6 +1304,41 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     }
   };
 
+  const triggerYouTubeMonitoring = async () => {
+    if (isTriggeringYouTube) return;
+    
+    setIsTriggeringYouTube(true);
+    
+    try {
+      console.log('🎬 Triggering YouTube monitoring from debug table...');
+      
+      const { data, error } = await supabase.functions.invoke('youtube-monitor', {
+        body: { 
+          timestamp: new Date().toISOString(),
+          trigger: 'manual_debug_table'
+        }
+      });
+
+      if (error) {
+        console.error('YouTube monitoring error:', error);
+        throw error;
+      }
+
+      console.log('YouTube monitoring response:', data);
+
+      // Show success message
+      alert(`YouTube monitoring triggered successfully!\n\nResponse: ${JSON.stringify(data, null, 2)}`);
+      
+      // Refresh the data to show new items
+      fetchAllArticles();
+    } catch (error: any) {
+      console.error('Failed to trigger YouTube monitoring:', error);
+      alert(`Failed to trigger YouTube monitoring: ${error.message || 'Unknown error'}`);
+    } finally {
+      setIsTriggeringYouTube(false);
+    }
+  };
+
   const exportTableData = () => {
     const exportData = {
       exportTimestamp: new Date().toISOString(),
@@ -1546,6 +1582,25 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                             </div>
                           )}
                         </div>
+                        {/* YouTube Monitor Trigger Button - Only for New Suggestions */}
+                        {stage.name === 'New Suggestions' && (
+                          <div className="mt-2">
+                            <Button
+                              onClick={triggerYouTubeMonitoring}
+                              disabled={isTriggeringYouTube}
+                              size="sm"
+                              className="bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs px-2 py-1"
+                              title="Trigger YouTube monitoring to scan for new videos"
+                            >
+                              {isTriggeringYouTube ? (
+                                <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                              ) : (
+                                <Youtube className="w-3 h-3 mr-1" />
+                              )}
+                              {isTriggeringYouTube ? 'Triggering...' : 'Trigger YouTube'}
+                            </Button>
+                          </div>
+                        )}
                       </div>
                     </th>
                   );
