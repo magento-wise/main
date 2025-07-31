@@ -317,6 +317,98 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
     return 'text-red-600';
   };
 
+  // Calculate Read Time based on content length and complexity
+  const calculateReadTime = (summary: string, videoDuration?: string): number => {
+    const wordCount = summary.split(' ').length;
+    const baseReadTime = Math.ceil(wordCount / 200); // Average reading speed: 200 words per minute
+    
+    // Adjust based on video duration if available
+    if (videoDuration) {
+      const durationMinutes = parseVideoDuration(videoDuration);
+      const adjustedTime = Math.max(baseReadTime, Math.ceil(durationMinutes * 0.3)); // 30% of video duration
+      return Math.min(adjustedTime, 15); // Cap at 15 minutes
+    }
+    
+    return Math.min(baseReadTime, 10); // Cap at 10 minutes for text-only
+  };
+
+  // Parse video duration string (e.g., "PT15M30S" or "15:30")
+  const parseVideoDuration = (duration: string): number => {
+    if (duration.includes('PT')) {
+      // ISO 8601 format: PT15M30S
+      const match = duration.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+      if (match) {
+        const hours = parseInt(match[1] || '0');
+        const minutes = parseInt(match[2] || '0');
+        const seconds = parseInt(match[3] || '0');
+        return hours * 60 + minutes + seconds / 60;
+      }
+    } else if (duration.includes(':')) {
+      // Standard format: 15:30
+      const parts = duration.split(':');
+      const minutes = parseInt(parts[0] || '0');
+      const seconds = parseInt(parts[1] || '0');
+      return minutes + seconds / 60;
+    }
+    return 5; // Default 5 minutes
+  };
+
+  // Calculate Quality Score based on multiple factors
+  const calculateQualityScore = (preview: ArticlePreview): number => {
+    let score = 5; // Base score
+    
+    // Factor 1: Summary length (longer summaries are usually better)
+    const summaryLength = preview.summary.length;
+    if (summaryLength > 500) score += 2;
+    else if (summaryLength > 200) score += 1;
+    
+    // Factor 2: Strategic information availability
+    if (preview.strategic_fit) score += 1;
+    if (preview.strategic_value) score += 1;
+    
+    // Factor 3: SEO keywords availability
+    if (preview.seo_keywords && preview.seo_keywords.length > 0) score += 1;
+    
+    // Factor 4: Video views (if available)
+    if (preview.youtube_view_count && preview.youtube_view_count > 10000) score += 1;
+    
+    // Factor 5: Channel reputation (if channel has good name)
+    if (preview.channel_name && preview.channel_name.length > 3) score += 1;
+    
+    return Math.min(score, 10); // Cap at 10
+  };
+
+  // Calculate Engagement Potential based on multiple factors
+  const calculateEngagementPotential = (preview: ArticlePreview): number => {
+    let potential = 5; // Base potential
+    
+    // Factor 1: Video views (higher views = higher engagement potential)
+    if (preview.youtube_view_count) {
+      if (preview.youtube_view_count > 100000) potential += 3;
+      else if (preview.youtube_view_count > 10000) potential += 2;
+      else if (preview.youtube_view_count > 1000) potential += 1;
+    }
+    
+    // Factor 2: Video duration (longer videos often have more engagement)
+    if (preview.video_duration) {
+      const duration = parseVideoDuration(preview.video_duration);
+      if (duration > 20) potential += 2;
+      else if (duration > 10) potential += 1;
+    }
+    
+    // Factor 3: Strategic value (higher strategic value = higher engagement)
+    if (preview.strategic_value) {
+      if (preview.strategic_value.includes('high') || preview.strategic_value.includes('High')) potential += 1;
+      if (preview.strategic_value.includes('excellent') || preview.strategic_value.includes('Excellent')) potential += 1;
+    }
+    
+    // Factor 4: Summary quality (longer, more detailed summaries)
+    const summaryLength = preview.summary.length;
+    if (summaryLength > 300) potential += 1;
+    
+    return Math.min(potential, 10); // Cap at 10
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -478,49 +570,74 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
                    </div>
                  </div>
 
-                 {/* Strategic Information */}
-                 <div className="mb-4 space-y-2">
-                   {preview.strategic_fit && (
-                     <div className="bg-blue-50 p-2 rounded border-l-2 border-blue-400">
-                       <div className="text-xs font-semibold text-blue-700 uppercase tracking-wide">Strategic Fit</div>
-                       <div className="text-xs text-blue-600 mt-1">{preview.strategic_fit}</div>
-                     </div>
-                   )}
-                   
-                   {preview.strategic_value && (
-                     <div className="bg-green-50 p-2 rounded border-l-2 border-green-400">
-                       <div className="text-xs font-semibold text-green-700 uppercase tracking-wide">Strategic Value</div>
-                       <div className="text-xs text-green-600 mt-1">{preview.strategic_value}</div>
-                     </div>
-                   )}
-                   
-                   <div className="bg-purple-50 p-2 rounded border-l-2 border-purple-400">
-                     <div className="text-xs font-semibold text-purple-700 uppercase tracking-wide">Script Summary</div>
-                     <div className="text-xs text-purple-600 mt-1">{preview.summary}</div>
-                   </div>
-                 </div>
+                                   {/* Strategic Information */}
+                  <div className="mb-4 space-y-2">
+                    {preview.strategic_fit && (
+                      <div className="bg-blue-50 p-2 rounded border-l-2 border-blue-400">
+                        <div className="text-xs font-semibold text-blue-700 uppercase tracking-wide">Strategic Fit</div>
+                        <div className="text-xs text-blue-600 mt-1">{preview.strategic_fit}</div>
+                      </div>
+                    )}
+                    
+                    {preview.strategic_value && (
+                      <div className="bg-green-50 p-2 rounded border-l-2 border-green-400">
+                        <div className="text-xs font-semibold text-green-700 uppercase tracking-wide">Strategic Value</div>
+                        <div className="text-xs text-green-600 mt-1">{preview.strategic_value}</div>
+                      </div>
+                    )}
+                    
+                    <div className="bg-purple-50 p-2 rounded border-l-2 border-purple-400">
+                      <div className="text-xs font-semibold text-purple-700 uppercase tracking-wide">Script Summary</div>
+                      <div className="text-xs text-purple-600 mt-1">{preview.summary}</div>
+                    </div>
+                  </div>
 
-                 {/* Metrics */}
-                 <div className="suggestion-metrics mb-4">
-                   <div className="text-center">
-                     <div className={`font-semibold ${getQualityColor(preview.content_quality_score || 7)}`}>
-                       {preview.content_quality_score || 7}/10
-                     </div>
-                     <div className="text-gray-500 text-xs">Quality</div>
-                   </div>
-                   <div className="text-center">
-                     <div className={`font-semibold ${getEngagementColor(preview.engagement_potential || 6)}`}>
-                       {preview.engagement_potential || 6}/10
-                     </div>
-                     <div className="text-gray-500 text-xs">Engagement</div>
-                   </div>
-                   <div className="text-center">
-                     <div className="font-semibold text-blue-600">
-                       {preview.estimated_read_time || 5} min
-                     </div>
-                     <div className="text-gray-500 text-xs">Read Time</div>
-                   </div>
-                 </div>
+                  {/* Calculation Details */}
+                  <div className="calculation-factors">
+                    <div className="text-xs font-semibold text-gray-700 mb-2">Calculation Factors:</div>
+                    <div className="space-y-1">
+                      <div className="calculation-factor">
+                        <div className="calculation-factor-icon calculation-factor-positive"></div>
+                        <span>Quality: Based on summary length, strategic info, SEO keywords, views, channel reputation</span>
+                      </div>
+                      <div className="calculation-factor">
+                        <div className="calculation-factor-icon calculation-factor-positive"></div>
+                        <span>Engagement: Based on video views, duration, strategic value, summary quality</span>
+                      </div>
+                      <div className="calculation-factor">
+                        <div className="calculation-factor-icon calculation-factor-neutral"></div>
+                        <span>Read Time: Based on word count and video duration (200 words/minute average)</span>
+                      </div>
+                    </div>
+                  </div>
+
+                                   {/* Metrics */}
+                  <div className="suggestion-metrics mb-4">
+                    <div className="text-center">
+                      <div className={`font-semibold score-indicator ${getQualityColor(calculateQualityScore(preview))} ${
+                        calculateQualityScore(preview) >= 8 ? 'score-indicator-high' : 
+                        calculateQualityScore(preview) >= 6 ? 'score-indicator-medium' : 'score-indicator-low'
+                      }`}>
+                        {calculateQualityScore(preview)}/10
+                      </div>
+                      <div className="text-gray-500 text-xs">Quality Score</div>
+                    </div>
+                    <div className="text-center">
+                      <div className={`font-semibold score-indicator ${getEngagementColor(calculateEngagementPotential(preview))} ${
+                        calculateEngagementPotential(preview) >= 8 ? 'score-indicator-high' : 
+                        calculateEngagementPotential(preview) >= 6 ? 'score-indicator-medium' : 'score-indicator-low'
+                      }`}>
+                        {calculateEngagementPotential(preview)}/10
+                      </div>
+                      <div className="text-gray-500 text-xs">Engagement Potential</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="font-semibold text-blue-600 score-indicator">
+                        {calculateReadTime(preview.summary, preview.video_duration)} min
+                      </div>
+                      <div className="text-gray-500 text-xs">Estimated Read Time</div>
+                    </div>
+                  </div>
 
                  {/* SEO Keywords */}
                  {preview.seo_keywords && preview.seo_keywords.length > 0 && (
