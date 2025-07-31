@@ -1719,6 +1719,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                                   <div className="font-medium">{job.name}</div>
                                   <div className="text-xs opacity-75">Schedule: {job.schedule}</div>
                                   <ActiveCountdownTimer 
+                                    key={`${job.name}-${stage.name}`}
                                     lastRun={job.lastRun} 
                                     nextRun={job.nextRun} 
                                   />

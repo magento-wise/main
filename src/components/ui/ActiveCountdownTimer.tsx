@@ -14,11 +14,17 @@ export const ActiveCountdownTimer: React.FC<ActiveCountdownTimerProps> = ({
   const [currentTime, setCurrentTime] = useState(new Date());
 
   useEffect(() => {
+    console.log('🕐 ActiveCountdownTimer: Setting up interval');
     const interval = setInterval(() => {
-      setCurrentTime(new Date());
+      const newTime = new Date();
+      console.log('🕐 ActiveCountdownTimer: Updating time to', newTime.toLocaleTimeString());
+      setCurrentTime(newTime);
     }, 1000);
 
-    return () => clearInterval(interval);
+    return () => {
+      console.log('🕐 ActiveCountdownTimer: Cleaning up interval');
+      clearInterval(interval);
+    };
   }, []);
 
   const formatTimeAgo = (date: Date): string => {
@@ -63,6 +69,7 @@ export const ActiveCountdownTimer: React.FC<ActiveCountdownTimerProps> = ({
     <div className={`text-xs opacity-75 ${className}`}>
       <div>Last: {formatTimeAgo(lastRun)}</div>
       <div>Next: {formatCountdown(nextRun)}</div>
+      <div className="text-green-400 text-xs">🕐 Live</div>
     </div>
   );
 };
