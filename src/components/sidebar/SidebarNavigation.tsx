@@ -84,9 +84,9 @@ export function SidebarNavigation() {
               DEVELOPER TOOLS
             </SidebarGroupLabel>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
-                                   <p className="text-xs text-green-400 px-2 py-1 font-medium">
-                                                                                               01/30 18:10 - Fix YouTube API key rotation errors: Replace dynamic imports with static imports - Cursor
-                     </p>
+              <p className="text-xs text-green-400 px-2 py-1 font-medium">
+                01/30 18:45 - Add last activity date and time under column headers in Article Pipeline Debug Table - Cursor
+              </p>
             </div>
             <SidebarGroupContent>
               <SidebarMenu>
