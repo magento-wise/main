@@ -66,6 +66,16 @@ export const ArticlePipelineDebugTable: React.FC = () => {
   const [showDebugSummary, setShowDebugSummary] = useState(true);
   const [showValidationSummary, setShowValidationSummary] = useState(true);
   const [showTriggersTable, setShowTriggersTable] = useState(true);
+  const [showTriggersRow, setShowTriggersRow] = useState(false); // New state for fold/unfold
+  
+  // Check if there are any issues that require showing the triggers row
+  const hasPipelineIssues = () => {
+    return stages.some(stage => {
+      const articles = articlesByStage[stage.name] || [];
+      const hasRecentActivity = recentChanges[stage.name];
+      return !hasRecentActivity && articles.length > 0;
+    });
+  };
 
   const stages: StageInfo[] = [
     {
@@ -1652,6 +1662,110 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                   );
                 })}
               </tr>
+
+              {/* Pipeline Triggers & Cron Jobs Row */}
+              {hasPipelineIssues() && (
+                <tr className="border-b border-slate-600">
+                  <td colSpan={stages.length} className="bg-red-500/20 border-red-500/30 text-red-200 text-center font-bold text-xs py-2 border-b border-slate-600">
+                    <div className="flex items-center justify-center gap-2 cursor-pointer" onClick={() => setShowTriggersRow(v => !v)}>
+                      {showTriggersRow ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                      ⚠️ PIPELINE ISSUES DETECTED - CLICK TO VIEW TRIGGERS & CRON JOBS
+                    </div>
+                  </td>
+                </tr>
+              )}
+              {showTriggersRow && (
+                <tr className="border-b border-slate-600">
+                  {stages.map((stage) => {
+                    const triggerInfo = getStageTriggerInfo(stage.name);
+                    const cronInfo = getStageCronInfo(stage.name);
+                    const articles = articlesByStage[stage.name] || [];
+                    const hasRecentActivity = recentChanges[stage.name];
+                    const hasIssues = !hasRecentActivity && articles.length > 0;
+                    
+                    return (
+                      <td key={stage.name} className={`p-2 border ${hasIssues ? 'border-red-500 bg-red-500/10' : 'border-slate-700/50'}`}>
+                        <div className="text-xs">
+                          {/* Triggers Section */}
+                          <div className="mb-3">
+                            <div className="text-green-400 font-medium text-center mb-1">
+                              🔄 Triggers
+                            </div>
+                            <div className="space-y-1">
+                              {triggerInfo?.triggers?.map((trigger, index) => (
+                                <div key={index} className="text-green-300 text-xs">
+                                  • {trigger}
+                                </div>
+                              )) || (
+                                <div className="text-slate-500 text-xs italic text-center">No triggers</div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Cron Jobs Section */}
+                          <div className="mb-3">
+                            <div className="text-blue-400 font-medium text-center mb-1">
+                              ⏰ Cron Jobs
+                            </div>
+                            <div className="space-y-1">
+                              {cronInfo?.jobs?.map((job, index) => (
+                                <div key={index} className={`text-xs p-1 rounded ${job.status === 'active' ? 'bg-green-500/20 text-green-300 border border-green-500/30' : 'bg-red-500/20 text-red-300 border border-red-500/30'}`}>
+                                  <div className="font-medium">{job.name}</div>
+                                  <div className="text-xs opacity-75">Schedule: {job.schedule}</div>
+                                  <div className="text-xs opacity-75">Last: {job.lastRun}</div>
+                                  <div className="text-xs opacity-75">Next: {job.nextRun}</div>
+                                  
+                                  {/* Reset Cron Job Button */}
+                                  <Button
+                                    onClick={() => handleCronReset(job.name, stage.name)}
+                                    variant="outline"
+                                    size="sm"
+                                    className="mt-1 w-full text-xs border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
+                                  >
+                                    🔄 Reset Cron
+                                  </Button>
+                                </div>
+                              )) || (
+                                <div className="text-slate-500 text-xs italic text-center">No cron jobs</div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Status Section */}
+                          <div>
+                            <div className="text-purple-400 font-medium text-center mb-1">
+                              📊 Status
+                            </div>
+                            <div className="space-y-1">
+                              <div className={`text-xs font-medium text-center ${hasRecentActivity ? 'text-green-400' : 'text-slate-400'}`}>
+                                {hasRecentActivity ? '🟢 Active' : '⚪ Inactive'}
+                              </div>
+                              {hasRecentActivity && lastUpdateTimes[stage.name] && (
+                                <div className="text-green-300 text-xs text-center">
+                                  Last: {formatDateTime(lastUpdateTimes[stage.name].toISOString())}
+                                </div>
+                              )}
+                              <div className="text-slate-400 text-xs text-center">
+                                {articles.length > 0 ? `${articles.length} articles` : 'No articles'}
+                              </div>
+                              
+                              {/* Reset Stage Button */}
+                              <Button
+                                onClick={() => handleStageReset(stage.name)}
+                                variant="outline"
+                                size="sm"
+                                className="mt-1 w-full text-xs border-orange-500/30 text-orange-400 hover:bg-orange-500/10"
+                              >
+                                🔄 Reset Stage
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                    );
+                  })}
+                </tr>
+              )}
               
               {/* Article rows - each row represents an article index */}
               {Array.from({ length: getMaxArticlesCount() }, (_, index) => (
@@ -1716,132 +1830,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           </table>
         </div>
 
-        {/* NEW: Pipeline Triggers & Cron Jobs Table */}
-        <div className="mt-8">
-          <div className="flex items-center justify-between mb-4">
-            <div className="text-green-200 text-center font-bold text-lg">
-              🔧 PIPELINE TRIGGERS & CRON JOBS STATUS
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowTriggersTable(v => !v)}
-              className="text-green-400 hover:text-green-300"
-            >
-              {showTriggersTable ? (
-                <ChevronDown className="w-4 h-4" />
-              ) : (
-                <ChevronRight className="w-4 h-4" />
-              )}
-            </Button>
-          </div>
-          
-          {showTriggersTable && (
-            <table className="w-full border-collapse border border-slate-600">
-              <thead>
-                <tr className="bg-slate-800">
-                  <th className="p-3 text-left border border-slate-600 text-green-200 font-bold">
-                    Pipeline Stage
-                  </th>
-                  <th className="p-3 text-left border border-slate-600 text-green-200 font-bold">
-                    🔄 Triggers
-                  </th>
-                  <th className="p-3 text-left border border-slate-600 text-green-200 font-bold">
-                    ⏰ Cron Jobs
-                  </th>
-                  <th className="p-3 text-left border border-slate-600 text-green-200 font-bold">
-                    📊 Status
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {stages.map((stage) => {
-                  const triggerInfo = getStageTriggerInfo(stage.name);
-                  const cronInfo = getStageCronInfo(stage.name);
-                  const articles = articlesByStage[stage.name] || [];
-                  const hasRecentActivity = recentChanges[stage.name];
-                  
-                  return (
-                    <tr key={stage.name} className="border-b border-slate-700/50">
-                      <td className="p-3 border border-slate-600">
-                        <div className="flex items-center gap-2">
-                          <stage.icon className={`w-5 h-5 ${stage.color}`} />
-                          <div>
-                            <div className="text-white font-medium">{stage.name}</div>
-                            <div className="text-slate-400 text-xs">{articles.length} articles</div>
-                          </div>
-                        </div>
-                      </td>
-                      
-                      <td className="p-3 border border-slate-600">
-                        <div className="space-y-2">
-                          {triggerInfo?.triggers?.map((trigger, index) => (
-                            <div key={index} className="text-green-300 text-sm">
-                              • {trigger}
-                            </div>
-                          )) || (
-                            <div className="text-slate-500 text-sm italic">No triggers</div>
-                          )}
-                        </div>
-                      </td>
-                      
-                      <td className="p-3 border border-slate-600">
-                        <div className="space-y-2">
-                          {cronInfo?.jobs?.map((job, index) => (
-                            <div key={index} className={`text-sm p-2 rounded ${job.status === 'active' ? 'bg-green-500/20 text-green-300 border border-green-500/30' : 'bg-red-500/20 text-red-300 border border-red-500/30'}`}>
-                              <div className="font-medium">{job.name}</div>
-                              <div className="text-xs opacity-75">Schedule: {job.schedule}</div>
-                              <div className="text-xs opacity-75">Last: {job.lastRun}</div>
-                              <div className="text-xs opacity-75">Next: {job.nextRun}</div>
-                              
-                              {/* Reset Cron Job Button */}
-                              <Button
-                                onClick={() => handleCronReset(job.name, stage.name)}
-                                variant="outline"
-                                size="sm"
-                                className="mt-2 w-full text-xs border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
-                              >
-                                🔄 Reset Cron
-                              </Button>
-                            </div>
-                          )) || (
-                            <div className="text-slate-500 text-sm italic">No cron jobs</div>
-                          )}
-                        </div>
-                      </td>
-                      
-                      <td className="p-3 border border-slate-600">
-                        <div className="space-y-2">
-                          <div className={`text-sm font-medium ${hasRecentActivity ? 'text-green-400' : 'text-slate-400'}`}>
-                            {hasRecentActivity ? '🟢 Active' : '⚪ Inactive'}
-                          </div>
-                          {hasRecentActivity && lastUpdateTimes[stage.name] && (
-                            <div className="text-green-300 text-xs">
-                              Last activity: {formatDateTime(lastUpdateTimes[stage.name].toISOString())}
-                            </div>
-                          )}
-                          <div className="text-slate-400 text-xs">
-                            {articles.length > 0 ? `${articles.length} articles in queue` : 'No articles'}
-                          </div>
-                          
-                          {/* Reset Button */}
-                          <Button
-                            onClick={() => handleStageReset(stage.name)}
-                            variant="outline"
-                            size="sm"
-                            className="mt-2 w-full text-xs border-orange-500/30 text-orange-400 hover:bg-orange-500/10"
-                          >
-                            🔄 Reset Stage
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-        </div>
+
 
         {getTotalArticles() === 0 && (
           <div className="text-center py-8 text-slate-400">
