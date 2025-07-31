@@ -42,30 +42,27 @@ export interface UpdateKeyRequest {
 
 export class APIKeyManagementService {
   /**
-   * Add a new API key to the unified platform_api_keys table
+   * Add a new API key to the unified youtube_api_keys table
    */
   static async addKey(request: AddKeyRequest): Promise<{ success: boolean; keyId?: string; error?: string }> {
     try {
-      // Check if key already exists in platform_api_keys
+      // Check if key already exists in youtube_api_keys
       const { data: existingKeys } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('id')
-        .eq('provider', request.provider)
         .eq('api_key', request.apiKey);
 
       if (existingKeys && existingKeys.length > 0) {
-        return { success: false, error: 'API key already exists for this provider in platform keys' };
+        return { success: false, error: 'API key already exists in youtube keys' };
       }
 
       const { data, error } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .insert({
-          provider: request.provider,
           api_key: request.apiKey,
           daily_quota_limit: request.dailyLimit || 10000,
           priority: request.priority || 5,
-          notes: request.notes || `Added via admin interface for ${request.provider}`,
-          source_module: request.sourceModule || 'Universal API Key Manager',
+          notes: request.notes || `Added via admin interface for YouTube`,
           status: 'active'
         })
         .select()
@@ -73,29 +70,29 @@ export class APIKeyManagementService {
 
       if (error) throw error;
 
-      console.log(`✅ Added new ${request.provider} API key to platform_api_keys table`);
+      console.log(`✅ Added new YouTube API key to youtube_api_keys table`);
 
       return { success: true, keyId: data.id };
     } catch (error: any) {
-      console.error('Error adding API key to platform_api_keys:', error);
+      console.error('Error adding API key to youtube_api_keys:', error);
       return { success: false, error: error?.message || 'Failed to add API key' };
     }
   }
 
   /**
-   * Update an existing API key (tries platform_api_keys first, then falls back to external_api_keys)
+   * Update an existing API key (tries youtube_api_keys first, then falls back to external_api_keys)
    */
   static async updateKey(keyId: string, request: UpdateKeyRequest): Promise<{ success: boolean; error?: string }> {
     try {
-      // Try updating in platform_api_keys first
+      // Try updating in youtube_api_keys first
       const { data: platformKey } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('id')
         .eq('id', keyId)
         .single();
 
       if (platformKey) {
-        // Update in platform_api_keys table
+        // Update in youtube_api_keys table
         const updates: any = {};
         if (request.status !== undefined) updates.status = request.status;
         if (request.dailyLimit !== undefined) updates.daily_quota_limit = request.dailyLimit;
@@ -103,12 +100,12 @@ export class APIKeyManagementService {
         if (request.notes !== undefined) updates.notes = request.notes;
         
         const { error } = await supabase
-          .from('platform_api_keys')
+          .from('youtube_api_keys')
           .update(updates)
           .eq('id', keyId);
 
         if (error) throw error;
-        console.log(`✅ Updated platform API key: ${keyId}`);
+        console.log(`✅ Updated YouTube API key: ${keyId}`);
       } else {
         // Fallback to external_api_keys table
         const { error } = await supabase
@@ -131,26 +128,26 @@ export class APIKeyManagementService {
   }
 
   /**
-   * Delete an API key (tries platform_api_keys first, then falls back to external_api_keys)
+   * Delete an API key (tries youtube_api_keys first, then falls back to external_api_keys)
    */
   static async deleteKey(keyId: string): Promise<{ success: boolean; error?: string }> {
     try {
-      // Try deleting from platform_api_keys first
+      // Try deleting from youtube_api_keys first
       const { data: platformKey } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('id')
         .eq('id', keyId)
         .single();
 
       if (platformKey) {
-        // Delete from platform_api_keys table
+        // Delete from youtube_api_keys table
         const { error } = await supabase
-          .from('platform_api_keys')
+          .from('youtube_api_keys')
           .delete()
           .eq('id', keyId);
 
         if (error) throw error;
-        console.log(`✅ Deleted platform API key: ${keyId}`);
+        console.log(`✅ Deleted YouTube API key: ${keyId}`);
       } else {
         // Fallback to external_api_keys table
         const { error } = await supabase
@@ -173,11 +170,11 @@ export class APIKeyManagementService {
   }
 
   /**
-   * Get all keys for a specific provider (combines platform_api_keys and legacy sources)
+   * Get all keys for a specific provider (combines youtube_api_keys and legacy sources)
    */
   static async getProviderKeys(provider: ApiProvider): Promise<APIKeyInfo[]> {
     try {
-      // Get keys from new platform_api_keys table
+      // Get keys from new youtube_api_keys table
       const platformKeysRaw = await ApiKeyService.getProviderKeys(provider);
       
       // Transform platform keys to match APIKeyInfo interface
@@ -205,7 +202,7 @@ export class APIKeyManagementService {
         index === self.findIndex(k => k.api_key === key.api_key && k.provider === key.provider)
       );
       
-      console.log(`📊 Retrieved ${uniqueKeys.length} total keys for ${provider} (${platformKeys.length} platform, ${legacyKeys.length} legacy)`);
+      console.log(`📊 Retrieved ${uniqueKeys.length} total keys for ${provider} (${platformKeys.length} youtube, ${legacyKeys.length} legacy)`);
       return uniqueKeys;
     } catch (error) {
       console.error(`Error fetching keys for ${provider}:`, error);
@@ -218,9 +215,9 @@ export class APIKeyManagementService {
    */
   static async getAllKeys(): Promise<APIKeyInfo[]> {
     try {
-      // Get from platform_api_keys
+      // Get from youtube_api_keys
       const { data: platformKeys, error: platformError } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
         .order('created_at', { ascending: false });
 

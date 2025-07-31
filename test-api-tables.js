@@ -29,25 +29,24 @@ async function testApiTables() {
       console.error('❌ Exception accessing youtube_api_keys:', err.message);
     }
     
-    // Test platform_api_keys table
-    console.log('\n📋 Testing platform_api_keys table...');
+    // Test platform_api_keys table (should not exist anymore)
+    console.log('\n📋 Testing platform_api_keys table (should be removed)...');
     try {
       const { data: platformKeys, error: platformError } = await supabase
         .from('platform_api_keys')
         .select('*')
-        .eq('provider', 'youtube')
         .limit(5);
       
       if (platformError) {
-        console.error('❌ Error accessing platform_api_keys:', platformError.message);
+        console.log('✅ platform_api_keys table does not exist (as expected)');
       } else {
-        console.log(`✅ Found ${platformKeys?.length || 0} YouTube keys in platform_api_keys`);
+        console.log(`⚠️ Found ${platformKeys?.length || 0} keys in platform_api_keys (should be migrated to youtube_api_keys)`);
         if (platformKeys && platformKeys.length > 0) {
           console.log('Sample platform_api_keys data:', JSON.stringify(platformKeys[0], null, 2));
         }
       }
     } catch (err) {
-      console.error('❌ Exception accessing platform_api_keys:', err.message);
+      console.log('✅ platform_api_keys table does not exist (as expected)');
     }
     
     // Test customers table for YouTube keys
@@ -75,10 +74,10 @@ async function testApiTables() {
     // Summary
     console.log('\n📊 SUMMARY:');
     console.log('- youtube_api_keys: Checked');
-    console.log('- platform_api_keys: Checked');
+    console.log('- platform_api_keys: Should not exist (migrated)');
     console.log('- customers.youtube_api_key: Checked');
     console.log('\n💡 RECOMMENDATION:');
-    console.log('All functions should use the SAME table for consistency!');
+    console.log('All functions should use youtube_api_keys table for consistency!');
     
   } catch (error) {
     console.error('❌ Error in test:', error);
