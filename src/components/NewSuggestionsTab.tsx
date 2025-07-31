@@ -22,13 +22,14 @@ import {
   Hash,
   TrendingUp,
   AlertCircle,
-  Info
+  Info,
+  PlayCircle
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { formatDistanceToNow } from 'date-fns';
-import { he } from 'date-fns/locale';
+import { enUS } from 'date-fns/locale';
 
 interface ArticlePreview {
   id: string;
@@ -428,107 +429,139 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
                 </div>
               </CardHeader>
 
-                                            {/* Card Content */}
+                                                           {/* Card Content */}
                <CardContent className="suggestion-card-content">
-                 {/* אזור עליון - תצוגה מקדימה */}
-                 <div className="suggestion-header-section">
-                   {/* Thumbnail */}
-                   {preview.youtube_thumbnail_url && (
-                     <div className="relative bg-gray-100 rounded-lg overflow-hidden">
-                       <img
-                         src={preview.youtube_thumbnail_url}
-                         alt={preview.video_title}
-                         className="suggestion-thumbnail"
-                         onError={(e) => {
-                           e.currentTarget.src = '/placeholder.svg';
-                         }}
-                       />
-                     </div>
-                   )}
+                 {/* Thumbnail */}
+                 {preview.youtube_thumbnail_url && (
+                   <div className="relative bg-gray-100 rounded-lg overflow-hidden mb-4">
+                     <img
+                       src={preview.youtube_thumbnail_url}
+                       alt={preview.video_title}
+                       className="suggestion-thumbnail"
+                       onError={(e) => {
+                         e.currentTarget.src = '/placeholder.svg';
+                       }}
+                     />
+                   </div>
+                 )}
+
+                 {/* Summary */}
+                 <p className="suggestion-summary text-gray-700 text-sm leading-relaxed mb-4">
+                   {preview.summary}
+                 </p>
+
+                 {/* Channel Information */}
+                 <div className="mb-4 space-y-2">
+                   <div className="flex items-center justify-between text-xs text-gray-600">
+                     <span className="font-medium">Channel:</span>
+                     <span>{preview.channel_name}</span>
+                   </div>
+                   
+                   <div className="flex items-center justify-between text-xs text-gray-600">
+                     <span className="font-medium">Video Duration:</span>
+                     <span>{preview.video_duration || 'N/A'}</span>
+                   </div>
+                   
+                   <div className="flex items-center justify-between text-xs text-gray-600">
+                     <span className="font-medium">Upload Date:</span>
+                     <span>{preview.youtube_upload_date ? new Date(preview.youtube_upload_date).toLocaleDateString() : 'N/A'}</span>
+                   </div>
+                   
+                   <div className="flex items-center justify-between text-xs text-gray-600">
+                     <span className="font-medium">Review Date:</span>
+                     <span>{new Date(preview.created_at).toLocaleDateString()}</span>
+                   </div>
+                   
+                   <div className="flex items-center justify-between text-xs text-gray-600">
+                     <span className="font-medium">Views:</span>
+                     <span>{preview.youtube_view_count?.toLocaleString() || 'N/A'}</span>
+                   </div>
                  </div>
 
-                 {/* אזור אמצעי - תקציר */}
-                 <div className="suggestion-summary-section">
-                   <p className="suggestion-summary">
-                     {preview.summary}
-                   </p>
-                 </div>
-
-                                                  {/* אזור תחתון - מידע משלים */}
-                 <div className="suggestion-details-section">
-                   {/* Metrics */}
-                   <div className="suggestion-metrics">
-                     <div className="text-center">
-                       <div className={`font-semibold ${getQualityColor(preview.content_quality_score || 7)}`}>
-                         {preview.content_quality_score || 7}/10
-                       </div>
-                       <div className="text-gray-500">איכות</div>
-                     </div>
-                     <div className="text-center">
-                       <div className={`font-semibold ${getEngagementColor(preview.engagement_potential || 6)}`}>
-                         {preview.engagement_potential || 6}/10
-                       </div>
-                       <div className="text-gray-500">פוטנציאל</div>
-                     </div>
-                     <div className="text-center">
-                       <div className="font-semibold text-blue-600">
-                         {preview.estimated_read_time || 5} דק'
-                       </div>
-                       <div className="text-gray-500">זמן קריאה</div>
-                     </div>
-                   </div>
-
-                   {/* Strategic Information */}
-                   <div className="suggestion-strategic-info">
-                     {/* Strategic Fit */}
-                     {preview.strategic_fit && (
-                       <div className="suggestion-strategic-item suggestion-strategic-fit">
-                         <div className="suggestion-strategic-label">Strategic Fit</div>
-                         <div className="suggestion-strategic-value">{preview.strategic_fit}</div>
-                       </div>
-                     )}
-
-                     {/* Strategic Value */}
-                     {preview.strategic_value && (
-                       <div className="suggestion-strategic-item suggestion-strategic-value-item">
-                         <div className="suggestion-strategic-label">Strategic Value</div>
-                         <div className="suggestion-strategic-value">{preview.strategic_value}</div>
-                       </div>
-                     )}
-
-                     {/* Script Summary */}
-                     <div className="suggestion-strategic-item suggestion-script-summary">
-                       <div className="suggestion-strategic-label">Script Summary</div>
-                       <div className="suggestion-strategic-value">{preview.summary}</div>
-                     </div>
-                   </div>
-
-                   {/* SEO Keywords */}
-                   {preview.seo_keywords && preview.seo_keywords.length > 0 && (
-                     <div className="suggestion-keywords flex flex-wrap gap-1">
-                       {preview.seo_keywords.slice(0, 3).map((keyword, index) => (
-                         <Badge key={index} variant="secondary" className="text-xs">
-                           {keyword}
-                         </Badge>
-                       ))}
-                       {preview.seo_keywords.length > 3 && (
-                         <Badge variant="outline" className="text-xs">
-                           +{preview.seo_keywords.length - 3} עוד
-                         </Badge>
-                       )}
+                 {/* Strategic Information */}
+                 <div className="mb-4 space-y-2">
+                   {preview.strategic_fit && (
+                     <div className="bg-blue-50 p-2 rounded border-l-2 border-blue-400">
+                       <div className="text-xs font-semibold text-blue-700 uppercase tracking-wide">Strategic Fit</div>
+                       <div className="text-xs text-blue-600 mt-1">{preview.strategic_fit}</div>
                      </div>
                    )}
-
-                   {/* Timestamp */}
-                   <div className="suggestion-timestamp flex items-center gap-2 text-xs text-gray-500">
-                     <Calendar className="h-3 w-3" />
-                     <span>
-                       {formatDistanceToNow(new Date(preview.created_at), { 
-                         addSuffix: true, 
-                         locale: he 
-                       })}
-                     </span>
+                   
+                   {preview.strategic_value && (
+                     <div className="bg-green-50 p-2 rounded border-l-2 border-green-400">
+                       <div className="text-xs font-semibold text-green-700 uppercase tracking-wide">Strategic Value</div>
+                       <div className="text-xs text-green-600 mt-1">{preview.strategic_value}</div>
+                     </div>
+                   )}
+                   
+                   <div className="bg-purple-50 p-2 rounded border-l-2 border-purple-400">
+                     <div className="text-xs font-semibold text-purple-700 uppercase tracking-wide">Script Summary</div>
+                     <div className="text-xs text-purple-600 mt-1">{preview.summary}</div>
                    </div>
+                 </div>
+
+                 {/* Metrics */}
+                 <div className="suggestion-metrics mb-4">
+                   <div className="text-center">
+                     <div className={`font-semibold ${getQualityColor(preview.content_quality_score || 7)}`}>
+                       {preview.content_quality_score || 7}/10
+                     </div>
+                     <div className="text-gray-500 text-xs">Quality</div>
+                   </div>
+                   <div className="text-center">
+                     <div className={`font-semibold ${getEngagementColor(preview.engagement_potential || 6)}`}>
+                       {preview.engagement_potential || 6}/10
+                     </div>
+                     <div className="text-gray-500 text-xs">Engagement</div>
+                   </div>
+                   <div className="text-center">
+                     <div className="font-semibold text-blue-600">
+                       {preview.estimated_read_time || 5} min
+                     </div>
+                     <div className="text-gray-500 text-xs">Read Time</div>
+                   </div>
+                 </div>
+
+                 {/* SEO Keywords */}
+                 {preview.seo_keywords && preview.seo_keywords.length > 0 && (
+                   <div className="suggestion-keywords flex flex-wrap gap-1 mb-4">
+                     {preview.seo_keywords.slice(0, 3).map((keyword, index) => (
+                       <Badge key={index} variant="secondary" className="text-xs">
+                         {keyword}
+                       </Badge>
+                     ))}
+                     {preview.seo_keywords.length > 3 && (
+                       <Badge variant="outline" className="text-xs">
+                         +{preview.seo_keywords.length - 3} more
+                       </Badge>
+                     )}
+                   </div>
+                 )}
+
+                 {/* YouTube Link */}
+                 {preview.video_url && (
+                   <div className="mb-4">
+                     <a 
+                       href={preview.video_url} 
+                       target="_blank" 
+                       rel="noopener noreferrer"
+                       className="flex items-center gap-2 text-blue-600 hover:text-blue-800 text-xs font-medium"
+                     >
+                       <PlayCircle className="h-4 w-4" />
+                       Watch on YouTube
+                     </a>
+                   </div>
+                 )}
+
+                 {/* Timestamp */}
+                 <div className="suggestion-timestamp flex items-center gap-2 text-xs text-gray-500">
+                   <Calendar className="h-3 w-3" />
+                   <span>
+                     {formatDistanceToNow(new Date(preview.created_at), { 
+                       addSuffix: true, 
+                       locale: enUS 
+                     })}
+                   </span>
                  </div>
 
                                  {/* Action Buttons */}
