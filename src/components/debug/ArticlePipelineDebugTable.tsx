@@ -1681,6 +1681,11 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                 })}
               </tr>
 
+              {/* Empty row for spacing */}
+              <tr>
+                <td colSpan={stages.length} className="py-1"></td>
+              </tr>
+              
               {/* Pipeline Triggers & Cron Jobs Row */}
               <tr className="border-b border-slate-600">
                 <td colSpan={stages.length} className={`text-center font-bold text-xs py-2 border-b border-slate-600 ${hasPipelineIssues() ? 'bg-red-500/20 border-red-500/30 text-red-200' : 'bg-green-500/20 border-green-500/30 text-green-200'}`}>
