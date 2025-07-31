@@ -85,7 +85,7 @@ export function SidebarNavigation() {
             </SidebarGroupLabel>
             <div className="group-data-[collapsible=icon]:group-hover/sidebar:block group-data-[collapsible=icon]:hidden transition-all duration-300">
               <p className="text-xs text-green-400 px-2 py-1 font-medium">
-                01/30 19:45 - Change Process Info text to English in Article Pipeline Debug Table - Cursor
+                01/30 19:55 - Add Process Info for all stages and color coding for recent changes in Article Pipeline Debug Table - Cursor
               </p>
             </div>
             <SidebarGroupContent>
