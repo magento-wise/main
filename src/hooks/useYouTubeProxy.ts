@@ -40,12 +40,11 @@ export const useYouTubeProxy = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Get API key from database using platform_api_keys table (standardized)
+  // Get API key from database using youtube_api_keys table
   const getApiKey = useCallback(async (): Promise<string> => {
     const { data: apiKeys, error: apiKeyError } = await supabase
-      .from('platform_api_keys')
+      .from('youtube_api_keys')
       .select('api_key')
-      .eq('provider', 'youtube')
       .eq('status', 'active')
       .ilike('api_key', 'AIza%')
       .order('priority', { ascending: true })

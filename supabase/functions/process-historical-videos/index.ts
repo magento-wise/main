@@ -63,9 +63,8 @@ serve(async (req) => {
     if (user_id) {
       console.log('🔍 Looking for user YouTube API key...');
       const { data: userApiKey, error: keyError } = await supabaseClient
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('api_key')
-        .eq('provider', 'youtube')
         .eq('user_id', user_id)
         .eq('status', 'active')
         .order('priority', { ascending: true })
