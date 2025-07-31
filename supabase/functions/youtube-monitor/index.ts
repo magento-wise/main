@@ -230,6 +230,79 @@ serve(async (req) => {
     console.log(`⚡ Trigger: ${trigger}, Scheduled: ${scheduledRun}`)
     console.log(`📝 Preview Mode: ${previewMode}, Manual: ${manual}, Force Latest: ${forceLatest}`)
 
+    // תיקון סדר המשתנים:
+    // Get user's customer record
+    let customer;
+    if (customerId) {
+      // For scheduled runs, we already have the customer ID
+      const { data: customerData, error: customerError } = await supabase
+        .from('customers')
+        .select('id, user_id')
+        .eq('id', customerId)
+        .single();
+      
+      if (customerError || !customerData) {
+        throw new Error(`Customer not found: ${customerError?.message || 'No customer record'}`);
+      }
+      customer = customerData;
+    } else {
+      // For manual runs, find customer by user ID
+      const { data: customerData, error: customerError } = await supabase
+        .from('customers')
+        .select('id, user_id')
+        .eq('user_id', userId)
+        .single();
+
+      if (customerError || !customerData) {
+        throw new Error(`Customer not found: ${customerError?.message || 'No customer record'}`);
+      }
+      customer = customerData;
+    }
+
+    // Get OpenAI API key - check user keys first, then owner config
+    let openaiApiKey = null;
+    const actualUserId = userId || customer.user_id;
+
+    // Try to get user's OpenAI API key first
+    const { data: userApiKey, error: userKeyError } = await supabase
+      .from('user_api_keys')
+      .select('api_key, is_valid')
+      .eq('user_id', actualUserId)
+      .eq('service', 'OpenAI')
+      .eq('is_valid', true)
+      .order('last_used_at', { ascending: false })
+      .limit(1)
+      .single();
+
+    if (userApiKey && userApiKey.is_valid) {
+      openaiApiKey = userApiKey.api_key;
+      console.log('✅ Using user OpenAI API key');
+    } else {
+      // Fallback to owner's API key
+      const { data: ownerApiKey, error: ownerKeyError } = await supabase
+        .from('user_api_keys')
+        .select('api_key, is_valid')
+        .eq('user_id', 'owner') // Assuming owner user ID
+        .eq('service', 'OpenAI')
+        .eq('is_valid', true)
+        .order('last_used_at', { ascending: false })
+        .limit(1)
+        .single();
+
+      if (ownerApiKey && ownerApiKey.is_valid) {
+        openaiApiKey = ownerApiKey.api_key;
+        console.log('✅ Using owner OpenAI API key');
+      } else {
+        // Final fallback to environment variable
+        openaiApiKey = Deno.env.get('OPENAI_API_KEY');
+        if (openaiApiKey) {
+          console.log('✅ Using environment OpenAI API key');
+        } else {
+          throw new Error('No valid OpenAI API key found');
+        }
+      }
+    }
+
     // Simple test response
     if (body.test) {
       console.log('🧪 Test mode - returning simple response')
