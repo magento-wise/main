@@ -10,6 +10,7 @@ import YouTubeDurationSettings from './youtube/YouTubeDurationSettings';
 import AutomatedRotationStatus from './youtube/AutomatedRotationStatus';
 import YouTubeKeyDetectionIssue from './youtube/YouTubeKeyDetectionIssue';
 import { YouTubeKeyFixer } from './youtube/YouTubeKeyFixer';
+import FunctionStatusCard from './youtube/FunctionStatusCard';
 
 const YouTubeSystem = () => {
   const [refreshTrigger, setRefreshTrigger] = React.useState(0);
@@ -20,6 +21,9 @@ const YouTubeSystem = () => {
 
   return (
     <div className="space-y-6">
+      {/* Deployed Functions Status - New Section */}
+      <FunctionStatusCard />
+
       {/* YouTube Key Detection Issue - New Section */}
       <YouTubeKeyDetectionIssue />
 
