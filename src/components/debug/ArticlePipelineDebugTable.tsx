@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Loader2, RefreshCw, AlertTriangle, CheckCircle, Clock, FileText, Send, Play, Edit, Eye, ChevronDown, ChevronRight, AlertCircle, Image, Upload, Download } from 'lucide-react';
+import { Loader2, RefreshCw, AlertTriangle, CheckCircle, Clock, FileText, Send, Play, Edit, Eye, ChevronDown, ChevronRight, AlertCircle, Image, Upload, Download, XCircle, Database, Search } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -15,6 +15,25 @@ interface ArticleData {
   table_name: string;
   content_length?: number;
   has_content?: boolean;
+  // Add validation fields
+  has_errors?: boolean;
+  error_messages?: string[];
+  missing_fields?: string[];
+  // Additional fields for previews
+  suggested_title?: string;
+  content?: string;
+  // Add relationship validation fields
+  relationship_errors?: RelationshipError[];
+}
+
+interface RelationshipError {
+  type: 'foreign_key' | 'data_integrity' | 'orphaned_record' | 'duplicate' | 'invalid_reference';
+  table: string;
+  field: string;
+  value: string;
+  expected_value?: string;
+  description: string;
+  severity: 'error' | 'warning' | 'info';
 }
 
 interface StageInfo {
@@ -26,14 +45,23 @@ interface StageInfo {
   bgColor: string;
 }
 
+interface ValidationResult {
+  isValid: boolean;
+  errors: string[];
+  missingFields: string[];
+}
+
 export const ArticlePipelineDebugTable: React.FC = () => {
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
+  const [isValidating, setIsValidating] = useState(false);
   const [lastChecked, setLastChecked] = useState(new Date());
   const [articlesByStage, setArticlesByStage] = useState<Record<string, ArticleData[]>>({});
   const [expandedStages, setExpandedStages] = useState<Record<string, boolean>>({});
   const [lastUpdateTimes, setLastUpdateTimes] = useState<Record<string, Date>>({});
   const [recentChanges, setRecentChanges] = useState<Record<string, boolean>>({});
+  const [validationErrors, setValidationErrors] = useState<Record<string, ValidationResult>>({});
+  const [relationshipErrors, setRelationshipErrors] = useState<RelationshipError[]>([]);
 
   const stages: StageInfo[] = [
     {
@@ -94,6 +122,307 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     }
   ];
 
+  // Validation function to check for data integrity issues
+  const validateArticleData = (article: any, stageName: string): ValidationResult => {
+    const errors: string[] = [];
+    const missingFields: string[] = [];
+
+    // Check for required fields
+    if (!article.id) missingFields.push('id');
+    if (!article.title && !article.suggested_title) missingFields.push('title');
+    if (!article.created_at) missingFields.push('created_at');
+
+    // Stage-specific validations
+    switch (stageName) {
+      case 'New Suggestions':
+        if (!article.status) missingFields.push('status');
+        if (article.status && !['pending', 'approved', 'generating'].includes(article.status)) {
+          errors.push(`Invalid status: ${article.status}`);
+        }
+        break;
+      
+      case 'Queued for Generation':
+        if (!article.workflow_stage) missingFields.push('workflow_stage');
+        if (article.workflow_stage !== 'queued_for_generation') {
+          errors.push(`Expected workflow_stage: queued_for_generation, got: ${article.workflow_stage}`);
+        }
+        break;
+      
+      case 'Generating Full Article':
+        if (!article.workflow_stage) missingFields.push('workflow_stage');
+        if (article.workflow_stage !== 'generating_full_article') {
+          errors.push(`Expected workflow_stage: generating_full_article, got: ${article.workflow_stage}`);
+        }
+        if (!article.content) {
+          errors.push('Missing content for generating stage');
+        }
+        break;
+      
+      case 'Awaiting Final Approval':
+        if (!article.workflow_stage) missingFields.push('workflow_stage');
+        if (article.workflow_stage !== 'awaiting_final_approval') {
+          errors.push(`Expected workflow_stage: awaiting_final_approval, got: ${article.workflow_stage}`);
+        }
+        if (!article.content) {
+          errors.push('Missing content for approval stage');
+        }
+        break;
+      
+      case 'Generating Banner':
+        if (!article.workflow_stage) missingFields.push('workflow_stage');
+        if (article.workflow_stage !== 'generating_banner') {
+          errors.push(`Expected workflow_stage: generating_banner, got: ${article.workflow_stage}`);
+        }
+        break;
+      
+      case 'Queued for Publishing':
+        if (!article.workflow_stage) missingFields.push('workflow_stage');
+        if (article.workflow_stage !== 'queued_for_publishing') {
+          errors.push(`Expected workflow_stage: queued_for_publishing, got: ${article.workflow_stage}`);
+        }
+        break;
+      
+      case 'Published':
+        if (!article.status) missingFields.push('status');
+        if (article.status !== 'published') {
+          errors.push(`Expected status: published, got: ${article.status}`);
+        }
+        break;
+    }
+
+    // Check for data type issues
+    if (article.created_at && isNaN(new Date(article.created_at).getTime())) {
+      errors.push('Invalid created_at date format');
+    }
+
+    // Check for empty or null content when it should exist
+    if (['Generating Full Article', 'Awaiting Final Approval'].includes(stageName)) {
+      if (!article.content || article.content.trim() === '') {
+        errors.push('Content is empty or missing');
+      }
+    }
+
+    return {
+      isValid: errors.length === 0 && missingFields.length === 0,
+      errors,
+      missingFields
+    };
+  };
+
+  // Comprehensive data relationship validation
+  const performComprehensiveValidation = async () => {
+    if (!user?.id) return;
+
+    setIsValidating(true);
+    const errors: RelationshipError[] = [];
+
+    try {
+      // Get customer_id for the current user
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('id, user_id')
+        .eq('user_id', user.id)
+        .single();
+
+      if (customerError) {
+        errors.push({
+          type: 'data_integrity',
+          table: 'customers',
+          field: 'user_id',
+          value: user.id,
+          description: `Customer record not found for user_id: ${user.id}`,
+          severity: 'error'
+        });
+      }
+
+      // Check article_previews relationships
+      const { data: previews, error: previewsError } = await supabase
+        .from('article_previews')
+        .select('id, user_id, suggested_title, status, created_at')
+        .eq('user_id', user.id);
+
+      if (previewsError) {
+        errors.push({
+          type: 'data_integrity',
+          table: 'article_previews',
+          field: 'user_id',
+          value: user.id,
+          description: `Error fetching previews: ${previewsError.message}`,
+          severity: 'error'
+        });
+      } else if (previews) {
+        // Check for orphaned previews (no corresponding article)
+        for (const preview of previews) {
+          if (preview.status === 'approved') {
+            const { data: article, error: articleError } = await supabase
+              .from('articles')
+              .select('id')
+              .eq('preview_id', preview.id)
+              .single();
+
+            if (!article && !articleError) {
+              errors.push({
+                type: 'orphaned_record',
+                table: 'article_previews',
+                field: 'id',
+                value: preview.id,
+                description: `Approved preview ${preview.id} has no corresponding article`,
+                severity: 'error'
+              });
+            }
+          }
+        }
+      }
+
+      // Check articles relationships
+      const { data: articles, error: articlesError } = await supabase
+        .from('articles')
+        .select('id, customer_id, title, workflow_stage, status, preview_id, content')
+        .eq('customer_id', customer?.id);
+
+      if (articlesError) {
+        errors.push({
+          type: 'data_integrity',
+          table: 'articles',
+          field: 'customer_id',
+          value: customer?.id || 'null',
+          description: `Error fetching articles: ${articlesError.message}`,
+          severity: 'error'
+        });
+      } else if (articles) {
+        // Check for articles with invalid customer_id
+        for (const article of articles) {
+          if (!article.customer_id) {
+            errors.push({
+              type: 'data_integrity',
+              table: 'articles',
+              field: 'customer_id',
+              value: 'null',
+              description: `Article ${article.id} has null customer_id`,
+              severity: 'error'
+            });
+          }
+
+          // Check for articles with preview_id but no corresponding preview
+          if (article.preview_id) {
+            const { data: preview, error: previewError } = await supabase
+              .from('article_previews')
+              .select('id')
+              .eq('id', article.preview_id)
+              .single();
+
+            if (!preview && !previewError) {
+              errors.push({
+                type: 'orphaned_record',
+                table: 'articles',
+                field: 'preview_id',
+                value: article.preview_id,
+                description: `Article ${article.id} references non-existent preview ${article.preview_id}`,
+                severity: 'error'
+              });
+            }
+          }
+
+          // Check for articles in wrong workflow stages
+          if (article.workflow_stage === 'generating_full_article' && !article.content) {
+            errors.push({
+              type: 'data_integrity',
+              table: 'articles',
+              field: 'content',
+              value: 'null',
+              description: `Article ${article.id} in generating stage but has no content`,
+              severity: 'error'
+            });
+          }
+
+          if (article.workflow_stage === 'awaiting_final_approval' && !article.content) {
+            errors.push({
+              type: 'data_integrity',
+              table: 'articles',
+              field: 'content',
+              value: 'null',
+              description: `Article ${article.id} in approval stage but has no content`,
+              severity: 'error'
+            });
+          }
+        }
+      }
+
+      // Check for duplicate records
+      const { data: allPreviews } = await supabase
+        .from('article_previews')
+        .select('suggested_title')
+        .eq('user_id', user.id);
+
+      if (allPreviews) {
+        const titleCounts: Record<string, number> = {};
+        allPreviews.forEach(preview => {
+          titleCounts[preview.suggested_title] = (titleCounts[preview.suggested_title] || 0) + 1;
+        });
+
+        const duplicates = Object.entries(titleCounts).filter(([_, count]) => count > 1);
+        if (duplicates.length > 0) {
+          errors.push({
+            type: 'duplicate',
+            table: 'article_previews',
+            field: 'suggested_title',
+            value: 'multiple',
+            description: `Found ${duplicates.length} duplicate preview titles`,
+            severity: 'warning'
+          });
+        }
+      }
+
+      // Check for articles with invalid workflow transitions
+      if (articles) {
+        for (const article of articles) {
+          if (article.status === 'published' && article.workflow_stage !== 'published') {
+            errors.push({
+              type: 'data_integrity',
+              table: 'articles',
+              field: 'workflow_stage',
+              value: article.workflow_stage,
+              expected_value: 'published',
+              description: `Article ${article.id} has status=published but workflow_stage=${article.workflow_stage}`,
+              severity: 'error'
+            });
+          }
+        }
+      }
+
+      setRelationshipErrors(errors);
+      
+      // Update articles with relationship errors
+      setArticlesByStage(prev => {
+        const updated = { ...prev };
+        Object.keys(updated).forEach(stageName => {
+          updated[stageName] = updated[stageName].map(article => ({
+            ...article,
+            relationship_errors: errors.filter(error => 
+              error.table === article.table_name && 
+              (error.field === 'id' ? error.value === article.id : true)
+            )
+          }));
+        });
+        return updated;
+      });
+
+    } catch (error) {
+      console.error('Error during comprehensive validation:', error);
+      errors.push({
+        type: 'data_integrity',
+        table: 'general',
+        field: 'validation',
+        value: 'error',
+        description: `Validation error: ${error}`,
+        severity: 'error'
+      });
+      setRelationshipErrors(errors);
+    } finally {
+      setIsValidating(false);
+    }
+  };
+
   const fetchAllArticles = async () => {
     if (!user?.id) return;
 
@@ -148,10 +477,11 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         console.error('Error fetching articles:', articlesError);
       }
 
-      // Process and categorize articles
+      // Process and categorize articles with validation
       const categorized: Record<string, ArticleData[]> = {};
+      const validationResults: Record<string, ValidationResult> = {};
 
-      // Add previews
+      // Add previews with validation
       if (previews) {
         console.log('🔍 Found previews:', previews.length);
         previews.forEach(preview => {
@@ -168,20 +498,30 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           
           if (!categorized[stage]) categorized[stage] = [];
           
-          categorized[stage].push({
+          const articleData: ArticleData = {
             ...preview,
             title: preview.suggested_title, // Use suggested_title as title
             workflow_stage: preview.status, // Map status to workflow_stage
             table_name: 'article_previews',
             content_length: 0,
             has_content: false
-          });
+          };
+
+          // Validate the data
+          const validation = validateArticleData(articleData, stage);
+          if (!validation.isValid) {
+            articleData.has_errors = true;
+            articleData.error_messages = validation.errors;
+            articleData.missing_fields = validation.missingFields;
+          }
+
+          categorized[stage].push(articleData);
         });
       } else {
         console.log('⚠️ No previews found');
       }
 
-      // Add articles
+      // Add articles with validation
       if (articles) {
         console.log('🔍 Found articles:', articles.length);
         articles.forEach(article => {
@@ -204,16 +544,27 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           
           if (!categorized[stage]) categorized[stage] = [];
           
-          categorized[stage].push({
+          const articleData: ArticleData = {
             ...article,
             table_name: 'articles',
             content_length: article.content?.length || 0,
             has_content: !!article.content
-          });
+          };
+
+          // Validate the data
+          const validation = validateArticleData(articleData, stage);
+          if (!validation.isValid) {
+            articleData.has_errors = true;
+            articleData.error_messages = validation.errors;
+            articleData.missing_fields = validation.missingFields;
+          }
+
+          categorized[stage].push(articleData);
         });
       }
 
       setArticlesByStage(categorized);
+      setValidationErrors(validationResults);
       
       // Check for recent changes in each stage
       Object.entries(categorized).forEach(([stageName, articles]) => {
@@ -553,6 +904,20 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             >
               <Download className="w-4 h-4" />
             </Button>
+            <Button 
+              onClick={performComprehensiveValidation} 
+              variant="outline" 
+              size="sm" 
+              className="border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/10"
+              title="Perform comprehensive data relationship validation"
+              disabled={isValidating}
+            >
+              {isValidating ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Database className="w-4 h-4" />
+              )}
+            </Button>
             <span className="text-xs text-slate-400">
               {lastChecked.toLocaleTimeString()}
             </span>
@@ -563,6 +928,54 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         <div className="text-sm text-slate-300 mb-4">
           Total Articles: {getTotalArticles()} • Updates every 10 seconds
         </div>
+
+        {/* Validation Summary */}
+        {(() => {
+          const totalErrors = Object.values(articlesByStage).flat().filter(article => article.has_errors).length;
+          const totalMissingFields = Object.values(articlesByStage).flat().filter(article => article.missing_fields && article.missing_fields.length > 0).length;
+          
+          if (totalErrors > 0 || totalMissingFields > 0) {
+            return (
+              <div className="mb-4 p-3 border border-red-500/30 bg-red-500/10 rounded-lg">
+                <div className="flex items-center gap-2 mb-2">
+                  <XCircle className="w-5 h-5 text-red-400" />
+                  <span className="text-red-400 font-bold">DATA VALIDATION ISSUES DETECTED</span>
+                </div>
+                <div className="text-red-300 text-sm">
+                  {totalErrors > 0 && <div>• {totalErrors} articles with data errors</div>}
+                  {totalMissingFields > 0 && <div>• {totalMissingFields} articles with missing fields</div>}
+                  <div className="text-red-400 font-medium mt-1">⚠️ These issues need to be fixed in the database</div>
+                </div>
+              </div>
+            );
+          }
+          return null;
+        })()}
+
+        {/* Relationship Validation Summary */}
+        {(() => {
+          const totalErrors = relationshipErrors.filter(error => error.severity === 'error').length;
+          const totalWarnings = relationshipErrors.filter(error => error.severity === 'warning').length;
+          const totalInfos = relationshipErrors.filter(error => error.severity === 'info').length;
+
+          if (totalErrors > 0 || totalWarnings > 0 || totalInfos > 0) {
+            return (
+              <div className="mb-4 p-3 border border-yellow-500/30 bg-yellow-500/10 rounded-lg">
+                <div className="flex items-center gap-2 mb-2">
+                  <AlertTriangle className="w-5 h-5 text-yellow-400" />
+                  <span className="text-yellow-400 font-bold">DATA RELATIONSHIP ISSUES DETECTED</span>
+                </div>
+                <div className="text-yellow-300 text-sm">
+                  {totalErrors > 0 && <div>• {totalErrors} critical relationship errors</div>}
+                  {totalWarnings > 0 && <div>• {totalWarnings} potential issues</div>}
+                  {totalInfos > 0 && <div>• {totalInfos} informational messages</div>}
+                  <div className="text-yellow-400 font-medium mt-1">⚠️ These issues need to be addressed</div>
+                </div>
+              </div>
+            );
+          }
+          return null;
+        })()}
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm border-collapse">
@@ -760,16 +1173,43 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                       <td key={stage.name} className={`p-2 text-center border ${recentChanges[stage.name] ? 'border-red-500 bg-red-500/10' : 'border-slate-700/50'}`}>
                         {article ? (
                           <div className="text-xs">
-                            <div className="text-white font-medium">
+                            <div className={`font-medium ${article.has_errors ? 'text-red-400' : 'text-white'}`}>
                               {index + 1}. {article.title}
                             </div>
-                            <div className="text-slate-400">
+                            <div className={`${article.has_errors ? 'text-red-300' : 'text-slate-400'}`}>
                               ID: {article.id}
                             </div>
-                            <div className="text-slate-500">
+                            <div className={`${article.has_errors ? 'text-red-300' : 'text-slate-500'}`}>
                               {formatTime(article.created_at)}
                               {article.has_content && ` • ${article.content_length} chars`}
                             </div>
+                            {article.has_errors && (
+                              <div className="text-red-400 text-xs mt-1 border border-red-500/30 bg-red-500/10 p-1 rounded">
+                                <XCircle className="w-3 h-3 inline-block mr-1" />
+                                <div className="font-bold">DATA ERRORS:</div>
+                                {article.error_messages?.map((error, idx) => (
+                                  <div key={idx} className="text-red-300">• {error}</div>
+                                ))}
+                              </div>
+                            )}
+                            {article.missing_fields && article.missing_fields.length > 0 && (
+                              <div className="text-yellow-400 text-xs mt-1 border border-yellow-500/30 bg-yellow-500/10 p-1 rounded">
+                                <AlertCircle className="w-3 h-3 inline-block mr-1" />
+                                <div className="font-bold">MISSING FIELDS:</div>
+                                {article.missing_fields.map((field, idx) => (
+                                  <div key={idx} className="text-yellow-300">• {field}</div>
+                                ))}
+                              </div>
+                            )}
+                            {article.relationship_errors && article.relationship_errors.length > 0 && (
+                              <div className="text-orange-400 text-xs mt-1 border border-yellow-500/30 bg-yellow-500/10 p-1 rounded">
+                                <AlertTriangle className="w-3 h-3 inline-block mr-1" />
+                                <div className="font-bold">RELATIONSHIP ERRORS:</div>
+                                {article.relationship_errors.map((error, idx) => (
+                                  <div key={idx} className="text-orange-300">• {error.description}</div>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         ) : (
                           <div className="text-slate-500 text-xs italic">

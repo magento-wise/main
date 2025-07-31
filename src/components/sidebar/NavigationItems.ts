@@ -197,7 +197,7 @@ export const openYouTubeItems = [
     badge: 'FIX'
   },
   {
-    title: 'System Monitor',
+    title: 'Youtube Monitor',
     url: '/system-monitor',
     icon: Monitor,
     description: 'Monitor YouTube processing and article generation'
