@@ -1312,10 +1312,26 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     try {
       console.log('🎬 Triggering YouTube monitoring from debug table...');
       
+      // Get customer ID for the current user
+      const { data: customer, error: customerError } = await supabase
+        .from('customers')
+        .select('id')
+        .eq('user_id', user?.id)
+        .single();
+
+      if (customerError || !customer) {
+        throw new Error('Customer not found. Please ensure you have a valid customer account.');
+      }
+
       const { data, error } = await supabase.functions.invoke('youtube-monitor', {
         body: { 
           timestamp: new Date().toISOString(),
-          trigger: 'manual_debug_table'
+          trigger: 'manual_debug_table',
+          customerId: customer.id,
+          userId: user?.id,
+          previewMode: true,
+          manual: true,
+          forceLatest: true
         }
       });
 
