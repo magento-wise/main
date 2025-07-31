@@ -111,7 +111,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
       // Fetch from article_previews table
       const { data: previews, error: previewsError } = await supabase
         .from('article_previews')
-        .select('id, suggested_title as title, status as workflow_stage, status, created_at')
+        .select('id, suggested_title, status as workflow_stage, status, created_at')
         .eq('user_id', user.id)
         .in('status', ['pending', 'awaiting_review', 'processing']);
 
@@ -142,6 +142,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           
           categorized[stage].push({
             ...preview,
+            title: preview.suggested_title, // Use suggested_title as title
             table_name: 'article_previews',
             content_length: 0,
             has_content: false
