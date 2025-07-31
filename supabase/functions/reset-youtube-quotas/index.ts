@@ -23,7 +23,7 @@ serve(async (req) => {
     console.log(`📝 Reason: ${reason}`)
     console.log(`🔑 Key IDs: ${keyIds?.length || 'all keys'}`)
 
-    let whereClause = supabase.from('youtube_api_keys').select('*')
+    let whereClause = supabase.from('platform_api_keys').select('*').eq('provider', 'youtube')
     
     // If specific key IDs provided, reset only those
     if (keyIds && keyIds.length > 0) {
@@ -34,7 +34,7 @@ serve(async (req) => {
     }
 
     // Get keys to reset
-    const { data: keysToReset, error: fetchError } = await whereClause.eq('is_active', true)
+    const { data: keysToReset, error: fetchError } = await whereClause.eq('status', 'active')
 
     if (fetchError) {
       throw new Error(`Failed to fetch keys: ${fetchError.message}`)
@@ -58,7 +58,7 @@ serve(async (req) => {
     // Reset daily quota and error counts for the selected keys
     const resetTime = new Date().toISOString()
     const { data: resetResults, error: resetError } = await supabase
-      .from('youtube_api_keys')
+      .from('platform_api_keys')
       .update({
         daily_quota_used: 0,
         error_count: 0,
@@ -79,7 +79,7 @@ serve(async (req) => {
     for (const key of keysToReset) {
       await supabase.from('audit_log').insert({
         action: 'youtube_quota_reset',
-        table_name: 'youtube_api_keys',
+        table_name: 'platform_api_keys',
         record_id: key.id,
         old_values: {
           daily_quota_used: key.daily_quota_used,
