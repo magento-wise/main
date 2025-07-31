@@ -103,12 +103,6 @@ export const ownerOnlyItems = [
     description: 'Email management and configuration'
   },
   {
-    title: 'System Monitor',
-    url: '/system-monitor',
-    icon: Monitor,
-    description: 'Monitor YouTube processing and article generation'
-  },
-  {
     title: 'Analytics',
     url: '/admin/analytics',
     icon: BarChart3,
@@ -201,6 +195,12 @@ export const openYouTubeItems = [
     icon: Bug,
     description: 'Test the YouTube API rotation fix implementation',
     badge: 'FIX'
+  },
+  {
+    title: 'System Monitor',
+    url: '/system-monitor',
+    icon: Monitor,
+    description: 'Monitor YouTube processing and article generation'
   },
 ];
 
