@@ -254,7 +254,21 @@ serve(async (req) => {
         .single();
 
       if (customerError || !customerData) {
-        throw new Error(`Customer not found: ${customerError?.message || 'No customer record'}`);
+        // Check if there are any customers at all
+        const { data: allCustomers, error: allCustomersError } = await supabase
+          .from('customers')
+          .select('id, user_id, email')
+          .limit(1);
+        
+        if (allCustomersError) {
+          throw new Error(`Database error: ${allCustomersError.message}`);
+        }
+        
+        if (!allCustomers || allCustomers.length === 0) {
+          throw new Error('No customers found in database. Please set up a customer account first. You can do this by:\n1. Going to the Admin Dashboard\n2. Adding a customer record\n3. Adding YouTube channels to monitor');
+        }
+        
+        throw new Error(`Customer not found for user ${userId}. Please ensure you have a valid customer account set up.`);
       }
       customer = customerData;
     }

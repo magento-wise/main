@@ -1361,7 +1361,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         errorMessage = error;
       }
       
-      alert(`Failed to trigger YouTube monitoring:\n\n${errorMessage}\n\nPlease check:\n1. You have active YouTube channels\n2. Your API keys are valid\n3. Your customer account is set up correctly`);
+      alert(`Failed to trigger YouTube monitoring:\n\n${errorMessage}\n\nPlease check:\n1. You have a customer account set up\n2. You have active YouTube channels\n3. Your API keys are valid\n4. Your customer account is properly configured\n\nIf no customers exist, you need to set up the system first.`);
     } finally {
       setIsTriggeringYouTube(false);
     }
