@@ -19,7 +19,7 @@ SET
     status = 'pending',
     updated_at = NOW()
 WHERE workflow_stage = 'queued_for_generation' 
-    AND status IN ('generating', 'failed', 'generation_failed');
+    AND status IN ('generating', 'failed');
 
 -- 3. Move articles with content to awaiting_final_approval
 UPDATE articles 

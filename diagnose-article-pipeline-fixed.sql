@@ -67,11 +67,10 @@ SELECT
 SELECT 
     'FAILED ARTICLES THAT NEED RESET' as info,
     COUNT(*) as failed_count,
-    COUNT(*) FILTER (WHERE status = 'generation_failed') as generation_failed,
     COUNT(*) FILTER (WHERE status = 'failed') as general_failed
 FROM articles 
 WHERE workflow_stage = 'generating_full_article' 
-    AND status IN ('failed', 'generation_failed');
+    AND status IN ('failed');
 
 -- 8. Show sample of stuck articles for manual inspection
 SELECT 

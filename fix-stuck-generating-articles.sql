@@ -38,7 +38,7 @@ SET
     workflow_stage = 'queued_for_generation',
     status = 'pending'
 WHERE workflow_stage = 'generating_full_article' 
-    AND status IN ('failed', 'generation_failed');
+    AND status IN ('failed');
 
 -- 5. Check the results
 SELECT 
