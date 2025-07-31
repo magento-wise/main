@@ -671,7 +671,14 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                                 <div className="text-slate-400 font-medium">Process:</div>
                                 <div className="text-slate-500 text-xs space-y-1">
                                   {processInfo.process.map((step, idx) => (
-                                    <div key={idx}>{step}</div>
+                                    <div key={idx}>
+                                      {step}
+                                      {recentChanges[stage.name] && lastUpdateTimes[stage.name] && (
+                                        <span className="text-green-400 font-bold ml-1">
+                                          ({formatDateTime(lastUpdateTimes[stage.name].toISOString())})
+                                        </span>
+                                      )}
+                                    </div>
                                   ))}
                                 </div>
                               </div>
