@@ -340,14 +340,7 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
            {/* Content Grid */}
            {!isLoading && previews.length > 0 && (
              <div className="w-full">
-               <div className="grid gap-x-6 gap-y-8 auto-rows-fr" 
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(auto-fill, 320px)',
-                      justifyContent: 'center',
-                      width: '100%',
-                      maxWidth: 'none'
-                    }}>
+               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 4xl:grid-cols-7 5xl:grid-cols-8 gap-6">
               {previews.map((preview) => {
                 const isProcessing = processingIds.has(preview.id);
                 const isCompleted = completedIds.has(preview.id);
@@ -357,11 +350,6 @@ const NewSuggestionsContent: React.FC<NewSuggestionsContentProps> = ({ viewMode 
                                      <Card 
                      key={preview.id} 
                      className="w-full h-fit border border-[#2C2F38] bg-[#1A1D26] hover:border-[#3B82F6] transition-all duration-300 shadow-lg hover:shadow-xl"
-                     style={{
-                       width: '320px',
-                       maxWidth: '320px',
-                       minWidth: '320px'
-                     }}
                    >
                     <CardHeader>
                       {/* Processing indicator overlay */}
