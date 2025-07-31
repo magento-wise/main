@@ -1369,7 +1369,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                     <span className="text-green-400 font-bold">DATA DEBUG SUMMARY</span>
                   </div>
                   <div className="text-green-300 text-xs">
-                    Total Articles: {getTotalArticles()} • Updates every 1 minute
+                    Total Articles: {getTotalArticles()} • Updates every 1 minute • {new Date().toLocaleTimeString()}
                   </div>
                 </div>
                 {showDebugSummary && (
