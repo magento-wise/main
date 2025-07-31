@@ -81,6 +81,7 @@ import ArticleCountInvestigation from "./pages/ArticleCountInvestigation";
 import UserArticlesOverview from "./pages/UserArticlesOverview";
 import FixAccess from "./pages/FixAccess";
 import { ManualArticleGenerator } from "./components/debug/ManualArticleGenerator";
+import DeveloperTools from "./pages/DeveloperTools";
 
 const queryClient = new QueryClient(); // Build restart
 
@@ -212,6 +213,7 @@ const AppContent = () => {
               
               <Route path="/social-media" element={<SocialMedia />} />
               <Route path="/dev-tools" element={<DevTools />} />
+              <Route path="/dev-tools/*" element={<DeveloperTools />} />
               <Route path="/dev-debug-dashboard" element={<DevDebugDashboard />} />
               <Route path="/dev-tools/onboarding" element={<OnBoarding />} />
               <Route path="/dev-tools/youtube-diagnostics" element={<YouTubeDiagnostics />} />
