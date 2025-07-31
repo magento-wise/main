@@ -71,7 +71,7 @@ const ArticleWorkflowCard: React.FC<ArticleWorkflowCardProps> = ({
               .from('article_banners')
               .select('*')
               .eq('article_id', article.id)
-              .eq('customer_id', customer.id)
+              .eq('user_id', userId)
               .order('created_at', { ascending: false });
             
             if (!error && banners) {
@@ -147,7 +147,7 @@ const ArticleWorkflowCard: React.FC<ArticleWorkflowCardProps> = ({
                 .from('article_banners')
                 .select('*')
                 .eq('article_id', article.id)
-                .eq('customer_id', customer.id)
+                .eq('user_id', userId)
                 .eq('generation_status', 'completed')
                 .order('created_at', { ascending: false });
                 

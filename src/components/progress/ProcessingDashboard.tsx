@@ -95,7 +95,7 @@ const ProcessingDashboard: React.FC = () => {
       const { data: existingArticles, error } = await supabase
         .from('articles')
         .select('id, status, source_video_id')
-        .eq('customer_id', customer.id)
+        .eq('user_id', user.id)
         .eq('source_video_id', sourceVideoId)
         .in('status', ['approved', 'rejected']);
 
@@ -147,7 +147,7 @@ const ProcessingDashboard: React.FC = () => {
             video_id,
             preview_id
           `)
-          .eq('customer_id', customer.id)
+          .eq('user_id', user.id)
           .order('created_at', { ascending: false }),
         
         // Get only pending previews for processing

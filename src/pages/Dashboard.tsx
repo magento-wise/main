@@ -103,11 +103,11 @@ const Dashboard = () => {
               supabase
                 .from('articles')
                 .select('status, created_at, published_at')
-                .eq('customer_id', customer.id),
+                .eq('user_id', user.id),
               supabase
                 .from('articles')
                 .select('published_at')
-                .eq('customer_id', customer.id)
+                .eq('user_id', user.id)
                 .eq('status', 'published')
                 .order('published_at', { ascending: false }),
               supabase

@@ -43,7 +43,7 @@ const ArticlePipelineContent = () => {
       const { data: articlesData, error: articlesError } = await supabase
         .from('articles')
         .select('id, title, status, workflow_stage, created_at, customer_id')
-        .eq('customer_id', customer.id)
+        .eq('user_id', user.id)
         .in('workflow_stage', ['queued_for_generation', 'generating_full_article', 'awaiting_final_approval'])
         .order('created_at', { ascending: false });
 
