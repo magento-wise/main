@@ -21,6 +21,7 @@ interface ArticleData {
 interface StageInfo {
   name: string;
   table_name: string;
+  field_name: string;
   icon: React.ElementType;
   color: string;
   bgColor: string;
@@ -36,6 +37,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     {
       name: 'New Suggestions',
       table_name: 'article_previews',
+      field_name: 'status = pending',
       icon: FileText,
       color: 'text-blue-400',
       bgColor: 'bg-blue-500/10'
@@ -43,6 +45,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     {
       name: 'Queued for Generation',
       table_name: 'articles',
+      field_name: 'workflow_stage = queued_for_generation',
       icon: Clock,
       color: 'text-yellow-400',
       bgColor: 'bg-yellow-500/10'
@@ -50,6 +53,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     {
       name: 'Generating Full Article',
       table_name: 'articles',
+      field_name: 'workflow_stage = generating_full_article',
       icon: Play,
       color: 'text-purple-400',
       bgColor: 'bg-purple-500/10'
@@ -57,6 +61,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     {
       name: 'Awaiting Final Approval',
       table_name: 'articles',
+      field_name: 'workflow_stage = awaiting_final_approval',
       icon: Edit,
       color: 'text-orange-400',
       bgColor: 'bg-orange-500/10'
@@ -64,6 +69,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     {
       name: 'Generating Banner',
       table_name: 'articles',
+      field_name: 'workflow_stage = generating_banner',
       icon: Eye,
       color: 'text-pink-400',
       bgColor: 'bg-pink-500/10'
@@ -71,6 +77,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     {
       name: 'Queued for Publishing',
       table_name: 'articles',
+      field_name: 'workflow_stage = queued_for_publishing',
       icon: Send,
       color: 'text-indigo-400',
       bgColor: 'bg-indigo-500/10'
@@ -78,6 +85,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     {
       name: 'Published',
       table_name: 'articles',
+      field_name: 'status = published',
       icon: CheckCircle,
       color: 'text-green-400',
       bgColor: 'bg-green-500/10'
@@ -226,6 +234,9 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                         </Badge>
                         <div className="text-slate-400 font-mono text-xs">
                           {stage.table_name}
+                        </div>
+                        <div className="text-slate-500 font-mono text-xs">
+                          {stage.field_name}
                         </div>
                       </div>
                     </th>
