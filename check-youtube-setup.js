@@ -1,8 +1,8 @@
 // Check YouTube Setup
 // This script checks if YouTube monitoring is properly configured
 
-const SUPABASE_URL = 'https://vlqrmcmgcspcpwubvhwi.supabase.co';
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'your-anon-key';
+const SUPABASE_URL = 'https://kwouztrxlpqynyzsxutq.supabase.co';
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt3b3V6dHJ4bHBxeW55enN4dXRxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDg5MzM4NDgsImV4cCI6MjA2NDUwOTg0OH0.YjAWntwbSwKy4ooJOUGRiKhiXfAXqLdmCLYHW2Ym4CY';
 
 async function checkYouTubeChannels() {
   console.log('🔍 Checking YouTube channels configuration...');
