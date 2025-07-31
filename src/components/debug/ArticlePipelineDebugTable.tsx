@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Loader2, RefreshCw, AlertTriangle, CheckCircle, Clock, FileText, Send, Play, Edit, Eye, ChevronDown, ChevronRight, AlertCircle, Image, Upload, Download, XCircle, Database, Search, Youtube } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { ActiveCountdownTimer } from '@/components/ui/ActiveCountdownTimer';
 
 
 interface ArticleData {
@@ -73,6 +74,15 @@ export const ArticlePipelineDebugTable: React.FC = () => {
   const [currentTime, setCurrentTime] = useState(new Date()); // For live timer updates
   const [isTriggeringYouTube, setIsTriggeringYouTube] = useState(false); // For YouTube monitoring trigger
   const [isTriggeringGeneration, setIsTriggeringGeneration] = useState(false); // For Queued for Generation trigger
+
+  // Update current time every second for live countdown timers
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
   
   // Check if there are any issues that require showing the triggers row
   const hasPipelineIssues = () => {
@@ -2097,32 +2107,11 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                                   <div className="font-medium">{job.name}</div>
                                   <div className="text-xs opacity-75">Schedule: {job.schedule}</div>
                                   <div className="text-xs opacity-75">
-                                    <div>Last: {(() => {
-                                      const diffInSeconds = Math.floor((currentTime.getTime() - job.lastRun.getTime()) / 1000);
-                                      if (diffInSeconds < 60) return `${diffInSeconds}s ago`;
-                                      if (diffInSeconds < 3600) {
-                                        const minutes = Math.floor(diffInSeconds / 60);
-                                        const seconds = diffInSeconds % 60;
-                                        return `${minutes}:${seconds.toString().padStart(2, '0')} ago`;
-                                      }
-                                      const hours = Math.floor(diffInSeconds / 3600);
-                                      const minutes = Math.floor((diffInSeconds % 3600) / 60);
-                                      return `${hours}:${minutes.toString().padStart(2, '0')}:${(diffInSeconds % 60).toString().padStart(2, '0')} ago`;
-                                    })()}</div>
-                                    <div>Next: {(() => {
-                                      const diffInSeconds = Math.floor((job.nextRun.getTime() - currentTime.getTime()) / 1000);
-                                      if (diffInSeconds <= 0) return 'Now';
-                                      if (diffInSeconds < 60) return `in ${diffInSeconds}s`;
-                                      if (diffInSeconds < 3600) {
-                                        const minutes = Math.floor(diffInSeconds / 60);
-                                        const seconds = diffInSeconds % 60;
-                                        return `in ${minutes}:${seconds.toString().padStart(2, '0')}`;
-                                      }
-                                      const hours = Math.floor(diffInSeconds / 3600);
-                                      const minutes = Math.floor((diffInSeconds % 3600) / 60);
-                                      return `in ${hours}:${minutes.toString().padStart(2, '0')}:${(diffInSeconds % 60).toString().padStart(2, '0')}`;
-                                    })()}</div>
-                                    <div className="text-green-400 text-xs">🕐 Live</div>
+                                    <ActiveCountdownTimer 
+                                      lastRun={job.lastRun}
+                                      nextRun={job.nextRun}
+                                      className="text-xs"
+                                    />
                                   </div>
                                   
                                   {/* Reset Cron Job Button */}
