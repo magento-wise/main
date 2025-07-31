@@ -180,6 +180,10 @@ export const ArticlePipelineDebugTable: React.FC = () => {
     return Object.values(articlesByStage).reduce((total, articles) => total + articles.length, 0);
   };
 
+  const getMaxArticlesCount = () => {
+    return Math.max(...stages.map(stage => (articlesByStage[stage.name] || []).length), 1);
+  };
+
   return (
     <Card className="bg-slate-800 border-slate-700">
       <CardHeader>
@@ -205,52 +209,63 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-600">
-                <th className="text-left p-2 text-slate-300 font-medium">Stage Name</th>
-                <th className="text-left p-2 text-slate-300 font-medium">Table Name</th>
-                <th className="text-left p-2 text-slate-300 font-medium">Articles</th>
-              </tr>
-            </thead>
-            <tbody>
-              {stages.map((stage) => {
-                const articles = articlesByStage[stage.name] || [];
-                const Icon = stage.icon;
-                
-                return (
-                  <tr key={stage.name} className="border-b border-slate-700/50">
-                    <td className="p-2">
-                      <div className="flex items-center gap-2">
-                        <Icon className={`w-4 h-4 ${stage.color}`} />
-                        <span className="text-white">{stage.name}</span>
+                {/* Header row with stage names */}
+                {stages.map((stage) => {
+                  const articles = articlesByStage[stage.name] || [];
+                  const Icon = stage.icon;
+                  
+                  return (
+                    <th key={stage.name} className="p-2 text-center">
+                      <div className="flex flex-col items-center gap-2">
+                        <div className="flex items-center gap-2">
+                          <Icon className={`w-4 h-4 ${stage.color}`} />
+                          <span className="text-white font-medium">{stage.name}</span>
+                        </div>
                         <Badge className={`${stage.bgColor} ${stage.color} border-0`}>
                           {articles.length}
                         </Badge>
+                        <div className="text-slate-400 font-mono text-xs">
+                          {stage.table_name}
+                        </div>
                       </div>
-                    </td>
-                    <td className="p-2 text-slate-400 font-mono text-xs">
-                      {stage.table_name}
-                    </td>
-                    <td className="p-2">
-                      <div className="space-y-1">
-                        {articles.length === 0 ? (
-                          <div className="text-slate-500 text-xs italic">No articles</div>
-                        ) : (
-                          articles.map((article, index) => (
-                            <div key={article.id} className="text-xs">
-                              <div className="text-white">
-                                {index + 1}. {article.title}
-                              </div>
-                              <div className="text-slate-400">
-                                ID: {article.id} • {formatTime(article.created_at)}
-                                {article.has_content && ` • ${article.content_length} chars`}
-                              </div>
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {/* Article rows - each row represents an article index */}
+              {Array.from({ length: getMaxArticlesCount() }, (_, index) => (
+                <tr key={index} className="border-b border-slate-700/50">
+                  {stages.map((stage) => {
+                    const articles = articlesByStage[stage.name] || [];
+                    const article = articles[index];
+                    
+                    return (
+                      <td key={stage.name} className="p-2 text-center">
+                        {article ? (
+                          <div className="text-xs">
+                            <div className="text-white font-medium">
+                              {index + 1}. {article.title}
                             </div>
-                          ))
+                            <div className="text-slate-400">
+                              ID: {article.id}
+                            </div>
+                            <div className="text-slate-500">
+                              {formatTime(article.created_at)}
+                              {article.has_content && ` • ${article.content_length} chars`}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="text-slate-500 text-xs italic">
+                            -
+                          </div>
                         )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
