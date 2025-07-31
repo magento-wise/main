@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import './NewSuggestionsTab.css';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -298,9 +299,9 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
         </div>
       </div>
 
-      {/* Filters and Search */}
-      <div className="bg-white rounded-lg border border-gray-200 p-4">
-        <div className="flex flex-col lg:flex-row gap-4">
+             {/* Filters and Search */}
+       <div className="bg-white rounded-lg border border-gray-200 p-4">
+         <div className="flex flex-col md:flex-row gap-4">
           {/* Search */}
           <div className="flex-1">
             <input
@@ -312,8 +313,8 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
             />
           </div>
 
-          {/* Filters */}
-          <div className="flex gap-2">
+                     {/* Filters */}
+           <div className="flex flex-wrap gap-2">
             <select
               value={selectedFilter}
               onChange={(e) => setSelectedFilter(e.target.value as any)}
@@ -339,8 +340,9 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
         </div>
       </div>
 
-      {/* Content Cards */}
-      {filteredAndSortedPreviews.length === 0 ? (
+             {/* Content Cards */}
+       <div className="w-full overflow-hidden">
+         {filteredAndSortedPreviews.length === 0 ? (
         <div className="text-center py-12">
           <div className="mx-auto w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
             <Info className="h-8 w-8 text-gray-400" />
@@ -349,14 +351,14 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
           <p className="text-gray-600">לא נמצאו הצעות חדשות לבדיקה כרגע</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-          {filteredAndSortedPreviews.map((preview) => (
-            <Card key={preview.id} className="overflow-hidden hover:shadow-lg transition-shadow duration-200">
+                 <div className="suggestions-grid">
+           {filteredAndSortedPreviews.map((preview) => (
+             <Card key={preview.id} className="suggestion-card">
               {/* Card Header */}
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
-                                         <CardTitle className="text-lg font-semibold text-gray-900 line-clamp-2 mb-2">
+                                         <CardTitle className="suggestion-title text-lg font-semibold text-gray-900 mb-2">
                        {preview.video_title}
                      </CardTitle>
                     <div className="flex items-center gap-2 text-sm text-gray-600">
@@ -370,15 +372,15 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
                 </div>
               </CardHeader>
 
-              {/* Card Content */}
-              <CardContent className="space-y-4">
+                             {/* Card Content */}
+               <CardContent className="suggestion-card-content">
                                  {/* Thumbnail */}
                  {preview.youtube_thumbnail_url && (
-                   <div className="relative aspect-video bg-gray-100 rounded-lg overflow-hidden">
+                   <div className="relative bg-gray-100 rounded-lg overflow-hidden">
                      <img
                        src={preview.youtube_thumbnail_url}
                        alt={preview.video_title}
-                       className="w-full h-full object-cover"
+                       className="suggestion-thumbnail"
                        onError={(e) => {
                          e.currentTarget.src = '/placeholder.svg';
                        }}
@@ -386,13 +388,13 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
                    </div>
                  )}
 
-                {/* Summary */}
-                <p className="text-gray-700 text-sm line-clamp-3 leading-relaxed">
-                  {preview.summary}
-                </p>
+                                 {/* Summary */}
+                 <p className="suggestion-summary text-gray-700 text-sm leading-relaxed">
+                   {preview.summary}
+                 </p>
 
                                  {/* Metrics */}
-                 <div className="grid grid-cols-3 gap-3 text-xs">
+                 <div className="suggestion-metrics">
                    <div className="text-center">
                      <div className={`font-semibold ${getQualityColor(preview.content_quality_score || 7)}`}>
                        {preview.content_quality_score || 7}/10
@@ -413,9 +415,9 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
                    </div>
                  </div>
 
-                {/* SEO Keywords */}
-                {preview.seo_keywords && preview.seo_keywords.length > 0 && (
-                  <div className="flex flex-wrap gap-1">
+                                 {/* SEO Keywords */}
+                 {preview.seo_keywords && preview.seo_keywords.length > 0 && (
+                   <div className="suggestion-keywords flex flex-wrap gap-1">
                     {preview.seo_keywords.slice(0, 3).map((keyword, index) => (
                       <Badge key={index} variant="secondary" className="text-xs">
                         {keyword}
@@ -429,19 +431,19 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
                   </div>
                 )}
 
-                {/* Timestamp */}
-                <div className="flex items-center gap-2 text-xs text-gray-500">
-                  <Calendar className="h-3 w-3" />
-                  <span>
-                    {formatDistanceToNow(new Date(preview.created_at), { 
-                      addSuffix: true, 
-                      locale: he 
-                    })}
-                  </span>
-                </div>
+                                 {/* Timestamp */}
+                 <div className="suggestion-timestamp flex items-center gap-2 text-xs text-gray-500">
+                   <Calendar className="h-3 w-3" />
+                   <span>
+                     {formatDistanceToNow(new Date(preview.created_at), { 
+                       addSuffix: true, 
+                       locale: he 
+                     })}
+                   </span>
+                 </div>
 
-                {/* Action Buttons */}
-                <div className="flex gap-2 pt-2">
+                                 {/* Action Buttons */}
+                 <div className="suggestion-actions flex gap-2">
                   <Button
                     size="sm"
                     onClick={() => handleApprove(preview.id)}
@@ -469,9 +471,10 @@ export const NewSuggestionsTab: React.FC<NewSuggestionsTabProps> = ({ viewMode =
                 </div>
               </CardContent>
             </Card>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
+                     ))}
+         </div>
+       )}
+       </div>
+     </div>
+   );
+ };

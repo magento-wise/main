@@ -1,0 +1,124 @@
+/* NewSuggestionsTab.css - עיצוב מותאם לכרטיסי הצעות חדשות */
+
+/* גריד יציב עם גובה אחיד */
+.suggestions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1rem;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* כרטיס עם גובה אחיד */
+.suggestion-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 400px;
+  max-height: 500px;
+  transition: all 0.2s ease-in-out;
+}
+
+/* תוכן הכרטיס */
+.suggestion-card-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  height: 100%;
+}
+
+/* סיכום עם גובה מותאם */
+.suggestion-summary {
+  flex: 1;
+  min-height: 60px;
+  max-height: 80px;
+  overflow: hidden;
+}
+
+/* כפתורי פעולה בתחתית */
+.suggestion-actions {
+  margin-top: auto;
+  padding-top: 1rem;
+}
+
+/* תמונה ממוזערת עם יחס קבוע */
+.suggestion-thumbnail {
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  width: 100%;
+  height: auto;
+}
+
+/* מדדים עם גובה קבוע */
+.suggestion-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  height: 60px;
+  align-items: center;
+}
+
+/* מילות מפתח עם גובה מותאם */
+.suggestion-keywords {
+  min-height: 32px;
+  max-height: 48px;
+  overflow: hidden;
+}
+
+/* רספונסיביות */
+@media (max-width: 768px) {
+  .suggestions-grid {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+  
+  .suggestion-card {
+    min-height: 350px;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .suggestions-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1025px) and (max-width: 1440px) {
+  .suggestions-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 1441px) {
+  .suggestions-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* אנימציות חלקות */
+.suggestion-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+
+/* מניעת קפיצות */
+.suggestion-card * {
+  box-sizing: border-box;
+}
+
+/* גובה מותאם לכותרת */
+.suggestion-title {
+  min-height: 48px;
+  max-height: 64px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* גובה מותאם לתאריך */
+.suggestion-timestamp {
+  height: 20px;
+  display: flex;
+  align-items: center;
+} 
