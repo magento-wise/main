@@ -265,6 +265,69 @@ export type Database = {
         }
         Relationships: []
       }
+      anthropic_api_keys: {
+        Row: {
+          api_key: string
+          created_at: string | null
+          daily_quota_limit: number | null
+          daily_quota_used: number | null
+          error_count: number | null
+          id: string
+          is_active: boolean | null
+          last_checked_at: string | null
+          last_used_at: string | null
+          max_tokens: number | null
+          model_preference: string | null
+          notes: string | null
+          project_id: string | null
+          status: string | null
+          temperature: number | null
+          updated_at: string | null
+          usage_count: number | null
+          user_id: string | null
+        }
+        Insert: {
+          api_key: string
+          created_at?: string | null
+          daily_quota_limit?: number | null
+          daily_quota_used?: number | null
+          error_count?: number | null
+          id?: string
+          is_active?: boolean | null
+          last_checked_at?: string | null
+          last_used_at?: string | null
+          max_tokens?: number | null
+          model_preference?: string | null
+          notes?: string | null
+          project_id?: string | null
+          status?: string | null
+          temperature?: number | null
+          updated_at?: string | null
+          usage_count?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          api_key?: string
+          created_at?: string | null
+          daily_quota_limit?: number | null
+          daily_quota_used?: number | null
+          error_count?: number | null
+          id?: string
+          is_active?: boolean | null
+          last_checked_at?: string | null
+          last_used_at?: string | null
+          max_tokens?: number | null
+          model_preference?: string | null
+          notes?: string | null
+          project_id?: string | null
+          status?: string | null
+          temperature?: number | null
+          updated_at?: string | null
+          usage_count?: number | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       api_key_rotation_log: {
         Row: {
           from_key_id: string | null
@@ -462,7 +525,6 @@ export type Database = {
           client_feedback: string | null
           created_at: string
           customer_id: string
-          featured_image_url: string | null
           generation_article_id: string | null
           id: string
           moved_to_generation_at: string | null
@@ -494,7 +556,6 @@ export type Database = {
           client_feedback?: string | null
           created_at?: string
           customer_id: string
-          featured_image_url?: string | null
           generation_article_id?: string | null
           id?: string
           moved_to_generation_at?: string | null
@@ -526,7 +587,6 @@ export type Database = {
           client_feedback?: string | null
           created_at?: string
           customer_id?: string
-          featured_image_url?: string | null
           generation_article_id?: string | null
           id?: string
           moved_to_generation_at?: string | null
@@ -1517,6 +1577,57 @@ export type Database = {
         }
         Relationships: []
       }
+      google_api_keys: {
+        Row: {
+          api_key: string
+          created_at: string
+          daily_quota_limit: number
+          daily_quota_used: number
+          error_count: number
+          id: string
+          last_checked_at: string | null
+          last_used_at: string | null
+          model_preference: string | null
+          notes: string | null
+          project_id: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          api_key: string
+          created_at?: string
+          daily_quota_limit?: number
+          daily_quota_used?: number
+          error_count?: number
+          id?: string
+          last_checked_at?: string | null
+          last_used_at?: string | null
+          model_preference?: string | null
+          notes?: string | null
+          project_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          api_key?: string
+          created_at?: string
+          daily_quota_limit?: number
+          daily_quota_used?: number
+          error_count?: number
+          id?: string
+          last_checked_at?: string | null
+          last_used_at?: string | null
+          model_preference?: string | null
+          notes?: string | null
+          project_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       historical_processing_log: {
         Row: {
           channel_id: string
@@ -1705,6 +1816,75 @@ export type Database = {
           },
         ]
       }
+      openai_api_keys: {
+        Row: {
+          api_key: string
+          created_at: string | null
+          daily_quota_limit: number | null
+          daily_quota_used: number | null
+          error_count: number | null
+          id: string
+          is_active: boolean | null
+          last_checked_at: string | null
+          last_used_at: string | null
+          max_tokens: number | null
+          model_preference: string | null
+          monthly_quota_limit: number | null
+          monthly_quota_used: number | null
+          notes: string | null
+          organization_id: string | null
+          status: string | null
+          temperature: number | null
+          updated_at: string | null
+          usage_count: number | null
+          user_id: string | null
+        }
+        Insert: {
+          api_key: string
+          created_at?: string | null
+          daily_quota_limit?: number | null
+          daily_quota_used?: number | null
+          error_count?: number | null
+          id?: string
+          is_active?: boolean | null
+          last_checked_at?: string | null
+          last_used_at?: string | null
+          max_tokens?: number | null
+          model_preference?: string | null
+          monthly_quota_limit?: number | null
+          monthly_quota_used?: number | null
+          notes?: string | null
+          organization_id?: string | null
+          status?: string | null
+          temperature?: number | null
+          updated_at?: string | null
+          usage_count?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          api_key?: string
+          created_at?: string | null
+          daily_quota_limit?: number | null
+          daily_quota_used?: number | null
+          error_count?: number | null
+          id?: string
+          is_active?: boolean | null
+          last_checked_at?: string | null
+          last_used_at?: string | null
+          max_tokens?: number | null
+          model_preference?: string | null
+          monthly_quota_limit?: number | null
+          monthly_quota_used?: number | null
+          notes?: string | null
+          organization_id?: string | null
+          status?: string | null
+          temperature?: number | null
+          updated_at?: string | null
+          usage_count?: number | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       owner_config: {
         Row: {
           claude_api_key: string | null
@@ -1735,84 +1915,6 @@ export type Database = {
           owner_user_id?: string
           system_status?: string | null
           updated_at?: string | null
-        }
-        Relationships: []
-      }
-      platform_api_keys: {
-        Row: {
-          api_key: string
-          created_at: string | null
-          daily_quota_limit: number | null
-          daily_quota_used: number | null
-          error_count: number | null
-          id: string
-          is_fallback: boolean | null
-          last_checked_at: string | null
-          last_error: string | null
-          last_error_at: string | null
-          last_rotation_at: string | null
-          last_used_at: string | null
-          notes: string | null
-          priority: number | null
-          provider: string
-          quota_exceeded: boolean | null
-          request_count: number | null
-          rotation_position: number | null
-          rotation_status: string | null
-          source_module: string | null
-          status: string | null
-          updated_at: string | null
-          user_id: string | null
-        }
-        Insert: {
-          api_key: string
-          created_at?: string | null
-          daily_quota_limit?: number | null
-          daily_quota_used?: number | null
-          error_count?: number | null
-          id?: string
-          is_fallback?: boolean | null
-          last_checked_at?: string | null
-          last_error?: string | null
-          last_error_at?: string | null
-          last_rotation_at?: string | null
-          last_used_at?: string | null
-          notes?: string | null
-          priority?: number | null
-          provider: string
-          quota_exceeded?: boolean | null
-          request_count?: number | null
-          rotation_position?: number | null
-          rotation_status?: string | null
-          source_module?: string | null
-          status?: string | null
-          updated_at?: string | null
-          user_id?: string | null
-        }
-        Update: {
-          api_key?: string
-          created_at?: string | null
-          daily_quota_limit?: number | null
-          daily_quota_used?: number | null
-          error_count?: number | null
-          id?: string
-          is_fallback?: boolean | null
-          last_checked_at?: string | null
-          last_error?: string | null
-          last_error_at?: string | null
-          last_rotation_at?: string | null
-          last_used_at?: string | null
-          notes?: string | null
-          priority?: number | null
-          provider?: string
-          quota_exceeded?: boolean | null
-          request_count?: number | null
-          rotation_position?: number | null
-          rotation_status?: string | null
-          source_module?: string | null
-          status?: string | null
-          updated_at?: string | null
-          user_id?: string | null
         }
         Relationships: []
       }
@@ -2020,6 +2122,63 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      publishing_logs: {
+        Row: {
+          article_id: string | null
+          attempts: number | null
+          created_at: string | null
+          customer_id: string | null
+          error_message: string | null
+          id: string
+          published_url: string | null
+          status: string
+          updated_at: string | null
+          user_id: string | null
+          wordpress_post_id: number | null
+        }
+        Insert: {
+          article_id?: string | null
+          attempts?: number | null
+          created_at?: string | null
+          customer_id?: string | null
+          error_message?: string | null
+          id?: string
+          published_url?: string | null
+          status?: string
+          updated_at?: string | null
+          user_id?: string | null
+          wordpress_post_id?: number | null
+        }
+        Update: {
+          article_id?: string | null
+          attempts?: number | null
+          created_at?: string | null
+          customer_id?: string | null
+          error_message?: string | null
+          id?: string
+          published_url?: string | null
+          status?: string
+          updated_at?: string | null
+          user_id?: string | null
+          wordpress_post_id?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "publishing_logs_article_id_fkey"
+            columns: ["article_id"]
+            isOneToOne: false
+            referencedRelation: "articles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "publishing_logs_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       publishing_queue: {
         Row: {
@@ -3236,6 +3395,84 @@ export type Database = {
         }
         Relationships: []
       }
+      youtube_api_keys: {
+        Row: {
+          api_key: string
+          created_at: string | null
+          daily_quota_limit: number | null
+          daily_quota_used: number | null
+          error_count: number | null
+          id: string
+          is_fallback: boolean | null
+          last_checked_at: string | null
+          last_error: string | null
+          last_error_at: string | null
+          last_rotation_at: string | null
+          last_used_at: string | null
+          notes: string | null
+          priority: number | null
+          provider: string
+          quota_exceeded: boolean | null
+          request_count: number | null
+          rotation_position: number | null
+          rotation_status: string | null
+          source_module: string | null
+          status: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          api_key: string
+          created_at?: string | null
+          daily_quota_limit?: number | null
+          daily_quota_used?: number | null
+          error_count?: number | null
+          id?: string
+          is_fallback?: boolean | null
+          last_checked_at?: string | null
+          last_error?: string | null
+          last_error_at?: string | null
+          last_rotation_at?: string | null
+          last_used_at?: string | null
+          notes?: string | null
+          priority?: number | null
+          provider: string
+          quota_exceeded?: boolean | null
+          request_count?: number | null
+          rotation_position?: number | null
+          rotation_status?: string | null
+          source_module?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          api_key?: string
+          created_at?: string | null
+          daily_quota_limit?: number | null
+          daily_quota_used?: number | null
+          error_count?: number | null
+          id?: string
+          is_fallback?: boolean | null
+          last_checked_at?: string | null
+          last_error?: string | null
+          last_error_at?: string | null
+          last_rotation_at?: string | null
+          last_used_at?: string | null
+          notes?: string | null
+          priority?: number | null
+          provider?: string
+          quota_exceeded?: boolean | null
+          request_count?: number | null
+          rotation_position?: number | null
+          rotation_status?: string | null
+          source_module?: string | null
+          status?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       youtube_api_keys_backup: {
         Row: {
           api_key: string | null
@@ -3272,6 +3509,78 @@ export type Database = {
           last_error?: string | null
           last_used_at?: string | null
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      youtube_api_keys_bak: {
+        Row: {
+          api_key: string
+          created_at: string | null
+          daily_quota_limit: number | null
+          daily_quota_used: number | null
+          error_count: number | null
+          id: string
+          is_active: boolean | null
+          is_fallback: boolean | null
+          last_checked_at: string | null
+          last_quota_check: string | null
+          last_used_at: string | null
+          notes: string | null
+          quota_limit: number | null
+          quota_remaining: number | null
+          quota_reset_at: string | null
+          quota_used: number | null
+          source_module: string | null
+          status: string | null
+          updated_at: string | null
+          usage_count: number | null
+          user_id: string | null
+        }
+        Insert: {
+          api_key: string
+          created_at?: string | null
+          daily_quota_limit?: number | null
+          daily_quota_used?: number | null
+          error_count?: number | null
+          id?: string
+          is_active?: boolean | null
+          is_fallback?: boolean | null
+          last_checked_at?: string | null
+          last_quota_check?: string | null
+          last_used_at?: string | null
+          notes?: string | null
+          quota_limit?: number | null
+          quota_remaining?: number | null
+          quota_reset_at?: string | null
+          quota_used?: number | null
+          source_module?: string | null
+          status?: string | null
+          updated_at?: string | null
+          usage_count?: number | null
+          user_id?: string | null
+        }
+        Update: {
+          api_key?: string
+          created_at?: string | null
+          daily_quota_limit?: number | null
+          daily_quota_used?: number | null
+          error_count?: number | null
+          id?: string
+          is_active?: boolean | null
+          is_fallback?: boolean | null
+          last_checked_at?: string | null
+          last_quota_check?: string | null
+          last_used_at?: string | null
+          notes?: string | null
+          quota_limit?: number | null
+          quota_remaining?: number | null
+          quota_reset_at?: string | null
+          quota_used?: number | null
+          source_module?: string | null
+          status?: string | null
+          updated_at?: string | null
+          usage_count?: number | null
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -3441,6 +3750,10 @@ export type Database = {
         Args: { p_preview_id: string }
         Returns: Json
       }
+      auto_fix_stuck_processing: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       bypass_approve_preview: {
         Args: { preview_id: string }
         Returns: Json
@@ -3474,6 +3787,17 @@ export type Database = {
           previews_used: number
           previews_limit: number
           reset_time: string
+        }[]
+      }
+      check_queue_health: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          total_queued: number
+          pending_count: number
+          generating_count: number
+          failed_count: number
+          oldest_queued: string
+          newest_queued: string
         }[]
       }
       check_rate_limit: {
@@ -3510,6 +3834,10 @@ export type Database = {
         Args: { encrypted_data: string }
         Returns: string
       }
+      emergency_trigger_processing: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       encrypt_existing_wordpress_passwords: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -3543,6 +3871,15 @@ export type Database = {
       get_article_featured_image: {
         Args: { article_uuid: string }
         Returns: string
+      }
+      get_stuck_article_cron_jobs: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          job_name: string
+          schedule: string
+          description: string
+          is_active: boolean
+        }[]
       }
       get_user_effective_limits: {
         Args: { p_user_id: string }
@@ -3709,6 +4046,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      reset_stuck_articles: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       rotate_api_key_safely: {
         Args: { p_key_id: string; p_new_key: string }
         Returns: boolean
@@ -3738,12 +4079,40 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      test_edge_function_health: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       test_http_call: {
         Args: Record<PropertyKey, never>
         Returns: string
       }
       text_to_bytea: {
         Args: { data: string }
+        Returns: string
+      }
+      trigger_awaiting_approval: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      trigger_generating_full_article: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      trigger_new_suggestions: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      trigger_new_suggestions_processing: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      trigger_queue_processing: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      trigger_queued_generation: {
+        Args: Record<PropertyKey, never>
         Returns: string
       }
       update_queue_positions: {
