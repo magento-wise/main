@@ -116,8 +116,8 @@ const QueueProcessingMonitor = () => {
       // Refresh data after processing
       setTimeout(() => {
         refetchHealth();
-        queryClient.invalidateQueries(['processingEvents']);
-        queryClient.invalidateQueries(['queueBreakdown']);
+        queryClient.invalidateQueries({ queryKey: ['processingEvents'] });
+        queryClient.invalidateQueries({ queryKey: ['queueBreakdown'] });
       }, 2000);
 
     } catch (error) {
