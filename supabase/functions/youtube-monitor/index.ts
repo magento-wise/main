@@ -261,7 +261,7 @@ Deno.serve(async (req) => {
       throw new Error(`Customer not found: ${customerError?.message || 'No customer record'}`);
     }
 
-    // Get user's active YouTube channels using customer_id
+            // Get user's active YouTube channels using user_id
     const { data: channels, error: channelsError } = await supabase
       .from('youtube_channels')
       .select('*')

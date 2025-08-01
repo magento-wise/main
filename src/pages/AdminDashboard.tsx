@@ -23,6 +23,7 @@ import { SystemSettings } from '@/components/admin/SystemSettings';
 import { WebhookSettings } from '@/components/admin/WebhookSettings';
 import { SystemMetrics } from '@/components/admin/SystemMetrics';
 import DataIsolationDebugger from '@/components/admin/DataIsolationDebugger';
+import DataRelationshipValidator from '@/components/admin/DataRelationshipValidator';
 import ArticleGenerationDebugger from '@/components/admin/ArticleGenerationDebugger';
 import ArticlePipelineDebugger from '@/components/admin/ArticlePipelineDebugger';
 import PipelineTestManager from '@/components/admin/PipelineTestManager';
@@ -110,6 +111,7 @@ export const AdminDashboard: React.FC = () => {
 
         <TabsContent value="security" className="space-y-6">
           <DataIsolationDebugger />
+          <DataRelationshipValidator />
         </TabsContent>
 
         <TabsContent value="articles" className="space-y-6">
