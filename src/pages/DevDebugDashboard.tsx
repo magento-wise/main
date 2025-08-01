@@ -35,7 +35,10 @@ import {
   Network,
   HardDrive,
   Server,
-  Lightbulb
+  Lightbulb,
+  Calendar,
+  User,
+  BarChart
 } from 'lucide-react';
 
 interface ArticleFlowStage {
