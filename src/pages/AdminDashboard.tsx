@@ -21,6 +21,7 @@ import { SubscriptionManagement } from '@/components/admin/SubscriptionManagemen
 import { SystemSettings } from '@/components/admin/SystemSettings';
 import { WebhookSettings } from '@/components/admin/WebhookSettings';
 import { SystemMetrics } from '@/components/admin/SystemMetrics';
+import DataIsolationDebugger from '@/components/admin/DataIsolationDebugger';
 
 export const AdminDashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState('overview');
@@ -48,7 +49,7 @@ export const AdminDashboard: React.FC = () => {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-6 lg:w-auto lg:grid-cols-none lg:flex">
+        <TabsList className="grid w-full grid-cols-7 lg:w-auto lg:grid-cols-none lg:flex">
           <TabsTrigger value="overview" className="flex items-center space-x-2 rtl:space-x-reverse">
             <BarChart3 className="h-4 w-4" />
             <span className="hidden sm:inline">סקירה</span>
@@ -68,6 +69,10 @@ export const AdminDashboard: React.FC = () => {
           <TabsTrigger value="webhooks" className="flex items-center space-x-2 rtl:space-x-reverse">
             <Webhook className="h-4 w-4" />
             <span className="hidden sm:inline">Webhooks</span>
+          </TabsTrigger>
+          <TabsTrigger value="security" className="flex items-center space-x-2 rtl:space-x-reverse">
+            <Shield className="h-4 w-4" />
+            <span className="hidden sm:inline">אבטחה</span>
           </TabsTrigger>
           <TabsTrigger value="settings" className="flex items-center space-x-2 rtl:space-x-reverse">
             <Settings className="h-4 w-4" />
@@ -93,6 +98,10 @@ export const AdminDashboard: React.FC = () => {
 
         <TabsContent value="webhooks" className="space-y-6">
           <WebhookSettings />
+        </TabsContent>
+
+        <TabsContent value="security" className="space-y-6">
+          <DataIsolationDebugger />
         </TabsContent>
 
         <TabsContent value="settings" className="space-y-6">
