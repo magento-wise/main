@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
+import { validateOpenAIApiKey, validateAnthropicApiKey } from '@/utils/apiValidation';
 
 interface Article {
   id: string;
@@ -27,7 +28,7 @@ interface Article {
   preview_id?: string;
 }
 
-interface ApiKeyTestResult {
+interface ApiKeyStatus {
   openai: {
     configured: boolean;
     testable: boolean;
@@ -38,22 +39,12 @@ interface ApiKeyTestResult {
     testable: boolean;
     error: string | null;
   };
-  environment: {
-    supabaseUrl: boolean;
-    supabaseKey: boolean;
-    openaiKey: boolean;
-    claudeKey: boolean;
-  };
-  summary: {
-    openaiWorking: boolean;
-    claudeWorking: boolean;
-    anyWorking: boolean;
-  };
 }
 
 const ArticleGenerationDebugger = () => {
   const [isTesting, setIsTesting] = useState(false);
   const [isRetrying, setIsRetrying] = useState<string | null>(null);
+  const [apiKeyStatus, setApiKeyStatus] = useState<ApiKeyStatus | null>(null);
 
   // Get articles with generation issues
   const { data: failedArticles, refetch: refetchArticles } = useQuery({
@@ -72,13 +63,21 @@ const ArticleGenerationDebugger = () => {
     retry: false
   });
 
-  // Test API keys
-  const { data: apiKeyTest, refetch: refetchApiTest } = useQuery({
-    queryKey: ['api-key-test'],
+  // Get owner configuration for API keys
+  const { data: ownerConfig } = useQuery({
+    queryKey: ['ownerConfig'],
     queryFn: async () => {
-      const { data, error } = await supabase.functions.invoke('test-api-keys');
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('User not authenticated');
+
+      const { data, error } = await supabase
+        .from('owner_config')
+        .select('openai_api_key, claude_api_key')
+        .eq('owner_user_id', user.id)
+        .maybeSingle();
+
       if (error) throw error;
-      return data as ApiKeyTestResult;
+      return data;
     },
     retry: false
   });
@@ -86,11 +85,66 @@ const ArticleGenerationDebugger = () => {
   const testApiKeys = async () => {
     setIsTesting(true);
     try {
-      await refetchApiTest();
-      toast({
-        title: "API Key Test Complete",
-        description: "Check the results below",
-      });
+      const status: ApiKeyStatus = {
+        openai: {
+          configured: false,
+          testable: false,
+          error: null
+        },
+        claude: {
+          configured: false,
+          testable: false,
+          error: null
+        }
+      };
+
+      // Test OpenAI API key
+      if (ownerConfig?.openai_api_key) {
+        status.openai.configured = true;
+        try {
+          const isValid = await validateOpenAIApiKey(ownerConfig.openai_api_key);
+          status.openai.testable = isValid;
+          if (!isValid) {
+            status.openai.error = 'OpenAI API key validation failed';
+          }
+        } catch (error: any) {
+          status.openai.error = error.message;
+        }
+      } else {
+        status.openai.error = 'OpenAI API key not configured';
+      }
+
+      // Test Claude API key
+      if (ownerConfig?.claude_api_key) {
+        status.claude.configured = true;
+        try {
+          const isValid = await validateAnthropicApiKey(ownerConfig.claude_api_key);
+          status.claude.testable = isValid;
+          if (!isValid) {
+            status.claude.error = 'Claude API key validation failed';
+          }
+        } catch (error: any) {
+          status.claude.error = error.message;
+        }
+      } else {
+        status.claude.error = 'Claude API key not configured';
+      }
+
+      setApiKeyStatus(status);
+
+      const anyWorking = status.openai.testable || status.claude.testable;
+      if (anyWorking) {
+        toast({
+          title: "API Key Test Complete",
+          description: "At least one AI service is working",
+        });
+      } else {
+        toast({
+          title: "API Key Test Complete",
+          description: "No AI services are working - this will cause article generation to fail",
+          variant: "destructive"
+        });
+      }
     } catch (error: any) {
       toast({
         title: "API Key Test Failed",
@@ -184,7 +238,7 @@ const ArticleGenerationDebugger = () => {
             )}
           </Button>
 
-          {apiKeyTest && (
+          {apiKeyStatus && (
             <div className="space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* OpenAI Status */}
@@ -193,18 +247,18 @@ const ArticleGenerationDebugger = () => {
                   <div className="space-y-1">
                     <div className="flex items-center justify-between">
                       <span className="text-gray-300 text-sm">Configured:</span>
-                      <Badge variant={apiKeyTest.openai.configured ? "default" : "destructive"}>
-                        {apiKeyTest.openai.configured ? "Yes" : "No"}
+                      <Badge variant={apiKeyStatus.openai.configured ? "default" : "destructive"}>
+                        {apiKeyStatus.openai.configured ? "Yes" : "No"}
                       </Badge>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-gray-300 text-sm">Working:</span>
-                      <Badge variant={apiKeyTest.openai.testable ? "default" : "destructive"}>
-                        {apiKeyTest.openai.testable ? "Yes" : "No"}
+                      <Badge variant={apiKeyStatus.openai.testable ? "default" : "destructive"}>
+                        {apiKeyStatus.openai.testable ? "Yes" : "No"}
                       </Badge>
                     </div>
-                    {apiKeyTest.openai.error && (
-                      <p className="text-red-400 text-xs mt-2">{apiKeyTest.openai.error}</p>
+                    {apiKeyStatus.openai.error && (
+                      <p className="text-red-400 text-xs mt-2">{apiKeyStatus.openai.error}</p>
                     )}
                   </div>
                 </div>
@@ -215,32 +269,32 @@ const ArticleGenerationDebugger = () => {
                   <div className="space-y-1">
                     <div className="flex items-center justify-between">
                       <span className="text-gray-300 text-sm">Configured:</span>
-                      <Badge variant={apiKeyTest.claude.configured ? "default" : "destructive"}>
-                        {apiKeyTest.claude.configured ? "Yes" : "No"}
+                      <Badge variant={apiKeyStatus.claude.configured ? "default" : "destructive"}>
+                        {apiKeyStatus.claude.configured ? "Yes" : "No"}
                       </Badge>
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-gray-300 text-sm">Working:</span>
-                      <Badge variant={apiKeyTest.claude.testable ? "default" : "destructive"}>
-                        {apiKeyTest.claude.testable ? "Yes" : "No"}
+                      <Badge variant={apiKeyStatus.claude.testable ? "default" : "destructive"}>
+                        {apiKeyStatus.claude.testable ? "Yes" : "No"}
                       </Badge>
                     </div>
-                    {apiKeyTest.claude.error && (
-                      <p className="text-red-400 text-xs mt-2">{apiKeyTest.claude.error}</p>
+                    {apiKeyStatus.claude.error && (
+                      <p className="text-red-400 text-xs mt-2">{apiKeyStatus.claude.error}</p>
                     )}
                   </div>
                 </div>
               </div>
 
               {/* Summary */}
-              <Alert className={apiKeyTest.summary.anyWorking ? "border-green-500 bg-green-500/10" : "border-red-500 bg-red-500/10"}>
-                {apiKeyTest.summary.anyWorking ? (
+              <Alert className={(apiKeyStatus.openai.testable || apiKeyStatus.claude.testable) ? "border-green-500 bg-green-500/10" : "border-red-500 bg-red-500/10"}>
+                {(apiKeyStatus.openai.testable || apiKeyStatus.claude.testable) ? (
                   <CheckCircle className="h-4 w-4 text-green-400" />
                 ) : (
                   <AlertTriangle className="h-4 w-4 text-red-400" />
                 )}
-                <AlertDescription className={apiKeyTest.summary.anyWorking ? "text-green-300" : "text-red-300"}>
-                  {apiKeyTest.summary.anyWorking 
+                <AlertDescription className={(apiKeyStatus.openai.testable || apiKeyStatus.claude.testable) ? "text-green-300" : "text-red-300"}>
+                  {(apiKeyStatus.openai.testable || apiKeyStatus.claude.testable) 
                     ? "✅ At least one AI service is working" 
                     : "❌ No AI services are working - this will cause article generation to fail"
                   }
@@ -313,7 +367,8 @@ const ArticleGenerationDebugger = () => {
           1. Test API keys to ensure they're configured correctly<br/>
           2. Check that at least one AI service (OpenAI or Claude) is working<br/>
           3. Use the retry button to manually trigger article generation for failed articles<br/>
-          4. Monitor the function logs for detailed error messages
+          4. Monitor the function logs for detailed error messages<br/>
+          5. Configure API keys in Admin → API Keys if needed
         </AlertDescription>
       </Alert>
     </div>
