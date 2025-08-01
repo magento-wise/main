@@ -168,10 +168,10 @@ export const WebhookSettings: React.FC = () => {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-            הגדרות Webhooks
+            Webhook Settings
           </h2>
           <p className="text-gray-600 dark:text-gray-400">
-            נהל את כל ה-webhooks וה-endpoints של המערכת
+            Manage all system webhooks and endpoints
           </p>
         </div>
         
@@ -179,21 +179,21 @@ export const WebhookSettings: React.FC = () => {
           <DialogTrigger asChild>
             <Button className="dark-glow">
               <Plus className="h-4 w-4 mr-2" />
-              הוסף Webhook
+              Add Webhook
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
-              <DialogTitle>הוסף Webhook חדש</DialogTitle>
+              <DialogTitle>Add New Webhook</DialogTitle>
               <DialogDescription>
-                הוסף endpoint חדש לקבלת התראות ואירועים
+                Add a new endpoint to receive notifications and events
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">שם ה-Webhook</label>
+                <label className="text-sm font-medium">Webhook Name</label>
                 <Input
-                  placeholder="לדוגמה: Sales Call Webhook"
+                  placeholder="e.g., Sales Call Webhook"
                   value={newWebhook.name}
                   onChange={(e) => setNewWebhook(prev => ({ ...prev, name: e.target.value }))}
                 />
@@ -207,15 +207,15 @@ export const WebhookSettings: React.FC = () => {
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">תיאור</label>
+                <label className="text-sm font-medium">Description</label>
                 <Input
-                  placeholder="תיאור קצר של מטרת ה-webhook"
+                  placeholder="Brief description of the webhook purpose"
                   value={newWebhook.description}
                   onChange={(e) => setNewWebhook(prev => ({ ...prev, description: e.target.value }))}
                 />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">אירועים</label>
+                <label className="text-sm font-medium">Events</label>
                 <div className="grid grid-cols-2 gap-2 max-h-32 overflow-y-auto">
                   {availableEvents.map(event => (
                     <label key={event} className="flex items-center space-x-2 rtl:space-x-reverse">
@@ -239,10 +239,10 @@ export const WebhookSettings: React.FC = () => {
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>
-                ביטול
+                Cancel
               </Button>
               <Button onClick={handleAddWebhook} disabled={!newWebhook.name || !newWebhook.url}>
-                הוסף
+                Add
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -251,10 +251,10 @@ export const WebhookSettings: React.FC = () => {
 
       <Alert>
         <Webhook className="h-4 w-4" />
-        <AlertTitle>הגדרת Webhooks</AlertTitle>
+        <AlertTitle>Webhook Configuration</AlertTitle>
         <AlertDescription>
-          Webhooks מאפשרים למערכת לשלוח התראות בזמן אמת על אירועים שונים. 
-          וודא שה-endpoints שלך מוכנים לקבל POST requests.
+          Webhooks allow the system to send real-time notifications for various events. 
+          Make sure your endpoints are ready to receive POST requests.
         </AlertDescription>
       </Alert>
 

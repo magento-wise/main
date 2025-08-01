@@ -200,7 +200,7 @@ export const ReportGenerator: React.FC = () => {
         {/* Basic Settings */}
         <Card>
           <CardHeader>
-            <CardTitle>הגדרות בסיסיות</CardTitle>
+            <CardTitle>Basic Settings</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
@@ -490,7 +490,7 @@ export const ReportGenerator: React.FC = () => {
               disabled={isGenerating || !config.name}
             >
               <Download className="h-4 w-4 mr-2" />
-              {isGenerating ? 'יוצר דוח...' : 'צור והורד דוח'}
+              {isGenerating ? 'Generating Report...' : 'Generate & Download Report'}
             </Button>
             
             <Button 
@@ -500,7 +500,7 @@ export const ReportGenerator: React.FC = () => {
               disabled={isGenerating || !config.name}
             >
               <Mail className="h-4 w-4 mr-2" />
-              שלח במייל
+              Send by Email
             </Button>
             
             <Separator />

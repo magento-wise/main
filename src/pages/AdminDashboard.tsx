@@ -76,15 +76,15 @@ export const AdminDashboard: React.FC = () => {
           </TabsTrigger>
           <TabsTrigger value="security" className="flex items-center space-x-2 rtl:space-x-reverse">
             <Shield className="h-4 w-4" />
-            <span className="hidden sm:inline">אבטחה</span>
+            <span className="hidden sm:inline">Security</span>
           </TabsTrigger>
           <TabsTrigger value="articles" className="flex items-center space-x-2 rtl:space-x-reverse">
             <FileText className="h-4 w-4" />
-            <span className="hidden sm:inline">מאמרים</span>
+            <span className="hidden sm:inline">Articles</span>
           </TabsTrigger>
           <TabsTrigger value="settings" className="flex items-center space-x-2 rtl:space-x-reverse">
             <Settings className="h-4 w-4" />
-            <span className="hidden sm:inline">הגדרות</span>
+            <span className="hidden sm:inline">Settings</span>
           </TabsTrigger>
         </TabsList>
 

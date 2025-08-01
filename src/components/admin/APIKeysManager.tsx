@@ -239,9 +239,9 @@ export const APIKeysManager: React.FC = () => {
 
       <Alert>
         <AlertTriangle className="h-4 w-4" />
-        <AlertTitle>אבטחה חשובה</AlertTitle>
+        <AlertTitle>Important Security</AlertTitle>
         <AlertDescription>
-          API Keys הם רגישים ביותר. אל תשתף אותם עם אף אחד ושמור אותם במקום בטוח.
+                      API Keys are highly sensitive. Do not share them with anyone and keep them in a secure location.
         </AlertDescription>
       </Alert>
 

@@ -84,7 +84,7 @@ const resourceLabels: Record<string, string> = {
   'user': 'משתמש',
   'report': 'דוח',
   'organization': 'ארגון',
-  'settings': 'הגדרות'
+      'settings': 'Settings'
 };
 
 export const AuditLog: React.FC = () => {
@@ -241,7 +241,7 @@ export const AuditLog: React.FC = () => {
             <span>יומן ביקורת</span>
           </h1>
           <p className="text-gray-600 mt-1">
-            מעקב אחר כל הפעולות במערכת לצורכי אבטחה וביקורת
+            Track all system activities for security and audit purposes
           </p>
         </div>
         

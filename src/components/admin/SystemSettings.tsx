@@ -131,10 +131,10 @@ const mockSettings: SystemSetting[] = [
 ];
 
 const categories = {
-  general: { name: 'כללי', icon: Settings },
-  security: { name: 'אבטחה', icon: Shield },
-  processing: { name: 'עיבוד', icon: Database },
-  notifications: { name: 'התראות', icon: Bell }
+          general: { name: 'General', icon: Settings },
+          security: { name: 'Security', icon: Shield },
+      processing: { name: 'Processing', icon: Database },
+    notifications: { name: 'Notifications', icon: Bell }
 };
 
 export const SystemSettings: React.FC = () => {
@@ -197,36 +197,36 @@ export const SystemSettings: React.FC = () => {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-            הגדרות מערכת
+            System Settings
           </h2>
           <p className="text-gray-600 dark:text-gray-400">
-            נהל את הגדרות המערכת, אבטחה ועיבוד
+            Manage system settings, security and processing
           </p>
         </div>
         
         <div className="flex items-center space-x-2 rtl:space-x-reverse">
           {hasChanges && (
             <Badge variant="outline" className="bg-yellow-50 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300">
-              יש שינויים לא שמורים
+              Unsaved Changes
             </Badge>
           )}
-          <Button variant="outline" onClick={handleReset} disabled={!hasChanges}>
-            <RefreshCw className="h-4 w-4 mr-2" />
-            איפוס
-          </Button>
-          <Button onClick={handleSave} disabled={!hasChanges || saving} className="dark-glow">
-            <Save className="h-4 w-4 mr-2" />
-            {saving ? 'שומר...' : 'שמור הגדרות'}
-          </Button>
+                      <Button variant="outline" onClick={handleReset} disabled={!hasChanges}>
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Reset
+            </Button>
+            <Button onClick={handleSave} disabled={!hasChanges || saving} className="dark-glow">
+              <Save className="h-4 w-4 mr-2" />
+              {saving ? 'Saving...' : 'Save Settings'}
+            </Button>
         </div>
       </div>
 
       <Alert>
         <AlertTriangle className="h-4 w-4" />
-        <AlertTitle>זהירות</AlertTitle>
+        <AlertTitle>Warning</AlertTitle>
         <AlertDescription>
-          שינוי הגדרות מערכת עלול להשפיע על פעילות המערכת. 
-          וודא שאתה מבין את ההשלכות לפני השמירה.
+          Changing system settings may affect system operation. 
+          Make sure you understand the implications before saving.
         </AlertDescription>
       </Alert>
 
@@ -275,7 +275,7 @@ export const SystemSettings: React.FC = () => {
         <CardHeader>
           <CardTitle className="text-red-600 dark:text-red-400 flex items-center space-x-2 rtl:space-x-reverse">
             <AlertTriangle className="h-5 w-5" />
-            <span>אזור מסוכן</span>
+            <span>Danger Zone</span>
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -283,14 +283,14 @@ export const SystemSettings: React.FC = () => {
             <div className="flex items-center justify-between">
               <div>
                 <h4 className="font-medium text-gray-900 dark:text-white">
-                  איפוס מערכת
+                  System Reset
                 </h4>
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  מחק את כל הנתונים והחזר את המערכת להגדרות ברירת מחדל
+                  Delete all data and restore system to default settings
                 </p>
               </div>
               <Button variant="outline" className="text-red-600 border-red-600 hover:bg-red-50 dark:hover:bg-red-900/30">
-                איפוס מערכת
+                System Reset
               </Button>
             </div>
             
