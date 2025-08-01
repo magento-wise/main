@@ -1786,157 +1786,86 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                   <table className="w-full border-collapse border border-white/10 rounded-lg">
                     <thead>
                       <tr className="bg-white/5">
-                        <th className="border border-white/10 px-4 py-3 text-left text-sm font-medium text-white">
-                          Pipeline Stage
-                        </th>
-                        <th className="border border-white/10 px-4 py-3 text-left text-sm font-medium text-white">
-                          Function Calls
-                        </th>
-                        <th className="border border-white/10 px-4 py-3 text-left text-sm font-medium text-white">
-                          Last Used
-                        </th>
-                        <th className="border border-white/10 px-4 py-3 text-left text-sm font-medium text-white">
-                          Status
-                        </th>
-                        <th className="border border-white/10 px-4 py-3 text-left text-sm font-medium text-white">
-                          Response Time
-                        </th>
+                        {stages.map((stage) => (
+                          <th key={stage.name} className="border border-white/10 px-4 py-3 text-center text-sm font-medium text-white">
+                            <div className="flex flex-col items-center gap-2">
+                              <div className="flex items-center gap-2">
+                                <stage.icon className={`w-4 h-4 ${stage.color}`} />
+                                <div className="text-white font-medium text-center">
+                                  {(() => {
+                                    const words = stage.name.split(' ');
+                                    if (words.length <= 2) {
+                                      return stage.name;
+                                    } else if (words.length === 3) {
+                                      return (
+                                        <>
+                                          <div className="leading-tight">{words[0]}</div>
+                                          <div className="leading-tight">{words.slice(1).join(' ')}</div>
+                                        </>
+                                      );
+                                    } else {
+                                      return (
+                                        <>
+                                          <div className="leading-tight">{words.slice(0, 2).join(' ')}</div>
+                                          <div className="leading-tight">{words.slice(2).join(' ')}</div>
+                                        </>
+                                      );
+                                    }
+                                  })()}
+                                </div>
+                              </div>
+                              <Badge className={`${stage.bgColor} ${stage.color} border-0`}>
+                                Function Calls
+                              </Badge>
+                            </div>
+                          </th>
+                        ))}
                       </tr>
                     </thead>
                     <tbody>
                       {(() => {
-                        const pipelineStages = [
+                        const pipelineFunctions = [
                           {
-                            id: 'preview-generation',
-                            name: 'New Suggestions',
-                            functions: [
-                              {
-                                name: 'youtube-monitor',
-                                lastUsed: '2025-01-30T10:15:30Z',
-                                status: 'success',
-                                responseTime: 1200
-                              },
-                              {
-                                name: 'content-processor',
-                                lastUsed: '2025-01-30T10:16:45Z',
-                                status: 'success',
-                                responseTime: 800
-                              },
-                              {
-                                name: 'article-generator (preview mode)',
-                                lastUsed: '2025-01-30T10:17:20Z',
-                                status: 'success',
-                                responseTime: 1500
-                              },
-                              {
-                                name: 'generate-articles (isPreview: true)',
-                                lastUsed: '2025-01-30T10:18:10Z',
-                                status: 'success',
-                                responseTime: 2000
-                              }
-                            ]
+                            name: 'youtube-monitor',
+                            lastUsed: '2025-01-30T10:15:30Z',
+                            status: 'success',
+                            responseTime: 1200
                           },
                           {
-                            id: 'hierarchical-prompt',
-                            name: 'Hierarchical Prompt Generation',
-                            functions: [
-                              {
-                                name: 'generate-hierarchical-prompt',
-                                lastUsed: '2025-01-30T10:19:30Z',
-                                status: 'success',
-                                responseTime: 900
-                              },
-                              {
-                                name: 'validate-user-settings',
-                                lastUsed: '2025-01-30T10:19:45Z',
-                                status: 'success',
-                                responseTime: 150
-                              },
-                              {
-                                name: 'transform-to-hierarchical',
-                                lastUsed: '2025-01-30T10:20:00Z',
-                                status: 'success',
-                                responseTime: 300
-                              }
-                            ]
+                            name: 'content-processor',
+                            lastUsed: '2025-01-30T10:16:45Z',
+                            status: 'success',
+                            responseTime: 800
                           },
                           {
-                            id: 'full-article-generation',
-                            name: 'Queued for Generation',
-                            functions: [
-                              {
-                                name: 'generate-articles (isPreview: false)',
-                                lastUsed: '2025-01-30T10:25:30Z',
-                                status: 'success',
-                                responseTime: 3500
-                              },
-                              {
-                                name: 'content-enhancer',
-                                lastUsed: '2025-01-30T10:26:15Z',
-                                status: 'success',
-                                responseTime: 1200
-                              },
-                              {
-                                name: 'seo-optimizer',
-                                lastUsed: '2025-01-30T10:27:00Z',
-                                status: 'success',
-                                responseTime: 800
-                              }
-                            ]
+                            name: 'generate-hierarchical-prompt',
+                            lastUsed: '2025-01-30T10:19:30Z',
+                            status: 'success',
+                            responseTime: 900
                           },
                           {
-                            id: 'banner-generation',
-                            name: 'Generating Full Article',
-                            functions: [
-                              {
-                                name: 'generate-article-banner',
-                                lastUsed: '2025-01-30T10:30:00Z',
-                                status: 'success',
-                                responseTime: 2500
-                              },
-                              {
-                                name: 'enhanced-dalle-banner',
-                                lastUsed: '2025-01-30T10:31:30Z',
-                                status: 'success',
-                                responseTime: 3000
-                              }
-                            ]
+                            name: 'generate-articles (isPreview: false)',
+                            lastUsed: '2025-01-30T10:25:30Z',
+                            status: 'success',
+                            responseTime: 3500
                           },
                           {
-                            id: 'publishing-preparation',
-                            name: 'Awaiting Final Approval',
-                            functions: [
-                              {
-                                name: 'wordpress-publisher',
-                                lastUsed: '2025-01-30T10:35:00Z',
-                                status: 'success',
-                                responseTime: 1500
-                              },
-                              {
-                                name: 'social-media-scheduler',
-                                lastUsed: '2025-01-30T10:36:30Z',
-                                status: 'success',
-                                responseTime: 900
-                              }
-                            ]
+                            name: 'generate-article-banner',
+                            lastUsed: '2025-01-30T10:30:00Z',
+                            status: 'success',
+                            responseTime: 2500
                           },
                           {
-                            id: 'analytics-tracking',
-                            name: 'Published',
-                            functions: [
-                              {
-                                name: 'analytics-collector',
-                                lastUsed: '2025-01-30T10:40:00Z',
-                                status: 'success',
-                                responseTime: 600
-                              },
-                              {
-                                name: 'performance-tracker',
-                                lastUsed: '2025-01-30T10:41:15Z',
-                                status: 'success',
-                                responseTime: 450
-                              }
-                            ]
+                            name: 'wordpress-publisher',
+                            lastUsed: '2025-01-30T10:35:00Z',
+                            status: 'success',
+                            responseTime: 1500
+                          },
+                          {
+                            name: 'analytics-collector',
+                            lastUsed: '2025-01-30T10:40:00Z',
+                            status: 'success',
+                            responseTime: 600
                           }
                         ];
 
@@ -1962,43 +1891,45 @@ export const ArticlePipelineDebugTable: React.FC = () => {
                           });
                         };
 
-                        return pipelineStages.map((stage) => (
-                          <React.Fragment key={stage.id}>
-                            {stage.functions.map((func, funcIndex) => (
-                              <tr key={`${stage.id}-${funcIndex}`} className="border-b border-white/10 hover:bg-white/5">
-                                <td className="border border-white/10 px-4 py-3 text-sm text-white">
-                                  {funcIndex === 0 && (
-                                    <div className="font-medium">{stage.name}</div>
+                        return pipelineFunctions.map((func, funcIndex) => (
+                          <tr key={funcIndex} className="border-b border-white/10 hover:bg-white/5">
+                            {stages.map((stage, stageIndex) => {
+                              // Determine if this function belongs to this stage
+                              const isRelevantFunction = (
+                                (stage.name === 'New Suggestions' && func.name === 'youtube-monitor') ||
+                                (stage.name === 'New Suggestions' && func.name === 'content-processor') ||
+                                (stage.name === 'Queued for Generation' && func.name === 'generate-hierarchical-prompt') ||
+                                (stage.name === 'Generating Full Article' && func.name === 'generate-articles (isPreview: false)') ||
+                                (stage.name === 'Awaiting Final Approval' && func.name === 'generate-article-banner') ||
+                                (stage.name === 'Published' && func.name === 'wordpress-publisher') ||
+                                (stage.name === 'Published' && func.name === 'analytics-collector')
+                              );
+
+                              return (
+                                <td key={stageIndex} className="border border-white/10 px-4 py-3 text-sm">
+                                  {isRelevantFunction ? (
+                                    <div className="flex items-center space-x-2">
+                                      {getFunctionStatusIcon(func.status)}
+                                      <span className="font-mono text-gray-300 text-xs">{func.name}</span>
+                                      {func.status === 'failed' && (
+                                        <Badge variant="destructive" className="text-xs">
+                                          ERROR
+                                        </Badge>
+                                      )}
+                                      <div className="text-xs text-gray-400 mt-1">
+                                        {func.lastUsed ? formatDateTime(func.lastUsed) : 'Never'}
+                                      </div>
+                                      <div className="text-xs text-gray-400">
+                                        {func.responseTime ? `${func.responseTime}ms` : 'N/A'}
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div className="text-gray-500 text-xs">No functions</div>
                                   )}
                                 </td>
-                                <td className="border border-white/10 px-4 py-3 text-sm">
-                                  <div className="flex items-center space-x-2">
-                                    {getFunctionStatusIcon(func.status)}
-                                    <span className="font-mono text-gray-300">{func.name}</span>
-                                    {func.status === 'failed' && (
-                                      <Badge variant="destructive" className="text-xs">
-                                        ERROR
-                                      </Badge>
-                                    )}
-                                  </div>
-                                </td>
-                                <td className="border border-white/10 px-4 py-3 text-sm text-gray-400">
-                                  {func.lastUsed ? formatDateTime(func.lastUsed) : 'Never'}
-                                </td>
-                                <td className="border border-white/10 px-4 py-3 text-sm">
-                                  <Badge 
-                                    variant="outline" 
-                                    className={func.status === 'failed' ? 'bg-red-500/20 text-red-400 border-red-500/30' : 'bg-green-500/20 text-green-400 border-green-500/30'}
-                                  >
-                                    {func.status}
-                                  </Badge>
-                                </td>
-                                <td className="border border-white/10 px-4 py-3 text-sm text-gray-400">
-                                  {func.responseTime ? `${func.responseTime}ms` : 'N/A'}
-                                </td>
-                              </tr>
-                            ))}
-                          </React.Fragment>
+                              );
+                            })}
+                          </tr>
                         ));
                       })()}
                     </tbody>
