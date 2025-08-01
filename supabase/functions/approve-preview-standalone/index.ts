@@ -65,7 +65,7 @@ serve(async (req) => {
     const { data: article, error: articleError } = await supabase
       .from('articles')
       .insert({
-        customer_id: preview.user_id, // Use user_id as customer_id to avoid customers table dependency
+        user_id: preview.user_id,
         title: preview.suggested_title,
         excerpt: preview.summary,
         content: null, // Will be generated later
@@ -201,7 +201,6 @@ CONTENT: [Full article content with actionable insights and value]`;
             language: 'English',
             isFullArticle: true,
             userId: preview.user_id,
-            customerId: preview.user_id,
             contentId: article.id,
             videoData: {
               title: preview.video_title,

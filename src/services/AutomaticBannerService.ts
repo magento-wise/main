@@ -132,7 +132,7 @@ export class AutomaticBannerService {
       const { data: articles, error } = await supabase
         .from('articles')
         .select('id, title, content, excerpt')
-        .eq('customer_id', userId)
+        .eq('user_id', userId)
         .is('featured_image_url', null)
         .order('created_at', { ascending: false })
         .limit(limit);

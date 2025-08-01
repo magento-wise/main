@@ -59,7 +59,7 @@ const TestArticleGeneration = () => {
       const { data: channels, error: channelsError } = await supabase
         .from('youtube_channels')
         .select('*')
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.user_id)
         .eq('active_status', true);
 
       if (channelsError) {
@@ -154,7 +154,7 @@ const TestArticleGeneration = () => {
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
         .select('*')
-        .eq('customer_id', customer.id)
+        .eq('user_id', customer.user_id)
         .order('created_at', { ascending: false })
         .limit(5);
 

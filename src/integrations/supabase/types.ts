@@ -57,7 +57,7 @@ export type Database = {
           content_type: string | null
           cost_usd: number | null
           created_at: string | null
-          customer_id: string | null
+          user_id: string | null
           id: string
           metadata: Json | null
           service_name: string
@@ -70,7 +70,7 @@ export type Database = {
           content_type?: string | null
           cost_usd?: number | null
           created_at?: string | null
-          customer_id?: string | null
+          user_id?: string | null
           id?: string
           metadata?: Json | null
           service_name: string
@@ -83,7 +83,7 @@ export type Database = {
           content_type?: string | null
           cost_usd?: number | null
           created_at?: string | null
-          customer_id?: string | null
+          user_id?: string | null
           id?: string
           metadata?: Json | null
           service_name?: string
@@ -93,10 +93,10 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "ai_service_usage_customer_id_fkey"
-            columns: ["customer_id"]
+            foreignKeyName: "ai_service_usage_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "customers"
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
@@ -110,7 +110,7 @@ export type Database = {
           banner_url: string | null
           banner_width: number | null
           created_at: string | null
-          customer_id: string
+          user_id: string
           error_message: string | null
           file_format: string | null
           file_size_bytes: number | null
@@ -130,7 +130,7 @@ export type Database = {
           banner_url?: string | null
           banner_width?: number | null
           created_at?: string | null
-          customer_id: string
+          user_id: string
           error_message?: string | null
           file_format?: string | null
           file_size_bytes?: number | null
@@ -150,7 +150,7 @@ export type Database = {
           banner_url?: string | null
           banner_width?: number | null
           created_at?: string | null
-          customer_id?: string
+          user_id?: string
           error_message?: string | null
           file_format?: string | null
           file_size_bytes?: number | null
@@ -171,10 +171,10 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "article_banners_customer_id_fkey"
-            columns: ["customer_id"]
+            foreignKeyName: "article_banners_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "customers"
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
@@ -242,7 +242,7 @@ export type Database = {
           channel_name: string | null
           content: string | null
           created_at: string | null
-          customer_id: string
+          user_id: string
           enhanced_at: string | null
           enhanced_by: string | null
           excerpt: string | null
@@ -261,7 +261,7 @@ export type Database = {
           channel_name?: string | null
           content?: string | null
           created_at?: string | null
-          customer_id: string
+          user_id: string
           enhanced_at?: string | null
           enhanced_by?: string | null
           excerpt?: string | null
@@ -280,7 +280,7 @@ export type Database = {
           channel_name?: string | null
           content?: string | null
           created_at?: string | null
-          customer_id?: string
+          user_id?: string
           enhanced_at?: string | null
           enhanced_by?: string | null
           excerpt?: string | null
@@ -296,10 +296,10 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "articles_customer_id_fkey"
-            columns: ["customer_id"]
+            foreignKeyName: "articles_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "customers"
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
           {
@@ -584,7 +584,7 @@ export type Database = {
       notifications: {
         Row: {
           created_at: string
-          customer_id: string | null
+          user_id: string | null
           data: Json | null
           expires_at: string | null
           id: string
@@ -596,7 +596,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
-          customer_id?: string | null
+          user_id?: string | null
           data?: Json | null
           expires_at?: string | null
           id?: string
@@ -608,7 +608,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          customer_id?: string | null
+          user_id?: string | null
           data?: Json | null
           expires_at?: string | null
           id?: string
@@ -620,10 +620,10 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "notifications_customer_id_fkey"
-            columns: ["customer_id"]
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "customers"
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
@@ -672,7 +672,7 @@ export type Database = {
           auth_data: Json | null
           business_name: string | null
           created_at: string
-          customer_id: string
+          user_id: string
           id: string
           platform: Database["public"]["Enums"]["platform_type"]
           platform_business_id: string | null
@@ -683,7 +683,7 @@ export type Database = {
           auth_data?: Json | null
           business_name?: string | null
           created_at?: string
-          customer_id: string
+          user_id: string
           id?: string
           platform: Database["public"]["Enums"]["platform_type"]
           platform_business_id?: string | null
@@ -694,7 +694,7 @@ export type Database = {
           auth_data?: Json | null
           business_name?: string | null
           created_at?: string
-          customer_id?: string
+          user_id?: string
           id?: string
           platform?: Database["public"]["Enums"]["platform_type"]
           platform_business_id?: string | null
@@ -703,10 +703,10 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "platform_connections_customer_id_fkey"
-            columns: ["customer_id"]
+            foreignKeyName: "platform_connections_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "customers"
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
@@ -715,7 +715,7 @@ export type Database = {
         Row: {
           article_id: string | null
           created_at: string | null
-          customer_id: string
+          user_id: string
           estimated_completion: string | null
           event_data: Json | null
           event_type: string
@@ -725,7 +725,7 @@ export type Database = {
         Insert: {
           article_id?: string | null
           created_at?: string | null
-          customer_id: string
+          user_id: string
           estimated_completion?: string | null
           event_data?: Json | null
           event_type: string
@@ -735,7 +735,7 @@ export type Database = {
         Update: {
           article_id?: string | null
           created_at?: string | null
-          customer_id?: string
+          user_id?: string
           estimated_completion?: string | null
           event_data?: Json | null
           event_type?: string
@@ -887,7 +887,7 @@ export type Database = {
         Row: {
           comment: string | null
           created_at: string
-          customer_id: string
+          user_id: string
           id: string
           platform_connection_id: string
           platform_created_at: string | null
@@ -903,7 +903,7 @@ export type Database = {
         Insert: {
           comment?: string | null
           created_at?: string
-          customer_id: string
+          user_id: string
           id?: string
           platform_connection_id: string
           platform_created_at?: string | null
@@ -919,7 +919,7 @@ export type Database = {
         Update: {
           comment?: string | null
           created_at?: string
-          customer_id?: string
+          user_id?: string
           id?: string
           platform_connection_id?: string
           platform_created_at?: string | null
@@ -934,10 +934,10 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "reviews_customer_id_fkey"
-            columns: ["customer_id"]
+            foreignKeyName: "reviews_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "customers"
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
           {
@@ -952,7 +952,7 @@ export type Database = {
       seo_keywords: {
         Row: {
           created_at: string
-          customer_id: string
+          user_id: string
           estimated_difficulty: string | null
           id: string
           is_primary: boolean
@@ -964,7 +964,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
-          customer_id: string
+          user_id: string
           estimated_difficulty?: string | null
           id?: string
           is_primary?: boolean
@@ -976,7 +976,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          customer_id?: string
+          user_id?: string
           estimated_difficulty?: string | null
           id?: string
           is_primary?: boolean
@@ -988,10 +988,10 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "seo_keywords_customer_id_fkey"
-            columns: ["customer_id"]
+            foreignKeyName: "seo_keywords_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "customers"
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
@@ -1003,7 +1003,7 @@ export type Database = {
           assigned_to: string | null
           attachments: Json | null
           created_at: string
-          customer_id: string | null
+          user_id: string | null
           email: string
           full_name: string | null
           id: string
@@ -1022,7 +1022,7 @@ export type Database = {
           assigned_to?: string | null
           attachments?: Json | null
           created_at?: string
-          customer_id?: string | null
+          user_id?: string | null
           email: string
           full_name?: string | null
           id?: string
@@ -1041,7 +1041,7 @@ export type Database = {
           assigned_to?: string | null
           attachments?: Json | null
           created_at?: string
-          customer_id?: string | null
+          user_id?: string | null
           email?: string
           full_name?: string | null
           id?: string
@@ -1056,10 +1056,10 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "support_tickets_customer_id_fkey"
-            columns: ["customer_id"]
+            foreignKeyName: "support_tickets_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "customers"
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
@@ -1134,7 +1134,7 @@ export type Database = {
           amount: number
           balance_after: number
           created_at: string | null
-          customer_id: string | null
+          user_id: string | null
           description: string | null
           id: string
           metadata: Json | null
@@ -1149,7 +1149,7 @@ export type Database = {
           amount: number
           balance_after: number
           created_at?: string | null
-          customer_id?: string | null
+          user_id?: string | null
           description?: string | null
           id?: string
           metadata?: Json | null
@@ -1164,7 +1164,7 @@ export type Database = {
           amount?: number
           balance_after?: number
           created_at?: string | null
-          customer_id?: string | null
+          user_id?: string | null
           description?: string | null
           id?: string
           metadata?: Json | null
@@ -1175,10 +1175,10 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "token_transactions_customer_id_fkey"
-            columns: ["customer_id"]
+            foreignKeyName: "token_transactions_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "customers"
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
@@ -1275,7 +1275,7 @@ export type Database = {
           color_intensity: string | null
           complexity_level: string | null
           created_at: string | null
-          customer_id: string
+          user_id: string
           default_ai_service: string | null
           design_style: string | null
           id: string
@@ -1298,7 +1298,7 @@ export type Database = {
           color_intensity?: string | null
           complexity_level?: string | null
           created_at?: string | null
-          customer_id: string
+          user_id: string
           default_ai_service?: string | null
           design_style?: string | null
           id?: string
@@ -1321,7 +1321,7 @@ export type Database = {
           color_intensity?: string | null
           complexity_level?: string | null
           created_at?: string | null
-          customer_id?: string
+          user_id?: string
           default_ai_service?: string | null
           design_style?: string | null
           id?: string
@@ -1336,10 +1336,10 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "user_banner_settings_customer_id_fkey"
-            columns: ["customer_id"]
+            foreignKeyName: "user_banner_settings_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "customers"
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
@@ -1443,7 +1443,7 @@ export type Database = {
           channel_name: string
           channel_url: string
           created_at: string | null
-          customer_id: string
+          user_id: string
           id: string
           last_checked_at: string | null
           last_video_processed: string | null
@@ -1460,7 +1460,7 @@ export type Database = {
           channel_name: string
           channel_url: string
           created_at?: string | null
-          customer_id: string
+          user_id: string
           id?: string
           last_checked_at?: string | null
           last_video_processed?: string | null
@@ -1477,7 +1477,7 @@ export type Database = {
           channel_name?: string
           channel_url?: string
           created_at?: string | null
-          customer_id?: string
+          user_id?: string
           id?: string
           last_checked_at?: string | null
           last_video_processed?: string | null
@@ -1488,10 +1488,10 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "youtube_channels_customer_id_fkey"
-            columns: ["customer_id"]
+            foreignKeyName: "youtube_channels_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "customers"
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
@@ -1507,7 +1507,7 @@ export type Database = {
           p_customer_ltv: number
           p_urgency_level: string
           p_created_at: string
-          p_customer_id?: string
+          p_user_id?: string
         }
         Returns: number
       }

@@ -174,7 +174,7 @@ async function checkIfVideoProcessed(videoId: string, userId: string) {
     .from('articles')
     .select('id')
     .eq('video_id', videoId)
-    .eq('customer_id', userId);
+            .eq('user_id', userId);
     
   const alreadyProcessed = (queueData && queueData.length > 0) || (articlesData && articlesData.length > 0);
   console.log(`🔍 Video ${videoId} already processed: ${alreadyProcessed}`);
@@ -265,7 +265,7 @@ Deno.serve(async (req) => {
     const { data: channels, error: channelsError } = await supabase
       .from('youtube_channels')
       .select('*')
-      .eq('customer_id', customer.id)
+              .eq('user_id', customer.user_id)
       .eq('active_status', true);
 
     if (channelsError) {
@@ -327,7 +327,7 @@ Deno.serve(async (req) => {
       .from('ai_service_usage')
       .insert({
         user_id: userId,
-        customer_id: customer.id,
+        user_id: customer.user_id,
         service_name: 'GPT-4',
         usage_type: 'article_preview_generation',
         content_type: 'article_preview',

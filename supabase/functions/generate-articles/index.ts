@@ -218,7 +218,7 @@ serve(async (req) => {
         .from('ai_service_usage')
         .insert({
           user_id: userId,
-          customer_id: customerId,
+          user_id: customerId,
           service_name: serviceName,
           usage_type: usageType,
           content_type: contentType,

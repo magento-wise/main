@@ -72,8 +72,8 @@ serve(async (req) => {
     // Get support ticket metrics for retention risk calculation
     const { data: supportMetrics, error: supportError } = await supabase
       .from('support_tickets')
-      .select('customer_id, priority, created_at')
-      .in('customer_id', customerIds)
+              .select('user_id, priority, created_at')
+        .in('user_id', customerIds)
       .gte('created_at', new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString())
 
     if (supportError) {
@@ -86,7 +86,7 @@ serve(async (req) => {
     for (const item of queueItems) {
       try {
         const customer = customers?.find(c => c.id === item.client_id)
-        const customerSupportTickets = supportMetrics?.filter(t => t.customer_id === item.client_id) || []
+        const customerSupportTickets = supportMetrics?.filter(t => t.user_id === item.client_id) || []
         
         // Extract customer plan and LTV
         const customerPlan = customer?.plan || item.customer_plan || 'starter'
@@ -100,7 +100,7 @@ serve(async (req) => {
             p_customer_ltv: customerLTV,
             p_urgency_level: item.urgency_level,
             p_created_at: item.created_at,
-            p_customer_id: item.client_id
+            p_user_id: item.client_id
           })
 
         if (priorityError) {
