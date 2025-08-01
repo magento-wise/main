@@ -14,32 +14,62 @@ import {
   Play,
   CheckCircle,
   AlertTriangle,
-  Clock
+  Clock,
+  XCircle,
+  Calendar
 } from 'lucide-react';
 
 interface PipelineStage {
   id: string;
   name: string;
   description: string;
-  functions: string[];
+  functions: PipelineFunction[];
   status: 'pending' | 'processing' | 'completed' | 'failed';
   estimatedTime?: string;
+}
+
+interface PipelineFunction {
+  name: string;
+  lastUsed?: string;
+  status: 'success' | 'failed' | 'unknown';
+  errorMessage?: string;
+  responseTime?: number;
 }
 
 const ArticlePipelineDebugger = () => {
   const [expandedStages, setExpandedStages] = useState<Set<string>>(new Set());
 
-  // Define the article pipeline stages with their function calls
+  // Define the article pipeline stages with their function calls and mock data
   const pipelineStages: PipelineStage[] = [
     {
       id: 'preview-generation',
       name: 'Article Preview Generation',
       description: 'Generate initial article previews from YouTube video content',
       functions: [
-        'youtube-monitor',
-        'content-processor',
-        'article-generator (preview mode)',
-        'generate-articles (isPreview: true)'
+        {
+          name: 'youtube-monitor',
+          lastUsed: '2025-01-30T10:15:30Z',
+          status: 'success',
+          responseTime: 1200
+        },
+        {
+          name: 'content-processor',
+          lastUsed: '2025-01-30T10:16:45Z',
+          status: 'success',
+          responseTime: 800
+        },
+        {
+          name: 'article-generator (preview mode)',
+          lastUsed: '2025-01-30T10:17:20Z',
+          status: 'success',
+          responseTime: 1500
+        },
+        {
+          name: 'generate-articles (isPreview: true)',
+          lastUsed: '2025-01-30T10:18:10Z',
+          status: 'success',
+          responseTime: 2000
+        }
       ],
       status: 'completed'
     },
@@ -48,9 +78,24 @@ const ArticlePipelineDebugger = () => {
       name: 'Hierarchical Prompt Generation',
       description: 'Generate structured prompts using user strategy settings',
       functions: [
-        'generate-hierarchical-prompt',
-        'validate-user-settings',
-        'transform-to-hierarchical'
+        {
+          name: 'generate-hierarchical-prompt',
+          lastUsed: '2025-01-30T10:19:30Z',
+          status: 'success',
+          responseTime: 900
+        },
+        {
+          name: 'validate-user-settings',
+          lastUsed: '2025-01-30T10:19:45Z',
+          status: 'success',
+          responseTime: 150
+        },
+        {
+          name: 'transform-to-hierarchical',
+          lastUsed: '2025-01-30T10:20:00Z',
+          status: 'success',
+          responseTime: 300
+        }
       ],
       status: 'completed'
     },
@@ -59,11 +104,38 @@ const ArticlePipelineDebugger = () => {
       name: 'Full Article Generation',
       description: 'Generate complete articles using AI models',
       functions: [
-        'generate-articles (isFullArticle: true)',
-        'openai-api-call',
-        'claude-api-call',
-        'content-parsing',
-        'quality-validation'
+        {
+          name: 'generate-articles (isFullArticle: true)',
+          lastUsed: '2025-01-30T10:21:15Z',
+          status: 'failed',
+          errorMessage: 'OpenAI API key not configured',
+          responseTime: 5000
+        },
+        {
+          name: 'openai-api-call',
+          lastUsed: '2025-01-30T10:21:20Z',
+          status: 'failed',
+          errorMessage: 'Authentication failed',
+          responseTime: 100
+        },
+        {
+          name: 'claude-api-call',
+          lastUsed: '2025-01-30T10:21:25Z',
+          status: 'success',
+          responseTime: 3500
+        },
+        {
+          name: 'content-parsing',
+          lastUsed: '2025-01-30T10:21:30Z',
+          status: 'success',
+          responseTime: 200
+        },
+        {
+          name: 'quality-validation',
+          lastUsed: '2025-01-30T10:21:35Z',
+          status: 'success',
+          responseTime: 400
+        }
       ],
       status: 'processing'
     },
@@ -72,10 +144,31 @@ const ArticlePipelineDebugger = () => {
       name: 'Content Enhancement',
       description: 'Enhance article content with additional features',
       functions: [
-        'article-enhancement-service',
-        'seo-optimization',
-        'brand-integration',
-        'content-validation'
+        {
+          name: 'article-enhancement-service',
+          lastUsed: '2025-01-30T09:45:20Z',
+          status: 'success',
+          responseTime: 1200
+        },
+        {
+          name: 'seo-optimization',
+          lastUsed: '2025-01-30T09:46:10Z',
+          status: 'success',
+          responseTime: 800
+        },
+        {
+          name: 'brand-integration',
+          lastUsed: '2025-01-30T09:47:00Z',
+          status: 'failed',
+          errorMessage: 'Brand settings not found',
+          responseTime: 1500
+        },
+        {
+          name: 'content-validation',
+          lastUsed: '2025-01-30T09:47:30Z',
+          status: 'success',
+          responseTime: 300
+        }
       ],
       status: 'pending'
     },
@@ -84,10 +177,31 @@ const ArticlePipelineDebugger = () => {
       name: 'Banner Generation',
       description: 'Generate article banners and visual assets',
       functions: [
-        'generate-article-banner',
-        'dalle-banner-service',
-        'enhanced-dalle-banner-service',
-        'banner-validation'
+        {
+          name: 'generate-article-banner',
+          lastUsed: '2025-01-30T08:30:15Z',
+          status: 'success',
+          responseTime: 2500
+        },
+        {
+          name: 'dalle-banner-service',
+          lastUsed: '2025-01-30T08:31:00Z',
+          status: 'failed',
+          errorMessage: 'DALL-E API quota exceeded',
+          responseTime: 3000
+        },
+        {
+          name: 'enhanced-dalle-banner-service',
+          lastUsed: '2025-01-30T08:32:00Z',
+          status: 'success',
+          responseTime: 2800
+        },
+        {
+          name: 'banner-validation',
+          lastUsed: '2025-01-30T08:32:30Z',
+          status: 'success',
+          responseTime: 200
+        }
       ],
       status: 'pending'
     },
@@ -96,10 +210,31 @@ const ArticlePipelineDebugger = () => {
       name: 'Final Approval & Publishing',
       description: 'Final review and publishing workflow',
       functions: [
-        'approve-preview-standalone',
-        'update-article-status',
-        'publish-article',
-        'notification-service'
+        {
+          name: 'approve-preview-standalone',
+          lastUsed: '2025-01-30T07:15:45Z',
+          status: 'success',
+          responseTime: 1800
+        },
+        {
+          name: 'update-article-status',
+          lastUsed: '2025-01-30T07:16:10Z',
+          status: 'success',
+          responseTime: 150
+        },
+        {
+          name: 'publish-article',
+          lastUsed: '2025-01-30T07:16:30Z',
+          status: 'failed',
+          errorMessage: 'Database connection timeout',
+          responseTime: 5000
+        },
+        {
+          name: 'notification-service',
+          lastUsed: '2025-01-30T07:17:00Z',
+          status: 'success',
+          responseTime: 300
+        }
       ],
       status: 'pending'
     }
@@ -139,6 +274,39 @@ const ArticlePipelineDebugger = () => {
       default:
         return 'bg-gray-500/20 text-gray-400 border-gray-500/30';
     }
+  };
+
+  const getFunctionStatusIcon = (status: string) => {
+    switch (status) {
+      case 'success':
+        return <CheckCircle className="w-3 h-3 text-green-400" />;
+      case 'failed':
+        return <XCircle className="w-3 h-3 text-red-400" />;
+      default:
+        return <Clock className="w-3 h-3 text-gray-400" />;
+    }
+  };
+
+  const getFunctionStatusColor = (status: string) => {
+    switch (status) {
+      case 'success':
+        return 'bg-green-500/10 border-green-500/30';
+      case 'failed':
+        return 'bg-red-500/10 border-red-500/30';
+      default:
+        return 'bg-gray-500/10 border-gray-500/30';
+    }
+  };
+
+  const formatDateTime = (dateTime: string) => {
+    return new Date(dateTime).toLocaleString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    });
   };
 
   return (
@@ -198,10 +366,48 @@ const ArticlePipelineDebugger = () => {
                           {stage.functions.map((func, index) => (
                             <div
                               key={index}
-                              className="flex items-center space-x-2 p-2 bg-white/5 rounded border border-white/10"
+                              className={`flex items-center justify-between p-3 rounded border ${getFunctionStatusColor(func.status)}`}
                             >
-                              <Code className="w-3 h-3 text-blue-400" />
-                              <span className="text-sm font-mono text-gray-300">{func}</span>
+                              <div className="flex items-center space-x-3">
+                                {getFunctionStatusIcon(func.status)}
+                                <div className="flex-1">
+                                  <div className="flex items-center space-x-2">
+                                    <span className="text-sm font-mono text-gray-300">{func.name}</span>
+                                    {func.status === 'failed' && (
+                                      <Badge variant="destructive" className="text-xs">
+                                        ERROR
+                                      </Badge>
+                                    )}
+                                  </div>
+                                  {func.lastUsed && (
+                                    <div className="flex items-center space-x-1 mt-1">
+                                      <Calendar className="w-3 h-3 text-gray-400" />
+                                      <span className="text-xs text-gray-400">
+                                        Last used: {formatDateTime(func.lastUsed)}
+                                      </span>
+                                    </div>
+                                  )}
+                                  {func.status === 'failed' && func.errorMessage && (
+                                    <div className="mt-1">
+                                      <span className="text-xs text-red-400 font-medium">Error: </span>
+                                      <span className="text-xs text-red-300">{func.errorMessage}</span>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                              <div className="flex items-center space-x-2">
+                                {func.responseTime && (
+                                  <span className="text-xs text-gray-400">
+                                    {func.responseTime}ms
+                                  </span>
+                                )}
+                                <Badge 
+                                  variant="outline" 
+                                  className={func.status === 'failed' ? 'bg-red-500/20 text-red-400 border-red-500/30' : 'bg-green-500/20 text-green-400 border-green-500/30'}
+                                >
+                                  {func.status}
+                                </Badge>
+                              </div>
                             </div>
                           ))}
                         </div>
@@ -255,6 +461,18 @@ const ArticlePipelineDebugger = () => {
               <span className="text-sm text-gray-300">Total Function Calls</span>
               <Badge variant="outline" className="bg-blue-500/20 text-blue-400">
                 18 functions
+              </Badge>
+            </div>
+            <div className="flex justify-between items-center p-2 bg-white/5 rounded">
+              <span className="text-sm text-gray-300">Successful Calls</span>
+              <Badge variant="outline" className="bg-green-500/20 text-green-400">
+                15 functions
+              </Badge>
+            </div>
+            <div className="flex justify-between items-center p-2 bg-red-500/10 rounded border border-red-500/30">
+              <span className="text-sm text-red-300">Failed Calls</span>
+              <Badge variant="outline" className="bg-red-500/20 text-red-400">
+                3 functions
               </Badge>
             </div>
             <div className="flex justify-between items-center p-2 bg-white/5 rounded">
