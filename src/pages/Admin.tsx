@@ -15,6 +15,7 @@ import PromptSystemMonitor from '@/components/admin/PromptSystemMonitor';
 import GlobalScriptManager from '@/components/admin/GlobalScriptManager';
 
 import TestArticleGeneration from '@/components/admin/TestArticleGeneration';
+import ArticlePipelineDebugger from '@/components/admin/ArticlePipelineDebugger';
 import PlatformDefaultsManager from '@/components/prompt-center/PlatformDefaultsManager';
 import { YacovAccessManager } from '@/components/admin/YacovAccessManager';
 import { AddYouTubeAPIKeys } from '@/components/admin/AddYouTubeAPIKeys';
@@ -215,6 +216,7 @@ const Admin = () => {
           
           <TabsContent value="pipeline">
             <PipelineTriggerManager />
+            <ArticlePipelineDebugger />
           </TabsContent>
         </Tabs>
       </div>
