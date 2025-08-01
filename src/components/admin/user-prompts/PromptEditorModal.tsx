@@ -24,6 +24,7 @@ import {
   FileText
 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
+import CustomAlert from '@/components/ui/custom-alert';
 
 interface UserPromptData {
   user_id: string;
@@ -69,6 +70,14 @@ const PromptEditorModal: React.FC<PromptEditorModalProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
+  
+  // Custom alert state
+  const [alertOpen, setAlertOpen] = useState(false);
+  const [alertConfig, setAlertConfig] = useState({
+    title: '',
+    message: '',
+    type: 'info' as const
+  });
 
   useEffect(() => {
     if (user) {
@@ -107,30 +116,43 @@ const PromptEditorModal: React.FC<PromptEditorModalProps> = ({
     }
   };
 
+  const showAlert = (title: string, message: string, type: 'info' | 'warning' | 'error' | 'success' = 'info') => {
+    setAlertConfig({ title, message, type });
+    setAlertOpen(true);
+  };
+
   const handleReset = async () => {
     if (!user) return;
     
-    if (confirm(`Are you sure you want to reset ${user.full_name}'s prompt to default? This action cannot be undone.`)) {
-      setIsLoading(true);
-      try {
-        await onReset(user.user_id);
-        setPrompt('');
-        setOriginalPrompt('');
-        setHasChanges(false);
-        toast({
-          title: "Prompt Reset",
-          description: `Successfully reset prompt for ${user.full_name} to default`,
-        });
-      } catch (error) {
-        console.error('Error resetting prompt:', error);
-        toast({
-          title: "Reset Failed",
-          description: "Failed to reset the prompt. Please try again.",
-          variant: "destructive"
-        });
-      } finally {
-        setIsLoading(false);
-      }
+    showAlert(
+      'Reset Prompt',
+      `Are you sure you want to reset ${user.full_name}'s prompt to default? This action cannot be undone.`,
+      'warning'
+    );
+  };
+
+  const confirmReset = async () => {
+    if (!user) return;
+    
+    setIsLoading(true);
+    try {
+      await onReset(user.user_id);
+      setPrompt('');
+      setOriginalPrompt('');
+      setHasChanges(false);
+      toast({
+        title: "Prompt Reset",
+        description: `Successfully reset prompt for ${user.full_name} to default`,
+      });
+    } catch (error) {
+      console.error('Error resetting prompt:', error);
+      toast({
+        title: "Reset Failed",
+        description: "Failed to reset the prompt. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -353,6 +375,18 @@ const PromptEditorModal: React.FC<PromptEditorModalProps> = ({
           </div>
         </div>
       </DialogContent>
+
+      {/* Custom Alert */}
+      <CustomAlert
+        open={alertOpen}
+        onOpenChange={setAlertOpen}
+        title={alertConfig.title}
+        message={alertConfig.message}
+        type={alertConfig.type}
+        confirmText="Reset"
+        cancelText="Cancel"
+        onConfirm={confirmReset}
+      />
     </Dialog>
   );
 };

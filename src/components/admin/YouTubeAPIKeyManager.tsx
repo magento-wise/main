@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Plus, Trash2, Key, Activity } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import CustomAlert from '@/components/ui/custom-alert';
 
 interface YouTubeAPIKey {
   id: string;
@@ -27,6 +28,15 @@ const YouTubeAPIKeyManager = () => {
   const [newApiKey, setNewApiKey] = useState('');
   const [newQuotaLimit, setNewQuotaLimit] = useState(10000);
   const [isLoading, setIsLoading] = useState(false);
+  
+  // Custom alert state
+  const [alertOpen, setAlertOpen] = useState(false);
+  const [alertConfig, setAlertConfig] = useState({
+    title: '',
+    message: '',
+    type: 'info' as const,
+    id: ''
+  });
 
   useEffect(() => {
     fetchApiKeys();
@@ -118,11 +128,12 @@ const YouTubeAPIKeyManager = () => {
     }
   };
 
-  const deleteApiKey = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this API key?')) {
-      return;
-    }
+  const showAlert = (title: string, message: string, type: 'info' | 'warning' | 'error' | 'success' = 'info', id?: string) => {
+    setAlertConfig({ title, message, type, id: id || '' });
+    setAlertOpen(true);
+  };
 
+    const confirmDelete = async (id: string) => {
     try {
       const { error } = await supabase
         .from('youtube_api_keys')
@@ -141,10 +152,14 @@ const YouTubeAPIKeyManager = () => {
       console.error('Error deleting API key:', error);
       toast({
         title: "Error",
-        description: "Failed to delete API key",
+        description: error.message || "Failed to delete API key",
         variant: "destructive"
       });
     }
+  };
+
+  const deleteApiKey = async (id: string) => {
+    showAlert('Delete API Key', 'Are you sure you want to delete this API key?', 'warning', id);
   };
 
   const resetQuotaUsage = async (id: string) => {
@@ -356,6 +371,22 @@ const YouTubeAPIKeyManager = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Custom Alert */}
+      <CustomAlert
+        open={alertOpen}
+        onOpenChange={setAlertOpen}
+        title={alertConfig.title}
+        message={alertConfig.message}
+        type={alertConfig.type}
+        confirmText="Delete"
+        cancelText="Cancel"
+        onConfirm={() => {
+          if (alertConfig.id) {
+            confirmDelete(alertConfig.id);
+          }
+        }}
+      />
     </div>
   );
 };

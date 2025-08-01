@@ -28,6 +28,7 @@ import {
   Users
 } from 'lucide-react';
 import { supabase } from '@/lib/auth';
+import CustomAlert from '@/components/ui/custom-alert';
 
 interface ComplianceSettings {
   id: string;
@@ -98,6 +99,20 @@ export const GDPRCompliance: React.FC = () => {
   const [gdprRequests, setGdprRequests] = useState<GDPRRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'settings' | 'subjects' | 'requests'>('settings');
+  
+  // Custom alert state
+  const [alertOpen, setAlertOpen] = useState(false);
+  const [alertConfig, setAlertConfig] = useState({
+    title: '',
+    message: '',
+    type: 'info' as const
+  });
+
+  const showAlert = (title: string, message: string, type: 'info' | 'warning' | 'error' | 'success' = 'info') => {
+    setAlertConfig({ title, message, type });
+    setAlertOpen(true);
+  };
+
   const [newRequestForm, setNewRequestForm] = useState({
     user_email: '',
     request_type: 'export' as const,
@@ -207,7 +222,7 @@ export const GDPRCompliance: React.FC = () => {
         .single();
 
       if (userError) {
-        alert('משתמש לא נמצא');
+        showAlert('User Not Found', 'User not found', 'error');
         return;
       }
 
@@ -619,6 +634,16 @@ export const GDPRCompliance: React.FC = () => {
       {activeTab === 'settings' && renderSettingsTab()}
       {activeTab === 'subjects' && renderSubjectsTab()}
       {activeTab === 'requests' && renderRequestsTab()}
+
+      {/* Custom Alert */}
+      <CustomAlert
+        open={alertOpen}
+        onOpenChange={setAlertOpen}
+        title={alertConfig.title}
+        message={alertConfig.message}
+        type={alertConfig.type}
+        confirmText="OK"
+      />
     </div>
   );
 };

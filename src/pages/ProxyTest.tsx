@@ -8,11 +8,20 @@ import { Badge } from '@/components/ui/badge';
 import { useYouTubeProxy } from '@/hooks/useYouTubeProxy';
 import { youtubeProxy } from '@/lib/youtube-proxy';
 import { CheckCircle, AlertTriangle, Loader2, Youtube, Globe, Database } from 'lucide-react';
+import CustomAlert from '@/components/ui/custom-alert';
 
 export const ProxyTest: React.FC = () => {
   const [channelInput, setChannelInput] = useState('');
   const [testResults, setTestResults] = useState<any>(null);
   const [isTesting, setIsTesting] = useState(false);
+  
+  // Custom alert state
+  const [alertOpen, setAlertOpen] = useState(false);
+  const [alertConfig, setAlertConfig] = useState({
+    title: '',
+    message: '',
+    type: 'info' as const
+  });
   
   const { validateChannel, isLoading, error } = useYouTubeProxy();
 
@@ -49,9 +58,14 @@ export const ProxyTest: React.FC = () => {
     }
   };
 
+  const showAlert = (title: string, message: string, type: 'info' | 'warning' | 'error' | 'success' = 'info') => {
+    setAlertConfig({ title, message, type });
+    setAlertOpen(true);
+  };
+
   const testChannelValidation = async () => {
     if (!channelInput.trim()) {
-      alert('Please enter a channel input');
+      showAlert('Input Required', 'Please enter a channel input', 'warning');
       return;
     }
 
@@ -250,6 +264,16 @@ export const ProxyTest: React.FC = () => {
             <p>4. Check the results to see if the proxy is working correctly</p>
           </CardContent>
         </Card>
+
+        {/* Custom Alert */}
+        <CustomAlert
+          open={alertOpen}
+          onOpenChange={setAlertOpen}
+          title={alertConfig.title}
+          message={alertConfig.message}
+          type={alertConfig.type}
+          confirmText="OK"
+        />
       </div>
     </div>
   );

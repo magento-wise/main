@@ -30,6 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import CustomAlert from '@/components/ui/custom-alert'
 
 interface UploadMethod {
   id: string
@@ -93,6 +94,14 @@ export function UploadCall() {
     callType: 'outbound',
     expectedDuration: '',
     notes: ''
+  })
+
+  // Custom alert state
+  const [alertOpen, setAlertOpen] = useState(false)
+  const [alertConfig, setAlertConfig] = useState({
+    title: '',
+    message: '',
+    type: 'info' as const
   })
 
   // File upload handlers
@@ -163,21 +172,26 @@ export function UploadCall() {
     }, 2000)
   }
 
+  const showAlert = (title: string, message: string, type: 'info' | 'warning' | 'error' | 'success' = 'info') => {
+    setAlertConfig({ title, message, type })
+    setAlertOpen(true)
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     
     if (activeMethod === 'file' && !selectedFile) {
-      alert('Please select a file to upload')
+      showAlert('File Required', 'Please select a file to upload', 'warning')
       return
     }
     
     if (activeMethod === 'url' && !audioUrl) {
-      alert('Please provide an audio URL')
+      showAlert('Audio URL Required', 'Please provide an audio URL', 'warning')
       return
     }
     
     if (activeMethod === 'youtube' && !youtubeUrl) {
-      alert('Please provide a YouTube URL')
+      showAlert('YouTube URL Required', 'Please provide a YouTube URL', 'warning')
       return
     }
 
@@ -547,6 +561,16 @@ export function UploadCall() {
           </Button>
         </div>
       </form>
+
+      {/* Custom Alert */}
+      <CustomAlert
+        open={alertOpen}
+        onOpenChange={setAlertOpen}
+        title={alertConfig.title}
+        message={alertConfig.message}
+        type={alertConfig.type}
+        confirmText="OK"
+      />
     </div>
   )
 }

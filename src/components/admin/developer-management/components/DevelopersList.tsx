@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Shield, Trash2 } from 'lucide-react';
 import { DeveloperAccount } from '../hooks/useDeveloperData';
+import CustomAlert from '@/components/ui/custom-alert';
 
 interface DevelopersListProps {
   developers: DeveloperAccount[];
@@ -17,9 +18,26 @@ const DevelopersList: React.FC<DevelopersListProps> = ({
   onRemoveDeveloper, 
   isRemoving 
 }) => {
+  const [alertOpen, setAlertOpen] = useState(false);
+  const [alertConfig, setAlertConfig] = useState({
+    title: '',
+    message: '',
+    type: 'info' as const,
+    developerId: ''
+  });
+
+  const showAlert = (title: string, message: string, type: 'info' | 'warning' | 'error' | 'success' = 'info', developerId?: string) => {
+    setAlertConfig({ title, message, type, developerId: developerId || '' });
+    setAlertOpen(true);
+  };
+
   const handleRemoveDeveloper = (developerId: string) => {
-    if (confirm('Are you sure you want to remove this developer? This action cannot be undone.')) {
-      onRemoveDeveloper(developerId);
+    showAlert('Remove Developer', 'Are you sure you want to remove this developer? This action cannot be undone.', 'warning', developerId);
+  };
+
+  const confirmRemoveDeveloper = () => {
+    if (alertConfig.developerId) {
+      onRemoveDeveloper(alertConfig.developerId);
     }
   };
 
@@ -79,6 +97,18 @@ const DevelopersList: React.FC<DevelopersListProps> = ({
         )}
       </CardContent>
     </Card>
+
+    {/* Custom Alert */}
+    <CustomAlert
+      open={alertOpen}
+      onOpenChange={setAlertOpen}
+      title={alertConfig.title}
+      message={alertConfig.message}
+      type={alertConfig.type}
+      confirmText="Remove"
+      cancelText="Cancel"
+      onConfirm={confirmRemoveDeveloper}
+    />
   );
 };
 
