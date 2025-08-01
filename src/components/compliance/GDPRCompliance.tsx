@@ -86,10 +86,10 @@ const requestTypeLabels = {
 };
 
 const statusLabels = {
-  pending: 'ממתין',
-  processing: 'בעיבוד',
-  completed: 'הושלם',
-  rejected: 'נדחה'
+      pending: 'Pending',
+      processing: 'Processing',
+    completed: 'Completed',
+          rejected: 'Rejected'
 };
 
 export const GDPRCompliance: React.FC = () => {
@@ -526,7 +526,7 @@ export const GDPRCompliance: React.FC = () => {
                   </div>
                   {request.notes && (
                     <div className="text-sm text-gray-600 mt-1">
-                      הערות: {request.notes}
+                      Notes: {request.notes}
                     </div>
                   )}
                 </div>
@@ -537,14 +537,14 @@ export const GDPRCompliance: React.FC = () => {
                       size="sm"
                       onClick={() => processGDPRRequest(request.id, 'approve')}
                     >
-                      אשר
+                      Approve
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => processGDPRRequest(request.id, 'reject')}
                     >
-                      דחה
+                      Reject
                     </Button>
                   </div>
                 )}
@@ -571,10 +571,10 @@ export const GDPRCompliance: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold flex items-center space-x-2 rtl:space-x-reverse">
             <Shield className="h-6 w-6 text-blue-600" />
-            <span>תאימות GDPR</span>
+            <span>GDPR Compliance</span>
           </h1>
           <p className="text-gray-600 mt-1">
-            ניהול תאימות לתקנת הגנת הנתונים הכללית (GDPR)
+            Manage compliance with the General Data Protection Regulation (GDPR)
           </p>
         </div>
       </div>
@@ -590,7 +590,7 @@ export const GDPRCompliance: React.FC = () => {
                 : 'border-transparent text-gray-500 hover:text-gray-700'
             }`}
           >
-            הגדרות
+            Settings
           </button>
           <button
             onClick={() => setActiveTab('subjects')}
@@ -600,7 +600,7 @@ export const GDPRCompliance: React.FC = () => {
                 : 'border-transparent text-gray-500 hover:text-gray-700'
             }`}
           >
-            נושאי נתונים
+            Data Subjects
           </button>
           <button
             onClick={() => setActiveTab('requests')}
@@ -610,7 +610,7 @@ export const GDPRCompliance: React.FC = () => {
                 : 'border-transparent text-gray-500 hover:text-gray-700'
             }`}
           >
-            בקשות GDPR
+            GDPR Requests
           </button>
         </nav>
       </div>

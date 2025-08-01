@@ -246,7 +246,7 @@ input:invalid:focus {
 }
 
 .reduced-motion .loading-spinner::after {
-  content: "טוען...";
+  content: "Loading...";
   position: absolute;
   left: 50%;
   top: 50%;

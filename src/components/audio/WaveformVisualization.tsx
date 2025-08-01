@@ -100,7 +100,7 @@ export const WaveformVisualization: React.FC<WaveformVisualizationProps> = ({
       <div className={`h-20 bg-gray-100 rounded-lg flex items-center justify-center ${className}`}>
         <div className="flex items-center space-x-2">
           <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-          <span className="text-sm text-gray-500">טוען waveform...</span>
+          <span className="text-sm text-gray-500">Loading waveform...</span>
         </div>
       </div>
     );

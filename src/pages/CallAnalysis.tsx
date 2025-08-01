@@ -207,7 +207,7 @@ export const CallAnalysis: React.FC = () => {
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p>טוען נתוני שיחה...</p>
+          <p>Loading call data...</p>
         </div>
       </div>
     );
@@ -216,7 +216,7 @@ export const CallAnalysis: React.FC = () => {
   if (!callData) {
     return (
       <div className="text-center py-8">
-        <p className="text-gray-500">שיחה לא נמצאה</p>
+        <p className="text-gray-500">Call not found</p>
       </div>
     );
   }
@@ -234,9 +234,9 @@ export const CallAnalysis: React.FC = () => {
                 <span className="text-gray-400">→</span>
                 <span className="font-medium">{callData.callee_number}</span>
               </div>
-              <Badge variant={callData.call_direction === 'outbound' ? 'default' : 'secondary'}>
-                {callData.call_direction === 'outbound' ? 'יוצאת' : 'נכנסת'}
-              </Badge>
+                              <Badge variant={callData.call_direction === 'outbound' ? 'default' : 'secondary'}>
+                  {callData.call_direction === 'outbound' ? 'Outbound' : 'Inbound'}
+                </Badge>
             </div>
             <div className="flex items-center space-x-4 rtl:space-x-reverse text-sm text-gray-500">
               <div className="flex items-center space-x-1 rtl:space-x-reverse">
@@ -260,7 +260,7 @@ export const CallAnalysis: React.FC = () => {
             <CardHeader>
               <CardTitle className="flex items-center space-x-2 rtl:space-x-reverse">
                 <Volume2 className="h-5 w-5" />
-                <span>נגן אודיו</span>
+                <span>Audio Player</span>
               </CardTitle>
             </CardHeader>
             <CardContent>

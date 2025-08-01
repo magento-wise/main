@@ -280,12 +280,12 @@ export const QueueMonitor: React.FC<QueueMonitorProps> = ({
           {jobsLoading ? (
             <div className="flex items-center justify-center py-8">
               <Activity className="h-6 w-6 animate-spin" />
-              <span className="mr-2">טוען משימות...</span>
+              <span className="mr-2">Loading tasks...</span>
             </div>
           ) : filteredJobs.length === 0 ? (
-            <div className="text-center py-8 text-gray-500">
-              אין משימות להצגה
-            </div>
+                          <div className="text-center py-8 text-gray-500">
+                No tasks to display
+              </div>
           ) : (
             <div className="space-y-3">
               {filteredJobs.map((job) => (
@@ -361,15 +361,15 @@ const JobCard: React.FC<JobCardProps> = ({ job }) => {
   const getJobTypeLabel = (type: JobType) => {
     switch (type) {
       case 'speech_to_text':
-        return 'תמלול';
+        return 'Transcription';
       case 'audio_analysis':
-        return 'ניתוח אודיו';
+        return 'Audio Analysis';
       case 'ai_analysis':
-        return 'ניתוח AI';
+        return 'AI Analysis';
       case 'generate_recommendations':
-        return 'המלצות';
+        return 'Recommendations';
       case 'full_analysis':
-        return 'ניתוח מלא';
+        return 'Full Analysis';
       default:
         return type;
     }
