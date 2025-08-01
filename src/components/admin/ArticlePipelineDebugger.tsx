@@ -319,6 +319,93 @@ const ArticlePipelineDebugger = () => {
           </CardTitle>
         </CardHeader>
         <CardContent>
+          {/* Pipeline Display Condition - Function Calls Table */}
+          <div className="mb-6">
+            <Collapsible>
+              <CollapsibleTrigger asChild>
+                <Button
+                  variant="ghost"
+                  className="w-full justify-between p-4 hover:bg-white/10 text-white border border-white/10 rounded-lg"
+                >
+                  <div className="flex items-center space-x-3">
+                    <Settings className="w-5 h-5" />
+                    <div className="text-left">
+                      <h3 className="font-medium">Pipeline Display Condition</h3>
+                      <p className="text-sm text-gray-400">Function calls involved in each pipeline stage</p>
+                    </div>
+                  </div>
+                  <ChevronDown className="w-4 h-4" />
+                </Button>
+              </CollapsibleTrigger>
+              
+              <CollapsibleContent className="mt-4">
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse border border-white/10 rounded-lg">
+                    <thead>
+                      <tr className="bg-white/5">
+                        <th className="border border-white/10 px-4 py-3 text-left text-sm font-medium text-white">
+                          Pipeline Stage
+                        </th>
+                        <th className="border border-white/10 px-4 py-3 text-left text-sm font-medium text-white">
+                          Function Calls
+                        </th>
+                        <th className="border border-white/10 px-4 py-3 text-left text-sm font-medium text-white">
+                          Last Used
+                        </th>
+                        <th className="border border-white/10 px-4 py-3 text-left text-sm font-medium text-white">
+                          Status
+                        </th>
+                        <th className="border border-white/10 px-4 py-3 text-left text-sm font-medium text-white">
+                          Response Time
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pipelineStages.map((stage) => (
+                        <React.Fragment key={stage.id}>
+                          {stage.functions.map((func, funcIndex) => (
+                            <tr key={`${stage.id}-${funcIndex}`} className="border-b border-white/10 hover:bg-white/5">
+                              <td className="border border-white/10 px-4 py-3 text-sm text-white">
+                                {funcIndex === 0 && (
+                                  <div className="font-medium">{stage.name}</div>
+                                )}
+                              </td>
+                              <td className="border border-white/10 px-4 py-3 text-sm">
+                                <div className="flex items-center space-x-2">
+                                  {getFunctionStatusIcon(func.status)}
+                                  <span className="font-mono text-gray-300">{func.name}</span>
+                                  {func.status === 'failed' && (
+                                    <Badge variant="destructive" className="text-xs">
+                                      ERROR
+                                    </Badge>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="border border-white/10 px-4 py-3 text-sm text-gray-400">
+                                {func.lastUsed ? formatDateTime(func.lastUsed) : 'Never'}
+                              </td>
+                              <td className="border border-white/10 px-4 py-3 text-sm">
+                                <Badge 
+                                  variant="outline" 
+                                  className={func.status === 'failed' ? 'bg-red-500/20 text-red-400 border-red-500/30' : 'bg-green-500/20 text-green-400 border-green-500/30'}
+                                >
+                                  {func.status}
+                                </Badge>
+                              </td>
+                              <td className="border border-white/10 px-4 py-3 text-sm text-gray-400">
+                                {func.responseTime ? `${func.responseTime}ms` : 'N/A'}
+                              </td>
+                            </tr>
+                          ))}
+                        </React.Fragment>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </CollapsibleContent>
+            </Collapsible>
+          </div>
+          
           <div className="space-y-4">
             {pipelineStages.map((stage) => (
               <Collapsible
