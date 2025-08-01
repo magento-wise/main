@@ -85,8 +85,8 @@ const TestArticleGeneration = () => {
 
       const { data: previewResult, error: previewError } = await supabase.functions.invoke('youtube-monitor', {
         body: {
-          customerId: customer.id,
-          customerEmail: customer.email,
+          userId: customer.user_id,
+          userEmail: customer.email,
           previewMode: true,
           manual: true
         }
@@ -136,8 +136,8 @@ const TestArticleGeneration = () => {
 
       const { data: articleResult, error: articleError } = await supabase.functions.invoke('youtube-monitor', {
         body: {
-          customerId: customer.id,
-          customerEmail: customer.email,
+          userId: customer.user_id,
+          userEmail: customer.email,
           previewMode: false,
           manual: true
         }
