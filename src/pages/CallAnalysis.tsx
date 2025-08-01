@@ -362,9 +362,11 @@ export const CallAnalysis: React.FC = () => {
                   </TabsContent>
                   
                   <TabsContent value="recommendations">
-                    {callData.recommendations && (
-                      <RecommendationsList recommendations={callData.recommendations} />
-                    )}
+                    <RecommendationsList 
+                      callId={callData.id}
+                      onJumpToTimestamp={jumpToTimestamp}
+                      showActions={true}
+                    />
                   </TabsContent>
                 </div>
               </Tabs>

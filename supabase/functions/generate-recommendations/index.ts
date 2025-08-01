@@ -8,7 +8,7 @@ const corsHeaders = {
 
 interface RecommendationRequest {
   callId: string;
-  maxRecommendations?: number;
+  analysisId?: string;
   focusAreas?: string[];
 }
 
@@ -25,16 +25,19 @@ interface Recommendation {
   related_timestamp?: number;
 }
 
-interface RecommendationSet {
-  recommendations: Recommendation[];
-  priority_order: number[];
-  improvement_areas: string[];
-  suggested_phrases: Array<{
-    context: string;
-    current_phrase: string;
-    suggested_phrase: string;
-    reason: string;
-  }>;
+interface CallAnalysisData {
+  call_id: string;
+  overall_score: number;
+  sales_techniques: any[];
+  objection_handling: any[];
+  customer_sentiment: any;
+  conversation_flow: any;
+  key_moments: any[];
+}
+
+interface TranscriptionData {
+  transcription_text: string;
+  speakers: any[];
 }
 
 serve(async (req) => {
@@ -80,21 +83,16 @@ serve(async (req) => {
       )
     }
 
-    // Get comprehensive call data
-    const { data: callData, error: callError } = await supabaseClient
-      .from('sales_calls')
-      .select(`
-        *,
-        call_transcriptions (*),
-        audio_features (*),
-        call_analyses (*)
-      `)
-      .eq('id', request.callId)
+    // Get call analysis data
+    const { data: analysisData, error: analysisError } = await supabaseClient
+      .from('call_analyses')
+      .select('*')
+      .eq('call_id', request.callId)
       .single()
 
-    if (callError || !callData) {
+    if (analysisError || !analysisData) {
       return new Response(
-        JSON.stringify({ error: 'Call not found' }),
+        JSON.stringify({ error: 'Call analysis not found. Please run AI analysis first.' }),
         { 
           status: 404, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
@@ -102,53 +100,40 @@ serve(async (req) => {
       )
     }
 
-    // Check prerequisites
-    if (!callData.call_analyses || callData.call_analyses.length === 0) {
+    // Get transcription data for examples
+    const { data: transcriptionData, error: transcriptionError } = await supabaseClient
+      .from('call_transcriptions')
+      .select('transcription_text, speakers')
+      .eq('call_id', request.callId)
+      .single()
+
+    if (transcriptionError || !transcriptionData) {
       return new Response(
-        JSON.stringify({ error: 'Call analysis not found. Please run AI analysis first.' }),
+        JSON.stringify({ error: 'Call transcription not found.' }),
         { 
-          status: 400, 
+          status: 404, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
         }
       )
     }
 
-    // Update processing queue status
-    await supabaseClient
-      .from('processing_queue')
-      .update({ 
-        status: 'processing',
-        started_at: new Date().toISOString()
-      })
-      .eq('call_id', request.callId)
-      .eq('processing_step', 'recommendations')
-
     console.log(`Generating recommendations for call ${request.callId}`)
 
-    const transcription = callData.call_transcriptions[0]
-    const audioFeatures = callData.audio_features[0]
-    const analysis = callData.call_analyses[0]
-
-    // Generate comprehensive recommendations
-    const recommendationSet = await generateRecommendations(
-      transcription,
-      audioFeatures,
-      analysis,
-      callData,
-      {
-        maxRecommendations: request.maxRecommendations || 5,
-        focusAreas: request.focusAreas || []
-      }
+    // Generate recommendations based on analysis
+    const recommendations = await generateRecommendations(
+      analysisData,
+      transcriptionData,
+      request.focusAreas || []
     )
 
     // Save recommendations to database
     const recommendationsData = {
       call_id: request.callId,
-      analysis_id: analysis.id,
-      recommendations: recommendationSet.recommendations,
-      priority_order: recommendationSet.priority_order,
-      improvement_areas: recommendationSet.improvement_areas,
-      suggested_phrases: recommendationSet.suggested_phrases
+      analysis_id: analysisData.id,
+      recommendations: recommendations,
+      priority_order: recommendations.map((r, index) => index + 1),
+      improvement_areas: extractImprovementAreas(recommendations),
+      suggested_phrases: extractSuggestedPhrases(recommendations)
     }
 
     const { error: insertError } = await supabaseClient
@@ -157,17 +142,6 @@ serve(async (req) => {
 
     if (insertError) {
       console.error('Database insert error:', insertError)
-      
-      await supabaseClient
-        .from('processing_queue')
-        .update({ 
-          status: 'failed',
-          error_message: `Database error: ${insertError.message}`,
-          completed_at: new Date().toISOString()
-        })
-        .eq('call_id', request.callId)
-        .eq('processing_step', 'recommendations')
-
       return new Response(
         JSON.stringify({ 
           error: 'Failed to save recommendations',
@@ -180,41 +154,25 @@ serve(async (req) => {
       )
     }
 
-    // Update call status to completed
+    // Update call status
     await supabaseClient
       .from('sales_calls')
       .update({ status: 'completed' })
       .eq('id', request.callId)
 
-    // Mark recommendations as completed in queue
-    await supabaseClient
-      .from('processing_queue')
-      .update({ 
-        status: 'completed',
-        completed_at: new Date().toISOString()
-      })
-      .eq('call_id', request.callId)
-      .eq('processing_step', 'recommendations')
-
-    // Return success response with recommendations summary
+    // Return success response
     return new Response(
       JSON.stringify({
         success: true,
         callId: request.callId,
-        recommendations: {
-          total_count: recommendationSet.recommendations.length,
-          high_priority: recommendationSet.recommendations.filter(r => r.priority === 'high').length,
-          improvement_areas: recommendationSet.improvement_areas,
-          top_recommendations: recommendationSet.recommendations
-            .sort((a, b) => b.impact_score - a.impact_score)
-            .slice(0, 3)
-            .map(r => ({
-              title: r.title,
-              category: r.category,
-              priority: r.priority,
-              impact_score: r.impact_score
-            })),
-          suggested_phrases_count: recommendationSet.suggested_phrases.length
+        recommendations: recommendations,
+        summary: {
+          total_recommendations: recommendations.length,
+          high_priority: recommendations.filter(r => r.priority === 'high').length,
+          medium_priority: recommendations.filter(r => r.priority === 'medium').length,
+          low_priority: recommendations.filter(r => r.priority === 'low').length,
+          categories: [...new Set(recommendations.map(r => r.category))],
+          avg_impact_score: recommendations.reduce((sum, r) => sum + r.impact_score, 0) / recommendations.length
         }
       }),
       { 
@@ -239,677 +197,487 @@ serve(async (req) => {
 })
 
 async function generateRecommendations(
-  transcription: any,
-  audioFeatures: any,
-  analysis: any,
-  callData: any,
-  options: { maxRecommendations: number; focusAreas: string[] }
-): Promise<RecommendationSet> {
-  
-  console.log('Generating personalized recommendations...')
-
-  const recommendations: Recommendation[] = []
-  const improvementAreas: string[] = []
-  const suggestedPhrases: any[] = []
-
-  // Analyze performance gaps and generate targeted recommendations
-  await analyzeAndRecommend(
-    'sales_techniques',
-    analysis.sales_techniques,
-    transcription,
-    audioFeatures,
-    recommendations,
-    improvementAreas,
-    suggestedPhrases
-  )
-
-  await analyzeAndRecommend(
-    'objection_handling',
-    analysis.objection_handling,
-    transcription,
-    audioFeatures,
-    recommendations,
-    improvementAreas,
-    suggestedPhrases
-  )
-
-  await analyzeAndRecommend(
-    'customer_sentiment',
-    analysis.customer_sentiment,
-    transcription,
-    audioFeatures,
-    recommendations,
-    improvementAreas,
-    suggestedPhrases
-  )
-
-  await analyzeAndRecommend(
-    'conversation_flow',
-    analysis.conversation_flow,
-    transcription,
-    audioFeatures,
-    recommendations,
-    improvementAreas,
-    suggestedPhrases
-  )
-
-  await analyzeAndRecommend(
-    'key_moments',
-    analysis.key_moments,
-    transcription,
-    audioFeatures,
-    recommendations,
-    improvementAreas,
-    suggestedPhrases
-  )
-
-  // Filter and prioritize recommendations
-  const filteredRecommendations = filterRecommendations(
-    recommendations,
-    options.maxRecommendations,
-    options.focusAreas
-  )
-
-  // Generate priority order
-  const priorityOrder = filteredRecommendations
-    .map((_, index) => index)
-    .sort((a, b) => {
-      const recA = filteredRecommendations[a]
-      const recB = filteredRecommendations[b]
-      
-      // Sort by priority (high > medium > low) then by impact score
-      const priorityWeight = { high: 3, medium: 2, low: 1 }
-      const priorityDiff = priorityWeight[recB.priority] - priorityWeight[recA.priority]
-      
-      if (priorityDiff !== 0) return priorityDiff
-      return recB.impact_score - recA.impact_score
-    })
-
-  return {
-    recommendations: filteredRecommendations,
-    priority_order: priorityOrder,
-    improvement_areas: [...new Set(improvementAreas)],
-    suggested_phrases: suggestedPhrases
-  }
-}
-
-async function analyzeAndRecommend(
-  analysisType: string,
-  analysisData: any,
-  transcription: any,
-  audioFeatures: any,
-  recommendations: Recommendation[],
-  improvementAreas: string[],
-  suggestedPhrases: any[]
-): Promise<void> {
-
-  switch (analysisType) {
-    case 'sales_techniques':
-      await analyzeSalesTechniquesForRecommendations(
-        analysisData,
-        transcription,
-        recommendations,
-        improvementAreas,
-        suggestedPhrases
-      )
-      break
-
-    case 'objection_handling':
-      await analyzeObjectionHandlingForRecommendations(
-        analysisData,
-        transcription,
-        recommendations,
-        improvementAreas,
-        suggestedPhrases
-      )
-      break
-
-    case 'customer_sentiment':
-      await analyzeSentimentForRecommendations(
-        analysisData,
-        transcription,
-        audioFeatures,
-        recommendations,
-        improvementAreas,
-        suggestedPhrases
-      )
-      break
-
-    case 'conversation_flow':
-      await analyzeFlowForRecommendations(
-        analysisData,
-        transcription,
-        recommendations,
-        improvementAreas,
-        suggestedPhrases
-      )
-      break
-
-    case 'key_moments':
-      await analyzeKeyMomentsForRecommendations(
-        analysisData,
-        transcription,
-        recommendations,
-        improvementAreas,
-        suggestedPhrases
-      )
-      break
-  }
-}
-
-async function analyzeSalesTechniquesForRecommendations(
-  techniques: any[],
-  transcription: any,
-  recommendations: Recommendation[],
-  improvementAreas: string[],
-  suggestedPhrases: any[]
-): Promise<void> {
-
-  // Identify missing or underperforming techniques
-  const expectedTechniques = [
-    'Open-Ended Questions',
-    'Active Listening', 
-    'Value Proposition',
-    'Social Proof',
-    'Trial Close'
-  ]
-
-  const usedTechniques = techniques.map(t => t.technique)
-  const missingTechniques = expectedTechniques.filter(t => !usedTechniques.includes(t))
-  const lowPerformingTechniques = techniques.filter(t => t.effectiveness_score < 0.6)
-
-  // Recommend missing techniques
-  for (const missingTechnique of missingTechniques) {
-    const recommendation = generateTechniqueRecommendation(missingTechnique, transcription)
-    if (recommendation) {
-      recommendations.push(recommendation)
-      improvementAreas.push(`${missingTechnique} Usage`)
-    }
-  }
-
-  // Recommend improvements for low-performing techniques
-  for (const technique of lowPerformingTechniques) {
-    const improvement = generateTechniqueImprovement(technique, transcription)
-    if (improvement) {
-      recommendations.push(improvement)
-      improvementAreas.push(`${technique.technique} Effectiveness`)
-      
-      // Add suggested phrase improvements
-      const phraseImprovement = generatePhraseImprovement(technique, transcription)
-      if (phraseImprovement) {
-        suggestedPhrases.push(phraseImprovement)
-      }
-    }
-  }
-}
-
-async function analyzeObjectionHandlingForRecommendations(
-  objections: any[],
-  transcription: any,
-  recommendations: Recommendation[],
-  improvementAreas: string[],
-  suggestedPhrases: any[]
-): Promise<void> {
-
-  const unresolvedObjections = objections.filter(o => o.resolution_status === 'unresolved')
-  const poorlyHandledObjections = objections.filter(o => o.effectiveness_score < 0.5)
-
-  // Recommend better objection handling
-  for (const objection of unresolvedObjections.concat(poorlyHandledObjections)) {
-    const recommendation = generateObjectionHandlingRecommendation(objection, transcription)
-    if (recommendation) {
-      recommendations.push(recommendation)
-      improvementAreas.push(`${objection.objection_type} Handling`)
-      
-      // Add better response phrases
-      const betterResponse = generateBetterObjectionResponse(objection)
-      if (betterResponse) {
-        suggestedPhrases.push(betterResponse)
-      }
-    }
-  }
-
-  // If no objections were handled, recommend proactive objection prevention
-  if (objections.length === 0) {
-    recommendations.push({
-      id: `objection-prevention-${Date.now()}`,
-      title: 'Implement Proactive Objection Prevention',
-      description: 'Address common concerns before they become objections',
-      priority: 'medium',
-      category: 'objection_handling',
-      specific_example: 'No objections were raised, but proactive prevention can improve flow',
-      suggested_improvement: 'Anticipate and address common concerns early in the conversation',
-      impact_score: 0.7,
-      actionable_steps: [
-        'Research common objections in your industry',
-        'Address price concerns before presenting pricing',
-        'Mention social proof to build trust early',
-        'Use phrases like "You might be wondering..." to address concerns'
-      ]
-    })
-    improvementAreas.push('Proactive Objection Prevention')
-  }
-}
-
-async function analyzeSentimentForRecommendations(
-  sentiment: any,
-  transcription: any,
-  audioFeatures: any,
-  recommendations: Recommendation[],
-  improvementAreas: string[],
-  suggestedPhrases: any[]
-): Promise<void> {
-
-  // Analyze sentiment progression and identify improvement opportunities
-  if (sentiment.overall_sentiment === 'negative' || sentiment.sentiment_score < 0.4) {
-    recommendations.push({
-      id: `sentiment-improvement-${Date.now()}`,
-      title: 'Improve Customer Engagement and Sentiment',
-      description: 'Customer sentiment was below optimal levels throughout the call',
-      priority: 'high',
-      category: 'communication',
-      specific_example: `Overall sentiment: ${sentiment.overall_sentiment} (${sentiment.sentiment_score.toFixed(2)})`,
-      suggested_improvement: 'Focus on building rapport and addressing customer concerns more effectively',
-      impact_score: 0.9,
-      actionable_steps: [
-        'Start with more engaging rapport-building questions',
-        'Use active listening phrases to show understanding',
-        'Address concerns immediately when they arise',
-        'Ask permission before presenting solutions',
-        'Use more positive and enthusiastic language'
-      ]
-    })
-    improvementAreas.push('Customer Engagement')
-  }
-
-  // Analyze sentiment drops
-  if (sentiment.sentiment_progression && sentiment.sentiment_progression.length > 1) {
-    const sentimentDrops = findSentimentDrops(sentiment.sentiment_progression)
-    
-    for (const drop of sentimentDrops) {
-      recommendations.push({
-        id: `sentiment-drop-${drop.timestamp}`,
-        title: 'Address Sentiment Drop Point',
-        description: 'Customer sentiment decreased significantly at this moment',
-        priority: 'medium',
-        category: 'communication',
-        specific_example: `Sentiment dropped from ${drop.before.toFixed(2)} to ${drop.after.toFixed(2)} at ${formatTime(drop.timestamp)}`,
-        suggested_improvement: 'Identify what caused the sentiment drop and adjust approach',
-        impact_score: 0.6,
-        actionable_steps: [
-          'Review what was said just before the sentiment drop',
-          'Consider if the timing was appropriate',
-          'Practice alternative approaches for similar situations',
-          'Use empathy statements when discussing sensitive topics'
-        ],
-        related_timestamp: drop.timestamp
-      })
-    }
-  }
-}
-
-async function analyzeFlowForRecommendations(
-  flow: any,
-  transcription: any,
-  recommendations: Recommendation[],
-  improvementAreas: string[],
-  suggestedPhrases: any[]
-): Promise<void> {
-
-  // Analyze talk time ratio
-  if (flow.talk_time_ratio.salesperson > 0.75) {
-    recommendations.push({
-      id: `talk-time-balance-${Date.now()}`,
-      title: 'Balance Talk Time - Listen More',
-      description: 'You spoke too much during the call, limiting customer engagement',
-      priority: 'high',
-      category: 'communication',
-      specific_example: `You spoke ${(flow.talk_time_ratio.salesperson * 100).toFixed(0)}% of the time`,
-      suggested_improvement: 'Ask more questions and allow customer to share their thoughts',
-      impact_score: 0.8,
-      actionable_steps: [
-        'Use more open-ended questions',
-        'Practice active listening techniques',
-        'Allow for comfortable silences after questions',
-        'Summarize what you heard before responding',
-        'Aim for 60-65% talk time maximum'
-      ]
-    })
-    improvementAreas.push('Talk Time Balance')
-  }
-
-  // Analyze question ratio
-  if (flow.question_to_statement_ratio < 0.3) {
-    recommendations.push({
-      id: `question-ratio-${Date.now()}`,
-      title: 'Ask More Discovery Questions',
-      description: 'Increase the ratio of questions to statements for better discovery',
-      priority: 'medium',
-      category: 'discovery',
-      specific_example: `Question to statement ratio: ${flow.question_to_statement_ratio.toFixed(2)}`,
-      suggested_improvement: 'Use more questions to understand customer needs and build engagement',
-      impact_score: 0.7,
-      actionable_steps: [
-        'Prepare a list of discovery questions before calls',
-        'Use follow-up questions to dig deeper',
-        'Ask "What" and "How" questions instead of yes/no questions',
-        'Use questions to guide the conversation flow'
-      ]
-    })
-    improvementAreas.push('Discovery Questions')
-  }
-
-  // Analyze conversation structure
-  if (flow.structure_score < 0.6) {
-    recommendations.push({
-      id: `structure-improvement-${Date.now()}`,
-      title: 'Improve Conversation Structure',
-      description: 'The call lacked clear structure and logical flow',
-      priority: 'medium',
-      category: 'technique',
-      specific_example: `Structure score: ${flow.structure_score.toFixed(2)}`,
-      suggested_improvement: 'Follow a clear call structure: Opening → Discovery → Presentation → Closing',
-      impact_score: 0.6,
-      actionable_steps: [
-        'Start with a clear agenda',
-        'Use transition phrases between sections',
-        'Summarize key points before moving forward',
-        'End with clear next steps',
-        'Practice a consistent call framework'
-      ]
-    })
-    improvementAreas.push('Call Structure')
-  }
-}
-
-async function analyzeKeyMomentsForRecommendations(
-  keyMoments: any[],
-  transcription: any,
-  recommendations: Recommendation[],
-  improvementAreas: string[],
-  suggestedPhrases: any[]
-): Promise<void> {
-
-  // Analyze missed opportunities
-  const buyingSignals = keyMoments.filter(m => m.moment_type === 'buying_signal')
-  const objectionMoments = keyMoments.filter(m => m.moment_type === 'objection')
-  const breakthroughMoments = keyMoments.filter(m => m.moment_type === 'breakthrough')
-
-  // Recommend capitalizing on buying signals
-  for (const signal of buyingSignals) {
-    if (signal.impact_score > 0.7) {
-      recommendations.push({
-        id: `buying-signal-${signal.timestamp}`,
-        title: 'Capitalize on Buying Signal',
-        description: 'Strong buying signal was detected but may not have been fully leveraged',
-        priority: 'high',
-        category: 'closing',
-        specific_example: signal.context,
-        suggested_improvement: 'When customers show interest, ask for commitment or next steps immediately',
-        impact_score: 0.9,
-        actionable_steps: [
-          'Recognize buying signals in real-time',
-          'Ask assumptive closing questions',
-          'Suggest specific next steps',
-          'Create urgency when appropriate',
-          'Confirm commitment before ending'
-        ],
-        related_timestamp: signal.timestamp
-      })
-    }
-  }
-
-  // Recommend better breakthrough follow-up
-  for (const breakthrough of breakthroughMoments) {
-    recommendations.push({
-      id: `breakthrough-followup-${breakthrough.timestamp}`,
-      title: 'Build on Breakthrough Moments',
-      description: 'Customer understanding moment could be leveraged more effectively',
-      priority: 'medium',
-      category: 'technique',
-      specific_example: breakthrough.context,
-      suggested_improvement: 'When customers have "aha" moments, immediately connect to their specific needs',
-      impact_score: 0.7,
-      actionable_steps: [
-        'Acknowledge the customer\'s understanding',
-        'Connect the insight to their specific situation',
-        'Ask how this applies to their business',
-        'Build momentum toward a decision',
-        'Reference this understanding later in the call'
-      ],
-      related_timestamp: breakthrough.timestamp
-    })
-  }
-}
-
-// Helper functions
-function generateTechniqueRecommendation(technique: string, transcription: any): Recommendation | null {
-  const techniqueGuides = {
-    'Open-Ended Questions': {
-      description: 'Use more open-ended questions to encourage customer participation',
-      steps: [
-        'Replace yes/no questions with "What", "How", "Why" questions',
-        'Ask about current challenges and goals',
-        'Encourage customers to elaborate on their responses',
-        'Use follow-up questions to dig deeper'
-      ],
-      example: 'Instead of "Do you like your current system?", ask "What challenges are you facing with your current system?"'
-    },
-    'Active Listening': {
-      description: 'Demonstrate that you\'re actively listening to build rapport',
-      steps: [
-        'Use phrases like "I understand", "That makes sense"',
-        'Summarize what you heard before responding',
-        'Ask clarifying questions',
-        'Reference earlier points in the conversation'
-      ],
-      example: 'Use "Let me make sure I understand..." before presenting solutions'
-    },
-    'Value Proposition': {
-      description: 'Clearly articulate the value and benefits of your solution',
-      steps: [
-        'Connect features to specific customer benefits',
-        'Use quantifiable results when possible',
-        'Focus on outcomes, not just features',
-        'Relate value to customer\'s stated needs'
-      ],
-      example: 'Instead of listing features, explain how each feature solves their specific problem'
-    }
-  }
-
-  const guide = techniqueGuides[technique as keyof typeof techniqueGuides]
-  if (!guide) return null
-
-  return {
-    id: `missing-technique-${technique.toLowerCase().replace(/\s+/g, '-')}`,
-    title: `Implement ${technique}`,
-    description: guide.description,
-    priority: 'medium',
-    category: 'technique',
-    specific_example: guide.example,
-    suggested_improvement: `Incorporate ${technique.toLowerCase()} throughout your calls`,
-    impact_score: 0.7,
-    actionable_steps: guide.steps
-  }
-}
-
-function generateTechniqueImprovement(technique: any, transcription: any): Recommendation | null {
-  return {
-    id: `improve-technique-${technique.technique.toLowerCase().replace(/\s+/g, '-')}`,
-    title: `Improve ${technique.technique} Effectiveness`,
-    description: `Your ${technique.technique.toLowerCase()} could be more effective`,
-    priority: technique.effectiveness_score < 0.4 ? 'high' : 'medium',
-    category: 'technique',
-    specific_example: technique.context,
-    suggested_improvement: `Practice better ${technique.technique.toLowerCase()} techniques`,
-    impact_score: 0.8 - technique.effectiveness_score,
-    actionable_steps: [
-      'Review the specific context where this technique was used',
-      'Practice alternative approaches',
-      'Get feedback on your technique usage',
-      'Study best practices for this technique'
-    ],
-    related_timestamp: technique.timestamp
-  }
-}
-
-function generateObjectionHandlingRecommendation(objection: any, transcription: any): Recommendation | null {
-  const handlingGuides = {
-    'Price Objection': {
-      steps: [
-        'Acknowledge the concern about budget',
-        'Reframe the conversation around value and ROI',
-        'Break down costs into smaller, manageable terms',
-        'Provide payment options or alternatives',
-        'Use social proof from similar customers'
-      ]
-    },
-    'Time Objection': {
-      steps: [
-        'Acknowledge their busy schedule',
-        'Emphasize the cost of not taking action',
-        'Offer to start with a small pilot or trial',
-        'Provide a clear timeline and milestones',
-        'Show how the solution saves time long-term'
-      ]
-    },
-    'Authority Objection': {
-      steps: [
-        'Ask who else is involved in the decision',
-        'Offer to present to the decision maker',
-        'Provide materials they can share internally',
-        'Understand the decision-making process',
-        'Schedule a follow-up with all stakeholders'
-      ]
-    }
-  }
-
-  const guide = handlingGuides[objection.objection_type as keyof typeof handlingGuides]
-  const steps = guide?.steps || [
-    'Listen carefully to understand the real concern',
-    'Acknowledge their perspective',
-    'Provide specific evidence or examples',
-    'Ask follow-up questions to ensure resolution',
-    'Confirm they\'re satisfied with your response'
-  ]
-
-  return {
-    id: `objection-handling-${objection.timestamp}`,
-    title: `Better ${objection.objection_type} Handling`,
-    description: `Improve how you handle ${objection.objection_type.toLowerCase()}s`,
-    priority: objection.effectiveness_score < 0.3 ? 'high' : 'medium',
-    category: 'objection_handling',
-    specific_example: `Customer said: "${objection.objection}" - Your response: "${objection.salesperson_response}"`,
-    suggested_improvement: `Use proven techniques for handling ${objection.objection_type.toLowerCase()}s`,
-    impact_score: 0.9 - objection.effectiveness_score,
-    actionable_steps: steps,
-    related_timestamp: objection.timestamp
-  }
-}
-
-function generatePhraseImprovement(technique: any, transcription: any): any {
-  const phraseImprovements = {
-    'Open-Ended Questions': {
-      current: 'Do you have any issues?',
-      suggested: 'What challenges are you currently facing?',
-      reason: 'More specific and encourages detailed responses'
-    },
-    'Active Listening': {
-      current: 'OK',
-      suggested: 'I understand, and that makes perfect sense given your situation',
-      reason: 'Shows deeper engagement and understanding'
-    },
-    'Value Proposition': {
-      current: 'Our product has many features',
-      suggested: 'This specific feature will help you reduce costs by 20%',
-      reason: 'Connects features to specific, quantifiable benefits'
-    }
-  }
-
-  const improvement = phraseImprovements[technique.technique as keyof typeof phraseImprovements]
-  if (!improvement) return null
-
-  return {
-    context: technique.technique,
-    current_phrase: improvement.current,
-    suggested_phrase: improvement.suggested,
-    reason: improvement.reason
-  }
-}
-
-function generateBetterObjectionResponse(objection: any): any {
-  const betterResponses = {
-    'Price Objection': {
-      current: 'This is actually a good price',
-      suggested: 'I understand budget is important. Let me show you how this investment typically pays for itself within 6 months through increased efficiency.',
-      reason: 'Acknowledges concern and reframes around ROI'
-    },
-    'Time Objection': {
-      current: 'It won\'t take long to implement',
-      suggested: 'I appreciate that time is valuable. What if we could start with a pilot program that requires just 2 hours of your time but shows immediate results?',
-      reason: 'Acknowledges time constraints and offers a low-commitment alternative'
-    }
-  }
-
-  const response = betterResponses[objection.objection_type as keyof typeof betterResponses]
-  if (!response) return null
-
-  return {
-    context: `${objection.objection_type} Response`,
-    current_phrase: objection.salesperson_response,
-    suggested_phrase: response.suggested,
-    reason: response.reason
-  }
-}
-
-function filterRecommendations(
-  recommendations: Recommendation[],
-  maxRecommendations: number,
+  analysisData: CallAnalysisData,
+  transcriptionData: TranscriptionData,
   focusAreas: string[]
-): Recommendation[] {
+): Promise<Recommendation[]> {
   
-  let filtered = recommendations
+  const recommendations: Recommendation[] = []
+  const speakers = transcriptionData.speakers || []
+  const salespersonSegments = speakers.filter((s: any) => s.speaker === 'Speaker_1')
+  const customerSegments = speakers.filter((s: any) => s.speaker === 'Speaker_2')
 
-  // Filter by focus areas if specified
-  if (focusAreas.length > 0) {
-    filtered = filtered.filter(r => focusAreas.includes(r.category))
+  // 1. Analyze overall score and generate score-based recommendations
+  if (analysisData.overall_score < 6) {
+    recommendations.push(...generateLowScoreRecommendations(analysisData, salespersonSegments))
+  } else if (analysisData.overall_score >= 8) {
+    recommendations.push(...generateHighScoreRecommendations(analysisData, salespersonSegments))
   }
 
-  // Sort by priority and impact score
-  filtered.sort((a, b) => {
-    const priorityWeight = { high: 3, medium: 2, low: 1 }
-    const priorityDiff = priorityWeight[b.priority] - priorityWeight[a.priority]
-    
-    if (priorityDiff !== 0) return priorityDiff
-    return b.impact_score - a.impact_score
+  // 2. Analyze sales techniques and suggest improvements
+  recommendations.push(...generateTechniqueRecommendations(analysisData.sales_techniques, salespersonSegments))
+
+  // 3. Analyze objection handling
+  if (analysisData.objection_handling && analysisData.objection_handling.length > 0) {
+    recommendations.push(...generateObjectionHandlingRecommendations(analysisData.objection_handling, speakers))
+  }
+
+  // 4. Analyze customer sentiment
+  recommendations.push(...generateSentimentRecommendations(analysisData.customer_sentiment, customerSegments))
+
+  // 5. Analyze conversation flow
+  recommendations.push(...generateConversationFlowRecommendations(analysisData.conversation_flow, speakers))
+
+  // 6. Analyze key moments
+  if (analysisData.key_moments && analysisData.key_moments.length > 0) {
+    recommendations.push(...generateKeyMomentsRecommendations(analysisData.key_moments, speakers))
+  }
+
+  // Sort by impact score and priority, then take top 5
+  const sortedRecommendations = recommendations
+    .sort((a, b) => {
+      const priorityWeight = { high: 3, medium: 2, low: 1 }
+      const priorityDiff = priorityWeight[b.priority] - priorityWeight[a.priority]
+      if (priorityDiff !== 0) return priorityDiff
+      return b.impact_score - a.impact_score
+    })
+    .slice(0, 5)
+
+  // Add unique IDs
+  return sortedRecommendations.map((rec, index) => ({
+    ...rec,
+    id: `rec_${Date.now()}_${index}`
+  }))
+}
+
+function generateLowScoreRecommendations(
+  analysisData: CallAnalysisData,
+  salespersonSegments: any[]
+): Recommendation[] {
+  const recommendations: Recommendation[] = []
+
+  // Find a specific example of poor performance
+  const exampleSegment = salespersonSegments.find(s => s.text.length > 50) || salespersonSegments[0]
+  
+  recommendations.push({
+    id: '',
+    title: 'Improve Overall Call Structure',
+    description: 'Your call score indicates room for improvement in overall structure and approach.',
+    priority: 'high',
+    category: 'technique',
+    specific_example: exampleSegment ? `"${exampleSegment.text.substring(0, 100)}..."` : 'No specific example available',
+    suggested_improvement: 'Focus on following a structured sales methodology like SPIN or Challenger Sale. Start with discovery questions, understand the customer\'s needs, then present solutions.',
+    impact_score: 0.9,
+    actionable_steps: [
+      'Prepare 5-7 discovery questions before each call',
+      'Practice active listening techniques',
+      'Structure your calls: Opening → Discovery → Presentation → Objection Handling → Closing',
+      'Take notes during the call to reference customer pain points',
+      'End each call with clear next steps'
+    ],
+    related_timestamp: exampleSegment?.start_time
   })
 
-  // Limit to max recommendations
-  return filtered.slice(0, maxRecommendations)
+  return recommendations
 }
 
-function findSentimentDrops(progression: any[]): any[] {
-  const drops = []
-  
-  for (let i = 1; i < progression.length; i++) {
-    const current = progression[i]
-    const previous = progression[i - 1]
+function generateHighScoreRecommendations(
+  analysisData: CallAnalysisData,
+  salespersonSegments: any[]
+): Recommendation[] {
+  const recommendations: Recommendation[] = []
+
+  const exampleSegment = salespersonSegments.find(s => s.text.length > 50) || salespersonSegments[0]
+
+  recommendations.push({
+    id: '',
+    title: 'Excellent Performance - Share Your Success',
+    description: 'Your high score shows excellent sales skills. Consider mentoring others and documenting your approach.',
+    priority: 'low',
+    category: 'technique',
+    specific_example: exampleSegment ? `"${exampleSegment.text.substring(0, 100)}..."` : 'Excellent overall performance',
+    suggested_improvement: 'Continue your excellent work and consider sharing your techniques with the team.',
+    impact_score: 0.3,
+    actionable_steps: [
+      'Document your successful techniques for team training',
+      'Mentor junior sales team members',
+      'Experiment with advanced closing techniques',
+      'Focus on increasing deal size rather than just closing rate'
+    ],
+    related_timestamp: exampleSegment?.start_time
+  })
+
+  return recommendations
+}
+
+function generateTechniqueRecommendations(
+  salesTechniques: any[],
+  salespersonSegments: any[]
+): Recommendation[] {
+  const recommendations: Recommendation[] = []
+
+  if (!salesTechniques || salesTechniques.length === 0) {
+    // No techniques identified - suggest basic techniques
+    const exampleSegment = salespersonSegments[0]
     
-    if (previous.score - current.score > 0.2) { // Significant drop
-      drops.push({
-        timestamp: current.timestamp,
-        before: previous.score,
-        after: current.score,
-        trigger: current.trigger
+    recommendations.push({
+      id: '',
+      title: 'Implement Proven Sales Techniques',
+      description: 'No specific sales techniques were identified in your call. Implementing structured techniques can significantly improve your results.',
+      priority: 'high',
+      category: 'technique',
+      specific_example: exampleSegment ? `"${exampleSegment.text.substring(0, 100)}..."` : 'General conversation without clear technique',
+      suggested_improvement: 'Start using open-ended questions to understand customer needs better. Try: "What challenges are you currently facing with your current solution?"',
+      impact_score: 0.8,
+      actionable_steps: [
+        'Learn and practice SPIN selling questions (Situation, Problem, Implication, Need-payoff)',
+        'Use the "Feel, Felt, Found" technique for objections',
+        'Practice assumptive closing techniques',
+        'Implement social proof by mentioning similar customers'
+      ],
+      related_timestamp: exampleSegment?.start_time
+    })
+  } else {
+    // Analyze existing techniques for improvement
+    const lowEffectivenessTechniques = salesTechniques.filter(t => t.effectiveness_score < 0.6)
+    
+    if (lowEffectivenessTechniques.length > 0) {
+      const technique = lowEffectivenessTechniques[0]
+      
+      recommendations.push({
+        id: '',
+        title: `Improve ${technique.technique} Execution`,
+        description: `Your ${technique.technique} technique was identified but could be more effective.`,
+        priority: 'medium',
+        category: 'technique',
+        specific_example: `"${technique.context}"`,
+        suggested_improvement: getTechniqueImprovement(technique.technique),
+        impact_score: 0.7,
+        actionable_steps: getTechniqueActionSteps(technique.technique),
+        related_timestamp: technique.timestamp
       })
     }
   }
-  
-  return drops
+
+  return recommendations
 }
 
-function formatTime(seconds: number): string {
-  const minutes = Math.floor(seconds / 60)
-  const remainingSeconds = Math.floor(seconds % 60)
-  return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`
+function generateObjectionHandlingRecommendations(
+  objectionHandling: any[],
+  speakers: any[]
+): Recommendation[] {
+  const recommendations: Recommendation[] = []
+
+  const unresolvedObjections = objectionHandling.filter(o => o.resolution_status === 'unresolved')
+  const poorlyHandledObjections = objectionHandling.filter(o => o.effectiveness_score < 0.5)
+
+  if (unresolvedObjections.length > 0) {
+    const objection = unresolvedObjections[0]
+    
+    recommendations.push({
+      id: '',
+      title: 'Improve Objection Resolution',
+      description: 'You had unresolved objections that could have been handled more effectively.',
+      priority: 'high',
+      category: 'objection_handling',
+      specific_example: `Customer: "${objection.objection}" | Your response: "${objection.salesperson_response}"`,
+      suggested_improvement: getObjectionHandlingImprovement(objection.objection_type),
+      impact_score: 0.8,
+      actionable_steps: getObjectionHandlingSteps(objection.objection_type),
+      related_timestamp: objection.timestamp
+    })
+  } else if (poorlyHandledObjections.length > 0) {
+    const objection = poorlyHandledObjections[0]
+    
+    recommendations.push({
+      id: '',
+      title: 'Enhance Objection Handling Technique',
+      description: 'Your objection handling could be more empathetic and solution-focused.',
+      priority: 'medium',
+      category: 'objection_handling',
+      specific_example: `Customer: "${objection.objection}" | Your response: "${objection.salesperson_response}"`,
+      suggested_improvement: 'Use the "Acknowledge, Understand, Respond" framework for better objection handling.',
+      impact_score: 0.6,
+      actionable_steps: [
+        'Acknowledge the customer\'s concern first',
+        'Ask clarifying questions to understand the root cause',
+        'Provide specific examples or case studies',
+        'Confirm the objection is resolved before moving forward'
+      ],
+      related_timestamp: objection.timestamp
+    })
+  }
+
+  return recommendations
+}
+
+function generateSentimentRecommendations(
+  customerSentiment: any,
+  customerSegments: any[]
+): Recommendation[] {
+  const recommendations: Recommendation[] = []
+
+  if (!customerSentiment) return recommendations
+
+  if (customerSentiment.overall_sentiment === 'negative') {
+    const negativeSegment = customerSegments.find(s => s.text.toLowerCase().includes('no') || s.text.toLowerCase().includes('not'))
+    
+    recommendations.push({
+      id: '',
+      title: 'Address Customer Concerns More Effectively',
+      description: 'The customer showed negative sentiment throughout the call. Focus on understanding their concerns better.',
+      priority: 'high',
+      category: 'communication',
+      specific_example: negativeSegment ? `"${negativeSegment.text}"` : 'Customer expressed negative sentiment',
+      suggested_improvement: 'Use more empathetic language and focus on understanding before presenting solutions.',
+      impact_score: 0.8,
+      actionable_steps: [
+        'Start with empathy: "I understand your concern..."',
+        'Ask more discovery questions to understand root issues',
+        'Provide specific examples of how you\'ve helped similar customers',
+        'Focus on value rather than features'
+      ],
+      related_timestamp: negativeSegment?.start_time
+    })
+  } else if (customerSentiment.sentiment_score < 0.4) {
+    recommendations.push({
+      id: '',
+      title: 'Improve Customer Engagement',
+      description: 'Customer engagement was low. Work on building rapport and asking more engaging questions.',
+      priority: 'medium',
+      category: 'communication',
+      specific_example: 'Customer responses were brief and showed limited engagement',
+      suggested_improvement: 'Ask more open-ended questions and show genuine interest in their business challenges.',
+      impact_score: 0.6,
+      actionable_steps: [
+        'Research the customer\'s company before the call',
+        'Ask about their current challenges and goals',
+        'Share relevant industry insights',
+        'Use their name more frequently during the conversation'
+      ]
+    })
+  }
+
+  return recommendations
+}
+
+function generateConversationFlowRecommendations(
+  conversationFlow: any,
+  speakers: any[]
+): Recommendation[] {
+  const recommendations: Recommendation[] = []
+
+  if (!conversationFlow) return recommendations
+
+  if (conversationFlow.structure_score < 0.6) {
+    recommendations.push({
+      id: '',
+      title: 'Improve Call Structure',
+      description: 'Your call lacked clear structure. Following a proven framework will improve your results.',
+      priority: 'medium',
+      category: 'technique',
+      specific_example: 'Call jumped between topics without clear progression',
+      suggested_improvement: 'Follow a structured approach: Opening → Discovery → Presentation → Handling Objections → Closing.',
+      impact_score: 0.7,
+      actionable_steps: [
+        'Create a call outline before each conversation',
+        'Use transition phrases between sections',
+        'Summarize key points before moving to the next topic',
+        'Always end with clear next steps'
+      ]
+    })
+  }
+
+  if (conversationFlow.talk_time_ratio && conversationFlow.talk_time_ratio.salesperson > 0.7) {
+    recommendations.push({
+      id: '',
+      title: 'Listen More, Talk Less',
+      description: 'You spoke for most of the call. Great salespeople listen more than they talk.',
+      priority: 'medium',
+      category: 'communication',
+      specific_example: `You spoke ${Math.round(conversationFlow.talk_time_ratio.salesperson * 100)}% of the time`,
+      suggested_improvement: 'Aim for a 60/40 or 50/50 talk ratio. Ask more questions and let the customer share their needs.',
+      impact_score: 0.6,
+      actionable_steps: [
+        'Prepare more open-ended questions',
+        'Practice active listening techniques',
+        'Use silence effectively to encourage customer responses',
+        'Summarize what you heard before responding'
+      ]
+    })
+  }
+
+  return recommendations
+}
+
+function generateKeyMomentsRecommendations(
+  keyMoments: any[],
+  speakers: any[]
+): Recommendation[] {
+  const recommendations: Recommendation[] = []
+
+  const buyingSignals = keyMoments.filter(m => m.moment_type === 'buying_signal')
+  const missedOpportunities = keyMoments.filter(m => m.moment_type === 'decision_point' && m.impact_score > 0.7)
+
+  if (buyingSignals.length > 0 && buyingSignals.some(b => b.impact_score > 0.6)) {
+    const signal = buyingSignals[0]
+    
+    recommendations.push({
+      id: '',
+      title: 'Capitalize on Buying Signals',
+      description: 'You identified buying signals but could have acted on them more decisively.',
+      priority: 'high',
+      category: 'closing',
+      specific_example: `"${signal.context}"`,
+      suggested_improvement: 'When you hear buying signals, ask for commitment immediately or suggest next steps.',
+      impact_score: 0.8,
+      actionable_steps: [
+        'Recognize buying signals: "How soon would you need this?", "What would the budget be?"',
+        'Respond with assumptive closes: "When would you like to get started?"',
+        'Suggest specific next steps immediately',
+        'Create urgency with limited-time offers or implementation timelines'
+      ],
+      related_timestamp: signal.timestamp
+    })
+  }
+
+  if (missedOpportunities.length > 0) {
+    const opportunity = missedOpportunities[0]
+    
+    recommendations.push({
+      id: '',
+      title: 'Seize Decision Moments',
+      description: 'There were key moments where the customer was ready to make a decision, but the opportunity wasn\'t fully leveraged.',
+      priority: 'medium',
+      category: 'closing',
+      specific_example: `"${opportunity.context}"`,
+      suggested_improvement: opportunity.recommended_action,
+      impact_score: 0.7,
+      actionable_steps: [
+        'Watch for decision language from customers',
+        'Ask direct closing questions when you sense readiness',
+        'Address any final concerns immediately',
+        'Provide clear next steps and timelines'
+      ],
+      related_timestamp: opportunity.timestamp
+    })
+  }
+
+  return recommendations
+}
+
+// Helper functions for technique-specific improvements
+function getTechniqueImprovement(technique: string): string {
+  const improvements: { [key: string]: string } = {
+    'Open-Ended Questions': 'Make your questions more specific and focused on business impact. Instead of "What challenges do you have?", try "What specific challenges is your current solution creating for your team\'s productivity?"',
+    'Active Listening': 'Show you\'re listening by summarizing what you heard and asking follow-up questions. Use phrases like "What I\'m hearing is..." and "Help me understand..."',
+    'Value Proposition': 'Connect your value proposition directly to the customer\'s stated needs. Use specific numbers and outcomes when possible.',
+    'Social Proof': 'Make your social proof more specific and relevant. Mention similar companies by name and specific results they achieved.',
+    'Assumptive Close': 'Be more confident in your assumptive language. Instead of "If you decide to move forward...", try "When we implement this solution..."',
+    'Trial Close': 'Use trial closes more frequently throughout the call to gauge interest and address concerns early.'
+  }
+  
+  return improvements[technique] || 'Focus on executing this technique more confidently and at the right moments in the conversation.'
+}
+
+function getTechniqueActionSteps(technique: string): string[] {
+  const steps: { [key: string]: string[] } = {
+    'Open-Ended Questions': [
+      'Prepare 5-7 specific discovery questions before each call',
+      'Focus on business impact, not just features',
+      'Ask follow-up questions to dig deeper',
+      'Use the "5 Whys" technique to understand root causes'
+    ],
+    'Active Listening': [
+      'Summarize what you heard before responding',
+      'Ask clarifying questions',
+      'Take notes during the call',
+      'Use the customer\'s own words when presenting solutions'
+    ],
+    'Value Proposition': [
+      'Quantify benefits with specific numbers',
+      'Connect features to business outcomes',
+      'Use customer success stories',
+      'Focus on ROI and cost savings'
+    ]
+  }
+  
+  return steps[technique] || [
+    'Practice this technique in role-playing scenarios',
+    'Study best practices for this technique',
+    'Get feedback from experienced colleagues',
+    'Track your improvement over multiple calls'
+  ]
+}
+
+function getObjectionHandlingImprovement(objectionType: string): string {
+  const improvements: { [key: string]: string } = {
+    'Price Objection': 'Focus on value rather than price. Break down the cost per user or per month, and emphasize ROI. Use the "Cost of Inaction" technique.',
+    'Time Objection': 'Acknowledge their busy schedule and offer flexible implementation options. Create urgency by highlighting the cost of waiting.',
+    'Authority Objection': 'Ask who else would be involved in the decision and suggest including them in the next conversation.',
+    'Need Objection': 'Go deeper into their current situation. Often "we don\'t need it" means "I don\'t understand the value yet."',
+    'Trust Objection': 'Provide more social proof, references, and guarantees. Address their specific concerns directly.',
+    'Feature Objection': 'Focus on the core benefits they need most. Not every feature needs to be perfect for them to buy.'
+  }
+  
+  return improvements[objectionType] || 'Use the "Feel, Felt, Found" technique: "I understand how you feel, others have felt the same way, but here\'s what they found..."'
+}
+
+function getObjectionHandlingSteps(objectionType: string): string[] {
+  const steps: { [key: string]: string[] } = {
+    'Price Objection': [
+      'Never immediately offer a discount',
+      'Ask about their budget and decision criteria',
+      'Present ROI calculations and cost-benefit analysis',
+      'Offer payment terms or phased implementation'
+    ],
+    'Time Objection': [
+      'Acknowledge their time constraints',
+      'Offer a pilot program or phased approach',
+      'Highlight the cost of waiting',
+      'Provide implementation timeline and support'
+    ],
+    'Authority Objection': [
+      'Ask who else is involved in decisions',
+      'Request to present to the decision-making team',
+      'Provide materials they can share internally',
+      'Offer to answer questions from other stakeholders'
+    ]
+  }
+  
+  return steps[objectionType] || [
+    'Listen fully before responding',
+    'Acknowledge their concern',
+    'Ask clarifying questions',
+    'Provide specific examples or proof points'
+  ]
+}
+
+function extractImprovementAreas(recommendations: Recommendation[]): string[] {
+  const areas = new Set<string>()
+  
+  recommendations.forEach(rec => {
+    if (rec.category === 'technique') areas.add('Sales Techniques')
+    if (rec.category === 'objection_handling') areas.add('Objection Handling')
+    if (rec.category === 'communication') areas.add('Communication Skills')
+    if (rec.category === 'closing') areas.add('Closing Techniques')
+    if (rec.category === 'discovery') areas.add('Discovery Questions')
+  })
+  
+  return Array.from(areas)
+}
+
+function extractSuggestedPhrases(recommendations: Recommendation[]): string[] {
+  const phrases: string[] = []
+  
+  recommendations.forEach(rec => {
+    if (rec.suggested_improvement.includes('"')) {
+      const matches = rec.suggested_improvement.match(/"([^"]*)"/g)
+      if (matches) {
+        phrases.push(...matches.map(m => m.replace(/"/g, '')))
+      }
+    }
+  })
+  
+  return phrases.slice(0, 10) // Limit to 10 phrases
 }

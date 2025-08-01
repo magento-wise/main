@@ -259,12 +259,12 @@ serve(async (req) => {
       .eq('call_id', request.callId)
       .eq('processing_step', 'ai_analysis')
 
-    // Add next processing step (recommendations) to queue
+    // Add next processing step (generate_recommendations) to queue
     await supabaseClient
       .from('processing_queue')
       .insert({
         call_id: request.callId,
-        processing_step: 'recommendations',
+        processing_step: 'generate_recommendations',
         status: 'pending',
         priority: 5
       })

@@ -1,4 +1,4 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = {
@@ -7,18 +7,16 @@ const corsHeaders = {
 }
 
 interface WebhookPayload {
-  call_id: string;
-  caller_number: string;
-  callee_number: string;
-  duration: number;
-  recording_url: string;
-  call_direction: "inbound" | "outbound";
-  agent_id: string;
-  timestamp: string;
+  callId?: string
+  salesPersonId: string
+  audioUrl: string
+  metadata?: {
+    duration?: number
+    timestamp?: string
+    customerInfo?: any
+    source?: string
+  }
 }
-
-const ALLOWED_AUDIO_FORMATS = ['mp3', 'wav', 'm4a', 'aac', 'ogg'];
-const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB
 
 serve(async (req) => {
   // Handle CORS preflight requests
@@ -27,52 +25,18 @@ serve(async (req) => {
   }
 
   try {
-    // Initialize Supabase client
     const supabaseClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
-      {
-        global: {
-          headers: { Authorization: req.headers.get('Authorization')! },
-        },
-      }
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    // Only allow POST requests
-    if (req.method !== 'POST') {
-      return new Response(
-        JSON.stringify({ error: 'Method not allowed' }),
-        { 
-          status: 405, 
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
-        }
-      )
-    }
-
-    // Parse request body
     const payload: WebhookPayload = await req.json()
-
-    // Validate required fields
-    if (!payload.agent_id || !payload.recording_url || !payload.call_id) {
-      return new Response(
-        JSON.stringify({ 
-          error: 'Missing required fields: agent_id, recording_url, and call_id are required' 
-        }),
-        { 
-          status: 400, 
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
-        }
-      )
-    }
-
-    // Validate audio file format
-    const audioUrl = payload.recording_url.toLowerCase()
-    const fileExtension = audioUrl.split('.').pop()
     
-    if (!fileExtension || !ALLOWED_AUDIO_FORMATS.includes(fileExtension)) {
+    // Validate required fields
+    if (!payload.salesPersonId || !payload.audioUrl) {
       return new Response(
         JSON.stringify({ 
-          error: `Invalid audio format. Allowed formats: ${ALLOWED_AUDIO_FORMATS.join(', ')}` 
+          error: 'Missing required fields: salesPersonId and audioUrl are required' 
         }),
         { 
           status: 400, 
@@ -81,11 +45,11 @@ serve(async (req) => {
       )
     }
 
-    // Validate call direction
-    if (!['inbound', 'outbound'].includes(payload.call_direction)) {
+    // Validate audio URL format
+    if (!isValidAudioUrl(payload.audioUrl)) {
       return new Response(
         JSON.stringify({ 
-          error: 'Invalid call_direction. Must be "inbound" or "outbound"' 
+          error: 'Invalid audio URL format. Supported formats: MP3, WAV, M4A' 
         }),
         { 
           status: 400, 
@@ -94,184 +58,137 @@ serve(async (req) => {
       )
     }
 
-    // Verify agent exists
-    const { data: agent, error: userError } = await supabaseClient
-      .from('auth.users')
-      .select('id')
-      .eq('id', payload.agent_id)
+    // Generate call ID if not provided
+    const callId = payload.callId || crypto.randomUUID()
+
+    // Validate file size and format
+    const audioValidation = await validateAudioFile(payload.audioUrl)
+    if (!audioValidation.valid) {
+      return new Response(
+        JSON.stringify({ error: audioValidation.error }),
+        { 
+          status: 400, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        }
+      )
+    }
+
+    // Store audio file in Supabase Storage
+    const storedAudioUrl = await storeAudioFile(supabaseClient, callId, payload.audioUrl)
+
+    // Create call record in database
+    const callData = {
+      id: callId,
+      sales_person_id: payload.salesPersonId,
+      audio_url: storedAudioUrl,
+      original_audio_url: payload.audioUrl,
+      duration_seconds: audioValidation.duration,
+      file_size: audioValidation.fileSize,
+      audio_format: audioValidation.format,
+      status: 'uploaded',
+      processing_status: 'pending',
+      customer_info: payload.metadata?.customerInfo || {},
+      metadata: {
+        ...payload.metadata,
+        source: payload.metadata?.source || 'webhook',
+        receivedAt: new Date().toISOString(),
+        fileValidation: audioValidation
+      }
+    }
+
+    const { data: callRecord, error: insertError } = await supabaseClient
+      .from('sales_calls')
+      .insert(callData)
+      .select()
       .single()
 
-    if (userError || !agent) {
+    if (insertError) {
+      console.error('Error inserting call record:', insertError)
       return new Response(
-        JSON.stringify({ 
-          error: 'Invalid agent_id: user not found' 
-        }),
+        JSON.stringify({ error: 'Failed to create call record' }),
         { 
-          status: 400, 
+          status: 500, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
         }
       )
     }
 
-    // Download and validate audio file
-    let audioFileSize = 0
-    let audioFileName = `call_${payload.call_id}.${fileExtension}`
-
+    // Start processing pipeline automatically
     try {
-      const audioResponse = await fetch(payload.recording_url)
-      if (!audioResponse.ok) {
-        throw new Error(`Failed to fetch audio file: ${audioResponse.statusText}`)
-      }
-
-      const contentLength = audioResponse.headers.get('content-length')
-      if (contentLength) {
-        audioFileSize = parseInt(contentLength)
-        if (audioFileSize > MAX_FILE_SIZE) {
-          return new Response(
-            JSON.stringify({ 
-              error: `Audio file too large: ${audioFileSize / (1024 * 1024)}MB. Maximum: ${MAX_FILE_SIZE / (1024 * 1024)}MB` 
-            }),
-            { 
-              status: 400, 
-              headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
-            }
-          )
-        }
-      }
-
-      // Get audio blob for storage
-      const audioBlob = await audioResponse.blob()
+      console.log(`Starting processing pipeline for call ${callId}`)
       
-      // Upload to Supabase Storage
-      const storagePath = `sales-calls/${payload.agent_id}/${audioFileName}`
-      const { data: uploadData, error: uploadError } = await supabaseClient.storage
-        .from('audio-files')
-        .upload(storagePath, audioBlob, {
-          contentType: audioResponse.headers.get('content-type') || 'audio/mpeg',
-          upsert: false
-        })
-
-      if (uploadError) {
-        console.error('Storage upload error:', uploadError)
-        return new Response(
-          JSON.stringify({ 
-            error: 'Failed to store audio file',
-            details: uploadError.message 
-          }),
-          { 
-            status: 500, 
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
-          }
-        )
-      }
-
-      // Get public URL for stored file
-      const { data: urlData } = supabaseClient.storage
-        .from('audio-files')
-        .getPublicUrl(storagePath)
-
-      // Create sales call record
-      const callData = {
-        id: payload.call_id, // Use the provided call_id
-        sales_person_id: payload.agent_id,
-        customer_info: {
-          caller_number: payload.caller_number,
-          callee_number: payload.callee_number,
-          call_direction: payload.call_direction
-        },
-        audio_url: urlData.publicUrl,
-        audio_filename: audioFileName,
-        audio_size_bytes: audioFileSize,
-        duration_seconds: payload.duration,
-        status: 'uploaded',
-        metadata: {
-          original_url: payload.recording_url,
-          timestamp: payload.timestamp,
-          webhook_received_at: new Date().toISOString(),
-          caller_number: payload.caller_number,
-          callee_number: payload.callee_number,
-          call_direction: payload.call_direction,
-          pbx_call_id: payload.call_id
+      const { data: orchestratorData, error: orchestratorError } = await supabaseClient.functions.invoke('orchestrate-processing', {
+        body: {
+          action: 'start',
+          callId,
+          audioUrl: storedAudioUrl,
+          metadata: callData.metadata
         }
-      }
+      })
 
-      const { data: callRecord, error: insertError } = await supabaseClient
+      if (orchestratorError) {
+        console.error('Error starting processing pipeline:', orchestratorError)
+        // Update call status to indicate processing failed to start
+        await supabaseClient
+          .from('sales_calls')
+          .update({ 
+            status: 'processing_failed',
+            processing_status: 'failed_to_start',
+            metadata: {
+              ...callData.metadata,
+              processingError: orchestratorError.message
+            }
+          })
+          .eq('id', callId)
+      } else {
+        console.log('Processing pipeline started successfully:', orchestratorData)
+        // Update call status to indicate processing started
+        await supabaseClient
+          .from('sales_calls')
+          .update({ 
+            status: 'processing',
+            processing_status: 'pipeline_started'
+          })
+          .eq('id', callId)
+      }
+    } catch (processingError) {
+      console.error('Error starting processing pipeline:', processingError)
+      // Update call status to indicate processing failed to start
+      await supabaseClient
         .from('sales_calls')
-        .insert(callData)
-        .select()
-        .single()
-
-      if (insertError) {
-        console.error('Database insert error:', insertError)
-        
-        // Clean up uploaded file if database insert fails
-        await supabaseClient.storage
-          .from('audio-files')
-          .remove([storagePath])
-
-        return new Response(
-          JSON.stringify({ 
-            error: 'Failed to create call record',
-            details: insertError.message 
-          }),
-          { 
-            status: 500, 
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        .update({ 
+          status: 'processing_failed',
+          processing_status: 'failed_to_start',
+          metadata: {
+            ...callData.metadata,
+            processingError: processingError.message
           }
-        )
-      }
-
-      // Add to processing queue for transcription
-      const queueData = {
-        call_id: callRecord.id,
-        processing_step: 'transcription',
-        status: 'pending',
-        priority: 5
-      }
-
-      const { error: queueError } = await supabaseClient
-        .from('processing_queue')
-        .insert(queueData)
-
-      if (queueError) {
-        console.error('Queue insert error:', queueError)
-        // Don't fail the request, just log the error
-      }
-
-      // Return success response
-      return new Response(
-        JSON.stringify({
-          success: true,
-          callId: callRecord.id,
-          message: 'Audio file received and stored successfully',
-          data: {
-            callId: callRecord.id,
-            status: callRecord.status,
-            audioUrl: callRecord.audio_url,
-            filename: callRecord.audio_filename,
-            size: callRecord.audio_size_bytes,
-            createdAt: callRecord.created_at
-          }
-        }),
-        { 
-          status: 200, 
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
-        }
-      )
-
-    } catch (audioError) {
-      console.error('Audio processing error:', audioError)
-      return new Response(
-        JSON.stringify({ 
-          error: 'Failed to process audio file',
-          details: audioError.message 
-        }),
-        { 
-          status: 400, 
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
-        }
-      )
+        })
+        .eq('id', callId)
     }
+
+    // Return success response
+    return new Response(
+      JSON.stringify({
+        success: true,
+        callId,
+        message: 'Call received and processing started',
+        data: {
+          callId,
+          audioUrl: storedAudioUrl,
+          status: 'uploaded',
+          processingStatus: 'pending',
+          duration: audioValidation.duration,
+          fileSize: audioValidation.fileSize,
+          format: audioValidation.format,
+          createdAt: callRecord.created_at
+        }
+      }),
+      { 
+        status: 200, 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+      }
+    )
 
   } catch (error) {
     console.error('Webhook error:', error)
@@ -287,3 +204,148 @@ serve(async (req) => {
     )
   }
 })
+
+function isValidAudioUrl(url: string): boolean {
+  try {
+    const urlObj = new URL(url)
+    const pathname = urlObj.pathname.toLowerCase()
+    const validExtensions = ['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac']
+    
+    return validExtensions.some(ext => pathname.endsWith(ext)) ||
+           url.includes('audio') ||
+           url.includes('sound') ||
+           url.includes('recording')
+  } catch {
+    return false
+  }
+}
+
+async function validateAudioFile(audioUrl: string): Promise<{
+  valid: boolean
+  error?: string
+  duration?: number
+  fileSize?: number
+  format?: string
+}> {
+  try {
+    // Fetch file headers to get basic info
+    const response = await fetch(audioUrl, { method: 'HEAD' })
+    
+    if (!response.ok) {
+      return {
+        valid: false,
+        error: `Unable to access audio file: ${response.status} ${response.statusText}`
+      }
+    }
+
+    const contentLength = response.headers.get('content-length')
+    const contentType = response.headers.get('content-type')
+    
+    // Check file size (max 100MB)
+    const fileSize = contentLength ? parseInt(contentLength) : 0
+    const maxSize = 100 * 1024 * 1024 // 100MB
+    
+    if (fileSize > maxSize) {
+      return {
+        valid: false,
+        error: `File too large: ${Math.round(fileSize / 1024 / 1024)}MB. Maximum allowed: 100MB`
+      }
+    }
+
+    // Check content type
+    const validContentTypes = [
+      'audio/mpeg',
+      'audio/wav',
+      'audio/wave',
+      'audio/x-wav',
+      'audio/mp4',
+      'audio/m4a',
+      'audio/aac',
+      'audio/ogg',
+      'audio/flac'
+    ]
+
+    if (contentType && !validContentTypes.some(type => contentType.includes(type))) {
+      return {
+        valid: false,
+        error: `Unsupported audio format: ${contentType}`
+      }
+    }
+
+    // Estimate duration based on file size and format (rough estimate)
+    let estimatedDuration = 0
+    if (fileSize > 0) {
+      // Rough estimate: 1MB ≈ 60 seconds for MP3 at 128kbps
+      estimatedDuration = Math.round((fileSize / 1024 / 1024) * 60)
+    }
+
+    // Determine format from content type or URL
+    let format = 'unknown'
+    if (contentType) {
+      if (contentType.includes('mpeg') || contentType.includes('mp3')) format = 'mp3'
+      else if (contentType.includes('wav')) format = 'wav'
+      else if (contentType.includes('m4a') || contentType.includes('mp4')) format = 'm4a'
+      else if (contentType.includes('aac')) format = 'aac'
+      else if (contentType.includes('ogg')) format = 'ogg'
+      else if (contentType.includes('flac')) format = 'flac'
+    }
+
+    return {
+      valid: true,
+      duration: estimatedDuration,
+      fileSize,
+      format
+    }
+
+  } catch (error) {
+    return {
+      valid: false,
+      error: `File validation failed: ${error.message}`
+    }
+  }
+}
+
+async function storeAudioFile(supabaseClient: any, callId: string, audioUrl: string): Promise<string> {
+  try {
+    // Download the audio file
+    const response = await fetch(audioUrl)
+    if (!response.ok) {
+      throw new Error(`Failed to download audio file: ${response.status}`)
+    }
+
+    const audioBuffer = await response.arrayBuffer()
+    const audioBlob = new Uint8Array(audioBuffer)
+
+    // Determine file extension
+    const urlObj = new URL(audioUrl)
+    const pathname = urlObj.pathname
+    const extension = pathname.split('.').pop()?.toLowerCase() || 'mp3'
+    
+    const fileName = `${callId}.${extension}`
+    const filePath = `calls/${callId}/${fileName}`
+
+    // Upload to Supabase Storage
+    const { data, error } = await supabaseClient.storage
+      .from('audio-files')
+      .upload(filePath, audioBlob, {
+        contentType: `audio/${extension}`,
+        upsert: true
+      })
+
+    if (error) {
+      throw error
+    }
+
+    // Get public URL
+    const { data: publicUrlData } = supabaseClient.storage
+      .from('audio-files')
+      .getPublicUrl(filePath)
+
+    return publicUrlData.publicUrl
+
+  } catch (error) {
+    console.error('Error storing audio file:', error)
+    // If storage fails, return original URL as fallback
+    return audioUrl
+  }
+}

@@ -122,6 +122,12 @@ verify_jwt = false
 [functions.analyze-sales-call]
 verify_jwt = false
 
+[functions.generate-recommendations]
+verify_jwt = false
+
+[functions.generate-recommendations]
+verify_jwt = false
+
 [functions.analyze-sales-methodologies]
 verify_jwt = false
 

@@ -123,7 +123,7 @@ CREATE TABLE IF NOT EXISTS team_comparisons (
 CREATE TABLE IF NOT EXISTS processing_queue (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     call_id UUID REFERENCES sales_calls(id) ON DELETE CASCADE,
-    processing_step TEXT NOT NULL CHECK (processing_step IN ('transcription', 'audio_analysis', 'ai_analysis', 'recommendations')),
+    processing_step TEXT NOT NULL CHECK (processing_step IN ('transcription', 'audio_analysis', 'ai_analysis', 'generate_recommendations')),
     status TEXT DEFAULT 'pending' CHECK (status IN ('pending', 'processing', 'completed', 'failed')),
     priority INTEGER DEFAULT 5 CHECK (priority >= 1 AND priority <= 10),
     attempts INTEGER DEFAULT 0,
