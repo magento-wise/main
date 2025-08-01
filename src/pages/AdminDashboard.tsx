@@ -24,6 +24,8 @@ import { WebhookSettings } from '@/components/admin/WebhookSettings';
 import { SystemMetrics } from '@/components/admin/SystemMetrics';
 import DataIsolationDebugger from '@/components/admin/DataIsolationDebugger';
 import ArticleGenerationDebugger from '@/components/admin/ArticleGenerationDebugger';
+import ArticlePipelineDebugger from '@/components/admin/ArticlePipelineDebugger';
+import PipelineTestManager from '@/components/admin/PipelineTestManager';
 
 export const AdminDashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState('overview');
@@ -112,6 +114,8 @@ export const AdminDashboard: React.FC = () => {
 
         <TabsContent value="articles" className="space-y-6">
           <ArticleGenerationDebugger />
+          <ArticlePipelineDebugger />
+          <PipelineTestManager />
         </TabsContent>
 
         <TabsContent value="settings" className="space-y-6">
