@@ -120,8 +120,8 @@ serve(async (req) => {
           body: { 
             scheduled: true, 
             trigger: 'cron',
-            customerId: customer.id,
-            customerEmail: customer.email,
+            userId: customer.user_id,
+            userEmail: customer.email,
             timestamp: now.toISOString()
           }
         })
