@@ -73,7 +73,6 @@ serve(async (req) => {
         workflow_stage: 'queued_for_generation',
         channel_name: preview.channel_name,
         video_id: preview.video_id,
-        preview_id: previewId,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       })
