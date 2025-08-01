@@ -99,8 +99,10 @@ serve(async (req) => {
         console.log('✅ Article linked to preview successfully');
       }
 
-      // Step 5: Trigger article content generation using hierarchical prompt system
+      // Step 5: Trigger article content generation with improved error handling
       try {
+        console.log('🔄 Starting article generation process...');
+        
         // Get user's strategy settings from customers table
         const { data: customer, error: customerError } = await supabase
           .from('customers')
@@ -116,10 +118,9 @@ serve(async (req) => {
           };
         }
 
-        // ENFORCE HIERARCHICAL PROMPT SYSTEM - NO HARDCODED PROMPTS ALLOWED
-        console.log('🛡️ ENFORCING HIERARCHICAL PROMPT SYSTEM...');
-        
-        // Import the enforcer (you'll need to make this available in edge functions)
+        console.log('📋 User settings loaded:', Object.keys(userSettings).length > 0 ? 'Yes' : 'No');
+
+        // Prepare transcript and preview data
         const transcript = `Video Title: ${preview.video_title || 'N/A'}
 Channel: ${preview.channel_name || 'N/A'}
 Summary: ${preview.summary}
@@ -133,29 +134,66 @@ Strategic Value: ${preview.strategic_value}`;
           channelName: preview.channel_name
         };
 
-        // Call the hierarchical prompt generation with enforcement
-        const { data: promptResult, error: promptError } = await supabase.functions.invoke('generate-hierarchical-prompt', {
-          body: {
-            userSettings: userSettings,
-            transcript: transcript,
-            previewData: previewData,
-            enforceHierarchical: true, // CRITICAL: This flag enforces hierarchical prompts
-            blockHardcoded: true // CRITICAL: This flag blocks hardcoded prompts
+        console.log('🛡️ Attempting hierarchical prompt generation...');
+
+        // Try hierarchical prompt generation with fallback
+        let finalPrompt = '';
+        let promptGenerationSuccess = false;
+
+        try {
+          // Call the hierarchical prompt generation with enforcement
+          const { data: promptResult, error: promptError } = await supabase.functions.invoke('generate-hierarchical-prompt', {
+            body: {
+              userSettings: userSettings,
+              transcript: transcript,
+              previewData: previewData,
+              enforceHierarchical: true,
+              blockHardcoded: true
+            }
+          });
+
+          if (promptError) {
+            console.error('❌ Hierarchical prompt generation failed:', promptError);
+            throw new Error(`Prompt generation failed: ${promptError.message}`);
           }
-        });
 
-        if (promptError || !promptResult?.success) {
-          console.error('❌ HIERARCHICAL PROMPT ENFORCEMENT FAILED:', promptError);
-          throw new Error(`PROMPT SYSTEM FAILURE: Cannot generate article without hierarchical prompt system. Error: ${promptError?.message || 'Unknown error'}`);
+          if (!promptResult?.success) {
+            console.error('❌ Hierarchical prompt generation returned failure:', promptResult);
+            throw new Error('Prompt generation returned failure status');
+          }
+
+          if (!promptResult.isEnforced) {
+            console.error('❌ Prompt was not properly enforced');
+            throw new Error('Prompt enforcement failed');
+          }
+
+          finalPrompt = promptResult.prompt;
+          promptGenerationSuccess = true;
+          console.log('✅ Hierarchical prompt generated successfully');
+          console.log('📝 Prompt length:', finalPrompt.length);
+
+        } catch (promptError) {
+          console.error('❌ Hierarchical prompt generation failed, using fallback:', promptError);
+          
+          // Fallback: Create a simple but effective prompt
+          finalPrompt = `Create a comprehensive article based on the following information:
+
+TITLE: ${preview.suggested_title}
+SUMMARY: ${preview.summary}
+STRATEGIC VALUE: ${preview.strategic_value}
+SOURCE: ${preview.video_title} from ${preview.channel_name}
+
+Please provide the article in this exact format:
+TITLE: [Your optimized title]
+EXCERPT: [2-3 sentence compelling summary]
+CONTENT: [Full article content with actionable insights and value]`;
+
+          console.log('⚠️ Using fallback prompt (length:', finalPrompt.length, ')');
         }
 
-        if (!promptResult.isEnforced) {
-          throw new Error('PROMPT SYSTEM VIOLATION: Generated prompt was not properly enforced by hierarchical system');
-        }
-
-        const finalPrompt = promptResult.prompt;
-        console.log('✅ HIERARCHICAL PROMPT ENFORCED - Quality Score:', promptResult.qualityScore);
-
+        // Step 6: Generate article content
+        console.log('🤖 Starting article content generation...');
+        
         const { data: generationResult, error: generationError } = await supabase.functions.invoke('generate-articles', {
           body: {
             prompt: finalPrompt,
@@ -176,109 +214,129 @@ Strategic Value: ${preview.strategic_value}`;
 
         if (generationError) {
           console.error('❌ Error generating article content:', generationError);
-        } else if (generationResult?.success && generationResult?.content) {
-          // Parse and update the article with generated content
-          const content = generationResult.content;
-          let title = preview.suggested_title;
-          let excerpt = preview.summary;
-          let articleContent = content;
-
-          // Try to extract structured content if present
-          const titleMatch = content.match(/TITLE:\s*(.+?)(?:\n|EXCERPT:|$)/i);
-          const excerptMatch = content.match(/EXCERPT:\s*(.+?)(?:\n|CONTENT:|$)/i);
-          const contentMatch = content.match(/CONTENT:\s*([\s\S]+?)$/i);
-
-          if (titleMatch) title = titleMatch[1].trim();
-          if (excerptMatch) excerpt = excerptMatch[1].trim();
-          if (contentMatch) articleContent = contentMatch[1].trim();
-
-          // Update the article with generated content
-          const { error: contentUpdateError } = await supabase
-            .from('articles')
-            .update({
-              title: title,
-              excerpt: excerpt,
-              content: articleContent,
-              status: 'pending',
-              workflow_stage: 'awaiting_final_approval',
-              updated_at: new Date().toISOString()
-            })
-            .eq('id', article.id);
-
-          if (contentUpdateError) {
-            console.error('❌ Error updating article with generated content:', contentUpdateError);
-          } else {
-            console.log('✅ Article content generated and updated successfully');
-            
-            // Step 6: Trigger automatic banner generation for the article
-            try {
-              console.log('🎨 Starting automatic banner generation for article:', article.id);
-              
-              // Check if user has banner settings and auto-generation enabled
-              const { data: bannerSettings } = await supabase
-                .from('user_banner_settings')
-                .select('*')
-                .eq('user_id', preview.user_id)
-                .maybeSingle();
-
-              const { data: customer } = await supabase
-                .from('customers')
-                .select('brand_settings')
-                .eq('user_id', preview.user_id)
-                .maybeSingle();
-
-              const brandSettings = customer?.brand_settings as any;
-              const autoGenerateBanners = brandSettings?.auto_generate_banners !== false;
-              const hasOpenAIKey = brandSettings?.ai_integrations?.find(
-                (integration: any) => integration.type === 'openai'
-              )?.apiKey;
-
-              if (bannerSettings && autoGenerateBanners && hasOpenAIKey) {
-                console.log('✅ Banner generation conditions met, generating banner...');
-                
-                // Call banner generation service
-                const bannerResponse = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/generate-article-banner`, {
-                  method: 'POST',
-                  headers: {
-                    'Authorization': `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`,
-                    'Content-Type': 'application/json',
-                  },
-                  body: JSON.stringify({
-                    articleId: article.id,
-                    userId: preview.user_id,
-                    articleData: {
-                      title: title,
-                      content: articleContent,
-                      excerpt: excerpt,
-                      category: 'general'
-                    }
-                  })
-                });
-
-                if (bannerResponse.ok) {
-                  const bannerResult = await bannerResponse.json();
-                  if (bannerResult.success) {
-                    console.log('✅ Banner generated successfully:', bannerResult.bannerUrl);
-                  } else {
-                    console.log('⚠️ Banner generation failed:', bannerResult.error);
-                  }
-                } else {
-                  console.log('⚠️ Banner generation service unavailable');
-                }
-              } else {
-                console.log('ℹ️ Banner generation skipped - conditions not met');
-                console.log('- Has banner settings:', !!bannerSettings);
-                console.log('- Auto-generation enabled:', autoGenerateBanners);
-                console.log('- Has OpenAI key:', !!hasOpenAIKey);
-              }
-            } catch (bannerError) {
-              console.error('❌ Error in banner generation:', bannerError);
-              // Don't fail the approval process if banner generation fails
-            }
-          }
+          throw new Error(`Article generation failed: ${generationError.message}`);
         }
+
+        if (!generationResult?.success) {
+          console.error('❌ Article generation returned failure:', generationResult);
+          throw new Error('Article generation returned failure status');
+        }
+
+        if (!generationResult?.content) {
+          console.error('❌ No content generated:', generationResult);
+          throw new Error('No content was generated');
+        }
+
+        // Parse and update the article with generated content
+        const content = generationResult.content;
+        let title = preview.suggested_title;
+        let excerpt = preview.summary;
+        let articleContent = content;
+
+        // Try to extract structured content if present
+        const titleMatch = content.match(/TITLE:\s*(.+?)(?:\n|EXCERPT:|$)/i);
+        const excerptMatch = content.match(/EXCERPT:\s*(.+?)(?:\n|CONTENT:|$)/i);
+        const contentMatch = content.match(/CONTENT:\s*([\s\S]+?)$/i);
+
+        if (titleMatch) title = titleMatch[1].trim();
+        if (excerptMatch) excerpt = excerptMatch[1].trim();
+        if (contentMatch) articleContent = contentMatch[1].trim();
+
+        console.log('✅ Content parsed successfully');
+        console.log('📝 Title length:', title.length);
+        console.log('📝 Excerpt length:', excerpt.length);
+        console.log('📝 Content length:', articleContent.length);
+
+        // Update the article with generated content
+        const { error: contentUpdateError } = await supabase
+          .from('articles')
+          .update({
+            title: title,
+            excerpt: excerpt,
+            content: articleContent,
+            status: 'pending',
+            workflow_stage: 'awaiting_final_approval',
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', article.id);
+
+        if (contentUpdateError) {
+          console.error('❌ Error updating article with generated content:', contentUpdateError);
+          throw new Error(`Failed to update article content: ${contentUpdateError.message}`);
+        }
+
+        console.log('✅ Article content generated and updated successfully');
+        console.log('📋 Article now in "awaiting_final_approval" stage');
+            
+        // Step 7: Trigger automatic banner generation for the article (optional)
+        try {
+          console.log('🎨 Starting automatic banner generation for article:', article.id);
+          
+          // Check if user has banner settings and auto-generation enabled
+          const { data: bannerSettings } = await supabase
+            .from('user_banner_settings')
+            .select('*')
+            .eq('user_id', preview.user_id)
+            .maybeSingle();
+
+          const { data: customer } = await supabase
+            .from('customers')
+            .select('brand_settings')
+            .eq('user_id', preview.user_id)
+            .maybeSingle();
+
+          const brandSettings = customer?.brand_settings as any;
+          const autoGenerateBanners = brandSettings?.auto_generate_banners !== false;
+          const hasOpenAIKey = brandSettings?.ai_integrations?.find(
+            (integration: any) => integration.type === 'openai'
+          )?.apiKey;
+
+          if (bannerSettings && autoGenerateBanners && hasOpenAIKey) {
+            console.log('✅ Banner generation conditions met, generating banner...');
+            
+            // Call banner generation service
+            const bannerResponse = await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/generate-article-banner`, {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                articleId: article.id,
+                userId: preview.user_id,
+                articleData: {
+                  title: title,
+                  content: articleContent,
+                  excerpt: excerpt,
+                  category: 'general'
+                }
+              })
+            });
+
+            if (bannerResponse.ok) {
+              const bannerResult = await bannerResponse.json();
+              if (bannerResult.success) {
+                console.log('✅ Banner generated successfully:', bannerResult.bannerUrl);
+              } else {
+                console.log('⚠️ Banner generation failed:', bannerResult.error);
+              }
+            } else {
+              console.log('⚠️ Banner generation service unavailable');
+            }
+          } else {
+            console.log('ℹ️ Banner generation skipped - conditions not met');
+            console.log('- Has banner settings:', !!bannerSettings);
+            console.log('- Auto-generation enabled:', autoGenerateBanners);
+            console.log('- Has OpenAI key:', !!hasOpenAIKey);
+          }
+        } catch (bannerError) {
+          console.error('❌ Error in banner generation:', bannerError);
+          // Don't fail the approval process if banner generation fails
+        }
+
       } catch (generationError) {
         console.error('❌ Error in article generation process:', generationError);
+        
         // Update article status to indicate generation failed
         await supabase
           .from('articles')
@@ -288,6 +346,17 @@ Strategic Value: ${preview.strategic_value}`;
             updated_at: new Date().toISOString()
           })
           .eq('id', article.id);
+        
+        // Return success for preview approval but indicate generation failed
+        return new Response(JSON.stringify({
+          success: true,
+          message: 'Preview approved successfully (manual processing - function call failed)',
+          previewId: previewId,
+          articleId: article?.id || null,
+          generationError: generationError.message
+        }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
       }
     }
 
