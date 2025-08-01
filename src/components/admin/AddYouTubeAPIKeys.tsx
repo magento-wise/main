@@ -42,7 +42,7 @@ export const AddYouTubeAPIKeys: React.FC = () => {
         try {
           // Check if key already exists
           const { data: existingKey } = await supabase
-            .from('platform_api_keys')
+            .from('external_api_keys')
             .select('id')
             .eq('provider', 'youtube')
             .eq('api_key', apiKey.trim())
@@ -55,17 +55,18 @@ export const AddYouTubeAPIKeys: React.FC = () => {
 
           // Add the key
           const { error } = await supabase
-            .from('platform_api_keys')
+            .from('external_api_keys')
             .insert({
               provider: 'youtube',
               api_key: apiKey.trim(),
               status: 'active',
-              daily_quota_limit: 10000,
-              daily_quota_used: 0,
+              daily_limit: 10000,
+              daily_usage: 0,
               error_count: 0,
-              priority: 1,
-              source_module: 'admin_add',
-              notes: 'YouTube API key added via admin panel'
+              metadata: {
+                source_module: 'admin_add',
+                notes: 'YouTube API key added via admin panel'
+              }
             });
 
           if (error) {

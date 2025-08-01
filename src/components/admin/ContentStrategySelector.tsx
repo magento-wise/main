@@ -27,7 +27,7 @@ const ContentStrategySelector: React.FC<ContentStrategySelectorProps> = ({
       id: 'brand_building', 
       title: 'Brand Building', 
       description: 'Focus on storytelling & authority',
-      icon: <Target className="h-4 w-4" />
+      icon: '🎯'
     },
     { 
       id: 'lead_generation', 

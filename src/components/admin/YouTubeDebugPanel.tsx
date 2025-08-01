@@ -33,9 +33,9 @@ const YouTubeDebugPanel: React.FC = () => {
     try {
       // Load API Keys
       const { data: keysData, error: keysError } = await supabase
-        .from('user_api_keys')
+        .from('external_api_keys')
         .select('*')
-        .eq('service', 'YouTube');
+        .eq('provider', 'youtube');
 
       if (keysError) {
         console.error('Error loading API keys:', keysError);
