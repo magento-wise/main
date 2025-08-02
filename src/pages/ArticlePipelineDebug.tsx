@@ -6,7 +6,7 @@ import { ManualArticleGenerator } from '@/components/debug/ManualArticleGenerato
 import { NewSuggestionsDiagnostic } from '@/components/debug/NewSuggestionsDiagnostic';
 import { ArticleStatusDebugger } from '@/components/debug/ArticleStatusDebugger';
 import { BannerGenerationDebug } from '@/components/debug/BannerGenerationDebug';
-import { ProcessingIndicator } from '@/components/debug/ProcessingIndicator';
+import { LiveProcessingIndicator } from '@/components/debug/ProcessingIndicator';
 import { BackgroundJobIndicator } from '@/components/debug/BackgroundJobIndicator';
 import { FixStuckArticles } from '@/components/debug/FixStuckArticles';
 import { ManualStuckArticleFix } from '@/components/debug/ManualStuckArticleFix';
@@ -52,7 +52,7 @@ const ArticlePipelineDebug = () => {
 
           <TabsContent value="generation" className="space-y-6">
             <ManualArticleGenerator />
-            <ProcessingIndicator />
+            <LiveProcessingIndicator />
             <BackgroundJobIndicator />
           </TabsContent>
 
