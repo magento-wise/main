@@ -16,6 +16,7 @@ import { YouTubeKeyAccessDebugger } from '@/components/debug/YouTubeKeyAccessDeb
 import { YouTubeKeyManager } from '@/components/debug/YouTubeKeyManager';
 import DebugInfo from '@/components/debug/DebugInfo';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { PipelineProcessDebugger } from '@/components/debug/PipelineProcessDebugger';
 
 const ArticlePipelineDebug = () => {
   return (
@@ -43,6 +44,7 @@ const ArticlePipelineDebug = () => {
           <TabsContent value="pipeline" className="space-y-6">
             <ComprehensiveDebugTable />
             <ArticlePipelineDebugTable />
+            <PipelineProcessDebugger />
             <ArticlePipelineDiagnostic />
           </TabsContent>
 
