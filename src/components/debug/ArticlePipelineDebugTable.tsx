@@ -70,6 +70,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
   const [showValidationSummary, setShowValidationSummary] = useState(true);
   const [showTriggersTable, setShowTriggersTable] = useState(true);
   const [showTriggersRow, setShowTriggersRow] = useState(true); // New state for fold/unfold - default to open
+  const [showFunctionCalls, setShowFunctionCalls] = useState(true); // New state for Function Calls block
   const [showDebugSummaryWindow, setShowDebugSummaryWindow] = useState(false); // New state for debug summary window
   const [currentTime, setCurrentTime] = useState(new Date()); // For live timer updates
   const [isTriggeringYouTube, setIsTriggeringYouTube] = useState(false); // For YouTube monitoring trigger
