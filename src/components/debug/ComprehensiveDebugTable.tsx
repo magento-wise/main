@@ -25,7 +25,8 @@ import {
   Activity,
   RefreshCw,
   Eye,
-  EyeOff
+  EyeOff,
+  Loader2
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -71,7 +72,7 @@ export const ComprehensiveDebugTable = () => {
   const [loading, setLoading] = useState(false);
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
 
-  // Define the comprehensive article pipeline stages
+  // Define the comprehensive article pipeline stages with real function names
   const pipelineStages: PipelineStage[] = [
     {
       id: 'youtube-monitoring',
@@ -323,25 +324,36 @@ export const ComprehensiveDebugTable = () => {
       setLoading(true);
 
       // Get customer data
-      const { data: customer } = await supabase
+      const { data: customer, error: customerError } = await supabase
         .from('customers')
         .select('id')
         .eq('user_id', user.id)
         .single();
 
-      if (!customer) return;
+      if (customerError || !customer) {
+        console.error('Error fetching customer data:', customerError);
+        return;
+      }
 
-      // Get articles count
+      // Get articles count with status breakdown
       const { data: articles, error: articlesError } = await supabase
         .from('articles')
-        .select('id, status, workflow_stage')
+        .select('id, status, workflow_stage, created_at, enhanced_at')
         .eq('customer_id', customer.id);
+
+      if (articlesError) {
+        console.error('Error fetching articles:', articlesError);
+      }
 
       // Get previews count
       const { data: previews, error: previewsError } = await supabase
         .from('article_previews')
         .select('id, status')
         .eq('user_id', user.id);
+
+      if (previewsError) {
+        console.error('Error fetching previews:', previewsError);
+      }
 
       // Calculate stuck articles (articles that haven't progressed in 24 hours)
       const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -360,6 +372,93 @@ export const ComprehensiveDebugTable = () => {
       if (stuckArticles.length > 5) systemHealth = 'warning';
       if (stuckArticles.length > 10) systemHealth = 'critical';
 
+      // Update pipeline stages with real data
+      const updatedStages = pipelineStages.map(stage => {
+        let stageArticles = 0;
+        let stageStatus: 'pending' | 'processing' | 'completed' | 'failed' | 'stuck' = 'pending';
+        let lastActivity = '';
+
+        // Calculate articles count and status for each stage
+        if (articles) {
+          switch (stage.id) {
+            case 'youtube-monitoring':
+              stageArticles = articles.filter(a => a.workflow_stage === 'monitoring').length;
+              break;
+            case 'content-analysis':
+              stageArticles = articles.filter(a => a.workflow_stage === 'analyzing').length;
+              break;
+            case 'preview-generation':
+              stageArticles = articles.filter(a => a.workflow_stage === 'preview_generated').length;
+              break;
+            case 'prompt-generation':
+              stageArticles = articles.filter(a => a.workflow_stage === 'prompt_generated').length;
+              break;
+            case 'full-article-generation':
+              stageArticles = articles.filter(a => a.workflow_stage === 'generating_full_article').length;
+              break;
+            case 'banner-generation':
+              stageArticles = articles.filter(a => a.workflow_stage === 'generating_banner').length;
+              break;
+            case 'approval-workflow':
+              stageArticles = articles.filter(a => a.workflow_stage === 'awaiting_approval').length;
+              break;
+            case 'publishing':
+              stageArticles = articles.filter(a => a.workflow_stage === 'published').length;
+              break;
+          }
+
+          // Determine stage status based on articles
+          if (stageArticles > 0) {
+            if (stage.id === 'publishing') {
+              stageStatus = 'completed';
+            } else if (['full-article-generation', 'banner-generation'].includes(stage.id)) {
+              stageStatus = 'processing';
+            } else {
+              stageStatus = 'completed';
+            }
+          }
+
+          // Get last activity
+          const stageArticlesData = articles.filter(a => {
+            switch (stage.id) {
+              case 'youtube-monitoring':
+                return a.workflow_stage === 'monitoring';
+              case 'content-analysis':
+                return a.workflow_stage === 'analyzing';
+              case 'preview-generation':
+                return a.workflow_stage === 'preview_generated';
+              case 'prompt-generation':
+                return a.workflow_stage === 'prompt_generated';
+              case 'full-article-generation':
+                return a.workflow_stage === 'generating_full_article';
+              case 'banner-generation':
+                return a.workflow_stage === 'generating_banner';
+              case 'approval-workflow':
+                return a.workflow_stage === 'awaiting_approval';
+              case 'publishing':
+                return a.workflow_stage === 'published';
+              default:
+                return false;
+            }
+          });
+
+          if (stageArticlesData.length > 0) {
+            const latestArticle = stageArticlesData.sort((a, b) => 
+              new Date(b.enhanced_at || b.created_at).getTime() - new Date(a.enhanced_at || a.created_at).getTime()
+            )[0];
+            lastActivity = latestArticle.enhanced_at || latestArticle.created_at;
+          }
+        }
+
+        return {
+          ...stage,
+          articlesCount: stageArticles,
+          status: stageStatus,
+          lastActivity
+        };
+      });
+
+      setPipelineData(updatedStages);
       setSystemStatus({
         totalArticles: articles?.length || 0,
         totalPreviews: previews?.length || 0,
@@ -442,6 +541,8 @@ export const ComprehensiveDebugTable = () => {
     const interval = setInterval(fetchSystemStatus, 30000); // Refresh every 30 seconds
     return () => clearInterval(interval);
   }, [user]);
+
+  const displayStages = pipelineData.length > 0 ? pipelineData : pipelineStages;
 
   return (
     <div className="space-y-6">
@@ -547,7 +648,7 @@ export const ComprehensiveDebugTable = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {pipelineStages.map((stage) => (
+                  {displayStages.map((stage) => (
                     stage.functions.map((func, funcIndex) => (
                       <TableRow key={`${stage.id}-${funcIndex}`} className="border-white/5">
                         <TableCell>
@@ -618,7 +719,7 @@ export const ComprehensiveDebugTable = () => {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {pipelineStages.map((stage) => (
+            {displayStages.map((stage) => (
               <Collapsible key={stage.id} open={expandedStages.has(stage.id)} onOpenChange={() => toggleStage(stage.id)}>
                 <CollapsibleTrigger asChild>
                   <Button variant="ghost" className="w-full justify-between p-4 h-auto bg-white/5 hover:bg-white/10">
@@ -633,7 +734,7 @@ export const ComprehensiveDebugTable = () => {
                       <Badge variant={stage.status === 'completed' ? 'default' : stage.status === 'failed' ? 'destructive' : 'secondary'}>
                         {stage.status}
                       </Badge>
-                      {stage.articlesCount && (
+                      {stage.articlesCount && stage.articlesCount > 0 && (
                         <Badge variant="outline" className="text-xs">
                           {stage.articlesCount} articles
                         </Badge>
