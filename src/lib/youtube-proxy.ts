@@ -81,8 +81,8 @@ export class YouTubeProxy {
       q: query,
       type: 'channel',
       maxResults: '1',
-      key: apiKey,
-    });
+      key: apiKey
+    }, apiKey);
   }
 
   /**
@@ -92,8 +92,8 @@ export class YouTubeProxy {
     return this.makeRequest('/channels', {
       part: 'snippet,statistics',
       id: channelId,
-      key: apiKey,
-    });
+      key: apiKey
+    }, apiKey);
   }
 
   /**
@@ -111,8 +111,8 @@ export class YouTubeProxy {
       type: 'video',
       order: 'date',
       maxResults: maxResults.toString(),
-      key: apiKey,
-    });
+      key: apiKey
+    }, apiKey);
   }
 
   /**
@@ -122,8 +122,8 @@ export class YouTubeProxy {
     return this.makeRequest('/videos', {
       part: 'snippet,statistics',
       id: videoId,
-      key: apiKey,
-    });
+      key: apiKey
+    }, apiKey);
   }
 
   /**

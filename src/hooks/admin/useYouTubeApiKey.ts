@@ -5,7 +5,7 @@ export const useYouTubeApiKey = () => {
     setApiKey: () => {},
     isApiKeyValid: false,
     isValidating: false,
-    saveApiKey: async (key: string) => false,
+    saveApiKey: async (_key: string) => false,
     addApiKey: async () => false,
     loading: false
   };
