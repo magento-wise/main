@@ -53,7 +53,7 @@ const DiagnosticQueries = () => {
 
       // Test 2: Direct API key query
       const { data: apiKeys, error: apiKeysError } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
         .eq('status', 'active')
         .order('created_at', { ascending: false });
@@ -121,20 +121,15 @@ const DiagnosticQueries = () => {
       // Test 6: Active keys breakdown
       if (apiKeys && apiKeys.length > 0) {
         const activeKeys = apiKeys.filter(key => key.status === 'active');
-        const providers = [...new Set(activeKeys.map(key => key.provider))];
         
         diagnosticResults.push({
           test: 'Active Keys Analysis',
           status: activeKeys.length > 0 ? 'success' : 'warning',
-          message: `${activeKeys.length} active keys across ${providers.length} providers: ${providers.join(', ')}`,
+          message: `${activeKeys.length} active YouTube API keys found`,
           data: { 
             totalKeys: apiKeys.length,
             activeKeys: activeKeys.length,
-            providers,
-            keysByProvider: providers.map(provider => ({
-              provider,
-              count: activeKeys.filter(key => key.provider === provider).length
-            }))
+            provider: 'youtube'
           }
         });
       }

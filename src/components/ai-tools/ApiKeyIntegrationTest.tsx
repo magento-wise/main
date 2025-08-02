@@ -45,8 +45,8 @@ const ApiKeyIntegrationTest = () => {
       });
 
       const { data: userApiKeys, error: apiKeysError } = await supabase
-        .from('platform_api_keys')
-        .select('id, provider, api_key, status, created_at')
+        .from('youtube_api_keys')
+        .select('id, api_key, status, created_at')
         .eq('status', 'active');
 
       if (apiKeysError) {
@@ -117,7 +117,7 @@ const ApiKeyIntegrationTest = () => {
       });
 
       const { data: profileCheck, error: profileError } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('count')
         .eq('status', 'active');
 
