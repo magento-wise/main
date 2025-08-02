@@ -4034,6 +4034,13 @@ export type Database = {
         Args: { preview_id: string }
         Returns: Json
       }
+      move_completed_articles_to_final_approval: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          moved_count: number
+          article_ids: string[]
+        }[]
+      }
       process_payment: {
         Args: { user_id: string; amount: number }
         Returns: undefined
