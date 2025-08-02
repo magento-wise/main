@@ -74,24 +74,23 @@ export const YouTubeKeyAccessDebugger: React.FC = () => {
         });
       }
 
-      // Test 3: Check platform_api_keys access with RLS
-      console.log('🔍 Test 3: Testing platform_api_keys access...');
+      // Test 3: Check youtube_api_keys access with RLS
+      console.log('🔍 Test 3: Testing youtube_api_keys access...');
       const { data: platformKeys, error: platformError } = await supabase
-        .from('platform_api_keys')
+        .from('youtube_api_keys')
         .select('*')
-        .in('provider', ['youtube', 'youtube_v3', 'youtube_data'])
         .limit(5);
 
       if (platformError) {
         tests.push({
-          test: 'Platform API Keys Access',
+          test: 'YouTube API Keys Access',
           success: false,
           message: `RLS blocked access: ${platformError.message}`,
           details: platformError
         });
       } else {
         tests.push({
-          test: 'Platform API Keys Access',
+          test: 'YouTube API Keys Access',
           success: true,
           message: `Access granted: ${platformKeys?.length || 0} keys found`,
           details: { keys_found: platformKeys?.length || 0 }
@@ -123,58 +122,55 @@ export const YouTubeKeyAccessDebugger: React.FC = () => {
         });
       }
 
-      // Test 5: Check if platform_api_keys have user_id set
-      console.log('🔍 Test 5: Checking platform_api_keys user_id assignment...');
+      // Test 5: Check youtube_api_keys quota usage
+      console.log('🔍 Test 5: Checking youtube_api_keys quota usage...');
       const { data: userKeys, error: userKeysError } = await supabase
-        .from('platform_api_keys')
-        .select('id, provider, user_id, status')
-        .in('provider', ['youtube', 'youtube_v3', 'youtube_data'])
+        .from('youtube_api_keys')
+        .select('id, daily_quota_used, daily_quota_limit')
         .limit(10);
 
       if (userKeysError) {
         tests.push({
-          test: 'Platform Keys User Assignment',
+          test: 'YouTube Keys Quota',
           success: false,
-          message: `Error checking user assignment: ${userKeysError.message}`,
+          message: `Error checking quota: ${userKeysError.message}`,
           details: userKeysError
         });
       } else {
-        const keysWithUserId = userKeys?.filter(k => k.user_id) || [];
-        const keysWithoutUserId = userKeys?.filter(k => !k.user_id) || [];
+        const keysWithUsage = userKeys?.filter(k => (k.daily_quota_used || 0) > 0) || [];
+        const totalQuota = userKeys?.reduce((sum, k) => sum + (k.daily_quota_limit || 0), 0) || 0;
         
         tests.push({
-          test: 'Platform Keys User Assignment',
-          success: keysWithUserId.length > 0,
-          message: `${keysWithUserId.length} keys have user_id, ${keysWithoutUserId.length} keys missing user_id`,
+          test: 'YouTube Keys Quota',
+          success: userKeys && userKeys.length > 0,
+          message: `${userKeys?.length || 0} keys found, ${keysWithUsage.length} with usage, total quota: ${totalQuota}`,
           details: { 
-            with_user_id: keysWithUserId.length,
-            without_user_id: keysWithoutUserId.length,
-            total_keys: userKeys?.length || 0
+            total_keys: userKeys?.length || 0,
+            keys_with_usage: keysWithUsage.length,
+            total_quota: totalQuota
           }
         });
       }
 
-      // Test 6: Try to access keys as current user
-      console.log('🔍 Test 6: Testing user-specific key access...');
+      // Test 6: Check all youtube keys
+      console.log('🔍 Test 6: Testing all youtube keys...');
       const { data: userSpecificKeys, error: userSpecificError } = await supabase
-        .from('platform_api_keys')
-        .select('*')
-        .eq('user_id', user?.id)
-        .in('provider', ['youtube', 'youtube_v3', 'youtube_data']);
+        .from('youtube_api_keys')
+        .select('*');
 
       if (userSpecificError) {
         tests.push({
-          test: 'User-Specific Key Access',
+          test: 'All YouTube Keys',
           success: false,
-          message: `Error accessing user keys: ${userSpecificError.message}`,
+          message: `Error accessing keys: ${userSpecificError.message}`,
           details: userSpecificError
         });
       } else {
         tests.push({
-          test: 'User-Specific Key Access',
+          test: 'All YouTube Keys',
           success: true,
-          message: `Found ${userSpecificKeys?.length || 0} keys owned by current user`,
-          details: { user_keys: userSpecificKeys?.length || 0 }
+          message: `Found ${userSpecificKeys?.length || 0} total keys`,
+          details: { total_keys: userSpecificKeys?.length || 0 }
         });
       }
 
@@ -202,19 +198,18 @@ export const YouTubeKeyAccessDebugger: React.FC = () => {
     setLoading(true);
     
     try {
-      // Update platform_api_keys to assign user_id to current user
+      // Update youtube_api_keys error count
       const { error: updateError } = await supabase
-        .from('platform_api_keys')
-        .update({ user_id: user?.id })
-        .in('provider', ['youtube', 'youtube_v3', 'youtube_data'])
-        .is('user_id', null);
+        .from('youtube_api_keys')
+        .update({ error_count: 0 })
+        .gt('error_count', 0);
 
       if (updateError) {
-        console.error('Failed to update platform_api_keys:', updateError);
-        alert(`Failed to fix RLS access: ${updateError.message}`);
+        console.error('Failed to update youtube_api_keys:', updateError);
+        alert(`Failed to fix keys: ${updateError.message}`);
       } else {
-        console.log('✅ Successfully updated platform_api_keys user_id');
-        alert('RLS access fixed! Keys now assigned to current user.');
+        console.log('✅ Successfully reset youtube_api_keys error counts');
+        alert('YouTube keys error counts reset!');
         // Re-run tests
         await runAccessTests();
       }
@@ -301,7 +296,7 @@ export const YouTubeKeyAccessDebugger: React.FC = () => {
           <Alert>
             <AlertTriangle className="w-4 h-4" />
             <AlertDescription>
-              <strong>RLS Issue Detected:</strong> The YouTube API key detection is failing because Row Level Security policies are blocking access to the platform_api_keys table. 
+              <strong>Access Issue Detected:</strong> The YouTube API key detection is failing because of access issues to the youtube_api_keys table. 
               The current user needs to either own the keys or be listed in the owner_config table.
             </AlertDescription>
           </Alert>

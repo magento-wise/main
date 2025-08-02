@@ -275,14 +275,14 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           severity: 'error'
         });
       } else if (previews) {
-        // Check for orphaned previews (no corresponding article)
+      // Check for orphaned previews (no corresponding article)
         for (const preview of previews) {
           if (preview.status === 'approved') {
             const { data: article, error: articleError } = await supabase
               .from('articles')
               .select('id')
               .eq('preview_id', preview.id)
-              .single();
+              .maybeSingle();
 
             if (!article && !articleError) {
               errors.push({
@@ -327,13 +327,13 @@ export const ArticlePipelineDebugTable: React.FC = () => {
             });
           }
 
-          // Check for articles with preview_id but no corresponding preview
+      // Check for articles with preview_id but no corresponding preview
           if (article.preview_id) {
             const { data: preview, error: previewError } = await supabase
               .from('article_previews')
               .select('id')
               .eq('id', article.preview_id)
-              .single();
+              .maybeSingle();
 
             if (!preview && !previewError) {
               errors.push({
@@ -1340,7 +1340,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
           timestamp: new Date().toISOString(),
           trigger: 'manual_debug_table',
           customerId: customer.id,
-          userId: user?.id || customer.user_id,
+          userId: user?.id,
           previewMode: true,
           manual: true,
           forceLatest: true,
@@ -1423,13 +1423,12 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         const { data: article, error: articleError } = await supabase
           .from('articles')
           .insert({
-            user_id: user?.id,
             customer_id: customer.id,
-            title: preview.suggested_title || preview.title || 'Generated Article',
-            content: preview.content || '',
+            title: preview.suggested_title || 'Generated Article',
+            content: '',
             workflow_stage: 'queued_for_generation',
-            status: 'pending',
-            article_preview_id: preview.id,
+            status: 'pending' as const,
+            preview_id: preview.id,
             created_at: new Date().toISOString()
           })
           .select()
@@ -1443,7 +1442,7 @@ export const ArticlePipelineDebugTable: React.FC = () => {
         // Update the preview to link it to the created article
         await supabase
           .from('article_previews')
-          .update({ article_id: article.id })
+          .update({ generation_article_id: article.id })
           .eq('id', preview.id);
 
         createdArticles.push(article);
