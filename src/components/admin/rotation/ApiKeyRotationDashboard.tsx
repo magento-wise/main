@@ -83,7 +83,7 @@ export function ApiKeyRotationDashboard() {
           <CardContent>
             <div className="text-2xl font-bold text-white">{stats?.activeKeys || 0}</div>
             <p className="text-xs text-gray-400">
-              Total: {(stats?.activeKeys || 0) + (stats?.disabledKeys || 0)}
+              Total: {(stats?.total || 0)}
             </p>
           </CardContent>
         </Card>
@@ -114,9 +114,9 @@ export function ApiKeyRotationDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-white">{stats?.rotationsToday || 0}</div>
+            <div className="text-2xl font-bold text-white">{stats?.rateLimited || 0}</div>
             <p className="text-xs text-gray-400">
-              Last: {stats?.lastRotationTime ? new Date(stats.lastRotationTime).toLocaleTimeString() : 'None'}
+              Last check: {new Date().toLocaleTimeString()}
             </p>
           </CardContent>
         </Card>
@@ -130,9 +130,9 @@ export function ApiKeyRotationDashboard() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2">
-              <div className="text-2xl font-bold text-white">{stats?.healthScore || 0}%</div>
-              <Badge variant={getHealthBadgeVariant(stats?.healthScore || 0)}>
-                {getHealthBadgeText(stats?.healthScore || 0)}
+              <div className="text-2xl font-bold text-white">{stats?.averageErrors || 0}</div>
+              <Badge variant="secondary">
+                Errors
               </Badge>
             </div>
           </CardContent>
@@ -324,22 +324,22 @@ export function ApiKeyRotationDashboard() {
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
               <div>
-                <p className="text-gray-400">Current Active Key</p>
+                <p className="text-gray-400">Active Keys</p>
                 <p className="text-white font-mono">
-                  {stats.currentActiveKey ? stats.currentActiveKey.substring(0, 8) + '...' : 'None'}
+                  {stats.active || 0}
                 </p>
               </div>
               <div>
-                <p className="text-gray-400">Total Requests</p>
-                <p className="text-white font-bold">{stats.totalRequests.toLocaleString()}</p>
+                <p className="text-gray-400">Total Usage</p>
+                <p className="text-white font-bold">{stats.totalQuotaUsed?.toLocaleString() || 0}</p>
               </div>
               <div>
-                <p className="text-gray-400">Disabled Keys</p>
-                <p className="text-white">{stats.disabledKeys}</p>
+                <p className="text-gray-400">Failed Keys</p>
+                <p className="text-white">{stats.failed || 0}</p>
               </div>
               <div>
-                <p className="text-gray-400">Error Keys</p>
-                <p className="text-white">{stats.errorKeys}</p>
+                <p className="text-gray-400">Rate Limited</p>
+                <p className="text-white">{stats.rateLimited || 0}</p>
               </div>
             </div>
           </CardContent>

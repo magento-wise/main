@@ -43,7 +43,7 @@ export interface YouTubeChannelDetails {
 }
 
 export class YouTubeService {
-  private static logger = APICallLogger.getInstance();
+  // API call logging temporarily disabled
 
   private static getQuotaCost(endpoint: string): number {
     // YouTube API v3 quota costs per endpoint
@@ -71,37 +71,15 @@ export class YouTubeService {
       const result = await this.makeRequest<T>(endpoint, params);
       const responseTime = Date.now() - startTime;
       
-      // Log successful call
-      await this.logger.logCall({
-        endpoint,
-        quota_cost: quotaCost,
-        function_name: functionName,
-        status_code: 200,
-        response_time_ms: responseTime,
-        success: true,
-        video_id: params.id || undefined,
-        channel_id: params.channelId || undefined,
-        request_params: params,
-        response_size: JSON.stringify(result).length
-      });
+      // API call logging temporarily disabled
+      console.log('API call success:', { endpoint, quotaCost, functionName, responseTime });
       
       return result;
     } catch (error: any) {
       const responseTime = Date.now() - startTime;
       
-      // Log failed call
-      await this.logger.logCall({
-        endpoint,
-        quota_cost: quotaCost,
-        function_name: functionName,
-        status_code: error.status || 0,
-        response_time_ms: responseTime,
-        success: false,
-        error_message: error.message,
-        video_id: params.id || undefined,
-        channel_id: params.channelId || undefined,
-        request_params: params
-      });
+      // API call logging temporarily disabled
+      console.log('API call failed:', { endpoint, quotaCost, functionName, responseTime, error: error.message });
       
       throw error;
     }

@@ -1,4 +1,17 @@
-// Temporarily disabled service due to database schema updates
+// Temporarily disabled - API key rotation service
+// This service is disabled as all YouTube API keys are now stored in youtube_api_keys table
+
+export interface RotationStats {
+  total: number;
+  activeKeys: number;
+  active: number;
+  failed: number;
+  rateLimited: number;
+  averageErrors: number;
+  totalQuotaUsed: number;
+  totalQuotaLimit: number;
+}
+
 export interface RotationConfig {
   enabled: boolean;
   rotationIntervalMinutes: number;
@@ -8,103 +21,59 @@ export interface RotationConfig {
   maxErrorsBeforeSkip: number;
   enableAutoRotation: boolean;
   rotationStrategy: 'round_robin' | 'least_used' | 'random';
-  [key: string]: any;
-}
-
-export interface ApiKeyStatus {
-  id: string;
-  provider: string;
-  api_key: string;
-  status: 'active' | 'disabled' | 'error' | 'quota_exceeded';
-  daily_quota_used: number;
-  daily_quota_limit: number;
-  request_count: number;
-  error_count: number;
-  last_used_at: string | null;
-  last_rotation_at: string | null;
-  rotation_position: number;
-  priority: number;
-}
-
-export interface RotationStats {
-  totalKeys: number;
-  activeKeys: number;
-  rotationCount: number;
 }
 
 export interface RotationResult {
   success: boolean;
-  keyId?: string;
-  message?: string;
+  error?: string;
+  attemptsUsed: number;
+  provider: string;
 }
 
 export class ApiKeyRotationService {
-  static async getAllApiKeyStatuses(): Promise<ApiKeyStatus[]> {
-    console.log('API Key Rotation Service temporarily disabled');
-    return [];
-  }
-
   static async getRotationStats(): Promise<RotationStats> {
-    console.log('API Key Rotation Service temporarily disabled');
-    return { totalKeys: 0, activeKeys: 0, rotationCount: 0 };
-  }
-
-  static async startBackgroundRotation(): Promise<boolean> {
-    console.log('API Key Rotation Service temporarily disabled');
-    return false;
-  }
-
-  static async stopBackgroundRotation(): Promise<boolean> {
-    console.log('API Key Rotation Service temporarily disabled');
-    return false;
-  }
-
-  static async forceRotation(): Promise<RotationResult> {
-    console.log('API Key Rotation Service temporarily disabled');
-    return { success: false, message: 'Service disabled' };
-  }
-
-  static async updateConfiguration(config: any): Promise<boolean> {
-    console.log('API Key Rotation Service temporarily disabled');
-    return false;
-  }
-
-  static async checkAndRotate(): Promise<RotationResult> {
-    console.log('API Key Rotation Service temporarily disabled');
-    return { success: false, message: 'Service disabled' };
-  }
-
-  static async rotateToNextKey(currentKeyId: string): Promise<any> {
-    console.log('API Key Rotation Service temporarily disabled');
-    return null;
-  }
-
-  static async updateKeyStatus(keyId: string, status: string): Promise<boolean> {
-    console.log('API Key Rotation Service temporarily disabled');
-    return false;
-  }
-
-  static async resetQuotas(): Promise<number> {
-    console.log('API Key Rotation Service temporarily disabled');
-    return 0;
-  }
-
-  static async getRotationConfig(): Promise<RotationConfig> {
-    console.log('API Key Rotation Service temporarily disabled');
+    console.log('🚀 API Key Rotation Service DISABLED - no new content processing needed');
     return {
-      enabled: false,
-      rotationIntervalMinutes: 60,
-      requestsPerRotation: 1000,
-      quotaThresholdPercent: 80,
-      cooldownPeriodMinutes: 30,
-      maxErrorsBeforeSkip: 3,
-      enableAutoRotation: false,
-      rotationStrategy: 'round_robin'
+      total: 0,
+      activeKeys: 0,
+      active: 0,
+      failed: 0,
+      rateLimited: 0,
+      averageErrors: 0,
+      totalQuotaUsed: 0,
+      totalQuotaLimit: 0
     };
   }
 
-  static async updateRotationConfig(config: Partial<RotationConfig>): Promise<boolean> {
-    console.log('API Key Rotation Service temporarily disabled');
-    return false;
+  static startBackgroundRotation(): void {
+    console.log('🚀 Background rotation start DISABLED - no new content processing needed');
+  }
+
+  static stopBackgroundRotation(): void {
+    console.log('🚀 Background rotation stop DISABLED - no new content processing needed');
+  }
+
+  static async forceRotation(): Promise<RotationResult> {
+    console.log('🚀 Force rotation DISABLED - no new content processing needed');
+    return {
+      success: false,
+      error: 'Rotation disabled - no new content processing needed',
+      attemptsUsed: 0,
+      provider: 'youtube'
+    };
+  }
+
+  static async updateConfiguration(config: Partial<RotationConfig>): Promise<void> {
+    console.log('🚀 Configuration update DISABLED - no new content processing needed');
+  }
+
+  static async checkAndRotate(): Promise<RotationResult> {
+    console.log('🚀 Check and rotate DISABLED - no new content processing needed');
+    return {
+      success: false,
+      error: 'Check and rotate disabled - no new content processing needed',
+      attemptsUsed: 0,
+      provider: 'youtube'
+    };
   }
 }
