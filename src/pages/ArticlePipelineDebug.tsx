@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArticlePipelineDebugTable } from '@/components/debug/ArticlePipelineDebugTable';
+import { ComprehensiveDebugTable } from '@/components/debug/ComprehensiveDebugTable';
 import { YouTubeChannelMonitoringTable } from '@/components/debug/YouTubeChannelMonitoringTable';
 import { ArticlePipelineDiagnostic } from '@/components/debug/ArticlePipelineDiagnostic';
 import { ManualArticleGenerator } from '@/components/debug/ManualArticleGenerator';
@@ -40,6 +41,7 @@ const ArticlePipelineDebug = () => {
           </TabsList>
 
           <TabsContent value="pipeline" className="space-y-6">
+            <ComprehensiveDebugTable />
             <ArticlePipelineDebugTable />
             <ArticlePipelineDiagnostic />
           </TabsContent>
